@@ -7,6 +7,7 @@ import { all, one } from "./db";
 import type { Project } from "./projects";
 import type { Asset } from "./library";
 import { productReferences } from "./image-v2/engine";
+import { photoDuPrincipal } from "./products/catalogue-du-projet";
 import { UserFacingError } from "./jobs";
 import { L } from "./i18n-server";
 
@@ -33,8 +34,8 @@ const catalogReference = (projectId: string, originalId: string | null): string 
   return orig?.id ?? null;
 };
 
-/** Le produit d'avant, noté à part du catalogue. */
-const principal = (p: Project): SubjectOption => ({ kind: "product", key: MAIN_PRODUCT, name: p.product.name || p.product.category || "Produit", summary: p.product.summary ?? "", referenceAssetId: productReferences(p.id)[0] ?? null });
+/** Le produit d'avant, noté à part du catalogue. Sans détourage ni photo propre, la photo de sa fiche sert, comme pour les autres produits. */
+const principal = (p: Project): SubjectOption => ({ kind: "product", key: MAIN_PRODUCT, name: p.product.name || p.product.category || "Produit", summary: p.product.summary ?? "", referenceAssetId: productReferences(p.id)[0] ?? catalogReference(p.id, photoDuPrincipal(p.id, p.product)) });
 
 /** Produits ou services proposés au client, selon le type du projet. */
 export function subjectOptions(p: Project): SubjectOption[] {

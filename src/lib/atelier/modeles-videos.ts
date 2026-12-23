@@ -121,9 +121,10 @@ export function reglagesDuModele(m: ModeleVideo) {
 
 /**
  * L'adresse de la vidéo guidée déjà remplie par un modèle : la même pour l'écran de l'atelier et pour SINA dans sa
- * conversation (une seule façon de faire ; le devis et l'accord sont ceux de la vidéo guidée).
+ * conversation (une seule façon de faire ; le devis et l'accord sont ceux de la vidéo guidée). `produit` : celui choisi
+ * dans l'atelier ; sans lui, la vidéo guidée prend le premier qui a sa photo.
  */
-export function lienVideoGuidee(projectId: string, m: ModeleVideo, lang: "fr" | "en"): string {
-  const q = new URLSearchParams({ atelierModele: m.id, atelierAs: m.as, atelierNom: m.nom[lang === "fr" ? 0 : 1], atelierPlans: String(reglagesDuModele(m).scenes), atelierDuree: String(reglagesDuModele(m).totalS), atelierDemande: `${m.scene}. ${lang === "fr" ? "Aucune personne, aucune main." : "No people, no hands."}` });
+export function lienVideoGuidee(projectId: string, m: ModeleVideo, lang: "fr" | "en", produit?: string | null): string {
+  const q = new URLSearchParams({ atelierModele: m.id, atelierAs: m.as, atelierNom: m.nom[lang === "fr" ? 0 : 1], atelierPlans: String(reglagesDuModele(m).scenes), atelierDuree: String(reglagesDuModele(m).totalS), atelierDemande: `${m.scene}. ${lang === "fr" ? "Aucune personne, aucune main." : "No people, no hands."}`, ...(produit ? { atelierProduit: produit } : {}) });
   return m.as === "ad" ? `/studio/${projectId}/publicites?${q}#video` : `/studio/${projectId}/publications?${q}#video`;
 }

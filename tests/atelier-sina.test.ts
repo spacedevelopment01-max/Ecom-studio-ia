@@ -132,7 +132,7 @@ describe("SINA et l'atelier dans sa conversation", () => {
     const t = getTool("atelier.video")!;
     const ok: any = await t.run(f.ctx as any, { modele: "cadeau" });
     expect(ok.ok).toBe(true);
-    expect(ok.data.lien).toBe(lienVideoGuidee(f.pid, modeleVideo("cadeau")!, "fr"));
+    expect(ok.data.lien).toBe(lienVideoGuidee(f.pid, modeleVideo("cadeau")!, "fr", "main"));
     const aa: any = await t.run(f.ctx as any, { modele: "avant-apres" });
     expect(aa.data.lien).toBe(`/studio/${f.pid}/atelier`);
     for (let k = 0; k < 3; k++) inscrireCreation({ projectId: f.pid, userId: f.u.id, assetId: null, geste: "video:cadeau", mode: "ensemble", kind: "video", provider: "studio-video", model: "ai", costMicro: 1 });

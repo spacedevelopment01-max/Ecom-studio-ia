@@ -32,7 +32,7 @@ import { creationsEnCours, photosDuProduit, prixCourt } from "@/lib/atelier/serv
 import { MODELES_VIDEOS } from "@/lib/atelier/modeles-videos";
 import { LangProvider } from "@/components/i18n";
 import { BarreCreation, imagesDeLaScene, ModeleDialog, MurCreations, RetouchesSection, Scene, VideosSection, type Etat, type ModeleVideoVue } from "@/components/studio/tab-atelier";
-import { seedImageFixture } from "./image-v2-fixtures";
+import { seedCutout, seedImageFixture } from "./image-v2-fixtures";
 import { loadProject } from "@/lib/projects";
 import { devisVideoGuidee } from "@/lib/video-v2/guided-quote";
 import { reglagesDuModele } from "@/lib/atelier/modeles-videos";
@@ -55,6 +55,8 @@ async function projet(plan: "creer" | "vendre" | "dominer" = "dominer") {
   const u = await createUser(`atelier-embelli-${crypto.randomUUID()}@example.invalid`, "synthetic-test-only", "Test");
   state.user = { ...u, role: "client" };
   const pid = seedImageFixture(u.id, "cosmetic");
+  // Une vidéo de l'atelier part du vrai produit : sans sa photo, elle est fermée (23 décembre 2026, tests/atelier-produits.test.ts).
+  await seedCutout(u.id, pid);
   grantProjectPlan(pid, plan);
   state.pid = pid;
   const etat = async (): Promise<Etat> => (await atelierGet(new Request(`http://localhost/api/projects/${pid}/atelier`), { params: Promise.resolve({ id: pid }) })).json();
@@ -70,7 +72,7 @@ function photo(userId: string, pid: string, o: { origin: string; role: string; m
 
 const rendu = (el: ReactNode, lang: "fr" | "en" = "fr") => renderToStaticMarkup(h(LangProvider, { initial: lang, children: el }));
 const texte = (html: string) => html.replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/&[a-z#0-9]+;/g, " ").replace(/\u00a0/g, " ");
-const scene = (etat: Etat) => h(Scene, { etat, mode: "ensemble", setMode: () => {}, type: "image", setType: () => {}, decor: "", setDecor: () => {}, ajouts: [], setAjouts: () => {}, onStarted: () => {}, disabled: false, decorRef: { current: null }, onModele: () => {} });
+const scene = (etat: Etat) => h(Scene, { etat, mode: "ensemble", setMode: () => {}, type: "image", setType: () => {}, decor: "", setDecor: () => {}, ajouts: [], setAjouts: () => {}, onStarted: () => {}, disabled: false, decorRef: { current: null }, onModele: () => {}, produit: null, onProduit: () => {}, onPhoto: () => {} });
 
 const TUTOIEMENT = /(?<![\p{L}-])(tu|toi|ton|ta|tes|te)(?![\p{L}-])/iu;
 describe("l'atelier embelli : seule la présentation change", () => {

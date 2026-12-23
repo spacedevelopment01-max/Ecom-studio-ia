@@ -11,7 +11,8 @@
  * mur d'images. Rien d'autre ne change : mêmes devis, mêmes prix, mêmes relectures, mêmes garde-fous.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowRight, CalendarPlus, Columns2, Eraser, Expand, ImageIcon, Info, Lock, Megaphone, Monitor, Pin, Play, ShieldCheck, Sparkles, Square, UserRound, Video, Wallpaper, Wand2, Layers } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, CalendarPlus, Columns2, Eraser, Expand, ImageIcon, ImagePlus, Info, Lock, Megaphone, Monitor, Pin, Play, ShieldCheck, Sparkles, Square, UserRound, Video, Wallpaper, Wand2, Layers } from "lucide-react";
 import { api, Badge, Button, Card, cx, Empty, Field, Input, Modal, useApi, useToast } from "../ui";
 import { useLang, useT } from "../i18n";
 import { useProject } from "./project-context";
@@ -26,9 +27,10 @@ type T2 = readonly [string, string];
 type OutilVue = { id: string; nom: T2; mieux: T2; disponible: boolean; conseille: boolean; redessine: boolean; prixMicro: number | null; prix: string | null; prixCourt: string | null };
 type GesteVue = { id: string; nom: T2; aide: T2; kind: "image" | "video"; demande: { label: T2; exemple: T2; min: number } | null; outils: OutilVue[]; conseil: string | null };
 type ModeleImageVue = { id: string; nom: T2; idee: T2; offre?: boolean; format: string; epingle: boolean; dansJours: number | null };
-export type ModeleVideoVue = { id: string; nom: T2; quoi: T2; geste: string; dureeS: number; /** La durée du devis : ce qui est vraiment fait et compté. */ dureeAffichee: number; secondesFilmees: number; plans: number; garde: T2; /** Ce qu'il reçoit vraiment tant que rien n'est filmé par l'IA (`planSur`). */ pourLInstant?: T2; as: "post" | "ad"; scene: string; sansIa?: boolean; offre?: boolean; outil: string | null; gratuit: boolean; prix: string | null; prixCourt: string | null; auPlus: string | null; raison: string | null; planSur?: string | null };
+export type ModeleVideoVue = { id: string; nom: T2; quoi: T2; geste: string; dureeS: number; /** La durée du devis : ce qui est vraiment fait et compté. */ dureeAffichee: number; secondesFilmees: number; plans: number; garde: T2; /** Ce qu'il reçoit vraiment tant que rien n'est filmé par l'IA (`planSur`). */ pourLInstant?: T2; as: "post" | "ad"; scene: string; sansIa?: boolean; offre?: boolean; outil: string | null; gratuit: boolean; prix: string | null; prixCourt: string | null; auPlus: string | null; raison: string | null; /** Fermé faute de photo du produit : le geste qui l'ajoute remplace le bouton. */ photoManque?: boolean; planSur?: string | null };
 type Creation = { id: string; assetId: string | null; url: string | null; thumbUrl: string | null; geste: string; mode: string; kind: "image" | "video"; outil: string; cout: string; costMicro: number; status: "ok" | "rate" | "produit_modifie"; at: number; servie: boolean; usages: string[] };
 type PhotoProduit = { id: string; url: string; thumbUrl: string | null };
+type ProduitVue = PhotoProduit & { key: string; nom: string };
 type EnCours = { id: string; kind: "image" | "video"; /** Le scénario d'une vidéo s'écrit : rien n'est encore filmé. */ scenario?: true; progress: number | null; sourceUrl: string | null };
 export type Etat = {
   modes: { id: Mode; nom: T2; aide: T2 }[];
@@ -37,6 +39,8 @@ export type Etat = {
   sousLePrix: T2;
   gestes: GesteVue[];
   lotMax: number;
+  /** Combien de photos « tout mon catalogue » traiterait : son prix est celui de toutes. */
+  lotPhotos: number;
   plafondVideos: { inclus: number; faites: number; restantes: number; phrase: string | null };
   modelesImages: ModeleImageVue[];
   modelesVideos: ModeleVideoVue[];
@@ -48,6 +52,10 @@ export type Etat = {
   nonServies: { n: number; phrase: string | null };
   produit: { nom: string | null; services: boolean };
   photosProduit: PhotoProduit[];
+  /** Les produits que l'atelier peut montrer, chacun avec sa vraie photo ; vide pour un métier de services. */
+  produits: ProduitVue[];
+  /** Aucun produit n'a sa photo : dit avant tout prix, avec l'endroit où l'ajouter. */
+  photoManquante: { phrase: string; ou: "ici" | "catalogue" } | null;
   enCours: EnCours[];
 };
 
@@ -127,6 +135,7 @@ export default function TabAtelier() {
   const [geste, setGeste] = useState<Ouvert>(null);
   const [modele, setModele] = useState<ModeleVideoVue | null>(null);
   const [avantApres, setAvantApres] = useState(false);
+  const [produitKey, setProduitKey] = useState<string | null>(null);
   const suivre = useSuivi(reload);
   const sceneRef = useRef<HTMLDivElement>(null);
   const decorRef = useRef<HTMLInputElement>(null);
@@ -149,6 +158,8 @@ export default function TabAtelier() {
     versLaScene();
   };
   const ferme = locked || !data.conditions.acceptees;
+  // Le produit montré par ses images et ses vidéos : le sien s'il l'a choisi, sinon le premier qui a sa photo.
+  const produit = data.produits.find((x) => x.key === produitKey) ?? data.produits[0] ?? null;
   return (
     <div className="@container mx-auto grid max-w-7xl grid-cols-1 gap-8" data-atelier>
       {locked && <PlanRequired what="images" />}
@@ -161,7 +172,7 @@ export default function TabAtelier() {
       )}
 
       <div ref={sceneRef} className="scroll-mt-4">
-        <Scene etat={data} mode={mode} setMode={setMode} type={type} setType={setType} decor={decor} setDecor={setDecor} ajouts={ajouts} setAjouts={setAjouts} onStarted={onStarted} disabled={ferme} decorRef={decorRef} onModele={setModele} />
+        <Scene etat={data} mode={mode} setMode={setMode} type={type} setType={setType} decor={decor} setDecor={setDecor} ajouts={ajouts} setAjouts={setAjouts} onStarted={onStarted} disabled={ferme} decorRef={decorRef} onModele={setModele} produit={produit} onProduit={setProduitKey} onPhoto={reload} />
       </div>
       <VideosSection etat={data} onChoisir={setModele} />
       <RetouchesSection etat={data} disabled={ferme} onGeste={(g) => setGeste({ geste: g })} onScene={versLaScene} onAvantApres={() => setAvantApres(true)} />
@@ -184,7 +195,7 @@ export default function TabAtelier() {
       <MurCreations etat={data} projectId={id} onNouvelle={versLaScene} />
 
       <GesteDialog etat={data} ouvert={geste} setOuvert={setGeste} mode={mode} onStarted={onStarted} disabled={ferme} />
-      <ModeleDialog etat={data} modele={modele} onClose={() => setModele(null)} projectId={id} onAvantApres={() => { setModele(null); setAvantApres(true); }} />
+      <ModeleDialog etat={data} modele={modele} onClose={() => setModele(null)} projectId={id} produit={produit} onProduit={setProduitKey} onPhoto={reload} onAvantApres={() => { setModele(null); setAvantApres(true); }} />
       <AvantApres open={avantApres} onClose={() => setAvantApres(false)} onStarted={onStarted} />
     </div>
   );
@@ -251,10 +262,58 @@ export function ChoixPersonnes({ busy, onSans, onAutoriser, onModifier }: { busy
 /** Le refus « il manque l'accord pour montrer une personne », dit par le serveur avant tout devis. */
 const manqueLAccord = (e: unknown) => (e as { code?: string } | null)?.code === "atelier_personne";
 
+/** Avec quel produit ? Une boutique qui en vend plusieurs le dit ici, pour ses images comme pour ses vidéos ; un seul produit : rien à choisir. */
+export function ChoixProduit({ produits, produit, onChange, className }: { produits: ProduitVue[]; produit: ProduitVue | null; onChange: (key: string) => void; className?: string }) {
+  const t = useT();
+  if (!produit || produits.length < 2) return null;
+  return (
+    <label className={cx("flex min-w-0 items-center gap-2.5 text-sm", className)} data-atelier-produit={produit.key}>
+      <img src={produit.thumbUrl ?? produit.url} alt="" className="size-11 shrink-0 rounded-xl object-cover" />
+      <span className="hidden shrink-0 text-muted min-[480px]:inline">{t("Avec", "With")}</span>
+      <select aria-label={t("Avec quel produit ?", "With which product?")} value={produit.key} onChange={(e) => onChange(e.target.value)} className="min-h-11 min-w-0 flex-1 text-ellipsis rounded-xl border border-line bg-card px-3 text-[15px] font-medium">
+        {produits.map((x) => <option key={x.key} value={x.key}>{x.nom}</option>)}
+      </select>
+    </label>
+  );
+}
+
+/** Aucun produit n'a sa photo : ce qui manque, et le geste qui l'ajoute, ici même ou dans la fiche du produit. Avant, le prix s'acceptait puis la création échouait. */
+export function PhotoManquante({ manque, projectId, onPhoto, className }: { manque: NonNullable<Etat["photoManquante"]>; projectId: string; onPhoto: () => unknown; className?: string }) {
+  const t = useT();
+  const toast = useToast();
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const envoyer = async (files: FileList | null) => {
+    if (!files?.length || busy) return;
+    setBusy(true);
+    try {
+      const fd = new FormData();
+      Array.from(files).slice(0, 10).forEach((x) => fd.append("files", x));
+      fd.append("role", "original");
+      const { avertissements } = await api<{ avertissements?: string[] }>(`/api/projects/${projectId}/files`, { form: fd });
+      await onPhoto();
+      // Une photo gardée de côté (pas encore vérifiée, ou refusée) le dit avec sa phrase.
+      if (avertissements?.length) toast("bad", avertissements[0]);
+      else toast("ok", t("Votre photo est là : l'atelier part d'elle.", "Your photo is in: the workshop starts from it."));
+    } catch (e) { toast("bad", (e as Error).message); } finally { setBusy(false); }
+  };
+  return (
+    <div className={cx("flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3 text-sm", className)} data-atelier-photo-manque={manque.ou}>
+      <p className="min-w-0 flex-1 basis-60">{manque.phrase}</p>
+      {manque.ou === "ici" ? (
+        <>
+          <Button variant="secondary" className={BOUTON_BARRE} loading={busy} icon={<ImagePlus className="size-4" aria-hidden />} onClick={() => input.current?.click()} data-atelier-ajouter-photo>{t("Ajouter une photo", "Add a photo")}</Button>
+          <input ref={input} type="file" accept="image/*" multiple className="hidden" aria-label={t("Photos de votre produit", "Photos of your product")} onChange={(e) => { void envoyer(e.target.files); e.target.value = ""; }} />
+        </>
+      ) : <Link href={`/studio/${projectId}/catalogue`} className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-card px-4 text-center text-sm font-medium leading-tight text-ink hover:border-ink" data-atelier-ouvrir-catalogue>{t("Ouvrir mon Catalogue", "Open my Catalog")}<ArrowRight className="size-4" aria-hidden /></Link>}
+    </div>
+  );
+}
+
 /** La grande barre « Que voulez-vous créer ? » : un bouton qui ne se coupe jamais (il passe à la ligne et grandit). */
 const BOUTON_BARRE = "!h-auto min-h-11 !whitespace-normal py-2.5 text-center leading-tight";
 
-export function Scene({ etat, mode, setMode, type, setType, decor, setDecor, ajouts, setAjouts, onStarted, disabled, decorRef, onModele }: { etat: Etat; mode: Mode; setMode: (m: Mode) => void; type: "image" | "video"; setType: (t: "image" | "video") => void; decor: string; setDecor: (s: string) => void; ajouts: string[]; setAjouts: (a: string[]) => void; onStarted: (jobId?: string) => void; disabled: boolean; decorRef: React.RefObject<HTMLInputElement | null>; onModele: (m: ModeleVideoVue) => void }) {
+export function Scene({ etat, mode, setMode, type, setType, decor, setDecor, ajouts, setAjouts, onStarted, disabled, decorRef, onModele, produit, onProduit, onPhoto }: { etat: Etat; mode: Mode; setMode: (m: Mode) => void; type: "image" | "video"; setType: (t: "image" | "video") => void; decor: string; setDecor: (s: string) => void; ajouts: string[]; setAjouts: (a: string[]) => void; onStarted: (jobId?: string) => void; disabled: boolean; decorRef: React.RefObject<HTMLInputElement | null>; onModele: (m: ModeleVideoVue) => void; produit: ProduitVue | null; onProduit: (key: string) => void; onPhoto: () => unknown }) {
   const { id } = useProject();
   const t = useT();
   const { lang } = useLang();
@@ -268,7 +327,7 @@ export function Scene({ etat, mode, setMode, type, setType, decor, setDecor, ajo
   const [busy, setBusy] = useState(false);
   const [modeleId, setModeleId] = useState<string>(etat.modelesVideos.find((m) => !m.gratuit && m.prix)?.id ?? etat.modelesVideos[0]?.id ?? "");
   const operation = useRef<string | null>(null);
-  useEffect(() => { operation.current = null; }, [decor, ajouts, aspect]);
+  useEffect(() => { operation.current = null; }, [decor, ajouts, aspect, produit?.key]);
   const ameliorer = async () => {
     try {
       const r = await api<{ texte: string; ajouts: string[] }>(`/api/projects/${id}/atelier`, { body: { action: "ameliorer", texte: decor, geste: "scene", aspect } });
@@ -280,7 +339,7 @@ export function Scene({ etat, mode, setMode, type, setType, decor, setDecor, ajo
     setBusy(true);
     try {
       const operationId = operation.current ?? (operation.current = crypto.randomUUID());
-      const request = { kind: "usage_scene", aspect, topic: demande || undefined, count: 1, allowGenerate: true, noStock: true, atelier: { mode, ...(sansPersonne ? { sansPersonne: true } : {}) } };
+      const request = { kind: "usage_scene", aspect, topic: demande || undefined, count: 1, allowGenerate: true, noStock: true, atelier: { mode, ...(produit ? { produit: produit.key } : {}), ...(sansPersonne ? { sansPersonne: true } : {}) } };
       const quote = await api<{ jobId?: string; approvalToken: string; maximumMicro: number; estimatePct: number; maximumPct: number; maximumCalls: number }>(`/api/projects/${id}/images/v2`, { body: { action: "quote", operationId, request } });
       if (quote.jobId) return onStarted(quote.jobId);
       if (quote.maximumMicro > 0 && !(await cost.confirm("image", { quote }))) return;
@@ -341,6 +400,7 @@ export function Scene({ etat, mode, setMode, type, setType, decor, setDecor, ajo
       <div className="mt-6 flex flex-wrap items-center gap-2 rounded-[20px] bg-card p-2.5 text-ink shadow-[0_18px_40px_rgba(0,0,0,.35)] @xl:pl-5" data-atelier-barre={type}>
         {type === "image" ? (
           <>
+            <ChoixProduit produits={etat.produits} produit={produit} onChange={onProduit} className="basis-full border-b border-line pb-2.5 @xl:-ml-2.5 @xl:basis-[calc(100%+0.625rem)]" />
             <label htmlFor="atelier-decor" className="sr-only">{t("Que voulez-vous créer ?", "What do you want to create?")}</label>
             <input id="atelier-decor" ref={decorRef} value={decor} maxLength={200} onChange={(e) => setDecor(e.target.value)} placeholder={t("Que voulez-vous créer ?", "What do you want to create?")} title={geste.demande ? `${t("Par exemple", "For example")} : ${pick(geste.demande.exemple, lang)}` : undefined} className="min-h-11 min-w-0 grow basis-full rounded-xl bg-transparent px-3 text-[15px] placeholder:text-muted focus-visible:outline-2 focus-visible:outline-[var(--or-2)] @xl:px-0 @6xl:basis-0" data-atelier-decor />
             <div className="flex grow flex-nowrap gap-2 @6xl:grow-0">
@@ -350,7 +410,7 @@ export function Scene({ etat, mode, setMode, type, setType, decor, setDecor, ajo
               </label>
               {mode !== "moi" && <Button variant="secondary" className={cx(BOUTON_BARRE, "flex-1 @xl:flex-none")} icon={<Wand2 className="size-4" aria-hidden />} onClick={ameliorer} disabled={disabled} data-atelier-ameliorer>{t("Améliorer avec SINA (gratuit)", "Improve with SINA (free)")}</Button>}
             </div>
-            <button type="button" className={cx("atelier-or inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-5 py-2.5 text-[15px] font-semibold leading-tight shadow-[0_6px_18px_rgba(196,154,90,.35)] transition hover:brightness-105 disabled:opacity-55", "w-full @xl:w-auto")} disabled={disabled || busy || !outilScene} onClick={() => go()} data-atelier-scene-go aria-label={outilScene?.prix ? `${t("Créer", "Create")} : ${outilScene.prix}` : undefined} title={outilScene?.prix ?? undefined} aria-busy={busy || undefined}>
+            <button type="button" className={cx("atelier-or inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-5 py-2.5 text-[15px] font-semibold leading-tight shadow-[0_6px_18px_rgba(196,154,90,.35)] transition hover:brightness-105 disabled:opacity-55", "w-full @xl:w-auto")} disabled={disabled || busy || !outilScene || !!etat.photoManquante} onClick={() => go()} data-atelier-scene-go aria-label={outilScene?.prix ? `${t("Créer", "Create")} : ${outilScene.prix}` : undefined} title={outilScene?.prix ?? undefined} aria-busy={busy || undefined}>
               <Sparkles className={cx("size-4", busy && "animate-pulse")} aria-hidden />
               {outilScene && prixScene ? <span>{t("Créer", "Create")} <span className="font-medium opacity-80">· {prixScene}</span></span> : t("Pas encore ouvert", "Not open yet")}
             </button>
@@ -368,6 +428,8 @@ export function Scene({ etat, mode, setMode, type, setType, decor, setDecor, ajo
           </>
         )}
       </div>
+
+      {etat.photoManquante && <PhotoManquante manque={etat.photoManquante} projectId={id} onPhoto={onPhoto} className="mt-3 border border-white/20 bg-white/[.08] text-white" />}
 
       {type === "image" && ajouts.length > 0 && (
         <div className="mt-3 flex flex-wrap items-center gap-1.5" data-atelier-ajouts>
@@ -441,7 +503,7 @@ export function VideosSection({ etat, onChoisir }: { etat: Etat; onChoisir: (m: 
                 <h4 className="text-[15px] font-semibold leading-snug @xl:text-base">{pick(m.nom, lang)}</h4>
                 {m.planSur && <p className="mt-1.5 w-fit rounded-lg bg-warn-soft px-2 py-1 text-[11.5px] font-semibold leading-tight text-warn" data-atelier-photo-animee={m.id}>{t("Photo animée pour l'instant", "Animated photo for now")}</p>}
                 <p className="mt-1 text-[13px] leading-snug text-muted @xl:text-[13.5px]">{pick(m.planSur && m.pourLInstant ? m.pourLInstant : m.quoi, lang)}</p>
-                {m.raison && <p className="mt-2 flex items-start gap-1.5 text-xs text-muted" data-atelier-verrou={m.id}><Lock className="mt-0.5 size-3 shrink-0" aria-label={t("Réservé", "Locked")} />{m.raison}</p>}
+                {m.raison && <p className="mt-2 flex items-start gap-1.5 text-xs text-muted" data-atelier-verrou={m.id}><Lock className="mt-0.5 size-3 shrink-0" aria-label={t("Réservé", "Locked")} />{m.photoManque && etat.photoManquante ? t("Il manque une photo de votre produit.", "A photo of your product is missing.") : m.raison}</p>}
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
                   {prix ? <span className={cx("rounded-full px-2.5 py-1 text-xs font-semibold", m.gratuit ? "bg-ok-soft text-ok" : "bg-[var(--or-soft)] text-[var(--or-texte)]")} data-atelier-video-prix={m.id} title={m.prix ?? undefined}>{prix}</span> : <span className="text-xs text-muted" data-atelier-video-prix={m.id}>{m.raison ? t("Fermée pour l'instant", "Closed for now") : t("Pas encore ouvert", "Not open yet")}</span>}
                   <button type="button" onClick={() => onChoisir(m)} className="inline-flex min-h-9 items-center gap-1 rounded-full px-2 py-1.5 text-[13.5px] font-semibold leading-tight hover:bg-paper-2" data-atelier-video-choisir={m.id} aria-label={`${t("Choisir", "Choose")} : ${pick(m.nom, lang)}`}>{t("Choisir", "Choose")}<ArrowRight className="size-3.5" aria-hidden /></button>
@@ -471,7 +533,7 @@ export function VideosSection({ etat, onChoisir }: { etat: Etat; onChoisir: (m: 
 }
 
 /** Le choix d'un modèle de vidéo : ses mises en garde et son « au plus » se lisent AVANT de partir vers la vidéo guidée. */
-export function ModeleDialog({ etat, modele: m, onClose, projectId, onAvantApres }: { etat: Etat; modele: ModeleVideoVue | null; onClose: () => void; projectId: string; onAvantApres: () => void }) {
+export function ModeleDialog({ etat, modele: m, onClose, projectId, onAvantApres, produit = null, onProduit, onPhoto }: { etat: Etat; modele: ModeleVideoVue | null; onClose: () => void; projectId: string; onAvantApres: () => void; produit?: ProduitVue | null; onProduit?: (key: string) => void; onPhoto?: () => unknown }) {
   const t = useT();
   const { lang } = useLang();
   const geste = m ? etat.gestesCamera.find((g) => g.id === m.geste) : null;
@@ -479,22 +541,25 @@ export function ModeleDialog({ etat, modele: m, onClose, projectId, onAvantApres
     <Modal open={!!m} onClose={onClose} title={m ? pick(m.nom, lang) : ""} wide>
       {m && (
         <div className="grid gap-4" data-atelier-modele-choix={m.id}>
-          <p className="text-sm">{pick(m.quoi, lang)}</p>
+          {/* Une photo animée pour l'instant : sa vraie promesse est dite plus bas, jamais « le produit tourne » juste au-dessus. */}
+          {!(m.planSur && m.pourLInstant) && <p className="text-sm">{pick(m.quoi, lang)}</p>}
           <p className="text-sm text-muted" data-atelier-duree-choix={m.id}>{t(`${m.dureeAffichee} secondes`, `${m.dureeAffichee} seconds`)}{m.plans > 1 && m.secondesFilmees > 0 ? t(`, ${m.plans} plans filmés`, `, ${m.plans} filmed shots`) : ""}{geste ? ` · ${pick(geste.nom, lang)}` : ""}</p>
+          {!m.sansIa && onProduit && <ChoixProduit produits={etat.produits} produit={produit} onChange={onProduit} />}
           {m.planSur
             ? <div className="grid gap-1 rounded-2xl bg-warn-soft p-3 text-sm text-warn" data-atelier-photo-animee-choix={m.id}><p className="font-semibold">{t("Photo animée pour l'instant", "Animated photo for now")}</p>{m.pourLInstant && <p>{pick(m.pourLInstant, lang)}</p>}</div>
             : <p className="flex items-start gap-2 rounded-2xl bg-warn-soft p-3 text-sm text-warn" data-atelier-garde={m.id}><ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden />{pick(m.garde, lang)}</p>}
           {m.offre && <p className="text-sm">{t("Vous écrivez votre offre à l'étape suivante, avec vos mots : elle n'est jamais inventée.", "You write your offer in the next step, in your own words: it is never made up.")}</p>}
           {etat.produit.services && <p className="text-xs text-muted">{t("Pour une entreprise de services, les vidéos montrent votre métier et vos réalisations, jamais une personne inventée.", "For a service business, videos show your trade and your work, never an invented person.")}</p>}
-          <div className="grid gap-1 rounded-2xl border border-line p-3 text-sm">
+          {m.photoManque && etat.photoManquante ? <PhotoManquante manque={etat.photoManquante} projectId={projectId} onPhoto={onPhoto ?? (() => {})} className="bg-warn-soft text-warn" /> : <div className="grid gap-1 rounded-2xl border border-line p-3 text-sm">
             {m.prix ? <span className="font-medium" data-atelier-modele-prix>{m.gratuit ? m.prix : `${t("Prix probable", "Likely price")} : ${m.prix}`}</span> : m.raison ? <span className="text-warn" data-atelier-raison>{m.raison}</span> : <span className="text-muted">{t("Pas encore ouvert", "Not open yet")}</span>}
             {m.planSur && <span className="text-muted" data-atelier-plan-sur={m.id}>{m.planSur}</span>}
             {!m.gratuit && <span className="text-xs text-muted">{pick(etat.sousLePrix, lang)} {t("Le prix exact vous est redonné sur la carte d'accord, avant toute création.", "The exact price is given again on the approval card, before anything is created.")}</span>}
-          </div>
+          </div>}
           <div className="flex justify-end">
             {m.gratuit ? <Button className={BOUTON_BARRE} onClick={onAvantApres} data-atelier-avant-apres>{t("Choisir mes deux photos", "Choose my two photos")}</Button>
+              : m.photoManque && etat.photoManquante ? null
               : m.raison || !m.prix ? <Button variant="secondary" className={BOUTON_BARRE} disabled>{t("Utiliser ce modèle", "Use this template")}</Button>
-              : <a className="atelier-or inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-center text-sm font-semibold leading-tight" href={lienVideoGuidee(projectId, m as unknown as ModeleVideo, lang === "en" ? "en" : "fr")} data-atelier-video-go={m.id}>{t("Régler ma vidéo et la créer", "Set up and create my video")}<ArrowRight className="size-4" aria-hidden /></a>}
+              : <a className="atelier-or inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-center text-sm font-semibold leading-tight" href={lienVideoGuidee(projectId, m as unknown as ModeleVideo, lang === "en" ? "en" : "fr", produit?.key)} data-atelier-video-go={m.id}>{t("Régler ma vidéo et la créer", "Set up and create my video")}<ArrowRight className="size-4" aria-hidden /></a>}
           </div>
         </div>
       )}
@@ -528,9 +593,9 @@ export function RetouchesSection({ etat, disabled, onGeste, onScene, onAvantApre
           </button>
         ))}
       </div>
-      <button type="button" onClick={() => onGeste("lot")} disabled={disabled} data-atelier-geste="lot" className="mt-3 inline-flex min-h-10 flex-wrap items-center gap-x-2 gap-y-1 rounded-full border border-line bg-card px-4 py-2 text-left text-sm leading-tight hover:border-ink disabled:opacity-55">
+      <button type="button" onClick={() => onGeste("lot")} disabled={disabled || !etat.lotPhotos} data-atelier-geste="lot" className="mt-3 inline-flex min-h-10 flex-wrap items-center gap-x-2 gap-y-1 rounded-full border border-line bg-card px-4 py-2 text-left text-sm leading-tight hover:border-ink disabled:opacity-55">
         <Layers className="size-4" aria-hidden /><span className="font-medium">{etat.produit.services ? t("Toutes mes photos", "All my photos") : t("Tout mon catalogue", "My whole catalogue")}</span>
-        <span className="text-muted">{etat.produit.services ? t(`le même fond pour vos photos, jusqu'à ${etat.lotMax} d'un coup`, `the same background for your photos, up to ${etat.lotMax} at once`) : t(`le même fond pour vos photos de produit, jusqu'à ${etat.lotMax} d'un coup`, `the same background for your product photos, up to ${etat.lotMax} at once`)}{lot ? ` · ${lot} ${t("par photo", "per photo")}` : ""}</span>
+        <span className="text-muted">{etat.produit.services ? t(`le même fond pour vos photos, jusqu'à ${etat.lotMax} d'un coup`, `the same background for your photos, up to ${etat.lotMax} at once`) : t(`le même fond pour vos photos de produit, jusqu'à ${etat.lotMax} d'un coup`, `the same background for your product photos, up to ${etat.lotMax} at once`)}{!etat.lotPhotos ? ` · ${t("ajoutez d'abord vos photos dans l'onglet Images", "first add your photos in the Images tab")}` : lot ? ` · ${lot} ${etat.lotPhotos > 1 ? t(`pour vos ${etat.lotPhotos} photos`, `for your ${etat.lotPhotos} photos`) : t("pour votre photo", "for your photo")}` : ""}</span>
       </button>
     </section>
   );
@@ -782,7 +847,7 @@ export function MurCreations({ etat, projectId, onNouvelle }: { etat: Etat; proj
       )}
       {ratees.length > 0 && (
         <ul className="mt-3 grid gap-1 text-xs text-muted" data-atelier-ratees>
-          {ratees.map((c) => <li key={c.id} className="flex items-center gap-1.5" data-atelier-creation={c.id} data-atelier-etat="rate"><span className="size-1.5 rounded-full bg-bad" aria-hidden /><span>{t("Ratée le", "Failed on")} {date(c.at)} : {c.costMicro > 0 ? <>{t("elle n'a pas passé la relecture, elle n'est pas montrée", "it didn't pass the check, so it isn't shown")} ({c.cout}).</> : t("rien ne vous a été compté.", "nothing was charged to you.")}</span></li>)}
+          {ratees.map((c) => <li key={c.id} className="flex items-start gap-1.5" data-atelier-creation={c.id} data-atelier-etat="rate"><span className="mt-[5px] size-1.5 shrink-0 rounded-full bg-bad" aria-hidden /><span>{t("Ratée le", "Failed on")} {date(c.at)} : {c.costMicro > 0 ? <>{t("elle n'a pas passé la relecture, elle n'est pas montrée", "it didn't pass the check, so it isn't shown")} ({c.cout}).</> : t("rien ne vous a été compté.", "nothing was charged to you.")}</span></li>)}
         </ul>
       )}
     </section>

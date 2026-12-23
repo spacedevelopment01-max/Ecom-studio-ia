@@ -27,6 +27,7 @@ import { plafondTexte } from "../../atelier/prix";
 import type { AgentTool, ToolContext } from "../types";
 import { project } from "./common";
 import { poserDansPublication, poserDansPublicite, poserSurLeSite } from "../../atelier/placer";
+import { photoQuiManqueALAtelier, produitDeLaDemande, produitsMontrables } from "../../atelier/produits";
 
 const lang = (): "fr" | "en" => L("fr", "en") as "fr" | "en";
 const nom = (x: readonly [string, string]) => x[lang() === "fr" ? 0 : 1];
@@ -52,6 +53,7 @@ const etatTool: AgentTool<Record<string, never>> = {
       summary: L(`Atelier : ${dorment.length} création(s) pas encore servie(s) ; vidéos du mois : ${plafond.faites}/${plafond.inclus}.`, `Workshop: ${dorment.length} unused creation(s).`),
       data: {
         lien: lienAtelier(p.id), conditionsAcceptees: conditionsAcceptees(ctx.user.id), gestes,
+        ...(p.business === "services" ? {} : { produits: produitsMontrables(p).map((x) => x.nom), photoManquante: photoQuiManqueALAtelier(p)?.phrase ?? null }),
         videos: { ...plafond, phrase: plafondTexte(plafond, lg), modeles: modelesVideosPour(p.business === "services").map((m) => { const d = prixModeleVideo(ctx.user.id, p, m); return { modele: m.id, nom: nom(m.nom), quoi: nom(d.planSur && m.pourLInstant ? m.pourLInstant : m.quoi), gratuit: !!m.sansIa, demandeUneOffre: !!m.offre, prix: d.prix, auPlus: d.auPlus, planSur: d.planSur, raison: d.raison }; }) },
         modelesEpingles: modelesPour(new Date(), { offreSaisie: false }).filter((m) => m.epingle).map((m) => ({ nom: nom(m.nom), idee: nom(m.idee), dansJours: m.dansJours })),
         creationsQuiDorment: dorment.slice(0, 12).map((c) => ({ creationId: c.id, assetId: c.assetId, geste: c.geste, at: c.at })),
@@ -61,7 +63,7 @@ const etatTool: AgentTool<Record<string, never>> = {
   },
 };
 
-type CreerArgs = { geste: Exclude<GesteId, "video">; mode: "sina" | "ensemble"; assetId?: string; mots?: string; outil?: string; aspect?: "4:5" | "1:1" | "9:16" | "16:9" };
+type CreerArgs = { geste: Exclude<GesteId, "video">; mode: "sina" | "ensemble"; assetId?: string; produit?: string; mots?: string; outil?: string; aspect?: "4:5" | "1:1" | "9:16" | "16:9" };
 /** maxMicro : la borne haute signée de l'accord, en coulisses ; probableMicro : le coût probable du même devis, celui que la carte de l'écran montre. */
 type Devis = { kind: "scene"; operationId: string; request: Parameters<typeof devisScene>[3]; token: string; maxMicro: number; probableMicro: number } | { kind: "retouche"; operationId: string; demande: Parameters<typeof devisRetouche>[3]; token: string; maxMicro: number; probableMicro: number };
 
@@ -73,7 +75,7 @@ const cleDevis = (ctx: ToolContext, a: CreerArgs) => `${ctx.runId}:${imageBindin
 async function devisDuGeste(ctx: ToolContext, a: CreerArgs): Promise<Devis[]> {
   const p = project(ctx);
   if (a.geste === "scene") {
-    const request = { kind: "usage_scene" as const, aspect: a.aspect ?? "4:5", topic: a.mots?.trim() || undefined, count: 1, allowGenerate: true, noStock: true, atelier: { mode: a.mode } };
+    const request = { kind: "usage_scene" as const, aspect: a.aspect ?? "4:5", topic: a.mots?.trim() || undefined, count: 1, allowGenerate: true, noStock: true, atelier: { mode: a.mode, ...(a.produit ? { produit: a.produit } : {}) } };
     const operationId = `syna-atelier-${newId()}`, q = await devisScene(ctx.user, p.id, operationId, request);
     if ("jobId" in q) throw new Error(L("Cette création est déjà lancée.", "This creation has already started."));
     return [{ kind: "scene", operationId, request, token: q.approvalToken, maxMicro: q.maximumMicro, probableMicro: q.estimateMicro }];
@@ -93,11 +95,12 @@ async function devisDuGeste(ctx: ToolContext, a: CreerArgs): Promise<Devis[]> {
 
 const creerTool: AgentTool<CreerArgs> = {
   name: "atelier.creer", module: "atelier", kind: "generate", needsProject: true,
-  description: "PAYANT (prix sur la carte d'accord, en part de son budget du mois ; rien ne part sans sa confirmation) : fait un geste de l'atelier, par le même chemin que l'écran. geste : scene (son vrai produit dans un décor, toujours fait par OpenAI et relu par le juge qui lit l'étiquette), fond (change le fond), retirer (retire un objet), story, carre, lot (le même fond pour toutes ses photos de produit, 30 au plus). mode : sina (« je m'en occupe » : outil OpenAI) ou ensemble (« on le fait ensemble » : l'outil qu'IL a choisi dans atelier.etat). assetId : la photo à retoucher (files.list), sauf scene et lot. mots : SES mots tels quels (décor, fond, objet à retirer) ; inutiles pour story et carre. aspect : format de la scène. Jamais de personne sans sa photo et son accord écrit, ou « Autoriser des personnes » allumé par lui (onglet Images). Le résultat arrive dans « Mes créations » ; une image ratée ou dont le produit a changé lui est dite telle quelle.",
+  description: "PAYANT (prix sur la carte d'accord, en part de son budget du mois ; rien ne part sans sa confirmation) : fait un geste de l'atelier. geste : scene (son vrai produit dans un décor, toujours fait par OpenAI et relu par le juge qui lit l'étiquette), fond (change le fond), retirer (retire un objet), story, carre, lot (le même fond pour toutes ses photos de produit, 30 au plus). mode : sina (« je m'en occupe » : outil OpenAI) ou ensemble (« on le fait ensemble » : l'outil qu'IL a choisi dans atelier.etat). assetId : la photo à retoucher (files.list), sauf scene et lot. produit : lequel montrer (atelier.etat). mots : SES mots tels quels (décor, fond, objet à retirer) ; inutiles pour story et carre. aspect : format de la scène. Jamais de personne sans sa photo et son accord écrit, ou « Autoriser des personnes » allumé par lui. Le résultat arrive dans « Mes créations » ; une image ratée ou dont le produit a changé lui est dite telle quelle.",
   args: z.object({
     geste: z.enum(["scene", "fond", "story", "carre", "retirer", "lot"]),
     mode: z.enum(["sina", "ensemble"]),
     assetId: z.string().max(40).optional(),
+    produit: z.string().max(200).optional(),
     mots: z.string().max(300).optional(),
     outil: z.string().max(80).optional(),
     aspect: z.enum(["4:5", "1:1", "9:16", "16:9"]).optional(),
@@ -127,10 +130,10 @@ const creerTool: AgentTool<CreerArgs> = {
   },
 };
 
-const videoTool: AgentTool<{ modele: ModeleVideoId }> = {
+const videoTool: AgentTool<{ modele: ModeleVideoId; produit?: string }> = {
   name: "atelier.video", module: "atelier", kind: "read", needsProject: true,
-  description: "Gratuit : prépare une vidéo pour vendre d'après un modèle de l'atelier (tourne, cadeau, deballage, vraie-vie, details, avant-apres, offre, pub-15) et rend l'adresse de la vidéo guidée déjà remplie, où le client voit le prix et confirme (même devis, même accord, même plafond de vidéos du mois que l'écran). avant-apres : gratuit, deux de ses vraies photos montées par le Studio ; offre : seulement avec son offre écrite, jamais inventée.",
-  args: z.object({ modele: z.enum(["tourne", "cadeau", "deballage", "vraie-vie", "details", "avant-apres", "offre", "pub-15"]) }).strict(),
+  description: "Gratuit : prépare une vidéo pour vendre d'après un modèle de l'atelier (tourne, cadeau, deballage, vraie-vie, details, avant-apres, offre, pub-15) et rend l'adresse de la vidéo guidée déjà remplie, où le client voit le prix et confirme, comme à l'écran. avant-apres : gratuit, deux de ses vraies photos montées par le Studio ; offre : seulement avec son offre écrite, jamais inventée.",
+  args: z.object({ modele: z.enum(["tourne", "cadeau", "deballage", "vraie-vie", "details", "avant-apres", "offre", "pub-15"]), produit: z.string().max(200).optional() }).strict(),
   run: (ctx, a) => {
     const p = project(ctx), lg = lang(), m = modeleVideo(a.modele, p.business === "services");
     if (!m) return { ok: false, internal: true, summary: "Ce modèle montre un produit emballé ou sur un socle : son métier n'en vend pas. Propose vraie-vie, details, avant-apres, offre ou pub-15." };
@@ -138,7 +141,9 @@ const videoTool: AgentTool<{ modele: ModeleVideoId }> = {
     // Le devis dit lui-même qu'il ne reste plus de vidéo ce mois-ci ; une photo animée par le Studio n'en prend aucune.
     const plafond = plafondDuProjet(p.id), d = prixModeleVideo(ctx.user.id, p, m);
     if (d.raison) return { ok: false, summary: d.raison };
-    return { ok: true, summary: L(`Vidéo « ${nom(m.nom)} » prête à lancer dans la vidéo guidée${d.planSur ? "" : ` (vidéos du mois : ${plafond.faites}/${plafond.inclus})`}.`, `Video "${nom(m.nom)}" ready in the guided video.`), data: { lien: lienVideoGuidee(p.id, m, lg), ...(d.planSur && m.pourLInstant ? { ceQuIlRecoit: nom(m.pourLInstant) } : { garde: nom(m.garde) }), dureeS: d.dureeS, plans: m.plans, prix: d.prix, auPlus: d.auPlus, planSur: d.planSur }, hint: `Donne-lui le prix tel quel : c'est le même que sur la page de la vidéo guidée. ${d.planSur ? "Rien n'est filmé par l'IA pour l'instant : dis-lui planSur tel quel, et ne promets pas ce que le modèle montrerait." : "Une image fixe est faite et relue, puis filmée."} Donne-lui le lien : il confirme lui-même.${m.offre ? " Il écrit son offre sur cette page, avec ses mots." : ""} Jamais de personne ni de main dans la vidéo.` };
+    // Celui qu'il nomme, sinon le premier qui a sa photo ; la page de la vidéo guidée le montre et lui laisse en changer.
+    const montre = p.business === "services" ? undefined : a.produit ? produitDeLaDemande(p, { produit: a.produit }) : produitsMontrables(p)[0];
+    return { ok: true, summary: L(`Vidéo « ${nom(m.nom)} » prête à lancer dans la vidéo guidée${d.planSur ? "" : ` (vidéos du mois : ${plafond.faites}/${plafond.inclus})`}.`, `Video "${nom(m.nom)}" ready in the guided video.`), data: { lien: lienVideoGuidee(p.id, m, lg, montre?.key), ...(montre ? { produit: montre.nom } : {}), ...(d.planSur && m.pourLInstant ? { ceQuIlRecoit: nom(m.pourLInstant) } : { garde: nom(m.garde) }), dureeS: d.dureeS, plans: m.plans, prix: d.prix, auPlus: d.auPlus, planSur: d.planSur }, hint: `Donne-lui le prix tel quel : c'est le même que sur la page de la vidéo guidée. ${d.planSur ? "Rien n'est filmé par l'IA pour l'instant : dis-lui planSur tel quel, et ne promets pas ce que le modèle montrerait." : "Une image fixe est faite et relue, puis filmée."} Donne-lui le lien : il confirme lui-même.${m.offre ? " Il écrit son offre sur cette page, avec ses mots." : ""} Jamais de personne ni de main dans la vidéo.` };
   },
 };
 

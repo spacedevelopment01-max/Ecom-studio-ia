@@ -31,6 +31,8 @@ import { mesCreations, nonServies, phraseNonServies } from "./journal";
 import { plafondDuProjet } from "../videos-du-mois";
 import { peopleAllowed } from "../people-policy";
 import { vraisPixelsActifs } from "./scene";
+import { photoQuiManqueALAtelier, photosDuCatalogue, photosDuProduit, produitsMontrables, vueDePhoto } from "./produits";
+import { photoQuiManque, photosDuMetier } from "../video-v2/three-scenes";
 import { getSetting } from "../settings";
 import { raisonPourLeClient } from "../ai/phrase-pour-le-client";
 import { ELEVENLABS_BRANCHE, ELEVENLABS_RAISON, musiqueAtelier, nomMusique } from "./musique";
@@ -97,9 +99,11 @@ export function prixModeleVideo(userId: string, p: Project, m: ModeleVideo): { e
   const lg = lang();
   if (m.sansIa) return { estimateMicro: 0, capMicro: 0, prix: lg === "fr" ? "Gratuit" : "Free", auPlus: null, outil: null, raison: null, planSur: null, dureeS: m.dureeS, secondesFilmees: 0 };
   const reglages = reglagesDuModele(m);
+  // Le premier produit qui a sa photo, comme sur la page de réglage : il ne ferme pas les vidéos d'une boutique parce qu'un autre n'en a pas.
+  const produit = produitsMontrables(p)[0];
   let q: ReturnType<typeof devisVideoGuidee>;
   // Quoi qu'il arrive au devis de CETTE vidéo (un modèle arrêté, un tarif manquant), elle seule le dit : l'onglet reste ouvert.
-  try { q = devisVideoGuidee(p, { ...reglages, subject: null, request: m.scene }); }
+  try { q = devisVideoGuidee(p, { ...reglages, subject: produit ? { kind: "product", key: produit.key } : null, request: m.scene }); }
   catch (e) {
     logError("atelier:devis-video", e as Error, { userId, projectId: p.id, details: { modele: m.id } });
     return { estimateMicro: 0, capMicro: 0, prix: null, auPlus: null, outil: null, raison: raisonDeLAtelier((e as Error).message, userId, lg) ?? L("Le prix de cette vidéo ne se calcule pas pour l'instant : rien n'est lancé. Le reste de l'atelier reste ouvert.", "This video's price can't be worked out right now: nothing is started. The rest of the workshop stays open."), planSur: null, dureeS: reglages.totalS, secondesFilmees: 0 };
@@ -172,10 +176,11 @@ export async function gardeFousAtelier(userId: string, projectId: string, o: { t
 export function etatAtelier(userId: string, p: Project) {
   const lg = lang();
   const base = pctBaseFor(userId, p.id);
+  const montrables = produitsMontrables(p), lot = photosDuCatalogue(p.id).length;
   const gestes = (Object.keys(GESTES) as GesteId[]).map((g) => {
     const montres = outilsDuGeste(g), outils = montres.map((o) => {
       // « Tout mon catalogue » : le prix de toutes ses photos, pas celui d'une seule.
-      const prix = o.disponible ? prixDuGeste(userId, p.id, g, o.id, { nombre: g === "lot" ? photosDuCatalogue(p.id).length : 1 }) : null;
+      const prix = o.disponible ? prixDuGeste(userId, p.id, g, o.id, { nombre: g === "lot" ? lot : 1 }) : null;
       return { id: o.id, nom: o.nom, mieux: o.mieux, disponible: o.disponible, conseille: o.conseille, redessine: o.redessine, prixMicro: prix?.totalMicro ?? null, prix: prix?.texte ?? null, prixCourt: prix ? prixCourt(prix.totalMicro, base, lg) : null };
     });
     const services = p.business === "services", x = gestePour(g, services);
@@ -194,12 +199,14 @@ export function etatAtelier(userId: string, p: Project) {
     baseConnue: !!base,
     gestes,
     lotMax: LOT_MAX,
+    /** Combien de photos « tout mon catalogue » traiterait : son prix est celui de toutes. */
+    lotPhotos: lot,
     plafondVideos: { ...plafond, phrase: plafondTexte(plafond, lg) },
     modelesImages: (p.business === "services" ? pourUnMetier : <T,>(x: T) => x)(modelesPour(new Date(), { offreSaisie: false }).map(({ date: _d, mois: _m, ...m }) => m)),
     modelesVideos: modelesVideosPour(p.business === "services").map((m) => {
       const d = prixModeleVideo(userId, p, m), camera = gesteDuModele(m, { photoDuDos: false });
       // Le mouvement montré est celui que la vidéo aura : rien de filmé, c'est celui que le Studio donne à la photo.
-      return { ...m, geste: d.planSur ? gesteAuMontage(safeCamera(camera.camera)) : camera.id, dureeAffichee: d.dureeS, secondesFilmees: d.secondesFilmees, outil: d.outil, gratuit: !!m.sansIa, prix: d.prix, prixCourt: m.sansIa ? d.prix : d.prix && d.estimateMicro > 0 ? prixCourt(d.estimateMicro, base, lg) : d.prix, auPlus: d.auPlus, raison: d.raison, planSur: d.planSur, estimateMicro: d.estimateMicro, capMicro: d.capMicro };
+      return { ...m, geste: d.planSur ? gesteAuMontage(safeCamera(camera.camera)) : camera.id, dureeAffichee: d.dureeS, secondesFilmees: d.secondesFilmees, outil: d.outil, gratuit: !!m.sansIa, prix: d.prix, prixCourt: m.sansIa ? d.prix : d.prix && d.estimateMicro > 0 ? prixCourt(d.estimateMicro, base, lg) : d.prix, auPlus: d.auPlus, raison: d.raison, /** Fermé faute de photo du produit (et pas pour une autre raison, un forfait par exemple). */ photoManque: !!d.raison && d.raison === photoQuiManque(p), planSur: d.planSur, estimateMicro: d.estimateMicro, capMicro: d.capMicro };
     }),
     gestesCamera: GESTES_CAMERA.map(({ id, nom }) => ({ id, nom })),
     musique: { style: musique.style, nom: nomMusique(musique.style, lg), elevenlabs: ELEVENLABS_BRANCHE, raison: ELEVENLABS_RAISON },
@@ -209,7 +216,11 @@ export function etatAtelier(userId: string, p: Project) {
     nonServies: { n: dorment.length, phrase: phraseNonServies(dorment.length, lg) },
     // Pour la présentation seulement (aucun appel) : le nom du produit, ses vraies photos et les créations en cours.
     produit: { nom: nomDuProduit(p), services: p.business === "services" },
-    photosProduit: photosDuProduit(p.id),
+    // Un métier de services : les photos mêmes que ses vidéos animent (ses réalisations et son lieu, pas seulement un produit).
+    photosProduit: p.business === "services" ? photosDuMetier(p.id, 8).flatMap((x) => { const a = getAsset(x); return a ? [vueDePhoto(a)] : []; }) : photosDuProduit(p.id),
+    // Les produits à montrer, chacun avec sa photo (le premier est proposé), et ce qui manque quand aucun n'en a.
+    produits: montrables.map((x) => ({ key: x.key, nom: x.nom, ...vueDePhoto(getAsset(x.photoId)!) })),
+    photoManquante: photoQuiManqueALAtelier(p),
     enCours: creationsEnCours(p.id),
   };
 }
@@ -234,30 +245,24 @@ export function nomDuProduit(p: Pick<Project, "product" | "brand" | "business">)
   return tete.slice(0, 49).replace(/\s+\S*$/, "").replace(/(?:\s+(?:de|du|des|d'|la|le|les|l'|et|ou|à|au|aux|en|pour|avec|sans|sur))+$/i, "") || null;
 }
 
-const lireMeta = (m: string | null): unknown => { try { return JSON.parse(m || "{}"); } catch { return {}; } };
-
-/** Les vraies photos de produit du client (jamais une image créée), pour la scène et les cartes de vidéos. */
-export function photosDuProduit(projectId: string, max = 8): { id: string; url: string; thumbUrl: string | null }[] {
-  const rows = all<{ id: string; thumb_key: string | null; meta: string | null }>("SELECT id, thumb_key, meta FROM assets WHERE project_id = ? AND deleted_at IS NULL AND kind = 'image' AND origin IN ('upload','site') AND role IN ('original','packshot','product') ORDER BY created_at LIMIT ?", projectId, max * 2);
-  return rows
-    .filter((r) => verificationDe(lireMeta(r.meta))?.etat !== "refusee")
-    .slice(0, max)
-    .map((r) => ({ id: r.id, url: `/api/files/${r.id}`, thumbUrl: r.thumb_key ? `/api/files/${r.id}?thumb=1` : null }));
-}
+/** Les vraies photos de produit du client et celles de son catalogue (jamais une image créée) : `produits.ts`. */
+export { photosDuCatalogue, photosDuProduit } from "./produits";
 
 /**
  * Les créations de l'atelier en cours (retouches, scènes, avant-après, vidéos et leur scénario) : l'avancement est celui de la
  * tâche, jamais un chiffre inventé ; `progress` est null tant que la tâche n'en a donné aucun. Une vidéo de la vidéo guidée n'est
- * de l'atelier que si elle vient d'un de ses modèles.
+ * de l'atelier que si elle vient d'un de ses modèles. L'image montrée derrière est la photo dont la création part : celle du produit choisi.
  */
 export function creationsEnCours(projectId: string): { id: string; kind: "image" | "video"; scenario?: true; progress: number | null; sourceUrl: string | null }[] {
   const rows = all<{ id: string; type: string; progress: number; payload: string }>("SELECT id, type, progress, payload FROM jobs WHERE project_id = ? AND status IN ('queued','running') AND type IN ('image.edit','image.v2','atelier.avant-apres','video.scenes','video.scenario') ORDER BY created_at DESC LIMIT 12", projectId);
   return rows.flatMap((r) => {
-    let pl: { assetId?: string; avant?: string; request?: { atelier?: unknown; modele?: string; sceneImages?: ({ assetId?: string } | null)[] } } = {};
+    let pl: { assetId?: string; avant?: string; request?: { atelier?: { produit?: string }; modele?: string; subject?: { key?: string }; sceneImages?: ({ assetId?: string } | null)[] } } = {};
     try { pl = JSON.parse(r.payload || "{}"); } catch { /* charge illisible : on garde la tâche sans image */ }
     const video = r.type.startsWith("video."), kind = video || r.type === "atelier.avant-apres" ? "video" as const : "image" as const;
     if ((r.type === "image.v2" && !pl.request?.atelier) || (video && !pl.request?.modele)) return [];
-    const src = r.type === "atelier.avant-apres" ? pl.avant : video ? pl.request?.sceneImages?.find((x) => x?.assetId)?.assetId ?? photosDuProduit(projectId, 1)[0]?.id : pl.assetId;
+    const produit = video ? pl.request?.subject?.key : pl.request?.atelier?.produit;
+    const saPhoto = () => { const p = loadProject(projectId); if (p.business === "services") return video ? photosDuMetier(projectId, 1)[0] : undefined; const l = produitsMontrables(p); return (l.find((x) => x.key === produit || x.nom === produit) ?? l[0])?.photoId; };
+    const src = r.type === "atelier.avant-apres" ? pl.avant : r.type === "image.edit" ? pl.assetId : pl.request?.sceneImages?.find((x) => x?.assetId)?.assetId ?? saPhoto();
     const a = src ? getAsset(src) : null;
     return [{ id: r.id, kind, ...(r.type === "video.scenario" ? { scenario: true as const } : {}), progress: r.progress > 0 && r.progress < 1 ? r.progress : null, sourceUrl: a && a.project_id === projectId && !a.deleted_at ? `/api/files/${a.id}` : null }];
   }).slice(0, 6);
@@ -272,9 +277,4 @@ export function nomOutil(id: string, lg: "fr" | "en"): string {
   const noms: Record<string, [string, string]> = { studio: ["Le Studio (montage gratuit)", "The Studio (free edit)"], "studio-video": ["Vidéo guidée du Studio", "Studio guided video"], openai: ["Mon outil habituel", "My usual tool"] };
   // Un outil hors de la liste (ancienne création) : un mot simple, jamais le nom d'une société.
   return (noms[provider] ?? ["Un autre outil", "Another tool"])[lg === "fr" ? 0 : 1];
-}
-
-/** Les photos du client pour le lot « tout mon catalogue » (photos de produit fournies, au plus `LOT_MAX`). */
-export function photosDuCatalogue(projectId: string): string[] {
-  return all<{ id: string }>("SELECT id FROM assets WHERE project_id = ? AND deleted_at IS NULL AND kind = 'image' AND origin IN ('upload','site') AND role IN ('original','packshot','product') ORDER BY created_at LIMIT ?", projectId, LOT_MAX).map((r) => r.id);
 }

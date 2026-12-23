@@ -16,7 +16,7 @@ import { MEDIA_MODELS } from "@/lib/ai/media-models";
 import { GET as atelierGet } from "@/app/api/projects/[id]/atelier/route";
 import { POST as videoPost } from "@/app/api/projects/[id]/creative/video/route";
 import { MODELES_VIDEOS, lienVideoGuidee, reglagesDuModele } from "@/lib/atelier/modeles-videos";
-import { seedImageFixture } from "./image-v2-fixtures";
+import { seedCutout, seedImageFixture } from "./image-v2-fixtures";
 
 beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn(() => { throw Error("HTTP provider forbidden"); }));
@@ -30,6 +30,7 @@ describe("un seul prix pour chaque modèle de vidéo", () => {
     const u = await createUser(`prix-video-${crypto.randomUUID()}@example.invalid`, "synthetic-test-only", "Test");
     state.user = { ...u, role: "client" };
     const pid = seedImageFixture(u.id, "cosmetic");
+    await seedCutout(u.id, pid); // Sans photo du produit, aucun modèle ne s'ouvre (23 décembre 2026).
     grantProjectPlan(pid, "dominer");
     const ctx = { params: Promise.resolve({ id: pid }) };
     const etat = await (await atelierGet(new Request(`http://localhost/api/projects/${pid}/atelier`), ctx)).json();

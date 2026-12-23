@@ -80,7 +80,8 @@ export function GuidedVideo({ as,initialSlot }: { as: "post" | "ad";initialSlot?
   // Rapport 09, point 11 : la photo n'est animée qu'après « j'ai les droits sur cette photo ».
   const [rights,setRights]=useState(false);
   useEffect(() => {
-    if (!subjectKey && subjects[0]) setSubjectKey(subjects[0].key);
+    // Un produit qui a sa photo d'abord : la vidéo part d'elle.
+    if (!subjectKey && subjects[0]) setSubjectKey((subjects.find((s) => s.hasPhoto) ?? subjects[0]).key);
   }, [subjects, subjectKey]);
   const subject = subjectChoice(subjects.find((s) => s.key === subjectKey) ?? subjects[0]);
   const quoteContext=useRef("");
@@ -94,7 +95,7 @@ export function GuidedVideo({ as,initialSlot }: { as: "post" | "ad";initialSlot?
   // Modèle prêt de l'atelier (rapport 10, point 10) : un clic dans l'atelier remplit la demande ; le client la voit et
   // peut la changer. Le modèle fixe le geste de caméra côté serveur (jamais de main ni de personne). Comme l'atelier
   // l'annonce (« une image fixe d'abord, puis le mouvement »), la vidéo part en « créer d'abord des images ».
-  useEffect(()=>{if(initialSlot)return;const q=new URLSearchParams(window.location.search),m=q.get("atelierModele");if(!m||(q.get("atelierAs")??"post")!==as)return;setModele({id:m,nom:q.get("atelierNom")??m});setGeneration("staged");setRequest(q.get("atelierDemande")??"");setScenes(Math.max(1,Math.min(6,Number(q.get("atelierPlans"))||1)));setTotalS(Math.max(6,Math.min(60,Number(q.get("atelierDuree"))||8)));},[as,initialSlot]);
+  useEffect(()=>{if(initialSlot)return;const q=new URLSearchParams(window.location.search),m=q.get("atelierModele");if(!m||(q.get("atelierAs")??"post")!==as)return;setModele({id:m,nom:q.get("atelierNom")??m});setGeneration("staged");setRequest(q.get("atelierDemande")??"");setScenes(Math.max(1,Math.min(6,Number(q.get("atelierPlans"))||1)));setTotalS(Math.max(6,Math.min(60,Number(q.get("atelierDuree"))||8)));const produit=q.get("atelierProduit");if(produit)setSubjectKey(produit);},[as,initialSlot]);
   const avecOffre=!!modele&&!!modeleVideo(modele.id)?.offre;
   const sansOffre=modele?offreQuiManque(modeleVideo(modele.id),offre.texte,lang==="en"?"en":"fr"):null;
   const modeleBody=modele?{modele:modele.id,...(avecOffre&&offre.texte.trim()?{offre:offre.texte.trim(),offreFin:offre.fin.trim()||undefined}:{})}:{};

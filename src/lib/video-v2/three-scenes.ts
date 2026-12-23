@@ -224,11 +224,12 @@ export function photosDuMetier(projectId: string, max = 6): string[] {
 /** Ce que montre le plan sûr : le produit détouré (validé), sinon sa vraie photo ; pour un métier de services, une de ses vraies photos (`k` : le plan). */
 export function safeShotSource(p: Project, s: SubjectOption | null, k = 0): { kind: "cutout" | "photo"; assetId: string } | null {
   if (p.business === "services" || s?.kind === "service") { const photos = photosDuMetier(p.id); return photos.length ? { kind: "photo", assetId: photos[k % photos.length] } : null; }
-  if (s?.referenceAssetId && s.key !== "main" && s.name !== p.product.name) return { kind: "photo", assetId: s.referenceAssetId };
+  // Un produit du Catalogue : sa photo, jamais celle d'un autre à sa place.
+  if (s && s.key !== "main" && s.name !== p.product.name) return s.referenceAssetId ? { kind: "photo", assetId: s.referenceAssetId } : null;
   const cut = validCutouts(p.id)[0];
   if (cut) return { kind: "cutout", assetId: cut.id };
-  const ref = productReferences(p.id)[0];
-  return ref ? { kind: "photo", assetId: ref.assetId } : null;
+  const ref = productReferences(p.id)[0]?.assetId ?? s?.referenceAssetId;
+  return ref ? { kind: "photo", assetId: ref } : null;
 }
 
 /** Mode par défaut : plans IA pour un produit, plans libres de droits pour un service. */
@@ -656,13 +657,13 @@ async function runThreeScenesInScope(ctx:JobContext|null,projectId:string,req:Th
   if (mode === "ai") {
     // 3. Produit : jamais de substitut ; la référence STABLE du produit (reconstruction validée, détourage valide,
     // photo du client) sert à toutes les scènes pour garder la même forme, les mêmes couleurs et matières.
-    const mainProduct = !s || s.kind !== "service" && (!s.referenceAssetId || s.key === "main" || s.name === p0.product.name);
+    const mainProduct = !s || s.kind !== "service" && (s.key === "main" || s.name === p0.product.name);
     const stable = !req.binding && mainProduct ? productReferences(projectId)[0] ?? null : null;
     const refId = stable?.assetId ?? s?.referenceAssetId ?? null;
     if (stable?.reconstructed) notes.push(C("Produit reconstruit (la partie qui manque est complétée à partir des photos) : ce n'est pas une copie exacte, à vérifier dans l'aperçu.", "Product reconstructed (missing part completed from your photos): a plausible reconstruction, not an exactly recovered shape — check it in the preview."));
     const ref = refId ? getAsset(refId) : null;
     const refBuf = ref && ref.project_id===projectId&&ref.kind==="image"&&!ref.deleted_at ? assetData(ref) : null;
-    if (!refBuf && (!req.generation || (req.generation==="reference"&&Array.from({length:n},(_,k)=>req.sceneImages?.[k]).some(photo=>!photo)))) throw new UserFacingError(L("Il manque une photo de ce produit : la vidéo part du vrai produit, l'IA ne l'invente pas.", "Add a photo of this product first: the video starts from your real product, the AI never invents it."));
+    if (!refBuf && (!req.generation || ((req.generation==="reference"||(req.modele&&s?.kind!=="service"&&p0.business!=="services"))&&Array.from({length:n},(_,k)=>req.sceneImages?.[k]).some(photo=>!photo)))) throw new UserFacingError(L("Il manque une photo de ce produit : la vidéo part du vrai produit, l'IA ne l'invente pas.", "Add a photo of this product first: the video starts from your real product, the AI never invents it."));
     const direct=req.generation && req.generation!=="staged";
     if(direct){
       if(!deps.directClip)throw new UserFacingError(L("La création directe de vidéos n'est pas disponible. Rien d'autre n'est mis à la place.", "Direct video creation isn't available. Nothing else is put in its place."));
