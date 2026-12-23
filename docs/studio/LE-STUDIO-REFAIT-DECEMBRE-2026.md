@@ -39,7 +39,14 @@ dont elle parle ; les écrans se mettent à jour seuls.
   chaque fenêtre, la remplit et appuie sur chacun de ses boutons ; `dedans.mjs` : la même chose dans les écrans profonds, éditeurs, sections du site, devis ;
   `captures.mjs` : chaque écran, ordinateur et téléphone). Le 23 décembre, les vingt et un
   onglets de dix clients ont été regardés un par un, sur ordinateur et sur téléphone.
-- La forme de chaque demande à l'IA contrôlée gratuitement auprès du vrai service (aucune réponse générée).
+- La forme de chaque demande à l'IA contrôlée gratuitement auprès du vrai service (aucune réponse générée) : 103 demandes des deux parcours, 103 acceptées
+  le 23 décembre.
+- Le thème des boutiques contrôlé en entier avec l'outil de Shopify (`scripts/verify-theme.sh`) : 205 cas, aucune erreur, le 23 décembre.
+
+Ce que ces contrôles ont trouvé et qui est réparé, pour ne pas le refaire : une carte d'accord ouverte derrière la fenêtre qui l'appelle ; un numéro qui en
+écrase un autre entre l'écran et le serveur (« Revenir à celle-ci ») ; un compte différent dans le menu et dans la page ; un bouton qui remontre toujours la
+même chose (« Autres idées ») ; une version de SINA perdue après quinze retouches. Un essai qui appelle la fonction directement ne voit aucun de ces
+défauts : il faut passer par l'adresse que l'écran appelle, ou par l'écran.
 
 ## Jamais essayé pour de vrai
 
