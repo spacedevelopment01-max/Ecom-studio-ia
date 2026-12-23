@@ -11,6 +11,7 @@ import { api, Badge, Button, Card, Empty, Field, Input, Modal, Select, Toggle, u
 import { useProject } from "./project-context";
 import { copier, useRelecture } from "./publications-commun";
 import { ConnectStore } from "./tab-catalogue";
+import { DROITS_A_COLLER, DROITS_SHOPIFY } from "@/lib/integrations/droits-shopify";
 import { useLang, useT } from "../i18n";
 
 type Provider = { key: string; label: string; networks: string[]; capabilities: string[]; configured: boolean };
@@ -37,7 +38,7 @@ export default function TabConnexions() {
   const t = useT();
   const { lang } = useLang();
   const { data, error, reload } = useApi<{ providers: Provider[]; connections: Conn[]; publicUrl: boolean }>(`/api/connections?project=${id}`);
-  const { data: magasins, error: errMagasins, reload: relire } = useApi<{ stores: Reliee[] }>(`/api/projects/${id}/products/stores`);
+  const { data: magasins, error: errMagasins, reload: relire } = useApi<{ stores: Reliee[]; acheteurs: { lueLe: number | null; souci: string | null } }>(`/api/projects/${id}/products/stores`);
   const [relier, setRelier] = useState<Plateforme | null>(null);
   const [quitter, setQuitter] = useState<{ nom: string; fr: string; en: string; url: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -77,7 +78,9 @@ export default function TabConnexions() {
         <Badge tone={STATUS[c.status]?.tone ?? "neutral"}>{STATUS[c.status] ? t(STATUS[c.status].fr, STATUS[c.status].en) : c.status}</Badge>
       </div>
       {c.statusMessage && <p className="text-sm text-bad">{c.statusMessage}</p>}
-      {c.missing.length > 0 && <p className="text-sm text-warn">{t("Il manque une autorisation. Reliez ce compte de nouveau en acceptant tout.", "A permission is missing. Link this account again and accept everything.")}</p>}
+      {c.missing.length > 0 && <p className="text-sm text-warn" data-droits-manquants>{p.key === "shopify"
+        ? t(`Le Studio n'a pas encore le droit de : ${DROITS_SHOPIFY.filter((d) => c.missing.includes(d.droit) && !(d.droit === "read_all_orders" && c.missing.includes("read_orders"))).map((d) => d.pourquoi).join(", ")}. Reliez votre boutique de nouveau : le guide donne la liste complète des droits.`, `The Studio doesn't have these permissions yet: ${c.missing.join(", ")}. Link your store again: the guide gives the full list.`)
+        : t("Il manque une autorisation. Reliez ce compte de nouveau en acceptant tout.", "A permission is missing. Link this account again and accept everything.")}</p>}
       {p.networks.length > 0 && <Toggle checked={c.linked} disabled={busy === c.id} onChange={(v) => patch(c.id, { projectId: id, linked: v })} label={t("Utiliser pour ce projet", "Use for this project")} />}
       {c.provider === "pinterest" && c.boards && <Field label={t("Tableau où publier", "Board to post on")} htmlFor={`b-${c.id}`}><Select id={`b-${c.id}`} value={c.boardId ?? ""} onChange={(e) => patch(c.id, { boardId: e.target.value })}><option value="">{t("Choisir un tableau…", "Choose a board…")}</option>{c.boards.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select></Field>}
       {c.provider === "youtube" && <Field label={t("Qui voit vos vidéos", "Who sees your videos")} htmlFor={`y-${c.id}`}><Select id={`y-${c.id}`} value={c.privacy ?? "private"} onChange={(e) => patch(c.id, { privacy: e.target.value })}><option value="private">{t("Vous seul", "Only you")}</option><option value="unlisted">{t("Ceux qui ont le lien", "Anyone with the link")}</option><option value="public">{t("Tout le monde", "Everyone")}</option></Select></Field>}
@@ -104,6 +107,11 @@ export default function TabConnexions() {
                   <Button variant={oui ? "secondary" : "primary"} icon={<Plug className="size-4" />} onClick={() => setRelier(cle)} data-relier={cle}>{oui ? t("Relier une autre boutique", "Link another store") : t("Relier", "Link")}</Button>
                 </div>
                 {comptes.map((c) => compte(c, shopify!))}
+                {(comptes.some((c) => !c.missing.includes("read_orders")) || (cle === "woocommerce" && ici.length > 0)) && <p className={"text-sm " + (magasins.acheteurs?.souci ? "text-warn" : "text-ink-2")} data-acheteurs>
+                  {t("Une fois par jour, le Studio lit vos commandes, sans rien y changer : elles font vos chiffres, et vos acheteurs se rangent dans vos ", "Once a day, the Studio reads your orders, without changing anything: they make your figures, and your buyers are added to your ")}
+                  <Link href={`/studio/${id}/gestion?vue=clients`} className="font-medium text-ink underline underline-offset-4">{t("Clients", "Customers")}</Link>.
+                  {magasins.acheteurs?.souci ? " " + t(`À savoir : ${magasins.acheteurs.souci}.`, `Note: ${magasins.acheteurs.souci}.`) : magasins.acheteurs?.lueLe ? t(` Dernière lecture le ${new Date(magasins.acheteurs.lueLe).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}.`, ` Last read on ${new Date(magasins.acheteurs.lueLe).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}.`) : ""}
+                </p>}
                 {ici.map((s) => (
                   <div key={s.id} className="flex flex-wrap items-center gap-3 border-t border-line pt-4" data-magasin={s.id}>
                     <div className="min-w-0 flex-1 basis-52"><p className="break-all font-medium">{s.store}</p><p className="text-sm text-muted">{t(`${s.linked} produit${s.linked > 1 ? "s" : ""} relié${s.linked > 1 ? "s" : ""}`, `${s.linked} linked product${s.linked > 1 ? "s" : ""}`)}{s.lastSyncAt ? t(`, dernier échange le ${new Date(s.lastSyncAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}`, `, last exchange ${new Date(s.lastSyncAt).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}`) : ""}</p></div>
@@ -139,7 +147,6 @@ export default function TabConnexions() {
  * droits, l'installe, puis donne ici ses deux identifiants ; aucune attente de validation par Shopify. Quand l'administration a
  * ouvert la liaison directe, elle est proposée d'abord.
  */
-const DROITS = "write_themes, write_products, read_locations, write_inventory, write_publications, write_online_store_pages, write_online_store_navigation, write_legal_policies, write_files, write_discounts";
 function RelierShopify({ projectId, direct, onClose, onDone }: { projectId: string; direct: ((shop: string) => void) | null; onClose: () => void; onDone: () => void }) {
   const t = useT();
   const toast = useToast();
@@ -165,7 +172,7 @@ function RelierShopify({ projectId, direct, onClose, onDone }: { projectId: stri
       <form onSubmit={send} className="grid gap-4" data-shopify>
         <Field label={t("Adresse de votre boutique", "Your store address")} htmlFor="sh-adr" hint={t("Elle se termine par .myshopify.com", "It ends with .myshopify.com")}><Input id="sh-adr" value={shop} onChange={(e) => setShop(e.target.value)} placeholder={t("ma-boutique.myshopify.com", "my-store.myshopify.com")} inputMode="url" autoCapitalize="none" autoCorrect="off" required /></Field>
         {parDroits && <>
-          <ol className="grid gap-3 text-sm">{etapes.map(([fr, en], i) => <li key={fr} className="flex gap-3"><span className="grid size-6 shrink-0 place-items-center rounded-full bg-paper-2 text-xs font-semibold">{i + 1}</span><span className="grid min-w-0 gap-2">{t(fr, en)}{i === 2 && <span className="flex flex-wrap items-center gap-2 rounded-2xl bg-paper-2 p-3"><code className="min-w-0 flex-1 basis-60 break-words text-xs">{DROITS}</code><Button type="button" size="sm" className="min-h-11" variant="secondary" icon={<Copy className="size-4" />} onClick={async () => { if (await copier(DROITS)) { setCopie(true); setTimeout(() => setCopie(false), 2500); } }}>{copie ? t("Copié", "Copied") : t("Copier", "Copy")}</Button></span>}</span></li>)}</ol>
+          <ol className="grid gap-3 text-sm">{etapes.map(([fr, en], i) => <li key={fr} className="flex gap-3"><span className="grid size-6 shrink-0 place-items-center rounded-full bg-paper-2 text-xs font-semibold">{i + 1}</span><span className="grid min-w-0 gap-2">{t(fr, en)}{i === 2 && <span className="flex flex-wrap items-center gap-2 rounded-2xl bg-paper-2 p-3"><code className="min-w-0 flex-1 basis-60 break-words text-xs" data-droits>{DROITS_A_COLLER}</code><Button type="button" size="sm" className="min-h-11" variant="secondary" icon={<Copy className="size-4" />} onClick={async () => { if (await copier(DROITS_A_COLLER)) { setCopie(true); setTimeout(() => setCopie(false), 2500); } }}>{copie ? t("Copié", "Copied") : t("Copier", "Copy")}</Button></span>}</span></li>)}</ol>
           <div className="grid gap-4 sm:grid-cols-2"><Field label="Client ID" htmlFor="sh-id"><Input id="sh-id" value={clientId} onChange={(e) => setClientId(e.target.value)} autoComplete="off" required minLength={4} /></Field><Field label="Client secret" htmlFor="sh-secret"><Input id="sh-secret" value={secret} onChange={(e) => setSecret(e.target.value)} type="password" autoComplete="off" required minLength={4} /></Field></div>
         </>}
         {faute && <p role="alert" className="rounded-2xl bg-bad-soft px-4 py-3 text-sm text-bad">{faute}</p>}

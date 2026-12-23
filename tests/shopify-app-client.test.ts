@@ -41,7 +41,7 @@ describe("Shopify par l'application du client", async () => {
     const log = faux({ scope: ALL.replace(",write_online_store_navigation", "") });
     const r = await A.relierAppShopify(u.id, pid, { shop: "ma-boutique.myshopify.com", clientId: "id-1", clientSecret: "secret-1" });
     expect(log[0].body).toEqual({ grant_type: "client_credentials", client_id: "id-1", client_secret: "secret-1" });
-    expect(r.manque).toEqual([{ droit: "write_online_store_navigation", pourquoi: "créer tes menus" }]);
+    expect(r.manque).toEqual([{ droit: "write_online_store_navigation", pourquoi: "créer vos menus" }]);
     const c = one<{ access_token: string; meta: string; expires_at: number }>("SELECT access_token, meta, expires_at FROM connections WHERE id=?", r.connectionId)!;
     expect(c.access_token).not.toContain("jeton"); // chiffré
     expect(c.meta).not.toContain("secret-1");

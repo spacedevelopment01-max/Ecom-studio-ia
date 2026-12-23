@@ -93,11 +93,11 @@ export async function journeePrete(p: Project, at = now(), o: { construit?: bool
   const ymd = formatInTimeZone(at, tz, "yyyy-MM-dd");
   const hier = jourAvant(ymd);
   // Depuis hier matin jusqu'à maintenant : les demandes et les commandes de la veille et du jour.
-  const chiffres = (await mesuresDuProjet(p, hier, ymd, debutDuJour(hier, tz), at)).filter((c) => c.cle === "demandes" || c.cle === "commandes");
+  const lues = await mesuresDuProjet(p, hier, ymd, debutDuJour(hier, tz), at), chiffres = lues.filter((c) => c.cle === "demandes" || c.cle === "commandes"), vendu = lues.find((c) => c.cle === "vendus")?.texte;
   const premier = premierResultat(p.id, at);
   const lus = chiffres.filter((c) => c.valeur != null).map((c) => c.cle === "demandes"
     ? (c.valeur ? L(` ${c.valeur} demande${c.valeur! > 1 ? "s" : ""} reçue${c.valeur! > 1 ? "s" : ""} depuis hier.`, ` ${c.valeur} request${c.valeur! > 1 ? "s" : ""} since yesterday.`) : L(" Aucune demande depuis hier.", " No request since yesterday."))
-    : (c.valeur ? L(` ${c.valeur} commande${c.valeur! > 1 ? "s" : ""} depuis hier.`, ` ${c.valeur} order${c.valeur! > 1 ? "s" : ""} since yesterday.`) : L(" Aucune commande depuis hier.", " No order since yesterday."))).join("");
+    : (c.valeur ? L(` ${c.valeur} commande${c.valeur! > 1 ? "s" : ""} depuis hier${vendu ? ` : ${vendu}` : ""}.`, ` ${c.valeur} order${c.valeur! > 1 ? "s" : ""} since yesterday${vendu ? `: ${vendu}` : ""}.`) : L(" Aucune commande depuis hier.", " No order since yesterday."))).join("");
   const cal = readCalendar(p.id), demain = new Date(Date.parse(`${ymd}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
   // Celles qu'il a datées lui-même dans l'onglet Publications font partie de la même journée que celles du calendrier de SINA.
   const siennes = publicationsDatees(p.id, tz, debutDuJour(demain, tz), at).map((r) => vueDeLaDatee(p.id, r, at));
@@ -209,7 +209,10 @@ export function etatDuMois(chiffres: Chiffre[], precedent: Chiffre[] | null): Et
 export function troisLignes(chiffres: Chiffre[]): string[] {
   const ordre = ["commandes", "montant", "encaisse", "demandes", "facture", "visites", "publiees", "creees", "prevues"];
   const lus = ordre.map((k) => chiffres.find((c) => c.cle === k)).filter((c): c is Chiffre => !!c && c.valeur != null);
-  return lus.slice(0, 3).map((c) => `${c.libelle} : ${c.texte ?? c.valeur}${c.source ? ` (${c.source})` : ""}`);
+  // Ce qui s'est vendu vient en plus, juste après les commandes et leur montant.
+  const vendus = chiffres.find((c) => c.cle === "vendus"), tete = lus.slice(0, 3);
+  if (vendus) tete.splice(tete.filter((c) => c.cle === "commandes" || c.cle === "montant").length, 0, vendus);
+  return tete.map((c) => `${c.libelle} : ${c.texte ?? c.valeur}${c.source ? ` (${c.source})` : ""}`);
 }
 
 /** Ce que SINA a fait pour lui ce mois, compté par le code. */
@@ -241,7 +244,7 @@ const garderLePoint = (projectId: string, point: PointDuMois) => run("INSERT INT
 
 /** Nombres écrits par l'IA absents des chiffres comptés : un bilan qui en contient est refusé (rien d'inventé). */
 export function nombresInventes(texte: string, chiffres: Chiffre[], month?: string): string[] {
-  const permis = new Set([...chiffres.flatMap((c) => (c.valeur == null ? [] : [String(c.valeur)])), ...(month ? [month.slice(0, 4), String(Number(month.slice(5, 7)))] : [])]);
+  const permis = new Set([...chiffres.flatMap((c) => (c.valeur == null ? [] : [String(c.valeur), ...(c.texte?.match(/\d+(?:[.,]\d+)?/g) ?? [])])), ...(month ? [month.slice(0, 4), String(Number(month.slice(5, 7)))] : [])]);
   // Les devises et les noms de chiffres portent parfois un nombre (« 2 », « 3 ») : seuls les nombres hors chiffres comptés sont refusés.
   return [...texte.matchAll(/\d+(?:[.,]\d+)?/g)].map((m) => m[0]).filter((n) => !permis.has(n.replace(",", ".")) && !permis.has(n));
 }
@@ -275,7 +278,7 @@ export async function pointDuMois(p: Project, month: string, o: { jobId?: string
   garderLePoint(p.id, parLeCode);
   if (o.ia === false) return parLeCode;
   const avant = precedent ? `\nMOIS D'AVANT (${moisAvant}) :\n${precedent.filter((c) => c.valeur != null).map((c) => `- ${c.libelle} : ${c.valeur}`).join("\n")}` : "";
-  const prompt = `MOIS : ${month}\nÉTAT (dit par le code) : ${etat.etat === "faible" ? "FAIBLE" : etat.etat === "bon" ? "BON" : "PREMIER MOIS"} — ${etat.raison}\nCHIFFRES (comptés par le Studio, avec leur source) :\n${chiffres.map((c) => `- ${c.libelle} : ${c.valeur ?? c.raison}${c.source ? ` (${c.source})` : ""}`).join("\n")}${avant}\n\nRéponds { "bilan": "…", "mieux": "…", "actions": ["…", "…", "…"] }.`;
+  const prompt = `MOIS : ${month}\nÉTAT (dit par le code) : ${etat.etat === "faible" ? "FAIBLE" : etat.etat === "bon" ? "BON" : "PREMIER MOIS"} — ${etat.raison}\nCHIFFRES (comptés par le Studio, avec leur source) :\n${chiffres.map((c) => `- ${c.libelle} : ${c.texte ?? c.valeur ?? c.raison}${c.source ? ` (${c.source})` : ""}`).join("\n")}${avant}\n\nRéponds { "bilan": "…", "mieux": "…", "actions": ["…", "…", "…"] }.`;
   const usageKey = `point-du-mois:${p.id}:${month}:${empreinte}`;
   const raw = pointDuMoisDeps.ecrire
     ? await pointDuMoisDeps.ecrire(prompt, usageKey)

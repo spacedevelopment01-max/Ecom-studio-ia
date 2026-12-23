@@ -7,12 +7,13 @@ import { body, handle, ok } from "@/lib/http";
 import { projectFromCtx, type Ctx } from "@/lib/route-helpers";
 import { requirePlan } from "@/lib/plan-gates";
 import { connectStore, disconnectStore, listStores, PLATFORMS } from "@/lib/products/sync";
+import { etatDesAcheteurs } from "@/lib/suivi/acheteurs";
 
 export const runtime = "nodejs";
 
 export const GET = handle(async (_req: Request, ctx: Ctx) => {
   const { project: p } = await projectFromCtx(ctx);
-  return ok({ stores: listStores(p.id) });
+  return ok({ stores: listStores(p.id), acheteurs: etatDesAcheteurs(p.id) });
 });
 
 export const POST = handle(async (req: Request, ctx: Ctx) => {
