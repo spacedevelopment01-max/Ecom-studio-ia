@@ -6,6 +6,7 @@ import {AbsoluteFill, Img, OffthreadVideo} from 'remotion';
 import {INTER, useT, ressort, entre, media, TicTac, SonJeu} from './base';
 import {EmojiCouleur} from './emojis';
 import {ACCENT} from '../identite';
+import {pousse} from '../mouvement';
 
 /** les paires de couleurs : [clair, foncé, nom dit en commentaire] pour le haut puis pour le bas */
 export const PAIRES_PREFERES: Record<string, {haut: [string, string, string]; bas: [string, string, string]}> = {
@@ -107,7 +108,7 @@ const Illustration: React.FC<{choix: ChoixPreferes; t: number; debut: number; ta
 		const video = /\.(mp4|webm|mov)$/i.test(choix.src), st: React.CSSProperties = {width: '100%', height: '100%', objectFit: 'cover'};
 		return (
 			<div style={{width: taille, height: taille, borderRadius: 999, overflow: 'hidden', border: '12px solid #fff', boxShadow: '0 22px 50px rgba(0,0,0,.35)', transform: tr}}>
-				{video ? <OffthreadVideo src={media(choix.src)} muted style={st} /> : <Img src={media(choix.src)} style={{...st, transform: `scale(${1.08 + t * 0.012})`}} />}
+				{video ? <OffthreadVideo src={media(choix.src)} muted style={st} /> : <Img src={media(choix.src)} style={{...st, transform: `scale(${1.08 + pousse(t, 0.012)})`}} />}
 			</div>
 		);
 	}

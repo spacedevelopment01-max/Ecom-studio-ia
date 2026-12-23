@@ -3,11 +3,13 @@
 // Fiction assumée, personnages inventés : chacun vient de la bible de la série (rangée par Clap) ; le présentateur
 // du client n'y entre jamais.
 // Les temps donnés aux composants sont ceux du plan (0 = début du plan), sauf les `repliques` de `episode()` (temps de la vidéo).
-// Zones (1080 × 1920) : générique et heure 90-430, image 0-1920, sous-titres 1430-1700 (laisse ce bas libre de texte).
+// Zones (1080 × 1920) : générique et heure 90-430, image 0-1920, sous-titres 1350-1510 (laisse cette bande libre de texte).
 import React, {createContext, useContext} from 'react';
 import {AbsoluteFill, Freeze, useCurrentFrame, Easing} from 'remotion';
 import {dessinerPersonnage, anglesPose, estGeste, etatGeste, GesteQuotidien} from '../personnage/dessin';
-import {BALOO, BRICOLAGE, CALADEA, FPS_A, useTA, useTempsVideo, usePolicesA, val, Anime, etat, Suite, ressortA, entreA, boucheA, hasard, insec, MOTS_A, Mot, COUVERTURE_A} from './trait';
+import {BALOO, BRICOLAGE, CALADEA, FPS_A, useTA, useTempsVideo, usePolicesA, val, Anime, etat, Suite, ressortA, entreA, boucheA, hasard, insec, MOTS_A, Mot, COUVERTURE_A, BAS_ST, tailleLigne} from './trait';
+import {grouperMots} from '../groupes';
+import {pousse} from '../mouvement';
 
 export type PoseMs = 'repos' | 'parle' | 'montre' | 'explique' | 'bras_ouverts' | 'index' | 'pouce' | 'reflechit' | 'haussement' | GesteQuotidien;
 export type ExpressionMs = 'neutre' | 'sourire' | 'content' | 'etonne' | 'rire' | 'serieux' | 'malicieux' | 'inquiet';
@@ -201,7 +203,8 @@ const Lumiere: React.FC<{lumiere: LumiereMs; lampe?: [number, number]; t: number
 const lisse = (f: (t: number) => number, t: number) => (f(t) + f(t - 1 / 30) * 0.6 + f(t - 2 / 30) * 0.3) / 1.9;
 // la place du personnage selon le cadre : largeur du dessin (600 × 1000) et hauteur de son bord haut, pour un écran 1080 × 1920
 const CADRES: Record<CadreMs, {w: number; y: number}> = {
-	pied: {w: 640, y: 630}, genoux: {w: 980, y: 330}, buste: {w: 1400, y: 180}, gros: {w: 1900, y: -10}, visage: {w: 2700, y: -350},
+	// 3.33 : dans les gros plans, la bouche reste au-dessus des sous-titres (y = 1350) : on la voit parler
+	pied: {w: 640, y: 630}, genoux: {w: 980, y: 330}, buste: {w: 1400, y: 180}, gros: {w: 1900, y: -90}, visage: {w: 2700, y: -600},
 };
 /**
  * Un personnage de la série (sa fiche est dans `episode({acteurs})`). Sa bouche suit la voix **seulement quand c'est sa
@@ -243,7 +246,7 @@ export const Acteur: React.FC<{qui: string; cadre?: CadreMs; x?: number; decale?
 export const Scene: React.FC<{decor: DecorMs; lumiere?: LumiereMs; lampe?: [number, number]; camera?: Anime; vise?: [number, number]; bouge?: number; porte?: string; tremble?: Anime; ouverte?: Anime; cle?: Anime; plateaux?: number; flou?: number; sousTitres?: boolean; children?: React.ReactNode}> = ({decor, lumiere = 'jour', lampe, camera, vise = [540, 960], bouge = 0.4, porte, tremble, ouverte, cle, plateaux, flou = 0, sousTitres = true, children}) => {
 	usePolicesA();
 	const t = useTA();
-	const z = val(camera, t, 1, 0.5) * (1 + 0.008 * t);
+	const z = val(camera, t, 1, 0.5) * (1 + pousse(t, 0.008));
 	const ax = Math.sin(t * 0.9) * 6 * bouge + Math.sin(t * 2.3) * 2 * bouge, ay = Math.cos(t * 0.7) * 5 * bouge;
 	return (
 		<LumCtx.Provider value={lumiere}>
@@ -268,34 +271,25 @@ const Grain: React.FC = () => {
 };
 
 // ---------- les sous-titres : la réplique en cours, avec le nom de celui qui parle ----------
-const GROUPES_S: {mots: Mot[]; qui: string | null}[] = (() => {
-	const G: {mots: Mot[]; qui: string | null}[] = []; let g: Mot[] = [];
-	const ferme = () => { if (g.length) { G.push({mots: g, qui: null}); g = []; } };
-	MOTS_A.forEach((m, i) => {
-		g.push(m);
-		const s = MOTS_A[i + 1];
-		if (/[.!?…]$/.test(m.w) || g.length >= 5 || (s && s.s - m.e > 0.28)) ferme();
-	});
-	ferme();
-	return G;
-})();
+// 3.33 : 4 mots au plus, sur une seule ligne (5 mots en faisaient deux, qui descendaient à y = 1700, sous la légende des applications)
+const GROUPES_S: Mot[][] = grouperMots(MOTS_A, 'bas', 4);
 /** les sous-titres de la série (posés par `Scene`) : groupe de mots en blanc, le mot dit en jaune, et l'étiquette du personnage */
-export const SousTitresSerie: React.FC<{y?: number}> = ({y = 1450}) => {
+export const SousTitresSerie: React.FC<{bas?: number}> = ({bas = BAS_ST}) => {
 	const tv = useTempsVideo();
 	if (useContext(FigeCtx) !== null) return null;   // rien ne s'écrit sur l'image figée
 	if (COUVERTURE_A) return null;   // la couverture se fait sans sous-titres
-	const i = GROUPES_S.findIndex((g, k) => tv >= g.mots[0].s - 0.05 && tv < (GROUPES_S[k + 1] ? Math.min(GROUPES_S[k + 1].mots[0].s - 0.05, g.mots[g.mots.length - 1].e + 0.6) : g.mots[g.mots.length - 1].e + 0.6));
+	const i = GROUPES_S.findIndex((g, k) => tv >= g[0].s - 0.05 && tv < (GROUPES_S[k + 1] ? Math.min(GROUPES_S[k + 1][0].s - 0.05, g[g.length - 1].e + 0.6) : g[g.length - 1].e + 0.6));
 	if (i < 0) return null;
-	const g = GROUPES_S[i], qui = quiParle(g.mots[0].s + 0.01), f = qui ? EP.acteurs[qui] : undefined;
-	const k = entreA(tv, g.mots[0].s - 0.05, g.mots[0].s + 0.08, 0, 1);   // 3.33 : plein dès sa première image (jamais en fondu)
-	const recit = !f;
+	const g = GROUPES_S[i], qui = quiParle(g[0].s + 0.01), f = qui ? EP.acteurs[qui] : undefined;
+	const k = entreA(tv, g[0].s - 0.05, g[0].s + 0.08, 0, 1);   // 3.33 : plein dès sa première image (jamais en fondu)
+	const recit = !f, mots = g.map((m) => insec(m.w.replace(/[.,:;]$/, ''))), taille = tailleLigne(mots, recit ? CALADEA : BRICOLAGE, recit ? 'italic 700' : 800, recit ? 76 : 80, 0.28);
 	return (
-		<div style={{position: 'absolute', left: 0, right: 0, top: y, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, pointerEvents: 'none', transform: `translateY(${(1 - k) * 8}px)`}}>
-			{f && <span style={{fontFamily: BRICOLAGE, fontWeight: 800, fontSize: 40, letterSpacing: 2, textTransform: 'uppercase', color: '#fff', background: f.couleur, padding: '6px 22px', borderRadius: 14, boxShadow: '0 6px 0 rgba(0,0,0,.35)'}}>{f.nom}</span>}
-			<div style={{maxWidth: 960, textAlign: 'center', lineHeight: 1.08}}>
-				{g.mots.map((m, j) => { const dit = tv >= m.s - 0.04 && tv <= m.e + 0.05;
-					return <span key={j} style={{display: 'inline-block', margin: '0 11px', fontFamily: recit ? CALADEA : BRICOLAGE, fontStyle: recit ? 'italic' : 'normal', fontWeight: 800, fontSize: recit ? 76 : 80, letterSpacing: recit ? 0 : -1, color: dit ? '#ffd43b' : '#fff',
-						WebkitTextStroke: '11px #0a0a12', paintOrder: 'stroke fill', textShadow: '0 8px 26px rgba(0,0,0,.65)', transform: `scale(${dit ? 1.05 : 1})`} as React.CSSProperties}>{insec(m.w.replace(/[.,:;]$/, ''))}</span>; })}
+		<div data-sous-titres style={{position: 'absolute', left: 0, right: 0, bottom: 1920 - bas, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, pointerEvents: 'none', transform: `translateY(${(1 - k) * 8}px)`}}>
+			{f && <span style={{fontFamily: BRICOLAGE, fontWeight: 800, fontSize: 34, letterSpacing: 2, lineHeight: 1.15, textTransform: 'uppercase', color: '#fff', background: f.couleur, padding: '6px 22px', borderRadius: 14, boxShadow: '0 6px 0 rgba(0,0,0,.35)'}}>{f.nom}</span>}
+			<div style={{maxWidth: 850, textAlign: 'center', lineHeight: 1.08}}>
+				{g.map((m, j) => { const dit = tv >= m.s - 0.04 && tv <= m.e + 0.05;
+					return <span key={j} style={{display: 'inline-block', margin: '0 11px', fontFamily: recit ? CALADEA : BRICOLAGE, fontStyle: recit ? 'italic' : 'normal', fontWeight: 800, fontSize: taille, letterSpacing: recit ? 0 : -1, color: dit ? '#ffd43b' : '#fff',
+						WebkitTextStroke: '11px #0a0a12', paintOrder: 'stroke fill', textShadow: '0 8px 26px rgba(0,0,0,.65)', transform: `scale(${dit ? 1.05 : 1})`} as React.CSSProperties}>{mots[j]}</span>; })}
 			</div>
 		</div>
 	);

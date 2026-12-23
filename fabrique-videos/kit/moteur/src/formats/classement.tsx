@@ -4,6 +4,7 @@ import {AbsoluteFill, Img, OffthreadVideo} from 'remotion';
 import {INTER, useT, ressort, entre, Fond, Etiquette, media} from './base';
 import {ACCENT, SUR_ACCENT} from '../identite';
 import {Media} from './media';
+import {pousse} from '../mouvement';
 
 /** l'écran d'ouverture : « Top 5 des … », déjà plein dès la première image (jamais un titre qui grandit depuis rien) ;
  * `image` = le sujet du numéro 1 en fond (assombri), sans le nommer : la vidéo commence sur son sujet */
@@ -34,7 +35,7 @@ export const Place: React.FC<{rang: number; titre: string; sous?: string; src?: 
 					))}
 				</div>
 				<div style={{marginTop: 34, width: 860, height: 860, borderRadius: 46, overflow: 'hidden', position: 'relative', background: 'rgba(0,0,0,.35)', boxShadow: '0 30px 70px rgba(0,0,0,.5)', transform: `scale(${0.8 + 0.2 * kc})`, opacity: Math.min(1, kc * 1.5)}}>
-					{src ? (video ? <OffthreadVideo src={media(src)} muted style={{width: '100%', height: '100%', objectFit: 'cover'}} /> : <Img src={media(src)} style={{width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${1.04 + t * 0.015})`}} />)
+					{src ? (video ? <OffthreadVideo src={media(src)} muted style={{width: '100%', height: '100%', objectFit: 'cover'}} /> : <Img src={media(src)} style={{width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${1.04 + pousse(t, 0.015, 0.12)})`}} />)
 						: <div style={{width: '100%', height: '100%', display: 'grid', placeItems: 'center', fontSize: 380}}>{emoji || '⭐'}</div>}
 					<div style={{position: 'absolute', left: 30, top: 10, fontWeight: 900, fontSize: 260, color: '#fff', lineHeight: 1, textShadow: '0 10px 0 rgba(0,0,0,.45)', transform: `scale(${kn})`, transformOrigin: '0 0'}}>#{rang}</div>
 				</div>

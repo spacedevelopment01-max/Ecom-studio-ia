@@ -4,9 +4,12 @@ import { describe, it, expect } from "vitest";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { grouperMots, motsEcrits } from "../fabrique-videos/kit/moteur/src/groupes";
 
 const KIT = path.join(__dirname, "..", "fabrique-videos", "kit");
 const lire = (f: string) => fs.readFileSync(path.join(KIT, f), "utf8");
+/** les sous-titres d'une phrase dite à 4 mots par seconde */
+const sousTitres = (t: string, mode: string, n: number) => grouperMots(motsEcrits(t.split(" ").map((w, i) => ({ w, s: i * 0.25, e: i * 0.25 + 0.2 }))), mode, n).map((g) => g.map((m) => m.w).join(" "));
 const PY = (code: string) => execFileSync("python3", ["-c", code], { cwd: KIT, encoding: "utf8" });
 
 const DEBUT = String.raw`
@@ -196,9 +199,10 @@ describe("Après les vidéos d'essai jugées", () => {
 // Clap 3.17 : la vidéo d'essai « Histoire à l'écran » (col Dyatlov, 5,5 sur 10)
 describe("Après l'essai « Histoire à l'écran »", () => {
   it("au centre, la phrase se coupe au sens, jamais sur un petit mot", () => {
-    const f = lire("moteur/src/groupes.ts");
-    expect(f).toContain("const PETITS_MOTS = /^(de|du|des|");
-    expect(f).toContain("while (k > 3 && PETITS_MOTS.test(");
+    // 3.33 : rejoué pour de vrai (avant, le test cherchait la ligne de code)
+    const G = sousTitres("Les neuf randonneurs sortent de leur tente en pleine nuit, sans chaussures, par moins vingt.", "centre", 7);
+    expect(G.slice(0, -1).every((t) => !/ (de|la|leur|en|sans|par)$/.test(t)), G.join(" | ")).toBe(true);
+    expect(G.every((t) => t.split(" ").length >= 2), G.join(" | ")).toBe(true);
   });
   it("une histoire vraie montre ses vraies images et dit où et quand ; la phrase au centre tient le rythme", () => {
     const s = lire("recettes/images-reelles.md");   // 3.33 : les règles des vraies images ont leur recette
@@ -232,9 +236,12 @@ describe("Après l'essai « Top 5 »", () => {
     expect(lire("recettes/styles/top.md")).toMatch(/sujet du classement est écrit à l'écran dès 0 s\*\*/);
   });
   it("en bas aussi, jamais un mot seul en sous-titre", () => {
-    const f = lire("moteur/src/groupes.ts");
-    expect(f).toContain("(g.length >= 2 && (/[,:;]$/.test(m.w) || pause))");
-    expect(f).toContain("while (k > 2 && PETITS_MOTS.test(");
+    // 3.33 : rejoué pour de vrai (« … en 1810. » laissait « 1810. » seul à l'écran)
+    for (const t of ["Napoléon commande une assiette en or massif en 1810.", "Personne ne sait vraiment pourquoi il a fait ça ce soir-là.", "Le trésor, la carte et la clé ont disparu pendant la nuit."]) {
+      const G = sousTitres(t, "bas", 3);
+      expect(G.every((x) => x.split(" ").length >= 2), G.join(" | ")).toBe(true);
+      expect(G.slice(0, -1).every((x) => !/ (en|la|le|ne|a|il|et|ce)$/.test(x)), G.join(" | ")).toBe(true);
+    }
   });
   it("l'outil d'images prend les images d'archives libres de Wikimédia Commons, avec leur licence", () => {
     const m = lire("outils/medias.py");

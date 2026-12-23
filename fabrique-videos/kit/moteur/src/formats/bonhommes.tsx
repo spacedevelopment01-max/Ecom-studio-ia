@@ -6,6 +6,7 @@
 import React from 'react';
 import {AbsoluteFill, Easing} from 'remotion';
 import {BALOO, Crayon, Trace, Fleche, useTA, useTempsVideo, boucheA, usePolicesA, val, etat, Anime, Suite, ressortA, entreA, hasard, lignesA, insec} from './trait';
+import {pousse} from '../mouvement';
 
 // ---------- les papiers (thèmes) ----------
 export type ThemeBh = {papier: string; encre: string; tete: string; accent: string; surligne: string; doux: string; motif: 'points' | 'carreaux' | 'lignes' | 'craie' | 'aucun'};
@@ -56,7 +57,7 @@ export const PlanBh: React.FC<{fond?: string | ThemeBh; titre?: string; surligne
 	usePolicesA();
 	const t = useTA();
 	const th = typeof fond === 'string' ? (PAPIERS_BH[fond] || PAPIERS_BH.papier) : fond;
-	const z = val(zoom, t, 1, 0.6) * (1 + 0.012 * t);
+	const z = val(zoom, t, 1, 0.6) * (1 + pousse(t, 0.012));
 	let sx = Math.sin(t * 0.8) * 5, sy = Math.cos(t * 0.6) * 4;
 	for (const s of secousses) if (t >= s && t < s + 0.4) { const a = (1 - (t - s) / 0.4) * 18; sx += (hasard(Math.floor(t * 30)) - 0.5) * a * 2; sy += (hasard(Math.floor(t * 30) + 7) - 0.5) * a * 2; }
 	return (

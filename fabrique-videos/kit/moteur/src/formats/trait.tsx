@@ -7,6 +7,7 @@ import {Internals, continueRender, delayRender, staticFile, useCurrentFrame, int
 export const COUVERTURE_A = Boolean(((typeof window === 'undefined' ? {} : getInputProps()) as {couverture?: boolean})?.couverture);   // la couverture se fait sans sous-titres
 import minutage from '../courante/minutage.json';
 import {insecable, motsEntiers} from '../insecable';
+import {LARGE, grouperMots, motsEcrits} from '../groupes';
 
 export const FPS_A = 30;
 export const BALOO = 'Baloo2, Lilita, Inter, sans-serif';
@@ -27,8 +28,10 @@ export const chargerPolicesA = () => pretes || (pretes = Promise.all(POLICES.map
 		.then((ff) => { (document.fonts as any).add(ff); }).catch(() => {}))).then(() => {}));
 /** à appeler dans chaque composant « plein écran » d'un format : le rendu attend que les polices soient là */
 export const usePolicesA = () => {
-	const [h] = useState(() => delayRender('polices des formats'));
-	useEffect(() => { chargerPolicesA().then(() => continueRender(h)); }, [h]);
+	const [h] = useState(() => delayRender('polices des formats')), [pret, setPret] = useState(false);
+	// 3.33 : l'image n'est prise qu'une fois le format redessiné avec les vraies polices (les sous-titres se mesurent avec elles)
+	useEffect(() => { chargerPolicesA().then(() => setPret(true)); }, []);
+	useEffect(() => { if (pret) continueRender(h); }, [pret, h]);
 };
 
 // ---------- le temps ----------
@@ -41,9 +44,8 @@ export const useTempsVideo = () => {
 	return (f + (c ? c.cumulatedFrom + c.relativeFrom : 0)) / FPS_A;
 };
 export type Mot = {w: string; s: number; e: number};
-// comme dans Film.tsx : la ponctuation seule (« ? », « : ») se colle au mot d'avant
-export const MOTS_A: Mot[] = ((minutage as any).mots || []).map((m: Mot) => ({...m, w: m.w.replace(/[«»]/g, '')})).filter((m: Mot) => m.w && m.w.trim())
-	.reduce((L: Mot[], m: Mot) => { const p = L[L.length - 1]; if (p && /^[:;?!.,…]+$/.test(m.w.trim())) { p.w = p.w + (/^[.,…]/.test(m.w.trim()) ? '' : '\u00a0') + m.w.trim(); p.e = m.e; } else L.push({...m}); return L; }, []);
+// comme dans Film.tsx : la ponctuation seule, les milliers et les signes se collent au mot d'avant
+export const MOTS_A: Mot[] = motsEcrits(((minutage as any).mots || []).map((m: Mot) => ({...m, w: m.w.replace(/[«»]/g, '')})));
 /** le mot dit au temps t (temps de la vidéo), ou null */
 export const motA = (t: number): Mot | null => {
 	let a = 0, b = MOTS_A.length - 1;
@@ -151,37 +153,47 @@ export const Fleche: React.FC<{de: [number, number]; a: [number, number]; courbe
 };
 
 // ---------- des sous-titres mot par mot, dessinés par un format (quand config.json dit "sousTitres": "aucun") ----------
-export const GROUPES_A: Mot[][] = (() => {
-	const G: Mot[][] = []; let g: Mot[] = [];
-	MOTS_A.forEach((m, i) => {
-		g.push(m);
-		const suiv = MOTS_A[i + 1];
-		if (/[.!?…,:;]$/.test(m.w) || g.length >= 3 || (suiv && suiv.s - m.e > 0.35)) { G.push(g); g = []; }
-	});
-	if (g.length) G.push(g);
-	return G;
-})();
+export const GROUPES_A: Mot[][] = grouperMots(MOTS_A, 'bas', 3);
+/** 3.33 : la place des sous-titres d'un format, la même que celle des grands sous-titres (Film.tsx) : le bas jamais sous 1510 (dessous,
+ * les applications écrivent la légende) et 830 px de large au plus (à droite, leurs boutons). Avant, chaque format avait la sienne :
+ * quatre descendaient sous la légende, et ceux de « astuce » s'écrivaient sur le texte de la carte. */
+export const BAS_ST = 1510;
+let regle: CanvasRenderingContext2D | null = null;
+const tailles = new Map<string, number>();
+/** la taille d'une ligne de sous-titres : elle rétrécit juste ce qu'il faut pour tenir sur une ligne, jamais sous 72 % (elle passe alors
+ * sur deux lignes, qui montent). `marge` = l'espace autour d'un mot, en part de la taille ; `cadre` = les bords de la pastille, en pixels */
+export const tailleLigne = (mots: string[], police: string, poids: number | string, taille: number, marge = 0.28, cadre = 0, grossit = 1) => {
+	const cle = [document.fonts?.size, police, poids, taille, marge, cadre, grossit, ...mots].join('|'), vue = tailles.get(cle);   // une police de plus : on remesure
+	if (vue) return vue;
+	regle = regle || document.createElement('canvas').getContext('2d'); if (!regle) return taille;
+	regle.font = `${poids} ${taille}px ${police}`;
+	const large = mots.reduce((s, m) => s + regle!.measureText(m).width + marge * taille, 0) + (grossit > 1 ? Math.max(...mots.map((m) => m.length)) * taille * 0.55 * (grossit - 1) : 0);
+	const k = Math.max(0.72, Math.min(1, (LARGE - cadre) / large)), t = k < 1 ? Math.floor(taille * k) : taille;
+	tailles.set(cle, t); return t;
+};
 /**
- * Des sous-titres par groupes de 3 mots au plus. `unParUn` = les mots apparaissent quand ils sont dits ; `grossit` = le mot
+ * Des sous-titres par groupes de 3 mots au plus. `centre` = leur milieu (490 : sous une carte qui laisse la place des boutons). `unParUn` = les mots apparaissent quand ils sont dits ; `grossit` = le mot
  * dit grossit (1 = non) ; `actif` = la couleur du mot dit ; `contour` = contour épais (ou rien) ; `fond` = une pastille derrière.
  */
-export const SousTitresA: React.FC<{y?: number; police?: string; poids?: number; taille?: number; couleur?: string; actif?: string; contour?: string; fond?: string; unParUn?: boolean; grossit?: number}> = ({y = 1390, police = 'Inter, sans-serif', poids = 900, taille = 84, couleur = '#ffd400', actif = '#ffd400', contour, fond, unParUn, grossit = 1}) => {
+export const SousTitresA: React.FC<{y?: number; centre?: number; police?: string; poids?: number; taille?: number; couleur?: string; actif?: string; contour?: string; fond?: string; unParUn?: boolean; grossit?: number}> = ({y = 1390, centre = 540, police = 'Inter, sans-serif', poids = 900, taille = 84, couleur = '#ffd400', actif = '#ffd400', contour, fond, unParUn, grossit = 1}) => {
 	const tv = useTempsVideo();
 	if (COUVERTURE_A) return null;
 	const i = GROUPES_A.findIndex((g, k) => tv >= g[0].s - 0.05 && tv < (GROUPES_A[k + 1] ? Math.min(GROUPES_A[k + 1][0].s - 0.05, g[g.length - 1].e + 0.7) : g[g.length - 1].e + 0.7));
 	if (i < 0) return null;
-	const g = GROUPES_A[i];
+	const g = GROUPES_A[i], mots = g.map((m) => m.w.replace(/[.,:;]$/, '')), cadre = fond ? 52 : 0;
+	const bas = Math.min(BAS_ST, Math.round(y + taille * 1.1 + (fond ? 20 : 0)));   // `y` = le haut d'une ligne ; deux lignes montent
+	taille = tailleLigne(mots, police, poids, taille, 0.28, cadre, grossit);
 	const k0 = entreA(tv, g[0].s - 0.05, g[0].s + 0.1);   // 3.33 : il grandit à peine, et reste plein dès sa première image (un fondu à chaque groupe de mots le rendait pâle, puis illisible au changement de phrase)
 	return (
-		<div style={{position: 'absolute', left: 0, right: 0, top: y, display: 'flex', justifyContent: 'center', pointerEvents: 'none'}}>
-			<div style={{maxWidth: 980, textAlign: 'center', lineHeight: 1.1, ...(fond ? {background: fond, borderRadius: 26, padding: '10px 26px', boxShadow: '0 10px 30px rgba(0,0,0,.18)', transform: `scale(${0.94 + 0.06 * k0})`} : {})}}>
+		<div style={{position: 'absolute', left: centre - 540, width: 1080, bottom: 1920 - bas, display: 'flex', justifyContent: 'center', pointerEvents: 'none'}}>
+			<div data-sous-titres style={{maxWidth: LARGE + 8 + cadre / 2, textAlign: 'center', lineHeight: 1.1, ...(fond ? {background: fond, borderRadius: 26, padding: '10px 26px', boxShadow: '0 10px 30px rgba(0,0,0,.18)', transform: `scale(${0.94 + 0.06 * k0})`} : {})}}>
 				{g.map((m, k) => {
 					const vu = !unParUn || tv >= m.s - 0.04, dit = tv >= m.s - 0.04 && tv <= m.e + 0.05;
 					const kk = unParUn ? entreA(tv, m.s - 0.04, m.s + 0.1, 0, 1, Easing.out(Easing.back(2))) : 1;
 					return (
 						<span key={k} style={{display: 'inline-block', margin: `0 ${taille * 0.14 + (dit && grossit > 1 ? m.w.length * taille * 0.55 * (grossit - 1) / 2 : 0)}px`, fontFamily: police, fontWeight: poids, fontSize: taille, letterSpacing: -1, color: dit ? actif : couleur, opacity: vu ? 1 : 0, transform: `scale(${(dit ? grossit : 1) * (0.6 + 0.4 * kk)})`,
 							...(contour ? {WebkitTextStroke: `${Math.round(taille / 7)}px ${contour}`, paintOrder: 'stroke fill', textShadow: '0 6px 24px rgba(0,0,0,.7)'} : {})} as React.CSSProperties}>
-							{m.w.replace(/[.,:;]$/, '')}
+							{mots[k]}
 						</span>
 					);
 				})}

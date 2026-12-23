@@ -2,11 +2,12 @@
 // lieu isolé), titre qui intrigue, sous-titres jaunes mot par mot (dessinés par le format : config "sousTitres": "aucun"),
 // vent ou vagues en fond. Aucune personne n'est montrée : on montre les lieux, les traces, ce qui manque.
 // Tout se place dans un <PlanPeur> ; les temps sont ceux du plan (0 = début du plan).
-// Zones (1080 × 1920) : date 100, titre 160-340, mention 380, lieu 450-1330, sous-titres 1380-1560.
+// Zones (1080 × 1920) : date 100, titre 160-340, mention 380, lieu 450-1330, sous-titres 1380-1510.
 import React from 'react';
 import {AbsoluteFill, Audio, Easing, Sequence, staticFile} from 'remotion';
 import {NIVEAU_AMBIANCE, REGLAGE_BRUITAGES, sousLaVoix} from '../niveau-sons';
 import {CALADEA, INSTRUMENT, useTA, useTempsVideo, usePolicesA, val, Anime, ressortA, entreA, hasard, insec, SousTitresA} from './trait';
+import {pousse} from '../mouvement';
 
 const NUIT = '#070a12';
 export type AmbiancePeur = 'brume' | 'orage' | 'neige' | 'lune_rouge' | 'foret' | 'pluie';
@@ -85,7 +86,7 @@ export const PlanPeur: React.FC<{ciel?: AmbiancePeur; titre?: string; italique?:
 	usePolicesA();
 	const t = useTA(), tv = useTempsVideo();
 	const [c0, c1, c2] = CIELS[ciel];
-	const z = val(zoom, t, 1, 1.2) * (1 + 0.018 * t);
+	const z = val(zoom, t, 1, 1.2) * (1 + pousse(t, 0.018, 0.14));
 	const sway = {x: Math.sin(t * 0.5) * 6, y: Math.cos(t * 0.37) * 4};
 	const ecl = eclairs.reduce((a, e) => Math.max(a, t >= e && t < e + 0.5 ? (1 - (t - e) / 0.5) * (Math.sin((t - e) * 60) > -0.3 ? 1 : 0.3) : 0), 0);
 	const debutPlan = tv - t, longueur = 24;

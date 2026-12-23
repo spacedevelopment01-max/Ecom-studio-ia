@@ -2,10 +2,11 @@
 // faits vrais. Le format lui donne un visage vivant (yeux qui clignent et regardent, sourcils, bouche calée sur la voix),
 // des humeurs, des mouvements (rebond, penche, tremble, saute), un décor où il vit, et de quoi illustrer les faits
 // (souvenir sépia, pancarte, grand chiffre, tampon, émoji, étiquette). Les temps sont ceux du plan (0 = début du plan).
-// Zones (1080 × 1920) : titre 70-330 ; scène 340-1360 (l'objet est posé sur le sol du décor, y = 1330) ; sous-titres 1430-1600.
+// Zones (1080 × 1920) : titre 190-340 ; scène 340-1400 (l'objet est posé sur le sol du décor, y = 1330) ; sous-titres 1410-1510.
 import React, {useId} from 'react';
 import {AbsoluteFill, Easing} from 'remotion';
 import {BALOO, BRICOLAGE, INSTRUMENT, CALADEA, useTA, useTempsVideo, usePolicesA, val, Anime, etat, Suite, ressortA, entreA, boucheA, hasard, insec, SousTitresA} from './trait';
+import {pousse} from '../mouvement';
 
 export type HumeurObjet = 'neutre' | 'content' | 'rire' | 'choc' | 'fatigue' | 'vexe' | 'colere' | 'malicieux';
 export type MouvementObjet = 'repos' | 'rebond' | 'penche' | 'tremble' | 'saute' | 'fier' | 'danse';
@@ -399,7 +400,7 @@ export const PlanObjet: React.FC<{decor?: DecorObjet; couleur?: string; objet: s
 	const O = typeof objet === 'string' ? (OBJETS[objet] || OBJETS.grille_pain) : objet;
 	const s0 = val(taille, 0, 1);
 	const fy = SOL_OBJET + (O.visage.y) * s0;
-	const z = val(cadrage, t, 1, 0.5) * (1 + 0.007 * t);
+	const z = val(cadrage, t, 1, 0.5) * (1 + pousse(t, 0.007, 0.06));
 	return (
 		<AbsoluteFill style={{background: '#000', overflow: 'hidden'}}>
 			<div style={{position: 'absolute', inset: 0, transform: `scale(${z})`, transformOrigin: `${x + O.visage.x * s0}px ${fy}px`}}>
@@ -409,7 +410,7 @@ export const PlanObjet: React.FC<{decor?: DecorObjet; couleur?: string; objet: s
 			</div>
 			<div style={{position: 'absolute', inset: 0}}>{children}</div>
 			{titre && <TitreObjet texte={titre} accent={accent} />}
-			{sousTitres && <SousTitresA y={1438} police={BRICOLAGE} poids={800} taille={66} couleur={ENCRE} actif="#e8432e" fond="rgba(255,255,255,.95)" />}
+			{sousTitres && <SousTitresA y={1417} police={BRICOLAGE} poids={800} taille={66} couleur={ENCRE} actif="#e8432e" fond="rgba(255,255,255,.95)" />}
 		</AbsoluteFill>
 	);
 };

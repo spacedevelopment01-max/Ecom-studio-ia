@@ -5,8 +5,10 @@
 // Coordonnées 1080 × 1920. Le format dessine ses propres sous-titres (à l'encre, en bas) : "sousTitres": "aucun".
 import React, {createContext, useContext, useId, useMemo} from 'react';
 import {AbsoluteFill, Easing, interpolate} from 'remotion';
-import {usePolicesA, useTA, useTempsVideo, val, Anime, entreA, hasard, CALADEA, MOTS_A, insec, COUVERTURE_A} from './trait';
+import {usePolicesA, useTA, useTempsVideo, val, Anime, entreA, hasard, CALADEA, MOTS_A, insec, COUVERTURE_A, BAS_ST, tailleLigne} from './trait';
 import type {Mot} from './trait';
+import {grouperMots} from '../groupes';
+import {pousse} from '../mouvement';
 
 // ---------- les papiers ----------
 export type PapierDv = {papier: string; bord: string; encre: string; accent: string; grain: number; nuit?: boolean};
@@ -277,7 +279,7 @@ export const PageDv: React.FC<{fond?: string | PapierDv; titre?: string; titreDe
 	usePolicesA();
 	const t = useTA();
 	const pap = typeof fond === 'string' ? (PAPIERS_DV[fond] || PAPIERS_DV.creme) : fond;
-	let z = val(zoom, t, 1, 0.8) * (1 + 0.01 * t);
+	let z = val(zoom, t, 1, 0.8) * (1 + pousse(t, 0.01));
 	let cx = vers[0], cy = vers[1];
 	const ke = entree === 'zoom' ? 1 - entreA(t, 0, 0.6, 0, 1, Easing.out(Easing.cubic)) : 0;
 	z *= 1 + 0.35 * ke;
@@ -328,63 +330,26 @@ const PageTourne: React.FC<{k: number; pap: PapierDv}> = ({k, pap}) => {
 	);
 };
 
-// Les morceaux de sous-titres : 3 mots au plus, coupés à la ponctuation ou à un silence, mais JAMAIS au milieu d'un nombre :
-// « 5 000 », « 29 000 », « 1 893 », « 15 % » et un nombre suivi de son unité (« 5 000 kilomètres », « 3 ans ») restent ensemble.
-const NOMBRE_DV = /^[+-]?\d+([.,]\d+)?%?$/;
-const MILLIERS_DV = /^\d{3}([.,]\d+)?%?$/;
-const UNITE_DV = /^(%|‰|°|°c|€|\$|£|km|km\/h|kilomètres?|m|mètres?|cm|centimètres?|mm|millimètres?|kg|kilos?|g|grammes?|t|tonnes?|l|litres?|ml|ha|hectares?|ans?|années?|mois|semaines?|jours?|h|heures?|min|minutes?|s|secondes?|degrés?|euros?|dollars?|livres?|fois|millions?|milliards?|mille|centaines?|dizaines?|pour|cent|siècles?|habitants?|personnes?|kilos?|w|watts?|v|volts?|km²|m²|m³)$/i;
-const sansPonctDv = (w: string) => w.replace(/[.,!?…:;)»"']+$/, '').trim();
-const finiDv = (w: string) => /[.!?…,:;]$/.test(w);
-const LIENS_DV = /^(ou|à|et|sur|-|–)$/i;
-const VIDES_DV = /^(et|ou|à|au|aux|de|des|du|le|la|les|un|une|en|dans|sur|sous|pour|par|avec|sans|que|qui|quand|mais|donc|car|se|ne|il|elle|ils|elles|on|je|tu|nous|vous|ce|cet|cette|ces|son|sa|ses|leur|leurs|mon|ma|mes|ton|ta|tes|est|sont|était|a|ont|y|plus|moins|comme|puis|alors|ni)$/i;
-const nombreDv = (m?: Mot) => !!m && NOMBRE_DV.test(sansPonctDv(m.w));
-/** faut-il garder le mot suivant avec celui-ci ? un nombre reste avec ses milliers (« 5 000 »), son pourcentage, son unité ou ce
- *  qu'il compte (« 5 000 kilomètres », « 4 générations »), et une fourchette reste entière (« 3 ou 4 ») */
-export const lieAuSuivantDv = (m: Mot, suiv?: Mot, apres?: Mot, avant?: Mot): boolean => {
-	if (!suiv || finiDv(m.w)) return false;
-	const a = sansPonctDv(m.w), b = sansPonctDv(suiv.w).toLowerCase();
-	if (NOMBRE_DV.test(a)) {
-		if (MILLIERS_DV.test(b) && /^[+-]?\d{1,3}$/.test(a)) return true;
-		if (b === 'pour') return !!apres && /^cent/i.test(sansPonctDv(apres.w));
-		if (LIENS_DV.test(b)) return nombreDv(apres);
-		if (UNITE_DV.test(b)) return true;
-		return !VIDES_DV.test(b) && !/^(d|l|qu|n|j|s|c|m|t)['’]/i.test(b) && /^[a-zàâäéèêëîïôöùûüçœ]/i.test(b);
-	}
-	if (LIENS_DV.test(a) && nombreDv(avant) && nombreDv(suiv)) return true;
-	if (/^pour$/i.test(a) && /^cent/i.test(b) && nombreDv(avant)) return true;
-	return false;
-};
-/** découpe des mots en morceaux de sous-titres (exportée pour être vérifiée) */
-export const grouperDv = (mots: Mot[], maxMots = 3): Mot[][] => {
-	const G: Mot[][] = []; let g: Mot[] = [];
-	mots.forEach((m, i) => {
-		g.push(m);
-		const suiv = mots[i + 1];
-		if (lieAuSuivantDv(m, suiv, mots[i + 2], mots[i - 1])) return;
-		if (finiDv(m.w) || g.length >= maxMots || (suiv && suiv.s - m.e > 0.35)) { G.push(g); g = []; }
-	});
-	if (g.length) G.push(g);
-	return G;
-};
-const GROUPES_DV: Mot[][] = grouperDv(MOTS_A);
+// les morceaux de sous-titres : 3 mots au plus, découpés comme partout (../groupes : un nombre reste avec ce qu'il compte)
+const GROUPES_DV: Mot[][] = grouperMots(MOTS_A, 'bas', 3);
 
 /** les sous-titres du format : à l'encre, en italique, sur une bande de papier en bas ; le mot dit prend la couleur d'accent */
-export const SousTitresDv: React.FC<{y?: number; taille?: number}> = ({y = 1500, taille = 70}) => {
+export const SousTitresDv: React.FC<{bas?: number; taille?: number}> = ({bas = BAS_ST, taille: taille0 = 70}) => {
 	const pap = usePapierDv(), tv = useTempsVideo();
 	if (COUVERTURE_A) return null;   // essai « Le dessin qui prend vie » : la couverture se fait sans sous-titres
 	const i = GROUPES_DV.findIndex((g, k) => tv >= g[0].s - 0.05 && tv < (GROUPES_DV[k + 1] ? Math.min(GROUPES_DV[k + 1][0].s - 0.05, g[g.length - 1].e + 0.7) : g[g.length - 1].e + 0.7));
 	if (i < 0) return null;
-	const g = GROUPES_DV[i];
+	const g = GROUPES_DV[i], mots = g.map((m) => m.w.replace(/[,:;]$/, '')), taille = tailleLigne(mots, CALADEA, 'italic 700', taille0, 0.32, 52);
 	const k0 = entreA(tv, g[0].s - 0.05, g[0].s + 0.15);   // 3.33 : plein dès sa première image (jamais en fondu)
 	return (
-		<div style={{position: 'absolute', left: 0, right: 0, top: y, display: 'flex', justifyContent: 'center', pointerEvents: 'none'}}>
+		<div style={{position: 'absolute', left: 0, right: 0, bottom: 1920 - bas, display: 'flex', justifyContent: 'center', pointerEvents: 'none'}}>
 			{/* essai « frites » (juge : sous-titres gris sur beige, illisibles) : une plaque sous les mots, et les mots à venir bien visibles */}
-			<div style={{maxWidth: 960, textAlign: 'center', lineHeight: 1.12, transform: `translateY(${(1 - k0) * 10}px)`, background: pap.nuit ? 'rgba(6,10,20,.62)' : 'rgba(255,252,244,.82)', borderRadius: 26, padding: '10px 26px'}}>
+			<div data-sous-titres style={{maxWidth: 864, textAlign: 'center', lineHeight: 1.12, transform: `translateY(${(1 - k0) * 10}px)`, background: pap.nuit ? 'rgba(6,10,20,.62)' : 'rgba(255,252,244,.82)', borderRadius: 26, padding: '10px 26px'}}>
 				{g.map((m, k) => {
 					const dit = tv >= m.s - 0.04 && tv <= m.e + 0.05, vu = tv >= m.s - 0.04;
 					return (
 						<span key={k} style={{display: 'inline-block', margin: `0 ${taille * 0.16}px`, fontFamily: CALADEA, fontStyle: 'italic', fontWeight: 700, fontSize: taille, color: dit ? pap.accent : pap.encre, opacity: vu ? 1 : 0.6, textShadow: pap.nuit ? '0 2px 14px rgba(0,0,0,.6)' : `0 0 18px ${pap.papier}, 0 0 8px ${pap.papier}`}}>
-							{m.w.replace(/[,:;]$/, '')}
+							{mots[k]}
 						</span>
 					);
 				})}

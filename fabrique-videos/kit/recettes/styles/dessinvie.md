@@ -35,7 +35,7 @@ Composants : `moteur/src/formats/dessinvie.tsx`. Exemple complet : `exemples/sty
   **Les passages** : `entree="zoom"` (par défaut : on sort du dessin précédent), `entree="page"` (la page tourne : pour un
   saut dans le temps ou un changement de lieu), `entree="aucune"` (premier plan). `sortie={fin du plan - 0,7}` +
   `sortieVers={[x, y]}` = la caméra plonge dans ce point du dessin (un œil, la forêt, le soleil) : c'est le plus beau passage,
-  au moins deux fois par vidéo. **Tout reste au-dessus de y = 1400** : les sous-titres sont écrits à l'encre à y = 1500.
+  au moins deux fois par vidéo. **Tout reste au-dessus de y = 1400** : les sous-titres sont écrits à l'encre juste dessous (1410 à 1510).
 - **`<DessinDv x y s rot debut duree traits lavis vie>`** : la brique de tout. `traits` = les chemins SVG dans l'ordre où
   une main les tracerait (le contour d'abord, puis les détails), en coordonnées locales autour de (0, 0) ; la plume suit le
   trait en cours ; chaque trait reçoit un temps selon sa longueur. `{d, ep, c}` pour un trait plus fin (nervures, ep 4) ou

@@ -6,6 +6,7 @@ import {AbsoluteFill, Img, OffthreadVideo} from 'remotion';
 import {INTER, useT, ressort, entre, media, nombreFr} from './base';
 import {EmojiCouleur} from './emojis';
 import {ACCENT, SUR_ACCENT} from '../identite';
+import {pousse} from '../mouvement';
 
 type Dessin = React.ReactNode | ((t: number) => React.ReactNode) | string;
 /** un côté du duel. couleurs = [lumière, couleur, ombre] ; dessin : SVG centré sur 0,0 (environ ±220), ou le nom d'un
@@ -80,7 +81,7 @@ const Portrait: React.FC<{c: Combattant; t: number}> = ({c, t}) => {
 	if (c.src) {
 		const st: React.CSSProperties = {width: '100%', height: '100%', objectFit: 'cover'};
 		return <div style={{width: 400, height: 400, borderRadius: 999, overflow: 'hidden', border: `12px solid ${(c.couleurs || COULEURS_G)[0]}`, boxShadow: '0 20px 50px rgba(0,0,0,.5)'}}>
-			{/\.(mp4|webm|mov)$/i.test(c.src) ? <OffthreadVideo src={media(c.src)} muted style={st} /> : <Img src={media(c.src)} style={{...st, transform: `scale(${1.08 + t * 0.01})`}} />}
+			{/\.(mp4|webm|mov)$/i.test(c.src) ? <OffthreadVideo src={media(c.src)} muted style={st} /> : <Img src={media(c.src)} style={{...st, transform: `scale(${1.08 + pousse(t, 0.01)})`}} />}
 		</div>;
 	}
 	if (d) return <svg width={440} height={440} viewBox="-230 -230 460 460" style={{overflow: 'visible', filter: 'drop-shadow(0 14px 12px rgba(0,0,0,.45))'}}>{typeof d === 'function' ? (d as (t: number) => React.ReactNode)(t) : d}</svg>;

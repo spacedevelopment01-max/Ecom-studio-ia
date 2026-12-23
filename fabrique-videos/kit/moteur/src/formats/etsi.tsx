@@ -6,6 +6,7 @@ import React from 'react';
 import {AbsoluteFill, Easing} from 'remotion';
 import {ACCENT, SUR_ACCENT} from '../identite';
 import {BRICOLAGE, INSTRUMENT, useTA, usePolicesA, val, Anime, ressortA, entreA, hasard, insec} from './trait';
+import {pousse} from '../mouvement';
 
 export const FONDS_ETSI = ['espace', 'nuit', 'jour', 'ocean', 'plan', 'aube'] as const;
 export type FondEtsi = typeof FONDS_ETSI[number];
@@ -85,7 +86,7 @@ export const PlanEtsi: React.FC<{fond?: FondEtsi; question?: string; accent?: st
 	usePolicesA();
 	const t = useTA();
 	const clair = fond === 'jour';
-	const z = val(zoom, t, 1, 0.8) * (1 + 0.012 * t);
+	const z = val(zoom, t, 1, 0.8) * (1 + pousse(t, 0.012));
 	const fl = flash !== undefined ? Math.max(0, 1 - Math.abs(t - flash) * 5) : 0;
 	return (
 		<AbsoluteFill>

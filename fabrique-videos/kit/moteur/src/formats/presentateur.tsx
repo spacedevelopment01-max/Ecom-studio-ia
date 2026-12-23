@@ -2,12 +2,14 @@
 // (src/courante/personnage.json), présente la vidéo en grand, debout dans un décor, à côté d'un tableau où apparaissent les
 // exemples. Sa bouche suit la voix (minutage.json), il cligne des yeux, il change de geste (montre, explique, lève l'index…)
 // et d'expression ; ses paroles s'écrivent dans une bulle. Les temps sont ceux du plan (0 = début du plan).
-// Zones (1080 × 1920) : titre 70-300, tableau 320-960 (côté opposé au personnage), bulle 1380-1660, personnage 620-1900.
+// Zones (1080 × 1920) : titre 190-340, tableau 380-1020 (côté opposé au personnage), bulle qui finit à 1510, personnage 620-1900.
 import React, {createContext, useContext} from 'react';
 import {AbsoluteFill, Img, staticFile, Easing} from 'remotion';
 import personnageCourant from '../courante/personnage.json';
 import {dessinerPersonnage, anglesPose, estGeste, etatGeste, GesteQuotidien} from '../personnage/dessin';
-import {BALOO, BRICOLAGE, INSTRUMENT, useTA, useTempsVideo, usePolicesA, val, Anime, etat, Suite, ressortA, entreA, boucheA, hasard, insec, GROUPES_A} from './trait';
+import {BALOO, BRICOLAGE, INSTRUMENT, useTA, useTempsVideo, usePolicesA, val, Anime, etat, Suite, ressortA, entreA, boucheA, hasard, insec, GROUPES_A, BAS_ST, tailleLigne} from './trait';
+import {LARGE} from '../groupes';
+import {pousse} from '../mouvement';
 
 export type PosePres = 'repos' | 'parle' | 'montre' | 'explique' | 'bras_ouverts' | 'index' | 'pouce' | 'reflechit' | 'haussement' | GesteQuotidien;
 export type ExpressionPres = 'neutre' | 'sourire' | 'content' | 'etonne' | 'rire' | 'serieux' | 'malicieux' | 'inquiet';
@@ -94,18 +96,20 @@ export const Personnage: React.FC<{config?: Record<string, string>; pose?: Suite
 };
 
 // ---------- les paroles dans une bulle, groupe par groupe ----------
-const Bulle: React.FC<{gauche: number; largeur: number; haut: number; versX: number; versY: number}> = ({gauche, largeur, haut, versX, versY}) => {
+/** 3.33 : elle finit à `bas` (1510, au-dessus de la légende des applications) et grandit vers le haut ; un mot trop long pour elle rétrécit */
+const Bulle: React.FC<{gauche: number; largeur: number; bas: number; versX: number; versY: number}> = ({gauche, largeur, bas, versX, versY}) => {
 	const tv = useTempsVideo();
 	const i = GROUPES_A.findIndex((g, k) => tv >= g[0].s - 0.05 && tv < (GROUPES_A[k + 1] ? Math.min(GROUPES_A[k + 1][0].s - 0.05, g[g.length - 1].e + 0.8) : g[g.length - 1].e + 0.8));
 	if (i < 0) return null;
 	const g = GROUPES_A[i], k = entreA(tv, g[0].s - 0.05, g[0].s + 0.12, 0, 1, Easing.out(Easing.back(1.6)));   // 3.33 : pleine dès sa première image (jamais en fondu)
-	const queueX = versX > gauche + largeur / 2 ? gauche + largeur - 70 : gauche + 70;
+	const queueX = versX > gauche + largeur / 2 ? gauche + largeur - 70 : gauche + 70, mots = g.map((m) => m.w.replace(/[.,:;]$/, ''));
+	const taille = Math.min(...mots.map((m) => tailleLigne([m], BRICOLAGE, 800, 64, 0, LARGE - (largeur - 102))));
 	return (
 		<div style={{position: 'absolute', left: 0, top: 0, width: 1080, height: 1920, pointerEvents: 'none'}}>
-			<svg width={1080} height={1920} style={{position: 'absolute', inset: 0}}><path d={`M ${queueX - 34} ${haut + 10} L ${versX} ${versY} L ${queueX + 34} ${haut + 10} Z`} fill="#fff" stroke="#221c2e" strokeWidth={7} strokeLinejoin="round" /></svg>
-			<div style={{position: 'absolute', left: gauche, top: haut, width: largeur, minHeight: 150, padding: '26px 34px', boxSizing: 'border-box', background: '#fff', border: '7px solid #221c2e', borderRadius: 46, boxShadow: '0 14px 0 rgba(34,28,46,.25)', transform: `scale(${0.94 + 0.06 * k})`, display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', textAlign: 'center'}}>
+			<svg width={1080} height={1920} style={{position: 'absolute', inset: 0}}><path d={`M ${queueX - 34} ${bas - 130} L ${versX} ${versY} L ${queueX + 34} ${bas - 130} Z`} fill="#fff" stroke="#221c2e" strokeWidth={7} strokeLinejoin="round" /></svg>
+			<div data-sous-titres style={{position: 'absolute', left: gauche, bottom: 1920 - bas, width: largeur, minHeight: 150, padding: '26px 34px', boxSizing: 'border-box', background: '#fff', border: '7px solid #221c2e', borderRadius: 46, boxShadow: '0 14px 0 rgba(34,28,46,.25)', transform: `scale(${0.94 + 0.06 * k})`, display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', textAlign: 'center'}}>
 				{g.map((m, j) => { const dit = tv >= m.s - 0.04 && tv <= m.e + 0.05;
-					return <span key={j} style={{fontFamily: BRICOLAGE, fontWeight: 800, fontSize: 64, lineHeight: 1.05, letterSpacing: -1, margin: '0 10px', color: dit ? '#e8423f' : '#221c2e', transform: `scale(${dit ? 1.08 : 1})`, display: 'inline-block'}}>{m.w.replace(/[.,:;]$/, '')}</span>; })}
+					return <span key={j} style={{fontFamily: BRICOLAGE, fontWeight: 800, fontSize: taille, lineHeight: 1.05, letterSpacing: -1, margin: '0 10px', color: dit ? '#e8423f' : '#221c2e', transform: `scale(${dit ? 1.08 : 1})`, display: 'inline-block'}}>{mots[j]}</span>; })}
 			</div>
 		</div>
 	);
@@ -121,7 +125,7 @@ export const PlanPresentateur: React.FC<{decor?: DecorPres; cote?: 'gauche' | 'd
 	usePolicesA();
 	const t = useTA(), T = TABLEAUX[decor] || TABLEAUX.classe;
 	const droite = cote === 'droite', cx = droite ? 790 : 290, versTableau = droite ? -1 : 1;
-	const z = val(cadrage, t, 1, 0.6) * (1 + 0.006 * t);
+	const z = val(cadrage, t, 1, 0.6) * (1 + pousse(t, 0.006, 0.05));
 	const tabX = droite ? 40 : 440, tabY = 380, tabW = 600, tabH = 640;   // 3.17 (audit) : le titre descend sous les onglets, le tableau suit
 	const kt = ressortA(t, 0, 200, 16);
 	return (
@@ -139,7 +143,7 @@ export const PlanPresentateur: React.FC<{decor?: DecorPres; cote?: 'gauche' | 'd
 					<Personnage config={personnage} pose={pose} expression={expression} regard={regard} cote={versTableau} x={cx} y={630} largeur={760} />
 				</div>
 				{titre && <TitrePres texte={titre} accent={accent} />}
-				{sousTitres && <Bulle gauche={droite ? 40 : 520} largeur={520} haut={1400} versX={droite ? 700 : 380} versY={1150} />}
+				{sousTitres && <Bulle gauche={droite ? 40 : 420} largeur={520} bas={BAS_ST} versX={droite ? 700 : 380} versY={1150} />}
 			</AbsoluteFill>
 		</TabCtx.Provider>
 	);

@@ -33,7 +33,7 @@ tout seul. Composants : `moteur/src/formats/astuce.tsx`. Exemple complet : `exem
   ferme']`), `etape` = l'étape en cours (1, 2, 3 ; 0 = aucune ; au-delà du nombre d'étapes = toutes cochées).
   `carte` = {texte, etiquette?, debut?} : sans `etiquette`, elle écrit « ÉTAPE 2 SUR 3 ». `chrono={<ChronoAstuce texte="3 s" />}`
   ou `<ChronoAstuce de={0} a={20} unite="s" duree={2} />` (il compte). Le titre est visible dès l'image 0.
-- **Zones** : titre 140-330, étapes 360-440, objets 470-1230, carte 1290-1530 (le chrono se pose sur son coin), sous-titres 1620.
+- **Zones** : place tes objets entre y = 470 et 1230 ; le format les resserre lui-même au-dessus de la carte, qui finit à 1384 (le chrono se pose sur son coin), et les sous-titres viennent dessous.
 - **Objets** (tous avec `x y s rot debut entree` ; `entree` = `pop`, `tombe` (tombe d'en haut et rebondit), `gauche`,
   `droite`, `aucune` ; `x`, `y`, `s`, `rot` acceptent des clés `[[temps, valeur], …]`) : `Bocal` (`eau`, `secoue`,
   `ouvert`, les enfants vont dedans), `Oeuf` (`entier`, `fele`, `epluche`), `Coquilles`, `Avocat` (`mur` 0 à 1, `coupe`,

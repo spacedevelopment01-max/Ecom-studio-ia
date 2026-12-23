@@ -23,15 +23,10 @@ const fr = (s: number) => Math.round(s * FPS);
 // jamais d'écran vide entre la fin du dernier plan et la fin de la vidéo
 const FIN_PLANS = Math.max(0, ...(PLANS as [number, number, unknown][]).map((p) => p[1]));
 
-import {grouperMots, tailleGroupe, GRAND, LARGE, type Mot} from './groupes';
+import {grouperMots, motsEcrits, tailleGroupe, GRAND, LARGE, type Mot} from './groupes';
 const MOTS0 = (minutage as {mots: Mot[]}).mots.map((m) => ({...m, w: m.w.replace(/[«»]/g, '')})).filter((m) => m.w.trim());
-// la ponctuation seule (« : », « ? ») se colle au mot d'avant, et « 600 000 » reste en un seul mot
-const MOTS: Mot[] = [];
-MOTS0.forEach((m) => {
-	const p = MOTS[MOTS.length - 1];
-	if (p && (/^[:;?!.,…]+$/.test(m.w) || (/^\d+$/.test(p.w) && /^\d{3}\b/.test(m.w)))) { p.w = p.w + (/^[.,…]/.test(m.w) ? '' : ' ') + m.w; p.e = m.e; }
-	else MOTS.push({...m});
-});
+// la ponctuation seule (« : », « ? ») se colle au mot d'avant, et « 600 000 » ou « 15 % » reste en un seul mot
+const MOTS: Mot[] = motsEcrits(MOTS0);
 // la musique baisse pendant que la voix parle (« ducking ») et remonte dans les blancs : la voix passe toujours devant.
 // Les moments de parole viennent du minutage (mots réunis quand le blanc entre eux fait moins de 0,35 s).
 const PAROLE: [number, number][] = [];
@@ -56,7 +51,7 @@ export const baisseMusique = (t: number) => {
 const MODE = C.sousTitres || 'bas';
 const PETIT = C.sousTitresTaille === 'petit';
 const PAR_GROUPE = MODE === 'centre' ? 7 : PETIT ? 4 : 3;
-const GROUPES: Mot[][] = grouperMots(MOTS, MODE, PAR_GROUPE);
+const GROUPES: Mot[][] = grouperMots(MOTS, MODE, PAR_GROUPE, PETIT ? 24 : 18);   // les petits sous-titres (54 px) portent 24 signes par ligne, les grands 18
 
 // essai « Émojis » : la fin d'une phrase ne reste pas à l'écran sur l'image suivante (la réponse d'avant sous la question d'après)
 const COUPES = (PLANS as [number, number, unknown][]).map((p) => p[0]).filter((x) => x > 0).sort((x, y) => x - y);

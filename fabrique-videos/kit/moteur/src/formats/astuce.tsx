@@ -1,10 +1,11 @@
 // L'astuce du quotidien montrée pas à pas (style `astuce`) : « Étape 2 sur 3 », des objets dessinés proprement qui bougent
 // tout seuls, des flèches, un chronomètre. JAMAIS de main ni de personne : les objets glissent, tombent, se secouent seuls.
 // Tout se place dans un <PlanAstuce> (fond, titre, étapes, carte, chrono) ; les temps sont ceux du plan (0 = début du plan).
-// Zones (1080 × 1920) : titre 140-330, étapes 360-440, objets 470-1230, carte 1270-1530, sous-titres « petit » dessous.
+// Zones (1080 × 1920) : titre 190-350, étapes 360-440, objets 470-1230 (resserrés d'eux-mêmes au-dessus de la carte), carte qui finit à 1384, sous-titres dessous.
 import React from 'react';
 import {AbsoluteFill, Easing} from 'remotion';
 import {BRICOLAGE, INSTRUMENT, Fleche, useTA, usePolicesA, val, Anime, ressortA, entreA, hasard, insec, SousTitresA} from './trait';
+import {pousse} from '../mouvement';
 
 // ---------- les palettes ----------
 export type PaletteAstuce = {fond: string; fond2: string; rond: string; rond2: string; encre: string; accent: string; doux: string; carte: string; ombre: string; jaune: string; vert: string};
@@ -77,6 +78,9 @@ export const ChronoAstuce: React.FC<{x?: number; y?: number; texte?: string; de?
 };
 
 type Carte = {texte: string; etiquette?: string; debut?: number};
+// 3.33 : la carte finit au-dessus des sous-titres (avant, ils s'écrivaient sur sa deuxième ligne) et grandit vers le haut ; les objets,
+// placés entre y = 470 et 1230, se resserrent d'eux-mêmes au-dessus d'elle : rien à changer dans un plan déjà écrit
+const BAS_CARTE = 1384, SERRE = 0.89, HAUT_CARTE_AVANT = 1290;
 /**
  * Le plan d'une astuce. `etapes` = les noms courts des étapes (2 à 4 mots chacun), `etape` = l'étape en cours (1, 2, 3…,
  * 0 = aucune, ou des clés [[temps, n], …]) ; la carte du bas dit « ÉTAPE n SUR N » toute seule (ou `carte.etiquette`).
@@ -87,7 +91,7 @@ export const PlanAstuce: React.FC<{palette?: string; titre?: string; accent?: st
 	const t = useTA(), p = PALETTES_ASTUCE[palette] || PALETTES_ASTUCE.menthe;
 	const n = Math.round(val(etape, t, 0, 0.01));
 	const depuis = typeof etape === 'number' ? 0 : [...(etape as [number, number][])].reverse().find(([ti]) => t >= ti)?.[0] ?? 0;
-	const z = val(zoom, t, 1, 0.6) * (1 + 0.01 * t);
+	const z = val(zoom, t, 1, 0.6) * (1 + pousse(t, 0.01));
 	const kc = carte ? ressortA(t, carte.debut ?? 0.15, 170, 15) : 0;
 	const etiq = carte?.etiquette ?? (n > 0 && etapes && n <= etapes.length ? `Étape ${n} sur ${etapes.length}` : '');
 	return (
@@ -96,18 +100,20 @@ export const PlanAstuce: React.FC<{palette?: string; titre?: string; accent?: st
 				<div style={{position: 'absolute', width: 360, height: 360, borderRadius: '50%', background: p.rond, left: 740 + Math.sin(t * 0.4) * 20, top: 165 + Math.cos(t * 0.3) * 15}} />
 				<div style={{position: 'absolute', width: 460, height: 460, borderRadius: '50%', background: p.rond2, left: -140 + Math.cos(t * 0.35) * 18, top: 1110 + Math.sin(t * 0.4) * 14}} />
 				<svg viewBox="0 0 1080 1920" width={1080} height={1920} style={{position: 'absolute', inset: 0}}>
-					<g transform={`translate(540 850) scale(${z}) translate(-540 -850)`}>{children}</g>
+					<g transform={carte ? `translate(540 462) scale(${SERRE}) translate(-540 -470)` : undefined}><g transform={`translate(540 850) scale(${z}) translate(-540 -850)`}>{children}</g></g>
 				</svg>
 				{titre && <TitreAstuce texte={titre} accent={accent} p={p} debut={titreDebut} taille={titreTaille} />}
 				{etapes && <Etapes noms={etapes} actuelle={n - 1} p={p} depuis={depuis} />}
 				{carte && (
-					<div style={{position: 'absolute', left: 80, top: 1290, width: 820, padding: '30px 40px 34px', background: p.carte, borderRadius: 40, boxShadow: `0 16px 0 ${p.ombre}`, transform: `translateY(${(1 - kc) * 260}px)`, opacity: Math.min(1, kc * 2)}}>
+					<div style={{position: 'absolute', left: 80, bottom: 1920 - BAS_CARTE, width: 820, padding: '30px 40px 34px', background: p.carte, borderRadius: 40, boxShadow: `0 16px 0 ${p.ombre}`, transform: `translateY(${(1 - kc) * 260}px)`, opacity: Math.min(1, kc * 2)}}>
 						{etiq && <div style={{fontFamily: INSTRUMENT, fontWeight: 700, fontSize: 28, letterSpacing: 3, color: p.accent, textTransform: 'uppercase', marginBottom: 8}}>{etiq}</div>}
 						<div style={{fontFamily: BRICOLAGE, fontWeight: 800, fontSize: carte.texte.length > 60 ? 46 : 54, lineHeight: 1.06, letterSpacing: -1, color: enc(p)}}>{insec(carte.texte)}</div>
+						{/* le chronomètre se pose sur le coin de la carte, où qu'elle commence */}
+						<div style={{position: 'absolute', left: -80, top: -HAUT_CARTE_AVANT, width: 1080, height: 1920, pointerEvents: 'none'}}>{chrono}</div>
 					</div>
 				)}
-				{chrono}
-				{sousTitres && <SousTitresA y={1420} police={BRICOLAGE} poids={800} taille={58} couleur={enc(p)} actif={p.accent} fond={p.carte} />}
+				{!carte && chrono}
+				{sousTitres && <SousTitresA y={1420} centre={490} police={BRICOLAGE} poids={800} taille={58} couleur={enc(p)} actif={p.accent} fond={p.carte} />}
 			</AbsoluteFill>
 		</PalCtx.Provider>
 	);

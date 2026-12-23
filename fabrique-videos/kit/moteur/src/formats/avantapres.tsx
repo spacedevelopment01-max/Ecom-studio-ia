@@ -2,6 +2,7 @@
 import React from 'react';
 import {AbsoluteFill, Img, OffthreadVideo} from 'remotion';
 import {INTER, useT, ressort, entre, Etiquette, media} from './base';
+import {pousse} from '../mouvement';
 
 type Cote = {src: string; etiquette: string; texte?: string};
 const Image: React.FC<{src: string; z: number}> = ({src, z}) => /\.(mp4|webm|mov)$/i.test(src)
@@ -22,10 +23,10 @@ export const AvantApres: React.FC<{avant: Cote; apres: Cote; titre?: string; rev
 	);
 	return (
 		<AbsoluteFill style={{background: '#000'}}>
-			{moitie(avant, ka, true, 1.05 + t * 0.01)}
+			{moitie(avant, ka, true, 1.05 + pousse(t, 0.01))}
 			<div style={{position: 'absolute', left: 0, right: 0, top: 960, height: 960, overflow: 'hidden', filter: 'blur(26px) brightness(.45)'}}><Image src={apres.src} z={1.2} /></div>
 			<div style={{position: 'absolute', left: 0, right: 0, top: 960, height: 400, display: 'grid', placeItems: 'center', opacity: 1 - p}}><div style={{fontFamily: INTER, fontWeight: 900, fontSize: 96, color: '#fff', textShadow: '0 8px 30px rgba(0,0,0,.6)'}}>Et {apres.etiquette.toLowerCase().startsWith('auj') ? "aujourd'hui" : 'en ' + apres.etiquette} ?</div></div>
-			<AbsoluteFill style={{clipPath: `inset(50% ${100 - p * 100}% 0 0)`}}>{moitie(apres, kb, false, 1.05 + t * 0.01)}</AbsoluteFill>
+			<AbsoluteFill style={{clipPath: `inset(50% ${100 - p * 100}% 0 0)`}}>{moitie(apres, kb, false, 1.05 + pousse(t, 0.01))}</AbsoluteFill>
 			<div style={{position: 'absolute', left: 0, right: 0, top: 952, height: 16, background: '#fff', boxShadow: '0 0 30px rgba(0,0,0,.6)'}} />
 			{titre && <AbsoluteFill style={{alignItems: 'center', paddingTop: 190}}><div style={{background: 'rgba(0,0,0,.6)', borderRadius: 26, padding: '16px 34px', fontFamily: INTER, fontWeight: 900, fontSize: 56, color: '#fff', opacity: ka}}>{titre}</div></AbsoluteFill>}
 		</AbsoluteFill>

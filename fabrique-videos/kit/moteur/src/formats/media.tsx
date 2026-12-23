@@ -5,14 +5,15 @@
 import React from 'react';
 import {AbsoluteFill, Img, Loop, OffthreadVideo} from 'remotion';
 import {media, useT, entre, INTER, Etiquette, ressort} from './base';
+import {pousse} from '../mouvement';
 
 type Mouvement = 'avant' | 'arriere' | 'gauche' | 'droite' | 'fixe';
 export const ETALONNAGE = 'saturate(1.12) contrast(1.06)';
 export const Media: React.FC<{src: string; mouvement?: Mouvement; assombrir?: number; flou?: number; depart?: number; duree?: number}> = ({src, mouvement = 'avant', assombrir = 0.25, flou = 0, depart = 0, duree}) => {
 	const t = useT();
 	const video = /\.(mp4|webm|mov)$/i.test(src);
-	const z = mouvement === 'avant' ? 1.06 + t * 0.018 : mouvement === 'arriere' ? 1.22 - t * 0.018 : 1.12;
-	const x = mouvement === 'gauche' ? -t * 9 : mouvement === 'droite' ? t * 9 : 0;
+	const z = mouvement === 'avant' ? 1.06 + pousse(t, 0.018, 0.16) : mouvement === 'arriere' ? 1.22 - pousse(t, 0.018, 0.16) : 1.12;
+	const x = mouvement === 'gauche' ? -pousse(t, 9, 50) : mouvement === 'droite' ? pousse(t, 9, 50) : 0;   // 57 px de marge de chaque côté
 	// 3.18 (« améliore au maximum la qualité visuelle ») : un étalonnage léger, comme au cinéma : les photos et vidéos libres de
 	// droits sortent souvent ternes ; un peu plus de couleur et de contraste les rend vivantes sans les dénaturer
 	const style: React.CSSProperties = {width: '100%', height: '100%', objectFit: 'cover', transform: video ? undefined : `scale(${z}) translateX(${x}px)`, filter: `${flou ? `blur(${flou}px) ` : ''}${ETALONNAGE}`};
