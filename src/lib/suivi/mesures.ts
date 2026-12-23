@@ -4,15 +4,16 @@
  *  - les pages vues de son site hébergé par le Studio (compteur sans traceur, `sites/visites.ts`) ;
  *  - les demandes reçues par son site (`site_requests`) ;
  *  - ses commandes Shopify (application créée par lui, droit `read_orders`) ou WooCommerce (clé remise par le bouton
- *    d'autorisation), et les visites de sa boutique Shopify (droit `read_reports`).
+ *    d'autorisation), ce qui s'y est vendu, et les visites de sa boutique Shopify (droit `read_reports`).
  * Chaque chiffre porte sa source. Un chiffre que le Studio ne peut pas lire vaut `null` avec sa raison (« non
  * disponible : … ») : jamais estimé, jamais inventé. Une boutique qui ne répond pas le dit aussi.
  */
 import { one } from "../db";
 import { L } from "../i18n-server";
 import type { Connection } from "../social/publish";
-import { shopifyConnection } from "../integrations/shopify";
-import { wooCredentials } from "../products/sync";
+import { boutiqueDuProjet } from "../integrations/shopify";
+import type { Ventes } from "../integrations/ventes";
+import { listStores, wooCredentials } from "../products/sync";
 import { chiffres as chiffresDeGestion } from "../gestion/store";
 
 export type Mesure = { cle: string; libelle: string; valeur: number | null; raison?: string; source?: string; /** La valeur telle qu'elle se lit (« 1 890 € ») quand le nombre seul ne suffit pas. */ texte?: string; /** Sa boutique reliée n'a pas répondu : le chiffre existe, il se relira plus tard. */ muette?: boolean };
@@ -21,6 +22,7 @@ export type Mesure = { cle: string; libelle: string; valeur: number | null; rais
 export const mesuresDeps: {
   shopify?: (userId: string, projectId: string) => Connection | undefined;
   woo?: (projectId: string) => { url: string; key: string; secret: string } | null;
+  reliees?: (projectId: string) => { platform: string }[];
   fetch?: typeof fetch;
 } = {};
 
@@ -37,16 +39,31 @@ export function demandesRecues(projectId: string, a: number, b: number): number 
   catch { return null; }
 }
 
+/** « Tapis rose (12), Brique (8) et 3 autres produits » : ce qui s'est vendu, le plus vendu d'abord. Une ligne seulement quand quelque chose s'est vendu. */
+function ceQuiSEstVendu(v: Ventes): Mesure[] {
+  if (!v.vendus?.length) return [];
+  const autres = v.vendus.length - 5, texte = v.vendus.slice(0, 5).map((x) => `${x.nom} (${x.nombre})`).join(", ") + (autres > 0 ? L(` et ${autres} autre${autres > 1 ? "s" : ""} produit${autres > 1 ? "s" : ""}`, ` and ${autres} more product${autres > 1 ? "s" : ""}`) : "");
+  return [{ cle: "vendus", libelle: L("ce qui s'est vendu", "what sold"), valeur: v.vendus.reduce((s, x) => s + x.nombre, 0), texte, source: v.vendusSur ? L(`${v.source}, les ${v.vendusSur} plus récentes`, `${v.source}, the latest ${v.vendusSur}`) : v.source }];
+}
+/** Une boutique reliée seulement pour recevoir ses produits n'est pas « aucune boutique » : la vraie raison dit ce qui manque. */
+function sansCommandes(projectId: string): string {
+  const l = (() => { try { return (mesuresDeps.reliees ?? listStores)(projectId).map((s) => s.platform); } catch { return []; } })();
+  return l.includes("prestashop") ? L("ta boutique PrestaShop est reliée pour tes produits, mais le Studio ne sait pas encore lire ses commandes", "your PrestaShop store is linked for your products, but the Studio can't read its orders yet")
+    : l.includes("woocommerce") ? L("la liaison avec ta boutique WooCommerce est à refaire, dans Connexions", "your WooCommerce store needs to be linked again, in Connections")
+    : l.includes("shopify") ? L("ta boutique Shopify est reliée pour envoyer tes produits seulement ; relie-la aussi dans Connexions pour lire ses commandes", "your Shopify store is linked for sending products only; link it in Connections too to read its orders")
+    : L("aucune boutique reliée", "no store linked");
+}
+
 /** Sa boutique reliée : son application Shopify d'abord, sinon la clé WooCommerce. Rien n'est appelé ici. */
 function boutiqueDe(p: { id: string; userId: string }) {
-  const conn = (mesuresDeps.shopify ?? shopifyConnection)(p.userId, p.id);
+  const conn = (mesuresDeps.shopify ?? boutiqueDuProjet)(p.userId, p.id);
   const scopes = new Set(String(conn?.scopes ?? "").split(",").map((s) => s.trim()));
   return { conn, scopes, lit: !!conn && (scopes.has("read_orders") || scopes.has("write_orders")), woo: conn ? null : (mesuresDeps.woo ?? wooCredentials)(p.id) };
 }
 /** Ses commandes peuvent-elles se lire ? Rend ce qui l'empêche, ou null ; la boutique n'est pas appelée. */
 export function commandesIllisibles(p: { id: string; userId: string }): string | null {
   const { conn, lit, woo } = boutiqueDe(p);
-  return lit || woo ? null : conn ? L("le droit de lire les commandes (« read_orders ») manque dans l'application de ta boutique", "the read_orders permission is missing") : L("aucune boutique reliée", "no store linked");
+  return lit || woo ? null : conn ? L("le droit de lire les commandes (« read_orders ») manque dans l'application de ta boutique", "the read_orders permission is missing") : sansCommandes(p.id);
 }
 
 /**
@@ -57,24 +74,29 @@ export function boutiqueLisible(p: { id: string; userId: string }): { nom: "Shop
   const { scopes, lit, woo } = boutiqueDe(p);
   return lit ? { nom: "Shopify", soixanteJours: !scopes.has("read_all_orders") } : woo ? { nom: "WooCommerce", soixanteJours: false } : null;
 }
-/** Les mêmes commandes, en nombres seulement ; null : sa boutique n'a pas répondu. */
-export async function ventesLues(p: { id: string; userId: string }, du: string, au: string): Promise<{ commandes: number; total: number | null; devise: string | null; source: string } | null> {
+/** Les mêmes commandes, en nombres seulement, et ce qui s'y est vendu avec `produits` ; null : sa boutique n'a pas répondu. */
+export async function ventesLues(p: { id: string; userId: string }, du: string, au: string, o: { produits?: boolean } = {}): Promise<Ventes | null> {
   const { conn, lit, woo } = boutiqueDe(p);
   try {
     const { ventesShopify, ventesWoo } = await import("../integrations/ventes");
-    return lit ? await ventesShopify(conn!, du, au) : await ventesWoo(woo!, du, au, mesuresDeps.fetch ?? fetch);
+    return lit ? await ventesShopify(conn!, du, au, o) : await ventesWoo(woo!, du, au, mesuresDeps.fetch ?? fetch);
   } catch { return null; }
 }
 
-/** Les commandes et leur montant, du et au en AAAA-MM-JJ (compris). Une boutique muette le dit : jamais un zéro à sa place. */
-export async function ventesDuProjet(p: { id: string; userId: string }, du: string, au: string): Promise<[Mesure, Mesure]> {
+/** Les commandes, leur montant et ce qui s'est vendu, du et au en AAAA-MM-JJ (compris). Une boutique muette le dit : jamais un zéro à sa place. */
+async function ventesEtProduits(p: { id: string; userId: string }, du: string, au: string, o: { produits?: boolean } = {}): Promise<[Mesure, Mesure, ...Mesure[]]> {
   const libVentes = L("commandes", "orders"), libCA = L("montant des commandes", "order total");
   const rien = (r: string): [Mesure, Mesure] => [{ cle: "commandes", libelle: libVentes, valeur: null, raison: nd(r) }, { cle: "montant", libelle: libCA, valeur: null, raison: nd(r) }];
   const empeche = commandesIllisibles(p);
   if (empeche) return rien(empeche);
-  const v = await ventesLues(p, du, au);
+  const v = await ventesLues(p, du, au, o);
   if (!v) return rien(boutiqueLisible(p)?.nom === "Shopify" ? L("ta boutique Shopify n'a pas répondu", "your Shopify store didn't answer") : L("ta boutique WooCommerce n'a pas répondu", "your WooCommerce store didn't answer"));
-  return [{ cle: "commandes", libelle: libVentes, valeur: v.commandes, source: v.source }, { cle: "montant", libelle: v.devise ? `${libCA} (${v.devise})` : libCA, valeur: v.total, source: v.source }];
+  return [{ cle: "commandes", libelle: libVentes, valeur: v.commandes, source: v.source }, { cle: "montant", libelle: v.devise ? `${libCA} (${v.devise})` : libCA, valeur: v.total, source: v.source }, ...ceQuiSEstVendu(v)];
+}
+/** Les commandes et leur montant seulement. */
+export async function ventesDuProjet(p: { id: string; userId: string }, du: string, au: string): Promise<[Mesure, Mesure]> {
+  const [commandes, montant] = await ventesEtProduits(p, du, au);
+  return [commandes, montant];
 }
 
 /** Ses devis et ses factures émis (onglet Gestion) ; null : il n'en a encore émis aucun, il n'y a rien à compter. */
@@ -95,7 +117,7 @@ export const premierDocument = (projectId: string): string | null => documentsEm
 
 /**
  * Les mesures d'une période : du et au en AAAA-MM-JJ (compris), a et b les mêmes bornes en millisecondes (fuseau du
- * client). Rend toujours les quatre mêmes lignes, dans le même ordre.
+ * client). Rend toujours les quatre mêmes lignes, dans le même ordre, et « ce qui s'est vendu » quand il y a eu des ventes.
  */
 export async function mesuresDuProjet(p: { id: string; userId: string }, du: string, au: string, a: number, b: number): Promise<Mesure[]> {
   const out: Mesure[] = [];
@@ -107,7 +129,7 @@ export async function mesuresDuProjet(p: { id: string; userId: string }, du: str
     : { cle: "demandes", libelle: L("demandes reçues par ton site", "requests received by your site"), valeur: dem, source: L("formulaires de ton site", "your site's forms") });
 
   // Les ventes : Shopify d'abord (son application), sinon WooCommerce.
-  out.push(...(await ventesDuProjet(p, du, au)));
+  out.push(...(await ventesEtProduits(p, du, au, { produits: true })));
   out.push(await visitesDuProjet(p, du, au));
   return out;
 }

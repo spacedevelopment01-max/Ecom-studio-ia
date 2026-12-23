@@ -188,6 +188,8 @@ async function tick() {
       try { (await import("../src/lib/ciel/a-la-une")).aLaUne(); } catch (e) { logError("worker:a-la-une", e); }
       // La campagne du prochain grand moment de chaque métier (engagement 3) : son plan, fait par le code, trois semaines avant.
       try { (await import("../src/lib/saison/campagnes")).preparerLesCampagnes(); } catch (e) { logError("worker:campagnes-de-saison", e); }
+      // Les acheteurs des boutiques reliées, rangés dans le carnet une fois par jour. Sans l'attendre : une boutique lente ne retient pas la file.
+      void import("../src/lib/suivi/acheteurs").then((m) => m.lireLesAcheteursDeTous()).catch((e) => logError("worker:acheteurs", e));
       // Les tarifs d'IA bientôt à vérifier : le propriétaire est prévenu avant que les créations de ses clients s'arrêtent.
       try { (await import("../src/lib/ai/tarifs-a-verifier")).prevenirDesTarifs(); } catch (e) { logError("worker:tarifs", e); }
     }

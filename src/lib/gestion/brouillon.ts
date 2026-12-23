@@ -13,11 +13,11 @@ import type { Metier } from "../suivi/devis";
 import { conseils } from "./conseils";
 import { quantiteDite, uniteDevinee } from "./dire";
 import { manquePourEmettre } from "./mentions";
-import { action, calcul, decalage, nouveauClient, nouveauTravail, reglagesDocument, repartir, sansTva, somme, suivi, type Brouillon, type Client, type DocumentCommercial, type Fiche, type Gestion, type Ligne } from "./modele";
+import { action, aRelancer, calcul, decalage, nouveauClient, nouveauTravail, reglagesDocument, repartir, sansPrix, sansTva, somme, suivi, type Brouillon, type Client, type DocumentCommercial, type Fiche, type Gestion, type Ligne } from "./modele";
 import { euros } from "./marges";
 import { chiffres, lecture, modifier } from "./store";
 
-/** Une ligne telle qu'on la dit : « deux heures à 55 € », « le tapis ». Prix en euros, toutes taxes comprises sauf `horsTaxe`. */
+/** Une ligne telle qu'on la dit : « deux heures à 55 € », « le tapis ». Prix en euros, toutes taxes comprises sauf `horsTaxe`. Prix absent : il manque, et se demande ; 0 : il l'offre. */
 export type LigneDite = { libelle?: string; quantite?: number; unite?: string; prix?: number; horsTaxe?: boolean; tva?: number; remise?: number; /** Un produit ou une prestation du projet : son nom et son prix servent de départ. */ article?: string };
 export type ClientDit = { id?: string; nom?: string; email?: string; telephone?: string; adresse?: string; pro?: boolean; siret?: string };
 export type TravailDit = { metier?: Metier; tauxHoraire?: number; decompteTemps?: string; deplacement?: number; dechetsQuantite?: string; dechetsTri?: string; dechetsCollecte?: string; dechetsCout?: number };
@@ -30,7 +30,7 @@ export type DocumentDit = {
 
 export type DocumentVu = {
   id: string; type: DocumentCommercial["type"]; numero: string; statut: ReturnType<typeof suivi>["statut"]; etat: string; client: string; objet: string; sansTva: boolean;
-  lignes: { libelle: string; quantite: string; montant: number }[]; horsTaxe: number; tva: number; total: number; regle: number; reste: number;
+  lignes: { libelle: string; quantite: string; montant: number; /** Le prix n'a pas été donné. */ prixManquant?: true; offert?: true }[]; horsTaxe: number; tva: number; total: number; regle: number; reste: number;
   date: string; echeance: string; /** Brouillon : ce qu'il faut encore pour l'émettre. */ manque: string[]; conseils: string[];
   relances: number; derniereRelance: string | null; signature: string | null; paiementDes: string | null;
 };
@@ -44,7 +44,7 @@ export function vueDuDocument({ id, valeur: d }: Fiche<DocumentCommercial>, jour
   const s = suivi(d, jour), t = somme(repartir(d)), nette = sansTva(d);
   return {
     id, type: d.type, numero: d.numero, statut: s.statut, etat: ETATS[s.statut] ? L(...ETATS[s.statut]) : s.statut, client: d.client.nom, objet: d.objet, sansTva: nette,
-    lignes: calcul(d.lignes).details.map((l) => ({ libelle: l.libelle, quantite: quantiteDite(l.quantite, l.unite, L<"fr" | "en">("fr", "en")), montant: l.totalHT })),
+    lignes: calcul(d.lignes).details.map((l, i) => ({ libelle: l.libelle, quantite: quantiteDite(l.quantite, l.unite, L<"fr" | "en">("fr", "en")), montant: l.totalHT, ...(!d.numero && sansPrix(d.lignes[i]) ? { prixManquant: true as const } : {}), ...(l.prixHT === 0 && d.lignes[i].offert ? { offert: true as const } : {}) })),
     horsTaxe: t.ht, tva: t.tva, total: t.ttc, regle: s.regle, reste: s.reste, date: d.date, echeance: d.echeance,
     manque: d.numero ? [] : manquePourEmettre(d), conseils: conseils(d).map((c) => L(c.fr, c.en)),
     relances: (d.relances ?? []).length, derniereRelance: d.relances?.at(-1)?.le ?? null, signature: d.signature ?? null, paiementDes: d.paiementDes ?? null,
@@ -107,7 +107,7 @@ function lesLignes(g: Gestion, dites: LigneDite[]): Ligne[] {
     const tva = nette ? 0 : Math.round((l.tva ?? 20) * 100), dit = l.prix === undefined ? (art?.prix ?? 0) : Math.round(l.prix * 100);
     return {
       libelle: (l.libelle ?? art?.nom ?? "").trim(), unite: l.unite?.trim() || uniteDevinee(l.libelle ?? art?.nom ?? "", l.quantite ?? 1, g.services), milli: Math.round((l.quantite ?? 1) * 1000),
-      prixHT: l.prix !== undefined && l.horsTaxe ? dit : Math.round((dit * 10_000) / (10_000 + tva)), tva, remise: Math.round((l.remise ?? 0) * 100),
+      prixHT: l.prix !== undefined && l.horsTaxe ? dit : Math.round((dit * 10_000) / (10_000 + tva)), tva, remise: Math.round((l.remise ?? 0) * 100), ...(l.prix === 0 ? { offert: true } : {}),
     };
   });
 }
@@ -142,18 +142,21 @@ export function preparerUnDocument(pid: string, a: DocumentDit): DocumentVu {
   return voirLeDocument(pid, cle)!;
 }
 
-/** Ce qui est dû et ce qui attend une réponse, en une ligne chacun : l'argent qu'on oublie d'aller chercher. Vide : rien ne dort. */
+/**
+ * Ce qui est dû et ce qui attend une réponse, en une ligne chacun : l'argent qu'on oublie d'aller chercher. Vide : rien ne dort. `relancer` : c'est
+ * le moment (`aRelancer`) ; un devis relancé avant-hier ne se redit pas.
+ */
 export function argentQuiDort(pid: string, jour: string) {
-  const docs = chiffres(pid).documents.map((d) => ({ ...vueDuDocument(d, jour), depuis: Math.round((Date.parse(jour) - Date.parse(d.valeur.date)) / 86_400_000) }));
-  return { retard: docs.filter((v) => v.statut === "retard").sort((a, b) => a.echeance.localeCompare(b.echeance)), dort: docs.filter((v) => v.statut === "ouvert" && v.depuis >= 7), accepte: docs.filter((v) => v.statut === "accepte") };
+  const docs = chiffres(pid).documents.map((d) => ({ ...vueDuDocument(d, jour), relancer: aRelancer(d.valeur, jour) }));
+  return { retard: docs.filter((v) => v.statut === "retard").sort((a, b) => a.echeance.localeCompare(b.echeance)), dort: docs.filter((v) => v.statut === "ouvert" && v.relancer), accepte: docs.filter((v) => v.statut === "accepte") };
 }
 /** La même chose dite à SINA, une ligne par sujet. */
 export function lArgentQuiDort(pid: string, jour: string): string[] {
   const { retard, dort, accepte } = argentQuiDort(pid, jour);
   const total = (l: DocumentVu[], k: "reste" | "total") => euros(l.reduce((s, v) => s + v[k], 0)), un = (l: DocumentVu[]) => l.slice(0, 3).map((v) => `${v.client}, ${euros(v.reste || v.total)}`).join(" ; ");
   return [
-    ...(retard.length ? [`${retard.length > 1 ? `${retard.length} factures sont` : "Une facture est"} en retard de paiement, ${total(retard, "reste")} à récupérer (${un(retard)}). Une relance se prépare avec message.preparer.`] : []),
-    ...(dort.length ? [`${dort.length > 1 ? `${dort.length} devis attendent` : "Un devis attend"} une réponse depuis une semaine ou plus, ${total(dort, "total")} en jeu (${un(dort)}).`] : []),
+    ...(retard.length ? [`${retard.length > 1 ? `${retard.length} factures sont` : "Une facture est"} en retard de paiement, ${total(retard, "reste")} à récupérer (${un(retard)}). ${retard.some((v) => v.relancer) ? "Une relance se prépare avec message.preparer." : "Déjà relancé il y a moins d'une semaine : laisse-lui le temps de répondre."}`] : []),
+    ...(dort.length ? [`${dort.length > 1 ? `${dort.length} devis attendent` : "Un devis attend"} une réponse depuis une semaine ou plus, ${total(dort, "total")} en jeu (${un(dort)}). C'est le moment d'une relance.`] : []),
     ...(accepte.length ? [`${accepte.length > 1 ? `${accepte.length} devis acceptés ne sont` : "Un devis accepté n'est"} pas encore facturé${accepte.length > 1 ? "s" : ""} (${un(accepte)}).`] : []),
   ];
 }

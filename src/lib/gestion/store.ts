@@ -2,14 +2,15 @@ import { createHash } from "node:crypto";
 import { all, id, now, one, run, tx } from "../db";
 import { HttpError } from "../auth";
 import { L } from "../i18n-server";
-import { carnet, corriger, effacer, noter, noterAccord } from "../suivi/carnet";
+import { aReprendre, carnet, corriger, effacer, noter, noterAccord, promouvoir, rangerLaDemande, rangerLesDemandes } from "../suivi/carnet";
 import { creerLienSignature, preuve } from "../suivi/devis";
+import { lesPassages, passagesParPersonne, rangerLesPassages } from "../suivi/passages";
 import { suiviAllume } from "../suivi/reglages";
 import { companyOf } from "../syna-agent/activity";
 import { listProducts } from "../products/catalog";
 import { loadProject } from "../projects";
 import { markRequestRead, siteRequests } from "../sites/requests";
-import { resumerDemande } from "../suivi/demandes";
+import { personneDeLaDemande, resumerDemande } from "../suivi/demandes";
 import {
   aCrediter,
   aucuneOffre,
@@ -35,6 +36,7 @@ import { controler, devis, mentions, verifier } from "./mentions";
 import { mentionsAnciennes } from "./mentions-anciennes";
 import { ajouterAuRegistre, archives, etatDuRegistre, reprendreLesReglements } from "./registre";
 import { mailConfigured } from "../mail";
+import { appUrl } from "../settings";
 import type { Hypothese } from "./marges";
 import { PENALITES } from "./textes";
 
@@ -116,11 +118,12 @@ function societe(pid: string): Fiche<Entreprise> {
   const ecrit = fiche ? Object.fromEntries(Object.entries(fiche.valeur).filter(([k, v]) => !(v === "" && (VIDES_A_REPRENDRE.has(k) || (k === "tva" && fiche.valeur.factureTva !== false))))) : {};
   return fiche ? { ...fiche, valeur: { ...base, ...ecrit } } : { id: pid, version: 0, valeur: base };
 }
-function contacts(pid: string): Fiche<Client>[] {
+function contacts(pid: string): Gestion["clients"] {
   const c = carnet(pid);
   const infos = new Map(
     fiches<Partial<Client>>(pid, "client").map((x) => [x.id, x]),
   );
+  const passages = c.some((f) => f.origine === "reservation") ? passagesParPersonne(lesPassages(pid)) : () => [];
   return c.map((f) => {
     const i = infos.get(f.id);
     return {
@@ -143,6 +146,11 @@ function contacts(pid: string): Fiche<Client>[] {
         },
       },
       ...(f.refus_at ? { refus: jour(f.refus_at) } : {}),
+      origine: f.origine,
+      ...(f.origine === "reservation" && !passages(f).some((p) => p.etat === "passe") ? { pasVenu: true as const } : {}),
+      dernier: jour(f.dernier_contact_at),
+      ...(f.avis_demande_at ? { avisDemande: jour(f.avis_demande_at) } : {}),
+      ...(f.avis_recu_at ? { avisRecu: jour(f.avis_recu_at) } : {}),
     };
   });
 }
@@ -227,11 +235,39 @@ function pieces(pid: string, key?: string) {
   }
   return records;
 }
+/**
+ * Ce qu'un document apprend de la personne : un devis accepté, une facture finale entièrement réglée. Elle devient un vrai client de son
+ * carnet, avec la bonne origine (engagements 11 et 12). Une fiche effacée ne revient pas par ce chemin.
+ */
+function vraiClient(pid: string, d: DocumentCommercial) {
+  if (!d.numero || !d.clientId) return;
+  if (d.type === "devis" && d.decision === "accepte") promouvoir(pid, d.clientId, "devis-signe", Date.parse(d.decideLe ?? d.date));
+  if (d.type === "facture" && d.nature !== "acompte" && suivi(d, jour()).statut === "paye")
+    promouvoir(pid, d.clientId, d.operation === "biens" ? "achat" : "chantier", Date.parse(d.paiements.filter((p) => !p.annule).map((p) => p.date).sort().at(-1) ?? d.date));
+}
+/** Un devis vient d'être signé en ligne : son auteur le devient tout de suite, sans attendre que Gestion soit ouverte. */
+export function devisSigneEnLigne(token: string) {
+  ensure();
+  const r = one<{ project_id: string; id: string }>("SELECT project_id,id FROM gestion_fiches WHERE groupe='document' AND json_extract(valeur,'$.signature')=?", token);
+  const f = r && pieces(r.project_id, r.id)[0];
+  if (r && f) vraiClient(r.project_id, f.valeur);
+}
+/** Une seule fois par projet : les personnes d'avant ce rangement (demandes et réservations déjà reçues, devis acceptés, factures réglées). */
+export function reprendreLeCarnet(pid: string) {
+  tx(() => {
+    if (!aReprendre(pid)) return;
+    rangerLesDemandes(pid);
+    rangerLesPassages(pid);
+    ensure();
+    for (const f of pieces(pid)) vraiClient(pid, f.valeur);
+  });
+}
 /** Les calculs de marge, ceux d'avant le temps de travail compris. */
 const simulations = (pid: string) => fiches<Hypothese>(pid, "marge").map((x) => ({ ...x, valeur: { ...x.valeur, minutes: x.valeur.minutes ?? 0, heure: x.valeur.heure ?? 0 } }));
 export function lecture(pid: string): Gestion {
   ensure();
   reprendreLesReglements(pid, () => pieces(pid));
+  reprendreLeCarnet(pid);
   const produits: Gestion["produits"] = [];
   for (const p of listProducts(pid)) {
     if (p.data.currency !== "EUR" || p.status !== "active") continue;
@@ -403,6 +439,7 @@ export function modifier(pid: string, a: Action) {
       }
       d.decision = a.accord ? "accepte" : "refuse";
       d.decideLe = auj;
+      vraiClient(pid, d);
       return sauver();
     }
     if (a.op === "relance") {
@@ -566,6 +603,7 @@ export function modifier(pid: string, a: Action) {
         mode: p.mode,
         reference: p.reference,
       });
+      vraiClient(pid, d);
     } else if (a.op === "rectifier") {
       const p = d.paiements.find((x) => x.id === a.paiement);
       if (!p || p.annule) conflit();
@@ -599,11 +637,10 @@ function depuisUneDemande(pid: string, demande: string, devis: boolean) {
     Object.entries(r.fields)
       .filter(([k, v]) => re.test(k) && v.trim())
       .map(([, v]) => v.trim());
-  const email = r.email ?? de(/^email$/i)[0] ?? "",
-    telephone = de(/^(phone|telephone|tel|portable|mobile)$/i)[0] ?? "",
-    nom = de(/^(name|nom|prenom|first_?name|last_?name)$/i).join(" ") || email || telephone,
-    adresse = de(/^(adresse|address|ville|city|code_?postal|zip|lieu|commune)$/i).join(", ");
-  const client = noter(pid, { nom, email, telephone, origine: "demande", at: r.created_at });
+  // Déjà rangée à l'arrivée de sa demande ; effacée depuis, elle revient ici parce qu'il le demande.
+  const { adresse } = personneDeLaDemande(r.fields, r.email),
+    client = rangerLaDemande(pid, { fields: r.fields, email: r.email, at: r.created_at });
+  verifier(client, "Cette personne n’a laissé ni e-mail ni téléphone.", "This person left no email or phone number.");
   const fiche = contacts(pid).find((c) => c.id === client.id)!;
   if (adresse && !fiche.valeur.adresse) {
     const { nom: _n, email: _e, telephone: _t, ...prive } = fiche.valeur;
@@ -647,6 +684,17 @@ function depuisUneDemande(pid: string, demande: string, devis: boolean) {
     ],
   };
   return enregistrer(pid, "document", id(), 0, d);
+}
+/**
+ * Le lien où ce client lit et signe ce devis, pour le message qui l'accompagne ; créé s'il n'y en a pas encore. `null` : ce n'est pas un devis qui
+ * attend une réponse, ou la signature en ligne est fermée.
+ */
+export function lienDeSignature(pid: string, key: string): string | null {
+  ensure();
+  const f = pieces(pid, key)[0];
+  if (!f || f.valeur.type !== "devis" || !suiviAllume("devis") || suivi(f.valeur, jour()).statut !== "ouvert") return null;
+  if (!f.valeur.signature) modifier(pid, { op: "lien", id: f.id, version: f.version });
+  return `${appUrl()}/api/public/devis/${f.valeur.signature ?? pieces(pid, key)[0].valeur.signature}`;
 }
 /** « Pas encore envoyé » : la relance notée par erreur se retire du document (elle n'est écrite sur aucune facture). */
 export function retirerLaRelance(pid: string, key: string, at: number, moyen: "courriel" | "telephone") {

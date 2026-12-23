@@ -1,4 +1,5 @@
 /** Les demandes prêtes d'un projet : ses noms, son métier, où il en est ; plus ce qu'il a enregistré lui-même. Lecture seule, sans IA. */
+import { avisInterdits } from "./suivi/avis-interdits";
 import type { User } from "./auth";
 import { all } from "./db";
 import { demandesPour, GROUPES, nomDuGroupe, type Demande, type GroupeDeDemandes } from "./demandes-pretes";
@@ -27,7 +28,7 @@ export function demandesDuProjet(user: Pick<User, "id">, p: Project): { demandes
     business: p.business, marque: p.brand?.name || p.name, vedette: vedetteDe(p), ...contenus,
     agenda: spaceVisible("rendez-vous", { business: p.business, direction, contactModes: contactModesOf(p.services), contenus }),
     marquePrete: marquePrete(p.id, j), sitePret: !!loadCustomTheme(p.id) || !!theme,
-  }, lang);
+  }, lang).filter((d) => d.id !== "demander-un-avis" || !avisInterdits(p.id));
   const favorites = all<{ prompt_id: string }>("SELECT prompt_id FROM prompt_favorites WHERE user_id = ?", user.id).map((r) => r.prompt_id);
   // Ce qu'il a enregistré, et ses favorites de l'ancienne bibliothèque : rien de ce qu'il a gardé ne disparaît.
   const miennes: DemandeAffichee[] = all<{ id: string; title: string; body: string; target: string }>("SELECT id,title,body,target FROM user_prompts WHERE user_id = ? ORDER BY updated_at DESC", user.id)

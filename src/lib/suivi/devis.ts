@@ -9,10 +9,10 @@
  *  - la page de signature simple : lien unique, « bon pour accord », nom tapé ; le Studio garde la preuve (empreinte du
  *    document signé, date et heure, canal par lequel le lien est arrivé). Ce n'est PAS une signature « qualifiée » : pour
  *    un gros chantier, SINA conseille la signature à la main ou un service qualifié ;
- *  - la relance au bon moment : une seule, sept jours après l'envoi d'un devis resté sans signature.
- * La facturation privée et le suivi des règlements sont dans gestion/.
- * ÉTEINT tant que le propriétaire n'a pas dit oui (réglage `suivi.devis`) : ce sont des mentions légales qui engagent sa
- * responsabilité, à relire par lui (et le formulaire de rétractation d'un devis signé chez le client reste à vérifier).
+ *  - la relance au bon moment : une règle unique, `aRelancer` (gestion/modele.ts), sept jours sans réponse.
+ * La facturation privée et le suivi des règlements sont dans gestion/ ; le lien de signature part dans le message prêt.
+ * ALLUMÉ depuis le 22 décembre 2026 (« 0 » dans le réglage `suivi.devis` ferme la page de signature) : ce sont des mentions
+ * légales qui engagent la responsabilité du professionnel, à relire par lui. Le formulaire de rétractation est joint au devis.
  */
 import { createHash, randomBytes } from "node:crypto";
 import { all, now, one, run } from "../db";

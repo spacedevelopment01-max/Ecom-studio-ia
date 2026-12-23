@@ -15,27 +15,12 @@ import { decrypt, encrypt } from "../secrets";
 import { L } from "../i18n-server";
 import { UserFacingError } from "../jobs";
 import type { Connection } from "../social/publish";
+import { DROITS_SHOPIFY, droitsManquants } from "./droits-shopify";
 
 /** La version de l'interface Shopify demandée (la plus récente tenue au 22 novembre 2026). */
 export const SHOPIFY_API_VERSION = "2026-10";
 
-/** Les droits qu'il faut, avec ce qu'ils permettent (dits au client quand l'un manque). */
-export const DROITS_SHOPIFY: { droit: string; pourquoi: string }[] = [
-  { droit: "write_themes", pourquoi: "installer ton thème" },
-  { droit: "write_products", pourquoi: "créer tes produits et tes collections" },
-  { droit: "read_locations", pourquoi: "lire tes entrepôts pour le stock" },
-  { droit: "write_inventory", pourquoi: "poser ton stock" },
-  { droit: "write_publications", pourquoi: "rendre tes produits visibles dans ta boutique" },
-  { droit: "write_online_store_pages", pourquoi: "créer tes pages" },
-  { droit: "write_online_store_navigation", pourquoi: "créer tes menus" },
-  { droit: "write_legal_policies", pourquoi: "remplir tes pages légales" },
-  { droit: "write_files", pourquoi: "envoyer ton logo et tes images" },
-  { droit: "write_discounts", pourquoi: "créer tes remises" },
-  // Le suivi du mois (recherche 08) : lire tes ventes et tes visites, en lecture seule.
-  { droit: "read_orders", pourquoi: "lire tes ventes" },
-  { droit: "read_all_orders", pourquoi: "lire tes ventes de plus de 60 jours" },
-  { droit: "read_reports", pourquoi: "lire tes visites" },
-];
+export { DROITS_SHOPIFY, droitsManquants };
 
 const SHOP = /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/;
 export const boutiqueValide = (s: string) => SHOP.test(s.trim().toLowerCase());
@@ -43,12 +28,6 @@ export const boutiqueValide = (s: string) => SHOP.test(s.trim().toLowerCase());
 type Fetcher = typeof fetch;
 export const shopifyAppDeps: { fetch?: Fetcher } = {};
 const f = () => shopifyAppDeps.fetch ?? fetch;
-
-/** Un droit accordé en écriture vaut aussi la lecture (« write_x » couvre « read_x »). */
-export function droitsManquants(accordes: string[]): { droit: string; pourquoi: string }[] {
-  const set = new Set(accordes.map((x) => x.trim()).filter(Boolean));
-  return DROITS_SHOPIFY.filter((d) => !set.has(d.droit) && !(d.droit.startsWith("read_") && set.has(d.droit.replace(/^read_/, "write_"))));
-}
 
 /** L'échange des deux identifiants contre un jeton de 24 heures. */
 export async function echangerJeton(shop: string, clientId: string, clientSecret: string): Promise<{ token: string; scopes: string[]; expiresAt: number }> {

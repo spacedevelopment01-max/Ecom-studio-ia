@@ -255,7 +255,7 @@ const performance: AgentTool<z.infer<typeof range>> = {
       data: {
         from,
         to,
-        chiffres: ici.map((m) => ({ quoi: m.libelle, valeur: m.valeur, avant: la.find((x) => x.cle === m.cle)?.valeur ?? null, ...(m.source ? { source: m.source } : {}), ...(m.raison ? { raison: m.raison } : {}) })),
+        chiffres: ici.map((m) => ({ quoi: m.libelle, valeur: m.valeur, avant: la.find((x) => x.cle === m.cle)?.valeur ?? null, ...(m.texte ? { detail: m.texte } : {}), ...(m.source ? { source: m.source } : {}), ...(m.raison ? { raison: m.raison } : {}) })),
         avant,
         ...base,
       },

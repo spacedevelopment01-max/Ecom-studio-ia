@@ -1,31 +1,20 @@
 /**
- * LE PDF D'UN DOCUMENT COMMERCIAL, écrit par le Studio sans service payant ni bibliothèque de plus : A4, polices du dépôt
- * incorporées, logo du client, et le format PDF/A-3 (norme ISO 19005-3), celui que demande une facture électronique
+ * LE PDF D'UN DOCUMENT COMMERCIAL, écrit par le Studio sans service payant ni bibliothèque de plus : A4, polices de la marque ou
+ * du Studio incorporées (`police-pdf.ts`), logo du client, et le format PDF/A-3 (norme ISO 19005-3), celui que demande une facture électronique
  * mixte. Le fichier de données « factur-x.xml » est joint à l'intérieur quand il existe.
  */
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { zlibSync } from "fflate";
-import * as opentypeModule from "opentype.js";
 import type { Font } from "opentype.js";
 import sharp from "sharp";
 import type { Contenu } from "./contenu";
+import { ecritTout, lirePolice, nomReduit, reduire, seLitEnPetit } from "./police-pdf";
 
-// opentype.js : exports nommés sous Next.js, export par défaut sous Node (voir `logo-v2/construct.ts`).
-const formes: Record<string, unknown> = opentypeModule;
-const lirePolice = ("parse" in formes ? formes.parse : (formes["default"] as { parse: unknown }).parse) as (b: ArrayBuffer) => Font;
+/** `n` : le nom de la police dans le fichier ; `glyphes` : les lettres écrites, les seules embarquées. */
 type Police = { nom: string; octets: Buffer; f: Font; glyphes: Map<number, string> };
-const lues = new Map<string, { octets: Buffer; f: Font }>();
-function police(fichier: string, nom: string): Police {
-  let p = lues.get(fichier);
-  if (!p) {
-    const octets = readFileSync(path.join(process.cwd(), "assets/fonts", fichier));
-    const ab = octets.buffer.slice(octets.byteOffset, octets.byteOffset + octets.byteLength) as ArrayBuffer;
-    lues.set(fichier, (p = { octets, f: lirePolice(ab) }));
-  }
-  return { nom, ...p, glyphes: new Map() };
-}
+const police = (fichier: string): Police => ({ nom: fichier.replace(/\.ttf$/i, "").replace(/[^A-Za-z0-9-]/g, ""), ...lirePolice(fichier), glyphes: new Map() });
+/** Les deux graisses du Studio, quand la marque n'en a pas qui conviennent. */
+const SECOURS = { r: "DMSans-400.ttf", b: "DMSans-700.ttf" };
 const L = 595.28,
   H = 841.89,
   MARGE = 46,
@@ -38,7 +27,8 @@ const propre = (s: string) =>
     .replace(/[\u0000-\u0009\u000b-\u001f\u200b-\u200f\ufeff]/g, "");
 const xml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-export type Habillage = { logo?: Buffer | null; couleur?: string };
+/** `titres` et `textes` : les fichiers des polices de la marque (`assets/fonts`), gardés seulement s'ils conviennent à ce document. */
+export type Habillage = { logo?: Buffer | null; couleur?: string; titres?: string; textes?: { r: string; b: string } };
 export type Joint = { nom: string; octets: Buffer; profil: string };
 
 /** Une couleur de marque lisible sur blanc ; trop claire, le vert sombre du Studio la remplace. */
@@ -50,12 +40,12 @@ export function encre(couleur?: string): [number, number, number] {
   return 1.05 / (lum + 0.05) >= 4.5 ? (rvb as [number, number, number]) : [0.08, 0.27, 0.215];
 }
 
+/** Texte normal, gras, et titre dans la police des titres de la marque. */
+type Voix = "r" | "b" | "t";
 class Feuille {
   pages: string[][] = [];
   y = 0;
-  polices: Record<"r" | "b", Police>;
-  constructor(readonly teinte: [number, number, number]) {
-    this.polices = { r: police("DMSans-400.ttf", "DMSans-Regular"), b: police("DMSans-700.ttf", "DMSans-Bold") };
+  constructor(readonly teinte: [number, number, number], readonly polices: Record<Voix, Police>) {
     this.page();
   }
   page() {
@@ -69,13 +59,18 @@ class Feuille {
     }
     return false;
   }
-  largeur(s: string, taille: number, p: "r" | "b" = "r") {
+  largeur(s: string, taille: number, p: Voix = "r") {
     const f = this.polices[p].f;
     let l = 0;
     for (const c of propre(s)) l += f.charToGlyph(c).advanceWidth ?? 0;
     return (l / f.unitsPerEm) * taille;
   }
-  couper(s: string, large: number, taille: number, p: "r" | "b" = "r") {
+  /** De combien ces lettres descendent sous la ligne, en part de leur taille. */
+  jambe(s: string, p: Voix) {
+    const f = this.polices[p].f;
+    return Math.max(0, ...[...propre(s)].map((c) => -f.charToGlyph(c).getBoundingBox().y1)) / f.unitsPerEm;
+  }
+  couper(s: string, large: number, taille: number, p: Voix = "r") {
     const sortie: string[] = [];
     for (const para of propre(s).split("\n")) {
       let ligne = "";
@@ -103,7 +98,7 @@ class Feuille {
     x: number,
     y: number,
     taille: number,
-    o: { p?: "r" | "b"; droite?: boolean; couleur?: [number, number, number]; page?: number } = {},
+    o: { p?: Voix; droite?: boolean; couleur?: [number, number, number]; page?: number } = {},
   ) {
     const p = this.polices[o.p ?? "r"],
       net = propre(s);
@@ -116,7 +111,7 @@ class Feuille {
     }
     const gauche = o.droite ? x - this.largeur(net, taille, o.p) : x;
     this.pages[o.page ?? this.pages.length - 1].push(
-      `BT ${(o.couleur ?? [0.1, 0.13, 0.2]).map(n).join(" ")} rg /${o.p === "b" ? "B" : "R"} ${n(taille)} Tf 1 0 0 1 ${n(gauche)} ${n(H - y)} Tm <${hex}> Tj ET`,
+      `BT ${(o.couleur ?? [0.1, 0.13, 0.2]).map(n).join(" ")} rg /${(o.p ?? "r").toUpperCase()} ${n(taille)} Tf 1 0 0 1 ${n(gauche)} ${n(H - y)} Tm <${hex}> Tj ET`,
     );
   }
   trait(y: number, epais = 0.6, couleur: number[] = [0.82, 0.85, 0.88], x1 = MARGE, x2 = L - MARGE) {
@@ -129,7 +124,7 @@ class Feuille {
   paragraphe(
     s: string,
     taille: number,
-    o: { p?: "r" | "b"; x?: number; large?: number; couleur?: [number, number, number] } = {},
+    o: { p?: Voix; x?: number; large?: number; couleur?: [number, number, number] } = {},
   ) {
     const inter = taille * 1.42;
     for (const l of this.couper(s, o.large ?? LARGE, taille, o.p)) {
@@ -157,9 +152,19 @@ async function logoEnPixels(logo?: Buffer | null) {
   }
 }
 
+/** Les polices de ce document : celles de la marque si elles écrivent chaque lettre et se lisent, sinon DM Sans. Une seule décision par document. */
+function lesPolices(c: Contenu, h: Habillage | undefined): Record<Voix, Police> {
+  const secours = { r: police(SECOURS.r), b: police(SECOURS.b) };
+  const essayer = (fichier: string | undefined, bon: (f: Font) => boolean): Police | null => { try { const p = fichier ? police(fichier) : null; return p && bon(p.f) ? p : null; } catch { return null; } };
+  const tout = propre([...Object.values(c).filter((x) => typeof x === "string"), ...c.colonnes, ...c.lignes.flat(), ...c.sommes.flatMap((x) => [x.nom, x.valeur])].join(" ") + " N° Document de travail, à ne pas transmettre · Émetteur Page sur 0123456789"), titres = propre([c.nom, c.emetteur.split("\n")[0], c.formulaire.split("\n")[0]].join(" "));
+  const r = essayer(h?.textes?.r, (x) => seLitEnPetit(x, secours.r.f) && ecritTout(x, tout)), b = r && essayer(h?.textes?.b, (x) => ecritTout(x, tout));
+  const texte = r && b ? { r, b } : secours;
+  return { ...texte, t: essayer(h?.titres, (x) => ecritTout(x, titres)) ?? texte.b };
+}
+
 export async function pdf(c: Contenu, o: { habillage?: Habillage; joint?: Joint | null; date?: Date } = {}): Promise<Buffer> {
   const teinte = encre(o.habillage?.couleur),
-    f = new Feuille(teinte),
+    f = new Feuille(teinte, lesPolices(c, o.habillage)),
     gris: [number, number, number] = [0.36, 0.4, 0.47],
     pale = teinte.map((x) => 0.93 + x * 0.07);
   const logo = await logoEnPixels(o.habillage?.logo);
@@ -173,11 +178,13 @@ export async function pdf(c: Contenu, o: { habillage?: Habillage; joint?: Joint 
     f.pages[0].push(`q ${n(l)} 0 0 ${n(h)} ${n(MARGE)} ${n(H - MARGE - h)} cm /Logo Do Q`);
     bas = Math.max(bas, MARGE + h);
   } else {
-    const nom = f.couper(c.emetteur.split("\n")[0], 250, 15, "b").slice(0, 2);
-    nom.forEach((x, i) => f.texte(x, MARGE, MARGE + 16 + i * 19, 15, { p: "b", couleur: teinte }));
+    const nom = f.couper(c.emetteur.split("\n")[0], 250, 15, "t").slice(0, 2);
+    nom.forEach((x, i) => f.texte(x, MARGE, MARGE + 16 + i * 19, 15, { p: "t", couleur: teinte }));
   }
-  f.texte(c.nom, L - MARGE, MARGE + 18, 21, { p: "b", droite: true, couleur: teinte });
-  let yd = MARGE + 35;
+  // Une police de titre très large se réduit : « Facture d'acompte » ne touche jamais le logo. Une écriture aux longues jambes pousse la ligne d'après.
+  const taille = Math.min(21, (21 * 240) / f.largeur(c.nom, 21, "t"));
+  f.texte(c.nom, L - MARGE, MARGE + 18, taille, { p: "t", droite: true, couleur: teinte });
+  let yd = MARGE + 18 + Math.max(17, f.jambe(c.nom, "t") * taille + 10.5);
   for (const s of [c.numero ? "N° " + c.numero : "Document de travail, à ne pas transmettre", c.date, c.delai].filter(Boolean)) {
     f.texte(s, L - MARGE, yd, 9.5, { droite: true, p: s === c.delai ? "b" : "r", couleur: s === c.delai ? undefined : gris });
     yd += 14;
@@ -274,7 +281,7 @@ export async function pdf(c: Contenu, o: { habillage?: Habillage; joint?: Joint 
   if (c.formulaire) {
     f.page();
     const [t, ...suite] = c.formulaire.split("\n");
-    f.paragraphe(t, 13, { p: "b", couleur: teinte });
+    f.paragraphe(t, 13, { p: "t", couleur: teinte });
     for (const s of suite) {
       f.y += 9;
       f.paragraphe(s, 9.5);
@@ -369,18 +376,22 @@ function assembler(
   for (const [cle, p] of [
     ["R", f.polices.r],
     ["B", f.polices.b],
+    // Sans police de titre à elle, la marque prend le gras du texte : une seule police dans le fichier.
+    ...(f.polices.t === f.polices.b ? [] : [["T", f.polices.t] as const]),
   ] as const) {
     const u = 1000 / p.f.unitsPerEm,
       os2 = p.f.tables.os2,
       head = p.f.tables.head;
-    const fichier = flux(`/Length1 ${p.octets.length}`, p.octets);
+    const ids = [...p.glyphes.keys()].sort((a, b) => a - b),
+      reduite = reduire(p.octets, ids),
+      nom = reduite ? nomReduit(p.nom, ids) : p.nom;
+    const fichier = flux(`/Length1 ${(reduite ?? p.octets).length}`, reduite ?? p.octets);
     const desc = ajouter(
-      `<</Type/FontDescriptor/FontName/${p.nom}/Flags 32/FontBBox[${[head.xMin, head.yMin, head.xMax, head.yMax].map((x: number) => Math.round(x * u)).join(" ")}]/ItalicAngle 0/Ascent ${Math.round(p.f.ascender * u)}/Descent ${Math.round(p.f.descender * u)}/CapHeight ${Math.round((os2.sCapHeight || 700) * u)}/StemV ${cle === "B" ? 140 : 80}/FontFile2 ${fichier} 0 R>>`,
+      `<</Type/FontDescriptor/FontName/${nom}/Flags 32/FontBBox[${[head.xMin, head.yMin, head.xMax, head.yMax].map((x: number) => Math.round(x * u)).join(" ")}]/ItalicAngle 0/Ascent ${Math.round(p.f.ascender * u)}/Descent ${Math.round(p.f.descender * u)}/CapHeight ${Math.round((os2.sCapHeight || 700) * u)}/StemV ${cle === "R" ? 80 : 140}/FontFile2 ${fichier} 0 R>>`,
     );
-    const ids = [...p.glyphes.keys()].sort((a, b) => a - b);
     const w = ids.map((i) => `${i}[${Math.round((p.f.glyphs.get(i).advanceWidth ?? 0) * u * 100) / 100}]`).join("");
     const cid = ajouter(
-      `<</Type/Font/Subtype/CIDFontType2/BaseFont/${p.nom}/CIDSystemInfo<</Registry(Adobe)/Ordering(Identity)/Supplement 0>>/FontDescriptor ${desc} 0 R/CIDToGIDMap/Identity/DW 500/W[${w}]>>`,
+      `<</Type/Font/Subtype/CIDFontType2/BaseFont/${nom}/CIDSystemInfo<</Registry(Adobe)/Ordering(Identity)/Supplement 0>>/FontDescriptor ${desc} 0 R/CIDToGIDMap/Identity/DW 500/W[${w}]>>`,
     );
     const paires = ids.map(
       (i) => `<${i.toString(16).padStart(4, "0")}> <${Buffer.from(p.glyphes.get(i)!, "utf16le").swap16().toString("hex")}>`,
@@ -394,7 +405,7 @@ function assembler(
     cmap += "endcmap CMapName currentdict /CMap defineresource pop end end";
     const versTexte = flux("", Buffer.from(cmap, "latin1"));
     refs[cle] = ajouter(
-      `<</Type/Font/Subtype/Type0/BaseFont/${p.nom}/Encoding/Identity-H/DescendantFonts[${cid} 0 R]/ToUnicode ${versTexte} 0 R>>`,
+      `<</Type/Font/Subtype/Type0/BaseFont/${nom}/Encoding/Identity-H/DescendantFonts[${cid} 0 R]/ToUnicode ${versTexte} 0 R>>`,
     );
   }
   const image = logo
@@ -404,7 +415,7 @@ function assembler(
       )
     : 0;
   const ressources = ajouter(
-    `<</Font<</R ${refs.R} 0 R/B ${refs.B} 0 R>>${image ? `/XObject<</Logo ${image} 0 R>>` : ""}/ProcSet[/PDF/Text/ImageC]>>`,
+    `<</Font<<${Object.entries({ T: refs.B, ...refs }).map(([cle, x]) => `/${cle} ${x} 0 R`).join("")}>>${image ? `/XObject<</Logo ${image} 0 R>>` : ""}/ProcSet[/PDF/Text/ImageC]>>`,
   );
   const pages = f.pages.map((ops) => {
     const contenu = flux("", Buffer.from(ops.join("\n"), "latin1"));

@@ -1,7 +1,7 @@
 import { L } from "../i18n-server";
 import { HttpError } from "../auth";
 import { mentionsManquantes, type Devis } from "../suivi/devis";
-import { calcul, lignesAcompte, repartir, sansTva, somme, type DocumentCommercial, type Mentions } from "./modele";
+import { calcul, lignesAcompte, repartir, sansPrix, sansTva, somme, type DocumentCommercial, type Mentions } from "./modele";
 import { euros } from "./marges";
 
 /** Relever tout ce qui manque d'un coup, au lieu de s'arrêter au premier manque (`manquePourEmettre`). */
@@ -183,6 +183,7 @@ export function devis(d: DocumentCommercial): Devis {
       ...l,
       libelle:
         l.libelle +
+        (d.lignes[i].offert && l.prixHT === 0 ? " (offert)" : "") +
         (l.reduction ? " (remise " + d.lignes[i].remise / 100 + " %)" : "") +
         (sansTva(d) ? "" : " · TVA " + l.tva + " %"),
     })),
@@ -245,7 +246,14 @@ export function controler(d: DocumentCommercial) {
       "Enter the VAT exemption statement for the 0% lines.",
     );
   }
-  verifier(somme(repartir(d)).ttc > 0, "Le total doit être positif.", "The total must be positive.");
+  // Une ligne sans prix est nommée, jamais émise à 0 € en silence. Un devis accepté avant cette règle se facture tel qu'il a été signé.
+  const sans = d.source ? [] : d.lignes.filter(sansPrix).map((l) => "« " + l.libelle + " »");
+  verifier(
+    !sans.length,
+    sans.length > 1 ? "Donnez le prix de ces lignes : " + sans.join(", ") + ". Si l’une est offerte, cochez « Offert »." : "Donnez le prix de " + sans[0] + ". Si c’est offert, cochez « Offert » sur cette ligne.",
+    "Give a price for " + sans.join(", ") + ". If it’s free, tick “Free of charge” on that line.",
+  );
+  verifier(sans.length || somme(repartir(d)).ttc > 0, "Le total doit être positif.", "The total must be positive.");
   if (!avoir && ["jardinage", "depannage"].includes(t.metier))
     verifier(
       e.assurance || t.assureur,

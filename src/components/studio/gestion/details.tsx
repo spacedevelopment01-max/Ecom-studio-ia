@@ -1,14 +1,17 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Copy, Download, Eye } from "lucide-react";
-import { Badge, Button, Input, Select, useToast } from "../../ui";
+import { Badge, Button, Input, Select, Textarea, useToast } from "../../ui";
 import { useT } from "../../i18n";
 import {
   aCrediter,
+  aRelancer,
   calcul,
   decalage,
+  joursEntre,
   lignesAcompte,
   modes,
+  sansPrix,
   sansTva,
   somme,
   suivi,
@@ -18,6 +21,7 @@ import {
 import { conseils } from "@/lib/gestion/conseils";
 import { quantiteDite } from "@/lib/gestion/dire";
 import { messageEnvoi, messageRelance } from "@/lib/gestion/messages";
+import { insecables } from "@/lib/typographie";
 import { Avis, Indicateur, Nombre, Texte, cadre, classe, grille, identite, useConfirmation, useEuros, type Props } from "./champs";
 import { Dates, Somme } from "./edition";
 
@@ -48,7 +52,14 @@ export function useLibelles() {
   };
 }
 type Piece = Fiche<DocumentCommercial>;
-type Panneau = "" | "paiement" | "remboursement" | "avoir" | "acompte" | "facture" | "message";
+/** Depuis quand ce document attend, en jours ou en semaines : la raison d'une relance. */
+export function attente(t: (fr: string, en: string) => string, d: DocumentCommercial, jour: string): string {
+  const j = joursEntre(d.type === "devis" ? d.date : d.echeance, jour);
+  if (d.type === "devis") return t(`Émis il y a ${j} jours, toujours sans réponse.`, `Issued ${j} days ago, still no answer.`);
+  return j > 1 ? t(`En retard de ${j} jours.`, `${j} days overdue.`) : t("En retard depuis hier.", "Overdue since yesterday.");
+}
+export type Panneau = "" | "paiement" | "remboursement" | "avoir" | "acompte" | "facture" | "message";
+/** Le panneau ouvert est tenu par la liste : chaque geste enregistré redessine ce document, et le message prêt ne doit pas se refermer. */
 export default function Details({
   g,
   f,
@@ -57,7 +68,9 @@ export default function Details({
   ouvrir,
   editer,
   url,
-}: Props & { f: Piece; ouvrir: (s: string) => void; editer: (copie: boolean) => void; url: string }) {
+  panneau,
+  montrer,
+}: Props & { f: Piece; ouvrir: (s: string) => void; editer: (copie: boolean) => void; url: string; panneau: Panneau; montrer: (p: Panneau) => void }) {
   const t = useT(),
     n = useLibelles(),
     eur = useEuros(),
@@ -69,7 +82,20 @@ export default function Details({
     nette = sansTva(d),
     brouillon = !d.numero,
     facture = d.type === "facture" && !brouillon;
-  const [panneau, montrer] = useState<Panneau>("");
+  // Une ligne sans prix se dit avant « Émettre », pas après : elle est nommée, avec ce qu'il y a à faire.
+  const nues = brouillon ? d.lignes.filter(sansPrix).map((l) => `« ${l.libelle} »`) : [];
+  const sansSonPrix = nues.length
+    ? t(
+        `${nues.join(", ")} : ${nues.length > 1 ? "ces lignes n’ont" : "cette ligne n’a"} pas de prix. Touchez « Modifier » pour le donner, ou pour cocher « Offert » : sans cela, ce document ne peut pas être émis.`,
+        `${nues.join(", ")}: ${nues.length > 1 ? "these lines have" : "this line has"} no price. Tap “Edit” to give it, or to tick “Free of charge”: this document can’t be issued without it.`,
+      )
+    : "";
+  /** Un geste réussi referme son panneau. */
+  const finir = async (a: Parameters<typeof enregistrer>[0]) => {
+    const id = await enregistrer(a);
+    if (id) montrer("");
+    return id;
+  };
   const [dates, changer] = useState({ echeance: decalage(g.jour, 30), execution: d.execution && d.execution <= g.jour ? d.execution : g.jour });
   const [taux, setTaux] = useState(d.acompte || 3000);
   const [paiement, set] = useState({
@@ -81,11 +107,24 @@ export default function Details({
   const possible = facture ? aCrediter(d) : [];
   const [rendu, rendre] = useState<Record<number, number>>({});
   const [motif, ecrire] = useState("");
-  const relancer = s.retard || (s.reste > 0 && s.regle > 0) || (d.type === "devis" && s.statut === "ouvert" && !!d.relances?.length);
-  const message = brouillon ? null : relancer ? messageRelance(d, s.reste, g.jour) : messageEnvoi(d);
-  const [texte, corriger] = useState(message?.texte ?? "");
   const lien =
     d.signature && typeof window !== "undefined" ? window.location.origin + "/api/public/devis/" + d.signature : "";
+  // Le moment décide du message proposé ; les deux restent à portée, et une retouche ne se perd pas en passant de l'un à l'autre.
+  const moment = aRelancer(d, g.jour),
+    derniere = d.relances?.at(-1)?.le;
+  const [choix, choisir] = useState<"envoi" | "relance" | null>(null);
+  const sorte = choix ?? (moment ? "relance" : "envoi");
+  const message = brouillon ? null : sorte === "relance" ? messageRelance(d, s.reste, g.jour, lien) : messageEnvoi(d, lien);
+  const [retouches, retoucher] = useState<{ envoi?: string; relance?: string }>({});
+  const texte = retouches[sorte] ?? insecables(message?.texte ?? "");
+  // Le lien de signature fait partie du message : il se crée quand on ouvre celui-ci, une seule fois.
+  const aLier = g.signature && d.type === "devis" && s.statut === "ouvert" && !d.signature,
+    lie = useRef(false);
+  useEffect(() => {
+    if (panneau !== "message" || !aLier || lie.current) return;
+    lie.current = true;
+    void enregistrer({ op: "lien", ...ref });
+  }, [panneau, aLier]);
   // Tout ce qui touche à ce document : son devis, ses acomptes, sa facture, ses avoirs.
   const lies = d.numero
     ? g.documents.filter(
@@ -142,15 +181,19 @@ export default function Details({
             <span className="min-w-0">
               {l.libelle}{" "}
               <span className="text-muted">
-                · {quantiteDite(l.milli / 1000, l.unite, t("fr", "en") as "fr" | "en")} × {eur(l.prixHT)}
+                · {quantiteDite(l.milli / 1000, l.unite, t("fr", "en") as "fr" | "en")}
+                {l.prixHT > 0 ? " × " + eur(l.prixHT) : ""}
                 {l.remise > 0 ? " (−" + l.remise / 100 + " %)" : ""}
               </span>
             </span>
-            <span className="tabular-nums">{eur(calcul([l]).ht)}</span>
+            <span className={"tabular-nums " + (brouillon && sansPrix(l) ? "text-warn" : "")}>
+              {brouillon && sansPrix(l) ? t("prix à donner", "price needed") : l.offert && !l.prixHT ? t("offert", "free") : eur(calcul([l]).ht)}
+            </span>
           </li>
         ))}
       </ul>
       <Somme d={d} nette={nette} avoir={d.type === "avoir"} />
+      {sansSonPrix && <Avis ton="attention">{sansSonPrix}</Avis>}
       {conseils(d)
         .filter((c) => brouillon || c.cle === "electronique" || c.cle === "attestation")
         .map((c) => (
@@ -181,6 +224,7 @@ export default function Details({
             <Button
               disabled={busy}
               onClick={async () => {
+                if (sansSonPrix) return toast("bad", sansSonPrix);
                 const oui = await demander({
                   titre: d.type === "devis" ? t("Émettre ce devis ?", "Issue this quote?") : t("Émettre cette facture ?", "Issue this invoice?"),
                   texte: t(
@@ -231,27 +275,61 @@ export default function Details({
       {message && (s.statut === "ouvert" || s.reste > 0) && (
         <div className="grid gap-3 rounded-2xl border border-line p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-semibold">
-              {relancer ? t("Relancer votre client", "Follow up with your customer") : t("Envoyer à votre client", "Send to your customer")}
+            <h3 className="font-semibold" data-moment={moment ? "relance" : "envoi"}>
+              {moment ? t("C’est le moment de relancer votre client", "It’s time to follow up with your customer") : t("Envoyer à votre client", "Send to your customer")}
             </h3>
-            <Button size="sm" variant="secondary" onClick={() => basculer("message")}>
+            <Button size="sm" variant={moment ? "primary" : "secondary"} onClick={() => basculer("message")}>
               {panneau === "message" ? t("Refermer", "Close") : t("Voir le message prêt", "See the ready message")}
             </Button>
           </div>
-          {(d.relances ?? []).length > 0 && (
+          {moment && <p className="text-sm text-ink-2">{attente(t, d, g.jour)}</p>}
+          {derniere && (
             <p className="text-xs text-muted">
               {t("Déjà relancé le ", "Already followed up on ") + d.relances!.map((r) => date(r.le)).join(", ")}
+              {!moment && t(" : laissez-lui une semaine pour répondre.", ": give them a week to answer.")}
             </p>
           )}
           {panneau === "message" && (
             <>
+              <div className="flex flex-wrap gap-2" role="group" aria-label={t("Quel message ?", "Which message?")}>
+                {(
+                  [
+                    ["envoi", d.type === "devis" ? t("Envoyer le devis", "Send the quote") : t("Envoyer la facture", "Send the invoice")],
+                    ["relance", t("Relancer", "Follow up")],
+                  ] as const
+                ).map(([cle, nom]) => (
+                  <button
+                    key={cle}
+                    type="button"
+                    aria-pressed={sorte === cle}
+                    onClick={() => choisir(cle)}
+                    className={
+                      "min-h-10 rounded-full border px-4 text-[13px] font-medium " +
+                      (sorte === cle ? "border-ink bg-ink text-paper" : "border-line bg-card hover:border-ink")
+                    }
+                  >
+                    {nom}
+                  </button>
+                ))}
+              </div>
               <p className="text-xs text-muted">
                 {t(
                   "Téléchargez le PDF, puis joignez-le à votre message : le Studio n’envoie rien à votre place.",
                   "Download the PDF, then attach it to your message: the Studio sends nothing on your behalf.",
                 )}
               </p>
-              <Texte nom={t("Votre message", "Your message")} v={texte} set={corriger} max={3000} large />
+              <label className={classe}>
+                {t("Votre message", "Your message")}
+                <Textarea autoGrow rows={8} value={texte} maxLength={3000} onChange={(e) => retoucher({ ...retouches, [sorte]: e.target.value })} data-message-gestion={sorte} />
+              </label>
+              {lien && s.statut === "ouvert" && (
+                <p className="text-xs text-muted">
+                  {t(
+                    "Le lien de signature est dans le message : toute personne qui l’a peut lire et signer ce devis. Envoyez-le seulement à votre client.",
+                    "The signing link is in the message: anyone who has it can read and sign this quote. Send it only to your customer.",
+                  )}
+                </p>
+              )}
               <div className="flex flex-wrap gap-2">
                 {d.client.email && (
                   <a
@@ -273,8 +351,8 @@ export default function Details({
                 >
                   {t("Copier", "Copy")}
                 </Button>
-                {(relancer || s.statut === "ouvert") && (
-                  <Button variant="ghost" disabled={busy} onClick={() => void enregistrer({ op: "relance", ...ref, moyen: "courriel" })}>
+                {sorte === "relance" && (
+                  <Button variant="ghost" disabled={busy} onClick={() => void finir({ op: "relance", ...ref, moyen: "courriel" })}>
                     {t("Noter que je l’ai relancé", "Record the follow-up")}
                   </Button>
                 )}
@@ -367,7 +445,7 @@ export default function Details({
               className="grid gap-3 rounded-2xl border border-line p-4"
               onSubmit={async (e) => {
                 e.preventDefault();
-                const id = await enregistrer({ op: "acompte", ...ref, taux, echeance: dates.echeance });
+                const id = await finir({ op: "acompte", ...ref, taux, echeance: dates.echeance });
                 if (id) ouvrir(id);
               }}
             >
@@ -392,7 +470,7 @@ export default function Details({
               className="grid gap-3 rounded-2xl border border-line p-4"
               onSubmit={async (e) => {
                 e.preventDefault();
-                const id = await enregistrer({ op: "convertir", ...ref, ...dates });
+                const id = await finir({ op: "convertir", ...ref, ...dates });
                 if (id) ouvrir(id);
               }}
             >
@@ -484,7 +562,7 @@ export default function Details({
               className="grid min-w-0 gap-3 rounded-2xl border border-line p-4"
               onSubmit={(e) => {
                 e.preventDefault();
-                void enregistrer({ op: panneau, ...ref, ...paiement });
+                void finir({ op: panneau, ...ref, ...paiement });
               }}
             >
               <div className={grille}>
@@ -531,7 +609,7 @@ export default function Details({
               className="grid min-w-0 gap-3 rounded-2xl border border-line p-4"
               onSubmit={async (e) => {
                 e.preventDefault();
-                const id = await enregistrer({
+                const id = await finir({
                   op: "avoir",
                   ...ref,
                   motif: motif.trim(),

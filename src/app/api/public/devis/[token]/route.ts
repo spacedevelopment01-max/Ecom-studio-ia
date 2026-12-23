@@ -1,13 +1,14 @@
 /**
  * La page de signature d'un devis (recherche 08, point 8) : le client de l'artisan lit le devis, recopie « bon pour
- * accord », tape son nom et valide ; le Studio garde la preuve (`suivi/devis.ts`). Éteinte (404) tant que le propriétaire
- * n'a pas dit oui (réglage `suivi.devis`). Débit limité par adresse IP ; aucun cookie.
+ * accord », tape son nom et valide ; le Studio garde la preuve (`suivi/devis.ts`). Ouverte depuis le 22 décembre 2026 ;
+ * « 0 » dans le réglage `suivi.devis` la ferme (404). Débit limité par adresse IP ; aucun cookie.
  */
 import { one } from "@/lib/db";
 import { notify } from "@/lib/projects";
 import { clientIp, rateTake } from "@/lib/rate-limit";
 import { mailConfigured, sendMailInBackground } from "@/lib/mail";
 import { nomDuFichier, pdfDuDocument } from "@/lib/gestion/fichier";
+import { devisSigneEnLigne } from "@/lib/gestion/store";
 import { suiviAllume } from "@/lib/suivi/reglages";
 import { empreinteDevis, MENTION_ACCORD, signer, totaux, type Devis } from "@/lib/suivi/devis";
 
@@ -69,6 +70,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ token: string 
     signer(token, { nom: f.get("nom") ?? "", mention: f.get("mention") ?? "", empreinteVue: f.get("empreinte") ?? "" });
     const pr = one<{ project_id: string; user_id: string }>("SELECT d.project_id, p.user_id FROM devis_signatures d JOIN projects p ON p.id = d.project_id WHERE d.token=?", token);
     if (pr) notify(pr.user_id, pr.project_id, "Un devis vient d'être signé", `Signé par ${(f.get("nom") ?? "").trim().slice(0, 120)}.`, "info", "gestion?vue=documents");
+    try { devisSigneEnLigne(token); } catch { /* le devis est signé : sa fiche se mettra à jour à la prochaine ouverture */ }
     const envoyee = await envoyerLaCopie(token).catch(() => false);
     return page(`<h1>Merci, le devis est signé.</h1><p>Le professionnel est prévenu.${envoyee ? " Votre copie signée part à votre adresse e-mail." : ""}</p><p><a href="?copie=pdf">Télécharger votre copie signée</a></p>`);
   } catch (e) { return page(`<h1>Signature impossible.</h1><p>${esc((e as Error).message)}</p><p><a href="">Revenir au devis</a></p>`, 400); }

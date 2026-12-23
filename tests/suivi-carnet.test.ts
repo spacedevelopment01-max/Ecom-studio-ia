@@ -47,7 +47,7 @@ describe("suivi : le carnet de clients", async () => {
     await fr(() => {
       expect(C.demandeAvis(prospect, { lienAvis: lien, prenomPro: "Marc", at: t0 })).toEqual({ ok: false, raison: "ce n'est pas encore un client (seulement une demande)" });
       const r = C.demandeAvis(client, { lienAvis: lien, prenomPro: "Marc", at: t0 });
-      expect(r).toEqual({ ok: true, message: `Bonjour Anne, merci encore de ta confiance. Si tu as deux minutes, ton avis sur Google aiderait beaucoup : ${lien} — Marc` });
+      expect(r).toEqual({ ok: true, message: `Bonjour Anne Roux, merci encore de votre confiance. Si vous avez deux minutes, votre avis sur Google aiderait beaucoup : ${lien} — Marc` });
       expect(C.demandeAvis(client, { lienAvis: lien, prenomPro: "Marc", message: "Laisse un avis et reçois -10 % !", at: t0 })).toMatchObject({ ok: false, raison: expect.stringMatching(/jamais d'offre/) });
       expect(C.demandeAvis(client, { lienAvis: "", prenomPro: "Marc", at: t0 })).toMatchObject({ ok: false });
     });

@@ -12,6 +12,7 @@ import { PermanentError, UserFacingError } from "../jobs";
 import { isPublicAppUrl, publicMediaUrl } from "../public-url";
 import { graphVersion, providerConfig } from "./oauth";
 import { L } from "../i18n-server";
+import { droitsManquants } from "../integrations/droits-shopify";
 
 export type Connection = {
   id: string;
@@ -324,7 +325,7 @@ export function connectionFor(postConnectionId: string | null, userId: string): 
 }
 
 /** Capacités affichées pour un compte connecté. */
-export function capabilitiesOf(c: Pick<Connection, "provider" | "scopes">): { can: string[]; missing: string[] } {
+export function capabilitiesOf(c: Pick<Connection, "provider" | "scopes"> & { meta?: string | null }): { can: string[]; missing: string[] } {
   const s = c.scopes;
   const has = (x: string) => s.includes(x);
   switch (c.provider) {
@@ -341,7 +342,7 @@ export function capabilitiesOf(c: Pick<Connection, "provider" | "scopes">): { ca
     case "canva":
       return { can: L(["Envoyer des médias", "Créer un design", "Exporter"], ["Send media", "Create a design", "Export"]), missing: ["asset:write", "design:content:write"].filter((x) => !has(x)) };
     case "shopify":
-      return { can: L(["Installer le thème", "Créer le produit", "Créer les pages"], ["Install the theme", "Create the product", "Create the pages"]), missing: ["write_themes", "write_products"].filter((x) => !has(x)) };
+      return { can: L(["Installer le thème", "Créer le produit", "Créer les pages"], ["Install the theme", "Create the product", "Create the pages"]), missing: droitsManquants(String(s ?? "").split(","), { directe: !/client_credentials/.test(c.meta ?? "") }).map((d) => d.droit) };
     default:
       return { can: [], missing: [] };
   }

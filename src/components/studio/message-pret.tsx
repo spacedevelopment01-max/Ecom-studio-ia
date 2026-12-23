@@ -6,20 +6,22 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Copy, Mail, MessageCircle, Smartphone } from "lucide-react";
 import type { Canal, MessagePret } from "@/lib/suivi/messages";
-import { appareilDe, liensEnvoiBruts } from "@/lib/suivi/liens-envoi";
+import { appareilDe, liensEnvoiBruts, numeroDit } from "@/lib/suivi/liens-envoi";
 import { api, Button, useToast } from "../ui";
 import { useLang, useT } from "../i18n";
 import { premierDuMois } from "@/lib/i18n";
+import { insecables } from "@/lib/typographie";
 
 const GESTE = "inline-flex min-h-9 items-center gap-2 rounded-full border border-line bg-card px-3.5 text-sm font-medium transition hover:border-ink";
 const PREMIER = "inline-flex min-h-9 items-center gap-2 rounded-full bg-ink px-4 text-sm font-medium text-paper transition hover:opacity-90";
 
-export function MessagePretCarte({ projectId, message, envoiGeste }: { projectId: string; message: MessagePret; envoiGeste: boolean }) {
+/** `onChange` : noté envoyé, ou repris ; l'écran autour peut se relire. */
+export function MessagePretCarte({ projectId, message, envoiGeste, onChange }: { projectId: string; message: MessagePret; envoiGeste: boolean; onChange?: () => void }) {
   const t = useT(), { lang } = useLang(), toast = useToast();
-  const [m, setM] = useState(message), [texte, setTexte] = useState(message.texte), [essai, setEssai] = useState<Canal | null>(null), [busy, setBusy] = useState(false);
+  const [m, setM] = useState(message), [texte, setTexte] = useState(insecables(message.texte)), [essai, setEssai] = useState<Canal | null>(null), [busy, setBusy] = useState(false);
   const [appareil, setAppareil] = useState<ReturnType<typeof appareilDe>>("ordinateur");
   const champ = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => { setM(message); setTexte(message.texte); }, [message]);
+  useEffect(() => { setM(message); setTexte(insecables(message.texte)); }, [message]);
   useEffect(() => { setAppareil(appareilDe(navigator.userAgent)); }, []);
   // La zone suit la longueur du message : il le lit en entier, sans barre dans la carte.
   useEffect(() => { const c = champ.current; if (c) { c.style.height = "auto"; c.style.height = `${c.scrollHeight + 2}px`; } }, [texte, m.envoyeLe]);
@@ -31,7 +33,7 @@ export function MessagePretCarte({ projectId, message, envoiGeste }: { projectId
 
   async function noter(body: object, dit: string) {
     setBusy(true);
-    try { const r = await api<{ message: MessagePret }>(`/api/projects/${projectId}/messages`, { body }); setM(r.message); setEssai(null); toast("ok", dit); } catch (e) { toast("bad", (e as Error).message); } finally { setBusy(false); }
+    try { const r = await api<{ message: MessagePret }>(`/api/projects/${projectId}/messages`, { body }); setM(r.message); setEssai(null); toast("ok", dit); onChange?.(); } catch (e) { toast("bad", (e as Error).message); } finally { setBusy(false); }
   }
   const envoye = (canal: Canal) => noter({ action: "envoye", id: m.id, canal, texte }, t("C'est noté.", "Noted."));
   async function copier() {
@@ -47,8 +49,8 @@ export function MessagePretCarte({ projectId, message, envoiGeste }: { projectId
   return (
     <section className="mt-2 overflow-hidden rounded-2xl border border-line bg-card" data-message-pret={m.id} aria-label={t("Message prêt à envoyer", "Message ready to send")}>
       <header className="grid gap-0.5 border-b border-line px-4 py-3 text-sm">
-        <p className="font-medium [overflow-wrap:anywhere]">{m.nom ? t(`Pour ${m.nom}`, `To ${m.nom}`) : t("Message prêt", "Message ready")}{(m.email || m.telephone) && <span className="font-normal text-muted"> · {[m.email, m.telephone].filter(Boolean).join(" · ")}</span>}</p>
-        <p className="text-muted [overflow-wrap:anywhere]">{m.objet}</p>
+        <p className="font-medium [overflow-wrap:anywhere]">{m.nom ? t(`Pour ${m.nom}`, `To ${m.nom}`) : t("Message prêt", "Message ready")}{(m.email || m.telephone) && <span className="font-normal text-muted"> · {[m.email, m.telephone && numeroDit(m.telephone)].filter(Boolean).join(" · ")}</span>}</p>
+        <p className="text-muted [overflow-wrap:anywhere]">{insecables(m.objet)}</p>
       </header>
       <textarea ref={champ} rows={3} className="block w-full resize-none bg-transparent px-4 py-3 text-[15px] leading-relaxed outline-none focus-visible:bg-paper-2" value={texte} onChange={(e) => setTexte(e.target.value)} aria-label={t("Le message, à retoucher si besoin", "The message, edit if needed")} data-message-texte />
       <footer className="flex flex-wrap items-center gap-2 border-t border-line px-4 py-3" data-message-gestes>

@@ -9,6 +9,7 @@ import { id, now, one, run } from "../db";
 import { encrypt } from "../secrets";
 import { appUrl, getSetting } from "../settings";
 import { L } from "../i18n-server";
+import { DROITS_LIAISON_DIRECTE } from "../integrations/droits-shopify";
 
 export type ProviderKey = "meta" | "tiktok" | "youtube" | "pinterest" | "canva" | "shopify";
 
@@ -108,14 +109,14 @@ export const PROVIDER_INFO: Record<ProviderKey, ProviderInfo> = {
     label: { fr: "Shopify", en: "Shopify" },
     networks: [],
     docs: "https://shopify.dev/docs/apps/build/authentication-authorization",
-    // « write_discounts » : accord du propriétaire du 16 novembre 2026 (« Oui ajoute le droit remises »), pour que le
-    // Studio crée et vérifie lui-même les remises des lots et des packs (par quantité, cadeau offert). Une boutique
-    // reliée avant cette date n'a pas ce droit : le Studio le dit et demande au client de relier sa boutique à nouveau.
-    scopes: ["write_themes", "write_products", "write_content", "write_files", "write_online_store_navigation", "write_discounts"],
+    // Tous les droits que le code vérifie ensuite, pris dans la même liste (sauf celui qui ferait attendre l'accord de Shopify). « write_discounts » : accord du propriétaire du 16 novembre 2026
+    // (« Oui ajoute le droit remises »). « write_content » reste demandé comme avant, pour les articles de blog. Une boutique reliée avec une
+    // ancienne liste n'a pas les nouveaux droits : le Studio dit ce qui manque, et elle se relie à nouveau.
+    scopes: [...DROITS_LIAISON_DIRECTE, "write_content"],
     needs: { fr: "Une application Shopify (Dev Dashboard) avec ces autorisations et l'adresse de retour du studio.", en: "A Shopify app (Dev Dashboard) with these permissions and the studio's redirect URL." },
     capabilities: {
-      fr: ["Installer le thème comme thème non publié", "Créer le produit, ses images et variantes", "Créer les pages (Notre histoire, FAQ, Contact, Livraison) et les menus", "Créer et vérifier les remises des lots et des packs (par quantité, cadeau offert)"],
-      en: ["Install the theme as an unpublished theme", "Create the product, its images and variants", "Create the pages (Our story, FAQ, Contact, Shipping) and the menus", "Create and check the discounts for quantity offers and bundles (quantity breaks, free gift)"],
+      fr: ["Installer le thème comme thème non publié", "Créer le produit, ses images et variantes", "Créer les pages (Notre histoire, FAQ, Contact, Livraison) et les menus", "Créer et vérifier les remises des lots et des packs (par quantité, cadeau offert)", "Lire les commandes (vos chiffres et votre carnet de clients) et les visites, sans rien y changer"],
+      en: ["Install the theme as an unpublished theme", "Create the product, its images and variants", "Create the pages (Our story, FAQ, Contact, Shipping) and the menus", "Create and check the discounts for quantity offers and bundles (quantity breaks, free gift)", "Read orders (your figures and your contacts) and visits, without changing anything"],
     },
     limits: {
       fr: ["L'installation du thème depuis le studio demande une adresse publique (Shopify télécharge le ZIP) ; sinon importez le ZIP manuellement", "La publication du thème reste une décision du marchand dans Shopify"],

@@ -16,6 +16,7 @@ import Documents from "./gestion/documents";
 import { preparer } from "./gestion/edition";
 import FicheEntreprise from "./gestion/entreprise";
 import { SitePublication } from "./site-publication";
+import { useRelecture } from "./publications-commun";
 
 const RUBRIQUES = ["marges", "demandes", "clients", "documents", "entreprise"];
 export default function TabGestion() {
@@ -29,22 +30,25 @@ function GestionProjet({ id }: { id: string }) {
     { data: g, reload, error } = useApi<Gestion>(url);
   const [busy, setBusy] = useState(false),
     lock = useRef(false);
+  // Un avis noté, un « Ne plus contacter », une relance envoyée depuis un message prêt : la fiche et le document le montrent aussitôt.
+  useRelecture(() => void reload(), /\/(?:carnet|messages)$/);
   const { data: projet } = useProject();
   // Une entreprise de services commence par ses devis, une boutique par ses marges ; un lien peut ouvrir une rubrique.
   const services = projet?.business === "services";
   const [choisi, choisir] = useState("");
   // Lu après l'affichage : le serveur ne connaît pas la rubrique demandée, et les deux dessins doivent être les mêmes.
   useAdresse((u) => {
-    const v = u.get("vue"), d = u.get("document");
-    if (v && RUBRIQUES.includes(v)) choisir(v); else if (d) choisir("documents");
+    const v = u.get("vue"), d = u.get("document"), c = u.get("client");
+    if (v && RUBRIQUES.includes(v)) choisir(v); else if (d) choisir("documents"); else if (c) choisir("clients");
+    if (c) choisirPersonne(c);
     // Un devis préparé par SINA s'ouvre directement, même quand la Gestion est déjà devant lui.
     if (d) selectionner(d);
-    return ["vue", "document"].filter((k) => u.has(k));
+    return ["vue", "document", "client"].filter((k) => u.has(k));
   });
   const onglet = choisi || (services ? "documents" : "marges");
   const [vues, ouvrir] = useState<string[]>([]);
   const visites = vues.includes(onglet) ? vues : [...vues, onglet];
-  const [selection, selectionner] = useState("");
+  const [selection, selectionner] = useState(""), [personne, choisirPersonne] = useState("");
   const montre = g?.documents.find((x) => x.id === selection)?.valeur;
   useALEcran("document", montre ? selection : null, montre && `${montre.type} ${montre.numero || t("en brouillon", "draft")}, ${montre.client.nom}`);
   const [edition, modifier] = useState<Fiche<Brouillon> | null>(null);
@@ -66,7 +70,8 @@ function GestionProjet({ id }: { id: string }) {
     try {
       const r = await api<{ id: string }>(url, { method: "POST", body: a });
       await reload();
-      toast("ok", t("Enregistré.", "Saved."));
+      // Le lien de signature se crée tout seul avec le message : il se voit dedans, rien d'autre à dire.
+      if (a.op !== "lien") toast("ok", t("Enregistré.", "Saved."));
       return r.id;
     } catch (e) {
       const msg = (e as Error).message;
@@ -88,6 +93,7 @@ function GestionProjet({ id }: { id: string }) {
     const cle = await enregistrer({ op: "demande", id: demande, version: 0, devis });
     if (!cle) return;
     if (devis) selectionner(cle);
+    else choisirPersonne(cle);
     voir(devis ? "documents" : "clients");
   }
   const props = g ? { g, enregistrer, busy } : null;
@@ -177,6 +183,8 @@ function GestionProjet({ id }: { id: string }) {
               ) : (
                 <Contacts
                   {...props}
+                  choisi={personne}
+                  choisir={choisirPersonne}
                   devisPour={(clientId) => {
                     modifier(preparer(props.g, "devis", undefined, false, clientId));
                     voir("documents");

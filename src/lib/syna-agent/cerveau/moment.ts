@@ -18,6 +18,7 @@ import { paysDuProjet } from "../pays-du-projet";
 import { declarationEnMots, declarationsARegler } from "../../sites/declarations";
 import { siteRequests } from "../../sites/requests";
 import { resumerDemande, trierDemande } from "../../suivi/demandes";
+import { leBonMoment, raisonDe } from "../../suivi/bon-moment";
 import { messagesPrets } from "../../suivi/messages";
 import { objectifAChoisir, objectifEnBref } from "../../suivi/objectif";
 import { anniversaire } from "../../ciel/vie";
@@ -109,6 +110,8 @@ export function ceQuiBouge(cid: string, pid: string | null, depuis: number | nul
   // La semaine de son anniversaire : une vraie occasion de lui dire bravo, avec ses chiffres.
   const an = essayer(() => anniversaire(loadProject(pid).row.created_at, at), null);
   if (an?.cetteSemaine) out.push(`Son projet a ${an.annees > 1 ? `${an.annees} ans` : "un an"} cette semaine : son bilan de l'année, avec ses vrais chiffres, est prêt à lire et à imprimer sous sa constellation.`);
+  const { relances } = essayer(() => leBonMoment(pid, at), { avis: [], relances: [] });
+  if (relances.length) out.push(`${n(relances.length, "client de l'an dernier à qui c'est le moment de réécrire", "clients de l'an dernier à qui c'est le moment de réécrire")} : ${relances.slice(0, 3).map((o) => `${o.nom} (${raisonDe(o, at)})`).join(" ; ")} message.preparer, pour « relance ».`);
   const premier = essayer(() => premierResultat(pid, at), null);
   if (premier) out.push(premier);
   // Le grand moment de son métier qui approche : le plan est prêt, il attend sa réponse ou la suite (engagement 3).

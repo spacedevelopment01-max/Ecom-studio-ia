@@ -25,7 +25,7 @@ export function DocumentPretCarte({ projectId, d }: { projectId: string; d: Docu
         {d.lignes.slice(0, 8).map((l, i) => (
           <li key={i} className="flex items-baseline justify-between gap-4 py-2.5">
             <span className="min-w-0 [overflow-wrap:anywhere]">{l.libelle} <span className="text-muted">· {l.quantite}</span></span>
-            <span className="shrink-0 tabular-nums">{eur(l.montant)}</span>
+            <span className={`shrink-0 tabular-nums ${l.prixManquant ? "text-warn" : ""}`}>{l.prixManquant ? t("prix à donner", "price needed") : l.offert ? t("offert", "free") : eur(l.montant)}</span>
           </li>
         ))}
         {d.lignes.length > 8 && <li className="py-2.5 text-muted">{t(`Et ${d.lignes.length - 8} autres lignes`, `And ${d.lignes.length - 8} more lines`)}</li>}

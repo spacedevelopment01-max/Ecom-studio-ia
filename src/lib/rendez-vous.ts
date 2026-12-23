@@ -35,6 +35,7 @@ import { joursFeries, type JourFerie } from "./jours-feries";
 import { loadProject, remember } from "./projects";
 import { journeyOfProject } from "./syna-agent/construction";
 import { paysDuProjet, paysNomme } from "./syna-agent/pays-du-projet";
+import { noter } from "./suivi/carnet";
 
 export type RdvKind = "salon" | "cabinet" | "restaurant";
 const SECTION_TYPE: Record<RdvKind, string> = { salon: "an-salon", cabinet: "pa-cabinet", restaurant: "ts-restaurant" };
@@ -215,6 +216,12 @@ export function proCancel(projectId: string, kind: RdvKind, number: string) {
 /** Réservation saisie par le professionnel (client au téléphone) : mêmes règles et même protection que le site. */
 export type ProCreate = { service?: string; staff?: string; modality?: string; date: string; time: string; party?: number; firstName: string; lastName: string; email: string; phone?: string; note?: string };
 export function proCreate(projectId: string, kind: RdvKind, b: ProCreate) {
+  const numero = prendre(projectId, kind, b);
+  // La personne est rangée dans son carnet, comme celle qui réserve d'elle-même ; un souci ici ne défait pas le rendez-vous.
+  if (b.email || b.phone) try { noter(projectId, { nom: `${b.firstName} ${b.lastName}`.trim(), email: b.email, telephone: b.phone, origine: "reservation" }); } catch { /* le rendez-vous est pris */ }
+  return numero;
+}
+function prendre(projectId: string, kind: RdvKind, b: ProCreate) {
   if (kind === "salon") return salon.createAppointment(projectId, { service: b.service ?? "", staff: b.staff, date: b.date, time: b.time, firstName: b.firstName, lastName: b.lastName, email: b.email, phone: b.phone ?? "", note: b.note, terms: true, pro: true }).appointment.number;
   if (kind === "cabinet") return cabinet.createAppointment(projectId, { kind: "seance", service: b.service ?? "", modality: b.modality ?? "cabinet", date: b.date, time: b.time, firstName: b.firstName, lastName: b.lastName, email: b.email, phone: b.phone ?? "", note: b.note, terms: true } as never).appointment.number;
   return restaurant.createReservation(projectId, { party: b.party ?? 2, date: b.date, time: b.time, firstName: b.firstName, lastName: b.lastName, email: b.email, phone: b.phone, note: b.note, terms: true }).reservation.number;

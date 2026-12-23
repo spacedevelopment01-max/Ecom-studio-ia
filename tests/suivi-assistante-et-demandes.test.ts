@@ -1,7 +1,7 @@
 /**
  * Le suivi dans la durée (recherche 08, points 4 et 5), sans aucun appel réel :
- *  - l'assistante du site se présente comme une IA, ne répond qu'avec la fiche du client, transmet le reste ; allumée par
- *    défaut depuis la décision du 22 novembre 2026 (« 0 » dans le réglage l'éteint : aucune bulle, adresse publique en 404) ;
+ *  - l'assistante du site se présente comme une IA, ne répond qu'avec la fiche du client, transmet le reste ; éteinte par
+ *    défaut depuis le 14 décembre 2026 (« 1 » dans le réglage l'allume ; éteinte, aucune bulle, adresse publique en 404) ;
  *  - les demandes triées en quatre cases (ou « à regarder ») et résumées en cinq champs, par le code ;
  *  - les liens d'un geste : SMS selon le téléphone, WhatsApp, e-mail ; sur ordinateur, pas de SMS.
  */

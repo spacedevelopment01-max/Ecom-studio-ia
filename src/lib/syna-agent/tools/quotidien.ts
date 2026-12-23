@@ -18,7 +18,7 @@ import { declarationEnMots, declarationsARegler, declarationsRecues, noterReglee
 import { markRequestHandled, siteRequests } from "../../sites/requests";
 import { ceQuiRevient } from "../../suivi/ce-qui-revient";
 import { resumerDemande, trierDemande } from "../../suivi/demandes";
-import { CIBLES, defautsDuMessage, destinataire, garderMessage, messagesPrets, type Cible } from "../../suivi/messages";
+import { avecLeLien, CIBLES, defautsDuMessage, destinataire, garderMessage, messagesPrets, type Cible } from "../../suivi/messages";
 import { suiviAllume } from "../../suivi/reglages";
 import { prixJuste, type DonneesDePrix } from "../prix-juste";
 import { argsCourts } from "../registry";
@@ -159,16 +159,16 @@ const messagePreparer: AgentTool<z.infer<typeof messageArgs>> = {
   args: messageArgs,
   run: (ctx, a) => {
     const p = project(ctx), cibleId = a.id ?? null;
-    if ((a.pour === "demande" || a.pour === "client" || a.pour === "avis") && !cibleId) return { ok: false, internal: true, summary: `Il faut l'identifiant de la personne ou de la demande (pour « ${a.pour} ») ; sinon, pour:"autre" avec son nom.` };
-    const defauts = defautsDuMessage(p.id, { pour: a.pour as Cible, cibleId, texte: a.texte });
-    if (defauts.length) return { ok: false, internal: true, summary: `Message non affiché : ${defauts.join(" ; ")}.`, hint: "Corrige et recommence, ou demande-lui ce qui manque." };
-    const m = garderMessage(p.id, { pour: a.pour as Cible, cibleId, objet: a.objet, texte: a.texte, ...destinataire(p.id, a.pour as Cible, cibleId, a) });
+    if ((a.pour === "demande" || a.pour === "client" || a.pour === "avis" || a.pour === "relance") && !cibleId) return { ok: false, internal: true, summary: `Il faut l'identifiant de la personne ou de la demande (pour « ${a.pour} ») ; sinon, pour:"autre" avec son nom.` };
+    const texte = avecLeLien(p.id, a.pour as Cible, cibleId, a.texte), defauts = defautsDuMessage(p.id, { pour: a.pour as Cible, cibleId, texte });
+    if (defauts.length) return { ok: false, internal: true, summary: `Message non affiché : ${defauts.join(" ; ")}.`, hint: "Corrige et recommence, ou demande-lui ce qui manque. Le lien où l'on laisse un avis se garde une fois avec carnet.noter." };
+    const m = garderMessage(p.id, { pour: a.pour as Cible, cibleId, objet: a.objet, texte, ...destinataire(p.id, a.pour as Cible, cibleId, a) });
     return {
       ok: true,
       summary: m.nom ? L(`Message prêt pour ${m.nom}.`, `Message ready for ${m.nom}.`) : L("Message prêt.", "Message ready."),
       data: { messagePret: m },
       changes: [{ module: "messages", object: m.nom || short(m.objet, 60), summary: L("message prêt à envoyer", "message ready to send"), after: m.id, verified: true }],
-      hint: `Le message s'affiche sous ta réponse, avec ses boutons pour l'envoyer${m.email || m.telephone ? "" : " (aucune adresse ni numéro connus : il le copiera)"} : ne le recopie pas, dis seulement ce qu'il y a à savoir. Il n'est pas envoyé tant que lui ne l'a pas fait.${a.pour === "facture" ? " Le document lui-même se télécharge dans Gestion : il le joint à son message." : ""}`,
+      hint: `Le message s'affiche sous ta réponse, avec ses boutons pour l'envoyer${m.email || m.telephone ? "" : " (aucune adresse ni numéro connus : il le copiera)"} : ne le recopie pas, dis seulement ce qu'il y a à savoir. Il n'est pas envoyé tant que lui ne l'a pas fait.${a.pour === "facture" ? ` Le document lui-même se télécharge dans Gestion : il le joint à son message.${texte !== a.texte ? " Le lien pour lire et signer ce devis en ligne y est déjà, à la fin." : ""}` : ""}`,
     };
   },
 };

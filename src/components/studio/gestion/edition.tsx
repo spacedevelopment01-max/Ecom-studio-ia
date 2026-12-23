@@ -9,6 +9,7 @@ import {
   nouveauTravail,
   repartir,
   reglagesDocument,
+  sansPrix,
   somme,
   type Brouillon,
   type Ligne,
@@ -289,14 +290,21 @@ export default function Edition({
               unite=""
             />
             <Texte nom={t("Unité", "Unit")} requis max={30} v={l.unite} set={(unite) => setL(i, { unite })} />
-            <Nombre nom={nette ? t("Prix unitaire", "Unit price") : t("Prix unitaire HT", "Unit price excl. VAT")} v={l.prixHT} set={(prixHT) => setL(i, { prixHT })} />
+            <Nombre nom={nette ? t("Prix unitaire", "Unit price") : t("Prix unitaire HT", "Unit price excl. VAT")} v={l.prixHT} set={(prixHT) => setL(i, { prixHT, ...(prixHT ? { offert: undefined } : {}) })} />
             {!nette && <TauxTva v={l.tva} set={(tva) => setL(i, { tva })} />}
             <Nombre nom={t("Remise", "Discount")} unite="%" max={10000} v={l.remise} set={(remise) => setL(i, { remise })} />
           </div>
+          {l.prixHT === 0 && (
+            <label className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm" data-sans-prix={sansPrix(l) ? "1" : undefined}>
+              <input type="checkbox" checked={!!l.offert} onChange={(x) => setL(i, { offert: x.target.checked || undefined })} />
+              {t("Offert", "Free of charge")}
+              {sansPrix(l) && <span className="text-warn">{t("Sinon, donnez son prix : ce document ne peut pas être émis sans.", "Otherwise, give its price: this document can’t be issued without it.")}</span>}
+            </label>
+          )}
           <div className="flex items-center justify-between gap-3">
-            <strong>
-              {eur(details[i].totalHT)}
-              {nette
+            <strong className={sansPrix(l) ? "font-normal text-warn" : undefined}>
+              {sansPrix(l) ? t("prix à donner", "price needed") : l.prixHT === 0 ? t("offert", "free") : eur(details[i].totalHT)}
+              {nette || l.prixHT === 0
                 ? ""
                 : " " + t("HT", "net") + " · " + eur(Math.round((details[i].totalHT * (10000 + l.tva)) / 10000)) + " " + t("TTC", "gross")}
             </strong>
