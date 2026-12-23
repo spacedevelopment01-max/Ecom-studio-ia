@@ -99,9 +99,9 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
     const payload=json<{request:ThreeScenesRequest;agentVideoGenerationQuote?:unknown}>(source.payload,{} as never),original=payload.request;
     if(payload.agentVideoGenerationQuote||original?.quotedGeneration)throw new HttpError(409,L("Refaire seulement ces plans n'est pas possible ici. Vos fichiers sont gardés ; rien de nouveau n'est lancé.","Targeted repair of these clips is unavailable in this workflow. Your files are kept; no new request sent."),"video_repair_quote_required");
     if(original?.as==="ad")assertAdvertising(p.id);
-    if(!original?.approval || original.repair || original.approval.scope!==videoScope(p,sceneApprovalRequest(original))) throw new HttpError(409,"Le contexte a changé ou la reprise a déjà été utilisée : nouveau scénario requis.");
-    if(b.index>=(original.scenes??3)) throw new HttpError(400,"Scène inconnue.");
-    if(one("SELECT 1 FROM jobs WHERE project_id=? AND json_extract(payload,'$.request.repair.rootJobId')=?",p.id,source.id)) throw new HttpError(409,"Une seule reprise ciblée autorisée dans ce devis.");
+    if(!original?.approval || original.repair || original.approval.scope!==videoScope(p,sceneApprovalRequest(original))) throw new HttpError(409,L("Le projet a changé, ou cette scène a déjà été refaite : il faut un nouveau scénario.", "The project changed, or this scene was already redone: a new scenario is needed."));
+    if(b.index>=(original.scenes??3)) throw new HttpError(400,L("Cette scène n'existe pas dans cette vidéo.", "This scene doesn't exist in this video."));
+    if(one("SELECT 1 FROM jobs WHERE project_id=? AND json_extract(payload,'$.request.repair.rootJobId')=?",p.id,source.id)) throw new HttpError(409,L("Une scène de cette vidéo a déjà été refaite : pour aller plus loin, il faut un nouveau scénario.", "A scene of this video was already redone: to go further, a new scenario is needed."));
     const key=guidedRunKey(p,original);
     if(hasUncertainVideoReceipt(p.id,key)) throw new HttpError(409,L("Impossible de savoir si cette vidéo a été créée (résultat incertain) : il faut le vérifier avant de la reprendre.", "We can't tell whether this video was created (uncertain result): it must be checked before resuming."));
     const quoteNow=quote(p,original);
@@ -119,27 +119,27 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
   if (b.subject && (!subject || subject.kind !== b.subject.kind || subject.key !== (b.subject.kind === "service" ? b.subject.name.trim() : b.subject.key))) throw new HttpError(400, L("Produit ou service introuvable dans ce projet.", "Product or service not found in this project."));
 
   if(b.generation==="direct"&&b.sceneImages?.some(Boolean))throw new HttpError(400,L("Choisissez « Animer une de vos photos » pour donner une photo, ou retirez-la.", "Choose \"Animate one of your photos\" to give a photo, or remove it."));
-  for(const image of b.sceneImages??[]) {if(!image)continue;const a=getAsset(image.assetId);if(!a||a.project_id!==p.id||a.deleted_at||a.kind!=="image"||assetMeta<any>(a).gate?.fatal)throw new HttpError(400,"Référence image indisponible dans ce projet.");}
+  for(const image of b.sceneImages??[]) {if(!image)continue;const a=getAsset(image.assetId);if(!a||a.project_id!==p.id||a.deleted_at||a.kind!=="image"||assetMeta<any>(a).gate?.fatal)throw new HttpError(400,L("Une photo choisie n'est plus disponible, ou elle a été refusée au contrôle. Il en faut une autre.", "A chosen photo is no longer available, or it failed its check. Another one is needed."));}
   const r: ThreeScenesRequest = { angleId:strategyStamp(p.id)?.angleId,mode:b.mode,generation:b.generation,purpose:b.purpose,initialSlot:b.initialSlot, sceneImages:b.sceneImages,editorial:b.editorial, as: b.as, subject: b.subject ?? null, request: b.request?.trim() || null, aspect: b.aspect, scenes: b.scenes, totalS: b.totalS, music: b.music, ...(b.modele ? { modele: b.modele } : {}) };
   if(r.purpose==="site"){
     const {stateOf}=await import("@/lib/preparation/store");const state=stateOf(p.id);
     if(state?.stages.brand?.status!=="approved")throw new HttpError(409,L("Validez d'abord la marque de votre projet.", "Approve your project's brand first."));
     r.initialExistingAssetId=state.stages.media?.data.slots.find(s=>s.key===r.initialSlot)?.assetId??null;
-    if(!r.initialSlot||!state.stages.media?.data.slots.some(s=>s.key===r.initialSlot&&s.kind==="video"))throw new HttpError(400,"Emplacement vidéo initial inconnu ; aucun livrable ajouté.");
+    if(!r.initialSlot||!state.stages.media?.data.slots.some(s=>s.key===r.initialSlot&&s.kind==="video"))throw new HttpError(400,L("Cet endroit du site n'attend pas de vidéo.", "This spot on the site doesn't expect a video."));
   }
   const q = quote(p, r);
   if (b.action === "quote") return ok({...q,suggestedScenario:r.purpose==="site"?localScenePlan(p,resolveSubject(p,r.subject??null),r):undefined});
   if(b.action === "plan") {
     if(q.scriptMicro>0 && !b.draftPlan) {
       requirePlan(user,p.id);
-      if((b.approvedScriptMicro??-1)<q.scriptMicro) throw new HttpError(409,"Accepte d’abord le prix de l’écriture du scénario. Aucune image ni aucun plan ne sera lancé.");
-      if(one("SELECT 1 FROM jobs WHERE project_id=? AND type='video.scenario' AND status IN ('queued','running','paused')",p.id)) throw new HttpError(409,"Un scénario est déjà en préparation.");
+      if((b.approvedScriptMicro??-1)<q.scriptMicro) throw new HttpError(409,L("Le prix de l'écriture du scénario est à accepter d'abord (il a pu changer).", "The price of writing the scenario must be accepted first (it may have changed)."));
+      if(one("SELECT 1 FROM jobs WHERE project_id=? AND type='video.scenario' AND status IN ('queued','running','paused')",p.id)) throw new HttpError(409,L("Un scénario est déjà en train de s'écrire.", "A scenario is already being written."));
       const plafond=Math.max(q.scriptMicro,q.scriptCapMicro??0);assertCanSpend(user.id,plafond,p.id);
       const job=enqueue({userId:user.id,projectId:p.id,type:"video.scenario",label:L("Scénario vidéo à vérifier","Video scenario to review"),payload:{projectId:p.id,request:r,costCapMicro:plafond}});
       return ok({...q,scenarioJobId:job.id});
     }
-    const scenario=b.draftPlan??localScenePlan(p,resolveSubject(p,r.subject??null),r);if(scenario.scenes.length!==r.scenes) throw new HttpError(400,"Le scénario doit conserver le nombre de scènes demandé.");let spent=0;
-    if(b.scenarioJobId){const prior=one<{result:string;payload:string}>("SELECT result,payload FROM jobs WHERE id=? AND project_id=? AND type='video.scenario' AND status='done'",b.scenarioJobId,p.id);const previousRequest=prior?json<{request:ThreeScenesRequest}>(prior.payload,{} as never).request:null;const writingIdentity=(request:ThreeScenesRequest)=>{const {generation,requestedSource,sceneImages,initialExistingAssetId,...writing}=sceneApprovalRequest(request);return writing;};if(!prior || !previousRequest || json<{scope:string}>(prior.result,{} as never).scope!==videoScope(p,sceneApprovalRequest(previousRequest)) || JSON.stringify(writingIdentity(previousRequest))!==JSON.stringify(writingIdentity(r))) throw new HttpError(409,"Scénario précédent hors de ce contexte.");spent=one<{cost:number}>("SELECT COALESCE(SUM(cost),0) cost FROM ai_calls WHERE job_id=?",b.scenarioJobId)?.cost??0;}
+    const scenario=b.draftPlan??localScenePlan(p,resolveSubject(p,r.subject??null),r);if(scenario.scenes.length!==r.scenes) throw new HttpError(400,L("Le scénario n'a pas le nombre de scènes demandé.", "The scenario doesn't have the requested number of scenes."));let spent=0;
+    if(b.scenarioJobId){const prior=one<{result:string;payload:string}>("SELECT result,payload FROM jobs WHERE id=? AND project_id=? AND type='video.scenario' AND status='done'",b.scenarioJobId,p.id);const previousRequest=prior?json<{request:ThreeScenesRequest}>(prior.payload,{} as never).request:null;const writingIdentity=(request:ThreeScenesRequest)=>{const {generation,requestedSource,sceneImages,initialExistingAssetId,...writing}=sceneApprovalRequest(request);return writing;};if(!prior || !previousRequest || json<{scope:string}>(prior.result,{} as never).scope!==videoScope(p,sceneApprovalRequest(previousRequest)) || JSON.stringify(writingIdentity(previousRequest))!==JSON.stringify(writingIdentity(r))) throw new HttpError(409,L("Ce scénario a été écrit pour d'autres réglages : il faut en préparer un nouveau.", "This scenario was written for other settings: a new one must be prepared."));spent=one<{cost:number}>("SELECT COALESCE(SUM(cost),0) cost FROM ai_calls WHERE job_id=?",b.scenarioJobId)?.cost??0;}
     approvedScenePlan(p,r,scenario);
     saveGuidedScenario(p,r,scenario,b.scenarioJobId);
     const approved=approveVideoScenario(p,sceneApprovalRequest(r),scenario,Math.max(0,q.capMicro-spent),{quoteTotalMicro:q.capMicro,retakeMicro:q.oneSceneRetakeMicro,scenarioJobId:b.scenarioJobId});return ok({...q,scenario,scenarioJobId:b.scenarioJobId,approvalToken:approved.token});}
@@ -155,7 +155,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
   }
   const approval=readVideoApproval<ScenePlan>(p,sceneApprovalRequest(r),b.approvalToken);
   approvedScenePlan(p,r,approval.scenario);
-  if((approval.quoteTotalMicro??approval.capMicro)!==q.capMicro) throw new HttpError(409,"Devis modifié : préparez à nouveau le scénario.");
+  if((approval.quoteTotalMicro??approval.capMicro)!==q.capMicro) throw new HttpError(409,L("Le prix a changé depuis l'accord : il faut préparer de nouveau le scénario.", "The price changed since the approval: the scenario must be prepared again."));
   if (one("SELECT 1 FROM jobs WHERE project_id = ? AND type = 'video.scenes' AND status IN ('queued','running','paused')", p.id)) throw new HttpError(409, L("Une vidéo est déjà en préparation.", "A video is already being prepared."));
   // Modèle prêt de l'atelier (rapport 10, point 1) : au plus les vidéos du forfait ce mois-ci (0, 3 ou 6).
   if (r.modele) assertVideoAtelier(user.id, p.id);

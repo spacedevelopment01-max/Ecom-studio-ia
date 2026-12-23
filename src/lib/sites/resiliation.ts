@@ -17,7 +17,6 @@ export function avecResiliation(html: string, projectId: string): string {
   if (!vendUnAbonnement(projectId) || html.includes("data-tn-resiliation")) return html;
   return html.replace(/<\/footer>/g, `<p class="tn-retractation" data-tn-resiliation><a href="${resiliationUrl(projectId).replace(/"/g, "&quot;")}" rel="nofollow">${LIEN_RESILIATION}</a></p></footer>`);
 }
-const table = () => run("CREATE TABLE IF NOT EXISTS resiliations (id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE, nom TEXT NOT NULL, contrat TEXT NOT NULL, email TEXT NOT NULL, date_voulue TEXT, created_at INTEGER NOT NULL, confirme_at INTEGER, erreur TEXT)");
 export type Resiliation = { nom: string; contrat: string; email: string; date?: string };
 export function resiliationValide(d: Partial<Resiliation>): string | null {
   if (!d.nom?.trim() || d.nom.length > 200) return "Votre nom est demandé.";
@@ -36,7 +35,6 @@ export async function resilier(projectId: string, d: Resiliation): Promise<{ ok:
   if (erreur) return { ok: false, erreur };
   const p = one<{ user_id: string; name: string }>("SELECT user_id, name FROM projects WHERE id=?", projectId);
   if (!p) return { ok: false, erreur: "Boutique introuvable." };
-  table();
   // La même demande renvoyée (double clic) dans les dix minutes n'en crée pas une seconde.
   const deja = one<{ created_at: number; confirme_at: number | null }>("SELECT created_at, confirme_at FROM resiliations WHERE project_id=? AND email=? AND contrat=? AND created_at>?", projectId, d.email.trim(), d.contrat.trim(), now() - 600_000);
   if (deja) return { ok: true, at: deja.created_at, confirme: !!deja.confirme_at };
@@ -47,7 +45,7 @@ export async function resilier(projectId: string, d: Resiliation): Promise<{ ok:
     try { await sendMail({ to: d.email.trim(), subject: `Confirmation de votre demande de résiliation — ${p.name}`, text: texteConfirmation(p.name, d, at), fromName: p.name }); confirme = true; run("UPDATE resiliations SET confirme_at=? WHERE id=?", now(), rid); }
     catch (e) { run("UPDATE resiliations SET erreur=? WHERE id=?", String((e as Error)?.message ?? e).slice(0, 300), rid); }
   } else run("UPDATE resiliations SET erreur=? WHERE id=?", "envoi des e-mails non configuré", rid);
-  notify(p.user_id, projectId, L("Une résiliation vient d'arriver", "A cancellation just arrived"), L(`${d.nom.trim()} résilie « ${d.contrat.trim()} » (${d.email.trim()}), le ${jour(at)}. ${confirme ? "La confirmation datée lui a été envoyée." : "La confirmation n'a pas pu partir : envoyez-la vous-même aujourd'hui."}`, `${d.nom.trim()} cancels “${d.contrat.trim()}” (${d.email.trim()}).`), confirme ? "info" : "warn");
+  notify(p.user_id, projectId, L("Une résiliation vient d'arriver", "A cancellation just arrived"), L(`${d.nom.trim()} résilie « ${d.contrat.trim()} » (${d.email.trim()}), le ${jour(at)}. ${confirme ? "La confirmation datée est partie toute seule." : "La confirmation n'a pas pu partir : elle est déjà rédigée dans Gestion, envoie-la aujourd'hui."}`, `${d.nom.trim()} is ending “${d.contrat.trim()}” (${d.email.trim()}). ${confirme ? "The dated confirmation was sent automatically." : "The confirmation could not be sent: it is already written in Business, send it today."}`), confirme ? "info" : "warn", "gestion?vue=demandes");
   return { ok: true, at, confirme };
 }
-export const resiliationsDuProjet = (projectId: string) => { table(); return all<{ id: string; nom: string; contrat: string; email: string; date_voulue: string | null; created_at: number }>("SELECT id, nom, contrat, email, date_voulue, created_at FROM resiliations WHERE project_id=? ORDER BY created_at DESC LIMIT 200", projectId); };
+export const resiliationsDuProjet = (projectId: string) => all<{ id: string; nom: string; contrat: string; email: string; date_voulue: string | null; created_at: number; confirme_at: number | null }>("SELECT id, nom, contrat, email, date_voulue, created_at, confirme_at FROM resiliations WHERE project_id=? ORDER BY created_at DESC LIMIT 200", projectId);

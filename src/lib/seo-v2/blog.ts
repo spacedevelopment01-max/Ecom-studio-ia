@@ -56,7 +56,7 @@ export function saveBlogDraftV2(p: Project, docKey: string, doc: ContentDoc, o: 
   // Article modifié par le client dans l'onglet Blog depuis le dernier rangement : jamais écrasé (le document V2 garde
   // la nouvelle version ; l'article du client reste tel qu'il l'a écrit).
   if (prev && prev.v2_hash && articleHash(prev.title, prev.body_html) !== prev.v2_hash) {
-    if(o.expectedEditFingerprint!==undefined)throw new HttpError(409,'L’article et son document ne sont plus synchrones. Rechargez avant de retoucher.');
+    if(o.expectedEditFingerprint!==undefined)throw new HttpError(409,L("L'article a changé entre-temps. Il faut recharger la page avant de le retoucher.", "The article changed in the meantime. Reload the page before editing it."));
     return articleId;
   }
   const h1 = doc.blocks.find((b) => b.kind === "h1");

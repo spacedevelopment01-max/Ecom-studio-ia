@@ -78,6 +78,7 @@ import { logoAFinir } from "./tools/logo";
 import { ligneDesPlanchesAFinir, noterRefus, propositionOuverte } from "./devants";
 import { createdPosts } from "./tools/posts";
 import { loadProject } from "../projects";
+import { nomDeLOnglet } from "../studio-nav";
 import { lignePrenom, lignePrenomDuFil } from "./prenom-du-client";
 import { topicsFor } from "./memory-domains";
 import { companyContext } from "./company-memory";
@@ -1065,8 +1066,9 @@ function reportWithoutAi(r: SynaRun) {
   const results = (Array.isArray(last.c.data) ? last.c.data : Array.isArray(last.c.data?.taches) ? last.c.data.taches : []) as { type?: string; status?: string; coutReel?: string | null }[];
   const done = results.length > 0 && results.every((x) => x.status === "done");
   const site = results.some((x) => x.type === "syna.site") ? (() => { try { return journeyOf(r.conversation_id).site?.report ?? null; } catch { return null; } })() : null;
+  const metier = (() => { try { return r.project_id ? loadProject(r.project_id).business : null; } catch { return null; } })(), ongletDuSite = nomDeLOnglet("boutique", metier, "fr");
   const what = site
-    ? L(`Ton site est créé : ${site.pages.length} page(s), à regarder dans l'onglet Boutique, sur ordinateur et sur téléphone.${site.aCompleter.length ? ` Il y reste ${site.aCompleter.length} information(s) « À compléter », que je te demanderai.` : ""}`, "Your site is created: see the Boutique tab.")
+    ? L(`Ton site est créé : ${site.pages.length} page(s), à regarder dans l'onglet ${ongletDuSite}, sur ordinateur et sur téléphone.${site.aCompleter.length ? ` Il y reste ${site.aCompleter.length} information(s) « À compléter », que je te demanderai.` : ""}`, `Your site is created: see the ${nomDeLOnglet("boutique", metier, "en")} tab.`)
     : done ? L("Ce que tu m'as demandé de créer est terminé et enregistré dans ton projet.", "What you asked me to create is finished and saved in your project.")
     : L(`La création s'est arrêtée avant la fin.${results.some((x) => x.coutReel) ? ` Ce qu'elle a réellement dépensé : ${results.map((x) => x.coutReel).filter(Boolean).join(", ")}.` : ""}`, "The creation stopped before the end.");
   addMessage(r.conversation_id, "assistant", { message: L(`${what} Le budget de mes réponses est atteint : je ne peux pas encore te présenter ce travail ni te dire ce que j'y reprendrais. Relève-le juste en dessous, et je te fais le compte rendu tout de suite.`, `${what} My reply budget is used up: raise it below and I will report on this work right away.`), actions: [], done: false, sansIa: true }, r.id);

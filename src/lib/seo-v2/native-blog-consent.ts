@@ -1,4 +1,5 @@
 /** Blog-only authorization of the existing engine (no article count per month since 15 December 2026); no new billing or writing engine. */
+import { L } from "../i18n-server";
 import crypto from 'node:crypto';
 import {HttpError,type User} from '../auth';
 import {now,one,tx} from '../db';
@@ -19,7 +20,7 @@ export const nativeBlogRequestHash=(request:ContentRequestV2)=>stableHash('nativ
 function fail(message='Vérifiez et confirmez l’autorisation de cet article avant rédaction.'):never{throw new HttpError(409,message,'blog_consent_required');}
 function scope(pid:string,articleId:string|null){const p=loadProject(pid);return stableHash('native-blog-source-1',{product:p.product,services:p.services,brand:p.brand,settings:p.settings,article:articleId?getArticle(pid,articleId):null});}
 const sign=(text:string)=>crypto.createHmac('sha256',derivedKey('native-blog-consent')).update(text).digest('base64url');
-function eligible(userId:string,pid:string){if(loadProject(pid).userId!==userId)throw new HttpError(404,'Projet introuvable.');const reason=blogPlanReason(userId,pid);if(reason)throw new HttpError(402,reason);if(one("SELECT 1 FROM ai_reservations r JOIN jobs j ON j.id=r.job_id WHERE r.project_id=? AND r.status IN ('held','uncertain') AND j.type='content.v2' AND json_extract(j.payload,'$.request.type')='blog_article'",pid))fail('Une dépense Blog reste à rapprocher. Aucun nouvel achat lancé.');}
+function eligible(userId:string,pid:string){if(loadProject(pid).userId!==userId)throw new HttpError(404,L("Ce projet n'est plus là.", "This project is gone."));const reason=blogPlanReason(userId,pid);if(reason)throw new HttpError(402,reason);if(one("SELECT 1 FROM ai_reservations r JOIN jobs j ON j.id=r.job_id WHERE r.project_id=? AND r.status IN ('held','uncertain') AND j.type='content.v2' AND json_extract(j.payload,'$.request.type')='blog_article'",pid))fail('Une dépense Blog reste à rapprocher. Aucun nouvel achat lancé.');}
 export function quoteNativeBlog(user:User,pid:string,operationId:string,request:ContentRequestV2,articleId:string|null=null){
  eligible(user.id,pid);const capMicro=aiActiveFor(user.id,pid)?Math.round(DEFAULT_SEO_CAP_EUR*1e6):0;
  if(capMicro){assertAiAllowed(user.id,pid);assertCanSpend(user.id,capMicro,pid);}

@@ -15,6 +15,7 @@ import { candidate } from "../initiatives";
 import type { Journey } from "../journey";
 import { calendrierDuMetier } from "../metiers";
 import { paysDuProjet } from "../pays-du-projet";
+import { declarationEnMots, declarationsARegler } from "../../sites/declarations";
 import { siteRequests } from "../../sites/requests";
 import { resumerDemande, trierDemande } from "../../suivi/demandes";
 import { messagesPrets } from "../../suivi/messages";
@@ -81,6 +82,9 @@ export function ceQuiBouge(cid: string, pid: string | null, depuis: number | nul
     else if (!jour.length && !suivante && cal.entries.length) out.push("Son calendrier de publication est arrivé au bout : plus rien n'est prévu.");
     if (cal.missing > 0) out.push(calendarGapMessage(cal));
   }
+  // Un acheteur qui renonce ou qui résilie : un délai légal court, et l'écrit daté doit partir.
+  const declarees = essayer(() => declarationsARegler(pid), []);
+  if (declarees.length) out.push(`${n(declarees.length, "acheteur renonce à sa commande ou arrête son abonnement", "acheteurs renoncent à une commande ou arrêtent un abonnement")}, pas encore réglé : ${declarees.slice(0, 3).map(declarationEnMots).join(" ; ")}. demandes.lire donne tout ; demandes.ranger note ce qui est réglé.`);
   // Une demande est un client déjà là : elle passe avant le reste, avec ce qu'elle dit.
   const demandes = suiviAllume("demandes") ? essayer(() => siteRequests(pid).filter((r) => !r.handled_at), []) : [];
   if (demandes.length) {

@@ -75,6 +75,9 @@ export function phraseDeSinaApresUnePanne(t: ErreurTechniqueDeLIA, nombre = 1): 
     : L(`${n} vidéos n'ont pas pu être créées, ${pourquoi} : je peux les refaire quand tu veux.`, `${n} videos couldn't be created ${pourquoi}: I can redo them whenever you like.`)}`;
 }
 
+/** Une création arrêtée par son plafond de sécurité : rien n'a été dépensé en plus, et son budget n'est pas vide. Ni « tu » ni « vous » : elle se lit aussi dans les écrans. */
+export const phraseDuPlafond = (): string => L("Cette création demandait plus que la dépense prévue : elle s'est arrêtée avant de la dépasser. Tout ce qui était fini est gardé, et rien de plus n'est compté.", "This creation needed more than the planned spend: it stopped before going over. Everything already finished is kept, and nothing more is counted.");
+
 /** La phrase d'une nouvelle tentative automatique après une coupure (rien n'avait été payé) : sans le texte du réseau. */
 export function phraseDeNouvelleTentative(secondes: number): string {
   return L(`Nouvelle tentative dans ${secondes} s, après un problème de connexion.`, `Retrying in ${secondes} s, after a connection problem.`);

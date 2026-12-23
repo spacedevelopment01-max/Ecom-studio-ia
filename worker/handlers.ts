@@ -571,7 +571,7 @@ export const handlers: Record<string, Handler> = {
     // SEO des fiches : envoyé / accepté / refusé / inconnu, jamais présenté comme vérifié.
     const seo = out.product ? seoSummary((out.product as { seo: Record<string, SeoPushResult> }).seo) : null;
     if (seo) (out as Record<string, unknown>).seoStatus = seo.counts;
-    notify(ctx.job.user_id, projectId, L("Envoi vers Shopify terminé", "Sending to Shopify complete"), [Object.keys(out).filter((k) => k !== "seoStatus").join(", "), seo?.text].filter(Boolean).join(" · "), "success");
+    notify(ctx.job.user_id, projectId, L("Envoi vers Shopify terminé", "Sending to Shopify complete"), [Object.keys(out).filter((k) => k !== "seoStatus").join(", "), seo?.text].filter(Boolean).join(" · "), "success", "boutique");
     return out;
   },
 };

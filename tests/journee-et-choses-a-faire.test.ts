@@ -117,7 +117,7 @@ describe("les choses les plus utiles à faire", () => {
     demande(pid, "Bonjour, livrez-vous en Belgique ?"); demande(pid, "Au plus vite s'il vous plaît, ma commande n'est pas arrivée.");
     const l = fr(() => chosesAFaire(p()));
     expect(l).toHaveLength(3);
-    expect(l[0]).toEqual({ cle: "demandes", onglet: "boutique", texte: "2 personnes qui t'ont écrit depuis ton site attendent ta réponse, dont une urgence.", demande: "Prépare-moi une réponse pour chaque demande reçue par mon site." });
+    expect(l[0]).toEqual({ cle: "demandes", onglet: "gestion?vue=demandes", texte: "2 personnes qui t'ont écrit depuis ton site attendent ta réponse, dont une urgence.", demande: "Prépare-moi une réponse pour chaque demande reçue par mon site." });
     expect(l[1].cle).toBe("vide");
     for (const x of l) { expect(x.texte.length).toBeGreaterThan(20); expect(x.demande.length).toBeGreaterThan(10); expect(`${x.texte} ${x.demande}`).not.toMatch(/undefined|NaN|\(s\)|\|/); }
     expect(one("SELECT 1 FROM ai_calls WHERE project_id=?", pid)).toBeUndefined();

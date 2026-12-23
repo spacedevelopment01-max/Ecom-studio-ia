@@ -144,7 +144,7 @@ describe("suivi : les vrais chiffres et le point du mois honnête", async () => 
     const pt = R.pointEnregistre(p.id, "2026-12")!;
     expect(pt.ecrit).toBeNull();
     expect(pt.lignes![0]).toBe("demandes reçues par ton site : 1 (formulaires de ton site)");
-    expect(pt.aFaire![0]).toMatchObject({ cle: "demandes", onglet: "boutique", demande: "Prépare-moi une réponse pour chaque demande reçue par mon site." });
+    expect(pt.aFaire![0]).toMatchObject({ cle: "demandes", onglet: "gestion?vue=demandes", demande: "Prépare-moi une réponse pour chaque demande reçue par mon site." });
     // Dit une fois ; la tâche rejouée ne le redit pas, et le mois ne se replanifie pas.
     await tache();
     expect(all<{ title: string }>("SELECT title FROM notifications WHERE project_id=? AND title LIKE 'Ton point du mois%'", p.id).map((x) => x.title)).toEqual(["Ton point du mois est prêt : décembre 2026"]);

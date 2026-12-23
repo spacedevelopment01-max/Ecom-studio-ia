@@ -11,6 +11,7 @@ import { themeChoices } from "../themes";
 import { project } from "./common";
 import { enqueue, getJob, pendingJob, retryJob } from "../../jobs";
 import { currentTheme } from "../../projects";
+import { nomDeLOnglet } from "../../studio-nav";
 import { assertStrategyChosen, defaultStrategy } from "../../marketing-strategy";
 import { assertThemeAllowed } from "../../plan-gates";
 import { blockers, stateOf } from "../../preparation/engine";
@@ -196,14 +197,14 @@ const studioBrandTool: AgentTool<BrandArgs> = {
     return {
       ok: true, jobs: [job.id],
       summary: L(`Montage de ton site à ta marque lancé dans ton thème (${a.copy === false ? "images seulement" : "textes de toute la boutique dans ton angle"}${a.images === "client" ? ", tes images" : ", images vides créées"}).`, "Store build started."),
-      hint: "Quand la tâche est finie, dis au client que son site est en place dans l'onglet Boutique, qu'il peut le regarder en grand et désigner un élément pour demander un changement ; dis honnêtement ce que le rapport signale (textes encore à revoir, images non créées, emplacements encore vides).",
+      hint: `Quand la tâche est finie, dis au client que son site est en place dans l'onglet ${nomDeLOnglet("boutique", p.business, "fr")}, qu'il peut le regarder en grand et désigner un élément pour demander un changement ; dis honnêtement ce que le rapport signale (textes encore à revoir, images non créées, emplacements encore vides).`,
     };
   },
 };
 
 const studioValidateTool: AgentTool<Record<string, never>> = {
   name: "theme.validate", module: "site", kind: "write", needsProject: true,
-  description: "Étape 8 (gratuit) : enregistre que le client VALIDE son site monté dans le thème du Studio (seulement quand il le dit, après l'avoir regardé dans l'onglet Boutique ; jamais à sa place).",
+  description: "Étape 8 (gratuit) : enregistre que le client VALIDE son site monté dans le thème du Studio (seulement quand il le dit, après l'avoir regardé en grand ; jamais à sa place).",
   args: z.object({}).strict(),
   preview: () => L("Site validé par le client.", "Site validated by the client."),
   run: (ctx) => {

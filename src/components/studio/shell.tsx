@@ -13,7 +13,7 @@ import { AiUsageBar, PlanLink, QuotaBanner, useBilling } from "../billing-client
 import { PLANS, type BillingView, type PlanId } from "@/lib/plans";
 import { DeleteProjectButton } from "./delete-project";
 import type { ContenusDuMetier } from "@/lib/metier-contenus";
-import { advancedOpen, navSpace, space, spacePurpose, spaceVisible, SPACE_GROUPS, type SpaceGroup, type SpaceId } from "@/lib/studio-nav";
+import { advancedOpen, navSpace, nomDeLOnglet, space, spacePurpose, spaceVisible, SPACE_GROUPS, type SpaceGroup, type SpaceId } from "@/lib/studio-nav";
 import { etapeDeLEspace, projectProgress } from "@/lib/project-progress";
 import { SuiviTaches } from "./suivi-taches";
 
@@ -48,7 +48,7 @@ export const navCtx = (d: { business?: "products" | "services"; theme?: { direct
   ({ business: d?.business, direction: d?.theme?.direction, contactModes: [d?.services?.contactMode ?? "", ...(d?.services?.contactModes ?? [])].filter(Boolean), contenus: d?.contenus });
 /** Libellé d'un onglet dans la langue de l'interface ; pour un site de services, « Produit » devient « Activité » et « Boutique » « Site ». */
 export const tabLabel = (t: (typeof TABS)[number], lang: "fr" | "en", business?: "products" | "services") =>
-  t.id === "produit" && business === "services" ? (lang === "en" ? "Business" : "Activité") : t.id === "boutique" && business === "services" ? (lang === "en" ? "Website" : "Site") : lang === "en" ? t.labelEn : t.label;
+  t.id === "produit" || t.id === "boutique" ? nomDeLOnglet(t.id, business, lang) : lang === "en" ? t.labelEn : t.label;
 /** Le même, en un mot, pour le titre et la barre du téléphone : un nom coupé ne se lit pas. */
 export const tabCourt = (t: (typeof TABS)[number], lang: "fr" | "en", business?: "products" | "services") =>
   t.id === "pilote" ? (lang === "en" ? "Project" : "Projet") : t.id === "prompts" ? (lang === "en" ? "Requests" : "Demandes") : tabLabel(t, lang, business);
@@ -145,8 +145,8 @@ export function ActiveJobs() {
   );
 }
 
-type Notification = { id: string; project_id: string | null; title: string; body: string; level: string; read_at: number | null; created_at: number };
-const TON_DE_NOTIFICATION: Record<string, string> = { error: "bg-bad", warn: "bg-warn", success: "bg-ok" };
+type Notification = { id: string; project_id: string | null; title: string; body: string; level: string; /** L'endroit du projet dont elle parle (« gestion?vue=demandes »). */ lien?: string | null; read_at: number | null; created_at: number };
+const TON_DE_NOTIFICATION: Record<string, string> = { error: "bg-bad", warn: "bg-warn", warning: "bg-warn", success: "bg-ok" };
 
 export function Notifications() {
   const t = useT();
@@ -184,7 +184,7 @@ export function Notifications() {
               </>
             );
             return n.project_id
-              ? <Link key={n.id} href={`/studio/${n.project_id}/pilote`} onClick={() => setOpen(false)} className="block rounded-xl p-3 hover:bg-paper-2">{dedans}</Link>
+              ? <Link key={n.id} href={`/studio/${n.project_id}/${n.lien || "pilote"}`} onClick={() => setOpen(false)} className="block rounded-xl p-3 hover:bg-paper-2">{dedans}</Link>
               : <div key={n.id} className="rounded-xl p-3">{dedans}</div>;
           })}
         </div>

@@ -171,7 +171,7 @@ export function assertProductionEstimate(p: Project, ids: string[], deps: Pick<S
   if (!o.allowPaid || !deps.aiActive) return;
   const quote = estimateProduction(p, ids, deps, o);
   if (quote.estimateMicro > 0 && (o.approvedEstimateMicro == null || o.approvedEstimateMicro < quote.estimateMicro)) {
-    throw new HttpError(409, "Prix à accepter avant de lancer (il a pu changer) : vérifiez-le puis relancez.");
+    throw new HttpError(409, L("Le prix est à accepter avant de lancer (il a pu changer).", "The price must be accepted before starting (it may have changed)."));
   }
 }
 

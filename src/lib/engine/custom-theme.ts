@@ -525,7 +525,7 @@ export async function buildCustomTheme(ctx: JobContext, projectId: string, opts:
     L(`\n\nLe formulaire d'achat (ajouter au panier) reste celui du thème, qui a fait ses preuves. Le thème précédent est gardé dans les versions.`, `\n\nThe buy form on the product page stays the theme's proven one. Your previous theme is kept in the versions.`),
   ].join("");
   run("INSERT INTO chat_messages (id, project_id, thread, role, content, theme_version_id, job_id, created_at) VALUES (?,?,?,?,?,?,?,?)", newId(), projectId, "shop", "assistant", note, v.id, ctx.job.id, now());
-  notify(p.userId, projectId, L("Le thème sur mesure est prêt", "Your custom theme is ready"), summary.slice(0, 200), "success");
+  notify(p.userId, projectId, L("Le thème sur mesure est prêt", "Your custom theme is ready"), summary.slice(0, 200), "success", "boutique");
   ctx.progress(0.99, L("Thème sur mesure enregistré", "Custom theme saved"));
   return { versionId: v.id, number: v.number, written, total, fallbacks: built.fallbacks, themeCheck: tc.available ? "ok" : "unavailable", reasoning: rawPlan.reasoning.slice(0, 600) };
 }

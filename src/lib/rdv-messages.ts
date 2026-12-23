@@ -48,7 +48,7 @@ export function prevenirLeProfessionnel(pid: string, a: Vu, quoi: "nouveau" | "d
     const titre = (table
       ? { nouveau: L("Nouvelle réservation", "New booking"), deplace: L("Réservation changée par le client", "Booking changed by the customer"), annule: L("Réservation annulée par le client", "Booking canceled by the customer") }
       : { nouveau: L("Nouveau rendez-vous", "New appointment"), deplace: L("Rendez-vous déplacé par le client", "Appointment moved by the customer"), annule: L("Rendez-vous annulé par le client", "Appointment canceled by the customer") })[quoi];
-    if (u) notify(u.user_id, pid, titre, [nom, service, quand(a.date, heure)].filter(Boolean).join(" · "));
+    if (u) notify(u.user_id, pid, titre, [nom, service, quand(a.date, heure)].filter(Boolean).join(" · "), "info", "rendez-vous");
     if (quoi === "nouveau" && nom && (a.email || a.phone)) noter(pid, { nom, email: a.email, telephone: a.phone ?? undefined, origine: "reservation" });
   } catch { /* la réservation est faite : une notification manquée ne la défait pas */ }
 }

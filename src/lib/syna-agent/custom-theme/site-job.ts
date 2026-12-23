@@ -584,9 +584,9 @@ export async function runSinaSiteJob(ctx: JobContext) {
     report.aCompleter.unshift(blocker);
   }
   try { updateJourney(a.conversationId, (x) => { if (strict) x.siteReviewPending = blocker ?? undefined; x.site = { report, at: Date.now(), comparaison: !horsDuChemin(x) && compatible(t), ...(a.reviewRev === t.rev && prior?.choix ? { choix: prior.choix } : {}), jobId:ctx.job.id }; setStep(x, 6, "review", tropProche ? L("site monté, trop proche d'un autre site du Studio : pas encore fini", "site built, too close to another site") : L("site créé, à regarder avec le client", "site created")); }); } catch { /* fil supprimé */ }
-  if (blocker) notify(p.userId, p.id, L("Site en brouillon", "Website draft"), blocker, "warning");
-  else if (tropProche) notify(p.userId, p.id, L("Ton site est monté, pas encore fini", "Your site is built, not finished yet"), L("Il ressemble encore trop à un autre site du Studio : SINA t'explique dans la conversation.", "It still looks too much like another Studio site: SINA explains."), "warning");
-  else notify(p.userId, p.id, L("Ton site est créé", "Your site is created"), L("SINA te le montre dans la conversation.", "SINA shows it in the conversation."), "success");
+  if (blocker) notify(p.userId, p.id, L("Site en brouillon", "Website draft"), blocker, "warning", "boutique");
+  else if (tropProche) notify(p.userId, p.id, L("Ton site est monté, pas encore fini", "Your site is built, not finished yet"), L("Il ressemble encore trop à un autre site du Studio : je t'explique tout dans la conversation.", "It still looks too much like another Studio site: I explain it in the conversation."), "warning", "boutique");
+  else notify(p.userId, p.id, L("Ton site est créé", "Your site is created"), L("Je te le montre dans la conversation.", "I show it to you in the conversation."), "success", "boutique");
   // La tâche rend l'essentiel (son résultat est coupé dans le fil) ; le compte rendu entier est dans le parcours.
   return { pages: report.pages, pret: report.pret, aCompleter: report.aCompleter.length, controleImage: image.statut, compteRendu: "dans le parcours (étape du site)" };
 }

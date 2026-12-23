@@ -1,4 +1,5 @@
 /** Read selection before Zod strips unrelated fields. Generation still uses the native routes and gates. */
+import { L } from "../i18n-server";
 import { one, json } from '../db';
 import { HttpError } from '../auth';
 import { withCommunicationStrategy, withSiteStrategy } from '../strategy-consumption';
@@ -10,13 +11,13 @@ export async function withCommunicationRequest<T>(projectId:string,request:Reque
  let strategyId:string|undefined;
  const campaignId=raw.campaignId??(request.url.includes('/campaigns')?raw.id:undefined);
  if(typeof campaignId==='string'){
-  const owner=one('SELECT 1 FROM campaigns WHERE project_id=? AND id=?',projectId,campaignId);if(!owner)throw new HttpError(404,'Campagne introuvable.');
+  const owner=one('SELECT 1 FROM campaigns WHERE project_id=? AND id=?',projectId,campaignId);if(!owner)throw new HttpError(404,L("Cette campagne n'est plus là.", "This campaign is gone."));
   strategyId=one<{strategy_id:string}>("SELECT strategy_id FROM marketing_strategy_contents WHERE project_id=? AND module='campaign' AND content_id=?",projectId,campaignId)?.strategy_id;
  }
 
  if(raw.action==='repair'&&typeof raw.jobId==='string'){
   const job=one<{payload:string}>('SELECT payload FROM jobs WHERE project_id=? AND id=?',projectId,raw.jobId);
-  if(!job)throw new HttpError(404,'Tâche introuvable.');strategyId=json<any>(job.payload,{}).strategyVersion??undefined;
+  if(!job)throw new HttpError(404,L("Ce travail n'est plus là.", "This work is gone."));strategyId=json<any>(job.payload,{}).strategyVersion??undefined;
  }
  return await withCommunicationStrategy(projectId,fn,{angleId:typeof raw.angleId==='string'?raw.angleId:typeof raw.request?.angleId==='string'?raw.request.angleId:undefined,strategyId});
 }

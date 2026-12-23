@@ -73,7 +73,7 @@ export function enregistrerLaDemande(projectId: string, d: { publicationId: stri
   try {
     const u = one<{ user_id: string }>("SELECT user_id FROM projects WHERE id = ?", projectId), f = readFields(d.fields);
     const mot = (f.message || f.subject).replace(/\s+/g, " ").trim();
-    if (u) notify(u.user_id, projectId, L("Une demande vient d'arriver", "A request just arrived"), [f.name || f.email || f.phone, mot.length > 140 ? `${mot.slice(0, 137)}…` : mot].filter(Boolean).join(" : "));
+    if (u) notify(u.user_id, projectId, L("Une demande vient d'arriver", "A request just arrived"), [f.name || f.email || f.phone, mot.length > 140 ? `${mot.slice(0, 137)}…` : mot].filter(Boolean).join(" : "), "info", "gestion?vue=demandes");
   } catch { /* la demande est enregistrée */ }
   return { id: requestId, enFile };
 }

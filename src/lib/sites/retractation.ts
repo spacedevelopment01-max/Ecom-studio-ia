@@ -69,8 +69,8 @@ export async function confirmerRetractation(projectId: string, d: Declaration): 
     catch (e) { run("UPDATE retractations SET accuse_erreur=? WHERE id=?", String((e as Error)?.message ?? e).slice(0, 300), rid); }
   } else run("UPDATE retractations SET accuse_erreur=? WHERE id=?", "envoi des e-mails non configuré", rid);
   notify(p.user_id, projectId, L("Une rétractation vient d'arriver", "A withdrawal just arrived"),
-    L(`${decl.nom} renonce à la commande ${decl.commande} (${decl.email}), le ${dateHeure(at)}. ${accuse ? "L'accusé de réception daté lui a été envoyé." : "ATTENTION : l'accusé de réception n'a pas pu partir ; envoyez-le vous-même aujourd'hui, avec ces informations."} Remboursez sous 14 jours.`, `${decl.nom} withdraws from order ${decl.commande}.`),
-    accuse ? "info" : "warn");
+    L(`${decl.nom} renonce à la commande ${decl.commande} (${decl.email}), le ${dateHeure(at)}. À rembourser au plus tard le ${new Date(at + 14 * 86_400_000).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "long" })}. ${accuse ? "L'accusé de réception daté est parti tout seul." : "L'accusé de réception n'a pas pu partir : il est déjà rédigé dans Gestion, envoie-le aujourd'hui."}`, `${decl.nom} is withdrawing from order ${decl.commande} (${decl.email}). Refund due within 14 days. ${accuse ? "The dated acknowledgement was sent automatically." : "The acknowledgement could not be sent: it is already written in Business, send it today."}`),
+    accuse ? "info" : "warn", "gestion?vue=demandes");
   return { ok: true, at, accuse };
 }
 

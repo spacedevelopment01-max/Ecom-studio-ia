@@ -20,9 +20,10 @@ import { jobEstimate } from "./job-estimate";
 import { contentLang, hasLangContext, L, userLang } from "./i18n-server";
 import { pick } from "./i18n";
 import { detailOutilManquant, friendlyToolError, outilManquant } from "./tool-errors";
-import { erreurTechniqueDeLIA, phraseDeNouvelleTentative, phraseDeSinaApresUnePanne, type NatureDeLAppel } from "./ai/phrase-pour-le-client";
+import { erreurTechniqueDeLIA, panneDuStudio, phraseDeNouvelleTentative, phraseDeSinaApresUnePanne, phraseDuPlafond, type NatureDeLAppel } from "./ai/phrase-pour-le-client";
+import { ouVoirLaTache } from "./suivi-taches";
 import { messageAvecCause } from "./ai/erreur-reseau";
-import { arreteeParLAnnonce, withTrace } from "./ai/trace";
+import { arreteeParLAnnonce, CostCapReached, withTrace } from "./ai/trace";
 import { arreteeParLEssai } from "./ai/plafond-essai";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { assertJobScope } from "./project-security";
@@ -317,10 +318,11 @@ export function completeJob(jid: string, result: unknown) {
     WORKER_ID,
     WORKER_ID,
   );
-  // Reprise débitée : aussi dans les notifications du client (jamais en silence).
+  // Ce que la tâche a à dire au client va aussi dans ses notifications (une reprise comptée ne se fait jamais en silence).
+  // Le titre dit de quoi l'on parle : la tâche de SINA par son nom, une reprise pour une reprise.
   const notice = (result as { notice?: unknown } | null)?.notice;
-  const j = completed.changes && typeof notice === "string" ? one<{ user_id: string; project_id: string | null }>("SELECT user_id, project_id FROM jobs WHERE id = ?", jid) : null;
-  if (j && typeof notice === "string") run("INSERT INTO notifications (id, user_id, project_id, level, title, body, created_at) VALUES (?,?,?,?,?,?,?)", id(), j.user_id, j.project_id, "info", L("Reprise d'une création par l'IA", "AI creation redone"), notice, now());
+  const j = completed.changes && typeof notice === "string" ? one<{ user_id: string; project_id: string | null; type: string; label: string }>("SELECT user_id, project_id, type, label FROM jobs WHERE id = ?", jid) : null;
+  if (j && typeof notice === "string") run("INSERT INTO notifications (id, user_id, project_id, level, title, body, lien, created_at) VALUES (?,?,?,?,?,?,?,?)", id(), j.user_id, j.project_id, "info", (j.type.startsWith("syna.") && nomDeLaTache(j.label)) || L("Reprise d'une création par l'IA", "AI creation redone"), notice, ouVoirLaTache(j.type), now());
 }
 
 /** Échec : nouvelle tentative avec attente exponentielle, sauf erreur définitive. */
@@ -332,10 +334,12 @@ export function failJob(job: Job, err: unknown, opts: { permanent?: boolean } = 
   const brut = err instanceof Error ? err.message : String(err);
   // Outil du Studio manquant (ffmpeg) : la marche à suivre pour l'installer reste au Studio ; le client lit une phrase simple.
   const outil = !technique && outilManquant(brut);
-  const detail = technique ? redact(messageAvecCause(err)) : outil ? detailOutilManquant(brut) : null;
+  // Une panne du Studio lui-même, ou le plafond de sécurité d'une création : le texte de la machine reste au Studio, lui aussi.
+  const panne = !technique && !outil && !(err instanceof ErreurAuDetailDuStudio) && panneDuStudio(err), plafond = err instanceof CostCapReached;
+  const detail = technique || panne ? redact(messageAvecCause(err)) : outil ? detailOutilManquant(brut) : null;
   const message = detail ?? brut;
   const code=err instanceof UserFacingError && typeof err.code==="string" && /^[A-Z_]{3,80}$/.test(err.code)?err.code:technique?CODE_APPEL_INCERTAIN:outil?CODE_OUTIL_MANQUANT:null;
-  const phrase = err instanceof ErreurAuDetailDuStudio ? err.auClient : outil ? friendlyToolError(brut) : message;
+  const phrase = err instanceof ErreurAuDetailDuStudio ? err.auClient : outil ? friendlyToolError(brut) : plafond ? phraseDuPlafond() : panne ? phraseDeSinaApresUnePanne({ nature: "texte", reseau: false }) : message;
   const permanent = opts.permanent || (err as any)?.permanent === true || job.attempts >= job.max_attempts;
   // Seule une tâche encore tenue (ni annulée, ni mise en pause entre-temps) change d'état : une tâche annulée
   // pendant un appel puis interrompue par une erreur ne revient jamais en file.
@@ -358,15 +362,16 @@ export function failJob(job: Job, err: unknown, opts: { permanent?: boolean } = 
     // Échec définitif d'une tâche lancée par le client : notification (cloche du studio) avec la vraie raison,
     // même sur les écrans qui ne suivent pas cette tâche — aucune tâche ne disparaît sans explication.
     if (r.changes && !job.parent_id) {
-      const name = job.label || job.type;
+      const name = nomDeLaTache(job.label) || job.type;
       run(
-        "INSERT INTO notifications (id, user_id, project_id, level, title, body, created_at) VALUES (?,?,?,?,?,?,?)",
+        "INSERT INTO notifications (id, user_id, project_id, level, title, body, lien, created_at) VALUES (?,?,?,?,?,?,?,?)",
         id(),
         job.user_id,
         job.project_id,
         "error",
-        technique ? L(`Pas tout à fait fini : ${name}`, `Not quite finished: ${name}`).slice(0, 200) : L(`Échec : ${name}`, `Failed: ${name}`).slice(0, 200),
+        technique || panne || plafond ? L(`Pas tout à fait fini : ${name}`, `Not quite finished: ${name}`).slice(0, 200) : L(`Échec : ${name}`, `Failed: ${name}`).slice(0, 200),
         auClient.slice(0, 600),
+        ouVoirLaTache(job.type),
         now(),
       );
     }
@@ -385,6 +390,9 @@ export function failJob(job: Job, err: unknown, opts: { permanent?: boolean } = 
     );
   }
 }
+
+/** Le nom d'une tâche tel qu'il se lit dans un titre : « Tes logos, finis (SINA) » devient « Tes logos, finis ». */
+const nomDeLaTache = (label: string | null | undefined) => (label ?? "").replace(/\s*\(SINA\)\s*$/, "").trim();
 
 /** Combien d'images (ou de vidéos) de cette tentative sont restées au résultat incertain : au moins une. */
 function imagesTouchees(job: Job, nature: NatureDeLAppel): number {

@@ -260,6 +260,6 @@ export async function runGalleryJob(ctx: JobContext) {
   const images = [...(a.add && before ? before.images : []), ...done.filter((x) => x.assetId)];
   saveGallery(p.id, { productId: prod.id, title: prod.data.title, keepOwn: a.keepOwn, images, at: Date.now() });
   const ok = done.filter((x) => x.ok).length, bad = done.filter((x) => !x.ok);
-  notify(p.userId, p.id, bad.length ? L(`Galerie « ${prod.data.title} » : ${ok} image(s) posée(s), ${bad.length} à revoir`, "Gallery done with issues") : L(`Galerie « ${prod.data.title} » prête`, "Gallery ready"), L("Elle est dans la fiche produit.", "It is on the product page."), `/studio/${p.id}/boutique`);
+  notify(p.userId, p.id, bad.length ? L(`Galerie « ${prod.data.title} » : ${ok} image(s) posée(s), ${bad.length} à revoir`, "Gallery done with issues") : L(`Galerie « ${prod.data.title} » prête`, "Gallery ready"), L("Elle est dans la fiche produit.", "It is on the product page."), bad.length ? "warning" : "success", "boutique");
   return { product: prod.data.title, posees: ok, aRevoir: bad.map((x) => ({ genre: x.kind, image: x.assetId || null, defauts: x.problems })) };
 }

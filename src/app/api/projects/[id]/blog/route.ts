@@ -61,10 +61,10 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
     keyword: b.keyword ? { term: b.keyword.toLowerCase(), intent: b.intent === "transactionnelle" ? ("transactional" as const) : b.intent === "commerciale" ? ("commercial" as const) : ("informational" as const), source: "semantic_hypothesis" as const, metrics: null, basis: "choisi par le client" } : null,
   };
   return tx(()=>{
-    if(!b.operationId)throw new HttpError(409,"Vérifiez puis confirmez l’autorisation de cet article.","blog_consent_required");
+    if(!b.operationId)throw new HttpError(409,L("Le prix de cet article est à accepter avant de l'écrire.", "This article's price must be accepted before writing it."),"blog_consent_required");
     const previous=previousNativeBlog(user.id,p.id,b.operationId,request);
     if(b.action==='quote'&&previous)return ok({jobId:previous.id,engine:'seo-v2'});
-    if(b.action==='write'&&b.confirmation!==true)throw new HttpError(409,"Confirmez l’autorisation de cet article.","blog_consent_required");
+    if(b.action==='write'&&b.confirmation!==true)throw new HttpError(409,L("Le prix de cet article est à accepter avant de l'écrire.", "This article's price must be accepted before writing it."),"blog_consent_required");
     if(previous){signedNativeBlog(user.id,p.id,b.operationId,request,b.approvalToken);return ok({jobId:previous.id,engine:'seo-v2'});}
     gateBlogWrite(user.id,p.id);
     if(b.action==='quote')return ok(quoteNativeBlog(user,p.id,b.operationId,request));

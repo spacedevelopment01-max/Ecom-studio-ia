@@ -46,12 +46,12 @@ const signature=(payload:string)=>crypto.createHmac('sha256',derivedKey('native-
 export function nativeImageJobKey(userId:string,projectId:string,operationId:string,request:NativeImageRequest){return 'native-image:'+imageBindingHash({userId,projectId,operationId,request});}
 async function inputFor(userId:string,pid:string,request:NativeImageRequest){
  const p=loadProject(pid),placement=request.themePlacement?await checkedPlacementRequest(pid,request.themePlacement):null;
- if(request.allowGenerate===false)throw new HttpError(400,'La recherche seule ne demande pas de devis de génération.');
- if(placement&&placement.request.kind!=='image')throw new HttpError(400,'Utilisez le parcours vidéo pour cet emplacement.');
+ if(request.allowGenerate===false)throw new HttpError(400,L("Chercher une photo est gratuit : il n'y a pas de prix à accepter.", "Searching for a photo is free: there is no price to accept."));
+ if(placement&&placement.request.kind!=='image')throw new HttpError(400,L("Cet emplacement attend une vidéo : elle se crée dans l'onglet Vidéos.", "This spot expects a video: create it in the Videos tab."));
  const intent=request.kind?{kind:request.kind,support:request.support}:visualIntent(request.text??'',p.business);
  const kind=placement?(placement.request.role==='packshot'?'packshot':placement.request.role==='detail'?'product_image':p.business==='services'?'trade_photo':'usage_scene'):intent.kind;
  const support=request.support??intent.support??'site',refs=placement?placement.request.referenceAssetIds:PRODUCT_KINDS.includes(kind)&&p.business==='products'?productReferences(pid,request.topic??request.text??""):[];
- const pins=refs.map(aid=>{const a=getAsset(aid);if(!a)throw new HttpError(409,'La référence manque.');return pinImageAsset(userId,pid,aid,a.version);}),count=request.count??1;
+ const pins=refs.map(aid=>{const a=getAsset(aid);if(!a)throw new HttpError(409,L("La photo de départ n'est plus là. Il en faut une autre.", "The starting photo is gone. Another one is needed."));return pinImageAsset(userId,pid,aid,a.version);}),count=request.count??1;
  const requests:ImageRequestV2[]=Array.from({length:count},(_,index)=>({kind,support,aspect:request.aspect??defaultAspect(support,kind),topic:request.topic??(request.kind?null:request.text??null),count:1,variant:request.autre?request.autre*5+index:count>1?index:null,references:refs,noStock:true,allowGenerate:true,attemptLimit:1,allowDirectionChange:false,singleReviewCall:true,...(placement?{instructions:placement.request.request,peopleAllowed:false,slot:`theme:${placement.request.role}:${placement.plan.contextHash}:${placement.request.key}`,themePlacement:request.themePlacement}:{})}));
  assertJobEntitlements('image.v2',pid,{request:requests[0]});
  const scope=imageBindingHash({projectId:pid,userId,request,pins,strategy:strategyStamp(pid),product:p.product,services:p.services,brand:p.brand,settings:p.settings,wording:loadWordingRules(pid)});
@@ -63,7 +63,7 @@ export async function quoteNativeImageGeneration(user:User,pid:string,operationI
  const pricingStamps=cost.requests.map(r=>r.reuseOnly?null:requestPricing(p,r).fingerprint);
  const a:Approval={schema:1,userId:user.id,projectId:pid,operationId,requestHash:imageBindingHash(request),scope,cost,pricingStamps,expiresAt:now()+15*60000};
  const payload=Buffer.from(JSON.stringify(a)).toString('base64url'),estimatePct=budgetPctOf(user.id,cost.estimateMicro,pid),maximumPct=budgetPctOf(user.id,cost.capMicro,pid);
- if(estimatePct==null||maximumPct==null||!Number.isFinite(estimatePct)||!Number.isFinite(maximumPct))throw new HttpError(409,'Budget indisponible.');
+ if(estimatePct==null||maximumPct==null||!Number.isFinite(estimatePct)||!Number.isFinite(maximumPct))throw new HttpError(409,L("Le budget d'IA de ce projet ne se lit pas pour l'instant. Rien n'est lancé.", "This project's AI budget can't be read right now. Nothing was started."));
  return{approvalToken:`${payload}.${signature(payload)}`,estimateMicro:cost.estimateMicro,maximumMicro:cost.capMicro,estimatePct,maximumPct,maximumCalls:cost.maximumCalls,reused:cost.reused,expiresAt:a.expiresAt,confirmationRequired:cost.capMicro>0};
 }
 export function signedNativeImageApproval(user:User,pid:string,operationId:string,request:NativeImageRequest,token:string|undefined):Approval{
@@ -72,16 +72,16 @@ export function signedNativeImageApproval(user:User,pid:string,operationId:strin
 function requestPricing(p:ReturnType<typeof loadProject>,request:ImageRequestV2){return boundedImageRequestsQuote(p,[{...request}],'native-image-pricing',true,true);}
 export async function checkedNativeImageApproval(user:User,pid:string,operationId:string,request:NativeImageRequest,token:string|undefined,reprice:boolean,recoverOnly=false){
  const a=signedNativeImageApproval(user,pid,operationId,request,token);requireCreationPlan(user,pid,'images');
- const{p,requests,scope}=await inputFor(user.id,pid,request);if(!recoverOnly&&a.expiresAt<now()||a.scope!==scope)throw new HttpError(409,'Le devis ou les références ont changé. Aucun appel lancé.','image_quote_stale');
+ const{p,requests,scope}=await inputFor(user.id,pid,request);if(!recoverOnly&&a.expiresAt<now()||a.scope!==scope)throw new HttpError(409,L("Le prix ou les photos ont changé depuis l'accord. Rien n'est lancé : il faut revoir le prix.", "The price or the photos changed since the approval. Nothing was started: the price must be reviewed."),'image_quote_stale');
  if(requests.some((r,i)=>briefHash(buildBrief(p,r,{rejectedDirections:rejectedDirections(brainSnapshot(p).memory),peopleAllowed:r.peopleAllowed}))!==a.cost.briefHashes[i]))throw new HttpError(409,L("La description a changé. Regardez le nouveau coût avant de lancer.", "The description changed. Look at the new cost before starting."),'image_quote_stale');
  if(reprice&&boundedImageRequestsQuote(p,requests,{request,scope},true).fingerprint!==a.cost.fingerprint)throw new HttpError(409,L("Le coût a changé depuis l'estimation. Regardez le nouveau avant de lancer.", "The cost changed since the estimate. Look at the new one before starting."),'image_quote_stale');
  if(reprice&&a.cost.capMicro>0){assertAiAllowed(user.id,pid);assertCanSpend(user.id,a.cost.capMicro,pid);}return a;
 }
 export async function runNativeImageGeneration(ctx:JobContext,injected?:ImageV2Deps){
  const data=ctx.payload.nativeImageQuote as{operationId:string;token:string}|undefined;
- if(!data||!ctx.job.user_id||!ctx.job.project_id||ctx.job.type!=='image.v2'||ctx.payload.projectId!==ctx.job.project_id)throw new HttpError(409,'Accord image manquant.');
+ if(!data||!ctx.job.user_id||!ctx.job.project_id||ctx.job.type!=='image.v2'||ctx.payload.projectId!==ctx.job.project_id)throw new HttpError(409,L("Le prix de cette image n'a pas été accepté. Rien n'est lancé.", "This image's price wasn't accepted. Nothing was started."));
  const user={id:ctx.job.user_id}as User,signed=signedNativeImageApproval(user,ctx.job.project_id,data.operationId,ctx.payload.request,data.token),pending=signed.cost.requests.map((r,i)=>({r,i})).filter(({r,i})=>!r.reuseOnly&&!Object.hasOwn(ctx.checkpoint,`native-image-${i}`));
- if(ctx.job.created_at>signed.expiresAt)throw new HttpError(409,'Cette tâche a été créée hors du devis.','image_quote_stale');
+ if(ctx.job.created_at>signed.expiresAt)throw new HttpError(409,L("Cette image ne correspond plus au prix accepté. Rien n'est lancé : il faut revoir le prix.", "This image no longer matches the accepted price. Nothing was started: the price must be reviewed."),'image_quote_stale');
  const approval=await checkedNativeImageApproval(user,ctx.job.project_id,data.operationId,ctx.payload.request,data.token,false,pending.length===0);
  const results:ImageRunResult[]=[];
  await withTrace({costCapMicro:approval.cost.capMicro},async()=>{for(let i=0;i<approval.cost.requests.length;i++){

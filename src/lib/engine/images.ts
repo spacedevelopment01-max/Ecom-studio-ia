@@ -563,6 +563,6 @@ export async function generateSingleImage(ctx: JobContext, projectId: string, re
   }
   const a = await saveAsset({ projectId, userId: project.userId, data, name: `${base}-${role}-${fmt.label.replace(":", "x")}-${Date.now().toString(36)}.jpg`, mime: "image/jpeg", role, folderKey: folder, origin: "generated", sourceAssetId: cut.id, meta: { ...meta, format: fmt.label }, status: "review" });
   // Image IA demandée mais non utilisée : dit honnêtement au client (note du travail), jamais passé sous silence.
-  if (typeof meta.aiFallback === "string") notify(project.userId, projectId, L("Scène faite à partir d'une photo du projet", "Scene made from your photo"), meta.aiFallback, "warning");
+  if (typeof meta.aiFallback === "string") notify(project.userId, projectId, L("Scène faite à partir d'une photo du projet", "Scene made from your photo"), meta.aiFallback, "warning", "images");
   return { assetId: a.id, ...(typeof meta.aiFallback === "string" ? { note: meta.aiFallback } : {}) };
 }

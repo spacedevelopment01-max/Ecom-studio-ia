@@ -24,10 +24,10 @@ export const POST = handle(async (req: Request, ctx: Ctx<{ id: string; aid: stri
   if (!doc) throw new HttpError(410, L("Cet article est ancien : modifiez-le à la main, ou écrivez-en un nouveau.", "This article is old: edit it by hand, or write a new one."));
   const request = { type: "blog_article" as const, pageKey: doc.doc.page.key, target:{page:doc.doc.page}, lang: doc.doc.lang, request: b.instruction || null, force: true };
   return tx(()=>{
-    if(!b.operationId)throw new HttpError(409,"Vérifiez puis confirmez l’autorisation de cet article.","blog_consent_required");
+    if(!b.operationId)throw new HttpError(409,L("Le prix de cette réécriture est à accepter avant de la lancer.", "This rewrite's price must be accepted before starting it."),"blog_consent_required");
     const previous=previousNativeBlog(user.id,p.id,b.operationId,request);
     if(b.action==='quote'&&previous)return ok({jobId:previous.id,engine:'seo-v2'});
-    if(b.action==='write'&&b.confirmation!==true)throw new HttpError(409,"Confirmez l’autorisation de cet article.","blog_consent_required");
+    if(b.action==='write'&&b.confirmation!==true)throw new HttpError(409,L("Le prix de cette réécriture est à accepter avant de la lancer.", "This rewrite's price must be accepted before starting it."),"blog_consent_required");
     if(previous){signedNativeBlog(user.id,p.id,b.operationId,request,b.approvalToken);return ok({jobId:previous.id,engine:'seo-v2'});}
     gateBlogWrite(user.id,p.id,a.id);
     if(b.action==='quote')return ok(quoteNativeBlog(user,p.id,b.operationId,request,a.id));

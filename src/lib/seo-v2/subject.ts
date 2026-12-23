@@ -1,4 +1,5 @@
 /** Native catalogue identity for editorial work. No mutation, image call or main-product fallback. */
+import { L } from "../i18n-server";
 import {HttpError} from '../auth';
 import {listProducts} from '../products/catalog';
 import {resolveContentSubjectBinding,imageBindingHash,type ImageBinding} from '../image-v2/request-binding';
@@ -21,7 +22,7 @@ export function contentSubjectProject(p:Project,binding?:ImageBinding):Project{
 export function contentServiceProject(p:Project,pageKey?:string):Project{
  if(p.business!=='services'||!pageKey?.startsWith('service:'))return p;
  const key=pageKey.slice('service:'.length),service=p.services.services.find(s=>s.key===key);
- if(!service)throw new HttpError(409,'La prestation désignée manque. Texte conservé ; choisissez sa cible actuelle.');
+ if(!service)throw new HttpError(409,L("La prestation dont parle ce texte n'existe plus. Le texte est gardé ; il faut lui choisir une autre prestation.", "The service this text is about no longer exists. The text is kept; another service must be chosen."));
  return resolveContentSubjectBinding(p,{schema:1,people:'none',references:[],service:{key,sha256:imageBindingHash(service)}}).project;
 }
 /** Historical versions remain readable/editable. Unknown subject facts are never replaced by the main offer. */

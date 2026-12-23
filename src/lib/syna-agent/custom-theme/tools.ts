@@ -28,6 +28,7 @@ import { getRun } from "../store";
 import type { AgentTool, ToolResult, ToolContext } from "../types";
 import { project } from "../tools/common";
 import { loadProject } from "../../projects";
+import { nomDeLOnglet } from "../../studio-nav";
 import { loadFamilyChoice, saveFamilyChoice, siteArtUniverse } from "../section-families";
 import { codePhotoPrompt } from "../mockup-code/code-mockup";
 import { hdAspect } from "../mockup-code/prompts";
@@ -176,7 +177,7 @@ export function saved(ctx: ToolContext, t: CustomTheme, what: string, o: { stric
     hint: [
       still.length ? `Encore à corriger avant le montage à la marque : ${still.join(" ; ")}.` : "",
       nouveaux.length ? `Ce changement a créé un défaut : ${nouveaux.join(" ; ")}. Corrige-le, ou annule (custom.undo).` : review.length && !o.retouche ? `À revoir : ${review.join(" ; ")}.` : "",
-      o.retouche ? "Dis-lui en une phrase ce qui a changé ; il le voit dans l'aperçu." : "Le thème est en place dans l'onglet Boutique (aperçu en grand, « Désigner un élément ») ; un aperçu et le lien « Ouvrir la Boutique » s'affichent dans le fil. Dis au client ce qui a changé, en deux phrases. Textes et photos d'exemple : dis-le tant qu'ils ne sont pas remplacés (textesClient).",
+      o.retouche ? "Dis-lui en une phrase ce qui a changé ; il le voit dans l'aperçu." : `Le thème est en place dans l'onglet ${nomDeLOnglet("boutique", p.business, "fr")} (aperçu en grand, « Désigner un élément ») ; un aperçu et son lien s'affichent dans le fil. Dis au client ce qui a changé, en deux phrases. Textes et photos d'exemple : dis-le tant qu'ils ne sont pas remplacés (textesClient).`,
     ].filter(Boolean).join(" "),
     data: { customTheme: card, version: next.rev, ...(nouveaux.length ? { nouveauxARevoir: nouveaux } : {}) },
     changes: [{ module: "site", object: "site", summary: L(o.dit?.detail ?? what, o.dit?.detail ?? what), after: { rev: next.rev }, verified }],
@@ -972,7 +973,7 @@ export const buildTool: AgentTool<BuildArgs> = {
     return {
       ok: true, jobs: [job.id],
       summary: L(`Montage de ton site à ta marque lancé (${allSectionsCount(t)} sections, ${a.photos === false ? "textes seulement" : a.newPhotos === false ? "textes et vraies photos des produits, aucune photo créée" : `${needed} photos : ${a.clientAssets?.length ? `${Math.min(needed, a.clientAssets.length)} de ses images, ` : ""}${photosToCreate(needed, mode, a.clientAssets?.length ?? 0)} créées`}).`, "Custom theme build started."),
-      hint: "Quand la tâche est finie, dis au client que son thème est en place dans l'onglet Boutique (lien « Ouvrir la Boutique » de la carte), qu'il peut le regarder en grand et désigner un élément pour demander un changement. Dis honnêtement ce que le rapport signale (textes non remplacés, photos non créées).",
+      hint: `Quand la tâche est finie, dis au client que son site est en place dans l'onglet ${nomDeLOnglet("boutique", p.business, "fr")} (le lien est sur la carte), qu'il peut le regarder en grand et désigner un élément pour demander un changement. Dis honnêtement ce que le rapport signale (textes non remplacés, photos non créées).`,
       data: { customTheme: themeCard(p.id, t) },
     };
   },

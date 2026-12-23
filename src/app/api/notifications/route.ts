@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/auth";
 
 export const GET = handle(async () => {
   const user = await requireUser();
-  return ok({ items: all("SELECT id, project_id, level, title, body, read_at, created_at FROM notifications WHERE user_id = ? ORDER BY created_at DESC LIMIT 30", user.id) });
+  return ok({ items: all("SELECT id, project_id, level, title, body, lien, read_at, created_at FROM notifications WHERE user_id = ? ORDER BY created_at DESC LIMIT 30", user.id) });
 });
 
 export const POST = handle(async () => {

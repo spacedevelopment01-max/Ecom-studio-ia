@@ -61,9 +61,9 @@ export async function publishOne(postId: string, publisher: Publisher, o: { time
   if (!owner) return { outcome: "skipped", detail: "publication supprimée" };
   // Publication réservée aux forfaits : revérifiée au moment de l'envoi (forfait résilié depuis la programmation).
   if (!planOfUserId(owner.user_id, owner.project_id)) {
-    const msg = L("Publication non envoyée : la publication sur les réseaux est réservée aux forfaits. Choisissez un forfait dans « Mon compte », puis reprogrammez-la.", "Post not sent: publishing to social networks is included in the plans. Choose a plan in \"My account\", then reschedule it.");
+    const msg = L("Publication non envoyée : envoyer sur les réseaux demande un forfait. À faire : choisir un forfait dans « Mon compte », puis lui redonner une date.", "Post not sent: publishing to social networks is included in the plans. Choose a plan in \"My account\", then reschedule it.");
     const moved = run("UPDATE posts SET status = 'review', error = ?, updated_at = ? WHERE id = ? AND status = 'scheduled'", msg, now(), postId);
-    if (moved.changes) notify(owner.user_id, owner.project_id, L("Une publication n'a pas été envoyée", "A post was not sent"), msg, "error");
+    if (moved.changes) notify(owner.user_id, owner.project_id, L("Une publication n'a pas été envoyée", "A post was not sent"), msg, "error", `publications?post=${postId}`);
     return { outcome: "skipped", detail: "sans forfait" };
   }
   if (isPaused(owner.plan_id)) {
@@ -76,7 +76,7 @@ export async function publishOne(postId: string, publisher: Publisher, o: { time
   if (brain.removed.length || brain.priceChanged.length) {
     const msg = brain.removed.length ? L(`Produit retiré du catalogue (${brain.removed.join(", ")}) : publication non envoyée, à revoir.`, `Product removed from the catalog (${brain.removed.join(", ")}): post not sent, to review.`) : L(`Prix modifié (${brain.priceChanged.join(", ")}) : publication non envoyée, relisez-la puis validez-la.`, `Price changed (${brain.priceChanged.join(", ")}): post not sent, review and approve it again.`);
     const moved = run("UPDATE posts SET status = 'review', approved_hash = NULL, error = ?, updated_at = ? WHERE id = ? AND status = 'scheduled'", msg, now(), postId);
-    if (moved.changes) notify(owner.user_id, owner.project_id, L("Une publication a été retenue", "A post was held back"), msg, "warning");
+    if (moved.changes) notify(owner.user_id, owner.project_id, L("Une publication a été retenue", "A post was held back"), msg, "warning", `publications?post=${postId}`);
     return { outcome: "skipped", detail: "catalogue modifié" };
   }
   if (pre.status === "scheduled") {
@@ -118,7 +118,7 @@ export async function publishOne(postId: string, publisher: Publisher, o: { time
     const msg = !c ? L("Aucun compte connecté pour cette publication.", "No connected account for this post.") : L(`Le compte ${c.name} doit être reconnecté.`, `The account ${c.name} must be reconnected.`);
     finish("failed", { error: msg });
     closeAttempt(aid, "failed", msg);
-    notify(post.user_id, post.project_id, L("Une publication a échoué", "A post failed"), msg, "error");
+    notify(post.user_id, post.project_id, L("Une publication a échoué", "A post failed"), msg, "error", `publications?post=${postId}`);
     return { outcome: "failed", detail: msg };
   }
   if (platformSpec(post.network).level !== "ready_to_connect") {
@@ -146,7 +146,7 @@ export async function publishOne(postId: string, publisher: Publisher, o: { time
       if (e && (e as { reconnect?: boolean }).reconnect) markConnection(c, "expired", msg);
       finish("failed", { error: msg });
       closeAttempt(aid, "failed", msg);
-      notify(post.user_id, post.project_id, L("Une publication a échoué", "A post failed"), `${post.network} : ${msg.slice(0, 200)}`, "error");
+      notify(post.user_id, post.project_id, L("Une publication a échoué", "A post failed"), `${platformSpec(post.network).label} : ${msg.slice(0, 200)}`, "error", `publications?post=${post.id}`);
       return { outcome: "failed", detail: msg };
     }
     if (isSafeRetry(e)) {
@@ -189,7 +189,7 @@ async function resolveUnknown(post: Full, c: NonNullable<ReturnType<typeof conne
   const why = L(`Je ne sais pas si la publication est bien partie : regarde sur ${platformSpec(post.network).label} si elle y est, puis dis-le-moi dans le Studio. Je ne la renvoie pas d'office.`, `I don't know whether the post went out: check on ${platformSpec(post.network).label} whether it's there, then tell me in the Studio. I won't resend it on my own.`);
   set("uncertain", { error: why });
   closeAttempt(aid, "uncertain", msg);
-  notify(post.user_id, post.project_id, L("Publication à vérifier", "Post to verify"), why, "error");
+  notify(post.user_id, post.project_id, L("Publication à vérifier", "Post to verify"), why, "error", `publications?post=${post.id}`);
   return { outcome: "uncertain", detail: why };
 }
 

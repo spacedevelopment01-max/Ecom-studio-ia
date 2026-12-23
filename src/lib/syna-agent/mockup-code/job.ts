@@ -105,7 +105,7 @@ export async function runMockupCodeJob(ctx: JobContext) {
     if (a.conversationId) {
       try { updateJourney(a.conversationId, (j) => setStep(j, 7, "review", report.summary.slice(0, 300))); } catch { /* fil supprimé : le rapport reste dans le projet */ }
     }
-    notify(p.userId, p.id, report.ok ? L("Ton site, monté d'après son dessin, est prêt", "Your site, built from its design, is ready") : L("Ton site, monté d'après son dessin : quelques points restent à reprendre", "Your site, built from its design: a few points still need work"), report.summary.slice(0, 200), report.ok ? "success" : "warning");
+    notify(p.userId, p.id, report.ok ? L("Ton site, monté d'après son dessin, est prêt", "Your site, built from its design, is ready") : L("Ton site, monté d'après son dessin : quelques points restent à reprendre", "Your site, built from its design: a few points still need work"), report.summary.slice(0, 200), report.ok ? "success" : "warning", "boutique");
     return { versionId: v.id, number: v.number, ok: report.ok, summary: report.summary, pages: compactPages(report) };
   } finally {
     await deps.close?.();

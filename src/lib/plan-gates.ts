@@ -55,7 +55,7 @@ export function requireCreationPlan(user: User | null, projectId: string, what: 
   const plan = requirePlan(user, projectId);
   const P = PLANS[plan];
   if (what === "videos" && P.videos === "none") throw new HttpError(402, L(`Les vidéos IA ne sont pas incluses dans le forfait ${name(plan)}. ${needPlan(firstWith((p) => p.videos !== "none"))}`, `AI videos aren't included in the ${name(plan)} plan. ${needPlan(firstWith((p) => p.videos !== "none"))}`), "plan_upgrade");
-  if (what === "ugc" && !P.ugc) throw new HttpError(402, L(`Les vidéos UGC par l'IA ne sont pas incluses dans le forfait ${name(plan)}. ${needPlan(firstWith((p) => p.ugc))}`, `AI UGC videos aren't included in the ${name(plan)} plan. ${needPlan(firstWith((p) => p.ugc))}`), "plan_upgrade");
+  if (what === "ugc" && !P.ugc) throw new HttpError(402, L(`Les vidéos présentées par une personne créée par l'IA ne sont pas incluses dans le forfait ${name(plan)}. ${needPlan(firstWith((p) => p.ugc))}`, `Videos presented by an AI-made person aren't included in the ${name(plan)} plan. ${needPlan(firstWith((p) => p.ugc))}`), "plan_upgrade");
   return plan;
 }
 

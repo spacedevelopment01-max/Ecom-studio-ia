@@ -753,6 +753,18 @@ CREATE TABLE IF NOT EXISTS retractations (
   accuse_erreur TEXT
 );
 CREATE INDEX IF NOT EXISTS retractations_projet ON retractations(project_id, created_at);
+-- « Résilier votre contrat » : la même chose pour un abonnement vendu par la boutique d'un client.
+CREATE TABLE IF NOT EXISTS resiliations (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  nom TEXT NOT NULL,
+  contrat TEXT NOT NULL,
+  email TEXT NOT NULL,
+  date_voulue TEXT,
+  created_at INTEGER NOT NULL,
+  confirme_at INTEGER,
+  erreur TEXT
+);
 
 -- Les nouveautés du Studio déjà vues par un compte.
 CREATE TABLE IF NOT EXISTS nouveautes_vues (
@@ -1490,6 +1502,11 @@ const ADDED_COLUMNS: [table: string, column: string, ddl: string][] = [
   ["syna_budgets", "plus_periode", "INTEGER"],
   // « Laisser comme ça » : ce changement de prix n'est plus proposé à la correction partout.
   ["syna_price_changes", "ignore_le", "INTEGER"],
+  // Une notification mène à ce dont elle parle (« gestion?vue=demandes »).
+  ["notifications", "lien", "TEXT"],
+  // Un acheteur a renoncé à sa commande ou mis fin à son abonnement : réglé (remboursé, arrêté) le…
+  ["retractations", "regle_at", "INTEGER"],
+  ["resiliations", "regle_at", "INTEGER"],
 ];
 
 function migrate(db: Database.Database) {

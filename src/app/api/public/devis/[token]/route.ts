@@ -68,7 +68,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ token: string 
   try {
     signer(token, { nom: f.get("nom") ?? "", mention: f.get("mention") ?? "", empreinteVue: f.get("empreinte") ?? "" });
     const pr = one<{ project_id: string; user_id: string }>("SELECT d.project_id, p.user_id FROM devis_signatures d JOIN projects p ON p.id = d.project_id WHERE d.token=?", token);
-    if (pr) notify(pr.user_id, pr.project_id, "Un devis vient d'être signé", `Signé par ${(f.get("nom") ?? "").trim().slice(0, 120)}.`, "info");
+    if (pr) notify(pr.user_id, pr.project_id, "Un devis vient d'être signé", `Signé par ${(f.get("nom") ?? "").trim().slice(0, 120)}.`, "info", "gestion?vue=documents");
     const envoyee = await envoyerLaCopie(token).catch(() => false);
     return page(`<h1>Merci, le devis est signé.</h1><p>Le professionnel est prévenu.${envoyee ? " Votre copie signée part à votre adresse e-mail." : ""}</p><p><a href="?copie=pdf">Télécharger votre copie signée</a></p>`);
   } catch (e) { return page(`<h1>Signature impossible.</h1><p>${esc((e as Error).message)}</p><p><a href="">Revenir au devis</a></p>`, 400); }

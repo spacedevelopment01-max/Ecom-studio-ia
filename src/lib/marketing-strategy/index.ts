@@ -93,7 +93,7 @@ export function serviceAvecAngleDeSina(projectId:string):boolean {
 /** Resolve an already explicitly authorized communication identity; never consumes another slot. */
 export function communicationStrategy(projectId:string,options:{angleId?:string;strategyId?:string}={}):ActiveStrategy {
  schema();const s=options.strategyId?version(one('SELECT * FROM marketing_strategy_versions WHERE project_id=? AND id=?',projectId,options.strategyId)):options.angleId?version(one('SELECT * FROM marketing_strategy_versions WHERE project_id=? AND angle_id=? ORDER BY version DESC LIMIT 1',projectId,canonicalAngle(options.angleId))):activeStrategy(projectId);
- if(!s||!one('SELECT 1 FROM marketing_strategy_used WHERE project_id=? AND angle_id=?',projectId,s.angleId))throw new HttpError(409,'Choisissez explicitement un angle autorisé dans Stratégie avant de créer cette communication.','strategy_communication_choice_required');
+ if(!s||!one('SELECT 1 FROM marketing_strategy_used WHERE project_id=? AND angle_id=?',projectId,s.angleId))throw new HttpError(409,L("Il manque l'angle de cette communication : à qui elle parle. Il se choisit dans le menu « Angle de cette communication », ou avec SINA dans l'onglet Angles.", "This communication's angle is missing: who it speaks to. Choose it in the \"Angle for this communication\" menu, or with SINA in the Angles tab."),'strategy_communication_choice_required');
  quota(projectId,s.angleId);
  if(!angleDeSina(s.angleId)&&!sameStrategyInputs(s.inputDigest,loadProject(projectId)))throw new HttpError(409,L("Vos informations ont changé depuis le choix de cet angle. Revoyez l'angle dans l'onglet Angles, puis recommencez. Rien n'est perdu.", "Your information changed since you chose this angle. Review the angle in the Angles tab, then try again. Nothing is lost."),'strategy_inputs_stale');
  return s;
@@ -112,7 +112,7 @@ export function retirerLAngle(projectId: string): void {
   schema();
   tx(() => {
     if (one("SELECT id FROM posts WHERE project_id=? AND status='publishing' LIMIT 1", projectId))
-      throw new HttpError(409, "Une publication est en cours d’envoi. Attendez son résultat avant de changer d’angle.", "strategy_publication_in_flight");
+      throw new HttpError(409, L("Une publication est en train de partir. Il faut attendre qu'elle soit arrivée avant de changer d'angle.", "A post is being sent. Wait until it has arrived before changing angle."), "strategy_publication_in_flight");
     run("DELETE FROM marketing_strategy_active WHERE project_id=?", projectId);
   });
 }
@@ -196,12 +196,12 @@ export function proposeStrategies(projectId:string):StrategyState{
  const angles=researchAngles(ready.data,p);
  for(const old of authorizedAngles(projectId)){
   const fresh=angles.find(a=>a.id===old.id);
-  if(fresh&&(fresh.audience!==old.audience||fresh.motivation!==old.motivation))throw new HttpError(409,'La nouvelle proposition redéfinit un angle déjà utilisé. Historique et quota conservés ; faites corriger la recherche.','strategy_identity_changed');
+  if(fresh&&(fresh.audience!==old.audience||fresh.motivation!==old.motivation))throw new HttpError(409,L("Cette proposition change un angle déjà utilisé. Rien n'est remplacé ; la recherche est à refaire.", "This suggestion changes an angle already in use. Nothing is replaced; the research must be redone."),'strategy_identity_changed');
  }
  const analysis={evidence:{brief:stateOf(projectId)!.stages.brief!.data,research:ready.data},method:'sourced_ai_research',inputDigest:digest,researchDigest:ready.digest,simulation:ready.research.simulation,sources:angles.flatMap(a=>a.sources),marketSourcesVerified:!ready.research.simulation,limits:ready.data.coverage?.limits??[],recommendation:{angleId:ready.data.recommendedId,reason:ready.data.recommendation}};
  if(set?.input_digest===digest&&json<any>(set.analysis_json,{}).researchDigest===ready.digest)return getStrategyState(projectId);
  tx(()=>{
-  if(inputDigest(loadProject(projectId))!==digest||marketingResearch(loadProject(projectId)).digest!==ready.digest)throw new HttpError(409,'Le contexte a changé pendant la reprise. Les versions précédentes sont conservées.','strategy_research_stale');
+  if(inputDigest(loadProject(projectId))!==digest||marketingResearch(loadProject(projectId)).digest!==ready.digest)throw new HttpError(409,L("Le projet a changé pendant la recherche. Ce qui existait est gardé.", "The project changed during the research. What existed is kept."),'strategy_research_stale');
   const prior=one<any>('SELECT * FROM marketing_strategy_sets WHERE project_id=?',projectId);
   if(prior)run('INSERT INTO marketing_strategy_set_history VALUES(?,?,?,?,?,?)',id(),projectId,prior.angles_json,prior.analysis_json,prior.input_digest,prior.created_at);
   run('INSERT INTO marketing_strategy_sets VALUES(?,?,?,?,?) ON CONFLICT(project_id) DO UPDATE SET angles_json=excluded.angles_json,analysis_json=excluded.analysis_json,input_digest=excluded.input_digest,created_at=excluded.created_at',projectId,JSON.stringify(angles),JSON.stringify(analysis),digest,now());
@@ -215,7 +215,7 @@ function selectableAngle(state:StrategyState,angleId:AngleId):MarketingAngle{
  const fresh=state.angles.find(a=>a.id===angleId);if(fresh)return fresh;
  const old=all<any>('SELECT * FROM marketing_strategy_versions WHERE project_id=? AND angle_id=? ORDER BY version DESC LIMIT 1',state.projectId,angleId)[0];
  if(state.usedAngleIds.includes(angleId)&&sameStrategyInputs(old?.input_digest,loadProject(state.projectId)))return JSON.parse(old.angle_json);
- throw new HttpError(409,'Aucun nouvel angle sourcé disponible pour ces informations. Les choix historiques restent conservés.','strategy_research_required');
+ throw new HttpError(409,L("La recherche n'a pas trouvé de nouvel angle avec ces informations. Les choix d'avant sont gardés.", "The research found no new angle with this information. Your previous choices are kept."),'strategy_research_required');
 }
 /** Mutable native records need a content identity as well as a stable database ID. */
 function contentFingerprint(projectId:string,module:string,contentId:string):string {
@@ -665,7 +665,7 @@ export function stageStrategyModule(
     replacements?: { oldId: string; newId: string }[];
   },
 ) {
-  if(serviceStrategyProject(projectId))throw new HttpError(409,'Les contenus de services conservent leur angle propre ; aucun remplacement global du site ou des campagnes.','strategy_service_no_global_revision');
+  if(serviceStrategyProject(projectId))throw new HttpError(409,L("Chaque contenu garde l'angle avec lequel il a été fait : rien n'est remplacé d'un coup.", "Each piece of content keeps the angle it was made with: nothing is replaced all at once."),'strategy_service_no_global_revision');
   schema();
   const prep = readPreparation(projectId, preparationId);
   if (prep.status !== "prepared")
@@ -681,7 +681,7 @@ export function stageStrategyModule(
       L("Une des versions préparées n'appartient pas à ce projet.", "One of the prepared versions doesn't belong to this project."),
       "strategy_content_missing",
     );
-  for(const cid of options.contentIds){const before=prep.contents.find(c=>c.module===module&&c.contentId===cid);if(before?.contentFingerprint&&before.contentFingerprint!==contentFingerprint(projectId,module,cid))throw new HttpError(409,'Le contenu a changé depuis l’inventaire. Relisez sa nouvelle version avant de confirmer sa compatibilité.','strategy_content_changed');}
+  for(const cid of options.contentIds){const before=prep.contents.find(c=>c.module===module&&c.contentId===cid);if(before?.contentFingerprint&&before.contentFingerprint!==contentFingerprint(projectId,module,cid))throw new HttpError(409,L("Ce contenu a changé entre-temps. Il faut le relire avant de le confirmer.", "This content changed in the meantime. Review it before confirming it."),'strategy_content_changed');}
   const retained = options.retainedContentIds ?? [];
   if (
     retained.some(
@@ -850,7 +850,7 @@ export function activateStrategy(
         "strategy_preparation_closed",
       );
     const current = activeStrategy(projectId);
-    if((prep.scope??'project')!==(serviceStrategyProject(projectId)?'service_communication':'project'))throw new HttpError(409,'La portée de préparation a changé. Préparez un nouveau choix sans remplacer les contenus existants.','strategy_preparation_stale');
+    if((prep.scope??'project')!==(serviceStrategyProject(projectId)?'service_communication':'project'))throw new HttpError(409,L("Le projet a changé entre-temps : ce choix est à refaire. Rien n'est remplacé.", "The project changed in the meantime: this choice must be made again. Nothing is replaced."),'strategy_preparation_stale');
     if (
       prep.researchDigest !== selectableAngle(getStrategyState(projectId),angleId).researchDigest ||
       !sameStrategyInputs(prep.inputDigest, loadProject(projectId)) ||
@@ -861,7 +861,7 @@ export function activateStrategy(
         "Le projet ou l’angle actif a changé depuis la préparation. Actualisez l’impact avant confirmation.",
         "strategy_preparation_stale",
       );
-    if(one("SELECT 1 FROM sqlite_master WHERE name='marketing_strategy_bundles'")&&one("SELECT 1 FROM marketing_strategy_bundles b JOIN jobs j ON j.id=b.job_id WHERE b.project_id=? AND b.preparation_id=? AND j.status IN ('queued','running','paused','blocked')",projectId,options.preparationId))throw new HttpError(409,'La préparation des révisions est encore en cours. Les versions précédentes restent actives.','strategy_revision_in_flight');
+    if(one("SELECT 1 FROM sqlite_master WHERE name='marketing_strategy_bundles'")&&one("SELECT 1 FROM marketing_strategy_bundles b JOIN jobs j ON j.id=b.job_id WHERE b.project_id=? AND b.preparation_id=? AND j.status IN ('queued','running','paused','blocked')",projectId,options.preparationId))throw new HttpError(409,L("Les nouvelles versions se préparent encore. Celles d'avant restent en place.", "The new versions are still being prepared. The previous ones stay in place."),'strategy_revision_in_flight');
     const stages = all<any>(
       "SELECT * FROM marketing_strategy_staging WHERE preparation_id=?",
       prep.id,
@@ -888,7 +888,7 @@ export function activateStrategy(
       );
     const target = preparationStrategy(projectId, prep.id);
     const freshInventory = serviceStrategyProject(projectId)?[]:inventory(projectId, target);
-    if(freshInventory.some(c=>{const before=prep.contents.find(old=>old.module===c.module&&old.contentId===c.contentId);return before&&before.contentFingerprint!==c.contentFingerprint;}))throw new HttpError(409,'Un contenu a été retouché pendant la préparation. Les versions sont conservées ; actualisez puis vérifiez la nouvelle version avant activation.','strategy_content_changed');
+    if(freshInventory.some(c=>{const before=prep.contents.find(old=>old.module===c.module&&old.contentId===c.contentId);return before&&before.contentFingerprint!==c.contentFingerprint;}))throw new HttpError(409,L("Un contenu a été retouché pendant la préparation. Tout est gardé ; il faut recharger la page et le relire.", "A piece of content was edited during the preparation. Everything is kept; reload the page and review it."),'strategy_content_changed');
     const concurrent = freshInventory.filter(
       (c) =>
         !prep.contents.some(
@@ -1025,12 +1025,12 @@ export function activateStrategy(
 export function activateSinaAngle(projectId: string, angle: MarketingAngle, idempotencyKey: string): ActiveStrategy {
   schema();
   if (!(SINA_ANGLE_IDS as readonly string[]).includes(angle.id) || !idempotencyKey.trim())
-    throw new HttpError(400, "Cet angle ne fait pas partie des trois angles du projet.", "strategy_angle_unknown");
+    throw new HttpError(400, L("Cet angle ne fait pas partie de ceux du projet.", "This angle isn't one of the project's."), "strategy_angle_unknown");
   return tx(() => {
     const prior = one<any>("SELECT * FROM marketing_strategy_requests WHERE project_id=? AND idempotency_key=?", projectId, idempotencyKey);
     if (prior) return version(one("SELECT * FROM marketing_strategy_versions WHERE id=?", prior.strategy_id))!;
     if (one("SELECT id FROM posts WHERE project_id=? AND status='publishing' LIMIT 1", projectId))
-      throw new HttpError(409, "Une publication est en cours d’envoi. Attendez son résultat avant de changer d’angle.", "strategy_publication_in_flight");
+      throw new HttpError(409, L("Une publication est en train de partir. Il faut attendre qu'elle soit arrivée avant de changer d'angle.", "A post is being sent. Wait until it has arrived before changing angle."), "strategy_publication_in_flight");
     const current = activeStrategy(projectId), digest = inputDigest(loadProject(projectId));
     const active: ActiveStrategy = current && current.angleId === angle.id && current.inputDigest === digest && hash(current.angle) === hash(angle)
       ? current
@@ -1089,7 +1089,7 @@ function angleDeReference(projectId:string,module:string,contentId:string,publis
    }
    // Créée sans angle, à sa demande : elle n'en dépend pas, tant qu'il n'en choisit pas un.
    if(row&&!row.strategy_id&&communicationSansAngle(projectId))return 'libre';
-   if(!row?.strategy_id)throw new HttpError(409,'Cette communication doit être relue et rattachée explicitement à un angle autorisé avant production ou envoi.','strategy_content_unaligned');
+   if(!row?.strategy_id)throw new HttpError(409,L("Cette publication a été faite pour un ancien angle. Il faut la relire et dire qu'elle convient encore avant de l'utiliser.", "This post was made for an old angle. Review it and confirm it still suits before using it."),'strategy_content_unaligned');
    return communicationStrategy(projectId,{strategyId:row.strategy_id});
   }
   return activeStrategy(projectId);
@@ -1146,7 +1146,7 @@ export function publicationsHorsAngle(projectId: string, seule?: string): Map<st
  */
 export function confirmerPublication(projectId: string, postId: string): void {
   schema();
-  if (!contentExists(projectId, "post", postId)) throw new HttpError(404, "Contenu introuvable.");
+  if (!contentExists(projectId, "post", postId)) throw new HttpError(404, L("Ce contenu n'est plus là.", "This content is gone."));
   const s = serviceStrategyProject(projectId) ? strategieDeCommunication(projectId) : activeStrategy(projectId);
   if (!s) { if (serviceStrategyProject(projectId)) recordStrategyContent(projectId, "post", postId, { strategy: null, protected: true }); return; }
   if (serviceStrategyProject(projectId)) recordStrategyContent(projectId, "post", postId, { strategy: s, protected: true });
@@ -1156,9 +1156,9 @@ export function confirmerPublication(projectId: string, postId: string): void {
 /** Recheck angle rights and facts before a preparation can spend or acquire more work. */
 export function assertStrategyPreparationCurrent(projectId:string,preparationId:string){
  schema();const prep=readPreparation(projectId,preparationId);quota(projectId,prep.angleId);
- if((prep.scope??'project')!==(serviceStrategyProject(projectId)?'service_communication':'project'))throw new HttpError(409,'La portée de préparation a changé. Préparez un nouveau choix.','strategy_preparation_stale');
- if(prep.status!=='prepared')throw new HttpError(409,'Cette préparation est clôturée.','strategy_preparation_closed');
- if(!sameStrategyInputs(prep.inputDigest,loadProject(projectId))||prep.baseStrategyId!==(activeStrategy(projectId)?.id??null))throw new HttpError(409,'Le projet ou son angle actif a changé ; actualisez la préparation. Aucun nouvel appel n’a été lancé.','strategy_preparation_stale');
+ if((prep.scope??'project')!==(serviceStrategyProject(projectId)?'service_communication':'project'))throw new HttpError(409,L("Le projet a changé entre-temps : ce choix est à refaire.", "The project changed in the meantime: this choice must be made again."),'strategy_preparation_stale');
+ if(prep.status!=='prepared')throw new HttpError(409,L("Ce choix est déjà fait.", "This choice is already made."),'strategy_preparation_closed');
+ if(!sameStrategyInputs(prep.inputDigest,loadProject(projectId))||prep.baseStrategyId!==(activeStrategy(projectId)?.id??null))throw new HttpError(409,L("Le projet ou son angle a changé entre-temps : ce choix est à refaire. Rien n'est lancé.", "The project or its angle changed in the meantime: this choice must be made again. Nothing was started."),'strategy_preparation_stale');
  return prep;
 }
 
@@ -1171,13 +1171,13 @@ export function reviewServiceCommunication(projectId:string,module:string,conten
  }
  schema();const row=one<{strategy_id:string|null}>('SELECT strategy_id FROM marketing_strategy_contents WHERE project_id=? AND module=? AND content_id=?',projectId,module,contentId);
  const s=strategieDeCommunication(projectId,row?.strategy_id?{strategyId:row.strategy_id}:{angleId});
- if(!s){if(!contentExists(projectId,module,contentId))throw new HttpError(404,'Contenu introuvable.');recordStrategyContent(projectId,module,contentId,{strategy:null,protected:true});return;}
+ if(!s){if(!contentExists(projectId,module,contentId))throw new HttpError(404,L("Ce contenu n'est plus là.", "This content is gone."));recordStrategyContent(projectId,module,contentId,{strategy:null,protected:true});return;}
  if(module==='post'){
   const media=one<{media:string}>('SELECT media FROM posts WHERE project_id=? AND id=?',projectId,contentId);
-  for(const aid of json<string[]>(media?.media??'[]',[])){const asset=one<{angle_id:string|null;input_digest:string}>("SELECT angle_id,input_digest FROM marketing_strategy_contents WHERE project_id=? AND module='asset' AND content_id=?",projectId,aid);if(asset?.angle_id&&(asset.angle_id!==s.angleId||!angleDeSina(s.angleId)&&asset.input_digest!==s.inputDigest))throw new HttpError(409,'Un média dépend d’un autre angle ou d’anciennes informations. Reprenez le média de cet angle avant d’approuver.','strategy_media_unaligned');}
+  for(const aid of json<string[]>(media?.media??'[]',[])){const asset=one<{angle_id:string|null;input_digest:string}>("SELECT angle_id,input_digest FROM marketing_strategy_contents WHERE project_id=? AND module='asset' AND content_id=?",projectId,aid);if(asset?.angle_id&&(asset.angle_id!==s.angleId||!angleDeSina(s.angleId)&&asset.input_digest!==s.inputDigest))throw new HttpError(409,L("L'image de cette publication a été faite pour un autre angle, ou avec d'anciennes informations. Il faut la refaire ou en choisir une autre avant de valider.", "This post's image was made for another angle, or with old information. Redo it or choose another one before approving."),'strategy_media_unaligned');}
  }
 
- if(!contentExists(projectId,module,contentId))throw new HttpError(404,'Contenu introuvable.');
+ if(!contentExists(projectId,module,contentId))throw new HttpError(404,L("Ce contenu n'est plus là.", "This content is gone."));
  if(!row?.strategy_id)recordStrategyContent(projectId,module,contentId,{strategy:s,protected:true});
  run('INSERT OR REPLACE INTO marketing_strategy_reviews VALUES(?,?,?,?,?,?)',projectId,module,contentId,s.id,s.inputDigest,contentFingerprint(projectId,module,contentId));
 }

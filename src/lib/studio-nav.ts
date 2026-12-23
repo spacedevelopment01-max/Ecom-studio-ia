@@ -43,6 +43,11 @@ export const SPACES: { id: SpaceId; group: SpaceGroup; purpose: T2; purposeServi
 
 export const space = (id: string) => SPACES.find((s) => s.id === id);
 
+/** Les deux espaces dont le nom change avec le métier : [boutique, entreprise de services]. */
+const NOMS_SELON_LE_METIER = { produit: [["Produit", "Product"], ["Activité", "Business"]], boutique: [["Boutique", "Store"], ["Site", "Website"]] } as const satisfies Partial<Record<SpaceId, [T2, T2]>>;
+/** Le nom que le client lit dans son menu : une phrase qui l'envoie dans un onglet emploie toujours celui-là. */
+export const nomDeLOnglet = (id: keyof typeof NOMS_SELON_LE_METIER, business: string | null | undefined, lang: "fr" | "en"): string => NOMS_SELON_LE_METIER[id][business === "services" ? 1 : 0][lang === "en" ? 1 : 0];
+
 /** Entrée du menu qui contient cet espace (le Calendrier est un sous-menu de Publications). */
 export const navSpace = (id: string): string => space(id)?.within ?? id;
 

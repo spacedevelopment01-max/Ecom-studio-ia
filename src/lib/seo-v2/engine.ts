@@ -115,7 +115,7 @@ async function runContentEngineV2InScope(ctx: JobContext | null, projectId: stri
   if(!req.planOnly)assertJobEntitlements("content.v2",projectId,{request:req});
   if(req.type==="ad_copy")assertAdvertising(projectId);
   let p = contentSubjectProject(loadProject(projectId),req.nativeBinding);
-  if(req.target?.serviceIndex!=null){const service=p.services.services[req.target.serviceIndex];if(p.business!=="services"||!service)throw new UserFacingError("Prestation cible absente.");p={...p,services:{...p.services,services:[service]}};}
+  if(req.target?.serviceIndex!=null){const service=p.services.services[req.target.serviceIndex];if(p.business!=="services"||!service)throw new UserFacingError(L("La prestation dont parle ce texte n'existe plus.", "The service this text is about no longer exists."));p={...p,services:{...p.services,services:[service]}};}
   if(req.target?.serviceIndex==null)p=contentServiceProject(p,req.target?.page.kind==='service'?req.target.page.key:req.pageKey??undefined);
   let deps = injected ?? realSeoDeps(ctx, p, aiActiveFor(p.userId, p.id));
   // Articles écrits par l'IA : inclus selon le forfait (comme le blog existant) ; sinon brouillon local gratuit.
@@ -431,7 +431,7 @@ export type ContentEditOptions={selected?:string[];maxCostEur?:number;forceAi?:b
 export async function editContentV2(ctx:JobContext|null,projectId:string,docKey:string,request:string,o:ContentEditOptions={},injected?:SeoV2Deps):Promise<EditResult>{
  if(!o.forceAi)return editContentV2InScope(ctx,projectId,docKey,request,o,injected);
  const owner=crypto.randomUUID(),target=`edit|${docKey}`;
- if(!lockContentTarget(projectId,target,owner,ctx?.job.id??null))throw new HttpError(409,"Une retouche de ce texte est déjà en cours. Aucun nouvel appel.");
+ if(!lockContentTarget(projectId,target,owner,ctx?.job.id??null))throw new HttpError(409,L("Une retouche de ce texte est déjà en cours.", "An edit of this text is already in progress."));
  const heartbeat=setInterval(()=>renewContentTarget(projectId,target,owner),30000);heartbeat.unref();
  try{return await editContentV2InScope(ctx,projectId,docKey,request,o,injected);}finally{clearInterval(heartbeat);releaseContentTarget(projectId,target,owner);}
 }
@@ -443,8 +443,8 @@ async function editContentV2InScope(ctx: JobContext | null, projectId: string, d
   const blogSource=doc.type==='blog_article'?blogEditFingerprint(projectId,docKey):undefined;
   if(o.forceAi){
    if(o.expectedVersion!==cur.version.version)throw new ContentConflict();
-   if(!o.selected?.length||o.selected.length>30||new Set(o.selected).size!==o.selected.length||o.selected.some(id=>!doc.blocks.some(b=>b.id===id)))throw new HttpError(409,"Désignez les passages existants à retoucher.");
-   if(!request.trim()||request.length>8000)throw new HttpError(409,"Consigne de retouche vide ou trop longue.");
+   if(!o.selected?.length||o.selected.length>30||new Set(o.selected).size!==o.selected.length||o.selected.some(id=>!doc.blocks.some(b=>b.id===id)))throw new HttpError(409,L("Il faut dire quels passages changer.", "Say which passages to change."));
+   if(!request.trim()||request.length>8000)throw new HttpError(409,L("Il faut dire ce qu'il faut changer, en quelques phrases.", "Say what to change, in a few sentences."));
   }
   const subject=documentSubject(p,doc),bound=subject.project;
   const item = bound?.catalog.find((c) => `product:catalog:${c.key}` === doc.page.key);
@@ -463,9 +463,9 @@ async function editContentV2InScope(ctx: JobContext | null, projectId: string, d
     });
     return { applied: true, by: "local", summary: plan.summary, version: v.version, doc: next, issues: checks.issues, costMicro: 0 };
   }
-  if(!bound||!facts)throw new HttpError(409,"La fiche ou sa variante a changé ou manque. Texte conservé ; désignez sa version actuelle avant une retouche IA.");
+  if(!bound||!facts)throw new HttpError(409,L("La fiche dont parle ce texte a changé, ou n'existe plus. Le texte est gardé ; il faut choisir la fiche d'aujourd'hui avant de le retoucher.", "The item this text is about changed or no longer exists. The text is kept; choose today's item before editing it."));
   const deps = injected ?? realSeoDeps(ctx, bound, aiActiveFor(p.userId, p.id));
-  if(o.forceAi&&!deps.canWrite)throw new UserFacingError("Retouche IA indisponible. Aucun remplacement local ; texte conservé.","CONTENT_AI_UNAVAILABLE");
+  if(o.forceAi&&!deps.canWrite)throw new UserFacingError(L("La retouche par l'IA ne répond pas pour le moment. Le texte est gardé tel quel.", "AI editing isn't responding right now. The text is kept as it is."),"CONTENT_AI_UNAVAILABLE");
   if (!deps.canWrite) return { applied: false, by: "none", summary: "cette retouche demande l'IA, non disponible pour ce compte (forfait ou IA coupée) : modifiez le texte directement dans l'éditeur", version: null, doc, issues: [], needsAi: true, costMicro: 0 };
   const capMicro = Math.round((o.maxCostEur ?? DEFAULT_CONTENT_EDIT_CAP_EUR) * EUR);
   if(o.forceAi&&deps.estimate("rewrite")>capMicro)throw new CostCapReached(0,deps.estimate("rewrite"),capMicro);

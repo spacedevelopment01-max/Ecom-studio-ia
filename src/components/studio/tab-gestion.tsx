@@ -11,6 +11,7 @@ import { useT } from "../i18n";
 import type { Action, Brouillon, Fiche, Gestion } from "@/lib/gestion/modele";
 import Marges from "./gestion/marges";
 import Contacts from "./gestion/contacts";
+import { Declarations } from "./gestion/declarations";
 import Documents from "./gestion/documents";
 import { preparer } from "./gestion/edition";
 import FicheEntreprise from "./gestion/entreprise";
@@ -147,6 +148,7 @@ function GestionProjet({ id }: { id: string }) {
                 <Marges {...props} />
               ) : v === "demandes" ? (
                 <>
+                  <Declarations projectId={id} />
                   <SitePublication open requestsOnly inline projectId={id} onClose={() => {}} geste={depuisDemande} occupe={busy} />
                   {services && (
                     <p className="mt-4 text-sm text-ink-2">

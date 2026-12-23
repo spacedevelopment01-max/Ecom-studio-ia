@@ -12,6 +12,7 @@ import { jobSpentMicro } from "./budget";
 import { L } from "../i18n-server";
 import { UserFacingError, type JobContext } from "../jobs";
 import { currentTheme, loadProject, notify, remember, type Project } from "../projects";
+import { nomDeLOnglet } from "../studio-nav";
 import { aiShopCopyChecked } from "../ai/tasks";
 import { withTrace } from "../ai/trace";
 import { activityPlan } from "./activity";
@@ -211,7 +212,7 @@ export async function runStudioBrandJob(ctx: JobContext) {
   const needs = studioImageNeeds(p.id);
   if (needs?.missing) report.problems.push(`${needs.missing} emplacement(s) d'image encore vide(s)`);
   if (needs?.toProvide && !needs.service) report.problems.push(`${needs.toProvide} photo(s) de tes réalisations à fournir par toi : SINA ne peut pas les inventer`);
-  if (a.conversationId) { try { updateJourney(a.conversationId, (x) => setStep(x, 8, "review", L("thème du Studio monté à la marque, à voir dans la Boutique", "Studio theme built"))); } catch { /* fil supprimé */ } }
-  notify(p.userId, p.id, report.problems.length ? L("Ton site est monté dans ton thème : des points restent à voir", "Your site is built: some points remain") : L("Ton site est monté dans ton thème, à ta marque", "Your site is built for your brand"), L("Il est en place dans l'onglet Boutique.", "It is in the Boutique tab."), report.problems.length ? "warning" : "success");
+  if (a.conversationId) { try { updateJourney(a.conversationId, (x) => setStep(x, 8, "review", L(`thème du Studio monté à la marque, à voir dans l'onglet ${nomDeLOnglet("boutique", p.business, "fr")}`, "Studio theme built"))); } catch { /* fil supprimé */ } }
+  notify(p.userId, p.id, report.problems.length ? L("Ton site est monté dans ton thème : des points restent à voir", "Your site is built: some points remain") : L("Ton site est monté dans ton thème, à ta marque", "Your site is built for your brand"), L(`Il est en place dans l'onglet ${nomDeLOnglet("boutique", p.business, "fr")}.`, `It is in the ${nomDeLOnglet("boutique", p.business, "en")} tab.`), report.problems.length ? "warning" : "success", "boutique");
   return { ...report, images: needs };
 }

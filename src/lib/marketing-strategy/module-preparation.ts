@@ -1,3 +1,4 @@
+import { L } from "../i18n-server";
 import { createHash } from "node:crypto";
 /** Local native revisions, grouped before activation. No provider, no publication, no overwrite. */
 import { all, db, json, one, run, tx } from '../db';
@@ -19,13 +20,13 @@ function save(pid:string,prep:string,out:ModulePreparation){run('INSERT OR REPLA
 export async function prepareLocalStrategyModules(projectId:string,preparationId:string){
  if(serviceStrategyProject(projectId))return [];
  schema();assertStrategyPreparationCurrent(projectId,preparationId);const state=getStrategyState(projectId),prep=state.pending;
- if(!prep||prep.id!==preparationId||prep.status!=='prepared')throw new HttpError(409,'Actualisez la préparation avant de réviser les contenus.','strategy_preparation_closed');
+ if(!prep||prep.id!==preparationId||prep.status!=='prepared')throw new HttpError(409,L("Le projet a changé entre-temps : ce choix est à refaire.", "The project changed in the meantime: this choice must be made again."),'strategy_preparation_closed');
  const selection=preparationStrategy(projectId,preparationId),project=loadProject(projectId);
  return withStrategyScope(projectId,()=>withAiDisabled('Préparation stratégique locale, aucune génération payante autorisée',async()=>{
   const results=preparedModules(projectId,preparationId);
   for(const content of prep.contents.filter(c=>c.module==='seo'&&!c.aligned&&!c.protected&&!c.published)){
    if(results.some(r=>r.module==='seo'&&r.oldId===content.contentId&&r.state==='prepared'))continue;
-   const row=one<{doc_json:string}>('SELECT doc_json FROM content_documents WHERE project_id=? AND id=?',projectId,content.contentId);if(!row)throw new HttpError(409,'Un texte a changé depuis l’inventaire.','strategy_inventory_stale');
+   const row=one<{doc_json:string}>('SELECT doc_json FROM content_documents WHERE project_id=? AND id=?',projectId,content.contentId);if(!row)throw new HttpError(409,L("Un texte a changé entre-temps : il faut recharger la page.", "A text changed in the meantime: reload the page."),'strategy_inventory_stale');
    const doc=json<ContentDoc>(row.doc_json,null as never);
    // Blog has its own quotas and publication bridge. It remains an explicit review, never an implicit new article.
    if(doc.type==='blog_article'||doc.type==='ad_copy')continue;

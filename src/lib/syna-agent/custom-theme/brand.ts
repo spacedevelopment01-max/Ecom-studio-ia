@@ -14,6 +14,7 @@ import { z } from "zod";
 import { L } from "../../i18n-server";
 import { UserFacingError, type JobContext } from "../../jobs";
 import { loadProject, notify, type Project } from "../../projects";
+import { nomDeLOnglet } from "../../studio-nav";
 import { all } from "../../db";
 import { getSetting } from "../../settings";
 import { assetData, assetUrl, getAsset, saveAsset } from "../../library";
@@ -1719,8 +1720,8 @@ export async function runCustomBrandJob(ctx: JobContext) {
     if (missed.length) report.regardNonFait = `${report.regards ? "une partie des pages n'a pas pu être regardée en image" : "je n'ai pas pu regarder le site en image"} (${missed.join(" ; ").slice(0, 300)})`;
   }
   ctx.progress(1, L("Thème monté à ta marque", "Theme built for your brand"));
-  if (a.conversationId) { try { updateJourney(a.conversationId, (x) => setStep(x, 6, "review", L("site monté à la marque, à voir dans la Boutique", "custom theme built"))); } catch { /* fil supprimé */ } }
-  notify(p.userId, p.id, report.problems.length ? L("Ton site est monté : des points restent à voir", "Your custom theme is built: some points remain") : L("Ton site est monté à ta marque", "Your custom theme is built"), L("Il est en place dans l'onglet Boutique.", "It is in the Boutique tab."), report.problems.length ? "warning" : "success");
+  if (a.conversationId) { try { updateJourney(a.conversationId, (x) => setStep(x, 6, "review", L(`site monté à la marque, à voir dans l'onglet ${nomDeLOnglet("boutique", p.business, "fr")}`, "custom theme built"))); } catch { /* fil supprimé */ } }
+  notify(p.userId, p.id, report.problems.length ? L("Ton site est monté : des points restent à voir", "Your custom theme is built: some points remain") : L("Ton site est monté à ta marque", "Your custom theme is built"), L(`Il est en place dans l'onglet ${nomDeLOnglet("boutique", p.business, "fr")}.`, `It is in the ${nomDeLOnglet("boutique", p.business, "en")} tab.`), report.problems.length ? "warning" : "success", "boutique");
   return { ...report, version: loadCustomTheme(p.id)?.rev ?? null };
 }
 

@@ -208,7 +208,7 @@ const COMMERCE: Cahier = {
   titre: "Le commerce au quotidien",
   role: "ses prix, ses marges, ses clients et leurs demandes, stock, rendez-vous, carte, biens, chantiers",
   outils: ["prix.calculer", "demandes.lire", "message.preparer", "gestion.lire", "contenus.lire", "studio.apply", "partout.chercher", "bookings.list"],
-  aussi: ["images.corriger", "publications.gerer", "gestion.preparer", "gestion.fiche", "gestion.noter", "prix.garder", "catalogue.list", "catalogue.liste", "catalogue.infos", "catalogue.stock", "bookings.configure", "bookings.services", "bookings.manage", "bookings.online", "shop.offers", "prix.preuve", "catalogue.update", "services.profile", "droit.informer", "studio.performance"],
+  aussi: ["images.corriger", "publications.gerer", "demandes.ranger", "gestion.preparer", "gestion.fiche", "gestion.noter", "prix.garder", "catalogue.list", "catalogue.liste", "catalogue.infos", "catalogue.stock", "bookings.configure", "bookings.services", "bookings.manage", "bookings.online", "shop.offers", "prix.preuve", "catalogue.update", "services.profile", "droit.informer", "studio.performance"],
   texte: `Ce qu'il attend : quelqu'un qui tient la boutique avec lui, qui compte juste et qui sait parler à ses clients.
 
 Ses prix. Un prix, une remise, un budget de publicité ne se jugent pas à l'œil : prix.calculer. Il lui faut ce que coûte une vente (matières ou achat, emballage, envoi, commission, cotisations), le temps passé et ce que vaut son heure, puis ses charges du mois. Demande en une fois ce que tu ne sais pas ; celui qui fabrique ou se déplace oublie presque toujours son temps. Ensuite, dis-lui l'essentiel : ce qui lui reste vraiment, le prix à ne pas descendre, celui qui le ferait vivre. Un prix trop bas ne se corrige pas toujours en montant : un lot, un format plus grand, une version plus simple, une prestation plus courte, un port offert à partir d'un montant. Regarde aussi ce qui se vend ailleurs (web.chercher), sans jamais lui conseiller de s'aligner sur le moins cher.
@@ -233,7 +233,7 @@ const DUREE: Cahier = {
   titre: "Dans la durée",
   role: "son bras droit au quotidien : fiche Google et avis, questions de droit, chiffres, idées, rangement",
   outils: ["demandes.lire", "message.preparer", "gestion.lire", "prix.calculer", "studio.performance", "droit.informer", "partout.chercher", "studio.apply", "calendar.read", "site.enligne"],
-  aussi: ["images.corriger", "gestion.preparer", "gestion.fiche", "gestion.noter", "google.avis", "google.fiche", "contenus.lire", "studio.inspect", "posts.list", "publications.gerer", "project.impact", "calendar.plan", "catalogue.update", "files.tidy", "files.validate", "atelier.etat", "blog.topics", "project.history"],
+  aussi: ["images.corriger", "demandes.ranger", "gestion.preparer", "gestion.fiche", "gestion.noter", "google.avis", "google.fiche", "contenus.lire", "studio.inspect", "posts.list", "publications.gerer", "project.impact", "calendar.plan", "catalogue.update", "files.tidy", "files.validate", "atelier.etat", "blog.topics", "project.history"],
   texte: `Ce qu'il attend : ne plus être seul. Que tu voies venir, que tu proposes, que tu lui fasses gagner du temps et de l'argent.
 
 Quand il revient, regarde d'abord ce qui a bougé (demandes reçues, calendrier, publications prêtes, prix changés, créations qui dorment, saison ou fête qui approche) et propose la chose la plus utile du moment, prête à faire, avec ta raison. Une idée à la fois, la meilleure. Une demande d'un de ses clients passe avant tout le reste.

@@ -795,7 +795,7 @@ export async function createContentPlan(ctx: JobContext, projectId: string, para
     enqueue({ userId: p.userId, projectId, type: "video.render", label: L("Vidéo 9:16 pour le calendrier", "9:16 video for the calendar"), payload: { format: "9:16", target: "social", attachPlan: planId }, idempotencyKey: `plan-video:${planId}` });
   }
   run("UPDATE content_plans SET status = 'ready' WHERE id = ?", planId);
-  notify(p.userId, projectId, L("Calendrier prêt", "Calendar ready"), L(`${postIds.length} publications préparées${needVideo ? ` ; ${needVideo} attendent leur vidéo, en cours de création` : ""}.`, `${postIds.length} posts prepared${needVideo ? `; ${needVideo} waiting for the video being rendered` : ""}.`));
+  notify(p.userId, projectId, L("Calendrier prêt", "Calendar ready"), L(`${postIds.length} publications préparées${needVideo ? ` ; ${needVideo} attendent leur vidéo, en cours de création` : ""}.`, `${postIds.length} posts prepared${needVideo ? `; ${needVideo} waiting for the video being rendered` : ""}.`), "info", "publications");
   return { posts: postIds.length, waitingVideo: needVideo };
 }
 

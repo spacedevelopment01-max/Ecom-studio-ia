@@ -12,6 +12,7 @@ import { L } from "../i18n-server";
 import { listProducts } from "../products/catalog";
 import { manquePourVendre } from "../products/infos-obligatoires";
 import { currentTheme, type Project } from "../projects";
+import { declarationsARegler } from "../sites/declarations";
 import { siteRequests } from "../sites/requests";
 import { livePublication } from "../sites/store";
 import { carnet, VRAIS_CLIENTS } from "../suivi/carnet";
@@ -21,8 +22,9 @@ import { publicationsDatees, readCalendar } from "./calendar";
 import { datesQuiArrivent } from "./cerveau/moment";
 import { aCorriger, resumeDesEndroits } from "./partout";
 
-export type ChoseAFaire = { cle: string; texte: string; /** L'onglet où ça se règle ; aucun quand c'est SINA qui s'en occupe. */ onglet: string | null; /** La demande prête à envoyer à SINA. */ demande: string };
+export type ChoseAFaire = { cle: string; texte: string; /** L'endroit où ça se règle (un onglet, et sa rubrique) ; aucun quand c'est SINA qui s'en occupe. */ onglet: string | null; /** La demande prête à envoyer à SINA. */ demande: string };
 const JOUR = 86_400_000;
+const leJour = (t: number, fuseau: string, lang: "fr" | "en" = "fr") => new Date(t).toLocaleDateString(lang === "en" ? "en-GB" : "fr-FR", { timeZone: fuseau, day: "numeric", month: "long" });
 const sans = <T,>(f: () => T, sinon: T): T => { try { return f(); } catch { return sinon; } };
 const des = (n: number, un: [string, string], plusieurs: [string, string]) => (n > 1 ? L(...plusieurs) : L(...un));
 
@@ -33,16 +35,26 @@ export function chosesAFaire(p: Project, at = now(), o: { max?: number; construi
   const pose = (cle: string, onglet: string | null, texte: string, demande: string) => { out.push({ cle, onglet, texte, demande }); };
 
   const demandes = suiviAllume("demandes") ? sans(() => siteRequests(p.id).filter((r) => !r.handled_at), []) : [], urgences = demandes.filter((r) => trierDemande(r.fields, r.kind).case === "urgence").length;
-  if (demandes.length) pose("demandes", "boutique",
+  // Un acheteur qui renonce à sa commande : la loi donne quatorze jours pour le rembourser.
+  const declarees = sans(() => declarationsARegler(p.id), []), premiere = declarees[0], rembourser = declarees.find((d) => d.avant);
+  if (premiere) pose("declarations", "gestion?vue=demandes",
+    declarees.length > 1
+      ? L(`${declarees.length} acheteurs renoncent à une commande ou arrêtent un abonnement${rembourser ? ` ; le premier remboursement est dû au plus tard le ${leJour(rembourser.avant!, fuseau)}` : ""}.`, `${declarees.length} buyers are withdrawing from an order or ending a subscription${rembourser ? `; the first refund is due by ${leJour(rembourser.avant!, fuseau, "en")}` : ""}.`)
+      : premiere.avant
+        ? L(`${premiere.nom} renonce à sa commande « ${premiere.objet} » : à rembourser au plus tard le ${leJour(premiere.avant, fuseau)}.`, `${premiere.nom} is withdrawing from order “${premiere.objet}”: refund due by ${leJour(premiere.avant, fuseau, "en")}.`)
+        : L(`${premiere.nom} met fin à « ${premiere.objet} » : écris-lui la date de fin.`, `${premiere.nom} is ending “${premiere.objet}”: write to them with the end date.`),
+    L("Aide-moi à régler les commandes annulées et les résiliations de mes clients.", "Help me settle my customers' withdrawals and cancellations."));
+
+  if (demandes.length) pose("demandes", "gestion?vue=demandes",
     des(demandes.length, ["Une personne qui t'a écrit depuis ton site attend ta réponse", "Someone who wrote from your site is waiting for your answer"], [`${demandes.length} personnes qui t'ont écrit depuis ton site attendent ta réponse`, `${demandes.length} people who wrote from your site are waiting for your answer`])
       + (urgences ? L(urgences > 1 ? `, dont ${urgences} urgences.` : demandes.length > 1 ? ", dont une urgence." : " : c'est une urgence.", urgences > 1 ? `, ${urgences} of them urgent.` : ", and it's urgent.") : "."),
     L("Prépare-moi une réponse pour chaque demande reçue par mon site.", "Prepare an answer to each request my site received."));
 
   const du = sans(() => argentQuiDort(p.id, ymd), { retard: [], dort: [], accepte: [] }), total = (l: { reste: number }[]) => euros(l.reduce((s, x) => s + x.reste, 0)), enJeu = (l: { total: number }[]) => euros(l.reduce((s, x) => s + x.total, 0));
-  if (du.retard.length) pose("retard", "gestion",
+  if (du.retard.length) pose("retard", "gestion?vue=documents",
     des(du.retard.length, [`Une facture est en retard de paiement : ${total(du.retard)} à récupérer.`, `One invoice is overdue: ${total(du.retard)} to collect.`], [`${du.retard.length} factures sont en retard de paiement : ${total(du.retard)} à récupérer.`, `${du.retard.length} invoices are overdue: ${total(du.retard)} to collect.`]),
     L("Prépare une relance pour mes factures en retard.", "Prepare a reminder for my overdue invoices."));
-  if (du.accepte.length) pose("accepte", "gestion",
+  if (du.accepte.length) pose("accepte", "gestion?vue=documents",
     des(du.accepte.length, ["Un devis accepté n'est pas encore facturé.", "An accepted quote hasn't been invoiced yet."], [`${du.accepte.length} devis acceptés ne sont pas encore facturés.`, `${du.accepte.length} accepted quotes haven't been invoiced yet.`]),
     L("Prépare la facture de mes devis acceptés.", "Prepare the invoice for my accepted quotes."));
 
@@ -51,7 +63,7 @@ export function chosesAFaire(p: Project, at = now(), o: { max?: number; construi
     L(`${ancien.sujet} : l'ancienne information se lit encore sur ${resumeDesEndroits(ancien.endroits)}.`, `${ancien.sujet}: the old information still shows on ${resumeDesEndroits(ancien.endroits)}.`),
     L(`L'ancienne information est encore écrite (${ancien.sujet}) : montre-moi où, et corrige-la partout.`, `The old information is still written (${ancien.sujet}): show me where and fix it everywhere.`));
 
-  if (du.dort.length) pose("dort", "gestion",
+  if (du.dort.length) pose("dort", "gestion?vue=documents",
     des(du.dort.length, [`Un devis attend une réponse depuis une semaine ou plus : ${enJeu(du.dort)} en jeu.`, `A quote has been waiting for an answer for a week or more: ${enJeu(du.dort)} at stake.`], [`${du.dort.length} devis attendent une réponse depuis une semaine ou plus : ${enJeu(du.dort)} en jeu.`, `${du.dort.length} quotes have been waiting for an answer for a week or more: ${enJeu(du.dort)} at stake.`]),
     L("Prépare une relance pour mes devis restés sans réponse.", "Prepare a reminder for my unanswered quotes."));
 
@@ -77,7 +89,7 @@ export function chosesAFaire(p: Project, at = now(), o: { max?: number; construi
 
   // Un avis se demande à un vrai client, une seule fois, pendant qu'il s'en souvient.
   const avis = sans(() => carnet(p.id).filter((c) => VRAIS_CLIENTS.includes(c.origine) && !c.avis_demande_at && !c.refus_at && at - c.dernier_contact_at < 60 * JOUR), []);
-  if (avis.length) pose("avis", "gestion",
+  if (avis.length) pose("avis", "gestion?vue=clients",
     des(avis.length, ["Un client récent pourrait te laisser un avis : je prépare le message, tu l'envoies.", "A recent customer could leave you a review: I prepare the message, you send it."], [`${avis.length} clients récents pourraient te laisser un avis : je prépare les messages, tu les envoies.`, `${avis.length} recent customers could leave you a review: I prepare the messages, you send them.`]),
     L("Prépare une demande d'avis pour mes derniers clients.", "Prepare a review request for my latest customers."));
 

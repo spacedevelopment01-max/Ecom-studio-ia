@@ -97,7 +97,7 @@ function enregistrerServices(projectId: string, services: ServiceProfile, expect
       return{...old,...s,key:old?.key||s.key||id(),contentAliases:[...new Set([...(old?.contentAliases??[]),...(s.contentAliases??[]),...(old?[old.name]:[]),s.name])]};
     })};
     const result=run("UPDATE projects SET business_json=?,business_version=business_version+1,updated_at=? WHERE id=? AND business_version=?",JSON.stringify(services),now(),projectId,version);
-    if(result.changes!==1)throw new HttpError(409,'Le profil a changé. Rechargez avant de modifier.','services_conflict');
+    if(result.changes!==1)throw new HttpError(409,L("La fiche a changé entre-temps. Il faut recharger la page avant de la modifier.", "The profile changed in the meantime. Reload the page before editing it."),'services_conflict');
     noterUnFait(projectId,"horaires","horaires",current.services.hours,services.hours);
     if(seSuitALaLettre(current.services.area))noterUnFait(projectId,"zone","zone",current.services.area,services.area);
     // Son téléphone, son courriel et son adresse vivent aussi dans la fiche de l'entreprise (mentions légales, factures) : une
@@ -298,8 +298,9 @@ export function listThemeVersions(projectId: string) {
   return all<Omit<ThemeVersion, "spec">>("SELECT id, project_id, number, summary, author, parent_id, qc, created_at FROM theme_versions WHERE project_id = ? ORDER BY number DESC LIMIT 100", projectId).map((v) => ({ ...v, summary: storedText(v.summary, uiLang()) }));
 }
 
-export function notify(userId: string, projectId: string | null, title: string, body = "", level = "info") {
-  run("INSERT INTO notifications (id, user_id, project_id, level, title, body, created_at) VALUES (?,?,?,?,?,?,?)", id(), userId, projectId, level, title, body, now());
+/** Prévient le client dans la cloche du Studio. `lien` : l'endroit du projet dont on lui parle (« gestion?vue=demandes ») ; sans lui, le tableau de bord. */
+export function notify(userId: string, projectId: string | null, title: string, body = "", level = "info", lien: string | null = null) {
+  run("INSERT INTO notifications (id, user_id, project_id, level, title, body, lien, created_at) VALUES (?,?,?,?,?,?,?,?)", id(), userId, projectId, level, title, body, lien, now());
 }
 
 /** La langue dans laquelle ce projet écrit à ses propres clients (confirmations, rappels, page de réservation). */

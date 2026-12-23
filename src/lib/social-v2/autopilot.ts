@@ -281,7 +281,7 @@ export async function runAutopilot(p: Project, deps: SocialDeps, at = now()): Pr
       // Budget IA épuisé ou IA indisponible : on continue gratuitement et on prévient une fois par semaine.
       if (!one("SELECT 1 FROM social_autopilot_log WHERE project_id = ? AND action = 'budget_low' AND at > ?", p.id, at - 7 * 24 * HOUR)) {
         // Jamais d'euros pour l'IA chez le client (règle du propriétaire) : ni montant, ni prix de recharge ici.
-        notify(p.userId, p.id, L("Ton budget IA du mois est utilisé pour tes publications", "Your AI budget for the month is used up for your posts"), L("Tes publications prêtes restent programmées. Les nouvelles images, je les crée avec l'IA : elles attendent ton budget IA du mois prochain, ou une recharge dans « Mon compte » si tu veux les avoir tout de suite.", "Your ready posts stay scheduled. I create the new images with AI: they're waiting for next month's AI budget, or for a top-up in \"My account\" if you want them right away."), "warning");
+        notify(p.userId, p.id, L("Ton budget IA du mois est utilisé pour tes publications", "Your AI budget for the month is used up for your posts"), L("Tes publications prêtes restent programmées. Les nouvelles images, je les crée avec l'IA : elles attendent ton budget IA du mois prochain, ou une recharge dans « Mon compte » si tu veux les avoir tout de suite.", "Your ready posts stay scheduled. I create the new images with AI: they're waiting for next month's AI budget, or for a top-up in \"My account\" if you want them right away."), "warning", "publications");
         logAutopilot(p.id, "budget_low", "images en attente de l'IA ; recharge proposée");
       }
       out.notes.push("budget IA indisponible : images en attente de l'IA (aucun gabarit à la place)");
@@ -308,7 +308,7 @@ export async function runAutopilot(p: Project, deps: SocialDeps, at = now()): Pr
   if (!(s.autopilot && c.approval === "auto")) {
     out.waiting = ready.length;
     if (ready.length && !one("SELECT 1 FROM social_autopilot_log WHERE project_id = ? AND action = 'to_review' AND at > ?", p.id, at - 24 * HOUR)) {
-      notify(p.userId, p.id, L("Publications à valider", "Posts to approve"), L(`${ready.length} publication(s) des 7 prochains jours (est prête|sont prêtes) : à relire et à valider (rien ne part sans validation).`, `${ready.length} post(s) for the next 7 days (is|are) ready to review and approve (nothing is posted without your approval).`));
+      notify(p.userId, p.id, L("Publications à valider", "Posts to approve"), L(`${ready.length} publication(s) des 7 prochains jours (est prête|sont prêtes) : à relire et à valider (rien ne part sans validation).`, `${ready.length} post(s) for the next 7 days (is|are) ready to review and approve (nothing is posted without your approval).`), "info", "publications");
       logAutopilot(p.id, "to_review", { posts: ready.length });
     }
   } else {

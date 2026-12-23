@@ -113,7 +113,7 @@ export function SuiviDuProjet({ suivi, projectId }: { suivi: SuiviVue; projectId
         <LesPlusUtiles liste={j.aFaire ?? []} projectId={projectId} titre={t("Le plus utile maintenant", "Most useful right now")} />
         <div className="mt-3 flex flex-wrap gap-2">
           <Link href={`/studio/${projectId}/calendrier`} className={geste}>{j.enRetard ? t("Voir ce qui attend", "See what is waiting") : t("Ouvrir le calendrier", "Open the calendar")}<ArrowRight className="size-3.5" aria-hidden /></Link>
-          {demandes > 0 && !j.aFaire?.some((x) => x.cle === "demandes") && <Link href={`/studio/${projectId}/boutique`} className={geste}>{t("Lire les demandes", "Read the requests")}<ArrowRight className="size-3.5" aria-hidden /></Link>}
+          {demandes > 0 && !j.aFaire?.some((x) => x.cle === "demandes") && <Link href={`/studio/${projectId}/gestion?vue=demandes`} className={geste}>{t("Lire les demandes", "Read the requests")}<ArrowRight className="size-3.5" aria-hidden /></Link>}
         </div>
         <NonDisponibles chiffres={j.chiffres} />
       </div>}

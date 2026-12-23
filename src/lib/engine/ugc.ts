@@ -434,7 +434,7 @@ export async function assembleUgc(input: { clips: string[]; captions: string[]; 
 export async function produceUgc(ctx: JobContext, projectId: string, req: { options: UgcOptions; script: UgcScript }) {
   let project = loadProject(projectId);
   const brand = project.brand;
-  if (!brand) throw new UserFacingError(L("Définissez la marque avant de produire une vidéo UGC.", "Set up the brand before producing a UGC video."));
+  if (!brand) throw new UserFacingError(L("Définissez la marque avant de produire une vidéo présentée par une personne.", "Set up the brand before producing a video presented by a person."));
   // Vidéo UGC : forfait Dominer (droit vérifié avant la tâche et ici, dans le worker).
   const { requireCreationPlan } = await import("../plan-gates");
   try {
@@ -442,12 +442,12 @@ export async function produceUgc(ctx: JobContext, projectId: string, req: { opti
   } catch (e) {
     throw new UserFacingError((e as Error).message);
   }
-  if (!hasAiCredits(project.userId, projectId)) throw new UserFacingError(L("L'IA de votre forfait est utilisée à 100 % pour ce mois-ci : la vidéo UGC pourra être créée au renouvellement, ou tout de suite avec une recharge de l'IA du projet (Mon compte).", "Your plan's AI is 100% used for this month: the UGC video can be created when it renews, or right away with a project AI top-up (My account)."));
+  if (!hasAiCredits(project.userId, projectId)) throw new UserFacingError(L("L'IA de votre forfait est utilisée à 100 % pour ce mois-ci : la vidéo présentée par une personne pourra être créée au renouvellement, ou tout de suite avec une recharge de l'IA du projet (Mon compte).", "Your plan's AI is 100% used for this month: the video presented by a person can be created when it renews, or right away with a project AI top-up (My account)."));
   const video = videoProviderAvailable("ugc_video");
   if (!video) throw new UserFacingError(L("Aucun service d'IA n'est réglé pour créer les vidéos (Google Veo ou fal.ai) : cette vidéo ne peut pas être créée.", "No AI service is set up to create videos (Google Veo or fal.ai): this video can't be created."));
   if (!imageProviderAvailable({ usage: "product_image", references: 1, people: true })) throw new UserFacingError(L("Aucun service d'IA n'est réglé pour créer les images (Google Gemini ou OpenAI) : la personne de la vidéo ne peut pas être créée.", "No AI service is set up to create images (Google Gemini or OpenAI): the person in the video can't be created."));
   // Personne et produit sont générés par l'IA : sans IA de vision pour les contrôler, rien n'est généré ni payé.
-  if (!llmConfigured()) throw new UserFacingError(L("Le contrôle des images générées n'est pas disponible : la vidéo UGC n'est pas créée, car la fidélité du produit ne pourrait pas être vérifiée.", "Checking generated images isn't available: the UGC video isn't created, because product fidelity couldn't be verified."));
+  if (!llmConfigured()) throw new UserFacingError(L("Le contrôle des images générées n'est pas disponible : la vidéo présentée par une personne n'est pas créée, car la fidélité du produit ne pourrait pas être vérifiée.", "Checking generated images isn't available: the video presented by a person isn't created, because product fidelity couldn't be verified."));
   const script = cleanUgcScript(req.script);
   const services = isServices(project);
   const subject = services ? "service" : "product";
@@ -455,7 +455,7 @@ export async function produceUgc(ctx: JobContext, projectId: string, req: { opti
   if (issues.length) throw new UserFacingError(issues.join(" "));
   const o = req.options;
   const cutouts = await ensureCutouts(ctx, project);
-  if (!cutouts.length && !services) throw new UserFacingError(L("Importez une photo du produit : la vidéo UGC montre le produit réel.", "Upload a product photo: the UGC video shows the real product."));
+  if (!cutouts.length && !services) throw new UserFacingError(L("Importez une photo du produit : la vidéo présentée par une personne montre le produit réel.", "Upload a product photo: the video presented by a person shows the real product."));
   project = loadProject(projectId);
   // Services : la référence n'est qu'une ambiance (photo réelle du lieu, sinon nuancier de la marque).
   const pal0 = palette(project);
@@ -488,7 +488,7 @@ export async function produceUgc(ctx: JobContext, projectId: string, req: { opti
       if (best!.score < QC_MIN_SCORE) throw new UserFacingError(services
         ? L(`Plan ${i + 1} : l'image générée n'a pas passé le contrôle qualité (${best!.score}/10). La vidéo n'est pas créée et ne vous est pas décomptée ; relancez-la ou modifiez le décor.`, `Shot ${i + 1}: the generated image failed the quality check (${best!.score}/10). The video isn't created and isn't counted; try again or change the setting.`)
         : L(`Plan ${i + 1} : le produit n'a pas pu être reproduit fidèlement (contrôle ${best!.score}/10). La vidéo n'est pas créée et ne vous est pas décomptée ; essayez avec une autre photo du produit, nette et sur fond uni.`, `Shot ${i + 1}: the product couldn't be reproduced faithfully (check ${best!.score}/10). The video isn't created and isn't counted; try another sharp product photo on a plain background.`));
-      const a = await saveAsset({ projectId, userId: project.userId, data: await sharp(best!.buf).jpeg({ quality: 92 }).toBuffer(), name: `${slug(project.product.name || brand.name)}-ugc-${C("plan", "shot")}-${i + 1}.jpg`, mime: "image/jpeg", role: "ugc-frame", folderKey: "videos.social", origin: "generated", sourceAssetId: sourceId, meta: { recipe: services ? L("Image d'ouverture d'une présentation face caméra : personne et décor générés (ni client, ni professionnel réel)", "Opening frame of an on-camera presentation: generated person and set (neither a customer nor the real professional)") : L("Image d'ouverture d'un plan UGC : personne et décor générés, produit réel en référence", "Opening frame of a UGC shot: generated person and set, real product as reference"), aiGenerated: true, qcScore: best!.score, ...gateSave({ ...base, projectId }, decide("ugc_frame", { checker: "ai", score: best!.score })).meta }, status: "review" });
+      const a = await saveAsset({ projectId, userId: project.userId, data: await sharp(best!.buf).jpeg({ quality: 92 }).toBuffer(), name: `${slug(project.product.name || brand.name)}-ugc-${C("plan", "shot")}-${i + 1}.jpg`, mime: "image/jpeg", role: "ugc-frame", folderKey: "videos.social", origin: "generated", sourceAssetId: sourceId, meta: { recipe: services ? L("Image d'ouverture d'une présentation face caméra : personne et décor générés (ni client, ni professionnel réel)", "Opening frame of an on-camera presentation: generated person and set (neither a customer nor the real professional)") : L("Image d'ouverture d'un plan avec une personne : personne et décor générés, produit réel en référence", "Opening frame of a UGC shot: generated person and set, real product as reference"), aiGenerated: true, qcScore: best!.score, ...gateSave({ ...base, projectId }, decide("ugc_frame", { checker: "ai", score: best!.score })).meta }, status: "review" });
       return { id: a.id, score: best!.score };
     });
     frameIds.push(fid.id);
@@ -525,7 +525,7 @@ export async function produceUgc(ctx: JobContext, projectId: string, req: { opti
         fs.rmSync(qdir, { recursive: true, force: true });
       }
       if (!buf) throw new UserFacingError(L(`Plan ${i + 1} : le plan animé n'a pas passé le contrôle (produit ou personne déformés en cours de plan). La vidéo n'est pas créée et ne vous est pas décomptée.`, `Shot ${i + 1}: the animated shot failed the check (product or person distorted during the shot). The video isn't created and isn't counted.`));
-      const a = await saveAsset({ projectId, userId: project.userId, data: buf, name: `${slug(project.product.name || brand.name)}-ugc-${C("plan", "shot")}-${i + 1}.mp4`, mime: "video/mp4", role: "clip", folderKey: "videos.social", origin: "generated", sourceAssetId: frameIds[i], meta: { provider: video, recipe: withVoice ? L("Plan UGC généré (image, voix et son)", "Generated UGC shot (picture, voice and sound)") : L("Plan UGC généré (image, sans voix)", "Generated UGC shot (picture, no voice)"), aiGenerated: true, line: script.beats[i].line }, status: "review" });
+      const a = await saveAsset({ projectId, userId: project.userId, data: buf, name: `${slug(project.product.name || brand.name)}-ugc-${C("plan", "shot")}-${i + 1}.mp4`, mime: "video/mp4", role: "clip", folderKey: "videos.social", origin: "generated", sourceAssetId: frameIds[i], meta: { provider: video, recipe: withVoice ? L("Plan avec une personne, créé par l'IA (image, voix et son)", "Generated UGC shot (picture, voice and sound)") : L("Plan avec une personne, créé par l'IA (image, sans voix)", "Generated UGC shot (picture, no voice)"), aiGenerated: true, line: script.beats[i].line }, status: "review" });
       return a.id;
     });
     clipIds.push(cid);
@@ -573,15 +573,15 @@ export async function produceUgc(ctx: JobContext, projectId: string, req: { opti
       issues: notes,
       aiGenerated: true,
       aiLabel: aiLabel(),
-      method: services ? (withVoice ? L("Présentation face caméra générée par IA : personne, voix et décor générés (ni client, ni professionnel réel)", "AI-generated on-camera presentation: generated person, voice and set (neither a customer nor the real professional)") : L("Présentation face caméra générée par IA : personne et décor générés, sous-titrée, sans voix", "AI-generated on-camera presentation: generated person and set, subtitled, no voice")) : withVoice ? L("Vidéo UGC générée par IA : personne, voix et décor générés, produit réel en référence", "AI-generated UGC video: generated person, voice and set, real product as reference") : L("Vidéo UGC générée par IA : personne et décor générés, produit réel en référence (sans voix, sous-titrée)", "AI-generated UGC video: generated person and set, real product as reference (no voice, subtitled)"),
+      method: services ? (withVoice ? L("Présentation face caméra générée par IA : personne, voix et décor générés (ni client, ni professionnel réel)", "AI-generated on-camera presentation: generated person, voice and set (neither a customer nor the real professional)") : L("Présentation face caméra générée par IA : personne et décor générés, sous-titrée, sans voix", "AI-generated on-camera presentation: generated person and set, subtitled, no voice")) : withVoice ? L("Vidéo présentée par une personne, créée par l'IA : personne, voix et décor générés, produit réel en référence", "AI-generated UGC video: generated person, voice and set, real product as reference") : L("Vidéo présentée par une personne, créée par l'IA : personne et décor générés, produit réel en référence (sans voix, sous-titrée)", "AI-generated UGC video: generated person and set, real product as reference (no voice, subtitled)"),
       delivered: `MP4 H.264 ${technical.width}×${technical.height}, ${technical.duration.toFixed(1)} s${technical.audio ? L(", son AAC", ", AAC audio") : ""}`,
     },
     status: "review",
   });
   const poster = path.join(dir, "poster.jpg");
   await exec("ffmpeg", ["-y", "-loglevel", "error", "-ss", "1.2", "-i", out, "-frames:v", "1", "-q:v", "2", poster]);
-  await saveAsset({ projectId, userId: project.userId, data: await sharp(poster).jpeg({ quality: 88 }).toBuffer(), name: `${name}-${C("affiche", "poster")}.jpg`, mime: "image/jpeg", role: "video-poster", folderKey: "videos.social", origin: "generated", sourceAssetId: asset.id, meta: { recipe: L("Image d'affiche extraite de la vidéo UGC", "Poster frame taken from the UGC video") } });
-  await saveAsset({ projectId, userId: project.userId, data: Buffer.from(ugcSrt(r.cues), "utf8"), name: `${name}.srt`, mime: "application/x-subrip", kind: "text", role: "subtitles", folderKey: "videos.social", origin: "generated", sourceAssetId: asset.id, meta: { recipe: L("Sous-titres de la vidéo UGC (SRT)", "UGC video subtitles (SRT)") } });
+  await saveAsset({ projectId, userId: project.userId, data: await sharp(poster).jpeg({ quality: 88 }).toBuffer(), name: `${name}-${C("affiche", "poster")}.jpg`, mime: "image/jpeg", role: "video-poster", folderKey: "videos.social", origin: "generated", sourceAssetId: asset.id, meta: { recipe: L("Image d'affiche extraite de la vidéo présentée par une personne", "Poster frame taken from the video presented by a person") } });
+  await saveAsset({ projectId, userId: project.userId, data: Buffer.from(ugcSrt(r.cues), "utf8"), name: `${name}.srt`, mime: "application/x-subrip", kind: "text", role: "subtitles", folderKey: "videos.social", origin: "generated", sourceAssetId: asset.id, meta: { recipe: L("Sous-titres de la vidéo présentée par une personne (SRT)", "Subtitles of the video presented by a person (SRT)") } });
   fs.rmSync(dir, { recursive: true, force: true });
   return { assetId: asset.id, technical, issues: notes };
 }

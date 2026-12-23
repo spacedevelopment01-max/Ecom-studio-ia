@@ -42,7 +42,7 @@ describe("la rétractation en ligne", async () => {
     expect(rows[0]).toMatchObject({ nom: "Léa Martin", commande: "#1001", email: "lea@exemple.fr", accuse_at: null, accuse_erreur: "envoi des e-mails non configuré" });
     const n = all<{ title: string; body: string; level: string }>("SELECT title, body, level FROM notifications WHERE project_id=? ORDER BY created_at DESC", pid)[0];
     expect(n.title).toBe("Une rétractation vient d'arriver");
-    expect(n.body).toMatch(/l'accusé de réception n'a pas pu partir ; envoyez-le vous-même/);
+    expect(n.body).toMatch(/À rembourser au plus tard le \d+ .+\. L'accusé de réception n'a pas pu partir : il est déjà rédigé dans Gestion, envoie-le aujourd'hui\./);
     // Le champ piège : rien n'est enregistré.
     const bot = new FormData(); bot.set("site_web", "spam"); bot.set("nom", "x"); bot.set("commande", "y"); bot.set("email", "z@z.fr");
     await POST(new Request(`http://x/api/renoncer/${pid}`, { method: "POST", body: bot }), { params: Promise.resolve({ pid }) });

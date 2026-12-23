@@ -42,7 +42,7 @@ export function strategyContent(projectId: string, module: string, contentId: st
 
 /** No new paid creation on stale facts/identity or a strategy superseded during execution. */
 function assertSelectionCurrent(projectId: string, selected: Selection, prepared = false) {
-  if (selected.projectId !== projectId) throw new HttpError(404, "Cette stratégie ne fait pas partie de ce projet.", "strategy_project_mismatch");
+  if (selected.projectId !== projectId) throw new HttpError(404, L("Cet angle ne fait pas partie de ce projet.", "This angle isn't part of this project."), "strategy_project_mismatch");
   if(selected.id.startsWith("draft-"))assertStrategyPreparationCurrent(projectId,selected.id.slice(6));
   const active = activeStrategy(projectId);
   if(serviceStrategyProject(projectId)&&!selected.id.startsWith("draft-"))communicationStrategy(projectId,{strategyId:selected.id});
@@ -80,7 +80,7 @@ export function strategyReuseInput(value: unknown): unknown {
 export function withSiteStrategy<T>(projectId:string,fn:()=>T):T {const foundation=defaultStrategy(projectId);return serviceStrategyProject(projectId)&&!serviceAvecAngleDeSina(projectId)?scope.run({projectId,selection:null,context:'',purpose:'site'},fn):withStrategyScope(projectId,fn);}
 export function serviceSiteScope(projectId:string){const s=scope.getStore();return s?.projectId===projectId&&s.purpose==='site';}
 export function withCommunicationStrategy<T>(projectId:string,fn:()=>T,options:{angleId?:string;strategyId?:string}={}):T {
- if(!serviceStrategyProject(projectId)){if(options.angleId&&strategySelection(projectId)?.angleId!==options.angleId)throw new HttpError(409,"Cet angle diffère de la stratégie du produit. Préparez sa transition avant génération.","strategy_changed");return withStrategyScope(projectId,fn);}
+ if(!serviceStrategyProject(projectId)){if(options.angleId&&strategySelection(projectId)?.angleId!==options.angleId)throw new HttpError(409,L("L'angle du projet a changé entre-temps. Il faut recharger la page avant de créer.", "The project's angle changed in the meantime. Reload the page before creating."),"strategy_changed");return withStrategyScope(projectId,fn);}
  const inherited=scope.getStore();
  const selected=options.angleId||options.strategyId?communicationStrategy(projectId,options):inherited?.projectId===projectId&&inherited.selection?inherited.selection:strategieDeCommunication(projectId);
  return withStrategyScope(projectId,fn,selected);
@@ -101,7 +101,7 @@ export function jobStrategy(projectId:string,type:string,payload:any,executing=f
  if(!communicationJob(type,payload)||type==='video.v2'&&siteVideoRequest(projectId,payload?.request))return null;
  // Rendering or repairing an acquired document inherits its immutable provenance.
  const contentId=payload?.postId;const docKey=payload?.docKey;
- if(contentId&&!one("SELECT 1 FROM posts WHERE project_id=? AND id=?",projectId,contentId))throw new HttpError(404,"Publication introuvable.");
+ if(contentId&&!one("SELECT 1 FROM posts WHERE project_id=? AND id=?",projectId,contentId))throw new HttpError(404,L("Cette publication n'est plus là.", "This post is gone."));
  if(docKey){const doc=one<{doc_json:string}>('SELECT doc_json FROM video_documents WHERE project_id=? AND doc_key=? ORDER BY version DESC LIMIT 1',projectId,docKey);if(doc){const parsed=JSON.parse(doc.doc_json);if(parsed.meta?.siteAmbience||['website','shop_page'].includes(parsed.platform))return null;}}
  const own=contentId?contentStrategy(projectId,'post',contentId):payload?.campaignId?contentStrategy(projectId,'campaign',payload.campaignId):docKey?(()=>{const r=one<{id:string}>('SELECT id FROM video_documents WHERE project_id=? AND doc_key=? ORDER BY version DESC LIMIT 1',projectId,docKey);return r?contentStrategy(projectId,'video',r.id):null;})():null;
  if(own)return own;

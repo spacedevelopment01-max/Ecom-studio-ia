@@ -30,8 +30,8 @@ const sig=(payload:string)=>crypto.createHmac('sha256',derivedKey('native-photo-
 export const nativeEditRequestHash=(r:Request)=>imageBindingHash(r);
 export const nativeEditJobKey=(userId:string,projectId:string,operationId:string,r:Request)=>'native-edit:'+imageBindingHash({userId,projectId,operationId,r});
 async function inputFor(userId:string,pid:string,r:Request){
- const a=getAsset(r.assetId);if(!a||a.user_id!==userId||a.project_id!==pid||a.deleted_at||!a.mime.startsWith('image/'))throw new HttpError(404,'Photo introuvable.');
- const recipe=assetMeta<Record<string,any>>(a);if(recipe.aiPost)throw new HttpError(409,'Retouche de publication temporairement indisponible : son devis multiétapes doit être confirmé. Aucun appel lancé.','image_edit_complex_consent_unavailable');
+ const a=getAsset(r.assetId);if(!a||a.user_id!==userId||a.project_id!==pid||a.deleted_at||!a.mime.startsWith('image/'))throw new HttpError(404,L("Cette photo n'est plus là.", "This photo is gone."));
+ const recipe=assetMeta<Record<string,any>>(a);if(recipe.aiPost)throw new HttpError(409,L("L'image d'une publication se retouche depuis la publication elle-même. Rien n'est lancé.", "A post's image is edited from the post itself. Nothing was started."),'image_edit_complex_consent_unavailable');
  const pin=pinImageAsset(userId,pid,a.id,a.version),dimensions=await sharp(assetData(a),{failOn:'none'}).metadata(),aspect=estCadre(r.geste)?(r.geste==='story'?'9:16':'1:1'):editAspect(dimensions.width??1,dimensions.height??1);
  const request=photoEditRequest({image:assetData(a),instruction:r.geste?consigneGeste(r.geste,r.instruction):r.instruction,aspect,usage:'ad_visual'});
  return{request,scope:imageBindingHash({pin,meta:a.meta,width:dimensions.width,height:dimensions.height,request:{...request,references:undefined},userId,pid})};
@@ -42,20 +42,20 @@ export function atelierRoute(r:Pick<Request,'geste'|'outil'|'mode'>):{provider:s
  if(!r.geste)return null;
  // Sans outil choisi, celui que SINA conseille (OpenAI, l'outil de toutes ses images).
  const mode=r.mode??'moi',id=mode==='sina'||!r.outil?OUTIL_DE_SINA:r.outil;
- if(!outilPermis(id,r.geste,outilOuvert,mode))throw new HttpError(409,"Cet outil n'est pas ouvert pour ce geste. Aucun appel lancé.",'atelier_tool_unavailable');
+ if(!outilPermis(id,r.geste,outilOuvert,mode))throw new HttpError(409,L("Cet outil ne sait pas faire cette retouche. Il faut en choisir un autre ; rien n'est lancé.", "This tool can't do this edit. Another one is needed; nothing was started."),'atelier_tool_unavailable');
  const o=outilAtelier(id)!;return{provider:o.provider,model:o.model};
 }
 function pricing(request:ReturnType<typeof photoEditRequest>,r:Pick<Request,'geste'|'outil'|'mode'>={}){
  const route=atelierRoute(r)??mediaRouteFor('ad_visual',{references:1});if(!route)throw new HttpError(409,L("La retouche d'images n'est pas disponible pour l'instant. Rien n'a été lancé.", "Image editing isn't available right now. Nothing was started."));
  const quality=imageQuality('ad_visual',request.quality),prompt=imageReferencePrompt(request.text,['scene']);
  const capMicro=withQuotedImageRoute(route,()=>photoRequestMaxMicro(route,{prompt,references:estCadre(r.geste)&&route.provider==='openai'?2:1,aspect:request.aspect,quality}));
- if(!Number.isSafeInteger(capMicro)||capMicro<=0)throw new HttpError(409,'Tarif de retouche indisponible.');
+ if(!Number.isSafeInteger(capMicro)||capMicro<=0)throw new HttpError(409,L("Le prix de cette retouche ne peut pas être annoncé pour l'instant : rien n'est lancé.", "The price of this edit can't be shown right now: nothing was started."));
  return{route:{provider:route.provider,model:route.model},capMicro,pricing:imageBindingHash({route:{provider:route.provider,model:route.model},capMicro,quality,prompt,aspect:request.aspect})};
 }
 export async function quoteNativePhotoEdit(user:User,pid:string,operationId:string,r:Request){
  requireCreationPlan(user,pid,'images');const input=await inputFor(user.id,pid,r),price=pricing(input.request,r);assertAiAllowed(user.id,pid);assertCanSpend(user.id,price.capMicro,pid);
  const a:Approval={schema:1,userId:user.id,projectId:pid,operationId,requestHash:nativeEditRequestHash(r),scope:input.scope,...price,expiresAt:now()+15*60000};
- const payload=Buffer.from(JSON.stringify(a)).toString('base64url'),pct=budgetPctOf(user.id,price.capMicro,pid);if(pct==null||!Number.isFinite(pct))throw new HttpError(409,'Budget indisponible.');
+ const payload=Buffer.from(JSON.stringify(a)).toString('base64url'),pct=budgetPctOf(user.id,price.capMicro,pid);if(pct==null||!Number.isFinite(pct))throw new HttpError(409,L("Le budget d'IA de ce projet ne se lit pas pour l'instant. Rien n'est lancé.", "This project's AI budget can't be read right now. Nothing was started."));
  return{approvalToken:`${payload}.${sig(payload)}`,estimateMicro:price.capMicro,maximumMicro:price.capMicro,estimatePct:pct,maximumPct:pct,maximumCalls:1,expiresAt:a.expiresAt,confirmationRequired:true};
 }
 export function signedNativePhotoEdit(user:User,pid:string,operationId:string,r:Request,token:string|undefined):Approval{
@@ -63,14 +63,14 @@ export function signedNativePhotoEdit(user:User,pid:string,operationId:string,r:
 }
 export async function checkedNativePhotoEdit(user:User,pid:string,operationId:string,r:Request,token:string|undefined,recoverOnly=false){
  const a=signedNativePhotoEdit(user,pid,operationId,r,token);requireCreationPlan(user,pid,'images');const input=await inputFor(user.id,pid,r);
- if(a.scope!==input.scope||!recoverOnly&&a.expiresAt<now())throw new HttpError(409,'La source ou le devis a changé. Aucun appel lancé.','image_quote_stale');
+ if(a.scope!==input.scope||!recoverOnly&&a.expiresAt<now())throw new HttpError(409,L("La photo ou le prix a changé depuis l'accord. Rien n'est lancé : il faut revoir le prix.", "The photo or the price changed since the approval. Nothing was started: the price must be reviewed."),'image_quote_stale');
  if(!recoverOnly){const price=pricing(input.request,r);if(price.pricing!==a.pricing)throw new HttpError(409,L("Le coût ou les réglages de l'IA ont changé. Rien n'a été lancé : regardez la nouvelle estimation.", "The cost or the AI settings changed. Nothing was started: look at the new estimate."),'image_quote_stale');assertAiAllowed(user.id,pid);assertCanSpend(user.id,a.capMicro,pid);}return a;
 }
 export async function runNativePhotoEdit(ctx:JobContext){
  const data=ctx.payload.nativeEditQuote as{operationId:string;token:string}|undefined;
- if(!data||!ctx.job.user_id||!ctx.job.project_id||ctx.job.type!=='image.edit'||ctx.payload.projectId!==ctx.job.project_id)throw new HttpError(409,'Accord retouche manquant.','image_consent_required');
+ if(!data||!ctx.job.user_id||!ctx.job.project_id||ctx.job.type!=='image.edit'||ctx.payload.projectId!==ctx.job.project_id)throw new HttpError(409,L("Le prix de cette retouche n'a pas été accepté. Rien n'est lancé.", "This edit's price wasn't accepted. Nothing was started."),'image_consent_required');
  const user={id:ctx.job.user_id}as User,r:Request={assetId:ctx.payload.assetId,instruction:ctx.payload.instruction,...(ctx.payload.geste?{geste:ctx.payload.geste,...(ctx.payload.outil?{outil:ctx.payload.outil}:{}),...(ctx.payload.mode?{mode:ctx.payload.mode}:{})}:{})},a=await checkedNativePhotoEdit(user,ctx.job.project_id,data.operationId,r,data.token,Object.hasOwn(ctx.checkpoint,'native-photo-edit'));
- if(ctx.job.created_at>a.expiresAt||ctx.payload.costCapMicro!==a.capMicro)throw new HttpError(409,'Tâche hors devis.','image_quote_stale');
+ if(ctx.job.created_at>a.expiresAt||ctx.payload.costCapMicro!==a.capMicro)throw new HttpError(409,L("Cette retouche ne correspond plus au prix accepté. Rien n'est lancé : il faut revoir le prix.", "This edit no longer matches the accepted price. Nothing was started: the price must be reviewed."),'image_quote_stale');
  const pid=ctx.job.project_id;
  // L'outil choisi par le client lui-même dans l'atelier (« On le fait ensemble », « Je fais moi-même ») : le seul cas où
  // une image n'est pas faite par OpenAI. En « SINA s'en occupe », toujours OpenAI (règle du propriétaire).

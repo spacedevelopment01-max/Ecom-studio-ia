@@ -80,7 +80,7 @@ export const POST = handle(async (req: Request, ctx: DocCtx) => {
   const initial=latestDoc(p.id,docKey);
   if(!initial)throw new HttpError(404,L("Création introuvable.","Creative not found."));
   const mutates=["save","restore","restyle","duplicate","reflow","edit"].includes(b.action);
-  if(mutates){if(b.expectedVersion==null)throw new HttpError(428,"La version enregistrée est requise avant toute modification.","ad_doc_version_required");assertDocVersion(p.id,docKey,b.expectedVersion);}
+  if(mutates){if(b.expectedVersion==null)throw new HttpError(428,L("Il faut recharger la page avant de modifier cette image.", "Reload the page before editing this image."),"ad_doc_version_required");assertDocVersion(p.id,docKey,b.expectedVersion);}
   const writeGuard=()=>({expectedVersion:b.expectedVersion!});
   const forkKey=()=>{if(!b.operationId)throw new HttpError(428,L("La copie n'a pas pu être créée. Rechargez la page, puis recommencez.", "The copy couldn't be created. Reload the page, then try again."),"ad_doc_operation_required");return guardedForkKey(p.id,user.id,docKey,b.expectedVersion!,b.operationId,b.action,{platform:b.platform??null,aspect:b.aspect??null});};
   const forkGuard=()=>({expectedVersion:0,source:{docKey,expectedVersion:b.expectedVersion!}});
@@ -94,7 +94,7 @@ export const POST = handle(async (req: Request, ctx: DocCtx) => {
   if (b.action === "restore") {
     if (!b.version) throw new HttpError(400, L("Version manquante.", "Missing version."));
     const historical=versionDoc(p.id,docKey,b.version);
-    if(!historical)throw new HttpError(404,"Version introuvable.");
+    if(!historical)throw new HttpError(404,L("Cette version n'est plus là.", "This version is gone."));
     await saveAndRender(p.id,user.id,docKey,{...historical,meta:{...historical.meta,source:"user"}},`restauration de la version ${b.version}`,{...writeGuard(),strategyStamp:historical.meta.marketingStrategy??null});
     return ok(await view(p, docKey));
   }

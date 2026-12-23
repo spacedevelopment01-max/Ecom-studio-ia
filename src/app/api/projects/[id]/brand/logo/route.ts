@@ -67,7 +67,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
   if (p.brand.logo.status === "provided") throw new HttpError(409, L("Votre logo est conservé tel quel. Supprimez-le des fichiers pour recevoir des propositions.", "Your logo is kept as is. Delete it from your files to receive proposals."));
   const b = await body(req, z.object({ proposalId: z.string().max(40).optional(), regenerate: z.boolean().optional(), replace: z.boolean().optional() }));
   const props = latestProposals(p.id);
-  if(b.proposalId&&!b.regenerate&&!props.some(x=>x.id===b.proposalId))throw new HttpError(404,"Piste introuvable.");
+  if(b.proposalId&&!b.regenerate&&!props.some(x=>x.id===b.proposalId))throw new HttpError(404,L("Cette proposition n'est plus là.", "This suggestion is gone."));
   // Logo validé : une autre piste ne le remplace que sur demande explicite (replace), et l'ancien choix devient historique.
   if (b.proposalId && !b.regenerate && isLocked(p.brand, "logo") && b.proposalId !== currentId(p)) {
     if (!b.replace) throw new HttpError(409, L("Votre logo est validé : confirmez que vous voulez le remplacer par cette piste.", "Your logo is validated: confirm that you want to replace it with this route."));
@@ -81,7 +81,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
     throw new HttpError(409, L("Un devis logo et une confirmation explicite sont requis. Utilisez le devis Logo V2 ; aucun achat lancé.","A logo quote and explicit confirmation are required. Use the Logo V2 quote; no purchase started."),"logo_consent_required");
   }
   if (regenerate && props.length >= MAX_ROUTES) throw new HttpError(409, L(`Vous avez déjà ${MAX_ROUTES} pistes : supprimez-en une pour en créer une nouvelle.`, `You already have ${MAX_ROUTES} routes: delete one to create a new one.`));
-  if (!regenerate && !props.some((x) => x.id === b.proposalId)) throw new HttpError(404, L("Piste introuvable.", "Route not found."));
+  if (!regenerate && !props.some((x) => x.id === b.proposalId)) throw new HttpError(404, L(L("Cette proposition n'est plus là.", "This suggestion is gone."), "Route not found."));
   if (one("SELECT 1 FROM jobs WHERE project_id = ? AND type = 'brand.logo' AND status IN ('queued','running','paused')", p.id)) throw new HttpError(409, L("Une création de logo est déjà en cours : attendez qu'elle se termine.", "A logo task is already running: wait for it to finish."));
   // En tâche de fond : avec l'IA, de nouvelles pistes prennent plusieurs minutes, plus que ce que tolèrent certains
   // relais (GitHub Codespaces coupe la requête et renvoie une page 404). L'écran suit la tâche et se met à jour à la fin.
@@ -99,7 +99,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
 export const DELETE = handle(async (req: Request, ctx: Ctx) => {
   const { project: p } = await projectFromCtx(ctx);
   const pid = new URL(req.url).searchParams.get("proposal") ?? "";
-  if (!latestProposals(p.id).some((x) => x.id === pid)) throw new HttpError(404, L("Piste introuvable.", "Route not found."));
+  if (!latestProposals(p.id).some((x) => x.id === pid)) throw new HttpError(404, L(L("Cette proposition n'est plus là.", "This suggestion is gone."), "Route not found."));
   if (currentId(p) === pid) throw new HttpError(409, L("C'est la piste de votre logo actuel : choisissez d'abord une autre piste pour pouvoir la supprimer.", "This is your current logo's route: choose another route first to delete it."));
   // Suppression par le client : la forme de la piste devient un refus mémorisé (contrainte des prochaines pistes).
   recordLogoRouteRejection(p.id, latestProposals(p.id).find((x) => x.id === pid)?.info.route);

@@ -53,7 +53,7 @@ export async function runAutomation(a: Automation, at = now()): Promise<string> 
       const base = json<PlanRequest>(last.params, null as never);
       const startDate = nextMonday(at);
       const r = createPlanV2(p, { ...base, startDate, endDate: null, days: 7, perDay: Math.min(PLANS[forfait].postsPerDay, Number(cfg.perDay) || base.perDay || 1) }, { planId: `auto-${a.id}-${startDate}` });
-      if (r.created) notify(p.userId, p.id, L("Semaine suivante préparée", "Next week prepared"), L(`${r.created} brouillons à relire et à approuver (rien n'est publié sans validation).`, `${r.created} drafts to review and approve (nothing is posted without your approval).`));
+      if (r.created) notify(p.userId, p.id, L("Semaine suivante préparée", "Next week prepared"), L(`${r.created} brouillons à relire et à approuver (rien n'est publié sans validation).`, `${r.created} drafts to review and approve (nothing is posted without your approval).`), "info", "publications");
       return `${r.created} brouillon(s) créés (${r.existing} déjà présents)`;
     }
     case "schedule_approved": {
@@ -64,12 +64,12 @@ export async function runAutomation(a: Automation, at = now()): Promise<string> 
     case "notify_errors": {
       const since = a.last_run_at ?? at - HOUR;
       const bad = one<{ n: number }>("SELECT COUNT(*) n FROM posts WHERE project_id = ? AND status IN ('failed','uncertain') AND updated_at > ?", p.id, since)?.n ?? 0;
-      if (bad) notify(p.userId, p.id, L("Publications à vérifier", "Posts to check"), L(`${bad} publication(s) en échec ou à l'état incertain.`, `${bad} post(s) failed or in an uncertain state.`), "error");
+      if (bad) notify(p.userId, p.id, L("Publications à vérifier", "Posts to check"), L(`${bad} publication(s) en échec ou à l'état incertain.`, `${bad} post(s) failed or in an uncertain state.`), "error", "publications");
       return `${bad} alerte(s)`;
     }
     case "require_validation": {
       const n = one<{ n: number }>("SELECT COUNT(*) n FROM posts WHERE project_id = ? AND engine = 'v2' AND status IN ('planned','review') AND scheduled_at BETWEEN ? AND ?", p.id, at, at + 3 * DAY)?.n ?? 0;
-      if (n) notify(p.userId, p.id, L("Publications à valider", "Posts to approve"), L(`${n} publication(s) prévue(s) dans les 3 prochains jours (reste|restent) à valider.`, `${n} post(s) due in the next 3 days (awaits|await) your approval.`));
+      if (n) notify(p.userId, p.id, L("Publications à valider", "Posts to approve"), L(`${n} publication(s) prévue(s) dans les 3 prochains jours (reste|restent) à valider.`, `${n} post(s) due in the next 3 days (awaits|await) your approval.`), "info", "publications");
       return `${n} à valider`;
     }
   }
