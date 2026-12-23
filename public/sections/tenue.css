@@ -192,6 +192,7 @@
 .ctw .tn-achat .tn-vignettes i:first-child{outline:1.5px solid var(--tn-encre);outline-offset:2px}
 .ctw .tn-achat small{margin-top:24px}
 .ctw .tn-achat h1{font-size:calc(46px*var(--tn-k));margin-top:2px}
+@media (max-width:759px){.ctw .tn-achat>.tn-galerie+h1{margin-top:20px}} /* au téléphone, le nom du produit touchait les vignettes (23 décembre 2026) */
 .ctw .tn-achat .tn-prix{font-size:19px;margin-top:12px}
 .ctw .tn-achat p{font-size:16.5px;color:var(--tn-texte);margin-top:12px}
 .ctw .tn-achat .tn-option{display:flex;align-items:center;gap:10px;margin-top:18px;font-size:15.5px}
