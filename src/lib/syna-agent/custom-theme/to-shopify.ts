@@ -22,10 +22,12 @@
 import { HEBERGEUR_DU_STUDIO } from "../../sites/textes-legaux";
 import { champDeLaBibliotheque } from "../../sites/champs";
 import { avecBlocObligatoire, BLOC_OBLIGATOIRE_SHOPIFY } from "../../products/infos-obligatoires";
+import { jeuxDeLaCharte } from "../../theme/jeux-de-couleurs";
 import fs from "node:fs";
 import path from "node:path";
 import type { ThemeSpec, StorePage, StoreCollection, TemplateJson } from "../../theme/spec";
 import { LIBRARY_DIR, libSection, withoutExamplePhotos } from "./library";
+import { sansLiensMorts } from "./destination-probable";
 import { avecSigne, placesDuSigne, reglagesAttrs, reglagesDePage, signeDe } from "./signatures";
 import { TENUE_FILES, TENUE_SECTIONS, coupe, isTenueSection, repere, tenueAttrs, tenueCss, tenueSection, validConstruction, withTenuePrestations, type TenuePrestation } from "./tenue";
 import { isHeaderRoot, withMenu } from "./menu";
@@ -236,6 +238,13 @@ function links(c: Ctx, html: string, where: string): string {
 }
 
 const JOUR = /^(?:lun|mar|mercre|jeu|vendre|same|diman)di$|^samedi$|^dimanche$/i;
+/** Shopify n'accepte pas plus de 25 signes pour le nom d'une section : coupé entre deux mots, sans petit mot au bout. */
+export function nomCourt(x: string, max = 25): string {
+  if (x.length <= max) return x;
+  const mots = x.slice(0, max + 1).split(" ").slice(0, -1);
+  while (mots.length > 1 && /^(?:de|du|des|la|le|les|et|en|à|au|aux|par|sur|sa|son|ses|un|une|où|qui|avec|pour|dans)$/i.test(mots[mots.length - 1])) mots.pop();
+  return mots.join(" ").replace(/[\s,;:·-]+$/, "") || x.slice(0, max);
+}
 const SANS_NOM = "une information";
 /** Le nom d'une information que la pièce n'a pas nommée, lu dans les mots qui l'annoncent : « Livraison : … », « Largeur … », la tête de sa colonne. */
 function annonceDuTrou(html: string, debut: number, fin: number): string | null {
@@ -649,7 +658,7 @@ function sectionLiquid(c: Ctx, s: CtSection, o: { header?: boolean; /** Pièce d
   const where = `${c.page?.label ?? (o.header ? "En-tête" : "Site")} › ${l?.title ?? s.id}`;
   if (!isTenueSection(l)) { c.problems.push({ level: "bloquant", text: `${where} : cette section ne peut pas partir en boutique : remplace-la ou retire-la` }); return null; }
   const built = validConstruction(s.id, s.construction);
-  let html = literal(sectionHtml(s));
+  let html = literal(o.header || o.coque === "header" ? sectionHtml(s) : sansLiensMorts(sectionHtml(s), c.t.pages.map((pg) => pg.key)));
   const root = rootOf(html);
   // En-têtes du thème unique : le menu prend la forme de la construction ; photos des familles et produits mis en avant
   // sont lus dans la boutique (collections), jamais figés dans le thème.
@@ -703,7 +712,7 @@ function sectionLiquid(c: Ctx, s: CtSection, o: { header?: boolean; /** Pièce d
     css = [tete, parts[0], ...(parts.length === 1 ? [SHOP_CSS] : [])].join("\n");
     c.suite.push(...parts.slice(1).map((x, i, all) => (i === all.length - 1 ? `${x}\n${SHOP_CSS}` : x)));
   }
-  const name = (l?.title ?? s.id).replace(/ à la tenue de la marque/, "").slice(0, 25);
+  const name = nomCourt((l?.title ?? s.id).replace(/ à la tenue de la marque/, ""));
   return `{%- comment -%} E-COM STUDIO IA : section du thème sur mesure (${s.id}). {%- endcomment -%}\n<div class="ctw ctw-${c.t.family}"${tenueAttrs(c.t.tenue, c.input.fonts?.heading, c.t.famille)}>${html}</div>\n${css ? `{% stylesheet %}\n${css}\n{% endstylesheet %}\n` : ""}{% schema %}\n${JSON.stringify({ name, settings: [] })}\n{% endschema %}\n`;
 }
 
@@ -737,7 +746,7 @@ export function customThemeSpec(t: CustomTheme, input: ExportInput): ShopifyExpo
   t = sansLesCachees(t);
   const problems: ExportProblem[] = [], files: Record<string, string> = {};
   const customSections: ThemeSpec["customSections"] = {}, templates: Record<string, TemplateJson> = {}, pages: StorePage[] = [], productSuffixes: Record<string, string> = {};
-  const add = (c: Ctx, s: CtSection, o: { header?: boolean; coque?: "header" | "footer"; signe?: boolean } = {}): string | null => { const liquid = sectionLiquid(c, s, o); if (!liquid) return null; const type = `es-custom-${s.uid}`; customSections[type] = { name: (libSection(s.id)?.title ?? s.id).slice(0, 25), liquid }; return type; };
+  const add = (c: Ctx, s: CtSection, o: { header?: boolean; coque?: "header" | "footer"; signe?: boolean } = {}): string | null => { const liquid = sectionLiquid(c, s, o); if (!liquid) return null; const type = `es-custom-${s.uid}`; customSections[type] = { name: nomCourt((libSection(s.id)?.title ?? s.id).replace(/ à la tenue de la marque/, "")), liquid }; return type; };
   const group = (list: (string | null)[], type: "header" | "footer", name: string) => { const ok = list.filter((x): x is string => !!x); return { type, name, sections: Object.fromEntries(ok.map((x) => [x.replace(/^es-custom-/, "tn-"), { type: x, settings: {} }])), order: ok.map((x) => x.replace(/^es-custom-/, "tn-")) }; };
   const roots = new Set(allSections(t).map((x) => rootOf(sectionHtml(x.s))).filter((x): x is string => !!x));
   const suite: string[] = [];
@@ -814,7 +823,8 @@ export function customThemeSpec(t: CustomTheme, input: ExportInput): ShopifyExpo
   const font = (id: string | null | undefined, fallback: string, weight?: number | null) => (id ? (/_[ni]\d$/.test(id) && !weight ? id : `${id.replace(/_[ni]\d$/, "")}_n${weight ? Math.round(weight / 100) : 4}`) : fallback);
   const spec: ThemeSpec = {
     v: 1, name: `${input.name} · thème sur mesure`, language: base?.language ?? "fr", direction: base?.direction ?? "onde",
-    settings: { ...(base?.settings ?? {}), type_heading_font: font(input.fonts?.heading, "instrument_serif_n4", input.titleWeight), type_body_font: font(input.fonts?.body, "dm_sans_n4") },
+    // Les pages que SINA ne dessine pas (compte client, article du journal, mot de passe) prennent aussi les couleurs de la marque.
+    settings: { ...(base?.settings ?? {}), ...(jeuxDeLaCharte(input.palette) ? { color_schemes: jeuxDeLaCharte(input.palette) } : {}), type_heading_font: font(input.fonts?.heading, "instrument_serif_n4", input.titleWeight), type_body_font: font(input.fonts?.body, "dm_sans_n4") },
     groups: { header, footer }, templates, customSections, files: { ...(base?.files ?? {}), ...files }, locks: [],
     meta: { ...(base?.meta ?? {}) },
     store: {

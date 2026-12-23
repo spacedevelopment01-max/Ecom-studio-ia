@@ -5,8 +5,10 @@
  *  - une information qui manque porte son nom (« largeur, hauteur »), jamais « une information » quand la page le dit.
  */
 import { describe, expect, it } from "vitest";
-import { destinationProbable, liensSansAdresse } from "@/lib/syna-agent/custom-theme/destination-probable";
-import { trousDe } from "@/lib/syna-agent/custom-theme/to-shopify";
+import { destinationProbable, liensSansAdresse, sansLiensMorts } from "@/lib/syna-agent/custom-theme/destination-probable";
+import { nomCourt, trousDe } from "@/lib/syna-agent/custom-theme/to-shopify";
+import { lignesDePiece } from "@/lib/theme/textes-des-pieces";
+import { jeuxDeLaCharte } from "@/lib/theme/jeux-de-couleurs";
 import { defautDuCatalogue } from "@/lib/theme/catalog-export";
 import { CAPABILITIES } from "@/lib/cms-v2/capabilities";
 import { gesteDit } from "@/lib/atelier/modeles-videos";
@@ -35,6 +37,38 @@ describe("un bouton sans destination mène là où ses mots l'annoncent", () => 
   it("les liens que le Studio remplit lui-même ne sont pas lus comme oubliés", () => {
     const html = `<a class="tn-bt" href="#" onclick="return false">M&rsquo;y installer →</a><a href="#" data-go="shop">La boutique</a><a href="#" data-tn-itineraire>Voir l'itinéraire</a><a href="#" data-tn-tel>Appeler</a><a href="#" data-tn-fermer>Fermer</a><a href="https://exemple.fr">Ailleurs</a>`;
     expect(liensSansAdresse(html)).toEqual(["M&rsquo;y installer", "M’y installer"]);
+  });
+});
+
+describe("un lien vers une page que le site n'a pas", () => {
+  const l = (to: string, mots: string, c = "tn-bt") => `<a class="${c}" href="#" onclick="return false" data-go="${to}">${mots}</a>`;
+  it("un bouton prend la page que ses mots annoncent", () => {
+    expect(sansLiensMorts(l("reservation", "Prendre rendez-vous"), SERVICES)).toContain('data-go="devis"');
+    expect(sansLiensMorts(l("shop", "Choisir le mien"), ["home", "product", "contact"])).toContain('data-go="product"');
+    // Une page qui existe ne bouge pas ; un produit précis non plus.
+    for (const x of [l("devis", "Demander un devis"), l("p:fauteuil", "Voir"), l("legal:cgv", "Conditions")]) expect(sansLiensMorts(x, SERVICES)).toBe(x);
+  });
+  it("dans un pied de page, le lien de trop s'en va, avec sa colonne si elle se vide", () => {
+    const pied = `<nav class="tn-cols"><div><b>La boutique</b>${l("shop", "Toute la boutique", "tn-l")}${l("journal", "Le journal", "tn-l")}</div><div><b>Nos marques</b>${l("marques", "Toutes", "tn-l")}</div></nav>`;
+    const net = sansLiensMorts(pied, ["home", "product", "about", "contact"]);
+    expect(net).not.toMatch(/Le journal|Nos marques/);
+    expect(net).toMatch(/data-go="product">Toute la boutique/);
+  });
+});
+
+describe("le dossier pour Wix et Squarespace a les vrais textes", () => {
+  it("les titres, les phrases, les boutons avec leur page et les photos, dans l'ordre", () => {
+    const liquid = `{%- comment -%} E-COM {%- endcomment -%}\n<div class="ctw"><section><div class="tn-ph" style="background-image:url({{ 'tn-abc.png' | asset_url }})"></div><h1>Le soir tombe.<br>Vous aussi.</h1><p>Une assise profonde.</p><a class="tn-bt" href="{{ routes.root_url }}pages/contact">Nous écrire</a>{%- for product in collections.all.products limit: 8 -%}<b>{{ product.title }}</b>{%- endfor -%}{%- unless product.available -%}<p>Épuisé pour l'instant.</p>{%- endunless -%}</section></div>\n{% schema %}{"name":"Ouverture"}{% endschema %}`;
+    expect(lignesDePiece(liquid, [{ handle: "contact", title: "Contact" }])).toEqual(["(photo : medias/tn-abc.png)", "**Le soir tombe. Vous aussi.**", "Une assise profonde.", "(bouton « Nous écrire » → page « Contact »)", "(vos produits : photo, nom et prix de chacun)"]);
+  });
+  it("un nom de section tient dans Shopify sans mot coupé", () => {
+    expect(nomCourt("Informations légales en volets")).toBe("Informations légales");
+    expect(nomCourt("Ouverture")).toBe("Ouverture");
+    expect(nomCourt("Les engagements de la marque").length).toBeLessThanOrEqual(25);
+  });
+  it("les couleurs de la marque partent avec le thème, même sans thème de départ", () => {
+    expect(jeuxDeLaCharte({ dark: "#0A0F3D", primary: "#013625", secondary: "#DBC8B0", accent: "#A9C0A1", light: "#F3ECE4" })!["scheme-1"].settings).toMatchObject({ background: "#F3ECE4", text: "#0A0F3D", accent: "#013625" });
+    expect(jeuxDeLaCharte({ dark: "#0A0F3D" })).toBeNull();
   });
 });
 

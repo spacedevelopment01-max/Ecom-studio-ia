@@ -52,3 +52,22 @@ export function liensSansAdresse(html: string): string[] {
   }
   return [...out];
 }
+
+/**
+ * Un lien vers une page que ce site n'a pas (« Prendre rendez-vous » sans page de rendez-vous, « Le journal » sans journal) ne faisait rien
+ * au clic. Dans la liste d'un pied de page, il s'en va ; ailleurs, il prend la page que ses mots annoncent. L'en-tête n'est pas concerné :
+ * son menu est calculé depuis les pages du site.
+ */
+export function sansLiensMorts(html: string, pages: readonly string[]): string {
+  const existe = (to: string) => { const k = to.split(":")[0]; return pages.includes(k) || k === "p" || k === "article" || (k === "product" && pages.some((p) => /^product/.test(p))); };
+  let retire = false;
+  const out = html.replace(/<(a|button)\b([^>]*\sdata-go="([^"]*)"[^>]*)>([\s\S]*?)<\/\1>/g, (m, tag: string, attrs: string, to: string, dedans: string) => {
+    if (existe(to)) return m;
+    const mots = dedans.replace(/<[^>]+>/g, " ").replace(/&(?:#?\w+);/g, (x) => DECODE[x] ?? " ").replace(/[→↗]/g, "").replace(/\s+/g, " ").trim(), boutique = to.split(":")[0] === "shop";
+    if (/class="[^"]*\btn-l\b/.test(attrs) && !boutique) { retire = true; return ""; }
+    const ou = destinationProbable(mots, pages) ?? (boutique ? destinationProbable("Voir", pages) : null);
+    return ou ? `<${tag}${attrs.replace(/\sdata-go="[^"]*"/, ` data-go="${ou}"`)}>${dedans}</${tag}>` : m;
+  });
+  // Une colonne vidée de ses liens ne garde pas son titre seul.
+  return retire ? out.replace(/<div>\s*<b>[^<]*<\/b>\s*<\/div>/g, "") : out;
+}

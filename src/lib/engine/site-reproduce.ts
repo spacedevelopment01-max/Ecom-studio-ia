@@ -23,6 +23,7 @@ import type { ShopCopy } from "../theme/copy";
 import { validateSpec } from "../theme/ops";
 import { sectionSchema, type BlockInstance, type SectionInstance, type StoreCollection, type StorePage, type StoreProduct, type TemplateJson, type ThemeSpec } from "../theme/spec";
 import { FONT_FILES } from "../theme/render";
+import { siteSchemes } from "../theme/jeux-de-couleurs";
 import type { SiteBlock, SiteImport, SitePage, SitePlatform, SiteProduct } from "./site-types";
 
 export type ReproduceInput = {
@@ -111,7 +112,6 @@ export function matchFont(family: string | undefined, role: "heading" | "body"):
 
 // ---------------------------------------------------------------- couleurs
 
-type Scheme = { background: string; surface: string; text: string; muted: string; accent: string; accent_text: string; border: string };
 const HEX = /^#[0-9a-f]{6}$/i;
 const normHex = (c: string | undefined) => {
   if (!c) return undefined;
@@ -130,32 +130,8 @@ export function sitePalette(site: SiteImport): BrandPalette {
   return { primary, secondary: normHex(p?.secondary) ?? light, accent: normHex(p?.accent) ?? primary, light, dark };
 }
 
-function scheme(bg: string, text: string, accent: string): Scheme {
-  // Le texte du site est gardé tel quel s'il reste lisible (contraste 4,5:1) ; sinon il est foncé ou éclairci juste assez.
-  const t = contrast(text, bg) >= 4.5 ? text : ensureContrast(text, bg, 4.5);
-  return {
-    background: bg,
-    surface: mix(bg, t, 0.045),
-    text: t,
-    muted: ensureContrast(mix(t, bg, 0.35), bg, 4.5),
-    accent,
-    accent_text: onColor(accent),
-    border: mix(bg, t, 0.14),
-  };
-}
-
 /** Jeux de couleurs du thème construits avec les couleurs exactes du site. */
-export function siteSchemes(pal: BrandPalette): Record<string, { settings: Scheme }> {
-  const bg = pal.light;
-  const alt = pal.secondary !== pal.light && contrast(pal.dark, pal.secondary) >= 4.5 && !isDark(pal.secondary) === !isDark(bg) ? pal.secondary : mix(bg, pal.dark, 0.05);
-  return {
-    "scheme-1": { settings: scheme(bg, pal.dark, pal.primary) },
-    "scheme-2": { settings: scheme(alt, pal.dark, pal.primary) },
-    // Fond sombre (héros sur photo, pied de page sombre) : boutons à la couleur de marque si elle reste visible.
-    "scheme-3": { settings: scheme(pal.dark, pal.light, [pal.primary, pal.accent].find((c) => contrast(c, pal.dark) >= 3) ?? pal.light) },
-    "scheme-4": { settings: scheme(pal.primary, onColor(pal.primary), onColor(pal.primary)) },
-  };
-}
+export { siteSchemes } from "../theme/jeux-de-couleurs";
 
 // ---------------------------------------------------------------- direction
 

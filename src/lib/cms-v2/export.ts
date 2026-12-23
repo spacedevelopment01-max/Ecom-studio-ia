@@ -4,6 +4,7 @@
  *   MÉDIAS (refusés exclus) → REGISTRE DES CAPACITÉS → ADAPTATEUR DE LA PLATEFORME → CONTRÔLES → QUALITY GATE.
  * Une seule représentation (le ThemeSpec et ses gabarits), aucun générateur artistique par plateforme.
  */
+import { L } from "../i18n-server";
 import { unzipSync, zipSync, strToU8 } from "fflate";
 import type { AssetLoader } from "../theme/compile";
 import { renderPage } from "../theme/render";
@@ -89,7 +90,7 @@ export async function cmsExport(platform: CmsPlatform, spec0: ThemeSpec, load: A
   if (copied.length) exp.issues.push({ code: "business_content_static", severity: "warning", detail: `Contenus métier (${copied.join(", ")}) exportés tels qu'ils sont aujourd'hui, comme textes et images du thème : la plateforme ne les relie pas au studio. Après une modification dans le studio, refaites un export ; aucune synchronisation automatique n'est proposée. / Business content (${copied.join(", ")}) exported as it is today, as theme text and images: the platform does not link it to the studio. After an edit in the studio, export again; no automatic sync is offered.` });
   if (platform === "wix" || platform === "squarespace") {
     const guide = new TextDecoder().decode(entries["GUIDE.md"]);
-    entries["GUIDE.md"] = strToU8(guide + "\n\n## Catalogue, pages et navigation / Catalog, pages and navigation\n\n`catalogue.json` conserve les axes, combinaisons, SKU, prix, associations d’images, pages et menus. `configuration-studio.json` conserve les réglages et tous les contenus des sections. Ces JSON et le CSV sont des données de reprise : aucun n’est annoncé comme un import natif validé. Reportez les colonnes dans le modèle actuel de la plateforme et affectez les fichiers de `medias/`. Aucune publication automatique.\n\n`catalogue.json` retains axes, combinations, SKUs, prices, image associations, pages and menus. `configuration-studio.json` retains section settings and complete contents. These JSON files and the CSV are rebuild data, not a verified native importer. Map columns to the platform’s current template and assign the files in `medias/`. No automatic publication.\n");
+    entries["GUIDE.md"] = strToU8(guide + L("\n\n## Les autres fichiers du dossier\n\n« catalogue.json » garde vos produits au complet : options, variantes, références, prix et photos. « configuration-studio.json » garde tous les réglages de votre site. Ils servent à vérifier que rien ne manque : aucune plateforme ne les importe toute seule (pas un import natif). Vos photos sont dans « medias ». Rien n'est publié à votre place.\n", "\n\n## The other files in this folder\n\n\"catalogue.json\" keeps your full product data: options, variants, references, prices and photos. \"configuration-studio.json\" keeps every setting of your site. They let you check nothing is missing: no platform imports them on its own (not a verified native importer). Your photos are in \"medias\". Nothing is published for you.\n"));
   }
   if (platform === "woocommerce") {
     const sitePath = `${prefix}inc/site.json`; const site = JSON.parse(new TextDecoder().decode(entries[sitePath]));

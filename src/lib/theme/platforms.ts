@@ -13,13 +13,16 @@ import { pick, type Lang } from "../i18n";
 import { L } from "../i18n-server";
 import { themeAssetBinary, type AssetLoader } from "./compile";
 import { FONT_FILES } from "./render";
+import { lignesDePiece } from "./textes-des-pieces";
 
 type Scheme = { background: string; surface: string; text: string; muted: string; accent: string; accent_text: string; border: string };
 
 function schemes(spec: ThemeSpec): Record<string, Scheme> {
-  const s = spec.settings.color_schemes as Record<string, { settings: Scheme }>;
+  const s = (spec.settings.color_schemes ?? {}) as Record<string, { settings: Scheme }>;
   return Object.fromEntries(Object.entries(s).map(([k, v]) => [k, v.settings]));
 }
+/** Le nom d'un jeu de couleurs, pour qui refait le site à la main. */
+const nomDuJeu = (k: string) => ({ "scheme-1": L("Fond principal", "Main background"), "scheme-2": L("Fond doux", "Soft background"), "scheme-3": L("Fond sombre", "Dark background"), "scheme-4": L("Fond de couleur", "Colour background") } as Record<string, string>)[k] ?? k;
 function fontFamily(handle: unknown) {
   const key = String(handle ?? "").replace(/_[ni]\d$/, "");
   return FONT_FILES[key] ?? FONT_FILES.dm_sans;
@@ -113,9 +116,14 @@ export async function exportKit(spec: ThemeSpec, load: AssetLoader, platform: "w
   const csvFile = L("produits.csv", "products.csv");
   for (const fam of [hf, bf]) for (const f of new Set(Object.values(fam.files))) files[`${fontsDir}/${f}`] = new Uint8Array(fs.readFileSync(path.join(process.cwd(), "assets", "fonts", f)));
   const sep = L(" :", ":");
+  // Site monté par SINA : ses pièces sont du code, on en tire les textes, les boutons et les photos, dans l'ordre de la page.
+  const deSina = Object.keys(spec.customSections ?? {}).some((k) => k.startsWith("es-custom-"));
+  const pagesDuSite = spec.store.pages.map((p) => ({ handle: p.handle, title: p.title }));
+  const pieces = (title: string, types: string[]) => { const parties = types.map((x) => spec.customSections?.[x]).filter((x) => !!x).map((x) => ({ nom: x.name, lignes: lignesDePiece(x.liquid, pagesDuSite) })).filter((x) => x.lignes.length); return parties.length ? [`## ${title}`, ...parties.map((x) => `\n### ${x.nom}\n${x.lignes.join("\n")}`)].join("\n") : ""; };
   const textPage = (key: string, title: string) => {
     const t = spec.templates[key];
     if (!t) return "";
+    if (deSina) return pieces(title, t.order.map((id) => t.sections[id]).filter((s) => s && !s.disabled).map((s) => s.type));
     const lines: string[] = [`## ${title}`];
     for (const id of t.order) {
       const s = t.sections[id];
@@ -187,46 +195,49 @@ export async function exportKit(spec: ThemeSpec, load: AssetLoader, platform: "w
 5. Rebuild the pages using "${textsFile}" (home, services, about, contact / booking, FAQ, legal notice).
 6. Practical info: Map block with your address, opening hours as text, phone as a "tel:" link.`;
   const guide = services ? L(svcFr, svcEn) : L(guideFr, guideEn);
+  const groupe = (g: "header" | "footer") => (spec.groups?.[g]?.order ?? []).map((id) => spec.groups[g].sections[id]?.type).filter((x): x is string => !!x && !/^es-custom-feuille/.test(x));
+  const entete = deSina ? [pieces(L("En haut de toutes les pages", "At the top of every page"), groupe("header"))] : [], pied = deSina ? [pieces(L("En bas de toutes les pages", "At the bottom of every page"), groupe("footer"))] : [];
   const pf = platform === "wix" ? "Wix" : "Squarespace";
   files["GUIDE.md"] = strToU8(
     L(
-      `# Kit de création ${pf} — ${spec.store.shopName}
+      `# Refaire ${services ? "votre site" : "votre boutique"} dans ${pf} : ${spec.store.shopName}
 
-${pf} n'accepte pas l'import d'un thème externe : ce kit n'est pas un thème installable.
-Il rassemble tout ce qu'il faut pour reproduire fidèlement ${services ? "le site" : "la boutique"} conçu${services ? "" : "e"} dans le studio, dans l'éditeur de la plateforme.
+${pf} n'accepte pas l'import d'un site : ce dossier ne s'installe pas tout seul.
+Il rassemble tout ce qu'il faut pour refaire ${services ? "votre site" : "votre boutique"} à l'identique dans l'éditeur de ${pf} : les textes de chaque page dans l'ordre, les photos, les couleurs et les polices.
 
 ## Étapes
 ${guide}
 
-## Palette
-${Object.entries(sc).map(([k, v]) => `- ${k} : fond ${v.background} · texte ${v.text} · accent ${v.accent} · texte sur accent ${v.accent_text}`).join("\n")}
+## Couleurs
+${Object.entries(sc).map(([k, v]) => `- ${nomDuJeu(k)} : fond ${v.background} · texte ${v.text} · accent ${v.accent} · texte sur accent ${v.accent_text}`).join("\n")}
 
-## Typographies
+## Polices
 - Titres : ${hf.family}
 - Texte : ${bf.family}
 `,
-      `# ${pf} build kit — ${spec.store.shopName}
+      `# Rebuild your ${services ? "website" : "store"} in ${pf}: ${spec.store.shopName}
 
-${pf} doesn't accept importing an external theme: this kit isn't an installable theme.
-It gathers everything you need to faithfully recreate the ${services ? "website" : "store"} designed in the studio, in the platform's editor.
+${pf} doesn't accept imported sites: this folder doesn't install itself.
+It gathers everything you need to rebuild your ${services ? "website" : "store"} as designed, in ${pf}'s editor: the text of every page in order, the photos, colours and fonts.
 
 ## Steps
 ${guide}
 
-## Palette
-${Object.entries(sc).map(([k, v]) => `- ${k}: background ${v.background} · text ${v.text} · accent ${v.accent} · text on accent ${v.accent_text}`).join("\n")}
+## Colours
+${Object.entries(sc).map(([k, v]) => `- ${nomDuJeu(k)}: background ${v.background} · text ${v.text} · accent ${v.accent} · text on accent ${v.accent_text}`).join("\n")}
 
-## Typography
+## Fonts
 - Headings: ${hf.family}
 - Body: ${bf.family}
 `,
     ),
   );
   if (services) {
-    files[textsFile] = strToU8([textPage("index", L("Accueil", "Home")), ...spec.store.pages.map((pg) => textPage(`page.${pg.template_suffix}`, pg.title))].filter(Boolean).join("\n\n"));
+    files[textsFile] = strToU8([...entete, textPage("index", L("Accueil", "Home")), ...spec.store.pages.map((pg) => textPage(`page.${pg.template_suffix}`, pg.title)), ...pied].filter(Boolean).join("\n\n"));
     return { zip: Buffer.from(zipSync(files, { level: 6, mtime: new Date("2026-01-01T00:00:00Z") })), name: `${slug(spec.store.shopName)}-kit-${platform}.zip`, kind: "kit" as const };
   }
-  files[textsFile] = strToU8([textPage("index", L("Accueil", "Home")), textPage("product", L("Fiche produit", "Product page")), textPage("page.about", L("Notre histoire", "Our story")), textPage("page.faq", "FAQ"), textPage("page.contact", "Contact"), textPage("page.shipping", L("Livraison et retours", "Shipping and returns"))].join("\n\n"));
+  if (deSina) files[textsFile] = strToU8([...entete, textPage("index", L("Accueil", "Home")), textPage("product", L("Fiche produit", "Product page")), ...Object.keys(spec.templates).filter((k) => k.startsWith("product.")).map((k) => textPage(k, `${L("Fiche produit", "Product page")} ${storeProducts(spec).find((p) => k.endsWith(p.handle))?.title ?? ""}`.trim())), textPage("collection", L("Boutique", "Store")), ...spec.store.pages.map((pg) => textPage(`page.${pg.template_suffix}`, pg.title)), ...pied].filter(Boolean).join("\n\n"));
+  else files[textsFile] = strToU8([textPage("index", L("Accueil", "Home")), textPage("product", L("Fiche produit", "Product page")), textPage("page.about", L("Notre histoire", "Our story")), textPage("page.faq", "FAQ"), textPage("page.contact", "Contact"), textPage("page.shipping", L("Livraison et retours", "Shipping and returns"))].join("\n\n"));
   const csvEsc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
   files[csvFile] = strToU8(
     [L("Nom,Description,Prix,Variante,SKU,Images", "Name,Description,Price,Variant,SKU,Images")]
