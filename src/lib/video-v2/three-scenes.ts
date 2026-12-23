@@ -414,7 +414,7 @@ export function buildSceneDoc(p: Project, clips: { assetId: string; durationS: n
       const logoX=plan.line?safe.side:(size.w-logoW)/2;
       if(l.id==="logo-card") return {...layer,x:logoX,y:dockY,w:logoW,h:logoH};
       if(l.id==="logo") return {...layer,x:logoX+logoW*.08,y:dockY+logoH*.08,w:logoW*.84,h:logoH*.84};
-      if(l.id==="brand") return {...layer,x:safe.side,y:dockY,w:plan.line?logoW:size.w-safe.side*2,h:lineH};
+      if(l.id==="brand") return {...layer,x:safe.side,y:dockY,w:plan.line?logoW:size.w-safe.side*2,h:lineH,...(plan.line&&l.kind==="text"?{align:"left" as const}:{})};
       if(l.id==="line") return {...layer,x:safe.side+logoW+gap,y:dockY,w:size.w-safe.side*2-logoW-gap,h:lineH,...(l.kind==="text"?{align:"left" as const,balance:true}:{})};
       if(l.kind==="button") return {...layer,y:dockY+lineH+gap};
       return layer;

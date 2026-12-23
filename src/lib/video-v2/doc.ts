@@ -10,6 +10,8 @@ import { WORDS_PER_SECOND } from "./script";
 import type { AudioClip, Clip, SubtitleCue, SubtitleStyle, VideoAspect, VideoDocument, VideoPlatform } from "./types";
 
 export const VIDEO_DOC_VERSION = 1;
+/** Ce qu'une caméra qui s'approche (ou s'éloigne) agrandit au plus : le rendu s'en sert, et la pose d'une photo pour n'en rien couper. */
+export const RAPPROCHEMENT = 0.08;
 export const SIZES: Record<VideoAspect, { w: number; h: number }> = { "9:16": { w: 1080, h: 1920 }, "16:9": { w: 1920, h: 1080 }, "1:1": { w: 1080, h: 1080 }, "4:5": { w: 1080, h: 1350 } };
 
 export type Palette = { primary: string; secondary: string; accent: string; dark: string; light: string };

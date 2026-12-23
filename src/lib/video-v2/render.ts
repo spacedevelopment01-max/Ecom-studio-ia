@@ -12,7 +12,7 @@ import { createCanvas, type Image } from "@napi-rs/canvas";
 import { renderDoc, wrap, type RenderEnv } from "../ad-doc/render";
 import { serverFont } from "../ad-doc/server";
 import type { AdDocument, Layer } from "../ad-doc/types";
-import { absoluteCues, spokenWord, timeline } from "./doc";
+import { absoluteCues, RAPPROCHEMENT, spokenWord, timeline } from "./doc";
 import type { CameraMove, Clip, VideoDocument } from "./types";
 import { TOOL_TIMEOUT_MS } from "../exec-tool";
 import { accentOf } from "./promo";
@@ -80,14 +80,14 @@ class FrameReader {
   }
 }
 
-/** Mouvement de caméra appliqué à une photo (léger, justifié : jamais d'effet gratuit). */
-function motionTransform(m: CameraMove, p: number, W: number, H: number) {
+/** Mouvement de caméra appliqué à une photo (léger, justifié : jamais d'effet gratuit). `ampleur` : la part du rapprochement voulue (0 à 1). */
+function motionTransform(m: CameraMove, p: number, W: number, H: number, ampleur = 1) {
   const e = easeInOut(p);
   switch (m) {
     case "push_in":
-      return { s: 1 + 0.08 * e, dx: 0, dy: 0 };
+      return { s: 1 + RAPPROCHEMENT * ampleur * e, dx: 0, dy: 0 };
     case "pull_out":
-      return { s: 1.08 - 0.08 * e, dx: 0, dy: 0 };
+      return { s: 1 + RAPPROCHEMENT * ampleur * (1 - e), dx: 0, dy: 0 };
     case "pan_left":
       return { s: 1.1, dx: W * 0.04 * (1 - 2 * e), dy: 0 };
     case "pan_right":
@@ -284,7 +284,7 @@ async function drawClip(ctx: Ctx, doc: VideoDocument, c: Clip, local: number, sr
     } else throw new Error(L("Un plan de la vidéo est introuvable ou illisible. La vidéo et ses fichiers sont gardés.","A shot of the video can't be found or read. The video and its files are kept."));
   } else if (s.camera && s.camera !== "static") {
     // Plan sûr : la caméra bouge sur la composition entière (le produit reste aux pixels d'origine).
-    const m = motionTransform(s.camera, p, W, H);
+    const m = motionTransform(s.camera, p, W, H, s.ampleur);
     ctx.save();
     ctx.translate(W / 2 + m.dx, H / 2 + m.dy);
     ctx.scale(m.s, m.s);
