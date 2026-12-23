@@ -3,7 +3,7 @@
  *
  * - La page (en-tête du document, feuilles, scripts, réglages, polices et couleurs de la marque) est celle que
  *   `renderCustomTheme` écrit pour un thème vide : le banc n'en réécrit rien.
- * - Le contenu de la page est monté comme le fait `renderCustomTheme` (mêmes fonctions, même ordre) : `sectionMarkup`,
+ * - Le contenu de la page est monté comme le fait `renderCustomTheme` (mêmes fonctions, même ordre) : `sectionMarkup`, `sansLiensMorts`,
  *   `withTenueBuyBlock`, `withTenueProducts`, `withTenuePrestations`, `withTenueSite`, `realMap`, `withTenueAchat`,
  *   `withMenu`, puis `withoutExampleProducts` et `withoutMissingPhotos`. La fonction `memeQueLeStudio` vérifie que ce
  *   montage rend, au caractère près, ce que le Studio rend (elle est appelée par l'essai).
@@ -33,6 +33,7 @@ import * as R from "../../src/lib/syna-agent/custom-theme/render";
 import * as D from "../../src/lib/syna-agent/custom-theme/tenue-data";
 import * as G from "../../src/lib/syna-agent/custom-theme/signatures";
 import { withTenueAchat } from "../../src/lib/syna-agent/custom-theme/buy-block";
+import { sansLiensMorts } from "../../src/lib/syna-agent/custom-theme/destination-probable";
 import { withoutMissingPhotos } from "../../src/lib/syna-agent/custom-theme/library";
 import { withTextesLongs, listedProducts, tenueSection, withTenueBuyBlock, withTenuePrestations, withTenueProducts, withoutExampleProducts, validConstruction, type TenueSection } from "../../src/lib/syna-agent/custom-theme/tenue";
 import { CLIENTS, MARQUE, SCENE, TENUES, TENUES_FAMILLES, avecListes, durcir, enScenes, listes, photoProduitSvg, remplir, type Client, type Etat, type TenueBanc } from "./donnees";
@@ -45,6 +46,7 @@ export type Banc = { clients: Record<Client, Monte> };
 
 /** Les pages qu'un vrai site aurait : elles donnent ses liens au menu et ses familles à la boutique. */
 const PAGES = [["home", "Accueil"], ["shop", "Boutique"], ["product", "Fiche produit"], ["about", "À propos"], ["contact", "Contact"], ["prestations", "Prestations"], ["journal", "Journal"], ["legal", "Informations légales"]] as const;
+const CLES_DU_SITE: string[] = [...PAGES.map(([key]) => key), "tour"];
 const themeVide = (tenue: TenueBanc, pages: S.CtPage[] = []): S.CustomTheme => ({ version: 1, family: "classique", style: "classique", header: null, footer: null, search: null, pages, tenue: tenue.tenue, rev: 0, at: 0, ...(tenue.famille ? { famille: tenue.famille } : {}) } as S.CustomTheme);
 const themeDuSite = (tenue: TenueBanc) => themeVide(tenue, [...PAGES.map(([key, label]) => ({ key, label, sections: [] })), { key: "tour", label: "Tour", sections: [] }]);
 
@@ -153,7 +155,8 @@ export function contenu(banc: Banc, suite: Cas[], etat: Etat, o: { cle?: string;
   const versions = sections.some((x) => x.s.id === "tn-versions");
   const rendre = (x: (typeof sections)[number]): string => {
     const role = x.place === "en-tête" ? "header" : x.place === "pied de page" ? "footer" : x.place === "recherche" ? "search" : "page";
-    const sm = R.sectionMarkup(x.cs, MARQUE, role, affaire(x.s));
+    // Un bouton vers une page que ce site n'a pas mène à la plus proche, comme au Studio (destination-probable.ts).
+    const brut = R.sectionMarkup(x.cs, MARQUE, role, affaire(x.s)), sm = monte && role !== "header" ? sansLiensMorts(brut, CLES_DU_SITE) : brut;
     if (!monte) return sm; // l'exemple : le HTML d'origine de la pièce, sans aucune donnée
     let out: string;
     if (x.place === "en-tête") out = D.withVenteArrivee(D.withTenueSite(M.withMenu(sm, m.menu, { boutique: affaire(x.s) !== "services", families: m.site.families, products: m.produits }), { phone: m.site.phone }), m.site);
