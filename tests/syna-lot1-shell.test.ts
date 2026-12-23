@@ -31,7 +31,7 @@ function project(business: "products" | "services", direction: string | null) {
   return {
     project: { id: "p1", name: "Projet test", status: "draft", platform: "shopify", storeUrl: null, createdAt: 1, updatedAt: 1, sectorLabel: "Test", business },
     business, product: { questions: [{ q: "?", answer: "" }] }, services: { services: [{ name: "Déjeuner" }], area: "Lyon", phone: "0400000000", hours: "midi", contactMode: "booking", bookingUrl: "https://example.invalid" }, brand: { name: "SILLON" }, strategy: null, settings: {}, pipeline: null,
-    active: [], counts: {}, posts: { review: 2 }, theme: direction ? { versionId: "v", number: 1, direction, summary: "", updatedAt: 1 } : null,
+    active: [], counts: {}, posts: { review: 2 }, publicationsAFaire: 2, theme: direction ? { versionId: "v", number: 1, direction, summary: "", updatedAt: 1 } : null,
     logoUrl: null, coverUrl: null, cutoutUrl: null, ai: { llm: false, image: false, video: false }, credits: { usedPct: 0, alert: false, paused: false },
   };
 }
