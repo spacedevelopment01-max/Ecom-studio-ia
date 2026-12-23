@@ -158,10 +158,11 @@ const APPELS = {
   esquisses: { input: 6_000, output: 3_500, max: 12_000, modele: "strong" as const, effort: "medium" },
   // Repère historique du rédacteur du texte de finalisation sur Reflet, avant le passage à 6.3 : 638 jetons en entrée, 298 en sortie.
   redaction: { input: 1_200, output: 600, max: 6_000, modele: "astra" as const, effort: "medium" },
-  // Le relecteur du logo fini : deux images de 1536 × 1024 (2 100 jetons chacune) et le texte envoyé, écriture en mémoire comprise. Sa place
-  // est juste (23 décembre 2026) : les relectures d'un dessin en ont pris 1 200 au plus ; avec la place d'avant (10 000), améliorer UN logo
-  // s'arrêtait après sa reprise pour redemander un accord. Coupée, elle se redemande avec plus de place, à la charge du Studio.
-  logo: { input: 6_000, output: 1_500, max: 4_000, juste: true, coupee: 10_000, modele: "strong" as const, effort: "high" },
+  // Le relecteur du logo fini : deux images de 1536 × 1024 et le texte envoyé, 5 450 jetons (compteur gratuit du fournisseur, 23 décembre
+  // 2026), écriture en mémoire comprise ici. Sa place est juste : les relectures d'un dessin en ont pris 1 200 au plus ; avec la place d'avant
+  // (10 000), améliorer UN logo s'arrêtait après sa reprise pour redemander un accord. Coupée, elle se redemande avec plus de place, à la
+  // charge du Studio.
+  logo: { input: 6_800, output: 1_500, max: 4_000, juste: true, coupee: 10_000, modele: "strong" as const, effort: "high" },
 } satisfies Record<string, AppelDuLogo>;
 const reglage = (a: keyof typeof APPELS): AppelDuLogo => APPELS[a];
 type Modele = { provider: "anthropic" | "openai"; model: string; effort: string };

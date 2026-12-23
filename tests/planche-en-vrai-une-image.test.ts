@@ -131,7 +131,7 @@ describe("les prix annoncés de la marque", () => {
   it("un petit travail de la marque va au bout de sa reprise sans redemander un accord : un logo amélioré, une image de la planche", async () => {
     const { callCostBoundMicro } = await import("@/lib/ai/llm"), { SEUIL_DE_L_ANNONCE } = await import("@/lib/ai/trace"), G = await import("@/lib/syna-agent/logo-graphistes");
     // Un logo, au plus cher des prix mesurés (0,061 €) : refusé une fois, donc deux images et une relecture payées, puis la place entière de la seconde relecture.
-    const v = G.devisDUnAppel("logo"), logo = 61_000, place = callCostBoundMicro(v.modele.provider, v.modele.model, 5_000, v.jetons.max, v.modele.effort, true)!;
+    const v = G.devisDUnAppel("logo"), logo = 61_000, place = callCostBoundMicro(v.modele.provider, v.modele.model, 5_900, v.jetons.max, v.modele.effort, true)!;
     for (const n of [1, 2, 3]) expect(n * (2 * logo + v.probable) + place, `${n} logo(s)`).toBeLessThanOrEqual(SEUIL_DE_L_ANNONCE * G.devisDesAmeliorations(n).probableMicro);
     // Une image de la planche, de la plus chère à la moins chère : refaite, relue, refaite, puis la place de sa seconde relecture.
     const m = Ta.modeleDe("relecture");
