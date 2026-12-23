@@ -257,7 +257,7 @@ describe("SINA, continuité d'un projet réel avec un raisonnement simulé", asy
     await expect(s.tool("images.edit",a)).rejects.toThrow();
     const t = getTool("images.edit")!;
     expect(t.estimate).toBeDefined();
-    await expect(fr(()=>t.estimate!(s.ctx,a))).rejects.toThrow(/conditions/);
+    await expect(fr(()=>t.estimate!(s.ctx,a))).rejects.toThrow(/règles de l'atelier/);
     expect(one("SELECT COUNT(*) AS n FROM jobs WHERE project_id=? AND type='image.edit'",s.pid).n).toBe(0);
   });
 
