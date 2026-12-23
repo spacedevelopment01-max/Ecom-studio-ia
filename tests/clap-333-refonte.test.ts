@@ -582,6 +582,11 @@ describe("publier soi-même : jamais « elle part », le fichier porte le titre 
     expect(h).toContain('<div class="cartes-pub">');
     expect(h).not.toMatch(/download>/);
   });
+  it("juste après une mise à jour, l'aide ne dit jamais en rouge que le moteur n'est pas prêt : il va être vérifié ; une vraie panne reste rouge", async () => {
+    const m = { ok: false, travail: null, depuis: null, date: "2026-12-23T04:36:00", echec: false, manque: [], messages: [], details: [], erreur: "", reparation: { faite: ["bruitages"], ok: true } };
+    const o = await ouvrir(base((e) => { e.moteur = m; })), h = o.html("coulisses/aide"); expect(h).toContain("je vérifie le moteur vidéo dans un instant"); expect(h).not.toContain("Le moteur vidéo n’est pas prêt");
+    for (const x of [{ echec: true }, { erreur: "npm ERR!" }, { messages: ["Il manque de la place sur ton disque."] }]) { const p = await ouvrir(base((e) => { e.moteur = { ...m, ...x }; })); expect(p.html("coulisses/aide")).toContain("✗ Le moteur vidéo n’est pas prêt."); }
+  });
   it("chaque fichier téléchargé porte un nom qu'on reconnaît : couverture, vidéo longue, photo de profil, bannière", async () => {
     const o = await ouvrir(base((e) => { e.chaine = { ...e.chaine, nom: "Mystères : la suite ?" }; e.compilations = [{ id: "c1", titre: "Les 8 énigmes / du mois", fichier: "compilations/c1/longue.mp4", couverture: "compilations/c1/c.png", videos: ["a", "b"] }]; e.reseaux_visuels = { profils: [{ image: "reseaux/p1.png" }, { image: "reseaux/p2.png" }], bannieres: [{ image: "reseaux/b1.jpg" }] }; }));
     const b = o.html("bobines"), d = o.html("coulisses/diffusion"); expect(b).toContain('download="Les 8 énigmes du mois.mp4"'); expect(b).toContain('download="Les 8 énigmes du mois (couverture).png"');

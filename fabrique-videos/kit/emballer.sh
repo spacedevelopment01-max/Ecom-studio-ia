@@ -134,6 +134,10 @@ def verifier_rien_en_clair(z, textes):
     phrases = []
     for t in textes.values():
         lignes = [l.strip() for l in t.split('\n') if len(l.strip()) > 70]
+        # 3.33 : les phrases témoins sont des consignes, jamais une ligne de code (« <AvantApres titre=… ») ni une commande
+        # (« python3 outils/… ») : celles-là sont aussi dans exemples/ et dans l'aide des outils, livrés en clair exprès, et la
+        # fabrication s'arrêtait pour rien
+        lignes = [l for l in lignes if not re.search(r'<[A-Z]\w+[ >/]|\w=[{"\']|python3 outils/', l[:60])]
         random.Random(1).shuffle(lignes); phrases += [l[5:55] for l in lignes[:6]]
     with zipfile.ZipFile(z) as f:
         entrees = {n: f.read(n) for n in f.namelist()}

@@ -3977,6 +3977,9 @@ function panneauMoteur() {
 	const m = E.moteur || {};
 	const etat = m.travail ? `<div class="attente"><div class="spin"></div>Je vérifie le moteur vidéo (et je le répare s’il le faut)…${barreAv(avTemps(m.depuis, m.prevu_s || 300))}</div>`
 		: m.ok ? `<p class="message ok">✓ Le moteur vidéo est prêt${m.essai?.date ? ` : vidéo d’essai réussie le ${h(new Date(m.essai.date).toLocaleString('fr-FR', {day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'}))}` : ''}.</p>`
+		// 3.33 : juste après une mise à jour, le dernier contrôle est celui de l'ancienne version : rien n'est en panne, il va être refait
+		// (vu en rejouant une mise à jour : quelques secondes de « n'est pas prêt » en rouge, pour rien)
+		: m.date && !m.echec && !m.erreur && !(m.messages || []).length ? '<p class="note">Clap vient d’ouvrir : je vérifie le moteur vidéo dans un instant.</p>'
 		: m.date ? `<p class="message err">✗ Le moteur vidéo n’est pas prêt. ${h((m.messages || []).join(' '))} Je ne paie aucune voix tant qu’il ne marche pas.</p>`
 		: '<p class="note">Pas encore vérifié.</p>';
 	const rep = m.reparation?.faite?.length ? `<p class="note">Dernière réparation : ${h(m.reparation.faite.join(', '))}.</p>` : '';
