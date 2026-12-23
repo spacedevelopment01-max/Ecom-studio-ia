@@ -31,6 +31,14 @@ CHAMPS = ('texte', 'ecran', 'image', 'verrou', 'levier')
 # 3.17 : un jeu (quiz, vrai ou faux, émojis, intrus) a sa forme imposée (le défi « N/N ? ») et deux leviers naturels
 # (l'orgueil, le « toi ») : 3 leviers suffisent ; forcer les autres (le camp, le renversement) dévoilait des réponses
 JEUX = ('quiz', 'vraifaux', 'emojis', 'intrus')
+# 3.33 : le défi est écrit en grand à l'image 0 ; la voix ne dit qu'une phrase, puis la question 1. Mesuré sur une vraie vidéo : « Vraie
+# invention ou gros bobard ? Tu fais 4 sur 4 ? » faisait attendre la première question 1,3 s de plus, et son juge le redisait à chaque fois.
+JEU_PHRASE_MAX = 45
+def phrase_de_jeu(texte):
+    """ce qui ne va pas dans la phrase d'ouverture d'un jeu, ou None"""
+    F = phrases(str(texte or '')); n = len(' '.join(F))
+    if len(F) > 1: return 'dit deux phrases avant la question 1 : garde seulement ce qui pique, le défi est déjà écrit en grand'
+    return f'fait {n} caractères : {JEU_PHRASE_MAX} au plus, la question 1 doit partir tout de suite' if n > JEU_PHRASE_MAX else None
 def minimum(style): return (6, 3) if style in SANS_VOIX else ((10, 3) if style in JEUX else (10, 5))
 def minimum_sentiments(style): return 3 if style in SANS_VOIX or style in JEUX else 4
 
@@ -64,8 +72,9 @@ def recopie(texte, ecran):
     E, T = mots_pleins(ecran), set(mots_pleins(texte))
     return len(E) >= 2 and all(w in T for w in E)
 
-def problemes_liste(pepite, A, style, fin=None):
-    """Ce qui manque à la liste avant même de la juger."""
+def problemes_liste(pepite, A, style, fin=None, jeu=False):
+    """Ce qui manque à la liste avant même de la juger (`jeu` : la longueur de la phrase d'un jeu, regardée seulement au moment
+    d'écrire : un texte d'avant la 3.33 garde l'accroche déjà jugée)."""
     P = []
     n, nl = minimum(style)
     if not str(pepite).strip(): P.append('la pépite manque (« pepite » : la chose vraie et précise qui fait dire « non ?! »)')
@@ -78,6 +87,7 @@ def problemes_liste(pepite, A, style, fin=None):
         elif x['levier'] not in LEVIERS: P.append(f'accroche {i + 1} : levier « {x["levier"]} » inconnu ({", ".join(LEVIERS)})')
         if not manque and style not in JEUX and style not in SANS_VOIX and recopie(x['texte'], x['ecran']):
             P.append(f'accroche {i + 1} : le texte à l’écran (« {x["ecran"]} ») recopie la phrase dite : il doit la compléter (l’enjeu, le chiffre, le lieu que la voix ne dit pas), compris sans le son (recettes/juge-accroches.md, point 6)')
+        if not manque and jeu and style in JEUX and not x.get('client') and phrase_de_jeu(x['texte']): P.append(f'accroche {i + 1} : elle {phrase_de_jeu(x["texte"])} (recettes/jeux.md)')
         if not manque and (x or {}).get('sentiment') not in SENTIMENTS:
             P.append(f'accroche {i + 1} : « sentiment » manque ou est inconnu ({", ".join(SENTIMENTS)}) : ce que le spectateur ressent à la première seconde (recettes/accroche.md, point 0)')
     lv = {str((x or {}).get('levier')) for x in A if (x or {}).get('levier') in LEVIERS}
@@ -247,7 +257,7 @@ def main():
     pepite, A, err = lire_accroches(d)
     if err: sys.exit('⚠️ ' + err)
     fin = lire_fin(d)
-    P = problemes_liste(pepite, A, v.get('style'), fin)
+    P = problemes_liste(pepite, A, v.get('style'), fin, jeu=True)
     if P: sys.exit('⚠️ Avant de juger :\n' + '\n'.join('  - ' + p for p in P))
     f = d / 'accroches-jugement.json'
     try: f.unlink()

@@ -10,6 +10,7 @@ import {AbsoluteFill, Easing} from 'remotion';
 import {useT, INTER, LILITA} from './base';
 import {ID, ACCENT, SUR_ACCENT, fondsChaine} from '../identite';
 import {EmojiCouleur} from './emojis';
+import {motsEntiers} from '../insecable';
 
 // ───────────────────────────── le temps et les courbes ─────────────────────────────
 const borne = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -101,10 +102,10 @@ export const Mots: React.FC<{texte: string; y: number; t0?: number; mode?: ModeM
 	const t = useT(), amb = useAmbiance(), encre = couleur || amb.encre;
 	// *un ou plusieurs mots* entre étoiles : en couleur, surlignés
 	let dedans = false;
-	const mots = texte.split(/\s+/).filter(Boolean).map((m) => {
+	const mots = motsEntiers(texte).map((m) => {
 		if (m.startsWith('*')) dedans = true;
 		const fort = dedans;
-		if (/\*[.,!?…:;»"]*$/.test(m.slice(m.startsWith('*') ? 1 : 0))) dedans = false;
+		if (/\*[.,!?…:;»"\u00a0]*$/.test(m.slice(m.startsWith('*') ? 1 : 0))) dedans = false;
 		return {m: m.replace(/\*/g, ''), fort};
 	});
 	const fam = police === 'titre' ? POLICE : INTER, poids = police === 'titre' ? 400 : 900;
@@ -190,7 +191,7 @@ export const Defile: React.FC<{de?: number; a: number; y: number; t0?: number; d
 			<div style={{fontFamily: POLICE, fontSize: taille, lineHeight: 1, color: c, fontVariantNumeric: 'tabular-nums', textShadow: amb.clair ? 'none' : '0 12px 40px rgba(0,0,0,.4)'}}>
 				{avant}{ecrit}{apres && <span style={{fontSize: taille * 0.42}}>{' ' + apres}</span>}
 			</div>
-			{legende && <div style={{marginTop: 18, fontFamily: INTER, fontWeight: 800, fontSize: 40, color: amb.doux, opacity: avance(t, t0 + 0.5, 0.4)}}>{legende}</div>}
+			{legende && <div style={{marginTop: 18, fontFamily: INTER, fontWeight: 800, fontSize: Math.max(40, Math.round(taille * 0.25)), color: amb.doux, opacity: avance(t, t0 + 0.5, 0.4)}}>{legende}</div>}
 		</div>
 	);
 };

@@ -9,6 +9,8 @@ import minutage from './courante/minutage.json';
 import config from './courante/config.json';
 import {NIVEAU_SONS, REGLAGE_MUSIQUE, REGLAGE_BRUITAGES} from './niveau-sons';
 import {ID, POLICE_TITRE} from './identite';
+import {Regard} from './regard';
+import {Insecables} from './insecable';
 
 const FPS = 30;
 /** entre 0,92 et 1,08, toujours la même pour un son à un moment donné (le rendu est le même à chaque fois) */
@@ -21,7 +23,7 @@ const fr = (s: number) => Math.round(s * FPS);
 // jamais d'écran vide entre la fin du dernier plan et la fin de la vidéo
 const FIN_PLANS = Math.max(0, ...(PLANS as [number, number, unknown][]).map((p) => p[1]));
 
-import {grouperMots, type Mot} from './groupes';
+import {grouperMots, tailleGroupe, GRAND, LARGE, type Mot} from './groupes';
 const MOTS0 = (minutage as {mots: Mot[]}).mots.map((m) => ({...m, w: m.w.replace(/[«»]/g, '')})).filter((m) => m.w.trim());
 // la ponctuation seule (« : », « ? ») se colle au mot d'avant, et « 600 000 » reste en un seul mot
 const MOTS: Mot[] = [];
@@ -59,6 +61,18 @@ const GROUPES: Mot[][] = grouperMots(MOTS, MODE, PAR_GROUPE);
 // essai « Émojis » : la fin d'une phrase ne reste pas à l'écran sur l'image suivante (la réponse d'avant sous la question d'après)
 const COUPES = (PLANS as [number, number, unknown][]).map((p) => p[0]).filter((x) => x > 0).sort((x, y) => x - y);
 const coupeApres = (e: number) => COUPES.find((c) => c >= e - 0.02) ?? 1e9;
+// la taille des grands sous-titres se mesure avec la vraie police (voir groupes.ts, tailleGroupe)
+let regle: CanvasRenderingContext2D | null = null;
+const tailles = new Map<number, number>();
+const tailleSousTitres = (i: number, mots: string[], police: string) => {
+	const vue = tailles.get(i); if (vue) return vue;
+	regle = regle || document.createElement('canvas').getContext('2d'); if (!regle) return GRAND;
+	regle.font = `${GRAND}px ${police}`;
+	const k = tailleGroupe(mots.reduce((s, m) => s + regle!.measureText(m).width + 24, 0));
+	if (policesPretes) tailles.set(i, k);   // une mesure faite avant les polices ne se garde pas
+	return k;
+};
+
 const SousTitres: React.FC = () => {
 	const t = useCurrentFrame() / FPS;
 	const idx = GROUPES.findIndex((gr, i) => t >= gr[0].s - 0.05 && t < Math.min(GROUPES[i + 1] ? GROUPES[i + 1][0].s - 0.05 : 1e9, gr[gr.length - 1].e + 0.6, coupeApres(gr[gr.length - 1].e)));
@@ -69,7 +83,7 @@ const SousTitres: React.FC = () => {
 		const kc = interpolate(t, [gr[0].s - 0.05, gr[0].s + 0.15], [0.92, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic)});
 		return (
 			<AbsoluteFill style={{justifyContent: 'center', alignItems: 'center'}}>
-				<div style={{transform: `scale(${kc})`, maxWidth: 940, background: 'rgba(255,255,255,.95)', borderRadius: 34, padding: '34px 44px', boxShadow: '0 24px 60px rgba(0,0,0,.45)', textAlign: 'center', lineHeight: 1.22}}>
+				<div data-sous-titres style={{transform: `scale(${kc})`, maxWidth: 940, background: 'rgba(255,255,255,.95)', borderRadius: 34, padding: '34px 44px', boxShadow: '0 24px 60px rgba(0,0,0,.45)', textAlign: 'center', lineHeight: 1.22}}>
 					{gr.map((m, i) => (
 						<span key={i} style={{fontFamily: 'Inter, sans-serif', fontWeight: 900, fontSize: 74, color: t >= m.s - 0.03 ? '#111' : '#9aa0aa', margin: '0 10px', display: 'inline-block'}}>{m.w}</span>
 					))}
@@ -84,7 +98,7 @@ const SousTitres: React.FC = () => {
 			// 3.17 (essai « eau-titanic ») : comme les grands, jamais sous 1510 px (la légende des applications est dessous)
 			<AbsoluteFill style={{justifyContent: 'flex-end', alignItems: 'center', paddingBottom: 1920 - 1510}}>
 				{/* 3.17 (essai « eau-titanic ») : sur un fond clair, le blanc se lisait gris ; une bande sombre derrière le rend lisible partout */}
-				<div style={{transform: `scale(${0.95 + 0.05 * o})`, textAlign: 'center', maxWidth: 900, lineHeight: 1.15, background: 'rgba(8,12,24,.62)', borderRadius: 22, padding: '10px 18px'}}>
+				<div data-sous-titres style={{transform: `scale(${0.95 + 0.05 * o})`, textAlign: 'center', maxWidth: 830, lineHeight: 1.15, background: 'rgba(8,12,24,.62)', borderRadius: 22, padding: '10px 18px'}}>
 					{gr.map((m, i) => (
 						<span key={i} style={{fontFamily: 'Inter, sans-serif', fontWeight: 800, fontSize: 54, color: t >= m.s - 0.03 ? '#FFD23F' : '#ffffff', margin: '0 8px', display: 'inline-block', textShadow: '0 3px 0 rgba(0,0,0,0.55), 0 0 18px rgba(0,0,0,0.45)'}}>
 							{m.w.replace(/\s*[,:;]$/, '')}
@@ -95,15 +109,16 @@ const SousTitres: React.FC = () => {
 		);
 	}
 	const k = interpolate(t, [gr[0].s - 0.05, gr[0].s + 0.12], [0.75, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.back(2.5))});
+	const police = ID?.sous_titres.police === 'titre' ? POLICE_TITRE : 'Lilita', mots = gr.map((m) => m.w.replace(/[.,:]$/, '')), taille = tailleSousTitres(idx, mots, police);
 	return (
-		// 3.17 : le bas du texte ne descend jamais sous 1510 px (79 % de la hauteur) et il garde 90 px de chaque côté : en dessous et
+		// 3.17 : le bas du texte ne descend jamais sous 1510 px (79 % de la hauteur) et il garde 125 px de chaque côté : en dessous et
 		// sur le bord droit, TikTok, Reels et Shorts posent le nom du compte, la légende et leurs boutons. Avant 3.17, un groupe
 		// sur deux lignes descendait jusqu'à 84 % et touchait la légende.
 		<AbsoluteFill style={{justifyContent: 'flex-end', alignItems: 'center', paddingBottom: 1920 - 1510}}>
-			<div style={{transform: `scale(${k})`, transformOrigin: '50% 100%', textAlign: 'center', maxWidth: 900, lineHeight: 1.05}}>
+			<div data-sous-titres style={{transform: `scale(${k})`, transformOrigin: '50% 100%', textAlign: 'center', maxWidth: LARGE + 8, lineHeight: 1.05}}>
 				{gr.map((m, i) => (
-					<span key={i} style={{fontFamily: ID?.sous_titres.police === 'titre' ? POLICE_TITRE : 'Lilita', fontSize: 104, color: t >= m.s - 0.03 ? (ID?.sous_titres.dit || '#FFD23F') : '#ffffff', WebkitTextStroke: '20px #1a0f08', paintOrder: 'stroke fill', margin: '0 12px', display: 'inline-block', textShadow: '0 10px 0 rgba(0,0,0,0.35)'}}>
-						{m.w.replace(/[.,:]$/, '')}
+					<span key={i} style={{fontFamily: police, fontSize: taille, color: t >= m.s - 0.03 ? (ID?.sous_titres.dit || '#FFD23F') : '#ffffff', WebkitTextStroke: `${Math.round((20 * taille) / GRAND)}px #1a0f08`, paintOrder: 'stroke fill', margin: `0 ${Math.floor((12 * taille) / GRAND)}px`, display: 'inline-block', textShadow: '0 10px 0 rgba(0,0,0,0.35)'}}>
+						{mots[i]}
 					</span>
 				))}
 			</div>
@@ -118,11 +133,11 @@ const SousTitres: React.FC = () => {
 // l'autre et le texte tremblait (vu le 3 décembre 2026). Le latin étendu ne sert donc qu'à ses propres signes, et les polices
 // s'ajoutent toujours dans le même ordre.
 export const LATIN_ETENDU = 'U+0100-0130, U+0132-0148, U+014A-0151, U+0154-01C3, U+01C5-0254, U+0256-027B, U+027E-0284, U+0286-0290, U+0292-02A4, U+02A6-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9B, U+1E9D-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20AF, U+20B1-20B5, U+20B8-20BA, U+20BC-20BF, U+2113, U+2C7C, U+2C7F, U+A7FF';
-let polices: Promise<void> | null = null;
+let polices: Promise<void> | null = null, policesPretes = false;
 export const chargerPolices = () => polices || (polices = Promise.all(([
 	['Lilita', 'Lilita.woff2', '400'], ...(ID ? [['ClapTitre', ID.titre.fichier, ID.titre.graisse]] : []), ...['400', '600', '800', '900'].flatMap((w) => [['Inter', `polices/Inter-${w}.woff2`, w], ['Inter', `polices/Inter-ext-${w}.woff2`, w, LATIN_ETENDU]]),
 ] as string[][]).map(([nom, f, w, plage]) => new FontFace(nom, `url(${staticFile(f)})`, {weight: w, ...(plage ? {unicodeRange: plage} : {})}).load().catch(() => null)))
-	.then((L) => { L.forEach((ff) => { if (ff) (document.fonts as any).add(ff); }); }));
+	.then((L) => { L.forEach((ff) => { if (ff) (document.fonts as any).add(ff); }); policesPretes = true; }));
 
 // une série : « PARTIE 2/4 » en grand au début, puis en petit dans un coin pendant toute la vidéo
 const Partie: React.FC<{partie: number; total: number}> = ({partie, total}) => {
@@ -152,10 +167,10 @@ const Grain: React.FC = () => {
 };
 
 export const Film: React.FC = () => {
-	const [h] = useState(() => delayRender('police'));
-	useEffect(() => {
-		chargerPolices().then(() => continueRender(h));
-	}, [h]);
+	// 3.33 : l'image n'est prise qu'une fois redessinée avec les vraies polices (la taille des sous-titres se mesure avec elles)
+	const [h] = useState(() => delayRender('police')), [pret, setPret] = useState(false);
+	useEffect(() => { chargerPolices().then(() => setPret(true)); }, []);
+	useEffect(() => { if (pret) continueRender(h); }, [pret, h]);
 	const mus0 = C.musique === undefined ? {fichier: 'sons/marche.wav', volume: 0.16} : C.musique;
 	// avec une voix (réglée à -26 LUFS par outils/rendu.py), la musique (composée à -16 LUFS) est jouée à 34 % du volume
 	// demandé, jamais plus de 0,16 demandé : environ 15 dB sous la voix dans les blancs, et 23 dB sous elle quand elle parle.
@@ -165,7 +180,7 @@ export const Film: React.FC = () => {
 	// le réglage du client (salle de montage, « Musique ») : 1 = normal, 0 = coupée
 	const mus = mus1 && REGLAGE_MUSIQUE > 0 ? {...mus1, volume: mus1.volume * REGLAGE_MUSIQUE} : null;
 	return (
-		<AbsoluteFill style={{background: '#000'}}>
+		<AbsoluteFill data-film style={{background: '#000'}}>
 			{PLANS.map(([a, b, P], i) => (
 				<Sequence key={i} from={fr(a)} durationInFrames={Math.max(1, (b >= FIN_PLANS - 0.05 ? Math.max(fr(b), DUREE) : fr(b)) - fr(a))}>
 					<P />
@@ -187,6 +202,8 @@ export const Film: React.FC = () => {
 					</Sequence>
 				);
 			})}
+			<Insecables />
+			{!COUVERTURE && <Regard pret={pret} />}
 		</AbsoluteFill>
 	);
 };

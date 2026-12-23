@@ -118,7 +118,8 @@ type Pos = {x?: Anime; y?: Anime; s?: Anime; rot?: Anime; debut?: number; entree
 /** position animée commune : entrée (pop, tombe d'en haut, glisse) puis les images clés */
 const usePos = ({x = 540, y = 850, s = 1, rot = 0, debut = 0, entree = 'pop'}: Pos) => {
 	const t = useTA();
-	const k = entree === 'aucune' ? 1 : entree === 'tombe' ? entreA(t, debut, debut + 0.45, 0, 1, Easing.bounce) : ressortA(t, debut, 190, 13);
+	// 3.33 : un objet là dès le début du plan est déjà à moitié entré sur la première image (avant, elle était vide)
+	const d = debut >= 0 && debut <= 0.05 ? debut - 0.1 : debut, k = entree === 'aucune' ? 1 : entree === 'tombe' ? entreA(t, d, d + 0.45, 0, 1, Easing.bounce) : ressortA(t, d, 190, 13);
 	let X = val(x, t, 540), Y = val(y, t, 850), S = val(s, t, 1);
 	if (entree === 'pop') S *= k; else if (entree === 'tombe') Y -= (1 - k) * 900; else if (entree === 'gauche') X -= (1 - k) * 900; else if (entree === 'droite') X += (1 - k) * 900;
 	return {t, X, Y, S, R: val(rot, t, 0), visible: t >= debut - 0.01 || entree === 'aucune'};

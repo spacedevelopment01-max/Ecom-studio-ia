@@ -65,7 +65,7 @@ export const PLANS: [number, number, React.FC][] = [
 			<Orbite cx={440} cy={800} rx={430} ry={380} periode={0} />
 			<Terre x={440} y={800} r={230} maree={0.7} />
 			<Lune x={800} y={520} r={95} debut={0.9} lueur={0.8} />
-			<ChiffreEtsi x={800} y={1120} texte="384 400 km" legende="distance moyenne Terre-Lune" debut={2} taille={90} />
+			<ChiffreEtsi x={730} y={1120} texte="384 400 km" legende="distance moyenne Terre-Lune" debut={2} taille={90} />
 		</PlanEtsi>
 	)],
 ];

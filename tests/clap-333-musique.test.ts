@@ -56,7 +56,7 @@ print(json.dumps(R))`) as boolean[][];
         const moyenne = (x: string) => Number(/mean_volume: (-?[\d.]+)/.exec(x)![1]), crete = (x: string) => Number(/max_volume: (-?[\d.]+)/.exec(x)![1]);
         expect(moyenne(m(fort + 0.5, 21, "highpass=f=150,volumedetect")) - moyenne(m(4, fort - 4, "highpass=f=150,volumedetect")), a).toBeGreaterThan(1);
         expect(moyenne(m(0, 0.6)), a).toBeGreaterThan(-36); expect(crete(m(0, 24)), a).toBeLessThan(-0.3);
-        const sonie = Number(/I:\s+(-?[\d.]+) LUFS\s*\n\s*Threshold/.exec(m(0, 24, "ebur128"))![1]); expect(sonie, a).toBeGreaterThan(-16.2); expect(sonie, a).toBeLessThan(-14.4);
+        const sonie = Number(/I:\s+(-?[\d.]+) LUFS\s*\n\s*Threshold/.exec(m(0, 24, "ebur128"))![1]); expect(sonie, a).toBeGreaterThan(-17.2); expect(sonie, a).toBeLessThan(-15.4);
       }
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
   }, 120000);

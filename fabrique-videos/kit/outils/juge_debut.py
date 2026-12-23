@@ -52,7 +52,7 @@ TEMPS = (0.0, 0.5, 1.0, 1.5, 1.97, 3.0, 4.0, 5.0)   # 1,97 : « juste avant 2 s 
 CRITERES = ('image 0', 'ensemble', 'vite', 'verrou', 'lisible')
 CHANGEMENTS = ('image 0', 'texte à l’écran', 'voix', 'le moment', 'rien')
 VERSIONS_MAX = 3         # montages gardés par vidéo : le meilleur et les deux derniers
-FICHIERS_VERSION = ('video.mp4', 'plans.tsx', 'config.json', 'controle.jpg', 'couverture.jpg', 'medias.json')
+FICHIERS_VERSION = ('video.mp4', 'plans.tsx', 'config.json', 'controle.jpg', 'couverture.jpg', 'medias.json', 'textes.json')
 LIMITE_SON = 'le juge lit les mots et leur temps ; il n’entend ni le ton, ni le jeu, ni le mixage : la voix s’écoute à part'
 
 def fichier_video(base, v, d):

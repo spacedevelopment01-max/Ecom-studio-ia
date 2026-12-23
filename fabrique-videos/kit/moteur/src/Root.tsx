@@ -1,6 +1,7 @@
 import React, {useEffect, useState} from 'react';
 import {Composition, Still, delayRender, continueRender, staticFile} from 'remotion';
 import {Film, DUREE, chargerPolices} from './Film';
+import {Insecables} from './insecable';
 import {APERCU} from './courante/apercu';
 import {Planche, PLANCHE_L, PLANCHE_H, PlancheProps} from './Planche';
 import {Compilation, calculerCompil, CompilProps} from './Compilation';
@@ -16,7 +17,7 @@ const Apercu: React.FC = () => {
 	useEffect(() => {
 		Promise.all([chargerPolices(), chargerPolicesMarque()]).then(() => continueRender(h));
 	}, [h]);
-	return <APERCU />;
+	return <><APERCU /><Insecables /></>;
 };
 // 3.33 : plusieurs aperçus d'un coup, un par image (outils/apercu.py) : le moteur ne se prépare qu'une fois
 type TailleApercus = {l: number; h: number; n: number};

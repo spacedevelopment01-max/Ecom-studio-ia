@@ -967,6 +967,14 @@ def verifier_fin(v, d, style, duree, P):
     if reste < 1.45:
         P.append({'gravite': 'a_corriger', 'quoi': f'la dernière phrase finit {reste:.1f} s avant la fin : laisse la dernière image au moins 1,5 s après le dernier mot (« duree » de config.json et le dernier plan), le temps que la chute fasse son effet', 'moment': mmss(duree)})
 
+def verifier_lisible(V, d, P):
+    """3.33 : les textes que le moteur a vus, pendant le montage de cette vidéo-là, sortir de l'écran, passer sous les sous-titres
+    ou se faire recouvrir (textes.json). Un conseil pour le relecteur, qui juge sur les planches : jamais un blocage."""
+    x = lire_json(d / 'textes.json', {})
+    if not isinstance(x, dict) or x.get('octets') != os.stat(V).st_size: return   # le montage a changé depuis : ces remarques ne valent plus
+    L = [t for t in x.get('textes') or [] if isinstance(t, dict) and t.get('t') and t.get('quoi')]
+    for t in L[:12]: P.append({'gravite': 'a_regarder', 'moment': mmss(float(t.get('de') or 0)), 'quoi': f"texte à regarder sur les planches : « {t['t']} » {t['quoi']}"})
+
 def raison(x):
     """la raison d'une erreur, en français simple (elle est lue par celui qui corrige la vidéo, parfois par le client)"""
     nom = lambda: pathlib.PurePath(str(getattr(x, 'filename', '') or '')).name or 'sans nom'
@@ -1047,6 +1055,7 @@ def main():
     essayer(P, 'l’image', verifier_image, V, P, sombre=(style == 'illusion'), premiere_sombre=(style in PREMIERE_SOMBRE), figee=6 if (style in RYTHME_SANS or v.get('sans_voix')) else FIGEE_MAX, pauses=calmes)
     if not v.get('sans_voix'): essayer(P, 'le rythme de l’image', verifier_rythme, V, style, lire_json(d / 'config.json', {}) or {}, calmes, P)
     essayer(P, 'le début', verifier_debut, V, d, v, style, P)
+    essayer(P, 'les textes à l’écran', verifier_lisible, V, d, P)
     # 3.33 : le temps voulu après le dernier mot (1,5 à 2,5 s) n'est pas un trou : quand le client coupe la musique, il est silencieux
     essayer(P, 'le son', verifier_son, V, calmes, P, muette=bool(v.get('sans_voix')) and style not in SANS_VOIX and son_coupe(d))
     essayer(P, 'les textes de publication', verifier_textes, v, P, duree)

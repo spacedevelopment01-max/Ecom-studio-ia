@@ -1,6 +1,14 @@
 // Les sous-titres mot par mot, rangés en groupes affichés ensemble (sorti de Film.tsx en 3.17 pour être essayé à part).
 export type Mot = {w: string; s: number; e: number};
 
+/** 3.33 : la taille d'un groupe de grands sous-titres, selon sa largeur à 104 px. Avant, un groupe un peu trop large passait sur
+ * deux lignes de 104 px, qui montaient jusqu'à y = 1290 et cachaient les étiquettes du dessin (les fiches des styles leur
+ * donnent tout ce qui est au-dessus de 1350). Il rétrécit juste ce qu'il faut pour tenir sur une ligne ; trop long même en
+ * petit, il passe sur deux lignes de 76 px, qui restent sous y = 1350. Et 830 px de large au plus : à droite de x = 950, les
+ * boutons de TikTok, de Shorts et de Reels cachaient la fin des lignes. */
+export const LARGE = 830, GRAND = 104, PETITE = 76;
+export const tailleGroupe = (largeur: number) => (largeur <= LARGE ? GRAND : (largeur * PETITE) / GRAND <= LARGE ? Math.floor((GRAND * LARGE) / largeur) : PETITE);
+
 export function grouperMots(MOTS: Mot[], MODE: string, PAR_GROUPE: number): Mot[][] {
 	const GROUPES: Mot[][] = [];
 	let g: Mot[] = [];

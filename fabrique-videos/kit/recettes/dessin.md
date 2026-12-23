@@ -7,7 +7,7 @@ La fiche du style dit avec quoi on dessine ; ici, ce qui vaut pour toutes les vi
 - **En haut**, les onglets des applications (« Abonnements · Pour toi ») cachent tout jusqu'à y ≈ 180 : un texte qui compte commence à y ≥ 190.
 - **À droite**, leurs boutons (j'aime, commentaires, partage) cachent ce qui dépasse x ≈ 940, entre y ≈ 900 et 1650.
 - **En bas**, le nom de la chaîne et la légende cachent ce qui est sous y ≈ 1520.
-- **Les sous-titres** occupent la bande y ≈ 1400–1510 (1290–1510 sur deux lignes) : **les personnages et objets importants restent au-dessus (y < 1350)**, et aucune étiquette ni aucun texte utile sous y ≈ 1250.
+- **Les sous-titres** occupent la bande y ≈ 1400–1510 (1350–1510 quand les mots sont très longs), sur une ligne, en rétrécissant tout seuls : **les personnages et objets importants restent au-dessus (y < 1350)**, et aucune étiquette ni aucun texte utile sous y ≈ 1250.
 - Les grands titres d'un dessin : `T(t, debut, 'TEXTE', taille, couleur, y)`, avec y = 400 puis 560 ; taille ≤ 100 au-delà de 18 lettres, sinon le titre déborde.
 
 ## Le rythme

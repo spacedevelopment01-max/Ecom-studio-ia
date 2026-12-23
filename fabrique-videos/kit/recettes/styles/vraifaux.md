@@ -14,14 +14,14 @@ Le spectateur parie. `config.json` : `"sousTitres": "bas"` (les mots de la voix,
 ## Le début
 
 - **Image 0** : `<IntroQuiz total={4} theme="…" chances={2} />`, le défi « 4/4 ? » entier et sa vraie chance au hasard.
-- **Première phrase** : le défi et le thème.
+- **Première phrase** : une seule, 45 caractères au plus : ce qui pique (il y a du faux dans le lot), ou le défi (`recettes/jeux.md`).
 - **Juste après** : la première affirmation à l'écran avant 1,5 s, **celle qui semble la plus fausse alors qu'elle est vraie**.
 - **Leviers** : `orgueil`, `renversement`.
 
 ## Monter les plans (`import {IntroQuiz, VraiFaux, FinQuiz} from '../formats'`)
 
-- `<VraiFaux numero={1} total={4} affirmation="…" reponse={true} reflexion={3} compteA={2.4} explication="…" />` ; la première porte en plus `defi={{total: 4, chances: 2}}`.
-- Une vraie image derrière chaque affirmation (`image`, `imageDuree`) : son sujet, jamais un indice sur la réponse.
+- Exemple : `exemples/styles/quiz.tsx`. `<VraiFaux numero={1} total={4} affirmation="…" reponse={true} reflexion={3} compteA={2.4} explication="…" illustration=… illustrationApres=… />` ; la première porte en plus `defi={{total: 4, chances: 2}}`.
+- **Une image à chaque affirmation, en clair, au milieu du jeu** (`illustration`) : sans elle, on ne voit que du texte. Une vraie photo ou vidéo d'`outils/medias.py` (`illustration="medias/…"`, `illustrationDuree` pour une vidéo), ou un dessin à toi, en éléments SVG dans 940 × 440 (`illustration={<Cage />}`), quand il n'y a pas de clé Pixabay ou que le dessin montre mieux. Elle montre l'affirmation comme si elle était vraie, **jamais un indice** ; `illustrationApres` = ce qu'on voit quand la réponse tombe : ce qui se passait vraiment. Écris ces propriétés en dernier.
 
 ## Pièges
 

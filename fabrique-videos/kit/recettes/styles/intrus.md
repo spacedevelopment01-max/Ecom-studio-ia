@@ -5,7 +5,7 @@ Un jeu pour les yeux : 3 à 5 manches de plus en plus dures. Dans une **grille**
 ## Choisir les manches
 
 - Au moins une grille ; une scène des différences au milieu change le rythme (pas plus de 2 par vidéo).
-- **La difficulté monte** : plus de cases (6 × 9 → 9 × 13), un intrus qui ressemble au motif, ou le même émoji transformé (`effet`). Repères :
+- **La difficulté monte** : plus de cases (7 × 8 → 10 × 12), un intrus qui ressemble au motif, ou le même émoji transformé (`effet`). Repères :
   - facile : un autre animal du même endroit (🐑 et 🐐, 🥕 et 🌶️, 🍋 et 🍌) ;
   - moyen : un émoji voisin (🐟 et 🐠, 🍎 et 🍅, ⚽ et 🏐) ou le même en miroir (`effet="miroir"`, un animal vu de profil) ;
   - dur : deux émojis presque jumeaux (😃 et 😄, 🐥 et 🐤, 🕐 et 🕑), le même penché (`effet="penche"`) ou à l'envers (`effet="tourne"`, seulement s'il a un haut et un bas visibles), ou des lettres et chiffres (`texte`, O et Q, 8 et B, 6 et 9).
@@ -16,8 +16,8 @@ Un jeu pour les yeux : 3 à 5 manches de plus en plus dures. Dans une **grille**
 
 ## Le début
 
-- **Image 0** : `<IntroIntrus total={4} chances={[54, 70, 88, 117]} />` (le nombre de cases de chaque grille, dans l'ordre) ; avec une scène des différences, `pique="…"` à la place. Variantes : `theme`, `defi`, `sous` (la ligne du bas, sans `chances` ni `pique`).
-- **Première phrase** : le défi avec le vrai nombre de manches, rien d'autre.
+- **Image 0** : `<IntroIntrus total={4} chances={[56, 72, 90, 120]} />` (le nombre de cases de chaque grille, dans l'ordre) ; avec une scène des différences, `pique="…"` à la place. Variantes : `theme`, `defi`, `sous` (la ligne du bas, sans `chances` ni `pique`).
+- **Première phrase** : une seule, 45 caractères au plus : ce qui pique, ou le défi avec le vrai nombre de manches (`recettes/jeux.md`).
 - **Juste après** : la manche 1 à l'écran avant 1,5 s, le défi dans la pastille du haut (`defi`).
 - **Le piège** : une ouverture qui retarde la première grille.
 
@@ -31,7 +31,7 @@ Un jeu pour les yeux : 3 à 5 manches de plus en plus dures. Dans une **grille**
 ## Monter les plans (`import {IntroIntrus, GrilleIntrus, Differences, FinIntrus} from '../formats/intrus'`)
 
 - Un plan par manche, du début de sa phrase jusqu'à la fin de la solution, puis `<FinIntrus manches={…} />` (le récapitulatif fait revenir en arrière).
-- **Grille** : `<GrilleIntrus numero total categorie motif intrus? effet? colonnes lignes ligne colonne reflexion compteA />`. `ligne` et `colonne` se comptent depuis 1, en haut à gauche ; la solution écrit « Ligne 7, colonne 3 » (ou `solution="…"`). `consigne` = le titre, `appel` = la phrase sous le compte à rebours. 9 × 13 est le plus dense qui se lise.
+- **Grille** : `<GrilleIntrus numero total categorie motif intrus? effet? colonnes lignes ligne colonne reflexion compteA />`. `ligne` et `colonne` se comptent depuis 1, en haut à gauche ; la solution écrit « Ligne 7, colonne 3 » (ou `solution="…"`). `consigne` = le titre, `appel` = la phrase sous le compte à rebours. Des cases presque carrées en tout : 7 × 8, 8 × 9, 9 × 10, puis 10 × 12, le plus dense qui se lise.
 - **Différences** : `<Differences numero total categorie decor objets reflexion compteA />`. `decor` : `plage`, `prairie`, `nuit`, `cuisine`, `espace`, `fondmarin`. `objets` = [{e, x, y, taille?, miroir?, tourne?, b?}] dans une image de 960 × 620 (x de 70 à 890, y de 70 à 560), 6 à 10 objets de 70 à 230 px ; `b` = ce qui change en bas : `{absent: true}`, `{e: '🦞'}`, `{miroir: true}`, `{x, y}`, `{taille}`, `{tourne}`. Les cercles se tracent dans l'ordre des objets qui ont `b` : `premier` = le début de la première solution dite, moins la fin du compte à rebours ; `ecart` = le temps entre deux.
 - `palette` (lagon, citron, raisin, menthe, braise, nuit) : sinon les couleurs changent seules.
 

@@ -63,10 +63,11 @@ describe("N. Le parcours du client : la page conseille les choix qui font des vu
 });
 
 describe("G. Les sous-titres restent hors de la zone des réseaux", () => {
-  it("le bas du texte ne descend jamais sous 79 % de la hauteur, et 90 px de marge de chaque côté", () => {
+  it("le bas du texte ne descend jamais sous 79 % de la hauteur, et 125 px de marge de chaque côté", () => {
     const F = lire("moteur/src/Film.tsx");
     expect(F).toContain("paddingBottom: 1920 - 1510");
-    expect(F).toContain("maxWidth: 900, lineHeight: 1.05");
+    expect(F).toContain("maxWidth: LARGE + 8, lineHeight: 1.05");   // 3.33 : 830 px au plus (les boutons des applications)
+    expect(Number(/LARGE = (\d+)/.exec(lire("moteur/src/groupes.ts"))![1])).toBeLessThanOrEqual(830);
     expect(F).not.toContain("paddingTop: 1395");
     expect(lire("outils/verifier.py")).toContain("BANDE_SOUS_TITRES = {'bas': (0.66, 0.80), 'petit': (0.76, 0.84)}");
   });
@@ -158,7 +159,11 @@ describe("G. Rien d'important sous les onglets du haut de l'application", () => 
     for (const f of ["quiz", "emojis"]) expect(lire(`moteur/src/formats/${f}.tsx`)).not.toMatch(/<BandeauDefi defi=\{defi\} top=/);
     const I = lire("moteur/src/formats/intrus.tsx");
     expect(I).toContain("position: 'absolute', top: 190, width: 1080");
-    expect(I).toContain("sommet = 400;");
+    // 3.33 : la grille commence sous la consigne, et son compte à rebours finit au-dessus des textes de l'application (y = 1515)
+    const nombre = (r: RegExp) => Number(I.match(r)![1]);
+    const sommet = nombre(/sommet = (\d+);/), sous = nombre(/haut=\{sommet \+ haut \+ (\d+)\}/), chrono = nombre(/<Chrono debut=\{compteA\} duree=\{reflexion\} encre=\{encre\} taille=\{(\d+)\}/);
+    expect(sommet).toBeGreaterThanOrEqual(340);
+    expect(sommet + nombre(/const L = \d+, H = (\d+)/) + sous + chrono).toBeLessThanOrEqual(1515);
     const M = lire("moteur/src/formats/miniserie.tsx");
     expect(M).not.toMatch(/top: 1[0-2]0[,}]/);
     expect((M.match(/top: 250/g) || []).length).toBe(3);

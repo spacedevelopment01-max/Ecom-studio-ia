@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Rend la vidéo d'un dossier (Mac, Windows, Linux) :
   python3 outils/rendu.py donnees/comptes/<compte>/videos/<id> [--brouillon]
+  --brouillon (3.33) : seulement les images, sans le son, en quelques dizaines de secondes -> controle.jpg, controle-2.jpg…
+  (une image par seconde, le temps écrit dessus) et la liste des textes coupés, cachés ou recouverts, avec leur moment.
   python3 outils/rendu.py <dossier> --sans-musique   -> video-tiktok.mp4 : la vidéo finie, sans la musique (voix et bruitages
   gardés), pour y ajouter dans TikTok le son conseillé. Rapide : seul le son est refait, l'image est reprise de video.mp4.
   python3 outils/rendu.py <dossier> --images 3,12.5,20   -> seulement ces images (en secondes), dans <dossier>/images/ :
-  le plus rapide pour vérifier une vidéo en 3D, dont le brouillon coûte autant que le rendu final.
+  de quoi revoir un moment précis après une correction.
   python3 outils/rendu.py <dossier> --debut 5 [--plans <dossier>/debuts/<nom>/plans.tsx] [--sortie <fichier.mp4>]
   -> seulement les 5 premières secondes (images 0 à 149), en demi-taille, avec le son : de quoi juger et comparer des
   débuts (outils/debuts.py) sans refaire toute la vidéo. --plans prend une autre version des plans (un autre début).
@@ -133,6 +135,88 @@ def calcul_juste(D, cfg):
 
 def run(*a, **k): subprocess.run([str(x) for x in a], check=True, **k)
 duree = systeme.duree
+
+# 3.33 : ce que le moteur a vu des textes pendant le rendu (moteur/src/regard.tsx) : {image: [défauts]}, une image toutes les
+# demi-secondes. Un texte coupé, caché par les sous-titres ou recouvert ne se voyait qu'à l'œil, sur des images de 240 pixels.
+VUS, PAS_VU = {}, 15
+def rendre(*a, **k):
+    """« run » pour le moteur vidéo : les lignes où il dit ce qu'il a vu des textes sont gardées (VUS), les autres s'affichent
+    comme avant ; un rendu qui échoue s'arrête de la même façon"""
+    p = subprocess.Popen([str(x) for x in a], stderr=subprocess.PIPE, text=True, encoding='utf-8', errors='replace', **k)
+    garde = ''   # le moteur annonce d'abord l'onglet qui parle (« [Tab 1, …] »), sur une ligne à part : elle attend la suivante
+    for l in p.stderr:
+        m = re.search(r'\[clap-textes\] (\{.*\})', l)
+        if m:
+            garde = ''
+            try: x = json.loads(m.group(1)); VUS[int(x['f'])] = [d for d in x['d'] if isinstance(d, dict) and d.get('t')]
+            except Exception: pass
+            continue
+        if garde: sys.stderr.write(garde); garde = ''
+        if re.match(r'(\x1b\[[\d;]*m|\s)*\[?\s*Tab \d+[^\]]*\]?(\x1b\[[\d;]*m|\s)*$', l): garde = l
+        else: sys.stderr.write(l)
+        sys.stderr.flush()
+    if garde: sys.stderr.write(garde)
+    if p.wait(): raise subprocess.CalledProcessError(p.returncode, p.args)
+
+def temps_dit(t): return re.sub(',0$', '', f'{t:.1f}'.replace('.', ','))
+def retirer(L):
+    for f in L:
+        try: f.unlink()
+        except OSError: pass   # déjà parti, ou ouvert dans un autre programme (Windows) : jamais une panne pour ça
+
+def textes_a_revoir(pas=PAS_VU):
+    """les défauts qui durent (au moins deux images regardées de suite, une seconde pour un texte au bord : une entrée, une sortie
+    ou un zoom rapide ne compte pas), dans l'ordre de la vidéo : [{de, a, t, quoi}], en secondes et en phrases simples. Un nombre
+    qui défile est le même texte."""
+    suites = {}
+    for f in sorted(VUS):
+        for d in VUS[f]:
+            cle = (d.get('q'), re.sub(r'\d[\d\s.,]*', '0', str(d['t'])), d.get('cote'))
+            L = suites.setdefault(cle, [])
+            if L and f - L[-1]['a'] <= pas:
+                L[-1]['a'] = f
+                if (d.get('px') or 0) > L[-1]['px']: L[-1].update(px=d['px'], t=d['t'])
+            else: L.append({'de': f, 'a': f, 'px': d.get('px') or 0, 't': d['t'], 'q': d.get('q'), 'cote': d.get('cote'), 'par': d.get('par'), 'y': d.get('y')})
+    R = []
+    for x in (x for L in suites.values() for x in L if x['a'] - x['de'] >= (30 if x['q'] == 'bord' else 1)):
+        if x['q'] == 'bord':
+            quoi = f"sort de l'écran {x['cote']} ({x['px'] - 20} pixels dehors) : rapproche-le du centre, ou écris-le plus petit" if x['px'] > 20 and x['cote'] in ('à gauche', 'à droite') \
+                else f"touche le bord de l'écran {x['cote']} : laisse-lui au moins 40 pixels" if x['cote'] in ('à gauche', 'à droite') else f"sort de l'écran {x['cote']}"
+        elif x['q'] == 'sous-titres': quoi = "est caché par les sous-titres : remonte-le au-dessus de y = 1330"
+        elif x['q'] == 'texte': quoi = f"et « {x['par']} » sont écrits l'un sur l'autre : écarte-les, ou fais partir le premier avant"
+        else: quoi = f"est recouvert en partie par {x['par'] if str(x.get('par') or '').startswith("l'image ") else 'un dessin posé dessus'} : écarte-les"
+        R.append({'de': round(x['de'] / 30, 1), 'a': round(x['a'] / 30, 1), 't': x['t'], 'q': x['q'], 'quoi': quoi})
+    R.sort(key=lambda x: (x['de'], x['t'])); return R
+
+def dire_textes(R):
+    if not R: return
+    print(f"⚠️ {len(R)} texte{'s' if len(R) > 1 else ''} à revoir (mesuré pendant le rendu) :")
+    for x in R[:20]: print(f"- de {temps_dit(x['de'])} à {temps_dit(x['a'])} s : « {x['t']} » {x['quoi']}.")
+    if len(R) > 20: print(f'- et {len(R) - 20} autres du même genre.')
+
+def brouillon_rapide(D, rem, nav, rythme, trois_d):
+    """3.33 : le brouillon refaisait toute la vidéo en demi-taille, son compris (presque aussi long que le montage) pour 12 images
+    regardées. Il ne calcule plus qu'une image toutes les demi-secondes (toutes les 1,5 s en 3D, plus lente) : les planches d'une
+    image par seconde, et les textes qui se cachent ou sortent de l'écran."""
+    from PIL import Image
+    import verifier
+    pas = 45 if trois_d else PAS_VU
+    retirer(list(D.glob('controle-[0-9]*.jpg')) + [D / 'brouillon.mp4'])
+    I = pathlib.Path(tempfile.mkdtemp(prefix='clap-brouillon-'))
+    try:
+        rendre(*rem, 'render', 'src/index.ts', 'Video', I / 'images', '--sequence', f'--every-nth-frame={pas}', '--image-format=jpeg', '--jpeg-quality=85', '--scale=0.25', *nav, *rythme, '--log=error', cwd=M)
+        L = sorted((I / 'images').glob('*.jpeg'))
+        if not L: raise RuntimeError('le moteur vidéo n’a rendu aucune image')
+        cases = [(temps_dit(k * pas / 30), f) for k, f in enumerate(L) if trois_d or k * pas % 30 == 0]
+        police, noms = verifier.police_planche(), []
+        for k in range(0, len(cases), 12):
+            nom = D / ('controle.jpg' if not k else f'controle-{k // 12 + 1}.jpg'); lot = []
+            for t, f in cases[k:k + 12]:
+                with Image.open(f) as im: lot.append((t, im.convert('RGB')))
+            verifier.planche_de(lot, police).save(nom, format='JPEG', quality=88); noms.append(nom)
+    finally: shutil.rmtree(I, ignore_errors=True)
+    print(f"Brouillon : regarde {'cette planche' if len(noms) == 1 else f'ces {len(noms)} planches'} ({'une image toutes les 1,5 s' if trois_d else 'une image par seconde'}) : " + ', '.join(str(n) for n in noms))
+    dire_textes(textes_a_revoir(pas))
 
 # 3.29 : ce qui doit encore se lire à la toute fin du montage, après la ligne « Vidéo : … » (c'est la fin de la sortie que lit
 # celui qui écrit le mot de fin pour le client). Avant, « Effet sur la voix impossible » passait au milieu du journal : le client
@@ -306,7 +390,7 @@ def main():
         C = M / 'src' / 'courante' / 'config.json'; c2 = dict(cfg); c2['musique'] = None
         C.write_text(json.dumps(c2, ensure_ascii=False), encoding='utf-8')
         son = D / 'son-sans-musique.aac'
-        run(*rem, 'render', 'src/index.ts', 'Video', son, '--codec=aac', *nav, '--log=error', cwd=M)
+        rendre(*rem, 'render', 'src/index.ts', 'Video', son, '--codec=aac', *nav, '--log=error', cwd=M)
         out = D / 'video-tiktok.mp4'
         run(ffmpeg, '-v', 'error', '-y', '-i', V, '-i', son, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-af', niveau_final(ffmpeg, son),
             '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-shortest', '-movflags', '+faststart', out)
@@ -319,7 +403,7 @@ def main():
         (D / 'images').mkdir(exist_ok=True)
         for t in temps:
             out = D / 'images' / f'image-{t:05.1f}.jpg'
-            run(*rem, 'still', paquet, 'Video', out, f'--frame={round(t * 30)}', *nav, *rythme[1:], '--image-format=jpeg', '--scale=0.5', '--log=error', cwd=M)
+            rendre(*rem, 'still', paquet, 'Video', out, f'--frame={round(t * 30)}', *nav, *rythme[1:], '--image-format=jpeg', '--scale=0.5', '--log=error', cwd=M)
             print(out)
         shutil.rmtree(paquet, ignore_errors=True); return
     if '--debut' in sys.argv:
@@ -328,20 +412,22 @@ def main():
         derniere = systeme.fenetre_images(D_, 30, max(1, round(float(cfg.get('duree') or D_) * 30)))
         n = derniere + 1
         out = pathlib.Path(sys.argv[sys.argv.index('--sortie') + 1]).resolve() if '--sortie' in sys.argv else D / 'debut.mp4'
-        run(*rem, 'render', 'src/index.ts', 'Video', out, f'--frames=0-{n - 1}', *nav, *rythme, '--scale=0.5', '--log=error', cwd=M)
+        rendre(*rem, 'render', 'src/index.ts', 'Video', out, f'--frames=0-{n - 1}', *nav, *rythme, '--scale=0.5', '--log=error', cwd=M)
         print(f'Début : {out} ({n / 30:.1f} s)'); return
-    if brouillon:
-        V = D / 'brouillon.mp4'
-        run(*rem, 'render', 'src/index.ts', 'Video', V, *nav, *rythme, '--scale=0.5', '--log=error', cwd=M)
-    else:
-        brut = D / 'brut.mp4'; V = D / 'video.mp4'
-        run(*rem, 'render', 'src/index.ts', 'Video', brut, *nav, *rythme, *FINITION, '--log=error', cwd=M)
-        # 2.94 : la vidéo d'avant n'est remplacée que par une vidéo complète (un disque plein en route la gardait abîmée)
-        neuve = D / 'video.nouvelle.mp4'
-        try: run(ffmpeg, '-v', 'error', '-y', '-i', brut, '-c:v', 'copy', '-af', niveau_final(ffmpeg, brut, float(cfg.get('sonie', -14.0))), '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', neuve)
-        except BaseException: neuve.unlink(missing_ok=True); raise
-        systeme.remplacer(neuve, V)
-        brut.unlink()
+    if brouillon: brouillon_rapide(D, rem, nav, rythme, trois_d); return
+    brut = D / 'brut.mp4'; V = D / 'video.mp4'
+    rendre(*rem, 'render', 'src/index.ts', 'Video', brut, *nav, *rythme, *FINITION, '--log=error', cwd=M)
+    # 2.94 : la vidéo d'avant n'est remplacée que par une vidéo complète (un disque plein en route la gardait abîmée)
+    neuve = D / 'video.nouvelle.mp4'
+    try: run(ffmpeg, '-v', 'error', '-y', '-i', brut, '-c:v', 'copy', '-af', niveau_final(ffmpeg, brut, float(cfg.get('sonie', -14.0))), '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', neuve)
+    except BaseException: neuve.unlink(missing_ok=True); raise
+    systeme.remplacer(neuve, V)
+    brut.unlink()
+    # 3.33 : les textes à revoir de cette vidéo-là (outils/verifier.py les donne au relecteur) ; les planches du brouillon ont servi
+    textes = textes_a_revoir()
+    try: (D / 'textes.json').write_text(json.dumps({'octets': V.stat().st_size, 'textes': textes}, ensure_ascii=False, indent=1), encoding='utf-8')
+    except OSError: pass
+    retirer(D.glob('controle-[0-9]*.jpg'))
     d = duree(V); I = M / 'public' / 'courante' / 'planche'
     if I.exists(): shutil.rmtree(I)
     I.mkdir(parents=True)
@@ -355,6 +441,7 @@ def main():
     try: run(*rem, 'still', 'src/index.ts', 'Video', D / 'couverture.jpg', f'--frame={min(round(tc * 30), max(0, round(d * 30) - 1))}', '--props={"couverture":true}', *nav, *rythme[1:], '--image-format=jpeg', '--jpeg-quality=92', '--log=error', cwd=M)   # 3.29 : *rythme[1:] = le rendu logiciel d'une vidéo en 3D, pour la couverture aussi
     except Exception: run(ffmpeg, '-v', 'error', '-y', '-ss', str(tc), '-i', V, '-frames:v', '1', '-q:v', '2', D / 'couverture.jpg')
     print(f'Vidéo : {V} ({d:.1f} s) — planche : {D / "controle.jpg"} — couverture : {D / "couverture.jpg"}')
+    dire_textes(textes)
 
 def main_et_rappels():
     """le montage, puis ce qui doit se lire en dernier (A_REDIRE) ; rien de plus quand le montage échoue"""

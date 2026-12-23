@@ -77,19 +77,21 @@ const Tete: React.FC<{numero?: number; total?: number; categorie: string; consig
 	);
 };
 
-/** le bas d'une manche : le compte à rebours et l'appel, puis, à la solution, une bulle blanche (où était l'intrus) */
+/** le bas d'une manche : le compte à rebours et l'appel côte à côte, puis, à la solution, une bulle blanche (où était l'intrus).
+ *  3.33 : tout le jeu tient au-dessus de y = 1515 et à gauche de x = 980. Avant, le compte à rebours et l'appel étaient dessous,
+ *  là où TikTok, Shorts et Reels écrivent la légende, et le bord droit de la grille passait sous leurs boutons. */
 const Pied: React.FC<{compteA: number; reflexion: number; encre: string; appel: string; solution?: string; haut: number}> = ({compteA, reflexion, encre, appel, solution, haut}) => {
 	const t = useT(), revele = compteA + reflexion, kr = ressort(t, revele + 0.35, 220, 11);
 	return (
-		<div style={{position: 'absolute', top: haut, width: 1080, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18}}>
+		<div style={{position: 'absolute', top: haut, width: 1080, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 26}}>
 			{t < revele ? (
 				<>
-					<Chrono debut={compteA} duree={reflexion} encre={encre} />
-					<div style={{background: '#fff', color: encre, fontFamily: INTER, fontWeight: 900, fontSize: 40, padding: '12px 30px', borderRadius: 999, boxShadow: `0 8px 0 ${encre}`,
-						opacity: entre(t, compteA - 0.2, compteA + 0.2), transform: `scale(${1 + 0.035 * Math.sin(t * 8)})`, whiteSpace: 'nowrap'}}>{appel}</div>
+					<Chrono debut={compteA} duree={reflexion} encre={encre} taille={148} />
+					<div style={{background: '#fff', color: encre, fontFamily: INTER, fontWeight: 900, fontSize: 38, lineHeight: 1.15, padding: '14px 32px', borderRadius: 34, boxShadow: `0 8px 0 ${encre}`,
+						opacity: entre(t, compteA - 0.2, compteA + 0.2), transform: `scale(${1 + 0.035 * Math.sin(t * 8)})`, maxWidth: 560, textAlign: 'center', textWrap: 'balance' as never}}>{appel}</div>
 				</>
 			) : solution ? (
-				<div style={{marginTop: 40, background: '#fff', borderRadius: 36, padding: '22px 44px', boxShadow: `0 12px 0 ${encre}`, transform: `rotate(${-2 + 2 * (1 - kr)}deg) scale(${0.4 + 0.6 * kr})`,
+				<div style={{marginTop: 10, background: '#fff', borderRadius: 36, padding: '18px 44px', boxShadow: `0 12px 0 ${encre}`, transform: `rotate(${-2 + 2 * (1 - kr)}deg) scale(${0.4 + 0.6 * kr})`,
 					fontFamily: LILITA_I, fontSize: 64, color: encre, whiteSpace: 'nowrap', position: 'relative'}}>
 					{solution}
 					<div style={{position: 'absolute', right: -24, top: -28, width: 66, height: 66, borderRadius: 999, background: '#22c55e', border: '6px solid #fff', display: 'grid', placeItems: 'center',
@@ -112,9 +114,9 @@ export const GrilleIntrus: React.FC<{motif: string; intrus?: string; effet?: 'mi
 	palette, appel = 'Tu l’as vu ? Dis où en commentaire', solution, texte}) => {
 	usePoliceEmojis();
 	const t = useT(), [, , , encre] = couleurs(palette, numero), revele = compteA + reflexion, apres = t >= revele;
-	// la carte blanche : 1000 px de large au plus, 1150 de haut au plus ; des cases carrées
-	const L = 1000, H = 1150, marge = 30, cote = Math.floor(Math.min((L - 2 * marge) / colonnes, (H - 2 * marge) / lignes));
-	const larg = cote * colonnes + 2 * marge, haut = cote * lignes + 2 * marge, gauche = (1080 - larg) / 2, sommet = 400;   // 3.17 (audit) : la tête descend sous les onglets de l'application
+	// la carte blanche : 880 px de large au plus, 960 de haut au plus (tout ce que les applications laissent libre) ; des cases carrées
+	const L = 880, H = 960, marge = 30, cote = Math.floor(Math.min((L - 2 * marge) / colonnes, (H - 2 * marge) / lignes));
+	const larg = cote * colonnes + 2 * marge, haut = cote * lignes + 2 * marge, gauche = (1080 - larg) / 2, sommet = 372;   // 3.17 (audit) : la tête descend sous les onglets de l'application
 	const taille = Math.round(cote * (texte ? 0.86 : 0.8));
 	const xi = marge + (colonne - 0.5) * cote, yi = marge + (ligne - 0.5) * cote;
 	// à la solution : on zoome un peu vers l'intrus, les autres pâlissent, lui grossit
@@ -154,7 +156,7 @@ export const GrilleIntrus: React.FC<{motif: string; intrus?: string; effet?: 'mi
 					<Entoure x={xi} y={yi} r={cote * 0.82} debut={revele + 0.2} />
 				</div>
 			</div>
-			<Pied compteA={compteA} reflexion={reflexion} encre={encre} appel={appel} haut={sommet + haut + 40}
+			<Pied compteA={compteA} reflexion={reflexion} encre={encre} appel={appel} haut={sommet + haut + 32}
 				solution={solution || `Ligne ${ligne}, colonne ${colonne}`} />
 		</AbsoluteFill>
 	);
@@ -296,8 +298,9 @@ export const Differences: React.FC<{decor: Decor; objets: ObjetScene[]; categori
 	const t = useT(), [, , , encre] = couleurs(palette, numero), revele = compteA + reflexion;
 	const diffs = objets.filter((o) => o.b).map((o) => ({a: {x: o.x, y: o.y}, b: {x: o.b?.x ?? o.x, y: o.b?.y ?? o.y}, r: Math.max(o.taille ?? 110, o.b?.taille ?? 0) * 0.62}));
 	const n = diffs.length;
-	// les deux images : 960 × 620, réduites à 0,94 pour laisser l'en-tête et le compte à rebours
-	const S = 0.94, w = W * S, h = H * S, gauche = (1080 - w) / 2, hautA = 300, hautB = hautA + h + 34;
+	// les deux images : 960 × 620, réduites aux trois quarts : la consigne au-dessus, le compte à rebours dessous, tout se voit dans
+	// les applications (avant 3.33, l'image du haut cachait la moitié de la consigne et le compte à rebours était sous la légende)
+	const S = 0.75, w = W * S, h = H * S, gauche = (1080 - w) / 2, hautA = 370, hautB = hautA + h + 42;
 	const kA = ressort(t, defi ? -0.4 : 0, 170, 13), kB = ressort(t, defi ? -0.3 : 0.12, 170, 13);
 	const quand = (i: number) => revele + premier + i * ecart;
 	const trouve = diffs.filter((_, i) => t >= quand(i)).length;
@@ -317,15 +320,15 @@ export const Differences: React.FC<{decor: Decor; objets: ObjetScene[]; categori
 			<Tete numero={numero} total={total} categorie={categorie} consigne={consigne || `Trouve les ${n} différences !`} encre={encre} defi={defi} />
 			<div style={{...cadre(kA), top: hautA}}>{image('a')}</div>
 			<div style={{...cadre(kB), top: hautB}}>{image('b')}</div>
-			<div style={{position: 'absolute', top: hautB + h + 40, width: 1080, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 30}}>
+			<div style={{position: 'absolute', top: hautB + h + 34, width: 1080, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 26}}>
 				{t < revele ? (
 					<>
-						<Chrono debut={compteA} duree={reflexion} encre={encre} taille={170} />
+						<Chrono debut={compteA} duree={reflexion} encre={encre} taille={128} />
 						<div style={{background: '#fff', color: encre, fontFamily: INTER, fontWeight: 900, fontSize: 40, padding: '12px 28px', borderRadius: 999, boxShadow: `0 8px 0 ${encre}`,
 							opacity: entre(t, compteA - 0.2, compteA + 0.2), whiteSpace: 'nowrap'}}>{appel}</div>
 					</>
 				) : (
-					<div style={{display: 'flex', gap: 16, alignItems: 'center', marginTop: 20}}>
+					<div style={{display: 'flex', gap: 16, alignItems: 'center', marginTop: 12}}>
 						{diffs.map((_, i) => {
 							const k = ressort(t, quand(i) + 0.1, 260, 11);
 							return <div key={i} style={{width: 92, height: 92, borderRadius: 999, background: i < trouve ? ROUGE : 'rgba(255,255,255,.3)', border: '6px solid #fff', display: 'grid', placeItems: 'center',

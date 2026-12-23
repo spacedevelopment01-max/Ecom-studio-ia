@@ -125,7 +125,7 @@ export const PLANS: [number, number, React.FC][] = [
 		<PlanMotion motif="uni">
 			<Particules type="etoiles" x={540} y={760} t0={-0.2} nombre={40} />
 			<Pastille e="🔭" x={540} y={760} taille={240} t0={-0.1} couleur="#4d9de0" />
-			<Mots texte="Quand tu regardes *le ciel*" y={1000} t0={0.2} mode="flou" taille={88} />
+			<Mots texte="Quand tu regardes *le ciel*" y={1000} t0={0.2} mode="flou" taille={104} largeur={760} />
 		</PlanMotion>
 	)],
 	[28.6, 32, () => (

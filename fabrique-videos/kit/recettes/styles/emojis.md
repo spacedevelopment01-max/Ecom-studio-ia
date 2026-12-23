@@ -14,7 +14,7 @@
 ## Le début
 
 - **Image 0** : `<IntroEmojis total={5} theme="…" pique="…" />` (la réponse est libre : pas de chance au hasard à calculer).
-- **Première phrase** : le défi, avec au plus quelques mots du thème ; **une seule phrase avant la première devinette**.
+- **Première phrase** : ce qui pique, ou le défi avec quelques mots du thème, 45 caractères au plus ; **une seule phrase avant la première devinette**.
 - **Juste après** : la devinette 1 à l'écran avant 1,5 s, `defi={{total: 5, pique: "…"}}`.
 - **Le piège** : une première devinette trop dure.
 

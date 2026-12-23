@@ -21,7 +21,7 @@ describe("le texte ne tremble plus", () => {
   });
   it("les polices s'ajoutent toutes ensemble, dans l'ordre de la liste (jamais dans l'ordre où elles finissent de se charger)", () => {
     const bloc = film.slice(film.indexOf("export const chargerPolices"), film.indexOf("// une série"));
-    expect(bloc).toContain(".then((L) => { L.forEach((ff) => { if (ff) (document.fonts as any).add(ff); }); })");
+    expect(bloc).toContain(".then((L) => { L.forEach((ff) => { if (ff) (document.fonts as any).add(ff); }); policesPretes = true; })");   // 3.33 : puis les sous-titres se mesurent avec elles
     expect(bloc).not.toMatch(/\.load\(\)\.then\(\(ff\) =>/);
   });
 });

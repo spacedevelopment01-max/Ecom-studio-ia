@@ -550,7 +550,7 @@ def percussions(P, style, m, t, tb, mesure, L, N, m_fort, rng):
         return
 
 
-def au_volume(son, cible=-15.0):
+def au_volume(son, cible=-16.0):
     """Le volume final (3.33) : UN SEUL réglage pour toute la musique, pour qu'elle monte vraiment jusqu'au moment fort (le réglage
     d'avant remontait sans cesse les passages doux et écrasait la montée). Les graves qu'un téléphone ne sait pas jouer sont allégés, la
     force est mesurée comme l'oreille l'entend (BS.1770), et rien ne sature."""

@@ -14,6 +14,7 @@ import {ThreeCanvas} from '@remotion/three';
 import {useThree} from '@react-three/fiber';
 import * as THREE from 'three';
 import {entre, media, ressort, useT} from './base';
+import {motsEntiers} from '../insecable';
 
 /* ---------- les couleurs et les polices du style (toujours les mêmes : c'est la signature du décryptage) ---------- */
 export const DEC = {or: '#d9b25f', orVif: '#f3d58c', orSombre: '#7a6230', nuit: '#060607', creme: '#efe6d2',
@@ -401,7 +402,7 @@ export const ListeCoches: React.FC<{grand: string; sous?: string; lignes: [strin
 export const Citation: React.FC<{texte: string; qui?: string; source: string; date: string; a?: number}> = ({texte, qui, source, date, a = 0}) => {
 	const t = useT();
 	const k = ressort(t, a, 120, 16);
-	const mots = texte.split(' ');
+	const mots = motsEntiers(texte);
 	const vus = Math.round(mots.length * entre(t, a + 0.1, a + 0.1 + mots.length * 0.09));
 	return (
 		<AbsoluteFill style={{background: `radial-gradient(ellipse at 50% 42%, #1c1710 0%, ${NUIT} 70%)`}}>

@@ -6,7 +6,7 @@ le prix de la voix (une fois la voix payée, changer un mot coûte une nouvelle 
 
 Vérifie l'accroche (recettes/accroche.md : première phrase courte, aucune formule usée, ni date d'abord, ni chiffre inventé sur les
 gens ; le texte commence par une des accroches notées 8 ou plus par le juge, outils/juge_accroches.py), la longueur pour la durée
-choisie (18 caractères lus par seconde), l'ouverture « Tu fais N/N ? » des quiz et des émojis, ce que demandent certains styles
+choisie (18 caractères lus par seconde), l'ouverture des jeux, ce que demandent certains styles
 (tu préfères, duel, astuce, peur, Et si), la fin (pas d'« abonne-toi », pas de fin annoncée), et que ni l'accroche ni
 l'histoire ne reprennent une autre vidéo des comptes de cet ordinateur. Règles : recettes/ecriture.md.
 Écrit <dossier>/ecriture.json = {ok, problemes: [{gravite, quoi}]}.
@@ -169,6 +169,11 @@ def idee_du_client(v, A, i, note):
     """3.25 : l'accroche vient d'une idée écrite par le client (« Ton idée d'accroche », demande polir_accroche) : c'est son choix,
     elle peut ouvrir la vidéo sous 8, mais jamais à 0 (pas claire, pas vraie, ou rien ressenti : recettes/accroche.md, « L'idée du client »)"""
     return bool(v.get('idee_accroche')) and 0 <= i < len(A) and isinstance(A[i], dict) and A[i].get('client') is True and note > 0
+
+def accroche_en_deux(d, p):
+    """l'accroche déjà jugée contient elle-même cette deuxième phrase (un jeu écrit avant la 3.33, ou l'idée du client) : elle reste"""
+    try: return any(isinstance(x, dict) and norm(p) in norm(x.get('texte', '')) for x in JA.lire_accroches(d)[1] or [])
+    except Exception: return False
 
 def ouverture_du_client(v, d, F):
     """3.33 : le texte s'ouvre sur l'idée d'accroche du client (la meilleure de ses 5 versions, notée au-dessus de 0). Sa forme lui
@@ -369,9 +374,10 @@ def controler(compte, vid, P=None, apres_voix=False):
         if nc < mini or nc > maxi:
             P.append({'gravite': 'a_corriger', 'quoi': f'{nc} caractères à lire : pour {NOM_DUREE[duree]}, vise {a} à {b}'
                       + (f' (au plus {int(maxi)}, sinon la vidéo montée dépasserait {hi} s)' if nc > maxi else '')})
-    # 3. l'ouverture des quiz (et des devinettes en émojis)
-    if fr and style in ('quiz', 'vraifaux', 'emojis') and not DEFI.search(' '.join(F[:2])):
-        P.append({'gravite': 'a_corriger', 'quoi': 'le quiz ne s’ouvre pas sur le défi « Tu fais N sur N ? » dans la première phrase'})
+    # 3. l'ouverture des jeux. 3.33 : le défi « N/N ? » est écrit en grand à l'image 0 (outils/verifier.py le vérifie) ; la voix ne dit
+    # qu'une phrase puis la question 1. Avant, elle devait redire le défi, et la première question attendait
+    if fr and style in JA.JEUX and len(F) > 1 and DEFI.search(F[1]) and not accroche_en_deux(d, F[1]):
+        P.append({'gravite': 'a_corriger', 'quoi': f'« {F[1][:50]} » est déjà écrit en grand à l’écran : retire-le de la voix, la question 1 vient tout de suite après la première phrase (recettes/jeux.md)'})
     # 3 bis. ce que demande chaque style (recettes/styles/<style>.md)
     tout = ' '.join(F)
     if style == 'preferes':

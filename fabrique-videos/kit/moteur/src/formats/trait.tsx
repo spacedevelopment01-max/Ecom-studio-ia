@@ -6,6 +6,7 @@ import React, {useContext, useEffect, useState} from 'react';
 import {Internals, continueRender, delayRender, staticFile, useCurrentFrame, interpolate, Easing, spring, getInputProps} from 'remotion';
 export const COUVERTURE_A = Boolean(((typeof window === 'undefined' ? {} : getInputProps()) as {couverture?: boolean})?.couverture);   // la couverture se fait sans sous-titres
 import minutage from '../courante/minutage.json';
+import {insecable, motsEntiers} from '../insecable';
 
 export const FPS_A = 30;
 export const BALOO = 'Baloo2, Lilita, Inter, sans-serif';
@@ -95,14 +96,14 @@ export const hasard = (i: number) => { const x = Math.sin(i * 127.1 + 311.7) * 4
 /** coupe un texte en lignes d'environ `max` caractères */
 export const lignesA = (texte: string, max = 22): string[] => {
 	const L: string[] = []; let l = '';
-	for (const w of texte.split(/\s+/)) {
+	for (const w of motsEntiers(texte)) {
 		if (l && (l + ' ' + w).length > max) { L.push(l); l = w; } else l = l ? l + ' ' + w : w;
 	}
 	if (l) L.push(l);
 	return L;
 };
 /** remplace l'espace avant « ? ! : ; » par une espace insécable (la ponctuation ne part jamais seule à la ligne) */
-export const insec = (s: string) => s.replace(/ ([?!:;»])/g, ' $1').replace(/« /g, '« ');
+export const insec = insecable;
 
 // ---------- le crayon ----------
 /** filtre « crayon » : les traits tremblent un peu, et changent légèrement toutes les 4 images (effet dessin animé fait main) */

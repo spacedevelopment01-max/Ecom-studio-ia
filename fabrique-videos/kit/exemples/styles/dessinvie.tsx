@@ -35,7 +35,7 @@ export const PLANS: [number, number, React.FC][] = [
 				<EcritDv x={430} y={1130} texte="Mexique" debut={1.6} />
 				<CheminDv d={route} debut={2} duree={2.6} />
 				{[0, 0.4, 0.8].map((d, i) => <VoyageDv key={i} d={route} debut={2.2 + d} duree={3.4}><PapillonVolDv s={0.12} phase={i * 0.3} /></VoyageDv>)}
-				<TamponDv x={760} y={880} texte="≈ 5 000 km" debut={4.2} />
+				<TamponDv x={750} y={960} taille={78} texte="≈ 5 000 km" debut={4.2} />
 			</PageDv>
 		);
 	}],
@@ -43,7 +43,7 @@ export const PLANS: [number, number, React.FC][] = [
 	[13, 19, () => (
 		<PageDv fond="creme" titre="sur un seul arbre" titreDebut={2.4} entree="page" zoom={[[0, 1], [6, 1.1]]} vers={[540, 900]}>
 			<MontagnesDv x={540} y={1300} s={1.1} debut={0} duree={1} />
-			<SapinDv x={540} y={1330} s={1.2} debut={0.4} duree={1.8} grappes={22} />
+			<SapinDv x={540} y={1330} s={1} debut={0.4} duree={1.8} grappes={22} />
 			{[0, 1, 2, 3, 4].map((i) => <PapillonVolDv key={i} x={250 + i * 140} y={500 + (i % 2) * 120} s={0.1} rot={-15 + i * 8} phase={i * 0.2} op={i < 5 ? 1 : 0} />)}
 		</PageDv>
 	)],
