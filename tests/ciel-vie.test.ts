@@ -187,6 +187,8 @@ describe("Ciel — la constellation du projet dessinée par le moteur de l'accue
     expect(etatDeBranche(b("done", "conflict"))).toBe("avis");
     expect(etatDeBranche(b("todo", "later"))).toBe("avenir");
     expect(etatDeBranche(b("skipped", "later"))).toBe("sans");
+    // Passée, mais du travail existe : « Commencé » brille, jamais éteint (vu sur un projet avec quatre publicités).
+    expect(etatDeBranche(b("skipped", "active"))).toBe("cours");
   });
   it("la croissance : de petites étoiles par mois de vrai travail ; sans travail, aucune", () => {
     expect(etoilesDuMois(0)).toBe(0);

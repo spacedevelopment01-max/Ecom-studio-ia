@@ -15,7 +15,7 @@ beforeAll(async () => {
   const s = await import("@/lib/social-v2/soi-meme"), { saveAsset } = await import("@/lib/library"), sharp = (await import("sharp")).default, { runWithLang } = await import("@/lib/i18n-server");
   const u = await createUser(`compte-${Date.now()}@test.fr`, "motdepasse-test", "A"); qui.user = u;
   pid = seedImageFixture(u.id, "cosmetic"); grantProjectPlan(pid, "dominer");
-  const photo = (await saveAsset({ projectId: pid, userId: u.id, data: await sharp({ create: { width: 1080, height: 1080, channels: 3, background: "#7a8f6a" } }).jpeg().toBuffer(), name: "moi.jpg", mime: "image/jpeg", role: "original", kind: "image", origin: "upload", width: 1080, height: 1080 })).id;
+  const photo = (await saveAsset({ projectId: pid, userId: u.id, data: await sharp({ create: { width: 1080, height: 1080, channels: 3, background: "#7a8f6a" } }).jpeg().toBuffer(), name: "moi.jpg", mime: "image/jpeg", role: "original", kind: "image", origin: "upload" })).id;
   const p = loadProject(pid), ecrire = (network: string, caption: string, plus: object = {}) => runWithLang({ ui: "fr", content: "fr" }, () => s.creerSoiMeme(p, u.id, { cle: db.id() + "abcd", networks: [network], title: caption.slice(0, 20), caption, hashtags: "", link: null, media: [photo], at: db.now() + 2 * JOUR, brouillon: false, ...plus } as never)).ids[0];
   ecrire("facebook", "Le soir, la lumière baisse et la peau se repose.");
   const tiktok = ecrire("tiktok", "Au réveil, une noisette suffit pour toute la journée.");

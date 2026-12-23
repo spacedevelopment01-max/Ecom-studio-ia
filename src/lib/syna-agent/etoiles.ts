@@ -3,7 +3,9 @@
  * publicité sont alors « à la demande ». Leur étoile disait « Sans objet », même avec un site en ligne. « Sans objet » ne se dit que de ce
  * dont le client a choisi de se passer.
  */
+import { etatDe, type EtatEtoile } from "../ciel/vue";
 import { one } from "../db";
+import { compteDesCreations } from "../media/compte";
 import { phaseStatus, type Journey, type Phase, type StepStatus } from "./journey";
 
 /** Un site hébergé par le Studio est servi à ses visiteurs. */
@@ -16,4 +18,12 @@ export function statutDeLEtoile(projectId: string, j: Journey, ph: Phase): StepS
   if (s !== "skipped" && s !== "todo") return s;
   if (ph.n === 6 && enLigne(projectId)) return "done";
   return s === "skipped" && (ph.steps as readonly number[]).every((n) => aLaDemande(j, n)) ? "todo" : s;
+}
+
+/** L'étoile dessinée dans « Mes projets » et dans le ciel partagé : des publications ou des publicités faites sans passer par l'étape l'allument aussi, comme au tableau de bord. */
+export function etoileDe(projectId: string, j: Journey, ph: Phase): EtatEtoile {
+  const e = etatDe(statutDeLEtoile(projectId, j, ph));
+  if (e !== "avenir" && e !== "sans") return e;
+  const duTravail = ph.n === 8 ? compteDesCreations(projectId).publicites > 0 : ph.n === 7 && !!one("SELECT 1 FROM posts WHERE project_id=? AND status!='cancelled' LIMIT 1", projectId);
+  return duTravail ? "cours" : e;
 }

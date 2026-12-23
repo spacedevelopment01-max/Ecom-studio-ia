@@ -11,7 +11,7 @@ describe("ce que le projet contient vraiment", async () => {
   const { compteDesCreations } = await import("@/lib/media/compte");
   const { inventory } = await import("@/lib/syna-agent/impact");
   const { emptyJourney, PHASES, setStep } = await import("@/lib/syna-agent/journey");
-  const { statutDeLEtoile } = await import("@/lib/syna-agent/etoiles");
+  const { etoileDe, statutDeLEtoile } = await import("@/lib/syna-agent/etoiles");
   const { siteVuEnLigne } = await import("@/lib/sites/a-jour");
   const { ensureSiteTables } = await import("@/lib/sites/store");
   const fr = <T>(fn: () => T) => runWithLang({ ui: "fr", content: "fr" }, fn);
@@ -49,6 +49,11 @@ describe("ce que le projet contient vraiment", async () => {
     expect(siteVuEnLigne(pid)).toBeNull();
     run("INSERT INTO site_live(project_id,publication_id,updated_at) VALUES(?,?,?)", pid, "pub", now());
     expect(statutDeLEtoile(pid, j, ph(6))).toBe("done");
+    // Mes projets et le ciel partagé : passée et vide, l'étoile reste éteinte ; avec une publicité, elle brille comme au tableau de bord.
+    expect([etoileDe(pid, j, ph(8)), etoileDe(pid, j, ph(3))]).toEqual(["sans", "sans"]);
+    run("INSERT INTO posts(id,project_id,network,format,title,caption,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)", `p-${pid}`, pid, "instagram", "image", "x", "y", "draft", now(), now());
+    setStep(j, 8, "skipped"); setStep(j, 9, "skipped");
+    expect(etoileDe(pid, j, ph(7))).not.toBe("sans");
     // Une étape finie ou en cours garde son état.
     setStep(j, 7, "doing"); expect(statutDeLEtoile(pid, j, ph(6))).toBe("doing");
   });

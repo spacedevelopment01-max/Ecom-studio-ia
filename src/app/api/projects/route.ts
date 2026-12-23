@@ -10,8 +10,7 @@ import { derniereEtape } from "@/lib/ciel/ciel-commun";
 import { familleDe } from "@/lib/ciel/familles";
 import { journeyOfProject } from "@/lib/syna-agent/construction";
 import { PHASES } from "@/lib/syna-agent/journey";
-import { statutDeLEtoile } from "@/lib/syna-agent/etoiles";
-import { etatDe } from "@/lib/ciel/vue";
+import { etoileDe } from "@/lib/syna-agent/etoiles";
 
 export const runtime = "nodejs";
 
@@ -46,7 +45,7 @@ export const GET = handle(async () => {
       subscription: sub ? { id: sub.user_id, plan: sub.plan ?? "creer", status: sub.status, billing: sub.billing, priceCents: sub.price_cents, periodEnd: sub.current_period_end, cancelAtPeriodEnd: !!sub.cancel_at_period_end } : null,
       ai: sub ? aiUsage(user.id, r.id) : null,
       // Sa constellation dans le ciel de l'accueil : sa forme, l'état de ses neuf étoiles, s'il est ouvert ou endormi.
-      ciel: ((j) => ({ forme: formeDuProjet(r.id), etats: PHASES.map((ph) => (j ? etatDe(statutDeLEtoile(r.id, j, ph)) : "avenir")), famille: familleDe(r.sector), ouvert: !!r.ciel_ouvert, endormi: r.status === "paused", dernier: derniereEtape(r.id) }))(journeyOfProject(r.id)),
+      ciel: ((j) => ({ forme: formeDuProjet(r.id), etats: PHASES.map((ph) => (j ? etoileDe(r.id, j, ph) : "avenir")), famille: familleDe(r.sector), ouvert: !!r.ciel_ouvert, endormi: r.status === "paused", dernier: derniereEtape(r.id) }))(journeyOfProject(r.id)),
     };
   };
   return ok({

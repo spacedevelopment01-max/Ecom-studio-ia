@@ -22,11 +22,11 @@ import { chanter, sonActif } from "./son";
 /** L'état dessiné d'une étoile, d'après l'état de l'étape lu par le tableau de bord. */
 export function etatDeBranche(b: Branch): EtatEtoile {
   if (b.step.status === "done" && b.state !== "review" && b.state !== "conflict") return "fait";
-  if (b.step.status === "skipped") return "sans";
   // Elle attend le client (à valider, à vérifier, ancien tarif) : elle clignote comme un phare.
   if (b.state === "review" || b.state === "conflict" || b.step.status === "review") return "avis";
+  // Du travail existe : elle brille, même s'il avait passé l'étape (« Commencé » ne se dessine jamais éteint).
   if (b.step.status === "doing" || b.state === "active" || b.state === "idea") return "cours";
-  return "avenir";
+  return b.step.status === "skipped" ? "sans" : "avenir";
 }
 
 export type Satellite = { id: string; etoile: number; teinte: "produit" | "demandes"; nom: string; href: string; badge?: number };
