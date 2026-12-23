@@ -62,7 +62,7 @@ describe("le cerveau du projet, relié à son catalogue et à sa fiche", async (
     expect(blog).toContain("Fait CONFIRMÉ par le client — Matières (Bougie Figue) : cire de colza et coton");
     expect(blog).toContain("Dit par le client — fabrication : Tout est coulé à la main dans mon atelier");
     expect(blog).toContain("Livraison (donnée par le client) : Colissimo, 4,90 €, offerte dès 60 €");
-    expect(blog).toContain("Retours (donnés par le client) : 30 jours, à ma charge");
+    expect(blog).toContain("Retours (donnés par le client) : 30 jours, à notre charge"); // « à ma charge », lu par l'acheteur, dirait le contraire
     expect(social).toContain("REFUS du client — mots : Jamais le mot cocooning");
     expect(blog).not.toContain("cocooning");
     expect(image).toContain("REFUS du client — mains : Pas mon visage sur les photos");

@@ -7,6 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { destinationProbable, liensSansAdresse, sansLiensMorts } from "@/lib/syna-agent/custom-theme/destination-probable";
 import { nomCourt, trousDe } from "@/lib/syna-agent/custom-theme/to-shopify";
+import { luParLAcheteur } from "@/lib/lu-par-l-acheteur";
 import { lignesDePiece } from "@/lib/theme/textes-des-pieces";
 import { jeuxDeLaCharte } from "@/lib/theme/jeux-de-couleurs";
 import { defautDuCatalogue } from "@/lib/theme/catalog-export";
@@ -69,6 +70,15 @@ describe("le dossier pour Wix et Squarespace a les vrais textes", () => {
   it("les couleurs de la marque partent avec le thème, même sans thème de départ", () => {
     expect(jeuxDeLaCharte({ dark: "#0A0F3D", primary: "#013625", secondary: "#DBC8B0", accent: "#A9C0A1", light: "#F3ECE4" })!["scheme-1"].settings).toMatchObject({ background: "#F3ECE4", text: "#0A0F3D", accent: "#013625" });
     expect(jeuxDeLaCharte({ dark: "#0A0F3D" })).toBeNull();
+  });
+});
+
+describe("les conditions du client, lues par l'acheteur", () => {
+  it("« à ma charge » ne se retourne jamais contre l'acheteur", () => {
+    expect(luParLAcheteur("Retours sous 14 jours, à ma charge")).toBe("Retours sous 14 jours, à notre charge");
+    expect(luParLAcheteur("Je paie le retour")).toBe("Nous payons le retour");
+    expect(luParLAcheteur("30 jours, retour à la charge du client")).toBe("30 jours, retour à votre charge");
+    expect(luParLAcheteur("Livraison offerte dès 60 €")).toBe("Livraison offerte dès 60 €");
   });
 });
 

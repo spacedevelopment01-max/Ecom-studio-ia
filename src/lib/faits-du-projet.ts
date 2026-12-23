@@ -4,6 +4,7 @@
  * produit. Un seul endroit réunit maintenant ce qu'il vend (noms, versions et prix du jour), ce qu'il a confirmé à SINA, sa livraison, sa carte
  * et ses biens. Tout est lu à la source : rien n'est recopié, donc rien ne vieillit. Ses chiffres de gestion ne sortent jamais d'ici.
  */
+import { luParLAcheteur } from "./lu-par-l-acheteur";
 import { listBiens } from "./biens";
 import { listCarte } from "./contenus/carte";
 import { db, one } from "./db";
@@ -58,7 +59,7 @@ function lireLeProjet(p: Project): LuDuProjet {
     produits: services ? [] : lire(() => produitsLus(p.id), []),
     faits: montres.filter((f) => f.etat === "donne").map((f) => ({ label: `${libelleDuSujet(f.sujet)}${f.produit ? ` (${f.produit})` : ""}`, value: net(f.noms?.length ? f.noms.join(", ") : f.valeur) })).filter((f) => f.value),
     dits: lire(() => notesPubliques(notesVisibles(notesDuProjet(p.id), montres)), []).filter((n) => net(n.value)).map((n) => ({ sujet: net(n.sujet), value: net(n.value), genre: genreOf(n), portee: porteeOf(n), note: n })),
-    livraison: services ? null : net(company?.shipping) || null, retours: services ? null : net(company?.returns) || null,
+    livraison: services ? null : luParLAcheteur(net(company?.shipping)) || null, retours: services ? null : luParLAcheteur(net(company?.returns)) || null,
     carte: services ? lire(() => listCarte(p.id).items.filter((x) => x.status === "published" && x.available).map((x) => `${x.name}${x.priceText || x.price != null ? ` (${x.priceText || euros(x.price)})` : ""}`), []) : [],
     biens: services ? lire(() => listBiens(p.id).filter((b) => b.status === "published").map((b) => net(b.data.title)).filter(Boolean), []) : [],
   };

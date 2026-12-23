@@ -6,6 +6,7 @@
  * par la recherche, jamais réinventés), l'offre et ses prix (ceux du client, proposés jamais imposés) et les produits,
  * créés dans l'onglet Produits du Studio (source unique pour le site). Ce qui manque devient une question au client.
  */
+import { luParLAcheteur } from "../lu-par-l-acheteur";
 import { coordonneesDansLeTheme } from "../sites/coordonnees-du-theme";
 import { json, run } from "../db";
 import { L } from "../i18n-server";
@@ -47,8 +48,8 @@ export const COMPANY_FIELDS: { key: CompanyField; label: string; question: strin
 ];
 
 export function companyOf(projectId: string): Company {
-  const p = loadProject(projectId);
-  return (p.settings as any).company ?? {};
+  const p = loadProject(projectId), c = ((p.settings as any).company ?? {}) as Company;
+  return c.shipping || c.returns ? { ...c, ...(c.shipping ? { shipping: luParLAcheteur(c.shipping) } : {}), ...(c.returns ? { returns: luParLAcheteur(c.returns) } : {}) } : c;
 }
 /** L'adresse du client ne doit s'afficher que dans les informations légales (réglage « adresse discrète » de la fiche). */
 export function addressDiscreet(projectId: string): boolean {
