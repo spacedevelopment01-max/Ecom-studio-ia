@@ -93,7 +93,7 @@ describe("suivi : les vrais chiffres et le point du mois honnête", async () => 
     expect(R.etatDuMois(faible, bon)).toMatchObject({ etat: "faible", raison: "demandes et commandes : 1, contre 6 le mois d'avant" });
     expect(R.etatDuMois([c("prevues", 0), c("publiees", 0)], null).etat).toBe("premier");
     expect(R.troisLignes(bon)).toEqual(["commandes : 2 (s)", "demandes : 4 (s)", "visites : 300 (s)"]);
-    expect(R.ordreDuPoint("faible")).toEqual(["lignes", "raison", "bilan", "actions", "travail"]);
+    expect(R.ordreDuPoint("faible")).toEqual(["lignes", "raison", "bilan", "actions", "mieux", "travail"]);
     expect(R.ordreDuPoint("bon").slice(0, 2)).toEqual(["lignes", "travail"]);
   });
 
@@ -106,7 +106,7 @@ describe("suivi : les vrais chiffres et le point du mois honnête", async () => 
     expect(prompt).toMatch(/ÉTAT \(dit par le code\)/);
     expect(prompt).toMatch(/commandes : non disponible : aucune boutique reliée/);
     expect(pt.etat!.etat).toBe("premier");
-    expect(pt.lignes).toEqual(["publications cochées « publié » : 0 (ton calendrier dans le Studio)", "publications créées ce mois : 0 (tes publications dans le Studio)", "publications prévues au calendrier : 0 (ton calendrier dans le Studio)"]);
+    expect(pt.lignes).toEqual(["publications parues : 0 (ton calendrier et tes publications dans le Studio)", "publications créées ce mois : 0 (tes publications dans le Studio)", "publications prévues dans le mois : 0 (ton calendrier et tes publications dans le Studio)"]);
     R.pointDuMoisDeps.ecrire = async () => ({ bilan: "Tu as eu 37 demandes ce mois, un excellent début pour ton atelier.", mieux: "", actions: ["Action une précise", "Action deux précise", "Action trois précise"] });
     await expect(fr(() => R.pointDuMois(p, "2026-09"))).rejects.toThrow(/nombres absents.*37/);
   });

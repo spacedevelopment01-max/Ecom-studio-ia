@@ -34,6 +34,9 @@ import { encaisseEntre, mesuresDuProjet, type Mesure } from "../suivi/mesures";
 import { bornesDuMois, debutDuJour, dernierJour, moisDecale, moisEnClair } from "../suivi/mois";
 import { cloreObjectif, objectifDuProjet, objectifEnBref, type BilanObjectif, type ObjectifVue } from "../suivi/objectif";
 import { DANS_LA_JOURNEE } from "../suivi/plan-du-mois";
+import { ceQuiAMarche, type Reussite } from "../suivi/ce-qui-a-marche";
+import { ceQuiMarche } from "../social-v2/ce-qui-marche";
+import { ideeDuJour, type IdeeDuJour } from "../suivi/idee-du-jour";
 import { checkPost } from "../social-v2/quality";
 import { projectPlan } from "../project-billing";
 import { ensureSiteTables } from "../sites/store";
@@ -50,7 +53,7 @@ import { suiviAllume } from "../suivi/reglages";
 export type JourneePrete = {
   ymd: string;
   /** Ce qu'il y a à publier aujourd'hui, dans l'ordre des heures. */
-  aPublier: Pick<ItemView, "entryId" | "time" | "networkLabel" | "action" | "title" | "copyText" | "files">[];
+  aPublier: Pick<ItemView, "entryId" | "kind" | "time" | "network" | "networkLabel" | "format" | "action" | "title" | "copyText" | "files">[];
   /** Celles du jour que l'onglet Publications retient, avec sa raison : jamais dites « prêtes ». */
   aCorriger: { postId: string; time: string; networkLabel: string; title: string; raison: string }[];
   /** Cases des jours passés encore à publier. */
@@ -68,6 +71,8 @@ export type JourneePrete = {
   aFaire: ChoseAFaire[];
   /** L'objectif du mois ce matin : « 6 demandes sur 10, il reste 8 jours. », « Ton rythme suffit. » ; null : il n'en a pas. */
   objectif: { phrase: string; suite: string; atteint: boolean } | null;
+  /** Une idée simple pour son métier, faite par le code (suivi/idee-du-jour.ts) ; null : son métier est encadré, ou son projet se monte encore. */
+  idee: IdeeDuJour | null;
 };
 
 const heure = (t: string) => t.replace(":", " h ");
@@ -110,8 +115,8 @@ export async function journeePrete(p: Project, at = now(), o: { construit?: bool
   const attend = aValider ? L(` ${aValider} publication${aValider > 1 ? "s" : ""} prévue${aValider > 1 ? "s" : ""} aujourd'hui attend${aValider > 1 ? "ent" : ""} ton accord.`, ` ${aValider} post${aValider > 1 ? "s" : ""} planned today ${aValider > 1 ? "are" : "is"} waiting for your approval.`) : "";
   const vise = objectifEnBref(p, at), objectif = vise && { phrase: vise.phrase, suite: vise.suite, atteint: vise.atteint };
   const suite = `${attend}${lus}${premier ? ` ${premier}` : ""}${vise ? ` ${vise.dit}` : ""}`;
-  const aFaire = chosesAFaire(p, at, o);
-  if (!cal && !siennes.length && !aValider) return { ymd, aPublier: [], aCorriger: [], enRetard: 0, aValider, aFaire, objectif, chiffres, premierResultat: premier, vide: true, message: L(`Rien à publier aujourd'hui.${suite}`, `Nothing to post today.${suite}`) };
+  const aFaire = chosesAFaire(p, at, o), idee = o.construit === false ? null : (() => { try { return ideeDuJour(p, at); } catch (e) { logError("suivi:idee-du-jour", e); return null; } })();
+  if (!cal && !siennes.length && !aValider) return { ymd, aPublier: [], aCorriger: [], enRetard: 0, aValider, aFaire, idee, objectif, chiffres, premierResultat: premier, vide: true, message: L(`Rien à publier aujourd'hui.${suite}`, `Nothing to post today.${suite}`) };
   const items = [...(cal ? calendarView(p, cal, {}, at).days.flatMap((d) => d.items) : []), ...siennes];
   const today = items.filter((i) => i.ymd === ymd && (i.status === "a_publier" || i.status === "en_retard")).sort((a, b) => a.time.localeCompare(b.time) || a.network.localeCompare(b.network));
   const enRetard = items.filter((i) => i.ymd < ymd && i.status === "en_retard").length;
@@ -122,10 +127,10 @@ export async function journeePrete(p: Project, at = now(), o: { construit?: bool
     return postId && raison ? [{ entryId: i.entryId, postId, time: i.time, networkLabel: i.networkLabel, title: i.title, raison }] : [];
   });
   const retenues = new Set(aCorriger.map((x) => x.entryId));
-  const aPublier = today.filter((i) => !retenues.has(i.entryId)).map(({ entryId, time, networkLabel, action, title, copyText, files }) => ({ entryId, time, networkLabel, action, title, copyText, files }));
+  const aPublier = today.filter((i) => !retenues.has(i.entryId)).map(({ entryId, kind, time, network, networkLabel, format, action, title, copyText, files }) => ({ entryId, kind, time, network, networkLabel, format, action, title, copyText, files }));
   const late = enRetard ? L(` ${enRetard} publication${enRetard > 1 ? "s" : ""} des jours passés attend${enRetard > 1 ? "ent" : ""} encore.`, ` ${enRetard} post${enRetard > 1 ? "s" : ""} from past days still waiting.`) : "";
   const corrige = aCorriger.length ? L(` ${aCorriger.length} publication(s) d'aujourd'hui (est|sont) à corriger avant de partir.`, ` ${aCorriger.length} of today's post(s) (needs|need) fixing before going out.`) : "";
-  const reste = { aCorriger: aCorriger.map(({ entryId: _e, ...x }) => x), enRetard, aValider, aFaire, objectif, chiffres, premierResultat: premier };
+  const reste = { aCorriger: aCorriger.map(({ entryId: _e, ...x }) => x), enRetard, aValider, aFaire, idee, objectif, chiffres, premierResultat: premier };
   if (!aPublier.length) return { ymd, aPublier, ...reste, vide: !aCorriger.length, message: aCorriger.length ? `${corrige.trim()}${late}${suite}` : L(`Rien à publier aujourd'hui.${late}${suite}`, `Nothing to post today.${late}${suite}`) };
   const list = aPublier.map((x) => L(`${x.networkLabel} à ${heure(x.time)}`, `${x.networkLabel} at ${x.time}`)).join(L(", ", ", "));
   return {
@@ -156,26 +161,38 @@ export function argentDuMois(projectId: string, month: string): Mesure[] {
   ];
 }
 
+/**
+ * Ce qui était prévu et ce qui est paru dans le mois, par contenu : la même déclinée sur deux réseaux n'en est qu'une. Celles qu'il a
+ * datées et cochées lui-même dans l'onglet Publications comptent autant que celles du calendrier de SINA.
+ */
+export function publicationsDuMois(projectId: string, month: string, a: number, b: number): { prevues: number; parues: number } {
+  const groupe = (id: string) => one<{ g: string }>("SELECT COALESCE(group_id,id) g FROM posts WHERE id=?", id)?.g ?? id;
+  const lire = (sql: string) => all<{ g: string }>(`SELECT DISTINCT COALESCE(group_id,id) g FROM posts WHERE project_id=? AND ${sql}`, projectId, a, b).map((x) => x.g);
+  const cases = (readCalendar(projectId)?.entries ?? []).filter((e) => e.kind === "publication" && e.ymd.startsWith(month));
+  const parues = new Set([...cases.filter((e) => e.status === "publie").map((e) => groupe(e.ref)), ...lire("status='published' AND published_at>=? AND published_at<?")]);
+  return { parues: parues.size, prevues: new Set([...cases.map((e) => groupe(e.ref)), ...lire("status IN ('review','approved','scheduled','publishing','published') AND scheduled_at>=? AND scheduled_at<?"), ...parues]).size };
+}
+
 /** Les chiffres du mois, comptés par le code, chacun avec sa source ; ceux que le Studio ne peut pas lire sont dits « non disponible ». */
 export async function chiffresDuMois(p: Project, month: string): Promise<Chiffre[]> {
   const tz = p.settings.timezone || "Europe/Paris";
   const [a, b] = bornesDuMois(month, tz);
-  const cal = readCalendar(p.id);
-  const cases = (cal?.entries ?? []).filter((e) => e.ymd.startsWith(month));
-  const publiees = cases.filter((e) => e.status === "publie").length;
+  const { prevues, parues } = publicationsDuMois(p.id, month, a, b), reseaux = ceQuiMarche(p.id, a, b);
   const creees = one<{ n: number }>("SELECT COUNT(*) n FROM posts WHERE project_id=? AND media != '[]' AND created_at>=? AND created_at<?", p.id, a, b)?.n ?? 0;
   const spent = one<{ c: number }>("SELECT COALESCE(SUM(cost),0) c FROM ai_calls WHERE project_id=? AND created_at>=? AND created_at<?", p.id, a, b)?.c ?? 0;
   const pct = budgetPctOf(p.userId, spent, p.id);
   const releve = L("non disponible : relevé non envoyé (les réseaux et la fiche Google ne sont pas reliés au Studio)", "not available: report not sent (networks and Google profile aren't connected to the Studio)");
-  const cal_ = L("ton calendrier dans le Studio", "your calendar in the Studio");
+  const cal_ = L("ton calendrier et tes publications dans le Studio", "your calendar and posts in the Studio");
   return [
-    { cle: "prevues", libelle: L("publications prévues au calendrier", "posts planned in the calendar"), valeur: cases.length, source: cal_ },
-    { cle: "publiees", libelle: L("publications cochées « publié »", "posts marked as posted"), valeur: publiees, source: cal_ },
+    { cle: "prevues", libelle: L("publications prévues dans le mois", "posts planned this month"), valeur: prevues, source: cal_ },
+    { cle: "publiees", libelle: L("publications parues", "posts published"), valeur: parues, source: cal_ },
     { cle: "creees", libelle: L("publications créées ce mois", "posts created this month"), valeur: creees, source: L("tes publications dans le Studio", "your posts in the Studio") },
     ...(await mesuresDuProjet(p, `${month}-01`, dernierJour(month), a, b)),
     ...argentDuMois(p.id, month),
     { cle: "budget", libelle: L("part du budget d'IA du mois utilisée (en %)", "share of the month's AI budget used (%)"), valeur: pct == null ? null : Math.round(pct), ...(pct == null ? { raison: L("non disponible : budget du mois inconnu", "not available: month budget unknown") } : { source: L("compteur du Studio", "Studio counter") }) },
-    { cle: "personnes", libelle: L("personnes touchées", "people reached"), valeur: null, raison: releve },
+    reseaux.vues != null
+      ? { cle: "personnes", libelle: L("vues sur tes réseaux", "views on your networks"), valeur: reseaux.vues, source: L(`les chiffres que tu as notés sur ${reseaux.mesurees} publication(s)`, `the figures you noted on ${reseaux.mesurees} post(s)`) }
+      : { cle: "personnes", libelle: L("vues sur tes réseaux", "views on your networks"), valeur: null, raison: L("non disponible : tes réseaux ne sont pas reliés au Studio. Note leurs chiffres sous tes publications parues, je les compterai", "not available: your networks aren't connected to the Studio. Note their figures under your published posts and I'll count them") },
     { cle: "avis", libelle: L("avis reçus", "reviews received"), valeur: null, raison: releve },
   ];
 }
@@ -219,7 +236,7 @@ export function travailDuMois(chiffres: Chiffre[]): string[] {
 
 /** L'ordre du point (recherche 08, 7.2) : un mois faible ne s'ouvre jamais sur la liste du travail fait. */
 export const ordreDuPoint = (e: EtatDuMois["etat"]): ("lignes" | "raison" | "bilan" | "mieux" | "actions" | "travail")[] =>
-  e === "faible" ? ["lignes", "raison", "bilan", "actions", "travail"] : ["lignes", "travail", "bilan", "mieux", "actions"];
+  e === "faible" ? ["lignes", "raison", "bilan", "actions", "mieux", "travail"] : ["lignes", "travail", "bilan", "mieux", "actions"];
 
 export const PointDuMoisSchema = z.object({
   bilan: z.string().min(40).max(900),
@@ -236,7 +253,21 @@ export type PointDuMois = {
   objectif?: BilanObjectif | null;
   /** Ce qui revient dans les demandes, les devis et les avis collés ; les messages y sont par numéro, relus à l'affichage. */
   revient?: (CeQuiRevient & { mois: 1 | 3 }) | null;
+  /** Ce qui a le mieux marché, compté par le code : chaque ligne avec le geste qui la prolonge. Vide : rien d'assez mesuré pour le dire. */
+  reussites?: Reussite[];
+  /** Trois actions au plus pour le mois qui commence, choisies par le code, chacune avec son geste. */
+  actions?: ActionDuMois[];
 };
+export type ActionDuMois = { texte: string; demande: string; onglet?: string };
+/** Ce que ses clients demandent, ce qui a marché et se refait, puis le plus utile de son projet : trois, jamais une de plus, jamais deux fois la même. */
+export function actionsDuMois(o: { revient: CeQuiRevient | null; reussites: readonly Reussite[]; aFaire: readonly ChoseAFaire[] }): ActionDuMois[] {
+  const s = o.revient?.sujets[0], r = o.reussites[0], maj = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+  const refaire = r && { publication: L("Refais ce qui a marché : une publication dans le même esprit que la plus vue.", "Repeat what worked: a post in the same spirit as the most viewed one."), page: L("Mets à profit la page la plus regardée de ton site : une photo, une phrase, un bouton de plus.", "Make the most of your most viewed page: one more photo, sentence or button."), vente: L("Mets en avant ce qui se vend le mieux, sur ton site et dans tes publications.", "Feature your best seller, on your site and in your posts.") }[r.cle];
+  return [
+    ...(s ? [{ texte: L(`${maj(s.nom)} : ${s.propose}`, `${maj(s.nom)}: ${s.propose}`), demande: s.demande }] : []), ...(r ? [{ texte: refaire!, demande: r.demande }] : []),
+    ...o.aFaire.map((x) => ({ texte: x.texte, demande: x.demande, ...(x.onglet ? { onglet: x.onglet } : {}) })),
+  ].slice(0, 3);
+}
 const garderLePoint = (projectId: string, point: PointDuMois) => run("INSERT INTO syna_points_du_mois(project_id,month,empreinte,point_json,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(project_id,month) DO UPDATE SET empreinte=excluded.empreinte,point_json=excluded.point_json,updated_at=excluded.updated_at", projectId, point.month, point.empreinte, JSON.stringify(point), point.at);
 
 /** Nombres écrits par l'IA absents des chiffres comptés : un bilan qui en contient est refusé (rien d'inventé). `phrases` : celles que le code a composées. */
@@ -269,15 +300,17 @@ export async function pointDuMois(p: Project, month: string, o: { jobId?: string
   const lignes = troisLignes(chiffres), travail = travailDuMois(chiffres), ordre = ordreDuPoint(etat.etat);
   const objectif = await cloreObjectif(p, month, { at: o.at, visites: { ici: v(chiffres, "visites"), avant: precedent ? v(precedent, "visites") : null } });
   const lu = ceQuiRevientDuMois(p, month), revient = lu.sujets.length ? lu : null;
-  const empreinte = stableHash("point-du-mois-2", { month, chiffres: chiffres.map((c) => [c.cle, c.valeur]), etat: etat.etat, ...(objectif ? { objectif: [objectif.phrase, ...objectif.faits] } : {}), ...(revient ? { revient: revient.sujets.map((s) => [s.cle, s.messages]) } : {}) });
+  const reussites = (() => { try { return ceQuiAMarche(p, month, chiffres); } catch (e) { logError("suivi:ce-qui-a-marche", e); return []; } })();
+  const empreinte = stableHash("point-du-mois-2", { month, chiffres: chiffres.map((c) => [c.cle, c.valeur]), etat: etat.etat, ...(objectif ? { objectif: [objectif.phrase, ...objectif.faits] } : {}), ...(revient ? { revient: revient.sujets.map((s) => [s.cle, s.messages]) } : {}), ...(reussites.length ? { reussites: reussites.map((x) => x.phrase) } : {}) });
   const before = pointEnregistre(p.id, month);
   if (before && before.empreinte === empreinte && (before.ecrit || o.ia === false)) return { ...before, appel: false };
-  const parLeCode: PointDuMois = { month, chiffres, empreinte, ecrit: null, appel: false, at: o.at ?? now(), etat, ordre, lignes, travail, aFaire: chosesAFaire(p, o.at ?? now()), objectif, revient };
+  const aFaire = chosesAFaire(p, o.at ?? now());
+  const parLeCode: PointDuMois = { month, chiffres, empreinte, ecrit: null, appel: false, at: o.at ?? now(), etat, ordre, lignes, travail, aFaire, objectif, revient, reussites, actions: actionsDuMois({ revient, reussites, aFaire }) };
   garderLePoint(p.id, parLeCode);
   if (o.ia === false) return parLeCode;
   const avant = precedent ? `\nMOIS D'AVANT (${moisAvant}) :\n${precedent.filter((c) => c.valeur != null).map((c) => `- ${c.libelle} : ${c.valeur}`).join("\n")}` : "";
   // Ce que le code a conclu de l'objectif et des demandes : SINA l'explique, elle ne le recompte pas. Jamais le texte des messages.
-  const dits = [...(objectif ? [`OBJECTIF QU'IL AVAIT FIXÉ (jugé par le code) : ${objectif.phrase}`, ...objectif.faits.map((x) => `- ${x}`)] : []), ...(revient ? ["CE QUI REVIENT DANS LES DEMANDES REÇUES (compté par le code) :", ...revient.sujets.map((s) => `- ${s.nom} : ${s.personnes} personnes`)] : [])];
+  const dits = [...(objectif ? [`OBJECTIF QU'IL AVAIT FIXÉ (jugé par le code) : ${objectif.phrase}`, ...objectif.faits.map((x) => `- ${x}`)] : []), ...(revient ? ["CE QUI REVIENT DANS LES DEMANDES REÇUES (compté par le code) :", ...revient.sujets.map((s) => `- ${s.nom} : ${s.personnes} personnes`)] : []), ...(reussites.length ? ["CE QUI A LE MIEUX MARCHÉ (compté par le code) :", ...reussites.map((x) => `- ${x.phrase}`)] : [])];
   const prompt = `MOIS : ${month}\nÉTAT (dit par le code) : ${etat.etat === "faible" ? "FAIBLE" : etat.etat === "bon" ? "BON" : "PREMIER MOIS"} — ${etat.raison}\nCHIFFRES (comptés par le Studio, avec leur source) :\n${chiffres.map((c) => `- ${c.libelle} : ${c.valeur ?? c.raison}${c.source ? ` (${c.source})` : ""}`).join("\n")}${avant}${dits.length ? `\n${dits.join("\n")}` : ""}\n\nRéponds { "bilan": "…", "mieux": "…", "actions": ["…", "…", "…"] }.`;
   const usageKey = `point-du-mois:${p.id}:${month}:${empreinte}`;
   const raw = pointDuMoisDeps.ecrire
@@ -328,6 +361,8 @@ export async function runPointDuMoisJob(ctx: { job: { id: string; project_id: st
   // Une tâche mise en file avant l'extinction n'appelle rien : le point se compose sans le texte de SINA.
   const point = await pointDuMois(p, month, { jobId: ctx.job.id, ia });
   if (point.appel || !deja) notify(p.userId, p.id, L(`Ton point du mois est prêt : ${moisEnClair(month)}`, `Your monthly report is ready: ${moisEnClair(month)}`), [point.objectif?.phrase, ...(point.lignes ?? [])].filter(Boolean).join("\n"), "info");
+  // Envoyé aussi par e-mail, une seule fois : le texte de SINA arrivé plus tard ne le renvoie pas.
+  if (!deja) await (await import("../suivi/courriel-du-point")).envoyerLePoint({ id: p.id, userId: p.userId, name: p.brand?.name || p.name }, point);
   return { month: point.month, appel: point.appel };
 }
 

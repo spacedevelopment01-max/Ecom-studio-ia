@@ -5,12 +5,13 @@
  * l'application du réseau, puis « C'est publié ». Sur ordinateur, les mêmes gestes : enregistrer, copier, ouvrir le réseau.
  */
 import { useALEcran } from "./a-l-ecran";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Check, ClipboardCopy, Download, ExternalLink, PartyPopper, Pencil, Share2, TriangleAlert } from "lucide-react";
 import { api, Button, cx, Input, Modal, Spinner, useApi, useToast } from "../ui";
 import { useT } from "../i18n";
 import { useProject } from "./project-context";
 import { copier, Dot, NET } from "./publications-commun";
+import { enregistrerTout, useEnvoi } from "./envoi-reseau";
 import { ouPublier, texteAColler } from "@/lib/social-v2/ouvrir-reseau";
 import type { PostV } from "./social-studio";
 
@@ -30,37 +31,27 @@ export function PublierSoiMeme({ postId, onClose, onChanged, onModifier }: { pos
   const { data, reload, error } = useApi<{ post: PostV }>(base);
   useALEcran("publication", postId);
   const p = data?.post;
-  const [fichiers, setFichiers] = useState<File[] | null>(null);
   const [fait, setFait] = useState<{ copie?: boolean; image?: boolean; ouvert?: boolean }>({});
   const [occupe, setOccupe] = useState<string | null>(null);
   const [lien, setLien] = useState(""), [chiffres, setChiffres] = useState<Record<string, string>>({});
   const texte = useMemo(() => (p ? texteAColler(p) : ""), [p]);
   const ou = useMemo(() => ouPublier(p?.network ?? "", { video: !!p && estVideo(p), story: p?.format === "story", sansMedia: !p?.media.length }), [p]);
   const medias = p?.media ?? [];
-  // Le partage d'un téléphone exige que le fichier soit déjà là au moment où le doigt touche le bouton : il est préparé avant.
-  const partageable = typeof navigator !== "undefined" && typeof navigator.share === "function" && typeof navigator.canShare === "function" && window.matchMedia("(pointer: coarse)").matches;
-  const cle = medias.map((m) => m.id).join(",");
-  useEffect(() => {
-    if (!partageable || !cle) return;
-    let fini = false;
-    void Promise.all(medias.map(async (m) => { const r = await fetch(m.url); if (!r.ok) throw new Error(); const b = await r.blob(); return new File([b], nomDe(m), { type: b.type || m.mime }); }))
-      .then((f) => { if (!fini && navigator.canShare({ files: f })) setFichiers(f); }).catch(() => { /* il reste « Enregistrer » */ });
-    return () => { fini = true; };
-  }, [cle, partageable]);
+  const envoi = useEnvoi(medias.map((m) => ({ cle: m.id, url: m.url, nom: nomDe(m), mime: m.mime })));
   if (!p) return <Modal open onClose={onClose} title={t("Publier", "Post")}>{error ? <p role="alert" className="text-sm text-bad">{error}</p> : <div className="grid place-items-center py-12"><Spinner className="size-6" /></div>}</Modal>;
 
   const reseau = NET[p.network]?.label ?? p.network;
   const retenue = p.blocking.length > 0 && p.status !== "published";
   const copie = async () => { const ok = await copier(texte); setFait((f) => ({ ...f, copie: ok })); if (!ok) toast("bad", t("Votre navigateur refuse la copie : sélectionnez le texte à la main.", "Your browser refuses to copy: select the text by hand.")); return ok; };
   const partager = async () => {
-    if (!fichiers) return;
     // Le texte est copié d'abord : la plupart des applications ne reprennent que l'image.
     if (texte) void copie();
-    try { await navigator.share({ files: fichiers }); setFait((f) => ({ ...f, image: true, ouvert: true })); }
-    catch (e) { if ((e as Error).name !== "AbortError") toast("bad", t("Le partage n'a pas marché : enregistrez le fichier, puis ouvrez le réseau.", "Sharing didn't work: save the file, then open the network.")); }
+    const suite = await envoi.envoyer();
+    if (suite === "envoye") setFait((f) => ({ ...f, image: true, ouvert: true }));
+    else if (suite === "rate") toast("bad", t("Le partage n'a pas marché : enregistrez le fichier, puis ouvrez le réseau.", "Sharing didn't work: save the file, then open the network."));
   };
   const enregistrer = async () => {
-    for (const m of medias) { const a = document.createElement("a"); a.href = m.downloadUrl; a.download = nomDe(m); document.body.appendChild(a); a.click(); a.remove(); await new Promise((r) => setTimeout(r, 350)); }
+    await enregistrerTout(medias.map((m) => ({ url: m.downloadUrl, nom: nomDe(m) })));
     setFait((f) => ({ ...f, image: true }));
   };
   const noter = async () => {
@@ -117,7 +108,7 @@ export function PublierSoiMeme({ postId, onClose, onChanged, onModifier }: { pos
           </div>
         ) : (
           <ol className="grid content-start gap-4">
-            {fichiers ? (
+            {envoi.pret ? (
               <Etape n={1} fait={fait.ouvert} titre={t(`Envoyer vers ${reseau}`, `Send to ${reseau}`)}>
                 <Button className="w-full sm:w-auto" icon={<Share2 className="size-4" />} onClick={partager} data-action="partager">{t(`Partager ${medias.length > 1 ? "les photos" : estVideo(p) ? "la vidéo" : "l'image"}`, `Share the ${medias.length > 1 ? "photos" : estVideo(p) ? "video" : "image"}`)}</Button>
                 <p className="text-sm text-muted">{t(`Choisissez ${reseau} dans la liste. Le texte est déjà copié : il vous reste à le coller.`, `Pick ${reseau} in the list. The text is already copied: just paste it.`)}</p>
@@ -130,7 +121,7 @@ export function PublierSoiMeme({ postId, onClose, onChanged, onModifier }: { pos
             )}
             <Etape n={medias.length ? 2 : 1} fait={fait.copie} titre={t("Copier le texte", "Copy the text")}>
               <p className="max-h-40 select-all overflow-y-auto whitespace-pre-line break-words rounded-2xl bg-paper-2 p-3 text-sm" data-texte-a-coller>{texte || t("Aucun texte : l'image part seule.", "No text: the image goes alone.")}</p>
-              {texte && <div><Button variant={fait.copie || fichiers ? "secondary" : "primary"} icon={fait.copie ? <Check className="size-4" /> : <ClipboardCopy className="size-4" />} onClick={copie} data-action="copier-texte">{fait.copie ? t("Copié", "Copied") : t("Copier le texte", "Copy the text")}</Button></div>}
+              {texte && <div><Button variant={fait.copie || envoi.pret ? "secondary" : "primary"} icon={fait.copie ? <Check className="size-4" /> : <ClipboardCopy className="size-4" />} onClick={copie} data-action="copier-texte">{fait.copie ? t("Copié", "Copied") : t("Copier le texte", "Copy the text")}</Button></div>}
             </Etape>
             <Etape n={medias.length ? 3 : 2} fait={fait.ouvert} titre={t(`Dans ${reseau}`, `In ${reseau}`)}>
               <ul className="grid gap-1 text-sm text-ink-2">{(t("fr", "en") === "en" ? ou.gestes.en : ou.gestes.fr).map((g) => <li key={g}>{g}</li>)}</ul>

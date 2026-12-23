@@ -12,7 +12,7 @@ import { loadProject } from "../../projects";
 import { feteDesMeres, feteDesPeres, nieme, paques, soldes, vendrediNoir } from "../../ciel/moments";
 import { calendarGapMessage, networkLabel, readCalendar } from "../calendar";
 import { candidate } from "../initiatives";
-import type { Journey } from "../journey";
+import { currentStep, type Journey } from "../journey";
 import { calendrierDuMetier } from "../metiers";
 import { paysDuProjet } from "../pays-du-projet";
 import { declarationEnMots, declarationsARegler } from "../../sites/declarations";
@@ -27,6 +27,7 @@ import { premierResultat } from "../rendez-vous";
 import { ferieADecider } from "../../rendez-vous";
 import { ferieDit } from "../../jours-feries";
 import { campagnesEnClair } from "../../saison/campagnes";
+import { ideeDuJour } from "../../suivi/idee-du-jour";
 import { filDeConversation } from "../store";
 import { lignesDesRappels } from "./rappels";
 
@@ -123,10 +124,12 @@ export function ceQuiBouge(cid: string, pid: string | null, depuis: number | nul
 export function leMoment(o: { cid: string; pid: string | null; j: Journey; depuis: number | null; at?: number }): string {
   const at = o.at ?? Date.now(), projet = essayer(() => (o.pid ? loadProject(o.pid) : null), null), fuseau = projet?.settings.timezone || "Europe/Paris";
   const dates = datesQuiArrivent(at, { france: paysDuProjet(o.j) === "FR", fuseau }), metier = essayer(() => calendrierDuMetier(projet, o.j, Number(formatInTimeZone(at, fuseau, "M"))), []);
-  const rappels = lignesDesRappels(o.cid, at);
+  const rappels = lignesDesRappels(o.cid, at), idee = projet && o.pid && (!!o.j.delivery || currentStep(o.j) >= 9) ? essayer(() => ideeDuJour(projet, at), null) : null;
   return [
     rappels ? `Ta liste (ce que tu lui as promis ou que tu suis pour lui ; rappel.noter raye ce qui est réglé) :\n${rappels}` : "",
     ...ceQuiBouge(o.cid, o.pid, o.depuis, at),
+    // Sous ses yeux dans « Ta journée » une fois son projet monté : « on fait ton idée » se comprend sans qu'il la recopie.
+    idee ? `Ton idée du jour, déjà affichée dans sa journée (n'en parle que s'il la reprend) : ${idee.texte}` : "",
     metier.length ? `Dans son métier, ${metier.join(" ; ")}. Des repères : ce qui se prépare chez lui, c'est lui qui le sait.` : "",
     dates.length ? `Dates qui arrivent : ${dates.join(" ; ")}. Toutes ne comptent pas pour son métier : à toi de juger.` : "",
   ].filter(Boolean).join("\n");

@@ -3,20 +3,25 @@
  * « Ta journée est prête » et « le point du mois » (engagements 6 et 1) : tout est composé par le code côté serveur, avec
  * les vrais chiffres et leur source ; un chiffre illisible est écrit « non disponible » avec sa raison. Un mois faible
  * s'affiche dans l'ordre décidé par le code : le chiffre honnête et la raison d'abord, le travail fait à la fin.
- * La journée se finit d'ici : prendre l'image, copier le texte, dire « c'est publié ».
+ * La journée se finit d'ici, d'un geste : envoyer vers le réseau (les images y sont, le texte est copié), dire « c'est publié ».
  * À côté, l'objectif du mois (engagement 15) ; dans le point, s'il est atteint et pourquoi, et ce que ses clients demandent
  * (engagement 16), avec les messages d'origine.
  */
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Check, Copy, Download, MessageCircle } from "lucide-react";
+import { ArrowRight, Check, Copy, Download, ExternalLink, Lightbulb, MessageCircle, Share2 } from "lucide-react";
 import { api, cx } from "../ui";
 import { useAgentPanel, useAgentUi } from "./agent-ui-context";
+import { copier as copierLeTexte } from "./publications-commun";
+import { enregistrerTout, useEnvoi } from "./envoi-reseau";
+import { ouPublier } from "@/lib/social-v2/ouvrir-reseau";
 import { useLang, useT } from "../i18n";
 import type { JourneePrete, SuiviVue } from "@/lib/syna-agent/rendez-vous";
 import type { ChoseAFaire } from "@/lib/syna-agent/choses-a-faire";
 import type { SujetVu } from "@/lib/suivi/ce-qui-revient";
+import type { Reussite } from "@/lib/suivi/ce-qui-a-marche";
+import type { IdeeDuJour } from "@/lib/suivi/idee-du-jour";
 import { Lune, ObjectifDuMois } from "./objectif-du-mois";
 import { premierDuMois } from "@/lib/i18n";
 
@@ -24,14 +29,27 @@ import { premierDuMois } from "@/lib/i18n";
 export const jourEnMots = (ymd: string, lang: "fr" | "en") => premierDuMois(new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${ymd}T12:00:00Z`)));
 export const moisEnMots = (month: string, lang: "fr" | "en") => new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "fr-FR", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-15T12:00:00Z`));
 
-const geste = "inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line px-3 text-xs font-medium hover:border-ink disabled:opacity-50";
+const geste = "inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line px-3 text-xs font-medium hover:border-ink disabled:opacity-50 pointer-coarse:min-h-11 pointer-coarse:px-4";
 
+/**
+ * Une publication du jour, à finir d'ici. Sur un téléphone, un seul geste : le réseau s'ouvre avec ses images, le texte est déjà copié.
+ * Sur un ordinateur : prendre les images, copier le texte, ouvrir le réseau. Puis « C'est publié ».
+ */
 function Publication({ x, projectId }: { x: JourneePrete["aPublier"][number]; projectId: string }) {
   const t = useT(), router = useRouter();
-  const [etat, setEtat] = useState<"" | "copie" | "envoi" | "publie">(""), [erreur, setErreur] = useState("");
+  const [etat, setEtat] = useState<"" | "envoi" | "publie">(""), [copie, setCopie] = useState(false), [parti, setParti] = useState(false), [erreur, setErreur] = useState("");
+  const post = x.kind === "publication", image = x.files[0], video = image?.kind === "video";
+  const envoi = useEnvoi(post ? x.files.map((f) => ({ cle: f.href, url: f.href, nom: f.fileName })) : []);
+  const ou = ouPublier(x.network, { video, story: x.format === "story", sansMedia: !x.files.length });
   const copier = async () => {
     setErreur("");
-    try { await navigator.clipboard.writeText(x.copyText); setEtat("copie"); } catch { setErreur(t("Ton navigateur n'a pas permis la copie : ouvre le calendrier pour prendre le texte.", "Your browser blocked copying: open the calendar to get the text.")); }
+    if (await copierLeTexte(x.copyText)) setCopie(true); else setErreur(t("Ton navigateur n'a pas permis la copie : ouvre le calendrier pour prendre le texte.", "Your browser blocked copying: open the calendar to get the text."));
+  };
+  const envoyer = async () => {
+    // Le texte d'abord, sans attendre : un téléphone n'ouvre le partage que tout de suite après le doigt.
+    if (x.copyText) void copier();
+    const suite = await envoi.envoyer();
+    if (suite === "envoye") setParti(true); else if (suite === "rate") setErreur(t("Le partage n'a pas marché : prends les images, puis ouvre le réseau.", "Sharing didn't work: get the images, then open the network."));
   };
   const publie = async () => {
     setEtat("envoi"); setErreur("");
@@ -40,7 +58,6 @@ function Publication({ x, projectId }: { x: JourneePrete["aPublier"][number]; pr
     try { await (sienne ? api(`/api/projects/${projectId}/social/v2/posts/${sienne}`, { body: { action: "publiee" } }) : api(`/api/projects/${projectId}/calendrier`, { body: { entryIds: [x.entryId], done: true } })); setEtat("publie"); router.refresh(); }
     catch (e) { setEtat(""); setErreur((e as Error).message); }
   };
-  const image = x.files[0];
   return (
     <li className="flex gap-3 py-3" data-a-publier>
       {image && <img src={image.thumb} alt="" className="size-20 shrink-0 rounded-xl bg-paper-2 object-cover" />}
@@ -48,10 +65,13 @@ function Publication({ x, projectId }: { x: JourneePrete["aPublier"][number]; pr
         <p className="text-sm"><span className="font-medium">{x.time.replace(":", " h ")}</span> · {x.networkLabel}</p>
         {x.title && <p className="mt-0.5 text-sm text-ink-2 [overflow-wrap:anywhere]">{x.title}</p>}
         <div className="mt-2 flex flex-wrap gap-2">
-          {image && <a href={image.href} download={image.fileName} className={geste}><Download className="size-3.5" aria-hidden />{x.files.length > 1 ? t("La première image", "The first image") : image.kind === "video" ? t("La vidéo", "The video") : t("L'image", "The image")}</a>}
-          {x.copyText && <button type="button" onClick={copier} className={geste}><Copy className="size-3.5" aria-hidden />{etat === "copie" ? t("Texte copié", "Text copied") : t("Copier le texte", "Copy the text")}</button>}
-          <button type="button" onClick={publie} disabled={etat === "envoi" || etat === "publie"} className={geste}><Check className="size-3.5" aria-hidden />{etat === "publie" ? t("Noté", "Noted") : t("C'est publié", "It's posted")}</button>
+          {envoi.pret && !parti && <button type="button" onClick={envoyer} className={cx(geste, "border-ink bg-ink text-paper")} data-envoyer><Share2 className="size-3.5" aria-hidden />{t(`Envoyer vers ${x.networkLabel}`, `Send to ${x.networkLabel}`)}</button>}
+          {image && !envoi.pret && <button type="button" onClick={() => void enregistrerTout(x.files.map((f) => ({ url: f.href, nom: f.fileName })))} className={geste} data-prendre><Download className="size-3.5" aria-hidden />{video ? t("Prendre la vidéo", "Get the video") : x.files.length > 1 ? t(`Prendre les ${x.files.length} images`, `Get the ${x.files.length} images`) : t("Prendre l'image", "Get the image")}</button>}
+          {x.copyText && !envoi.pret && <button type="button" onClick={copier} className={geste}><Copy className="size-3.5" aria-hidden />{copie ? t("Texte copié", "Text copied") : t("Copier le texte", "Copy the text")}</button>}
+          {post && !envoi.pret && <a href={ou.adresse} target="_blank" rel="noreferrer" className={geste} data-ouvrir-reseau><ExternalLink className="size-3.5" aria-hidden />{t(`Ouvrir ${x.networkLabel}`, `Open ${x.networkLabel}`)}</a>}
+          <button type="button" onClick={publie} disabled={etat === "envoi" || etat === "publie"} className={cx(geste, parti && "border-ink bg-ink text-paper")}><Check className="size-3.5" aria-hidden />{etat === "publie" ? t("Noté", "Noted") : t("C'est publié", "It's posted")}</button>
         </div>
+        {envoi.pret && x.copyText && <p className="mt-1.5 text-xs text-muted">{copie ? t("Ton texte est copié : colle-le dans l'application.", "Your text is copied: paste it in the app.") : t("Ton texte se copie tout seul : il te reste à le coller.", "Your text copies itself: just paste it.")}</p>}
         {erreur && <p role="alert" className="mt-1 text-xs text-bad">{erreur}</p>}
       </div>
     </li>
@@ -80,6 +100,17 @@ function LesPlusUtiles({ liste, projectId, titre }: { liste: ChoseAFaire[]; proj
   );
 }
 
+/** Une idée simple pour son métier, à faire aujourd'hui avec son téléphone. */
+function LIdeeDuJour({ idee, projectId }: { idee: IdeeDuJour; projectId: string }) {
+  const t = useT(), agentUi = useAgentUi(), { offer } = useAgentPanel();
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-paper-2 px-3.5 py-3 text-sm" data-idee-du-jour={idee.cle}>
+      <div className="min-w-0 flex-1 basis-64"><h3 className="flex items-center gap-1.5 text-xs font-medium text-muted"><Lightbulb className="size-3.5" aria-hidden />{t("L'idée du jour", "Idea of the day")}</h3><p className="mt-1">{idee.texte}</p></div>
+      {agentUi && <button type="button" className={cx(geste, "bg-card")} onClick={() => offer({ projectId, text: idee.demande })}><MessageCircle className="size-3.5" aria-hidden />{t("Avec SINA", "With SINA")}</button>}
+    </div>
+  );
+}
+
 function NonDisponibles({ chiffres }: { chiffres: { cle: string; libelle: string; valeur: number | null; raison?: string }[] }) {
   const t = useT(), l = chiffres.filter((c) => c.valeur == null);
   if (!l.length) return null;
@@ -88,6 +119,25 @@ function NonDisponibles({ chiffres }: { chiffres: { cle: string; libelle: string
       <summary className="cursor-pointer">{t("Ce que je ne peux pas encore compter", "What I can't count yet")}</summary>
       <ul className="mt-1.5 space-y-1">{l.map((c) => <li key={c.cle}>{c.libelle} : {c.raison}</li>)}</ul>
     </details>
+  );
+}
+
+/** Ce qui a le mieux marché, avec les chiffres comptés, et le geste pour continuer dans ce sens. */
+function CeQuiAMarche({ dit, liste, projectId }: { dit: string; liste: Reussite[]; projectId: string }) {
+  const t = useT(), agentUi = useAgentUi(), { offer } = useAgentPanel();
+  return (
+    <div className="mt-4" data-ce-qui-a-marche>
+      <h3 className="text-sm font-medium">{t("Ce qui a le mieux marché", "What worked best")}</h3>
+      {dit && <p className="mt-1 text-sm">{dit}</p>}
+      <ul className="mt-1 divide-y divide-line">
+        {liste.map((x) => (
+          <li key={x.cle} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5 text-sm" data-reussite={x.cle}>
+            <span className="min-w-0 flex-1 basis-64">{x.phrase}</span>
+            {agentUi && <button type="button" className={geste} onClick={() => offer({ projectId, text: x.demande })}><MessageCircle className="size-3.5" aria-hidden />{t("Avec SINA", "With SINA")}</button>}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -143,8 +193,9 @@ export function SuiviDuProjet({ suivi, projectId, children }: { suivi: SuiviVue;
     lignes: p.lignes?.length ? <ul key="lignes" className="mt-3 space-y-1 text-sm">{p.lignes.map((l) => <li key={l} className="first-letter:uppercase">{l}</li>)}</ul> : null,
     raison: p.etat?.etat === "faible" ? <p key="raison" className="mt-3 text-sm text-ink-2 first-letter:uppercase">{p.etat.raison}</p> : null,
     bilan: p.ecrit ? <p key="bilan" className="mt-3 text-sm">{p.ecrit.bilan}</p> : null,
-    mieux: p.ecrit?.mieux ? <p key="mieux" className="mt-3 text-sm text-ink-2">{p.ecrit.mieux}</p> : null,
-    actions: !p.ecrit && !j ? <LesPlusUtiles key="actions" liste={p.aFaire ?? []} projectId={projectId} titre={t("Le plus utile à faire", "Most useful to do")} /> : p.ecrit ? <div key="actions" className="mt-3 text-sm"><p className="font-medium">{t("Trois choses à faire ce mois-ci", "Three things to do this month")}</p><ol className="mt-1 list-decimal space-y-1 pl-5">{p.ecrit.actions.map((a) => <li key={a}>{a}</li>)}</ol></div> : null,
+    mieux: p.ecrit?.mieux || p.reussites?.length ? <CeQuiAMarche key="mieux" dit={p.ecrit?.mieux ?? ""} liste={p.reussites ?? []} projectId={projectId} /> : null,
+    // Les siennes, ou celles que le code a choisies pour ce mois-là ; ce que sa journée dit déjà juste au-dessus n'est pas répété.
+    actions: <LesPlusUtiles key="actions" titre={t("À faire ce mois-ci", "To do this month")} projectId={projectId} liste={p.ecrit ? p.ecrit.actions.map((x) => ({ cle: x, texte: x, onglet: null, demande: t(`On fait ce que tu me proposes dans le point du mois : « ${x} »`, `Let's do what you suggest in the monthly report: “${x}”`) })) : (p.actions ?? (j ? [] : p.aFaire ?? [])).map((x) => ({ cle: x.texte, texte: x.texte, onglet: x.onglet ?? null, demande: x.demande })).filter((x) => !j?.aFaire?.some((y) => y.texte === x.texte))} />,
     travail: p.travail?.length ? <p key="travail" className="mt-3 text-xs text-muted">{t("Ce que j'ai fait pour toi : ", "What I did for you: ")}{p.travail.join(" · ")}</p> : null,
   } : {};
   const demandes = j?.chiffres.find((c) => c.cle === "demandes")?.valeur ?? 0;
@@ -161,6 +212,7 @@ export function SuiviDuProjet({ suivi, projectId, children }: { suivi: SuiviVue;
             <Link href={`/studio/${projectId}/publications?post=${x.postId}`} className={geste}>{t("Corriger", "Fix it")}<ArrowRight className="size-3.5" aria-hidden /></Link>
           </li>))}</ul>}
         <LesPlusUtiles liste={j.aFaire ?? []} projectId={projectId} titre={t("Le plus utile maintenant", "Most useful right now")} />
+        {j.idee && <LIdeeDuJour idee={j.idee} projectId={projectId} />}
         <div className="mt-3 flex flex-wrap gap-2">
           <Link href={`/studio/${projectId}/calendrier`} className={geste}>{j.enRetard ? t("Voir ce qui attend", "See what is waiting") : t("Ouvrir le calendrier", "Open the calendar")}<ArrowRight className="size-3.5" aria-hidden /></Link>
           {demandes > 0 && !j.aFaire?.some((x) => x.cle === "demandes") && <Link href={`/studio/${projectId}/gestion?vue=demandes`} className={geste}>{t("Lire les demandes", "Read the requests")}<ArrowRight className="size-3.5" aria-hidden /></Link>}
