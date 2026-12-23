@@ -101,6 +101,8 @@ export const handlers: Record<string, Handler> = {
   "syna.studio.brand": async (ctx) => (await import("../src/lib/syna-agent/studio-brand")).runStudioBrandJob(ctx),
   // Le point du mois (engagement 1) : un seul appel au modèle le plus fort, en différé par l'appel lui-même.
   "syna.point-du-mois": async (ctx) => (await import("../src/lib/syna-agent/rendez-vous")).runPointDuMoisJob(ctx),
+  // La relecture du site (engagement 5) : par le code seul, gratuite.
+  "site.relecture": async (ctx) => (await import("../src/lib/sites/relecture")).runRelectureJob(ctx),
   "syna.posts.plan": async (ctx) => differe(async () => (await import("../src/lib/syna-agent/posts-plan")).runPostsPlanJob(ctx)),
   "strategy.prepare":async ctx=>(await import("../src/lib/marketing-strategy/bundle")).runStrategyBundle(ctx),
   "project.prepare": async (ctx) => (await import("../src/lib/preparation/engine")).runPreparation(ctx),

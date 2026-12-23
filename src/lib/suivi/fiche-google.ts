@@ -3,8 +3,8 @@
  * Le branchement de la fiche par programme demande l'accord de Google : il est mis de côté (règle du propriétaire du
  * 15 novembre 2026). Tout se fait par le client, guidé geste par geste, sans aucun branchement :
  *  - le guide, chemin exact par geste, d'après les pages d'aide officielles de Google (lues le 22 novembre 2026) ;
- *  - le paquet du mois : quatre publications de fiche, une par semaine, reprises des publications déjà acceptées du
- *    calendrier, sans numéro de téléphone dans le texte (Google peut refuser la publication) et sans mot-dièse ;
+ *  - ses publications de la fiche, une par semaine, reprises de celles qu'il a déjà acceptées, à leur date à venir, sans numéro de
+ *    téléphone dans le texte (Google peut refuser la publication) et sans mot-dièse (`ma-fiche-google.ts`, avec ce qu'il a à coller) ;
  *  - une réponse propre à CHAQUE avis collé ou transféré : prénom de l'auteur, un détail de son avis, signature du
  *    client, aucune offre ni promotion (Google le déconseille), jamais trop proche d'une réponse déjà donnée (les
  *    réponses toutes faites rebutent la moitié des clients, BrightLocal 2026). Relue par le code avant d'être montrée.
@@ -13,23 +13,26 @@
  * avis coûte un appel (estimé à moins d'un centime avec le modèle le plus fort, effort faible ; non mesuré).
  */
 import { z } from "zod";
-import { all, id, now, run } from "../db";
+import { HttpError } from "../auth";
+import { all, id, now, one, run } from "../db";
 import { L } from "../i18n-server";
 import { TEXT_MODEL_BY_TIER } from "../orchestrator/policy";
+import { avisInterdits } from "./avis-interdits";
 
 
 export type Geste = { cle: string; titre: string; chemin: string[]; prepare: string; source: string };
 
-/** Le guide, geste par geste, avec les mots exacts de l'écran du client (pages d'aide de Google, relevées en français le 22 décembre 2026). */
-export const guideFicheGoogle = (): Geste[] => {
-  const aide = (n: number) => `https://support.google.com/business/answer/${n}?hl=${L("fr", "en")}`, ouvre = L("Ouvre ta fiche", "Open your profile");
+/** Le guide, geste par geste, avec les mots exacts de l'écran du client (pages d'aide de Google, relevées en français le 22 décembre 2026). `ecran` : lu à l'écran, qui vouvoie ; sinon c'est SINA qui parle. `sansAvis` : un métier de santé, qui ne demande jamais d'avis (`avis-interdits.ts`). */
+export const guideFicheGoogle = (ecran = false, sansAvis = false): Geste[] => {
+  const t = (tu: string, vous: string, en: string) => L(ecran ? vous : tu, en);
+  const aide = (n: number) => `https://support.google.com/business/answer/${n}?hl=${L("fr", "en")}`, ouvre = t("Ouvre ta fiche", "Ouvrez votre fiche", "Open your profile");
   return [
-    { cle: "avis", titre: L("Répondre à un avis", "Reply to a review"), chemin: [ouvre, L("« Voir les avis »", "“Read reviews”"), L("« Répondre », à côté de l'avis", "“Reply” next to the review"), L("colle la réponse", "paste the reply"), L("« Répondre »", "“Reply”")], prepare: L("La réponse, propre à cet avis.", "The reply, specific to this review."), source: aide(3474050) },
-    { cle: "publier", titre: L("Publier sur ta fiche", "Post on your profile"), chemin: [ouvre, "« Posts »", L("« Ajouter un post »", "“Add post”"), L("choisis « Actualité », « Offre » ou « Événement »", "choose Update, Offer or Event"), L("colle le texte et l'image", "paste the text and image"), L("« Publier »", "“Post”")], prepare: L("Le texte, l'image et le bouton.", "The text, image and button."), source: aide(7342169) },
-    { cle: "programmer", titre: L("Programmer le mois en une fois", "Schedule the month at once"), chemin: [L("même chemin que « Publier sur ta fiche »", "same path as Post"), L("active « Programmer ce post » : date et heure", "“Schedule this post”: date and time"), L("« Publier »", "“Post”")], prepare: L("Le paquet du mois : quatre publications avec leur date.", "The month's pack: four posts with their dates."), source: aide(7342169) },
-    { cle: "alertes", titre: L("Être prévenu des nouveaux avis", "Get notified of new reviews"), chemin: [ouvre, L("« Plus »", "“More”"), "« Notifications »", L("allume celle sur l'activité des clients", "turn on Customer activity")], prepare: L("Transfère-moi l'e-mail de Google : je prépare la réponse.", "Forward me Google's e-mail: I'll prepare the reply."), source: aide(7198436) },
-    { cle: "lien-avis", titre: L("Le lien pour demander un avis", "The link to ask for a review"), chemin: [L("Ouvre ta fiche, sur un ordinateur pour avoir aussi le code à scanner", "Open your profile, on a computer to also get the QR code"), L("« Voir les avis »", "“Read reviews”"), L("« Partager », à côté de « Recevoir plus d'avis »", "“Share” next to “Get more reviews”"), L("« Copier », puis colle-le-moi", "“Copy”, then paste it to me")], prepare: L("Le message de demande d'avis, et le code à scanner.", "The review request message, and the QR code."), source: aide(16816815) },
-  ];
+    { cle: "avis", titre: L("Répondre à un avis", "Reply to a review"), chemin: [ouvre, L("« Voir les avis »", "“Read reviews”"), L("« Répondre », à côté de l'avis", "“Reply” next to the review"), t("colle la réponse", "collez la réponse", "paste the reply"), L("« Répondre »", "“Reply”")], prepare: L("La réponse, propre à cet avis.", "The reply, specific to this review."), source: aide(3474050) },
+    { cle: "publier", titre: t("Publier sur ta fiche", "Publier sur votre fiche", "Post on your profile"), chemin: [ouvre, "« Posts »", L("« Ajouter un post »", "“Add post”"), t("choisis « Actualité », « Offre » ou « Événement »", "choisissez « Actualité », « Offre » ou « Événement »", "choose Update, Offer or Event"), t("colle le texte et l'image", "collez le texte et l'image", "paste the text and image"), L("« Publier »", "“Post”")], prepare: L("Le texte, l'image et le bouton.", "The text, image and button."), source: aide(7342169) },
+    { cle: "programmer", titre: L("Programmer le mois en une fois", "Schedule the month at once"), chemin: [t("même chemin que « Publier sur ta fiche »", "même chemin que « Publier sur votre fiche »", "same path as Post"), t("active « Programmer ce post » : date et heure", "activez « Programmer ce post » : date et heure", "“Schedule this post”: date and time"), L("« Publier »", "“Post”")], prepare: t("Tes publications à venir, chacune avec sa date.", "Vos publications à venir, chacune avec sa date.", "Your upcoming posts, each with its date."), source: aide(7342169) },
+    { cle: "alertes", titre: L("Être prévenu des nouveaux avis", "Get notified of new reviews"), chemin: [ouvre, L("« Plus »", "“More”"), "« Notifications »", t("allume celle sur l'activité des clients", "allumez celle sur l'activité des clients", "turn on Customer activity")], prepare: t("Transfère-moi l'e-mail de Google : je prépare la réponse.", "Transférez l'e-mail de Google à SINA : elle prépare la réponse.", "Forward me Google's e-mail: I'll prepare the reply."), source: aide(7198436) },
+    { cle: "lien-avis", titre: L("Le lien pour demander un avis", "The link to ask for a review"), chemin: [t("Ouvre ta fiche, sur un ordinateur pour avoir aussi le code à scanner", "Ouvrez votre fiche, sur un ordinateur pour avoir aussi le code à scanner", "Open your profile, on a computer to also get the QR code"), L("« Voir les avis »", "“Read reviews”"), L("« Partager », à côté de « Recevoir plus d'avis »", "“Share” next to “Get more reviews”"), t("« Copier », puis colle-le-moi", "« Copier », puis collez-le dans la conversation avec SINA", "“Copy”, then paste it to me")], prepare: L("Le message de demande d'avis, et le code à scanner.", "The review request message, and the QR code."), source: aide(16816815) },
+  ].filter((g) => !sansAvis || g.cle !== "lien-avis");
 };
 
 const TEL = /(?:\+|00)?\d[\d .\-]{7,}\d/;
@@ -48,33 +51,6 @@ export function defautsPublicationFiche(texte: string): string[] {
 /** Nettoie un texte de publication pour la fiche : mots-dièse et numéros retirés, longueur tenue. */
 export const pourLaFiche = (texte: string) => texte.replace(/(^|\s)#[\p{L}\d_]+/gu, "").replace(new RegExp(TEL.source, "g"), "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").replace(/[ \t]{2,}/g, " ").trim().slice(0, 1500);
 
-export type PublicationFiche = { date: string; texte: string; image: string | null; type: "Update" };
-
-/**
- * Le paquet du mois : quatre publications (le premier jour ouvré de chaque semaine), reprises des publications du mois
- * déjà acceptées dans le calendrier, nettoyées pour la fiche. Sans publication acceptée : rien (jamais un texte inventé).
- */
-export function paquetDuMois(publications: { ymd: string; copyText: string; image?: string | null }[], month: string): PublicationFiche[] {
-  const lundis: string[] = [];
-  const [y, m] = month.split("-").map(Number);
-  for (let d = 1; d <= 31; d++) {
-    const t = new Date(Date.UTC(y, m - 1, d));
-    if (t.getUTCMonth() !== m - 1) break;
-    if (t.getUTCDay() === 1) lundis.push(t.toISOString().slice(0, 10));
-  }
-  const dispo = publications.filter((p) => p.ymd.startsWith(month) && p.copyText.trim()).sort((a, b) => a.ymd.localeCompare(b.ymd));
-  const prises = new Set<number>();
-  const out: PublicationFiche[] = [];
-  for (const date of lundis.slice(0, 4)) {
-    let i = dispo.findIndex((p, k) => !prises.has(k) && p.ymd >= date);
-    if (i < 0) i = dispo.findIndex((_p, k) => !prises.has(k));
-    if (i < 0) break;
-    prises.add(i);
-    out.push({ date, texte: pourLaFiche(dispo[i].copyText), image: dispo[i].image ?? null, type: "Update" });
-  }
-  return out;
-}
-
 /* ---------- Les réponses aux avis ---------- */
 
 const mots = (s: string) => new Set(s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").match(/[a-z]{4,}/g) ?? []);
@@ -89,8 +65,12 @@ export const OFFRE = /\b(remise|r[ée]duction|promo\w*|code promo|offert\w*|cade
 
 export type Avis = { auteur: string; texte: string; note?: number | null };
 
-/** Les défauts d'une réponse à un avis, relevés par le code. */
-export function defautsReponse(rep: string, avis: Avis, signature: string, precedentes: string[]): string[] {
+/** Ce qui dirait que l'auteur est venu se faire soigner : un professionnel de santé ne le confirme jamais en public. */
+const SECRET = /(?<!\p{L})(?:consult|soign(?:er|ée?s?|ant|ons|ez)(?!\p{L})|soins?(?!\p{L})|traitement|op[ée]ration|rendez-vous|patiente?s?(?!\p{L})|diagnos|gu[ée]ri|douleur|sympt[ôo]me|ordonnance)/iu;
+export const REGLE_DU_SECRET = "Ce professionnel est tenu au secret médical : ne confirme jamais que l'auteur l'a consulté, ne reprends aucun détail de santé, de soin ni de rendez-vous. Remercie en termes généraux ; si l'avis est négatif, propose d'en parler directement, en privé.";
+
+/** Les défauts d'une réponse à un avis, relevés par le code. `secret` : un métier de santé (rien qui dise que l'auteur a consulté, donc aucun détail repris). */
+export function defautsReponse(rep: string, avis: Avis, signature: string, precedentes: string[], secret = false): string[] {
   const d: string[] = [];
   const prenom = avis.auteur.trim().split(/\s+/)[0];
   if (prenom && !rep.toLowerCase().includes(prenom.toLowerCase())) d.push(L("le prénom de l'auteur manque", "the reviewer's first name is missing"));
@@ -99,7 +79,8 @@ export function defautsReponse(rep: string, avis: Avis, signature: string, prece
   if (FORMULES.test(rep)) d.push(L("une formule toute faite", "a stock phrase"));
   if (TEL.test(rep) || /@/.test(rep)) d.push(L("une coordonnée privée dans la réponse publique", "private contact details in a public reply"));
   const detail = [...mots(avis.texte)].filter((w) => w.length >= 5);
-  if (detail.length && !detail.some((w) => mots(rep).has(w))) d.push(L("aucun détail repris de l'avis", "no detail taken from the review"));
+  if (secret && SECRET.test(rep)) d.push(L("un mot qui dit que l'auteur a consulté (secret médical)", "a word that reveals the author was a patient (medical secrecy)"));
+  if (!secret && detail.length && !detail.some((w) => mots(rep).has(w))) d.push(L("aucun détail repris de l'avis", "no detail taken from the review"));
   if (precedentes.some((p) => ressemblance(p, rep) >= 0.6)) d.push(L("trop proche d'une réponse déjà donnée", "too close to a previous reply"));
   return d;
 }
@@ -110,12 +91,31 @@ export const REPONSE_AVIS_SYSTEM = `Tu écris, pour un professionnel, la répons
 /** Remplaçable par les essais (aucun appel réel). */
 export const ficheGoogleDeps: { ecrire?: (system: string, prompt: string, usageKey: string) => Promise<unknown> } = {};
 
-function ensure() { run("CREATE TABLE IF NOT EXISTS fiche_google_reponses (id TEXT PRIMARY KEY, project_id TEXT NOT NULL, auteur TEXT NOT NULL, avis TEXT NOT NULL, reponse TEXT NOT NULL, created_at INTEGER NOT NULL)"); }
-export const reponsesDonnees = (projectId: string) => (ensure(), all<{ reponse: string }>("SELECT reponse FROM fiche_google_reponses WHERE project_id=? ORDER BY created_at DESC LIMIT 50", projectId).map((r) => r.reponse));
+export const reponsesDonnees = (projectId: string) => all<{ reponse: string }>("SELECT reponse FROM fiche_google_reponses WHERE project_id=? AND reponse<>'' ORDER BY created_at DESC LIMIT 50", projectId).map((r) => r.reponse);
+/** Un avis qu'il a collé, avec sa réponse quand il en a une, et le jour où il l'a publiée. */
+export type AvisGarde = { id: string; auteur: string; note: number | null; avis: string; reponse: string; colle: number; reponduLe: number | null };
+export const avisGardes = (projectId: string): AvisGarde[] =>
+  all<{ id: string; auteur: string; note: number | null; avis: string; reponse: string; created_at: number; repondu_at: number | null }>("SELECT * FROM fiche_google_reponses WHERE project_id=? ORDER BY (repondu_at IS NOT NULL), (COALESCE(note,5)>3), created_at DESC LIMIT 100", projectId)
+    .map((r) => ({ id: r.id, auteur: r.auteur, note: r.note, avis: r.avis, reponse: r.reponse, colle: r.created_at, reponduLe: r.repondu_at }));
+const meme = (projectId: string, a: Avis) => one<{ id: string }>("SELECT id FROM fiche_google_reponses WHERE project_id=? AND auteur=? AND avis=?", projectId, a.auteur.trim(), a.texte.trim())?.id;
+/** Garde un avis collé (le même, collé deux fois, n'en fait qu'un), ou la réponse d'un avis déjà gardé. */
+export function garderAvis(projectId: string, a: Avis, reponse?: string, at = now()): string {
+  const deja = meme(projectId, a), cle = deja ?? id();
+  if (!deja) run("INSERT INTO fiche_google_reponses(id,project_id,auteur,avis,reponse,note,created_at) VALUES(?,?,?,?,?,?,?)", cle, projectId, a.auteur.trim(), a.texte.trim(), reponse ?? "", a.note ?? null, at);
+  else run("UPDATE fiche_google_reponses SET note=COALESCE(?,note)" + (reponse === undefined ? "" : ", reponse=?, repondu_at=NULL") + " WHERE id=?", a.note ?? null, ...(reponse === undefined ? [] : [reponse]), cle);
+  return cle;
+}
+/** Sa réponse à lui, écrite à la main ; ou « je l'ai publiée ». */
+export function changerAvis(projectId: string, cle: string, o: { reponse?: string; repondu?: boolean; supprimer?: boolean }, at = now()): void {
+  if (!one("SELECT 1 FROM fiche_google_reponses WHERE id=? AND project_id=?", cle, projectId)) throw new HttpError(404, L("Cet avis n'est plus là.", "This review is gone."));
+  if (o.supprimer) { run("DELETE FROM fiche_google_reponses WHERE id=?", cle); return; }
+  if (o.reponse !== undefined) run("UPDATE fiche_google_reponses SET reponse=?, repondu_at=NULL WHERE id=?", o.reponse.trim(), cle);
+  if (o.repondu !== undefined) run("UPDATE fiche_google_reponses SET repondu_at=? WHERE id=?", o.repondu ? at : null, cle);
+}
 
 /** La réponse à un avis : un appel, puis la relecture par le code ; une seule reprise avec les défauts, sinon refusée. */
 export async function reponseAvis(p: { id: string; userId: string; name: string }, avis: Avis, signature: string): Promise<{ reponse: string; negatif: boolean }> {
-  const precedentes = reponsesDonnees(p.id);
+  const precedentes = reponsesDonnees(p.id), secret = !!avisInterdits(p.id), system = secret ? `${REPONSE_AVIS_SYSTEM.replace(" et tu reprends un détail précis de son avis", "").replace("un merci sincère et précis", "un merci sincère")}\n${REGLE_DU_SECRET}` : REPONSE_AVIS_SYSTEM;
   const negatif = (avis.note ?? 5) <= 3;
   let defauts: string[] = [];
   for (let essai = 0; essai < 2; essai++) {
@@ -124,14 +124,13 @@ export async function reponseAvis(p: { id: string; userId: string; name: string 
     // Une réponse réécrite après la relecture du code est comptée au client, comme la première, dans le prix annoncé
     // (30 novembre 2026, `reprises-comptees.ts`).
     const ecrire = async () => ficheGoogleDeps.ecrire
-      ? ficheGoogleDeps.ecrire(REPONSE_AVIS_SYSTEM, prompt, usageKey)
-      : (await import("../ai/llm")).llmJson({ task: "copywriting", userId: p.userId, projectId: p.id, jobId: null, system: REPONSE_AVIS_SYSTEM, promptKey: "suivi-reponse-avis-1", prompt, maxTokens: 800, usageKey, routing: { difficulty: "standard", prefer: { provider: "anthropic", model: TEXT_MODEL_BY_TIER.strong, effort: "low" } } }, ReponseAvisSchema);
+      ? ficheGoogleDeps.ecrire(system, prompt, usageKey)
+      : (await import("../ai/llm")).llmJson({ task: "copywriting", userId: p.userId, projectId: p.id, jobId: null, system, promptKey: "suivi-reponse-avis-1", prompt, maxTokens: 800, usageKey, routing: { difficulty: "standard", prefer: { provider: "anthropic", model: TEXT_MODEL_BY_TIER.strong, effort: "low" } } }, ReponseAvisSchema);
     const raw = await ecrire();
     const rep = ReponseAvisSchema.parse(raw).reponse.trim();
-    defauts = defautsReponse(rep, avis, signature, precedentes);
+    defauts = defautsReponse(rep, avis, signature, precedentes, secret);
     if (!defauts.length) {
-      ensure();
-      run("INSERT INTO fiche_google_reponses(id,project_id,auteur,avis,reponse,created_at) VALUES(?,?,?,?,?,?)", id(), p.id, avis.auteur, avis.texte, rep, now());
+      garderAvis(p.id, avis, rep);
       return { reponse: rep, negatif };
     }
   }

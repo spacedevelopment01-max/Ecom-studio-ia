@@ -13,7 +13,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { addDays, addMonths, endOfMonth, endOfWeek, format, isSameMonth, startOfMonth, startOfWeek } from "date-fns";
 import { enUS, fr } from "date-fns/locale";
 import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
-import { ArrowDown, ArrowUp, BarChart3, Bot, Gauge, CalendarDays, CalendarPlus, Clapperboard, ImageIcon, Check, ChevronLeft, ChevronRight, Copy, ListChecks, MessageSquare, Pause, Pencil, Play, Plus, Send, Sparkles, Target, Trash2, Type, Wand2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, BarChart3, Bot, Gauge, CalendarDays, CalendarPlus, Clapperboard, ImageIcon, Check, ChevronLeft, ChevronRight, Copy, ListChecks, MapPin, MessageSquare, Pause, Pencil, Play, Plus, Send, Sparkles, Target, Trash2, Type, Wand2, X } from "lucide-react";
 import { api, Badge, Button, Card, cx, Empty, Field, Input, Modal, Select, Spinner, Textarea, useApi, useToast } from "../ui";
 import { useLang, useT } from "../i18n";
 import { useBudgetPct } from "../billing-client";
@@ -21,6 +21,7 @@ import { useProject } from "./project-context";
 import { AssetThumb, JobProgress, MediaPicker, useActive, type AssetView } from "./common";
 import { AiWait } from "../wait-time";
 import { AutopilotPanel } from "./social-autopilot";
+import { FicheGoogle } from "./fiche-google";
 import { CalendarPanel } from "./social-calendrier";
 import { PostsPanel, SocialOverview, StatsPanel } from "./social-suivi";
 import { SoiMemePanel } from "./social-soi-meme";
@@ -72,6 +73,7 @@ const SECTIONS = [
   ["planifier", "Planifier plusieurs publications", "Plan several posts", CalendarPlus, "creer"],
   ["calendrier", "Calendrier", "Calendar", CalendarDays, "gerer"],
   ["publications", "À valider et suivre", "Review and track", ListChecks, "gerer"],
+  ["google", "Fiche Google", "Google profile", MapPin, "gerer"],
   ["stats", "Statistiques", "Statistics", BarChart3, "gerer"],
 ] as const;
 const SECTION_GROUPS = [
@@ -196,6 +198,7 @@ export function SocialStudio({ initial = "calendrier" }: { initial?: Section }) 
         {section === "planifier" && <CreatePanel data={data} onDone={() => (reload(), go("calendrier"))} onGo={go} reload={reload} />}
         {section === "calendrier" && <CalendarPanel data={data} reload={reload} onOpen={setOpen} onPublier={setPublier} onRange={elargir} onNouvelle={nouvelle} onPlanifier={() => go("planifier")} onRetour={proposerRetour}><ModifierEnUnePhrase reload={reload} /></CalendarPanel>}
         {section === "publications" && <PostsPanel data={data} reload={reload} onOpen={setOpen} onPublier={setPublier} onGo={(x) => go(x as Section)} />}
+        {section === "google" && <FicheGoogle />}
         {section === "stats" && <StatsPanel data={data} onGo={(x) => go(x as Section)} />}
       </div>
       {open && <PostEditorV2 key={open} postId={open} data={data} onClose={() => setOpen(null)} onChanged={reload} onOuvrir={setOpen} onPublier={(x) => { setOpen(null); setPublier(x); }} onRetire={(x) => proposerRetour(t("Publication supprimée.", "Post deleted."), async () => { await api(`/api/projects/${id}/social/v2/posts/${x}`, { body: { action: "remettre" } }); })} />}

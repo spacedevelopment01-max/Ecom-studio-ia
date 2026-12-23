@@ -23,7 +23,7 @@ import { decideBuyFeatures, deliveryFrom, freeShippingFrom, loadShopOffers, type
 import { companyOf } from "../activity";
 import { buyBlockData, withRealBuyBlock, withTenueAchat } from "./buy-block";
 import { authenticSection, DEMO_BRANDS, LIBRARY_DIR, sectionLibrary, sectionTraits, withBrandName, withoutExamplePhotos, withoutMissingPhotos } from "./library";
-import { allSections, drawerOf, hasCoque, sansLesCachees, sectionHtml, type CtPage, type CtSection, type CustomTheme, type SiteSettings } from "./theme";
+import { allSections, drawerOf, hasCoque, loadCustomTheme, sansLesCachees, sectionHtml, type CtPage, type CtSection, type CustomTheme, type SiteSettings } from "./theme";
 import { contactModesOf } from "../../project-types";
 import { TENUE_FILES, listedProducts, markMissing, withoutExampleProducts, withTextesLongs, tenueAttrs, tenueCss, tenueSection, validConstruction, withTenueBuyBlock, withTenuePrestations, withTenueProducts, type TenueBuy, type TenuePrestation, type TenueProduct } from "./tenue";
 import { productPageKey, withMenu, type MenuProduct } from "./menu";
@@ -519,11 +519,11 @@ export function tenueSite(p: Pick<Project, "id"> & { services?: Project["service
 }
 /** Le catalogue vu par le menu : repère, nom et familles de chaque produit. */
 export const menuProducts = (projectId: string): MenuProduct[] => { try { return listProducts(projectId).map((p) => ({ handle: p.handle, title: p.data.title, categories: p.data.categories })); } catch { return []; } };
-/** Vraies prestations du client (profil des services) : nom, durée, prix. */
+/** Vraies prestations du client (profil des services) : nom, durée, prix, et la page de son site quand l'une d'elles a la sienne (un contrat d'entretien, une carte cadeau). */
 export function tenuePrestations(projectId: string): TenuePrestation[] {
   try {
-    const profil = loadProject(projectId).services, surDevis = contactModesOf(profil).includes("quote");
-    return (profil?.services ?? []).filter((s) => s.name?.trim()).map((s) => ({ name: s.name.trim(), duration: s.duration?.trim() || null, price: s.price?.trim() || null, description: enUneLigne(s.description), surDevis }));
+    const profil = loadProject(projectId).services, surDevis = contactModesOf(profil).includes("quote"), pages = loadCustomTheme(projectId)?.pages ?? [];
+    return (profil?.services ?? []).filter((s) => s.name?.trim()).map((s) => ({ name: s.name.trim(), duration: s.duration?.trim() || null, price: s.price?.trim() || null, description: enUneLigne(s.description), surDevis, to: pages.find((x) => x.key === s.key || x.label.trim().toLowerCase() === s.name.trim().toLowerCase())?.key ?? null }));
   } catch { return []; }
 }
 /** Sa description en une ligne : entière si elle est courte, sinon sa première phrase ; trop longue pour une ligne, elle reste sur sa page. */

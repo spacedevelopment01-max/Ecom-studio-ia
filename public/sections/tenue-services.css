@@ -65,6 +65,10 @@
 .ctw .tn-prestations .tn-liste-p li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 16px;align-items:baseline;padding:15px 0;border-bottom:1px solid color-mix(in srgb,var(--tn-encre) 22%,transparent)}
 .ctw .tn-prestations .tn-liste-p li:first-child:not(.tn-rub){border-top:1.5px solid var(--tn-encre)}
 .ctw .tn-prestations .tn-liste-p b{font-family:var(--f-title);font-weight:400;font-size:23px;line-height:1.15}
+/* celle qui a sa page y mène, d'un toucher sur toute sa ligne */
+.ctw .tn-prestations .tn-liste-p li:has(b a){position:relative}
+.ctw .tn-prestations .tn-liste-p b a{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:.16em}
+.ctw .tn-prestations .tn-liste-p b a::after{content:"";position:absolute;inset:0}
 .ctw .tn-prestations .tn-liste-p span{grid-column:1;grid-row:2;font-size:15px;color:var(--tn-sourd)}
 .ctw .tn-prestations .tn-liste-p i{grid-column:2;grid-row:1;font-style:normal;font-size:17px;text-align:right;white-space:nowrap}
 .ctw .tn-prestations .tn-liste-p .tn-rub{display:block;padding:22px 0 8px;border-bottom:1.5px solid var(--tn-encre)}

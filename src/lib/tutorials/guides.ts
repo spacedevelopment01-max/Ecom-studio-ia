@@ -87,11 +87,29 @@ export const marque: TutorialDef = {
     b("Cet écran la réunit ensuite : votre logo, vos couleurs, vos polices, vos images et votre charte.", "This screen then brings it all together: your logo, colours, fonts, images and brand guide."),
     b("« Copier » prend le code d'une couleur. « Télécharger » garde un fichier sur votre appareil, pour votre imprimeur par exemple.", "\"Copy\" takes a colour's code. \"Download\" saves a file to your device, for your printer for example."),
     b("Pour changer quelque chose, un bouton par demande : « Changer une couleur », « Changer le logo », « Changer la police ». SINA vous répond dans la conversation, avec le prix si c'est payant.", "To change something, one button per request: \"Change a colour\", \"Change the logo\", \"Change the font\". SINA answers in the conversation, with the price if there is one."),
+    b("« Vos imprimés », en haut : votre carte, vos étiquettes, vos affiches et votre code à scanner, prêts pour l'imprimeur.", "\"Your prints\", at the top: your card, labels, posters and scan code, ready for the printer."),
     b("Un changement suit partout. S'il reste un endroit à l'ancienne façon, SINA vous le dit.", "A change follows everywhere. If one place still shows the old version, SINA tells you."),
   ],
   faq: [
     q(b("J'ai déjà un logo, je veux le garder.", "I already have a logo and want to keep it."), b("Joignez-le dans la conversation et dites-le à SINA : elle construit votre marque autour.", "Attach it in the conversation and tell SINA: she builds your brand around it.")),
     q(b("J'ai changé le nom, mais mon logo porte l'ancien.", "I changed the name, but my logo shows the old one."), b("Demandez à SINA de le refaire avec le nouveau nom. Elle refait aussi votre planche.", "Ask SINA to redo it with the new name. She redoes your board too.")),
+  ],
+};
+
+export const imprimes: TutorialDef = {
+  title: b("Imprimés", "Print"),
+  summary: b("Votre code à scanner et cinq supports à votre marque, prêts pour l'imprimeur.", "Your scan code and five prints in your brand, ready for the printer."),
+  steps: [
+    b("En haut, votre code à scanner : il mène à votre site, et vous voyez combien de fois il a servi. Si votre site change d'adresse, les codes déjà imprimés suivent.", "At the top, your scan code: it leads to your site, and you see how many times it was used. If your site changes address, printed codes follow."),
+    b("Dessous, votre carte, votre étiquette, votre affiche, votre affichette de comptoir et votre véhicule. Touchez-en un pour l'ouvrir.", "Below, your card, label, poster, counter sign and vehicle. Tap one to open it."),
+    b("« La mise en page » en propose deux ou trois. Les mots viennent de votre fiche : changez-les, l'aperçu suit.", "\"The layout\" offers two or three. The words come from your details: change them, the preview follows."),
+    b("« Changer la photo » ouvre vos photos. Touchez ensuite ce qui doit rester au milieu du cadre.", "\"Change the photo\" opens your photos. Then touch what should stay in the middle of the frame."),
+    b("« Le fichier de l'imprimeur » est à la vraie taille, prêt à envoyer. « Une image à envoyer » sert pour un message ou pour imprimer chez vous.", "\"The printer's file\" is at true size, ready to send. \"An image to send\" is for a message or for printing at home."),
+  ],
+  faq: [
+    q(b("Pourquoi n'y a-t-il pas de code sur mes imprimés ?", "Why is there no code on my prints?"), b("Votre site n'est pas encore en ligne : un code imprimé qui ne mène nulle part resterait faux pour toujours. Si votre site est ailleurs, donnez son adresse avec « Mon site est ailleurs ».", "Your site isn't online yet: a printed code leading nowhere would stay wrong forever. If your site is elsewhere, give its address with \"My site is elsewhere\".")),
+    q(b("Le bouton de l'imprimeur est grisé.", "The printer button is greyed out."), b("Un texte ne tient pas, ou la photo est trop petite et sortirait floue. La phrase sous l'aperçu dit quoi changer.", "A text doesn't fit, or the photo is too small and would print blurry. The sentence under the preview says what to change.")),
+    q(b("Est-ce que cela coûte quelque chose ?", "Does it cost anything?"), b("Non. Le Studio les compose lui-même. Vous ne payez que votre imprimeur.", "No. The Studio composes them itself. You only pay your printer.")),
   ],
 };
 
@@ -213,6 +231,7 @@ export const atelier: TutorialDef = {
     b("Choisissez « Image » ou « Vidéo », puis écrivez ce que vous voulez voir, avec vos mots.", "Choose \"Image\" or \"Video\", then write what you want to see, in your own words."),
     b("« Améliorer avec SINA (gratuit) » complète votre demande. Vous la relisez avant de créer.", "\"Improve with SINA (free)\" completes your request. You read it over before creating."),
     b("« Retoucher une image » : changer le fond, retirer un détail, agrandir le cadre, montrer l'avant et l'après.", "\"Edit an image\": change the background, remove a detail, enlarge the frame, show the before and after."),
+    b("« Pour l'affiche et l'étal », gratuit : votre photo prend la forme de la feuille, votre produit reste entier, et le Studio vous dit si elle est assez grande.", "\"For posters and the stall\", free: your photo takes the shape of the sheet, your product stays whole, and the Studio tells you if it's large enough."),
     b("« Des vidéos pour vendre » : choisissez un modèle, vos photos, et lisez le prix avant d'accepter.", "\"Videos that sell\": pick a model, your photos, and read the price before accepting."),
     b("« Mes créations » garde tout. « Mettre dans une publication », « En faire une publicité » ou « Mettre sur mon site » s'en sert tout de suite.", "\"My creations\" keeps everything. \"Put in a post\", \"Make it an ad\" or \"Put on my site\" uses it right away."),
   ],
@@ -268,6 +287,7 @@ export const publications: TutorialDef = {
   faq: [
     q(b("Pourquoi une publication est-elle à corriger ?", "Why does a post need correcting?"), b("Ouvrez-la : la raison est écrite en haut, par exemple un prix qui a changé, avec le bouton pour la corriger.", "Open it: the reason is written at the top, for example a price that changed, with the button to correct it.")),
     q(b("J'ai supprimé une publication par erreur.", "I deleted a post by mistake."), b("Annulez dans la bande qui apparaît en bas de l'écran.", "Undo it in the bar that appears at the bottom of the screen.")),
+    q(b("Et sur ma fiche Google ?", "What about my Google profile?"), b("« Fiche Google » a tout prêt à coller : votre description, vos horaires, vos prestations, et vos publications à venir. Quand quelque chose change chez vous, elle le signale.", "\"Google profile\" has everything ready to paste: your description, hours, services, and upcoming posts. When something changes on your side, it tells you.")),
     q(b("Le Studio publie-t-il à ma place ?", "Does the Studio publish for me?"), b("Non : il prépare l'image et le texte, et vous publiez dans votre réseau.", "No: it prepares the image and the text, and you publish in your network.")),
   ],
 };

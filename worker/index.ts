@@ -192,6 +192,8 @@ async function tick() {
       void import("../src/lib/suivi/acheteurs").then((m) => m.lireLesAcheteursDeTous()).catch((e) => logError("worker:acheteurs", e));
       // Les tarifs d'IA bientôt à vérifier : le propriétaire est prévenu avant que les créations de ses clients s'arrêtent.
       try { (await import("../src/lib/ai/tarifs-a-verifier")).prevenirDesTarifs(); } catch (e) { logError("worker:tarifs", e); }
+      // Le site qui s'améliore (engagement 5) : chaque début de mois, le site entier relu par le code, sans rien changer.
+      try { (await import("../src/lib/sites/relecture")).planifierRelectures(); } catch (e) { logError("worker:relecture-du-site", e); }
     }
     // L'identifiant du worker change à chaque démarrage : les battements des anciens démarrages sont purgés.
     run("DELETE FROM worker_heartbeat WHERE beat_at < ?", now() - 86400_000);

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ArrowRight, X, KeyRound, Search, Bell, BookOpen, Briefcase, CalendarDays, ChevronDown, Compass, Calculator, FolderTree, Film, Image as ImageIcon, LayoutGrid, ListChecks, LogOut, Megaphone, MoreHorizontal, Newspaper, Package, Palette, Pause, Play, Plug, Send, Settings, SlidersHorizontal, Store, Shield, Loader2, PanelLeftClose, PanelLeftOpen , CalendarCheck, Boxes, UtensilsCrossed, Hammer, Sparkles, Target } from "lucide-react";
+import { ArrowRight, X, KeyRound, Search, Bell, BookOpen, Briefcase, CalendarDays, ChevronDown, Compass, Calculator, FolderTree, Film, Image as ImageIcon, LayoutGrid, ListChecks, LogOut, Megaphone, MoreHorizontal, Newspaper, Package, Palette, Pause, Play, Plug, Send, Settings, SlidersHorizontal, Store, Shield, Loader2, PanelLeftClose, PanelLeftOpen , CalendarCheck, Boxes, UtensilsCrossed, Hammer, Printer, Sparkles, Target } from "lucide-react";
 import { api, Badge, cx, formatDate, Logo, Progress, ThemeToggle, useApi } from "../ui";
 import { LangSwitch, useLang, useT } from "../i18n";
 import { useProject } from "./project-context";
@@ -23,6 +23,7 @@ export const TABS = [
   { id: "produit", label: "Produit", labelEn: "Product", icon: Package },
   { id: "strategie", label: "Angles", labelEn: "Angles", icon: Target },
   { id: "marque", label: "Marque", labelEn: "Brand", icon: Palette },
+  { id: "imprimes", label: "Imprimés", labelEn: "Print", icon: Printer },
   { id: "boutique", label: "Boutique", labelEn: "Store", icon: Store },
   { id: "catalogue", label: "Catalogue", labelEn: "Catalog", icon: Boxes },
   { id: "biens", label: "Biens", labelEn: "Properties", icon: KeyRound },

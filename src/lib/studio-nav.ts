@@ -5,7 +5,7 @@
  */
 import { contenusDuMetier, type ContenusDuMetier } from "./metier-contenus";
 
-export type SpaceId = "pilote" | "gestion" | "produit" | "marque" | "strategie" | "boutique" | "catalogue" | "biens" | "carte" | "realisations" | "rendez-vous" | "atelier" | "images" | "videos" | "publications" | "calendrier" | "publicites" | "blog" | "prompts" | "fichiers" | "connexions";
+export type SpaceId = "pilote" | "gestion" | "produit" | "marque" | "imprimes" | "strategie" | "boutique" | "catalogue" | "biens" | "carte" | "realisations" | "rendez-vous" | "atelier" | "images" | "videos" | "publications" | "calendrier" | "publicites" | "blog" | "prompts" | "fichiers" | "connexions";
 export type SpaceGroup = "projet" | "creer" | "diffuser" | "avance";
 type Business = "products" | "services" | undefined;
 type T2 = [fr: string, en: string];
@@ -23,6 +23,7 @@ export const SPACES: { id: SpaceId; group: SpaceGroup; purpose: T2; purposeServi
   { id: "produit", group: "creer", purpose: ["Les informations de votre produit : tout le reste s'en sert.", "Your product details: everything else builds on them."], purposeServices: ["Vos prestations, votre zone, vos horaires et vos coordonnées.", "Your services, area, hours and contact details."] },
   { id: "strategie", group: "creer", purpose: ["Les angles de votre marque : à qui vous parlez, avec quelle émotion et quelle promesse.", "Your brand angles: who you speak to, with which emotion and which promise."] },
   { id: "marque", group: "creer", purpose: ["Nom, logo, couleurs et polices : l'identité de toute la marque.", "Name, logo, colours and fonts: the identity of the whole brand."] },
+  { id: "imprimes", group: "creer", within: "marque", purpose: ["Votre code à scanner, votre carte, vos étiquettes et vos affiches, prêts pour l'imprimeur.", "Your scan code, card, labels and posters, ready for the printer."] },
   { id: "boutique", group: "creer", purpose: ["Votre boutique en ligne : aperçu, retouches et mise en ligne.", "Your online store: preview, edits and going live."], purposeServices: ["Votre site : aperçu, retouches et mise en ligne.", "Your website: preview, edits and going live."] },
   { id: "catalogue", group: "creer", purpose: ["Vos produits : photos, prix, variantes, références et stock, saisis une fois ; la boutique, les exports et vos boutiques connectées s'en servent.", "Your products: photos, prices, variants, SKUs and stock, entered once; the store, the exports and your connected stores use them."] },
   { id: "biens", group: "creer", purpose: ["Vos biens à vendre et à louer : une fiche par bien, ses photos, sa publication. Le site les affiche tout seul.", "Your properties for sale and rent: one listing each, its photos, its publication. The website shows them by itself."] },

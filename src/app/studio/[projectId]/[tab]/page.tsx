@@ -11,7 +11,7 @@ import { loadProject } from "@/lib/projects";
 import { nouveautesVues } from "@/lib/ciel/nouveautes-vues";
 import { anniversaire, eclatDuSite, vieDuProjet } from "@/lib/ciel/vie";
 
-const VALID = ["pilote", "gestion", "produit", "marque", "strategie", "boutique", "catalogue", "biens", "carte", "realisations", "rendez-vous", "atelier", "images", "videos", "prompts", "publications", "blog", "calendrier", "publicites", "fichiers", "connexions"];
+const VALID = ["pilote", "gestion", "produit", "marque", "imprimes", "strategie", "boutique", "catalogue", "biens", "carte", "realisations", "rendez-vous", "atelier", "images", "videos", "prompts", "publications", "blog", "calendrier", "publicites", "fichiers", "connexions"];
 
 export default async function Page({ params }: { params: Promise<{ tab: string; projectId: string }> }) {
   const { tab, projectId } = await params;

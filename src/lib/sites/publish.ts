@@ -229,6 +229,22 @@ function writeArtifact(projectId: string, publicationId: string, r: Rendered, me
   return { bytes, manifestSha: sha(manifest) };
 }
 
+/** Un modèle de texte encore affiché tel quel : rien ne manque, mais il attend d'être relu. */
+export const textePropose = () => L("un texte provisoire à valider", "a placeholder text to approve");
+/** Tout ce qui reste à compléter dans une page, chaque chose une fois et par son nom : la mise en ligne s'arrête à la première, la relecture du mois les dit toutes. */
+export function aCompleter(html: string): string[] {
+  const texte = html.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g, "\n").replace(/&#39;|&rsquo;|’/g, "'").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&");
+  const dits = [PLACEHOLDER, BARE, NU].flatMap((r) => [...texte.matchAll(new RegExp(r.source, r.flags.includes("i") ? "gi" : "g"))]).filter((m) => !m[0].includes(HEBERGEUR_DU_STUDIO)).map((m) => {
+    const dit = m[0].replace(/\s+/g, " ").trim().replace(/^:?\s*\[?(?:À|A|To)\s+[^\s:\].]+\s*:?\s*/i, "").replace(/\s+à (?:renseigner|préciser|compléter)\b.*$/i, "").replace(/[\].\s]+$/, "");
+    // Une phrase entière précède parfois le mot qui manque : seule la fin compte.
+    if (dit && !/^(?:par|selon|contenu|structure)\b/i.test(dit)) return (m[0].includes("[") ? dit : dit.split(/[.!?]\s+/).at(-1)!).slice(0, 90);
+    // « Jours de fermeture : [À renseigner] » : ce qui manque est écrit juste avant.
+    const debut = m.index + (m[0].length - m[0].trimStart().length), avant = texte.slice(Math.max(0, debut - 300), debut).split("\n").map((x) => x.replace(/\s+/g, " ").replace(/[\s:]+$/, "").trim()).filter(Boolean).at(-1) ?? "";
+    return !/^(?:contenu|structure)\b/i.test(dit) && avant && avant.length <= 60 ? avant : textePropose();
+  });
+  return [...new Set(dits)];
+}
+
 /** Lecture du manifeste d'une publication (fichiers servis et leurs empreintes). */
 export function manifestOf(projectId: string, publicationId: string): { pages: string[]; files: Record<string, { sha256: string; bytes: number; type: string }>; origin: string } | null {
   try { return JSON.parse(fs.readFileSync(path.join(publicationDir(projectId, publicationId), "manifest.json"), "utf8")); } catch { return null; }

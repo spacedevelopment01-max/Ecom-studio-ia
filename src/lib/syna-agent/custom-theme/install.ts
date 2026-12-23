@@ -34,7 +34,8 @@ import { indicateurRemises, offreDepuisOffres, type OffreBoutique, type PreuveRe
 import { customThemeSpec, type ExportProblem, type ShopifyExport } from "./to-shopify";
 import { lignePhotosAImporter } from "./photos-produits";
 
-const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "image/svg+xml": "svg" };
+/** Un PNG sorti d'une création pèse 3 à 4 Mo et chaque visiteur l'attendait en entier : il part en WebP, la même image à l'œil, douze fois plus légère (mesuré le 23 décembre 2026 ; compile.ts convertit d'après ce nom). */
+const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "webp", "image/webp": "webp", "image/gif": "gif", "image/svg+xml": "svg" };
 
 // ---------------------------------------------------------------- remises : la preuve lue dans la boutique du client
 
@@ -105,6 +106,9 @@ export function customThemeExport(projectId: string, o: { dropMissing?: boolean 
     linkMap: linkMap(t), logoAssetId: p.brand?.logo?.assetId ?? null, dropMissing: o.dropMissing, manquesRetires: manquesRetires(projectId), base,
     offres: saisies && remises ? { ...saisies, remisesConfirmees: remises.ok } : saisies,
   });
+  // Le titre et la phrase de l'accueil dans Google : ceux des autres pages partaient avec elles, les siens restaient dans le Studio.
+  const accueil = t.pages.find((x) => x.key === "home")?.seo;
+  if (accueil) out.spec.store.seo = accueil;
   // Contrôles du Studio : chaque section (Liquid, schéma, aucun script extérieur), puis le thème entier.
   const problems: ExportProblem[] = [...out.problems];
   // Rien d'exemple ne part : une phrase de la bibliothèque (une autre marque, un autre métier) encore sur le site.

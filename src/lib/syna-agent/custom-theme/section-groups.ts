@@ -30,7 +30,7 @@ export const SECTION_GROUPS: SectionGroup[] = [
   { id: "questions", label: "Questions fréquentes", does: "Les réponses aux doutes avant l'achat.", page: "accueil" },
   { id: "inscription", label: "Inscription à la lettre", does: "La lettre d'information, en bande ou en fenêtre.", page: "accueil" },
   { id: "pied-de-page", label: "Pied de page", does: "Les liens, l'inscription, les mentions, en bas de toutes les pages.", page: "partout" },
-  { id: "fiche-produit", label: "Fiche produit", does: "Les sections propres à la fiche : onglets, guide, lots, abonnement, avis du produit.", page: "fiche" },
+  { id: "fiche-produit", label: "Fiche produit", does: "Les sections propres à la fiche : onglets, guide, lots, packs, avis du produit.", page: "fiche" },
   { id: "categorie", label: "Page catégorie", does: "La liste des produits d'une collection, avec filtres et tri.", page: "categorie" },
   { id: "panier", label: "Panier", does: "La page panier, le panier qui s'ouvre sur le côté, la livraison offerte, le cadeau.", page: "panier" },
   { id: "pages", label: "Pages simples", does: "Contact, compte, aide, mentions légales, journal, recherche, page introuvable, commande.", page: "pages" },

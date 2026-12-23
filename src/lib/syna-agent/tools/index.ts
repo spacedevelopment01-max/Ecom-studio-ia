@@ -45,6 +45,9 @@ import { miseEnLigneTools } from "./mise-en-ligne";
 import { blogEnLigneTools } from "./blog-en-ligne";
 import { logoTools, nomTool } from "./logo";
 import { guideTools } from "./guide";
+import { imprimesTools } from "./imprimes";
+import { relectureTools } from "./relecture";
+import { prestationsEnPlusTools } from "./prestations-en-plus";
 import { gestesDuCerveau } from "../cerveau/gestes";
 
-export const TOOL_LIST: AgentTool[] = [searchTool, briefTool, visualTool, editImage, ...impactTools, ...partoutTools, ...revisionTools, ...studioReads, ...studioActions, renderTool, ...startTools, ...identityTools, nomTool, ...logoTools, ...brandKitTools, ...angleTools, ...activityTools, ...themeTools, ...projectTools, ...siteTools, ...catalogueTools, ...commerceTools, ...mediaTools, ...calendarTools, ...mockupCodeTools, ...offersTools, ...familyTools, ...customThemeTools, siteCreateTool, ...galleryTools, ...openTools, ...postsTools, ...lateStepTools, ...dessinTools, ...suiviTools, ...quotidienTools, photoTool, ...saisonTools, objectifTool, ...gestionTools, ...soiMemeTools, ...miseEnLigneTools, ...guideTools, ...blogEnLigneTools, ...atelierTools, rouvrirTool, preuvePrixTool, ...gestesDuCerveau];
+export const TOOL_LIST: AgentTool[] = [searchTool, briefTool, visualTool, editImage, ...impactTools, ...partoutTools, ...revisionTools, ...studioReads, ...studioActions, renderTool, ...startTools, ...identityTools, nomTool, ...logoTools, ...brandKitTools, ...angleTools, ...activityTools, ...themeTools, ...projectTools, ...siteTools, ...catalogueTools, ...commerceTools, ...mediaTools, ...calendarTools, ...mockupCodeTools, ...offersTools, ...familyTools, ...customThemeTools, siteCreateTool, ...galleryTools, ...openTools, ...postsTools, ...lateStepTools, ...dessinTools, ...suiviTools, ...quotidienTools, photoTool, ...saisonTools, objectifTool, ...gestionTools, ...soiMemeTools, ...miseEnLigneTools, ...guideTools, ...imprimesTools, ...relectureTools, ...prestationsEnPlusTools, ...blogEnLigneTools, ...atelierTools, rouvrirTool, preuvePrixTool, ...gestesDuCerveau];

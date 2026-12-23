@@ -125,10 +125,15 @@ export const LIGNES: readonly Ligne[] = [
     texte: ["Écris les questions qu'on se pose avant de me choisir, avec des réponses honnêtes, et ajoute-les à mon site. Demande-moi ce que tu ne sais pas.", "Write the questions people have before choosing me, with honest answers, and add them to my website. Ask me what you don't know."] },
   { id: "temps-fort", groupe: "site", onglet: "boutique", faut: "site", gestes: ["saison.campagne", "custom.edit", "custom.photo"], titre: ["Préparer mon site pour une fête", "Get my website ready for a holiday"],
     texte: ["Prépare mon site pour [Noël, la fête des Mères, les soldes…]. Dis-moi d'abord ce que tu changerais, et remets-le comme avant après.", "Get my website ready for [Christmas, Mother's Day, the sales…]. First tell me what you'd change, and put it back afterwards."] },
+  { id: "relire-mon-site", groupe: "site", onglet: "boutique", faut: "site", gestes: ["site.relecture"], titre: ["Relire mon site en entier", "Read through my whole website"],
+    texte: ["Relis mon site en entier : les liens, ce qui manque, ce que Google en montre. Dis-moi ce qui est à corriger, puis une seule amélioration, la plus utile.", "Read through my whole website: the links, what's missing, what Google shows. Tell me what needs fixing, then one improvement only, the most useful."] },
   { id: "mettre-en-ligne", groupe: "site", onglet: "boutique", pour: "services", faut: "site", gestes: ["site.enligne"], titre: ["Mettre mon site en ligne", "Put my website online"],
     texte: ["Qu'est-ce qui manque pour mettre mon site en ligne ? Dis-le-moi dans l'ordre et fais tout ce que tu peux faire toi-même.", "What's missing to put my website online? Tell me in order and do everything you can do yourself."] },
   { id: "ouvrir-ma-boutique", groupe: "site", onglet: "boutique", pour: "products", faut: "site", gestes: ["custom.install"], titre: ["Ouvrir ma boutique", "Open my store"],
     texte: ["Qu'est-ce qui manque pour ouvrir ma boutique ? Dis-le-moi dans l'ordre, fais ce que tu peux faire toi-même, puis guide-moi pour l'installer.", "What's missing to open my store? Tell me in order, do what you can yourself, then guide me through installing it."] },
+
+  { id: "mes-imprimes", groupe: "marque", onglet: "imprimes", faut: "marque", gestes: ["imprimes.preparer"], titre: ["Ma carte de visite et mes affiches", "My business card and posters"],
+    texte: ["Prépare ma carte de visite et une affiche pour [ma vitrine, mon étal, un marché]. Je veux les envoyer à mon imprimeur.", "Prepare my business card and a poster for [my window, my stall, a market]. I want to send them to my printer."] },
 
   // ------------------------------------------------------------------ photos et vidéos
   { id: "mes-photos", groupe: "images", onglet: "images", gestes: ["files.list", "images.regarder"], titre: ["Mes photos sont-elles assez bonnes ?", "Are my photos good enough?"],
