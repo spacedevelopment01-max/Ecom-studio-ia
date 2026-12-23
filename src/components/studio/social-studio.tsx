@@ -804,7 +804,8 @@ function PostVisualMaker({ postId, ai, video = false, hasMedia, avant, onDone }:
   const { id } = useProject();
   const t = useT();
   const toast = useToast();
-  const [mode, setMode] = useState<VisualMode>("free");
+  // « Refaire l'image avec l'IA » : c'est ce qui est proposé d'abord, prix dit avant ; une vidéo, elle, se remonte gratuitement.
+  const [mode, setMode] = useState<VisualMode>(ai && !video ? "ai_post" : "free");
   const [busy, setBusy] = useState(false);
   const [est, setEst] = useState<{ estimateMicro: number; capMicro?: number; paid: number; notes: string[] } | null>(null);
   const budget = useBudgetPct();

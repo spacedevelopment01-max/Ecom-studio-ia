@@ -14,8 +14,8 @@ export function VisualChoice({ value: raw, onChange, ai, name, help, prices, leg
   // Ancien réglage « image IA + mise en page du studio » : affiché comme publication entièrement par l'IA.
   const value: VisualMode = raw === "ai_image" ? "ai_post" : raw;
   const options: [VisualMode, string, string, string][] = [
-    ["free", t("Reprendre une image déjà créée par l'IA", "Reuse an image already created by AI"), t("Une image du projet déjà créée par l'IA et validée. S'il n'y en a pas, la publication attend son visuel.", "A project image already created by AI and approved. If there is none, the post waits for its visual."), t("Gratuit", "Free")],
-    ["ai_post", t("Publication entièrement par l'IA", "Post entirely by AI"), t("Conseil, questions fréquentes, récit ou autre contenu selon l'objectif : visuels et textes conçus ensemble, aux couleurs de la marque, sans achat forcé.", "Advice, FAQ, story or other content for your goal: visuals and text designed together, branded, without forced purchasing."), t("Payant · prix affiché avant", "Paid · price shown first")],
+    ["free", t("Reprendre une image déjà créée", "Reuse an image already created"), t("Une image du projet, déjà faite et validée. S'il n'y en a pas encore, la publication attend la sienne.", "A project image, already made and approved. If there is none yet, the post waits for its own."), t("Gratuit", "Free")],
+    ["ai_post", t("Une nouvelle image, faite par l'IA", "A new image, made by AI"), t("L'image et ses mots sont pensés ensemble, pour ce sujet et aux couleurs de la marque.", "The image and its words are designed together, for this subject and in the brand's colours."), t("Payant · prix affiché avant", "Paid · price shown first")],
   ];
 
   // Textes d'aide propres à l'écran (ex. entreprise de services : pas de « vrai produit ») et prix connus d'avance.

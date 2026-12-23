@@ -1,7 +1,7 @@
 /**
  * Visuel d'une publication (images finales 100 % IA) : pour un lot ET pour une seule publication, le client choisit
- *  - « Reprendre une image déjà créée par l'IA » (0 €, sinon la publication attend son visuel) ;
- *  - « Publication entièrement par l'IA » (prix affiché avant tout lancement).
+ *  - « Reprendre une image déjà créée » (0 €, sinon la publication attend la sienne) ;
+ *  - « Une nouvelle image, faite par l'IA » (prix affiché avant tout lancement).
  * Plus de mise en page du studio sur une photo. Le visuel peut être refait (l'ancien reste en bibliothèque).
  */
 import fs from "node:fs";
@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 describe("Choix du visuel d'une publication (100 % IA)", async () => {
   const src = fs.readFileSync("src/components/studio/social-studio.tsx", "utf8") + fs.readFileSync("src/components/studio/visual-choice.tsx", "utf8") + fs.readFileSync("src/components/studio/social-create.tsx", "utf8");
   it("les deux options sont proposées (FR/EN), dans le lot et dans la fiche d'une publication ; plus de mise en page du studio", () => {
-    for (const s of ["Reprendre une image déjà créée par l'IA", "Publication entièrement par l'IA", "Reuse an image already created by AI", "Post entirely by AI"]) expect(src).toContain(s);
+    for (const s of ["Reprendre une image déjà créée", "Une nouvelle image, faite par l'IA", "Reuse an image already created", "A new image, made by AI"]) expect(src).toContain(s);
     for (const s of ["Image gratuite, mise en page du studio", "Image par l'IA, le studio fait le reste", "Free image, studio layout"]) expect(src).not.toContain(s);
     // Lot des publications planifiées et publication seule (Publications › Publication image).
     expect(src).toContain('name="batch-image"');
