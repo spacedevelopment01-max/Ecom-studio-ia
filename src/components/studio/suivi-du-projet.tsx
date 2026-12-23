@@ -122,8 +122,8 @@ export function SuiviDuProjet({ suivi, projectId }: { suivi: SuiviVue; projectId
         <div className="rounded-2xl border border-line bg-card px-4 py-4 sm:px-5" data-point-du-mois data-etat={p.etat?.etat ?? ""}>
           <h2 className="font-display text-lg font-semibold">{t("Le point du mois", "Monthly report")}<span className="ml-2 text-sm font-normal tracking-normal text-muted">{moisEnMots(p.month, lang)}</span></h2>
           {(p.ordre ?? ["lignes", "bilan", "mieux", "actions"]).map((k) => bloc[k])}
-          {p.relecture && <SiteDansLePoint r={p.relecture} projectId={projectId} />}
           <NonDisponibles chiffres={p.chiffres} />
+          {p.relecture && <SiteDansLePoint r={p.relecture} projectId={projectId} />}
         </div>
       )}
     </section>

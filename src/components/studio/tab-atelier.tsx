@@ -185,11 +185,11 @@ export default function TabAtelier() {
 
       <MurCreations etat={data} projectId={id} onNouvelle={versLaScene} />
 
+      <MediaPicker open={papier === "choisir"} onClose={() => setPapier((x) => (x === "choisir" ? null : x))} kinds={["image"]} title={t("Choisir la photo à imprimer", "Choose the photo to print")} onPick={([a]) => setPapier(a ?? null)} />
+      <Modal open={!!papier && papier !== "choisir"} onClose={() => setPapier(null)} title={t("Pour l'affiche et l'étal", "For posters and the stall")} wide>{papier && papier !== "choisir" && <Recadrer projectId={id} a={papier} depart="affiche" onDone={() => { setPapier(null); void reload(); }} onCancel={() => setPapier(null)} />}</Modal>
       <GesteDialog etat={data} ouvert={geste} setOuvert={setGeste} mode={mode} onStarted={onStarted} disabled={ferme} />
       <ModeleDialog etat={data} modele={modele} onClose={() => setModele(null)} projectId={id} onAvantApres={() => { setModele(null); setAvantApres(true); }} />
       <AvantApres open={avantApres} onClose={() => setAvantApres(false)} />
-      <MediaPicker open={papier === "choisir"} onClose={() => setPapier((x) => (x === "choisir" ? null : x))} kinds={["image"]} title={t("Choisir la photo à imprimer", "Choose the photo to print")} onPick={([a]) => setPapier(a ?? null)} />
-      <Modal open={!!papier && papier !== "choisir"} onClose={() => setPapier(null)} title={t("Pour l'affiche et l'étal", "For posters and the stall")} wide>{papier && papier !== "choisir" && <Recadrer projectId={id} a={papier} depart="affiche" onDone={() => { setPapier(null); void reload(); }} onCancel={() => setPapier(null)} />}</Modal>
     </div>
   );
 }

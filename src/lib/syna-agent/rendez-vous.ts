@@ -233,15 +233,13 @@ export const PointDuMoisSchema = z.object({
 });
 export type PointDuMois = {
   month: string; chiffres: Chiffre[]; empreinte: string; ecrit: z.infer<typeof PointDuMoisSchema> | null; appel: boolean; at: number;
+  /** Son site, relu en entier par le code ce mois-ci (engagement 5) : ce qui est à corriger, et l'amélioration proposée. */
+  relecture?: RelectureEnBref;
   /** Bon ou faible, dit par le code ; l'ordre d'affichage en découle ; les trois lignes et le travail sont écrits par le code. */
   etat?: EtatDuMois; ordre?: ReturnType<typeof ordreDuPoint>; lignes?: string[]; travail?: string[];
   /** Les choses les plus utiles à faire ce jour-là, trouvées par le code (sans texte de SINA, c'est ce que montre le point). */
   aFaire?: ChoseAFaire[];
-  /** Son site, relu en entier par le code ce mois-ci (engagement 5) : ce qui est à corriger, et l'amélioration proposée. */
-  relecture?: RelectureEnBref;
 };
-/** La relecture de son site n'empêche jamais son point du mois : en panne, elle manque, et le reste arrive. */
-const siteRelu = async (p: Project, at?: number): Promise<RelectureEnBref | null> => { try { const r = await import("../sites/relecture"); return r.relectureEnBref(await r.relectureDuMois(p, { at })); } catch (e) { logError("point-du-mois:relecture", e, { projectId: p.id }); return null; } };
 const garderLePoint = (projectId: string, point: PointDuMois) => run("INSERT INTO syna_points_du_mois(project_id,month,empreinte,point_json,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(project_id,month) DO UPDATE SET empreinte=excluded.empreinte,point_json=excluded.point_json,updated_at=excluded.updated_at", projectId, point.month, point.empreinte, JSON.stringify(point), point.at);
 
 /** Nombres écrits par l'IA absents des chiffres comptés : un bilan qui en contient est refusé (rien d'inventé). */
@@ -260,6 +258,8 @@ export function pointEnregistre(projectId: string, month: string): PointDuMois |
   const r = one<{ point_json: string }>("SELECT point_json FROM syna_points_du_mois WHERE project_id=? AND month=?", projectId, month);
   return r ? json<PointDuMois | null>(r.point_json, null) : null;
 }
+/** La relecture de son site n'empêche jamais son point du mois : en panne, elle manque, et le reste arrive. */
+const siteRelu = async (p: Project, at?: number): Promise<RelectureEnBref | null> => { try { const r = await import("../sites/relecture"); return r.relectureEnBref(await r.relectureDuMois(p, { at })); } catch (e) { logError("point-du-mois:relecture", e, { projectId: p.id }); return null; } };
 
 /**
  * Le point du mois. `ia` faux : composé par le code seul, aucun appel. Sinon : aucun appel si l'empreinte des chiffres n'a pas
@@ -277,9 +277,9 @@ export async function pointDuMois(p: Project, month: string, o: { jobId?: string
   const before = pointEnregistre(p.id, month);
   if (before && before.empreinte === empreinte && (before.ecrit || o.ia === false)) return { ...before, appel: false };
   const parLeCode: PointDuMois = { month, chiffres, empreinte, ecrit: null, appel: false, at: o.at ?? now(), etat, ordre, lignes, travail, aFaire: chosesAFaire(p, o.at ?? now()) };
-  const relu = await siteRelu(p, o.at);
-  if (relu) parLeCode.relecture = relu;
   garderLePoint(p.id, parLeCode);
+  const relu = await siteRelu(p, o.at);
+  if (relu) { parLeCode.relecture = relu; garderLePoint(p.id, parLeCode); }
   if (o.ia === false) return parLeCode;
   const avant = precedent ? `\nMOIS D'AVANT (${moisAvant}) :\n${precedent.filter((c) => c.valeur != null).map((c) => `- ${c.libelle} : ${c.valeur}`).join("\n")}` : "";
   const prompt = `MOIS : ${month}\nÉTAT (dit par le code) : ${etat.etat === "faible" ? "FAIBLE" : etat.etat === "bon" ? "BON" : "PREMIER MOIS"} — ${etat.raison}\nCHIFFRES (comptés par le Studio, avec leur source) :\n${chiffres.map((c) => `- ${c.libelle} : ${c.valeur ?? c.raison}${c.source ? ` (${c.source})` : ""}`).join("\n")}${avant}\n\nRéponds { "bilan": "…", "mieux": "…", "actions": ["…", "…", "…"] }.`;

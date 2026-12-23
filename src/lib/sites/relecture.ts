@@ -217,7 +217,9 @@ const DE_LA_FICHE = /m[ée]diateur|directeur de la publication|forme (?:de l'ent
 /** Un manque, avec les mots de tous les jours : sept jours vides sont « tes horaires », une question sans réponse se dit comme telle. `a` : « mes » dans la demande qu'il envoie. */
 function enMots(quoi: string[], marque: string, a: "ses" | "mes"): string[] {
   const jours = quoi.filter((x) => JOURS.test(x)).length, lui = a === "ses";
-  return [...new Set(quoi.map((x) => (jours > 1 && JOURS.test(x) ? L(lui ? "tes horaires" : "mes horaires", lui ? "your opening hours" : "my opening hours") : plier(x) === plier(marque) ? L(lui ? "ton adresse" : "mon adresse", lui ? "your address" : "my address") : x.endsWith("?") ? L(`la réponse à ${g(x)}`, `the answer to ${g(x)}`) : lui ? x : x.replace(/^ta /i, "ma ").replace(/^ton /i, "mon ").replace(/^tes /i, "mes "))).map((x) => (/^[A-ZÀ-Ý][a-zà-ÿ]/.test(x) ? x.charAt(0).toLowerCase() + x.slice(1) : x)))];
+  const dits = [...new Set(quoi.map((x) => (jours > 1 && JOURS.test(x) ? L(lui ? "tes horaires" : "mes horaires", lui ? "your opening hours" : "my opening hours") : plier(x) === plier(marque) ? L(lui ? "ton adresse" : "mon adresse", lui ? "your address" : "my address") : x.endsWith("?") ? L(`la réponse à ${g(x)}`, `the answer to ${g(x)}`) : lui ? x : x.replace(/^ta /i, "ma ").replace(/^ton /i, "mon ").replace(/^tes /i, "mes "))).map((x) => (/^[A-ZÀ-Ý][a-zà-ÿ]/.test(x) ? x.charAt(0).toLowerCase() + x.slice(1) : x)))];
+  // « zone d'intervention » et « zone d'intervention de l'entreprise » : la même chose, dite une fois.
+  return dits.filter((x) => !dits.some((y) => y !== x && x.startsWith(`${y} `)));
 }
 /** Ce qui manque, dit une fois : une information absente partout (le pied de page) l'est « sur toutes tes pages » ; deux pages qui attendent la même chose se disent ensemble. */
 function constatsDesManques(pages: Map<string, { manques: string[] }>, bloquants: string[], nom: (c: string) => string, marque: string): Point[] {

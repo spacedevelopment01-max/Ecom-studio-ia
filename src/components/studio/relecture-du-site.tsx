@@ -6,14 +6,17 @@
  */
 import Link from "next/link";
 import { useId, useState } from "react";
-import { ArrowRight, Check, Copy, MessageCircle, PenLine, RotateCw } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, Copy, MessageCircle, PenLine, RotateCw } from "lucide-react";
 import type { Point, RelectureEnBref, TexteGoogle, VueRelecture } from "@/lib/sites/relecture";
+import { insecables } from "@/lib/typographie";
 import { api, Button, cx, Field, formatDate, Input, Modal, Spinner, Textarea, useApi, useToast } from "../ui";
 import { useT } from "../i18n";
 import { useAgentPanel, useAgentUi } from "./agent-ui-context";
 import { copier, useRelecture } from "./publications-commun";
 
 type Lue = Extract<VueRelecture, { etat: "lue" }>;
+/** Ce qui se déplie le montre : une flèche, qui se retourne une fois ouvert. */
+const Fleche = () => <ChevronDown className="size-3.5 shrink-0 transition-transform group-open:rotate-180" aria-hidden />;
 const geste = "inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-card px-3 text-xs font-medium hover:border-ink disabled:opacity-50";
 
 /** La demande est écrite, il la relit et l'envoie : SINA ne part jamais toute seule. */
@@ -28,8 +31,8 @@ export function SiteDansLePoint({ r, projectId }: { r: RelectureEnBref; projectI
   const t = useT();
   return (
     <div className="mt-3 border-t border-line pt-3 text-sm" data-site-dans-le-point={r.aCorriger}>
-      <p><b className="font-medium">{t("Ton site, relu", "Your site, read through")}</b> : {r.dit} {r.aCorriger > 0 && <a href="#relecture" className="font-medium underline underline-offset-4">{t("Voir lesquelles", "See which")}</a>}</p>
-      {r.idee && <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2"><span className="min-w-0 flex-1 basis-64 text-ink-2">{r.idee.dit}</span><AvecSina p={r.idee} projectId={projectId} /></div>}
+      <p><b className="font-medium">{t("Ton site, relu", "Your site, read through")}</b> : {insecables(r.dit)} {r.aCorriger > 0 && <a href="#relecture" className="font-medium underline underline-offset-4">{t("Voir lesquelles", "See which")}</a>}</p>
+      {r.idee && <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2"><span className="min-w-0 flex-1 basis-64 text-ink-2">{insecables(r.idee.dit)}</span><AvecSina p={r.idee} projectId={projectId} /></div>}
     </div>
   );
 }
@@ -53,7 +56,7 @@ export function RelectureDuSite({ projectId }: { projectId: string }) {
         <h2 className="font-display text-lg font-semibold">{t("Ton site, relu", "Your site, read through")}{v.etat === "lue" && <span className="ml-2 text-sm font-normal tracking-normal text-muted">{formatDate(v.le, { day: "numeric", month: "long" })}</span>}</h2>
         {v.etat === "lue" && relire}
       </div>
-      <p className="mt-1.5 flex items-start gap-2 text-sm" aria-live="polite">{v.etat === "lue" && !v.aCorriger.length && <Check className="mt-0.5 size-4 shrink-0 text-ok" aria-hidden />}<span>{v.dit}</span></p>
+      <p className="mt-1.5 flex items-start gap-2 text-sm" aria-live="polite">{v.etat === "lue" && !v.aCorriger.length && <Check className="mt-0.5 size-4 shrink-0 text-ok" aria-hidden />}<span>{insecables(v.dit)}</span></p>
       {erreur && <p role="alert" className="mt-2 text-sm text-bad">{erreur}</p>}
       {v.etat === "a-lire" ? <div className="mt-3">{relire}</div> : <Contenu v={v} projectId={projectId} tout={tout} setTout={setTout} ouvrirGoogle={() => setGoogle(true)} />}
       {v.etat === "lue" && google && <TextesGoogle v={v} fermer={() => setGoogle(false)} enregistrer={async (textes) => { const ok = await envoyer({ action: "google", textes }); if (ok) { setGoogle(false); toast("ok", v.vue === "boutique" ? t("Tes textes sont gardés, prêts à copier chez ta plateforme.", "Your texts are kept, ready to copy to your platform.") : t("C'est enregistré dans ton site. Google le verra à ta prochaine mise en ligne.", "Saved in your site. Google will see it next time you go online.")); } return ok; }} occupe={lit} erreur={erreur} />}
@@ -65,10 +68,10 @@ function Contenu({ v, projectId, tout, setTout, ouvrirGoogle }: { v: Lue; projec
   const t = useT(), VUS = 4, montres = tout ? v.aCorriger : v.aCorriger.slice(0, VUS), [idee, ...autres] = v.idees;
   return <>
     {v.change && <p className="mt-2 rounded-xl bg-paper-2 px-3 py-2 text-sm" data-relecture-ancienne>{t("Ton site a changé depuis : relis-le pour voir ce qui est réglé.", "Your site has changed since: read it again to see what's fixed.")}</p>}
-    {v.regle.length > 0 && <details className="mt-2 text-sm"><summary className="flex min-h-9 w-fit cursor-pointer items-center gap-1.5 text-ok"><Check className="size-4" aria-hidden />{v.regle.length > 1 ? t(`${v.regle.length} choses réglées depuis la dernière fois`, `${v.regle.length} things fixed since last time`) : t("Une chose réglée depuis la dernière fois", "One thing fixed since last time")}</summary><ul className="space-y-1 pl-5.5 text-muted">{v.regle.map((x) => <li key={x} className="line-through decoration-1">{x}</li>)}</ul></details>}
+    {v.regle.length > 0 && <details className="group mt-2 text-sm"><summary className="flex min-h-9 w-fit cursor-pointer items-center gap-1.5 text-ok"><Check className="size-4" aria-hidden />{v.regle.length > 1 ? t(`${v.regle.length} choses réglées depuis la dernière fois`, `${v.regle.length} things fixed since last time`) : t("Une chose réglée depuis la dernière fois", "One thing fixed since last time")}<Fleche /></summary><ul className="space-y-1 pl-5.5 text-muted">{v.regle.map((x) => <li key={x} className="line-through decoration-1">{insecables(x)}</li>)}</ul></details>}
     {montres.length > 0 && <ul className="mt-3 divide-y divide-line border-y border-line">{montres.map((x) => (
       <li key={x.cle} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5 text-sm" data-constat={x.genre}>
-        <span className="min-w-0 flex-1 basis-64 [overflow-wrap:anywhere]">{x.dit}</span>
+        <span className="min-w-0 flex-1 basis-64 [overflow-wrap:anywhere]">{insecables(x.dit)}</span>
         <span className="flex flex-wrap gap-2">
           {x.genre === "google" && <button type="button" className={geste} onClick={ouvrirGoogle}><PenLine className="size-3.5" aria-hidden />{t("Voir et écrire", "See and write")}</button>}
           <AvecSina p={x} projectId={projectId} />
@@ -79,16 +82,16 @@ function Contenu({ v, projectId, tout, setTout, ouvrirGoogle }: { v: Lue; projec
 
     {idee && <div className="mt-3 rounded-xl bg-paper-2 px-3.5 py-3" data-idee={idee.cle}>
       <h3 className="text-sm font-medium">{t("L'amélioration que je te propose", "The improvement I suggest")}</h3>
-      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2.5 text-sm"><p className="min-w-0 flex-1 basis-64">{idee.dit}</p><AvecSina p={idee} projectId={projectId} plein /></div>
-      {autres.length > 0 && <details className="mt-2 text-sm"><summary className="flex min-h-9 w-fit cursor-pointer items-center text-muted">{autres.length > 1 ? t(`${autres.length} autres idées`, `${autres.length} more ideas`) : t("Une autre idée", "One more idea")}</summary><ul className="divide-y divide-line">{autres.map((x) => <li key={x.cle} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5"><span className="min-w-0 flex-1 basis-64">{x.dit}</span><AvecSina p={x} projectId={projectId} /></li>)}</ul></details>}
+      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2.5 text-sm"><p className="min-w-0 flex-1 basis-64">{insecables(idee.dit)}</p><AvecSina p={idee} projectId={projectId} plein /></div>
+      {autres.length > 0 && <details className="group mt-2 text-sm"><summary className="flex min-h-9 w-fit cursor-pointer items-center gap-1.5 text-muted">{autres.length > 1 ? t(`${autres.length} autres idées`, `${autres.length} more ideas`) : t("Une autre idée", "One more idea")}<Fleche /></summary><ul className="divide-y divide-line">{autres.map((x) => <li key={x.cle} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5"><span className="min-w-0 flex-1 basis-64">{insecables(x.dit)}</span><AvecSina p={x} projectId={projectId} /></li>)}</ul></details>}
     </div>}
 
     <Visites v={v} />
-    <details className="mt-2 text-xs text-muted">
-      <summary className="flex min-h-9 w-fit cursor-pointer items-center">{t("Ce que j'ai regardé, et ce que je ne peux pas voir d'ici", "What I checked, and what I can't see from here")}</summary>
+    <details className="group mt-2 text-xs text-muted">
+      <summary className="flex min-h-9 w-fit cursor-pointer items-center gap-1.5">{t("Ce que j'ai regardé, et ce que je ne peux pas voir d'ici", "What I checked, and what I can't see from here")}<Fleche /></summary>
       <ul className="list-disc space-y-1 pl-4">
         <li>{v.vue === "en-ligne" ? t("Ton site tel qu'il est aujourd'hui dans le Studio, tes derniers changements compris.", "Your site as it is today in the Studio, latest changes included.") : v.vue === "boutique" ? t("Ton site tel qu'il part dans ta boutique.", "Your site as it goes to your shop.") : t("Ton site tel qu'il partira en ligne.", "Your site as it will go online.")}{!v.toutes && ` ${t(`Il est grand : j'ai relu les ${v.pages} premières pages.`, `It's large: I read the first ${v.pages} pages.`)}`}</li>
-        {v.plusLourde > 0 && <li>{t(`Ta photo la plus lourde pèse ${Math.round(v.plusLourde / 1024)} Ko. Au-delà de 1 000 Ko, un téléphone attend.`, `Your heaviest photo weighs ${Math.round(v.plusLourde / 1024)} KB. Above 1,000 KB, a phone has to wait.`)}</li>}
+        {v.plusLourde > 0 && <li>{t(`Ta photo la plus lourde pèse ${Math.round(v.plusLourde / 1024)}\u00a0Ko. Au-delà de 1\u00a0000\u00a0Ko, un téléphone attend.`, `Your heaviest photo weighs ${Math.round(v.plusLourde / 1024)} KB. Above 1,000 KB, a phone has to wait.`)}</li>}
         {!v.visites.lues && <li>{v.visites.pourquoi}</li>}
         <li>{v.dehors > 0 ? t(`Je n'ai pas essayé les ${v.dehors} liens qui mènent à d'autres sites, ni mesuré la vitesse chez tes visiteurs, ni ta place dans Google.`, `I didn't try the ${v.dehors} links to other sites, nor measure speed at your visitors' end, nor your position in Google.`) : t("Je n'ai pas mesuré la vitesse chez tes visiteurs, ni ta place dans Google.", "I didn't measure speed at your visitors' end, nor your position in Google.")}</li>
       </ul>

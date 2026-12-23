@@ -99,7 +99,7 @@ describe("un site propre, puis chaque défaut trouvé", () => {
   it("un bouton sans issue, une page qui n'existe pas, un réseau sans compte, un mot « à compléter » : chacun sur sa page, avec sa demande", async () => {
     const { pid } = await sitePropre(), page = Object.keys((currentTheme(pid)!.spec as ThemeSpec).templates).find((k) => /^page\..*devis/.test(k))!;
     const morceau = poser(pid, `<a href="">Découvrir</a><a href="/pages/nos-tarifs">Nos tarifs</a><a href="/pages/nos-tarifs">Nos tarifs</a><a href="https://www.instagram.com/">Instagram</a><a href="#" data-ouvre>Un menu</a><a href="/cart">Mon panier</a><a href="https://exemple.fr/chez-nous">Un ami</a>`);
-    poser(pid, `<p>Délai : [À compléter : combien de jours]</p>`, page);
+    poser(pid, `<p>Délai : [À compléter : combien de jours]</p><p>[À compléter : combien de jours ouvrés, si c'est plus précis]</p>`, page); // la même chose, demandée deux fois : dite une fois
     const r = await relire(pid);
     expect(dits(r, "lien")).toEqual(["Sur « Accueil », « Découvrir » ne mène nulle part.", "Sur « Accueil », « Nos tarifs » mène à une page qui n'existe pas (2 fois).", "Sur « Accueil », le lien Instagram ouvre l'accueil d'Instagram, pas ta page.", "Sur « Accueil », « Mon panier » mène à une page qui n'existe pas."]);
     expect(r.aCorriger[1].demande).toBe("Sur ma page « Accueil », « Nos tarifs » mène à une page qui n'existe pas : fais-le mener au bon endroit.");
