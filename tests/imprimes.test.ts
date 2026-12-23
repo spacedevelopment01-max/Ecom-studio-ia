@@ -218,7 +218,13 @@ describe("les photos sur le papier", () => {
       const scene = await photo(u.id, pid, [2400, 1800]);
       expect((await composer(pid, { support: "affiche", modele: "photo" })).photo!.asset.id).toBe(scene.id);
       expect((await composer(pid, { support: "comptoir", modele: "produit" })).modele.id).not.toBe("produit");
-      expect((await composer(pid, { support: "comptoir", modele: "produit", photo: scene.id })).modele.id).toBe("produit");
+      // Une photo qu'il choisit lui-même et que le Studio ne relie à rien : aucun nom, aucun prix d'un autre produit.
+      const libre = await composer(pid, { support: "comptoir", modele: "produit", photo: scene.id });
+      expect([libre.modele.id, libre.mots.titre, libre.mots.prix, libre.soucis[0].bloque]).toEqual(["produit", "", "", true]);
+      const chaise = await photo(u.id, pid, [2400, 1800], { role: "original" }), coupee = await photo(u.id, pid, [2000, 1600], { role: "detail" });
+      run("UPDATE assets SET source_asset_id=? WHERE id=?", chaise.id, coupee.id);
+      createProduct(pid, { title: "Chaise paillée", price: 9000, status: "active", images: [{ assetId: chaise.id, alt: "" }], variants: [{ options: [], price: 9000 }] } as never);
+      for (const x of [chaise.id, coupee.id]) expect((await composer(pid, { support: "comptoir", modele: "produit", photo: x })).mots).toMatchObject({ titre: "Chaise paillée", prix: "90 €" });
     });
   });
   it("part à la finesse de l'imprimerie, jamais agrandie", async () => {

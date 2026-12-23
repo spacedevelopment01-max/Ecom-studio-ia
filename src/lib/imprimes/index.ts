@@ -71,21 +71,23 @@ export async function composer(projectId: string, d: Demande, o: { oublier?: boo
   // Une carte ouvre sur sa couleur ; une affiche, sur sa photo quand il en a une ; un comptoir, sur le code quand il mène quelque part.
   const modele = voulu && (!voulu.photo || pour(voulu).length) ? voulu : support.modeles.find((x) => possible(x) && (d.support !== "comptoir" || x.id !== "code" || code.pret)) ?? support.modeles.find((x) => !x.photo)!;
   const taille = support.tailles.find((x) => x.id === (d.taille ?? garde.taille)) ?? support.tailles[0];
-  const depart = motsDeDepart(p, d.support, modele.id, code), mots: Mots = {};
+  const depart = motsDeDepart(p, d.support, modele.id, code, choisie?.id), mots: Mots = {};
   for (const c of support.champs) { const cle = cleDe(support, modele.id, c.cle), t = d.mots?.[c.cle] ?? garde.mots[cle] ?? depart[c.cle] ?? ""; mots[c.cle] = modele.sans?.includes(c.cle) ? "" : saisi(c, t); }
   const lignes = modele.lignes ? (d.lignes === undefined ? garde.lignes : d.lignes)?.filter((x) => x.nom.trim() && x.prix.trim()) ?? lignesDePrix(p) : [];
   const matiere = { m, mots, code: code.pret ? { adresse: adresseDuCode(projectId, d.support), lue: code.lue } : null, lignes };
-  const centre = (choisie && (d.centre ?? (d.photo === undefined || d.photo === garde.photo ? garde.centre : undefined))) || { x: 0.5, y: 0.5 };
+  const vise = choisie ? d.centre ?? (d.photo === undefined || d.photo === garde.photo ? garde.centre : undefined) : undefined;
+  // Sans choix de sa part, le cadre se pose sur son produit, quand le Studio sait déjà où il est (`placeDuSujet`).
+  const sujetDe = (a: Asset) => json<{ sujet?: { x: number; y: number; w: number; h: number } }>(a.meta, {}).sujet, centreDe = (a: Asset) => { const s = sujetDe(a); return vise ?? (s ? { x: s.x + s.w / 2, y: s.y + s.h / 2 } : { x: 0.5, y: 0.5 }); };
 
   let photo: Composition["photo"] = null, pages: Page[];
   if (modele.photo) {
     // La première assez fine pour cette taille ; aucune ne l'est : la plus fine, et l'écran dit ce qui manque.
     const siennes = pour(modele);
     let a = siennes[0];
-    const essai = await modele.dessiner({ ...matiere, photo: { p: { octets: Buffer.alloc(0), l: a.width || 1, h: a.height || 1 }, centre } }, taille), place = grandePhoto(essai);
+    const essai = await modele.dessiner({ ...matiere, photo: { p: { octets: Buffer.alloc(0), l: a.width || 1, h: a.height || 1 }, centre: centreDe(a) } }, taille), place = grandePhoto(essai);
     const fin = (x: Asset) => (place ? finesse({ photo: { l: x.width || 1, h: x.height || 1 }, part: partQuiRemplit({ l: x.width || 1, h: x.height || 1 }, place.boite), boite: place.boite }) : 0);
     if (!choisie && fin(a) < taille.fin) a = siennes.find((x) => fin(x) >= taille.fin) ?? [...siennes].sort((x, y) => fin(y) - fin(x))[0];
-    const lue = await lirePhoto(a);
+    const lue = await lirePhoto(a), centre = centreDe(a);
     pages = await modele.dessiner({ ...matiere, photo: { p: lue, centre } }, taille);
     photo = { asset: a, centre, finesse: finesse(grandePhoto(pages)!) };
   } else pages = await modele.dessiner({ ...matiere, photo: null }, taille);
@@ -95,6 +97,9 @@ export async function composer(projectId: string, d: Demande, o: { oublier?: boo
     const k = taille.fin / Math.max(1, photo.finesse), lu = grandePhoto(pages)!.photo, dizaine = (n: number) => (Math.ceil((n * k) / 10) * 10).toLocaleString(uiLang() === "en" ? "en-GB" : "fr-FR");
     soucis.push({ texte: L(`Cette photo est trop petite pour ce format : imprimée, elle serait floue. Elle fait ${lu.l} × ${lu.h} points, il en faudrait ${dizaine(lu.l)} × ${dizaine(lu.h)}. Prenez une photo plus grande, un format plus petit, ou une mise en page sans photo.`, `This photo is too small for this format: it would print blurry. It is ${lu.l} × ${lu.h} pixels and would need ${dizaine(lu.l)} × ${dizaine(lu.h)}. Use a larger photo, a smaller format, or a layout without a photo.`), bloque: true });
   }
+  const sujet = photo && sujetDe(photo.asset), part = photo && grandePhoto(pages)!.part;
+  if (sujet && part && (sujet.x < part.x - 0.01 || sujet.y < part.y - 0.01 || sujet.x + sujet.w > part.x + part.l + 0.01 || sujet.y + sujet.h > part.y + part.h + 0.01)) soucis.push({ texte: L("Votre produit dépasse du cadre de la photo. Touchez-le sur la photo pour le ramener au milieu, ou prenez une autre mise en page.", "Your product goes beyond the photo's frame. Touch it on the photo to bring it to the middle, or use another layout."), bloque: false });
+  if (modele.id === "produit" && !mots.titre.trim()) soucis.push({ texte: L("Écrivez ce que montre cette photo, et son prix : le Studio ne la relie à aucun de vos produits.", "Write what this photo shows, and its price: the Studio can't link it to any of your products."), bloque: true });
   if (modele.lignes && !lignes.length) soucis.push({ texte: L("Ajoutez au moins un prix à cette liste.", "Add at least one price to this list."), bloque: true });
   const logo = pages.flatMap((x) => x.ops).filter((x): x is Extract<Op, { k: "photo" }> => x.k === "photo" && !!x.sur);
   if (logo.length && d.support === "vehicule") soucis.push({ texte: L("Votre logo a des nuances que le tracé perdrait : il est posé en image dans ce fichier, le reste est vectoriel. Dites-le à votre poseur, il saura le reprendre.", "Your logo has shading that tracing would lose: it is placed as an image in this file, the rest is vector. Tell your installer, they will know how to handle it."), bloque: false });
@@ -104,7 +109,7 @@ export async function composer(projectId: string, d: Demande, o: { oublier?: boo
 
 /** Garde ce qu'il a changé. Un mot remis comme au départ n'est plus gardé : il suivra de nouveau sa fiche. */
 export async function regler(projectId: string, d: Demande): Promise<Composition> {
-  const c = await composer(projectId, d), garde = choixDe(projectId, d.support), depart = motsDeDepart(loadProject(projectId), d.support, c.modele.id, c.code), mots = { ...garde.mots };
+  const c = await composer(projectId, d), garde = choixDe(projectId, d.support), depart = motsDeDepart(loadProject(projectId), d.support, c.modele.id, c.code, d.photo === undefined ? garde.photo : d.photo), mots = { ...garde.mots };
   for (const x of champsDe(c.support, c.modele)) { const cle = cleDe(c.support, c.modele.id, x.cle); if (d.mots?.[x.cle] === undefined) continue; if (c.mots[x.cle] === (depart[x.cle] ?? "")) delete mots[cle]; else mots[cle] = c.mots[x.cle]; }
   const siennes = JSON.stringify(lignesDePrix(loadProject(projectId))), lignes = d.lignes === undefined ? garde.lignes : d.lignes;
   const choix: Choix = { modele: c.modele.id, taille: c.taille.id, mots, ...(d.photo === undefined ? { photo: garde.photo } : { photo: d.photo }), ...(d.centre ? { centre: d.centre } : d.photo === undefined ? { centre: garde.centre } : {}), ...(lignes && JSON.stringify(lignes) !== siennes ? { lignes } : {}) };

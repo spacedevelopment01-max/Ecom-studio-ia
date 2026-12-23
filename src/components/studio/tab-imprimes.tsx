@@ -40,7 +40,7 @@ function useTelecharger() {
 export default function TabImprimes() {
   const t = useT(), { id } = useProject(), { setOpen: ouvrirSina } = useAgentPanel();
   const { data: e, reload, error } = useApi<EtatDesImprimes>(`/api/projects/${id}/imprimes`);
-  const [ouvert, setOuvert] = useState<{ support: SupportId; moment?: Demande } | null>(null), [v, setV] = useState(1);
+  const [ouvert, setOuvert] = useState<{ support: SupportId; /** Ce qu'un lien demande de changer d'abord. */ d?: Demande; moment?: Demande } | null>(null), [v, setV] = useState(1);
   const haut = useRef<HTMLDivElement>(null);
   const ouvrir = (x: typeof ouvert) => { setOuvert(x); requestAnimationFrame(() => haut.current?.scrollIntoView({ block: "start" })); };
   // Un lien d'ailleurs (SINA, une fête à venir) ouvre le bon support, avec ses mots à lui.
@@ -48,7 +48,8 @@ export default function TabImprimes() {
     const s = u.get("support") as SupportId | null;
     if (!s) return;
     const mots = Object.fromEntries(["titre", "phrase", "date"].flatMap((k) => (u.get(k) ? [[k, u.get(k)!]] : []))), photo = u.get("photo"), modele = u.get("modele"), taille = u.get("taille");
-    setOuvert({ support: s, ...(mots.titre ? { moment: { support: s, mots, ...(photo ? { photo } : {}), ...(modele ? { modele } : {}), ...(taille ? { taille } : {}) } } : {}) });
+    const d: Demande = { support: s, ...(photo ? { photo } : {}), ...(modele ? { modele } : {}), ...(taille ? { taille } : {}) };
+    setOuvert({ support: s, ...(mots.titre ? { moment: { ...d, mots } } : photo || modele || taille ? { d: { ...d, ...(photo && !modele ? { modele: s === "comptoir" ? "produit" : "photo" } : {}) } } : {}) });
     return ["support", "titre", "phrase", "date", "photo", "modele", "taille"];
   });
   if (!e) return error ? <Rate message={error} reessayer={reload} /> : <div className="grid gap-4" aria-label={t("Lecture de vos imprimés", "Reading your prints")}><div className="skeleton h-52 rounded-3xl" /><div className="skeleton h-72 rounded-3xl" /></div>;
@@ -57,7 +58,7 @@ export default function TabImprimes() {
   return (
     <div className="@container scroll-mt-24 space-y-8" ref={haut} data-imprimes>
       {ouvert && vue
-        ? <Atelier key={`${ouvert.support}-${ouvert.moment ? "moment" : "tous"}`} depart={vue} moment={ouvert.moment} code={e.code.pret} onFermer={() => { ouvrir(null); setV((x) => x + 1); void reload(); }} />
+        ? <Atelier key={`${ouvert.support}-${ouvert.moment ? "moment" : "tous"}`} depart={vue} d={ouvert.d} moment={ouvert.moment} code={e.code.pret} onFermer={() => { ouvrir(null); setV((x) => x + 1); void reload(); }} />
         : <>
           <CodeAScanner e={e} onChange={reload} />
           <section>
@@ -127,11 +128,11 @@ function CodeAScanner({ e, onChange }: { e: EtatDesImprimes; onChange: () => Pro
 }
 
 // ---------------------------------------------------------------- un support, en grand
-function Atelier({ depart, moment, code, onFermer }: { depart: VueImprime; moment?: Demande; code: boolean; onFermer: () => void }) {
+function Atelier({ depart, d: demandee, moment, code, onFermer }: { depart: VueImprime; d?: Demande; moment?: Demande; code: boolean; onFermer: () => void }) {
   const t = useT(), { id } = useProject(), sina = useAgentUi(), { offer } = useAgentPanel(), { enCours, telecharger } = useTelecharger();
   const [r, setR] = useState<Reponse | null>(null), [saisies, setSaisies] = useState<Record<string, string>>(moment?.mots ?? {}), [occupe, setOccupe] = useState(true), [erreur, setErreur] = useState(""), [v, setV] = useState(1);
   const [photo, setPhoto] = useState<string | null>(null), [lignes, setLignes] = useState<{ nom: string; prix: string }[] | null>(null);
-  const tour = useRef(0), attente = useRef<ReturnType<typeof setTimeout> | undefined>(undefined), ici = useRef<Demande>(moment ?? { support: depart.id });
+  const tour = useRef(0), attente = useRef<ReturnType<typeof setTimeout> | undefined>(undefined), ici = useRef<Demande>(moment ?? demandee ?? { support: depart.id });
   const vue = r?.vue ?? depart;
   /** Compose, et garde ce qu'il a changé (jamais pour l'affiche d'un moment). La dernière demande partie est la seule montrée. */
   const composer = useCallback(async (d: Demande): Promise<Reponse | null> => {

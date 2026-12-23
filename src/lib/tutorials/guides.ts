@@ -231,6 +231,7 @@ export const atelier: TutorialDef = {
     b("Choisissez « Image » ou « Vidéo », puis écrivez ce que vous voulez voir, avec vos mots.", "Choose \"Image\" or \"Video\", then write what you want to see, in your own words."),
     b("« Améliorer avec SINA (gratuit) » complète votre demande. Vous la relisez avant de créer.", "\"Improve with SINA (free)\" completes your request. You read it over before creating."),
     b("« Retoucher une image » : changer le fond, retirer un détail, agrandir le cadre, montrer l'avant et l'après.", "\"Edit an image\": change the background, remove a detail, enlarge the frame, show the before and after."),
+    b("« Pour l'affiche et l'étal », gratuit : votre photo prend la forme de la feuille, votre produit reste entier, et le Studio vous dit si elle est assez grande.", "\"For posters and the stall\", free: your photo takes the shape of the sheet, your product stays whole, and the Studio tells you if it's large enough."),
     b("« Des vidéos pour vendre » : choisissez un modèle, vos photos, et lisez le prix avant d'accepter.", "\"Videos that sell\": pick a model, your photos, and read the price before accepting."),
     b("« Mes créations » garde tout. « Mettre dans une publication », « En faire une publicité » ou « Mettre sur mon site » s'en sert tout de suite.", "\"My creations\" keeps everything. \"Put in a post\", \"Make it an ad\" or \"Put on my site\" uses it right away."),
   ],

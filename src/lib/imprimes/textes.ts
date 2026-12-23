@@ -4,6 +4,7 @@
  * Près du code, une phrase dit ce qu'on y trouve ; elle ne donne pas d'ordre à la personne qui la lit.
  */
 import { carteprice, listCarte } from "../contenus/carte";
+import { one } from "../db";
 import { produitsLus } from "../faits-du-projet";
 import { listProducts } from "../products/catalog";
 import { C } from "../i18n-server";
@@ -27,11 +28,14 @@ export function lignesDePrix(p: Project, max = 8): { nom: string; prix: string }
   return l.map((x) => ({ nom: net(x.nom), prix: net(x.prix) })).filter((x) => x.nom && x.nom.length <= 60 && /\d|gratuit|offert|free/i.test(x.prix) && x.prix.length <= 20).slice(0, max);
 }
 /** Ce qu'il peut montrer avec son prix : la première chose qui a SA photo. Un prix à côté de la photo d'autre chose serait faux. */
-export function produitAMontrer(p: Project): { nom: string; prix: string; photos: string[] } | null {
+export function produitAMontrer(p: Project, /** La photo qu'il a choisie : le nom et le prix sont ceux de CE produit, ou rien si le Studio ne sait pas ce qu'elle montre. */ choisie?: string | null): { nom: string; prix: string; photos: string[] } | null {
   const l = lignesDePrix(p, 200), photos = new Map<string, string[]>(p.business === "services"
     ? essai(() => listCarte(p.id).items.filter((x) => x.photo).map((x): [string, string[]] => [net(x.name), [x.photo!]]), [])
     : essai(() => listProducts(p.id).filter((x) => x.data.images.length).map((x): [string, string[]] => [net(x.data.title), x.data.images.map((i) => i.assetId)]), []));
-  const x = l.find((q) => photos.has(q.nom));
+  // Une photo recadrée ou détourée montre toujours le produit de sa photo d'origine.
+  const lignee = new Set<string>();
+  for (let id: string | null | undefined = choisie; id && !lignee.has(id) && lignee.size < 8; id = one<{ s: string | null }>("SELECT source_asset_id s FROM assets WHERE id=? AND project_id=?", id, p.id)?.s) lignee.add(id);
+  const x = l.find((q) => (choisie ? photos.get(q.nom)?.some((i) => lignee.has(i)) : photos.has(q.nom)));
   return x ? { ...x, photos: photos.get(x.nom)! } : null;
 }
 /** Ce qu'il fait, en clair : son métier, sinon les noms de ce qu'il vend, en entier. */
@@ -53,10 +57,10 @@ function pres(p: Project, code: EtatDuCode, o: { titre?: boolean } = {}): string
 }
 
 /** Les mots de départ d'un support et de sa mise en page ; `code` dit si une adresse existe à montrer. */
-export function motsDeDepart(p: Project, s: SupportId, modele: string, code: EtatDuCode): Mots {
+export function motsDeDepart(p: Project, s: SupportId, modele: string, code: EtatDuCode, photo?: string | null): Mots {
   const c = companyOf(p.id), sv = p.services, services = p.business === "services", nom = net(p.brand?.name) || p.name, phrase = net(p.brand?.tagline), pret = code.pret;
   const telephone = net(c.phone) || (services ? net(sv.phone) : ""), email = net(c.email) || (services ? net(sv.email) : ""), adresse = c.addressDiscreet ? "" : net(c.address) || (services ? net(sv.address) : "");
-  const [premier] = lignesDePrix(p, 1), montre = modele === "produit" ? produitAMontrer(p) : null, question = code.cible?.assistante ? C(s === "etiquette" ? "Une question ?\nLa réponse est ici" : "Une question ? La réponse est ici", s === "etiquette" ? "A question?\nThe answer is here" : "A question? The answer is here") : pres(p, code);
+  const [premier] = lignesDePrix(p, 1), montre = modele === "produit" ? produitAMontrer(p, photo) : null, question = code.cible?.assistante ? C(s === "etiquette" ? "Une question ?\nLa réponse est ici" : "Une question ? La réponse est ici", s === "etiquette" ? "A question?\nThe answer is here" : "A question? The answer is here") : pres(p, code);
   switch (s) {
     case "carte": return { personne: tient(40, c.directeur), fonction: metierDit(p, 60), telephone: tient(26, telephone), email: tient(60, email), adresse: tient(90, adresse), phrase: tient(70, phrase), appel: pret ? pres(p, code) : "" };
     // Un artisan colle son étiquette sur ce qu'il a installé : son métier et son numéro ; un commerçant, sur ce qu'il vend.

@@ -244,7 +244,7 @@ export const MOTS: Record<string, string> = {
   "jobs.gerer": "arrêter stopper annuler interrompre création cours lancée pause reprendre relancer recommencer échoué",
   "publications.gerer": "valider approuver publié posté mise ligne publication écrire moi-même mes mots ma photo copier dupliquer autre réseau supprimer enlever remettre corbeille convient toujours angle changé confirmer",
   "images.corriger": "corriger changer texte écrit dessiné dans image prix date mot ancien publication publicité visuel remplacer",
-  "images.retoucher": "recadrer rogner couper carré story portrait cadrer format retirer enlever fond détourer transparent image photo",
+  "images.retoucher": "imprimer affiche étal recadrer rogner couper carré story portrait cadrer format retirer enlever fond détourer transparent image photo",
   "ads.pack": "télécharger pack dossier campagne publicité lancer déposer meta tiktok google pinterest instagram facebook régie",
   "catalogue.liste": "liste tableur excel csv importer exporter plusieurs produits beaucoup catalogue entier fichier tableau",
   "catalogue.infos": "fabricant contenance poids litre kilo alimentaire mention obligatoire sécurité avertissement produit loi",
