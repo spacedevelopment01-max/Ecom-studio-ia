@@ -85,7 +85,7 @@ function Fait({ projectId, x, onFait, onRelire }: { projectId: string; x: Partou
         </div>
       </div>
       {ouvert && (
-        <ul className="grid gap-px border-t border-line bg-line">
+        <ul className="grid gap-px overflow-hidden rounded-b-2xl border-t border-line bg-line">
           {x.endroits.map((e) => (
             <li key={e.cle} className="flex items-start gap-3 bg-card px-4 py-3 sm:px-5">
               <input type="checkbox" className="mt-1 size-4 accent-blue-600" checked={!!choix[e.cle]} onChange={(ev) => setChoix({ ...choix, [e.cle]: ev.target.checked })} aria-label={e.nom} />
