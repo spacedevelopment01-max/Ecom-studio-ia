@@ -6,6 +6,8 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import os from "node:os";
+import { execFile } from "node:child_process";
 import { createRequire } from "node:module";
 
 const requis = createRequire(path.join(process.cwd(), "package.json"));
@@ -102,6 +104,7 @@ async function openai(url, methode, corps) {
   if (url.pathname.endsWith("/input_tokens")) return json({ object: "response.input_tokens", input_tokens: Math.max(10, Math.ceil(JSON.stringify(corps).length / 4)) });
   const une = url.pathname.match(/\/responses\/([^/]+)$/)?.[1];
   if (une) return methode === "DELETE" ? json({ id: une, deleted: true }) : json(reponses.get(une) ?? { id: une, status: "failed", error: { message: "inconnue" } });
+  if (url.pathname.endsWith("/audio/speech")) return new Response(voix(String(corps.input ?? "")), { headers: { "content-type": "audio/wav", "x-request-id": "doublure" } });
   if (url.pathname.endsWith("/moderations")) return json({ id: "modr_doublure", model: corps.model, results: [{ flagged: false, categories: {}, category_scores: {}, category_applied_input_types: {} }] });
   if (url.pathname.endsWith("/responses")) { const r = reponseOpenAI(corps); reponses.set(r.id, r); return corps.stream ? flux([["response.completed", { type: "response.completed", response: r }]]) : json(r); }
   if (/\/images\/(generations|edits)$/.test(url.pathname)) {
@@ -113,6 +116,32 @@ async function openai(url, methode, corps) {
   return json({ error: { message: "doublure : adresse inconnue", type: "invalid_request_error" } }, 404);
 }
 
+// ---------------------------------------------------------------- vidéos et voix
+/** Un plan d'essai : sa photo de départ, avancée doucement par la caméra, à la durée et au format demandés. */
+const films = new Map();
+async function film(corps) {
+  const i = corps.instances?.[0] ?? {}, a = corps.parameters ?? {}, [w, h] = a.aspectRatio === "9:16" ? [720, 1280] : [1280, 720], s = Number(a.durationSeconds ?? 4);
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), "doublure-")), photo = path.join(d, "a.png"), sortie = path.join(d, "a.mp4");
+  fs.writeFileSync(photo, Buffer.from(i.image?.bytesBase64Encoded ?? await image(`${w}x${h}`), "base64"));
+  await new Promise((ok, non) => execFile("ffmpeg", ["-y", "-loglevel", "error", "-loop", "1", "-i", photo, "-vf", `scale=${w * 2}:${h * 2}:force_original_aspect_ratio=increase,crop=${w * 2}:${h * 2},zoompan=z='1+0.0008*on':d=${s * 24}:s=${w}x${h}:fps=24`, "-t", String(s), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "veryfast", sortie], (e) => (e ? non(e) : ok())));
+  const v = fs.readFileSync(sortie).toString("base64");
+  fs.rmSync(d, { recursive: true, force: true });
+  return v;
+}
+async function vertex(url, corps) {
+  if (url.pathname.endsWith(":predictLongRunning")) { const name = `operations/doublure-${Date.now().toString(36)}${tour++}`; films.set(name, { corps, tours: 0 }); return json({ name }); }
+  // Le Studio et sa tâche de fond sont deux programmes : une opération inconnue ici est rendue avec une image d'essai, jamais refusée.
+  if (url.pathname.endsWith(":fetchPredictOperation")) { const f = films.get(corps.operationName) ?? { corps: {}, tours: 1 }; if (!f.tours++) return json({ name: corps.operationName, done: false }); return json({ name: corps.operationName, done: true, response: { videos: [{ bytesBase64Encoded: await film(f.corps), mimeType: "video/mp4" }] } }); }
+  return json({ models: [] });
+}
+/** Une voix d'essai : un son doux, long comme la lecture du texte. */
+function voix(texte) {
+  const hz = 24000, n = Math.round(hz * Math.max(1, texte.split(/\s+/).length / 2.6)), b = Buffer.alloc(44 + n * 2);
+  b.write("RIFF", 0); b.writeUInt32LE(36 + n * 2, 4); b.write("WAVEfmt ", 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(hz, 24); b.writeUInt32LE(hz * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write("data", 36); b.writeUInt32LE(n * 2, 40);
+  for (let k = 0; k < n; k++) b.writeInt16LE(Math.round(2600 * Math.sin((2 * Math.PI * 180 * k) / hz) * (0.5 + 0.5 * Math.sin((2 * Math.PI * 2.4 * k) / hz))), 44 + k * 2);
+  return b;
+}
+
 globalThis.fetch = async function doublure(input, init) {
   const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
   if (["localhost", "127.0.0.1", "0.0.0.0", "[::1]"].includes(url.hostname)) return vrai(input, init);
@@ -120,5 +149,6 @@ globalThis.fetch = async function doublure(input, init) {
   journal(`${methode} ${url.hostname}${url.pathname} ${corps.model ?? ""}${corps.size ? ` ${corps.size}` : ""}`);
   if (url.hostname === "api.anthropic.com") return anthropic(url, methode, corps);
   if (url.hostname === "api.openai.com") return openai(url, methode, corps);
+  if (url.hostname.endsWith("aiplatform.googleapis.com")) return vertex(url, corps);
   throw Object.assign(new TypeError("fetch failed"), { cause: new Error(`doublure : ${url.hostname} n'est pas joignable dans le Studio d'essai`) });
 };

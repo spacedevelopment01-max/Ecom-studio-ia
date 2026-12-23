@@ -31,7 +31,7 @@ db.close();
 fs.writeFileSync(path.join(dir, "essai.json"), JSON.stringify({ port, origine: `http://localhost:${port}`, motDePasse: MOT_DE_PASSE, clients }, null, 1));
 console.log(`Ouvert sur : ${Object.entries(clients).map(([k, v]) => `${k} (${v.nom})`).join(", ")}, http://localhost:${port}`);
 const doublure = process.env.DOUBLURE === "1";
-const joue = doublure ? { ANTHROPIC_API_KEY: "doublure", OPENAI_API_KEY: "doublure", NODE_OPTIONS: `--max-old-space-size=3072 --import=${path.join(REPO, "scripts/essai-client/doublure.mjs")}` } : {};
+const joue = doublure ? { ANTHROPIC_API_KEY: "doublure", OPENAI_API_KEY: "doublure", PROVIDER_VERTEX_APIKEY: "doublure", NODE_OPTIONS: `--max-old-space-size=3072 --import=${path.join(REPO, "scripts/essai-client/doublure.mjs")}` } : {};
 const commun = { ...process.env, ...vides, ...joue, DATA_DIR: dir, APP_SECRET: "x".repeat(64), APP_URL: `http://localhost:${port}`, STUDIO_SYNA_AGENT: "1", STUDIO_SYNA_SHELL: "1", NEXT_TELEMETRY_DISABLED: "1", SITES_DOMAIN: process.env.SITES_DOMAIN ?? "sites.test" } as NodeJS.ProcessEnv;
 const worker = doublure ? spawn(path.join(REPO, "node_modules/.bin/tsx"), ["worker/index.ts"], { cwd: REPO, stdio: "inherit", env: { ...commun, WORKER_CONCURRENCY: "2" } }) : null;
 const web = spawn(process.execPath, [path.join(REPO, "node_modules/next/dist/bin/next"), process.env.ESSAI_NEXT ?? "start", "-p", String(port), "-H", "127.0.0.1"], { cwd: REPO, stdio: "inherit", env: commun });
