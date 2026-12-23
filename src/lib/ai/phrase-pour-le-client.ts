@@ -50,6 +50,48 @@ export function erreurTechniqueDeLIA(e: unknown): ErreurTechniqueDeLIA | null {
   return { nature, reseau: coupure || RESEAU_RX.test(texte) };
 }
 
+/**
+ * CE QUE LE SERVICE D'IA A REFUSÉ, OU QUE SEUL LE STUDIO PEUT RÉGLER (23 décembre 2026). Une clé refusée, un modèle introuvable, un tarif
+ * manquant, une demande refusée : ces messages sont écrits pour l'administrateur (« Vérifiez-la dans l'administration »), ou viennent tels
+ * quels du service, en anglais. Le client lisait le nom du fournisseur et du modèle dans son fil. Le détail reste au journal des erreurs, dans
+ * la tâche et dans l'administration ; le client lit une phrase. Reconnu au texte, comme le résultat incertain : une tâche enregistrée
+ * avant ce jour se lit bien aussi.
+ */
+export type DefautDuService = "reglage" | "refus" | "contenu" | "sature";
+const OU_REGLER_RX = /dans l['’]administration|administration ›|r[ée]glages de SINA|in the admin(?:istration| settings| panel)|SINA settings/i;
+const QUOI_REGLER_RX = /\bcl[ée]s?\b|mod[èe]le|\btarifs?\b|\bIA\b|longueur de r[ée]ponse|ne sait pas [ée]crire|\bkeys?\b|\bmodels?\b|\bprices?\b|\bAI\b|answer length|can't write text/i;
+const FOURNISSEURS = "Anthropic|OpenAI|Gemini|Google|Vertex|Kling|BytePlus|Runware|Alibaba|Black Forest Labs|fal(?:\\.ai)?";
+const CLE_RX = new RegExp(`(?:Aucune cl[ée]|cl[ée](?: d'API)?) (?:${FOURNISSEURS})|\\bNo (?:${FOURNISSEURS}) key|\\b(?:${FOURNISSEURS}) key (?:was |is )?(?:rejected|missing)`, "i");
+const REFUS_RX = /a refus[ée] la demande ?:|Requ[êe]te refus[ée]e par|(?:rejected|refused) the request:|Request rejected by/i;
+const CONTENU_RX = /safety system|moderation_blocked|content[ _-]?policy|content_filter|prohibited_content|sensitive content/i;
+/** La réponse du service, telle quelle : « 404 {"type":"error"… », « 429 You exceeded your current quota », « (HTTP 401 — … ». */
+const STATUT_RX = /(?:^|\(HTTP |\bHTTP )([45]\d\d)(?: |—)/;
+const CODE_BRUT_RX = /(authentication|permission|not_found|rate_limit|overloaded|invalid_request|api)_error|insufficient_quota|invalid_api_key|model_not_found/i;
+export function defautDuService(e: unknown): DefautDuService | null {
+  if (e == null) return null;
+  const texte = String(e instanceof Error ? e.message : typeof e === "object" ? ((e as { message?: unknown }).message ?? "") : e);
+  if (!texte) return null;
+  const statut = Number((e as { status?: unknown } | null)?.status) || Number(STATUT_RX.exec(texte)?.[1]) || 0, code = CODE_BRUT_RX.exec(texte)?.[0]?.toLowerCase() ?? "";
+  const refus = REFUS_RX.test(texte), brut = !!code || STATUT_RX.test(texte);
+  if ((refus || brut) && CONTENU_RX.test(texte)) return "contenu";
+  if ((OU_REGLER_RX.test(texte) && QUOI_REGLER_RX.test(texte)) || CLE_RX.test(texte)) return "reglage";
+  if (!refus && !brut) return null;
+  if ([401, 403, 404].includes(statut) || /authentication|permission|not_found|insufficient_quota|invalid_api_key/.test(code)) return "reglage";
+  if ([408, 409, 429].includes(statut) || statut >= 500 || /rate_limit|overloaded|^api_error/.test(code)) return "sature";
+  return "refus";
+}
+/** La phrase lue à la place : ni « tu » ni « vous », elle se lit dans le fil de SINA comme sur les écrans. */
+export function phraseDuDefaut(d: DefautDuService, nature: NatureDeLAppel = "texte"): string {
+  if (d === "sature") return phraseDeSinaApresUnePanne({ nature, reseau: false });
+  const garde = L("Tout ce qui est fait est gardé, et rien n'est compté pour elle.", "Everything already done is kept, and nothing is counted for it.");
+  if (d === "contenu") return `${L("Cette demande n'est pas acceptée telle qu'elle est écrite : il faut la dire autrement, sans l'élément en cause.", "This request isn't accepted as it's written: it needs saying differently, without the element at issue.")} ${garde}`;
+  if (d === "refus") return `${L("Cette étape n'a pas été acceptée telle qu'elle était préparée, et c'est noté au Studio.", "This step wasn't accepted as it was prepared, and the Studio has logged it.")} ${garde}`;
+  return `${L("Cette étape est en pause : un réglage du Studio est à corriger, et c'est noté.", "This step is paused: a Studio setting needs fixing, and it has been logged.")} ${garde}`;
+}
+const CAUSE_DU_DEFAUT = (d: DefautDuService) => d === "sature" ? L("un problème passager", "a temporary problem") : d === "contenu" ? L("une demande à dire autrement", "a request to say differently") : d === "refus" ? L("une demande refusée telle qu'elle était préparée", "a request refused as it was prepared") : L("un réglage du Studio à corriger", "a Studio setting to fix");
+/** Le détail d'une erreur reste-t-il au Studio (journal, tâche, administration), le client lisant une phrase simple ? */
+export const detailAuStudio = (e: unknown): boolean => !!erreurTechniqueDeLIA(e) || !!defautDuService(e) || panneDuStudio(e);
+
 /** Une panne du Studio lui-même (« no such table », « Cannot read properties of undefined ») : le texte de la machine, jamais écrit pour quelqu'un. */
 const MACHINE_RX = /no such (?:table|column)|SQLITE_|constraint failed|is not (?:a function|defined|iterable|a constructor)|Cannot (?:read|set|access|find module|destructure)|Unexpected (?:token|end of)|\bundefined\b|\bENOENT\b|\bEACCES\b|\bENOSPC\b|Maximum call stack|Invalid (?:array length|time value|regular expression)|"path":\s*\[[^\]]*\],\s*"message":|\n\s+at /;
 export function panneDuStudio(e: unknown): boolean {
@@ -90,6 +132,8 @@ export function phraseDeNouvelleTentative(secondes: number): string {
 export function causePourLeClient(e: unknown): string {
   const t = erreurTechniqueDeLIA(e);
   if (t) return t.reseau ? L("un problème de connexion", "a connection problem") : L("un problème passager", "a temporary problem");
+  const d = defautDuService(e);
+  if (d) return CAUSE_DU_DEFAUT(d);
   if (panneDuStudio(e)) return L("un problème du côté du Studio", "a problem on the Studio's side");
   return String(e instanceof Error ? e.message : (e as { message?: unknown } | null)?.message ?? e);
 }
@@ -98,6 +142,8 @@ export function causePourLeClient(e: unknown): string {
 export function pourLeClient(e: unknown, nombre = 1): string {
   const t = erreurTechniqueDeLIA(e);
   if (t) return phraseDeSinaApresUnePanne(t, nombre);
+  const d = defautDuService(e);
+  if (d) return phraseDuDefaut(d);
   if (panneDuStudio(e)) return phraseDeSinaApresUnePanne({ nature: "texte", reseau: false });
   return e instanceof Error ? e.message : String(e ?? "");
 }

@@ -21,7 +21,7 @@ import { z } from "zod";
 import { nextContext, parcoursView } from "./parcours";
 import { HttpError, type User } from "../auth";
 import { one, all, json, logError, run as sql, id as newId, tx } from "../db";
-import { erreurTechniqueDeLIA, panneDuStudio, pourLeClient } from "../ai/phrase-pour-le-client";
+import { defautDuService, detailAuStudio, erreurTechniqueDeLIA, pourLeClient } from "../ai/phrase-pour-le-client";
 import { budgetPctTu, coutProbableTu } from "../ai/budget-pct";
 import { balance } from "../billing";
 import { NoFreeSubscription, runForPendingSubscription } from "../project-billing";
@@ -444,7 +444,7 @@ async function executeAgent(initial: SynaRun, jobId: string, deps: AgentDeps) {
       const compteRendu = waited.some((jid) => getJob(jid)?.type === "syna.site" && getJob(jid)?.status === "done") ? journeyOf(r.conversation_id).site?.report ?? null : null;
       // Ce que la tâche a coûté AU CLIENT : une dépense à la charge du Studio n'y est jamais (essai réel de Nadia, 23 novembre
       // 2026 : la carte disait « À ma charge : 0 % », le coût de la tâche était lu en entier).
-      const results = waited.map((jid) => { const j = getJob(jid); const d = depensesDeLaTache(jid), spent = d.client; return { job: jid, type: j?.type, status: j?.status, message: j?.message, result: clip(j?.result ? json(j.result, j.result) : null, 1500), error: j?.error ? clip(erreurTechniqueDeLIA(j.error) ? j.message : j.error, 400) : undefined, coutReel: j?.user_id ? budgetPctTu(j.user_id, spent, j.project_id) : null, coutReelMicro: spent, ...(d.studio > 0 || tacheDuStudio(json(j?.payload ?? "{}", {})) ? { aMaCharge: true } : {}) }; });
+      const results = waited.map((jid) => { const j = getJob(jid); const d = depensesDeLaTache(jid), spent = d.client; return { job: jid, type: j?.type, status: j?.status, message: j?.message, result: clip(j?.result ? json(j.result, j.result) : null, 1500), error: j?.error ? clip(detailAuStudio(j.error) ? j.message : j.error, 400) : undefined, coutReel: j?.user_id ? budgetPctTu(j.user_id, spent, j.project_id) : null, coutReelMicro: spent, ...(d.studio > 0 || tacheDuStudio(json(j?.payload ?? "{}", {})) ? { aMaCharge: true } : {}) }; });
       const failedSpent = results.filter((x) => x.status !== "done" && x.coutReelMicro > 0);
       // Les planches finies ou refaites par la tâche (montrées au client) : SINA les présente toutes, d'elle-même (essai réel
       // de Nadia : deux annoncées, une seule présentée). Le contrôle du message et le Studio s'en assurent.
@@ -791,11 +791,13 @@ async function executeAgent(initial: SynaRun, jobId: string, deps: AgentDeps) {
  * un résultat incertain ou une coupure (le détail technique va au journal des erreurs du Studio), sinon le message tel quel.
  */
 function messageDeLArret(e: unknown, r: SynaRun): string {
-  if (e instanceof UserFacingError && ["AI_PRICE_MISSING", "AI_PRICE_UNVERIFIED", "AI_ACCESS_MISSING"].includes(e.code ?? "")) {
-    logError("sina:configuration", e, { userId: r.user_id, projectId: r.project_id ?? undefined, details: { demande: r.id, code: e.code } });
+  const code = e instanceof UserFacingError ? e.code ?? "" : "", defaut = erreurTechniqueDeLIA(e) ? null : defautDuService(e);
+  // Une clé refusée, un modèle introuvable, un tarif manquant : c'est au Studio de le régler, pas à lui. Le détail va au journal.
+  if (["AI_PRICE_MISSING", "AI_PRICE_UNVERIFIED", "AI_ACCESS_MISSING"].includes(code) || defaut === "reglage") {
+    logError("sina:configuration", e, { userId: r.user_id, projectId: r.project_id ?? undefined, details: { demande: r.id, code: code || defaut } });
     return L("Ton message est enregistré. SINA est temporairement indisponible. Réessaie dans cette conversation un peu plus tard.", "Your message has been saved. SINA is temporarily unavailable. Please try again in this conversation later.");
   }
-  if (!erreurTechniqueDeLIA(e) && !panneDuStudio(e)) return e instanceof Error ? e.message : String(e);
+  if (!detailAuStudio(e)) return e instanceof Error ? e.message : String(e);
   logError("sina:demande", e, { userId: r.user_id, projectId: r.project_id ?? undefined, details: { demande: r.id } });
   return pourLeClient(e);
 }
@@ -919,8 +921,8 @@ export async function execute(t: AgentTool, args: unknown, ctx: ToolContext, key
     res = await t.run(ctx, args);
   } catch (e) {
     const msg = e instanceof HttpError || e instanceof Error ? e.message : String(e);
-    // Un appel à l'IA tombé sur un résultat incertain ou une coupure : la phrase de SINA, le détail au journal du Studio.
-    if (erreurTechniqueDeLIA(e)) { logError(`sina:outil:${t.name}`, e, { userId: r.user_id, projectId: r.project_id ?? undefined }); res = { ok: false, summary: pourLeClient(e) }; }
+    // Un appel à l'IA tombé sur un résultat incertain, une coupure, un refus ou un réglage manquant, ou une panne du Studio : la phrase simple, le détail au journal.
+    if (detailAuStudio(e)) { logError(`sina:outil:${t.name}`, e, { userId: r.user_id, projectId: r.project_id ?? undefined }); res = { ok: false, summary: pourLeClient(e) }; }
     else res = { ok: false, summary: L(PREFIXE_ECHEC_FR, PREFIXE_ECHEC_EN) + clip(msg, 600) };
   }
   return recordResult(t,args,key,r,res,!!locked,ctx.toolUseId,ctx.carte);
@@ -1546,6 +1548,8 @@ export function fixElision(s: string): string {
 const POUR_SINA_SEULE = new Set(["fil", "etat", "suite"]);
 function pourLEcran(ms: SynaMessage[]): SynaMessage[] {
   return ms.filter((m) => !(m.role === "event" && POUR_SINA_SEULE.has(m.content?.kind))).map((m) => {
+    // Un arrêt enregistré avant le 23 décembre 2026 pouvait garder le texte brut du service d'IA : il se lit en mots simples, lui aussi.
+    if (m.role === "event" && m.content?.kind === "error") return { ...m, content: { ...m.content, message: pourLeClient(m.content.message) } };
     if (m.role !== "assistant" && m.role !== "tool") return m;
     const { brut: _b, vuJusqua: _v, note: _n, images: _i, venus: _w, toolUseId: _t, carte: _c, ...content } = m.role === "tool" ? resultatALEcran(m.content ?? {}) : m.content ?? {};
     return { ...m, content: Array.isArray(content.actions) ? { ...content, actions: content.actions.map(({ id: _id, ...a }: { id?: string }) => a) } : content };
@@ -1586,7 +1590,7 @@ export function threadView(user: User, cid: string) {
     messages: pourLEcran(lignes),
     /** Les messages, les devis et les factures préparés dans ce fil, dans leur état du moment, et les gestes d'envoi ouverts dans les réglages. */
     prets: c.project_id ? { messages: messagesDuFil(c.project_id, lignes), documents: documentsDuFil(c.project_id, lignes), envoiGeste: suiviAllume("envoiGeste") } : null,
-    run: r ? { id: r.id, status: r.status, step: r.step, pending: pendingOf(r), error: r.error, ...(live && r.status !== "waiting_confirmation" && cerveauChoisi() === "natif" ? { fait: ceQuElleFait(lignes, r.id) } : {}) } : null,
+    run: r ? { id: r.id, status: r.status, step: r.step, pending: pendingOf(r), error: r.error ? pourLeClient(r.error) : null, ...(live && r.status !== "waiting_confirmation" && cerveauChoisi() === "natif" ? { fait: ceQuElleFait(lignes, r.id) } : {}) } : null,
     background: !!waiting && !live,
     mission: r ? missionView(r) : null,
     budget: budgetState(user.id, c.project_id, cid),
