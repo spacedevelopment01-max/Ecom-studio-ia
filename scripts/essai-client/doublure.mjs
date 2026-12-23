@@ -1,0 +1,116 @@
+/**
+ * LA DOUBLURE DES FOURNISSEURS D'IA (23 décembre 2026). Un client abonné voit des boutons payants, leur prix, puis leur résultat : pour les
+ * essayer tous sans dépenser un centime, ce module prend la place des services d'IA dans le Studio d'essai. Chargé avant tout le reste
+ * (`NODE_OPTIONS=--import=…/doublure.mjs`), il répond lui-même aux adresses des fournisseurs : une réponse conforme à la forme demandée, une
+ * image d'essai à la bonne taille. Toute autre adresse extérieure est refusée. Il ne juge pas la qualité de SINA : il montre que tout s'enchaîne.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { createRequire } from "node:module";
+
+const requis = createRequire(path.join(process.cwd(), "package.json"));
+const vrai = globalThis.fetch;
+const journal = (l) => { try { fs.appendFileSync(path.join(process.env.DATA_DIR ?? "/tmp", "doublure.log"), `${new Date().toISOString().slice(11, 19)} ${l}\n`); } catch { /* le journal n'arrête rien */ } };
+const json = (o, status = 200, h = {}) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json", "x-request-id": `doublure-${Date.now().toString(36)}`, "request-id": "doublure", ...h } });
+const flux = (evenements) => new Response(evenements.map(([e, d]) => `${e ? `event: ${e}\n` : ""}data: ${JSON.stringify(d)}\n\n`).join(""), { status: 200, headers: { "content-type": "text/event-stream", "x-request-id": "doublure" } });
+
+// ---------------------------------------------------------------- une réponse à la forme demandée
+const PHRASES = ["Un moment simple, à la maison.", "La lumière du matin passe par la fenêtre.", "On s'installe, on souffle, on reste un peu.", "Chaque détail a sa raison d'être.", "Tout est prêt, il ne manque que vous."];
+let tour = 0;
+const phrase = () => PHRASES[tour++ % PHRASES.length];
+const BON = /^(FINAL|ok|oui|yes|pass|passed|approved|valide|validee|bon|bonne|conforme|garder|keep|accept|good|aucun|none|fr)$/i;
+const NEGATIF = /defaut|probl|erreur|error|coup[ée]|invent|faux|fausse|manque|interdit|refus|reject|bloqu|personne|people|person|artifact|deform|illisible|unreadable|wrong|missing|suspect|risque|trop/i;
+/** Une valeur plausible pour un schéma : la première réponse favorable, un texte court en français, un nombre dans ses bornes. */
+function selon(s, nom = "", racine = s, n = 0) {
+  if (!s || n > 14) return null;
+  if (s.$ref) { const c = String(s.$ref).replace(/^#\//, "").split("/").reduce((o, k) => o?.[k], racine); return selon(c, nom, racine, n + 1); }
+  if (s.const !== undefined) return s.const;
+  if (Array.isArray(s.enum)) return s.enum.find((x) => BON.test(String(x))) ?? s.enum.find((x) => x !== null) ?? null;
+  const choix = s.anyOf ?? s.oneOf;
+  if (choix) return selon(choix.find((x) => x.type !== "null") ?? choix[0], nom, racine, n + 1);
+  if (s.allOf) return Object.assign({}, ...s.allOf.map((x) => selon(x, nom, racine, n + 1)));
+  const type = Array.isArray(s.type) ? s.type.find((t) => t !== "null") : s.type;
+  if (type === "object" || s.properties) { const o = {}; for (const [k, v] of Object.entries(s.properties ?? {})) o[k] = selon(v, k, racine, n + 1); return o; }
+  if (type === "array") { const c = Math.min(s.maxItems ?? 9, Math.max(s.minItems ?? 0, NEGATIF.test(nom) || /issues|gaps|notes|warnings/i.test(nom) ? 0 : 2)); return Array.from({ length: c }, () => selon(s.items ?? { type: "string" }, nom.replace(/s$/, ""), racine, n + 1)); }
+  if (type === "boolean") return !NEGATIF.test(nom);
+  if (type === "number" || type === "integer") { const min = s.minimum ?? s.exclusiveMinimum ?? 0, max = s.maximum ?? s.exclusiveMaximum ?? Math.max(min + 9, 9); const v = /score|note|mark|rating|qualit|fidel/i.test(nom) ? max : min + (max - min) / 3; return type === "integer" ? Math.max(Math.ceil(min), Math.floor(v)) : v; }
+  // Un texte.
+  if (/colou?r|couleur|hex|accent|background|encre|fond/i.test(nom) && (s.maxLength ?? 99) <= 12 || /\^#|#\[0-9/.test(s.pattern ?? "")) return "#7A4B2E";
+  if (s.format === "date" || /^\\d\{4\}-|\^\\d\{4\}/.test(s.pattern ?? "")) return new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
+  if (s.format === "uri" || /url|lien|href/i.test(nom)) return "https://exemple.fr";
+  let t = /title|titre|headline|accroche|name|nom|label|cta|bouton/i.test(nom) ? ["À la maison, tout simplement", "Le plaisir de rentrer chez soi", "Découvrir"][tour++ % 3] : phrase();
+  while (t.length < (s.minLength ?? 0)) t += ` ${phrase()}`;
+  if (s.maxLength && t.length > s.maxLength) t = t.slice(0, s.maxLength).replace(/\s+\S*$/, "") || t.slice(0, s.maxLength);
+  return t;
+}
+const lire = async (init, input) => { const b = init?.body ?? (input instanceof Request ? await input.clone().text() : ""); if (b instanceof FormData) return Object.fromEntries([...b.entries()].map(([k, v]) => [k, typeof v === "string" ? v : `<fichier ${v.size}>`])); try { return JSON.parse(typeof b === "string" ? b : Buffer.from(b).toString("utf8")); } catch { return {}; } };
+
+// ---------------------------------------------------------------- textes
+const TEXTE = process.env.DOUBLURE_TEXTE ?? "Je m'en occupe. (Réponse d'essai : aucune IA n'a été appelée.)";
+function messageAnthropic(p) {
+  const schema = p.output_config?.format?.schema ?? p.output_format?.schema;
+  const force = (p.tools ?? []).find((t) => p.tool_choice?.name === t.name);
+  const content = force ? [{ type: "tool_use", id: `toolu_${Date.now().toString(36)}`, name: force.name, input: selon(force.input_schema) }]
+    : [{ type: "text", text: schema ? JSON.stringify(selon(schema)) : (p.tools?.length ? TEXTE : /json/i.test(JSON.stringify(p.messages?.at(-1) ?? "").slice(-900)) ? "{}" : phrase()) }];
+  return { id: `msg_${Date.now().toString(36)}`, type: "message", role: "assistant", model: p.model, content, stop_reason: force ? "tool_use" : "end_turn", stop_sequence: null, usage: { input_tokens: 1200, output_tokens: 240, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 } };
+}
+function fluxAnthropic(m) {
+  const ev = [["message_start", { type: "message_start", message: { ...m, content: [], stop_reason: null, usage: { ...m.usage, output_tokens: 1 } } }]];
+  m.content.forEach((b, index) => {
+    ev.push(["content_block_start", { type: "content_block_start", index, content_block: b.type === "text" ? { type: "text", text: "" } : { ...b, input: {} } }]);
+    const brut = b.type === "text" ? b.text : JSON.stringify(b.input);
+    for (let i = 0; i < brut.length; i += 120) ev.push(["content_block_delta", { type: "content_block_delta", index, delta: b.type === "text" ? { type: "text_delta", text: brut.slice(i, i + 120) } : { type: "input_json_delta", partial_json: brut.slice(i, i + 120) } }]);
+    ev.push(["content_block_stop", { type: "content_block_stop", index }]);
+  });
+  ev.push(["message_delta", { type: "message_delta", delta: { stop_reason: m.stop_reason, stop_sequence: null }, usage: { output_tokens: m.usage.output_tokens } }], ["message_stop", { type: "message_stop" }]);
+  return flux(ev);
+}
+const lots = new Map();
+async function anthropic(url, methode, corps) {
+  if (url.pathname.endsWith("/count_tokens")) return json({ input_tokens: Math.max(10, Math.ceil(JSON.stringify(corps).length / 4)) });
+  if (/\/batches/.test(url.pathname)) {
+    const id = url.pathname.split("/")[4];
+    if (!id) { const n = `msgbatch_${Date.now().toString(36)}`; lots.set(n, corps.requests); return json({ id: n, type: "message_batch", processing_status: "ended", results_url: `https://api.anthropic.com/v1/messages/batches/${n}/results`, request_counts: {} }); }
+    if (url.pathname.endsWith("/results")) return new Response((lots.get(id) ?? []).map((r) => JSON.stringify({ custom_id: r.custom_id, result: { type: "succeeded", message: messageAnthropic(r.params) } })).join("\n"), { headers: { "content-type": "application/x-jsonl" } });
+    return json({ id, type: "message_batch", processing_status: "ended", results_url: `https://api.anthropic.com/v1/messages/batches/${id}/results`, request_counts: {} });
+  }
+  if (url.pathname.endsWith("/messages") && methode === "POST") { const m = messageAnthropic(corps); return corps.stream ? fluxAnthropic(m) : json(m); }
+  if (url.pathname.includes("/models")) return json({ data: [], has_more: false });
+  return json({ type: "error", error: { type: "not_found_error", message: "doublure : adresse inconnue" } }, 404);
+}
+
+// ---------------------------------------------------------------- images
+async function image(taille) {
+  const sharp = requis("sharp"), [w, h] = /^\d+x\d+$/.test(taille ?? "") ? taille.split("x").map(Number) : [1024, 1024];
+  const teintes = [["#efe4d6", "#b8754c"], ["#dfe6e1", "#4e6b5c"], ["#e9e3ef", "#6b5a86"], ["#f3e2dc", "#a8503c"]][tour++ % 4], r = Math.min(w, h) * 0.24;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${teintes[0]}"/><stop offset="1" stop-color="#ffffff"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#g)"/><rect y="${h * 0.72}" width="100%" height="${h * 0.28}" fill="${teintes[1]}" opacity=".18"/><ellipse cx="${w / 2}" cy="${h * 0.76}" rx="${r * 1.2}" ry="${r * 0.18}" fill="#000" opacity=".12"/><rect x="${w / 2 - r}" y="${h * 0.76 - r * 1.5}" width="${r * 2}" height="${r * 1.5}" rx="${r * 0.35}" fill="${teintes[1]}"/></svg>`;
+  return (await sharp(Buffer.from(svg)).png().toBuffer()).toString("base64");
+}
+const reponses = new Map();
+function reponseOpenAI(p) {
+  const schema = p.text?.format?.schema, texte = schema ? JSON.stringify(selon(schema)) : p.tools?.length ? TEXTE : phrase();
+  return { id: `resp_${Date.now().toString(36)}${tour++}`, object: "response", status: "completed", model: p.model, output: [{ type: "message", id: "msg_1", role: "assistant", status: "completed", content: [{ type: "output_text", text: texte, annotations: [] }] }], usage: { input_tokens: 1200, output_tokens: 240, input_tokens_details: { cached_tokens: 0 }, output_tokens_details: { reasoning_tokens: 0 } } };
+}
+async function openai(url, methode, corps) {
+  if (url.pathname.endsWith("/input_tokens")) return json({ object: "response.input_tokens", input_tokens: Math.max(10, Math.ceil(JSON.stringify(corps).length / 4)) });
+  const une = url.pathname.match(/\/responses\/([^/]+)$/)?.[1];
+  if (une) return methode === "DELETE" ? json({ id: une, deleted: true }) : json(reponses.get(une) ?? { id: une, status: "failed", error: { message: "inconnue" } });
+  if (url.pathname.endsWith("/responses")) { const r = reponseOpenAI(corps); reponses.set(r.id, r); return corps.stream ? flux([["response.completed", { type: "response.completed", response: r }]]) : json(r); }
+  if (/\/images\/(generations|edits)$/.test(url.pathname)) {
+    const n = Number(corps.n ?? 1), b64 = await Promise.all(Array.from({ length: n }, () => image(corps.size))), usage = { input_tokens: 400, output_tokens: 1500, total_tokens: 1900, input_tokens_details: { text_tokens: 200, image_tokens: 200 } }, dit = { quality: corps.quality ?? "high", size: corps.size ?? "1024x1024", background: corps.background ?? "opaque", output_format: "png" };
+    await new Promise((r) => setTimeout(r, Number(process.env.DOUBLURE_IMAGE_MS ?? 700)));
+    if (String(corps.stream) === "true") { const type = `${url.pathname.endsWith("edits") ? "image_edit" : "image_generation"}.completed`; return flux([[type, { type, b64_json: b64[0], usage, ...dit }]]); }
+    return json({ created: Math.floor(Date.now() / 1000), data: b64.map((b64_json) => ({ b64_json })), usage, ...dit });
+  }
+  return json({ error: { message: "doublure : adresse inconnue", type: "invalid_request_error" } }, 404);
+}
+
+globalThis.fetch = async function doublure(input, init) {
+  const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
+  if (["localhost", "127.0.0.1", "0.0.0.0", "[::1]"].includes(url.hostname)) return vrai(input, init);
+  const methode = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase(), corps = methode === "GET" || methode === "DELETE" ? {} : await lire(init, input);
+  journal(`${methode} ${url.hostname}${url.pathname} ${corps.model ?? ""}${corps.size ? ` ${corps.size}` : ""}`);
+  if (url.hostname === "api.anthropic.com") return anthropic(url, methode, corps);
+  if (url.hostname === "api.openai.com") return openai(url, methode, corps);
+  throw Object.assign(new TypeError("fetch failed"), { cause: new Error(`doublure : ${url.hostname} n'est pas joignable dans le Studio d'essai`) });
+};
