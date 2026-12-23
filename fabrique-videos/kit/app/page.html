@@ -751,6 +751,9 @@ audio { width: 100%; max-width: 420px; height: 38px }
 .legende i { width: 10px; height: 10px; border-radius: 3px; display: block }
 .selection { position: sticky; bottom: calc(var(--bas-h) + 12px); z-index: 20; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; background: var(--surface-2); border: 1px solid var(--craie); border-radius: 14px; padding: 12px 14px; box-shadow: 0 20px 50px -20px rgba(0,0,0,.9) }
 .selection p { font-size: 14px; flex: 1 1 260px }
+/* 3.33 : au téléphone, ce panneau cachait la moitié de l'écran, donc les cases où poser la vidéo : deux lignes de texte, les boutons deux par deux */
+@media (max-width: 900px) { .selection.poser { bottom: calc(var(--bas-h) + 6px); padding: 10px 12px; gap: 8px } .selection.poser p { flex-basis: 100%; font-size: 13.5px; line-height: 1.35 }
+	.selection.poser .rangee { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100% } .selection.poser .btn { font-size: 13px; line-height: 1.2; padding: 6px 8px; min-height: 40px; white-space: normal; justify-content: center; text-align: center } }
 .heures { display: flex; flex-wrap: wrap; gap: 6px }
 .heures span { font: 700 13px/1 var(--f-mono); background: var(--nuit-2); border: 1px solid var(--trait); border-radius: 99px; padding: 7px 10px }
 
@@ -3065,6 +3068,9 @@ V.programme = () => {
 		}
 	}
 	s += `<div class="grille-cadre${G.choisie ? ' choisit' : ''}" id="grille_cadre"><div class="grille" id="grille">${g}</div></div>`;
+	// 3.33 : une semaine pleine n'a pas de case vide où ajouter une vidéo : dire où aller
+	if (!G.choisie && !G.caseVide && (E.plan || []).length && !jours.some((j) => heures.some((mn) => !ici.some((x) => x.jour === j && minutes(x.heure) === mn) && momentCreneau(j, `${Math.floor(mn / 60)}h${String(mn % 60).padStart(2, '0')}`) >= Date.now())) && momentCreneau(jours[6], '23h59') >= Date.now())
+		s += `<p class="note">Toutes les places de cette semaine sont prises. Pour une vidéo en plus sans toucher au programme : « Nouvelle prise », sur ton <a href="#plateau">plateau</a>. Pour en faire plus chaque jour : « Par jour », en haut.</p>`;
 	if (G.choisie) s += selection();
 	if (G.caseVide) s += panneauCaseVide();
 	s += `<div class="coulisses"><div class="panneau"><h2>Pourquoi ces heures</h2>
@@ -3097,11 +3103,11 @@ function selection() {
 	const ouvrir = v ? `<button type="button" class="btn btn-discret btn-petit" data-a="ouvrir" data-id="${h(v.id)}">Ouvrir en salle de montage</button>` : '';
 	if (c.verrou) {
 		const prog = v?.publication_auto?.statut === 'programmee';
-		return `<div class="selection"><p><b>« ${h(titre)} »</b> · ${h(quand(momentCreneau(c.j, c.h)))}. ${prog ? 'Elle est programmée chez Post for Me : pour la retirer ou la remplacer, annule d’abord sa publication.' : 'Elle est déjà partie : elle ne peut plus bouger.'}</p>
+		return `<div class="selection poser" role="status"><p><b>« ${h(titre)} »</b> · ${h(quand(momentCreneau(c.j, c.h)))}. ${prog ? 'Elle est programmée chez Post for Me : pour la retirer ou la remplacer, annule d’abord sa publication.' : 'Elle est déjà partie : elle ne peut plus bouger.'}</p>
 			<div class="rangee">${ouvrir}${prog ? `<button type="button" class="btn btn-ligne btn-petit" data-a="nePlusPublier" data-id="${h(v.id)}">Ne plus la publier</button>` : ''}${btn('lacher', 'Fermer')}</div></div>`;
 	}
 	const raison = p && !v ? planPasTournee(i) : null;
-	return `<div class="selection"><p><b>« ${h(titre)} »</b> · ${h(quand(momentCreneau(c.j, c.h)))}.${raison ? ` <b>Pas tournée :</b> ${h(raison)}` : ''} Touche un autre créneau pour l’y déplacer (elle échange sa place avec la vidéo qui s’y trouve), ou choisis :</p>
+	return `<div class="selection poser" role="status"><p><b>« ${h(titre)} »</b> · ${h(quand(momentCreneau(c.j, c.h)))}.${raison ? ` <b>Pas tournée :</b> ${h(raison)}` : ''} ${surTel() ? 'Touche' : 'Clique sur'} sa nouvelle place (la vidéo qui s’y trouve prend la sienne), ou choisis :</p>
 		<div class="rangee">${ouvrir}${p && !v && !planLance(i) ? `<button type="button" class="btn btn-craie btn-petit" data-a="tournerPlan" data-i="${i}">La tourner maintenant</button>` : ''}${btn('remplacerProg', 'La remplacer par une autre', 'btn-ligne', `data-c='${h(JSON.stringify(cible))}' data-j="${h(c.j)}" data-h="${h(c.h)}"`)}${btn('retirerProg', 'La retirer du programme', 'btn-ligne', `data-c='${h(JSON.stringify(cible))}' data-t="${h(titre)}"`)}${btn('lacher', 'Annuler')}</div></div>`;
 }
 /** une seule publication dans une case vide (ou à la place d'une autre) : un sujet et un style, ou une vidéo déjà prête */
@@ -3162,7 +3168,7 @@ function carteHeuresAuto() {
 		if (em && !em.classList.contains('verrou')) {
 			if (G.choisie && G.choisie.cle !== em.dataset.em) return poserSur(cell);
 			G.choisie = G.choisie?.cle === em.dataset.em ? null : {cle: em.dataset.em, j: em.dataset.j, h: em.dataset.h}; afficher(true);
-			if (G.choisie) dire('Touche maintenant le créneau où la poser.'); return;
+			return;
 		}
 		if (em && em.classList.contains('verrou')) { G.caseVide = null; G.choisie = G.choisie?.cle === em.dataset.em ? null : {cle: em.dataset.em, j: em.dataset.j, h: em.dataset.h, verrou: true}; return afficher(true); }
 		if (cell && G.choisie && !G.choisie.verrou && cell.classList.contains('cible')) return poserSur(cell);

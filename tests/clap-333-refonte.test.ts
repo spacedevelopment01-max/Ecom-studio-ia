@@ -6,7 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { avec, base, bouton, ecrite, iso, montee, ouvrir, pilote, propre, salle, TEXTE, H } from "./clap-page";
+import { avec, base, bouton, ecrite, iso, montee, ouvrir, pilote, propre, salle, PAGE, TEXTE, H } from "./clap-page";
 
 const KIT = path.join(__dirname, "..", "fabrique-videos", "kit");
 const MOTEUR = path.join(KIT, "moteur");
@@ -358,6 +358,20 @@ describe("le Programme et les Bobines", () => {
     expect(h).toMatch(/class="[^"]*emission[^"]*"[\s\S]{0,900}(<img[^>]+quiz|url\([^)]*quiz)/);
     expect(h).toMatch(/class="creneau[^"]*"[^>]*data-heure="18 ?h/);
     expect((h.match(/--rang:/g) || []).length).toBeGreaterThan(7);
+  });
+
+  // vu dans un vrai navigateur, au doigt : le panneau de la vidéo choisie cachait la moitié de l'écran, donc les cases où la poser, et
+  // un message de plus recouvrait ses boutons
+  it("une vidéo choisie : un petit panneau dit quoi faire, une seule fois, avec ses boutons deux par deux au téléphone", async () => {
+    const o = await ouvrir(base((e) => { programme(e); e.ici = "telephone"; })); o.G.choisie = { cle: "p:0", j: "1", h: "18h00" }; const h = o.html("programme"), p = h.slice(h.indexOf('class="selection poser"'));
+    expect(p).toMatch(/^class="selection poser" role="status"><p><b>« Le quiz des records »<\/b> · [^.]+\. Touche sa nouvelle place \(la vidéo qui s’y trouve prend la sienne\), ou choisis :<\/p>/);
+    for (const x of ["La tourner maintenant", "La remplacer par une autre", "La retirer du programme", "Annuler"]) expect(p).toContain(x);
+    expect(PAGE).toMatch(/@media \(max-width: 900px\) \{ \.selection\.poser \{[\s\S]{0,260}\.selection\.poser \.rangee \{ display: grid; grid-template-columns: 1fr 1fr;/); expect(PAGE).not.toContain("Touche maintenant le créneau où la poser");
+  });
+  it("une semaine pleine n'a pas de case vide : la page dit où aller pour une vidéo en plus ; dès qu'une place est libre, elle se tait", async () => {
+    const pleine = (n: number) => (e: any) => { programme(e); e.plan = Array.from({ length: n }, (_, k) => ({ jour: k + 1, heure: "18h00", titre: `Sujet ${k + 1}`, format: "Jeu", categorie: "mysteres", style: "quiz" })); e.plan_debut = new Date(Date.now() - 864e5).toISOString().slice(0, 10); };
+    const t = (await ouvrir(base(pleine(12)))).texte("programme"); expect(t).toMatch(/Toutes les places de cette semaine sont prises\. Pour une vidéo en plus sans toucher au programme : « Nouvelle prise », sur ton plateau\. Pour en faire plus chaque jour : « Par jour », en haut\./);
+    expect((await ouvrir(base(pleine(4)))).texte("programme")).not.toContain("Toutes les places"); expect((await ouvrir(base((e) => { programme(e); e.plan = []; }))).texte("programme")).not.toContain("Toutes les places");
   });
 
   it("sur le téléphone, on touche ; sur l'ordinateur, on glisse", async () => {
