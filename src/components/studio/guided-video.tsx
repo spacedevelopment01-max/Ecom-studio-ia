@@ -16,6 +16,7 @@ import { useBudgetPct } from "../billing-client";
 import { prixTexte } from "@/lib/atelier/prix";
 import { SubjectPicker, subjectChoice, type SubjectView } from "./subject-picker";
 import { MusicChoice } from "./music-choice";
+import { ScenarioVideo } from "./scenario-video";
 import type { ThreeScenesRequest } from "@/lib/video-v2/three-scenes";
 import { VideoDocModal } from "./video-v2-panel";
 
@@ -74,7 +75,6 @@ export function GuidedVideo({ as,initialSlot }: { as: "post" | "ad";initialSlot?
   const [repairScene,setRepairScene]=useState<Record<string,number>>({});
   const [scenario,setScenario]=useState<Quote|null>(null);
   const [busy, setBusy] = useState(false);
-  const [correction,setCorrection]=useState("");
   // Rapport 09, point 11 : la photo n'est animée qu'après « j'ai les droits sur cette photo ».
   const [rights,setRights]=useState(false);
   useEffect(() => {
@@ -210,7 +210,12 @@ export function GuidedVideo({ as,initialSlot }: { as: "post" | "ad";initialSlot?
         {!initialSlot&&as==="ad"&&project?.business==="services"&&<p className="text-sm" data-video-contact>{t("Coordonnées ajoutées au montage : ","Contact details added in the edit: ")}{[project.services.phone,project.services.email].filter(Boolean).join(" · ")||t("Aucune fournie : aucun contact inventé.","None supplied: no invented contact.")}</p>}
         {initialSlot&&<p className="text-sm">{t("Proposition gratuite faite à partir de votre projet. Changez-la si vous voulez, puis validez le scénario et son prix avant que les plans soient filmés. Ambiance du site : sans voix ni texte par-dessus.","Free local proposal based on the project. Edit and approve the exact scenario and budget before clips. Website mood video: no voice or text overlays.")}</p>}
         {!running&&!!scenario?.scenarioJobId&&!scenario.scenario&&data?.ecritureRatee?.id===scenario.scenarioJobId&&<p role="alert" className="rounded-xl bg-warn-soft px-3 py-2 text-sm text-warn" data-video-ecriture-ratee>{t("Le scénario n'a pas pu être écrit : ","The scenario couldn't be written: ")}{data.ecritureRatee.raison}{" "}{t("Vos réglages sont gardés : vous pouvez le redemander.","Your settings are kept: you can ask for it again.")}</p>}
-        {scenario?.scenario && <div data-video-scenario className="rounded-xl border border-line p-4 text-sm"><p className="font-medium">{t("Scénario à vérifier avant lancement", "Review the scenario before starting")}</p><label className="mt-2 grid gap-2">{t("Une correction simple ?","A simple correction?")}<input data-video-correction value={correction} onChange={e=>setCorrection(e.target.value)} placeholder={t("Plus dynamique, plutôt ma prestation…","More dynamic, focus on my service…")} className="w-full rounded border border-line p-2"/></label><Button variant="secondary" disabled={!correction.trim()} onClick={async()=>{try{const r=await api<Quote>(`/api/projects/${id}/creative/video`,{body:{action:"refine",angleId,as,generation,purpose:initialSlot?"site":undefined,initialSlot,draftPlan:scenario.scenario,instruction:correction}});setScenario(old=>old?{...old,scenario:r.scenario,approvalToken:undefined}:old);setCorrection("");}catch(e){toast("bad",(e as Error).message);}}}>{t("Appliquer au scénario (gratuit)","Apply to scenario (free)")}</Button><ol className="mt-2 list-decimal space-y-2 pl-5">{scenario.scenario.scenes.map((s,k)=><li key={k}>{quote?.mode==="ai"&&generation!=="direct"&&<><Button size="sm" variant="secondary" onClick={()=>setImageScene(k)}>{sceneImages[k]?t("Changer la photo fournie","Change supplied photo"):t("Utiliser une photo de Mes images","Use a photo from My images")}</Button>{sceneImages[k]&&<button type="button" className="ml-2 underline" onClick={()=>setSceneImages(old=>old.map((s,i)=>i===k?null:s))}>{t("Retirer cette photo","Remove this photo")}</button>}</>}<p className="my-2">{s.intent}</p><label>{t("Ce que montre le plan","What the shot shows")}<textarea value={s.still} className="my-1 block w-full rounded border border-line p-2" onChange={e=>setScenario(old=>old?.scenario?{...old,approvalToken:undefined,scenario:{...old.scenario,scenes:old.scenario.scenes.map((sc,i)=>i===k?{...sc,still:e.target.value}:sc)}}:old)}/></label><label>{t("Mouvement","Movement")}<input value={s.motion} className="my-1 block w-full rounded border border-line p-2" onChange={e=>setScenario(old=>old?.scenario?{...old,approvalToken:undefined,scenario:{...old.scenario,scenes:old.scenario.scenes.map((sc,i)=>i===k?{...sc,motion:e.target.value}:sc)}}:old)}/></label>{!initialSlot&&<><label>{t("Titre", "Title")}<input data-video-scene-title={k} maxLength={40} value={s.title} className="my-1 block w-full rounded border border-line bg-paper px-2 py-1" onChange={e=>setScenario(old=>old?.scenario?{...old,approvalToken:undefined,scenario:{...old.scenario,scenes:old.scenario.scenes.map((sc,i)=>i===k?{...sc,title:e.target.value}:sc)}}:old)}/></label><label>{t("Voix", "Voice")}<textarea data-video-scene-voice={k} maxLength={200} value={s.voice??""} className="my-1 block w-full rounded border border-line bg-paper px-2 py-1" onChange={e=>setScenario(old=>old?.scenario?{...old,approvalToken:undefined,scenario:{...old.scenario,scenes:old.scenario.scenes.map((sc,i)=>i===k?{...sc,voice:e.target.value}:sc)}}:old)}/></label></>}</li>)}</ol>{!initialSlot&&<div className="mt-3 grid gap-2">{([['line',t('Signature','Tagline')],['cta',t('Conclusion / action (facultative)','Closing / action (optional)')],['voiceEnd',t('Voix finale','Closing voice')]] as const).map(([field,label])=><label key={field}>{label}<input data-video-plan-field={field} value={scenario.scenario?.[field]??''} className="block w-full rounded border border-line p-2" onChange={e=>setScenario(old=>old?.scenario?{...old,approvalToken:undefined,scenario:{...old.scenario,[field]:e.target.value}}:old)}/></label>)}</div>}</div>}
+        {scenario?.scenario && <ScenarioVideo scenario={scenario.scenario} ambiance={!!initialSlot} onChange={(s) => setScenario((old) => (old?.scenario ? { ...old, approvalToken: undefined, scenario: s } : old))}
+          corriger={async (demande) => {
+            try { const r = await api<Quote>(`/api/projects/${id}/creative/video`, { body: { action: "refine", angleId, as, generation, purpose: initialSlot ? "site" : undefined, initialSlot, draftPlan: scenario.scenario, instruction: demande } }); setScenario((old) => (old ? { ...old, scenario: r.scenario, approvalToken: undefined } : old)); }
+            catch (e) { toast("bad", (e as Error).message); throw e; }
+          }}
+          photo={quote?.mode === "ai" && generation !== "direct" ? (k) => <span className="flex flex-wrap items-center gap-2"><Button size="sm" variant="secondary" onClick={() => setImageScene(k)}>{sceneImages[k] ? t("Changer la photo", "Change the photo") : t("Partir d'une de mes photos", "Start from one of my photos")}</Button>{sceneImages[k] && <button type="button" className="text-sm underline underline-offset-4" onClick={() => setSceneImages((old) => old.map((x, i) => (i === k ? null : x)))}>{t("Retirer cette photo", "Remove this photo")}</button>}</span> : undefined} />}
         <div className="flex min-w-0 flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between" data-video-price>
           <p className="text-sm">
             {!quote ? t("Calcul du prix…", "Calculating the price…") : !quote.allowed ? <span className="text-warn">{quote.reason}</span> : quote.estimateMicro === 0 ? <span className="font-medium text-ok">{quote.safePlan ? t("Gratuit : plans montés par le Studio avec vos vraies photos.", "Free: shots edited by the Studio from your real photos.") : t("Gratuit : des plans libres de droits de votre métier, montés par le Studio.", "Free: royalty-free footage of your trade, edited by the Studio.")}</span> : t(<>Prix probable : <strong>{prixTexte(quote.estimateMicro, budget.base, "fr")}</strong> ({quote.mode === "ai" ? detailPlans(quote, "fr") : "vérification des plans"}). Un plan refusé par le contrôle ne vous est jamais compté.</>, <>Likely price: <strong>{prixTexte(quote.estimateMicro, budget.base, "en")}</strong> ({quote.mode === "ai" ? detailPlans(quote, "en") : "shot checks"}). A shot rejected by the check is never charged to you.</>)}
@@ -226,17 +231,17 @@ export function GuidedVideo({ as,initialSlot }: { as: "post" | "ad";initialSlot?
         </div>
       </Card>
       {videos.length > 0 && (
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3" data-guided-videos>
+        <div className="@container mt-4"><div className="grid grid-cols-1 gap-3 @lg:grid-cols-2 @4xl:grid-cols-3" data-guided-videos>
           {videos.map((v) => (
             <Card key={v.id} className="overflow-hidden p-0">
               <video src={v.url} poster={v.affiche ?? undefined} controls playsInline preload="metadata" className="w-full bg-ink" style={{ aspectRatio: (v.aspect ?? "9:16").replace(":", " / ") }} />
               <div className="flex items-center justify-between gap-2 p-3">
-                <p className="truncate text-xs text-muted" title={v.request ?? ""}>
+                <p className="min-w-0 truncate text-xs text-muted" title={v.request ?? ""}>
                   <Clapperboard className="mr-1 inline size-3.5" />
                   {v.subject ?? "—"} · {v.aspect} · {v.durationS ? `${Math.round(v.durationS)} s` : ""}
                 </p>
-                <a href={`${v.url}?download=1`} className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-ink-2 hover:bg-paper-2" download>
-                  <Download className="size-3.5" /> MP4
+                <a href={`${v.url}?download=1`} className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-ink-2 hover:bg-paper-2" download>
+                  <Download className="size-3.5" /> {t("Télécharger", "Download")}
                 </a>
               </div>
               {v.reviewRequired && (
@@ -256,7 +261,7 @@ export function GuidedVideo({ as,initialSlot }: { as: "post" | "ad";initialSlot?
                   <button type="button" onClick={() => setEditing(v.docKey)} className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-ink-2 hover:bg-paper-2" data-guided-video-edit>
                     <Pencil className="size-3.5" /> {t("Modifier", "Edit")}
                   </button>
-                  <select aria-label={t("Dupliquer dans un autre format", "Duplicate in another format")} value="" disabled={running} onChange={(e) => e.target.value && reformat(v.docKey!, e.target.value)} className="h-8 rounded-full border border-line bg-paper px-2 text-xs" data-guided-video-reformat>
+                  <select aria-label={t("Dupliquer dans un autre format", "Duplicate in another format")} value="" disabled={running} onChange={(e) => e.target.value && reformat(v.docKey!, e.target.value)} className="h-8 w-32 min-w-0 max-w-full rounded-full border border-line bg-paper px-2 text-xs" data-guided-video-reformat>
                     <option value="">{t("Autre format…", "Other format…")}</option>
                     {ASPECTS.filter((a) => a.v !== v.aspect).map((a) => (
                       <option key={a.v} value={a.v}>{t(a.fr, a.en)}</option>
@@ -266,7 +271,7 @@ export function GuidedVideo({ as,initialSlot }: { as: "post" | "ad";initialSlot?
               )}
             </Card>
           ))}
-        </div>
+        </div></div>
       )}
       {editing && (
         <VideoDocModal

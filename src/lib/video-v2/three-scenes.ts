@@ -34,7 +34,7 @@ import { SIZES, VIDEO_DOC_VERSION, defaultSubtitleStyle, endCardDoc, overlayText
 import { safeCamera } from "./melange";
 import { validCutouts } from "../engine/cutouts";
 import { songStyleFor } from "../media/song";
-import { gesteDuModele, modeleVideo } from "../atelier/modeles-videos";
+import { gesteDit, gesteDuModele, modeleVideo } from "../atelier/modeles-videos";
 import { latestVideo, renderVideoFile, saveRendered, saveVideoVersion, videoUserOwned } from "./store";
 import type { CameraMove, Clip, VideoDocument, VideoPlatform } from "./types";
 import fs from "node:fs";
@@ -268,7 +268,7 @@ export function localScenePlan(p: Project, s: SubjectOption | null, req: ThreeSc
     const still = k === 0 && req.request?.trim() ? `${req.request.trim()} — ${base}` : base;
     const modele = req.modele ? modeleVideo(req.modele) : null;
     const geste = modele ? gesteDuModele(modele, { photoDuDos: false }) : null;
-    return { still: modele && k === 0 ? `${modele.scene} — ${still}` : still, motion: geste ? `${geste.consigne}; no hands, no people` : req.generation?moves[k % moves.length]:shot?.motion ?? moves[k % moves.length], ...(modele?.id === "deballage" ? { moves: "the lid of the box, lifting open by itself" } : {}), title: (shot?.title ?? (k === 0 ? name : "")).slice(0, 40), role: shot?.role, intent: shot?.intent, stock: shot?.stock, voice: localVoiceLine(p, name, shot?.role ?? "", shot?.title ?? "", shot?.intent ?? "", k) };
+    return { still: modele && k === 0 ? `${modele.scene} — ${still}` : still, motion: geste ? C(geste.nom[0], geste.nom[1]) : req.generation?moves[k % moves.length]:shot?.motion ?? moves[k % moves.length], ...(modele?.id === "deballage" ? { moves: "the lid of the box, lifting open by itself" } : {}), title: (shot?.title ?? (k === 0 ? name : "")).slice(0, 40), role: shot?.role, intent: shot?.intent, stock: shot?.stock, voice: localVoiceLine(p, name, shot?.role ?? "", shot?.title ?? "", shot?.intent ?? "", k) };
   });
   return { scenes, line: usable(p.brand?.tagline) ? p.brand!.tagline.slice(0, 70) : "", cta: ctaOf(p, req.as), voiceEnd: localVoiceEnd(p, req) };
 }
@@ -311,11 +311,16 @@ export function avecModele<P extends { scenes: Scene[] }>(plan: P, req: Pick<Thr
   const modele = req.modele ? modeleVideo(req.modele) : null;
   if (!modele) return plan;
   const geste = gesteDuModele(modele, { photoDuDos: false });
-  return { ...plan, scenes: plan.scenes.map((sc) => ({ ...sc, motion: `${geste.consigne}; no hands, no people`, ...(modele.id === "deballage" ? { moves: "the lid of the box, lifting open by itself" } : {}) })) };
+  return { ...plan, scenes: plan.scenes.map((sc) => ({ ...sc, motion: C(geste.nom[0], geste.nom[1]), ...(modele.id === "deballage" ? { moves: "the lid of the box, lifting open by itself" } : {}) })) };
 }
 
 /** Consigne du mouvement (Wan) : le décor bouge, le produit reste identique. */
-export const motionPrompt = (scene: Scene) => `${scene.motion}. Only the camera and the light move${scene.moves ? `, and ${scene.moves}` : ""}: nothing else in the scene moves (no flowing water, no leaves, no clouds, no smoke, no liquid). Maintain the documented reference viewpoint; no orbit and no view of an undocumented back or hidden part. The product stays perfectly still and exactly identical (same shape, colours, details, printed text). Photorealistic, smooth, slow, elegant motion. Single continuous shot, no cuts. No text, no logo, no brand, no people, no hands.`;
+export function motionPrompt(scene: Scene, o: { services?: boolean } = {}): string {
+  // À l'écran, le geste porte son nom (« Travelling latéral ») ; le modèle vidéo, lui, reçoit sa consigne exacte.
+  const g = gesteDit(scene.motion), mouvement = g ? `${g.consigne}; no hands, no people` : scene.motion;
+  const prompt = `${mouvement}. Only the camera and the light move${scene.moves ? `, and ${scene.moves}` : ""}: nothing else in the scene moves (no flowing water, no leaves, no clouds, no smoke, no liquid). Maintain the documented reference viewpoint; no orbit and no view of an undocumented back or hidden part. The product stays perfectly still and exactly identical (same shape, colours, details, printed text). Photorealistic, smooth, slow, elegant motion. Single continuous shot, no cuts. No text, no logo, no brand, no people, no hands.`;
+  return o.services ? prompt.replace(/\b(t|T)he product\b/g, "$1he subject") : prompt;
+}
 
 /** Coût maximal (micro-euros) d'une vidéo IA : une image et un plan par scène (`clipMaxMicro` : un plan de la durée découpée). */
 export function scenesMaxMicro(scenes: number, imageMaxMicro: number, clipMaxMicro: number, planMicro = 0): number {
@@ -661,7 +666,7 @@ async function runThreeScenesInScope(ctx:JobContext|null,projectId:string,req:Th
         const savedClipId = await step(`${key}:clip-asset-${k}`, async()=>{
         const prior=savedScene(k,"clip");if(prior) return prior.id;
         preserveClientVersion();ctx?.progress(.1+k*.65/n);
-        const mp4 = await videoReceipt(projectId,`${assetKey(k,"clip")}:clip:${k}`,()=>deps.clip(still, motionPrompt(scene), aspect, timing.clipS, `${assetKey(k,"clip")}:clip:${k}`,req.generation),{readOnlyRecovery:true});
+        const mp4 = await videoReceipt(projectId,`${assetKey(k,"clip")}:clip:${k}`,()=>deps.clip(still, motionPrompt(scene, { services: p.business === "services" }), aspect, timing.clipS, `${assetKey(k,"clip")}:clip:${k}`,req.generation),{readOnlyRecovery:true});
         const a = await saveAsset({ projectId, userId: p.userId, data: mp4, name: `scene-${k + 1}.mp4`, mime: "video/mp4", role: "clip", folderKey, origin: "generated", status: "review", sourceAssetId: stillAsset.id, meta: { gate:{verdict:"PROVISIONAL",checked:false,fatal:false,reason:"Plan à contrôler",provisional:{use:"manual"}}, scenes: { key:assetKey(k,"clip"),rootKey:key, index: k, as: req.as, motion: scene.motion, model: SCENE_VIDEO_MODEL } } });
         return a.id;
         });

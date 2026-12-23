@@ -203,8 +203,8 @@ export function VideoDocModal({ docKey, onClose }: { docKey: string; onClose: ()
               ))}
           </div>
           <div className="flex flex-wrap gap-3 text-xs">
-            <a className="underline" href={`${base}?export=srt`}>{t("Sous-titres SRT", "SRT subtitles")}</a>
-            <a className="underline" href={`${base}?export=vtt`}>{t("Sous-titres VTT", "VTT subtitles")}</a>
+            <a className="underline" href={`${base}?export=srt`}>{t("Sous-titres pour YouTube et les réseaux", "Subtitles for YouTube and social")}</a>
+            <a className="underline" href={`${base}?export=vtt`}>{t("Sous-titres pour un site", "Subtitles for a website")}</a>
             <a className="underline" href={`${base}?export=json`}>{t("Fichier de travail", "Working file")}</a>
           </div>
           <details className="text-xs">

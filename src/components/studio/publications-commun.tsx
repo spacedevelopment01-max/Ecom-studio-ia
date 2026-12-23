@@ -16,7 +16,7 @@ export const NET: Record<string, { label: string; color: string }> = {
   pinterest: { label: "Pinterest", color: "#E60023" },
   linkedin: { label: "LinkedIn", color: "#0A66C2" },
 };
-export const Dot = ({ n, className }: { n: string; className?: string }) => <span className={cx("inline-block size-2.5 shrink-0 rounded-full", className)} style={{ background: NET[n]?.color ?? "#999" }} aria-hidden />;
+export const Dot = ({ n, className }: { n: string; className?: string }) => <span className={cx("inline-block size-2.5 shrink-0 rounded-full", className)} style={{ background: NET[n]?.color ?? "#999", boxShadow: "0 0 0 1px color-mix(in srgb, currentColor 30%, transparent)" }} aria-hidden />;
 
 export const FORMATS: Record<string, [string, string]> = { image: ["Photo", "Photo"], carousel: ["Plusieurs photos", "Several photos"], video: ["Vidéo", "Video"], reel: ["Vidéo courte", "Short video"], short: ["Vidéo courte", "Short video"], story: ["Story", "Story"], pin: ["Épingle", "Pin"], text: ["Texte seul", "Text only"], ad: ["Publicité", "Ad"] };
 

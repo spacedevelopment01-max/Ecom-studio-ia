@@ -282,7 +282,12 @@ describe("les vidéos pour vendre (point 10)", () => {
     expect(d.ok).toBe(true);
     if (d.ok) { expect(d.demande.request).toMatch(/aucune main/i); expect(d.demande.motion).toMatch(/no hands, no people/); expect(d.demande.motion).toMatch(/opens? by itself|open by itself/); }
     const plan = avecModele({ scenes: [{ still: "boîte", motion: "camera push-in", title: "" }] }, { modele: "deballage" });
-    expect(plan.scenes[0].motion).toMatch(/no hands, no people/);
+    // À l'écran, le geste porte son nom français ; le modèle vidéo reçoit sa consigne exacte.
+    expect(plan.scenes[0].motion).toBe(gesteDuModele(m, { photoDuDos: false }).nom[0]);
+    expect(motionPrompt(plan.scenes[0])).toMatch(/^[a-z -]+.*; no hands, no people\. Only the camera/);
+    expect(motionPrompt({ still: "", title: "", motion: "Travelling latéral" }, { services: true })).toMatch(/^slow lateral tracking shot past the subject;/);
+    expect(motionPrompt({ still: "", title: "", motion: "Travelling latéral" }, { services: true })).not.toMatch(/product/i);
+    expect(motionPrompt({ still: "", title: "", motion: "La caméra monte vers la fenêtre" })).toMatch(/^La caméra monte vers la fenêtre\. Only the camera/);
     expect(motionPrompt(plan.scenes[0])).toMatch(/Only the camera and the light move, and the lid of the box, lifting open by itself:/);
     expect(motionPrompt(plan.scenes[0])).toMatch(/no people, no hands/);
     // Aucun modèle ne montre une main ou une personne : ces mots n'apparaissent que dans « aucune main, aucune personne ».
