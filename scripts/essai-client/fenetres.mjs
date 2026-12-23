@@ -9,6 +9,7 @@
 import fs from "node:fs";
 import { createRequire } from "node:module";
 import { contexte, lireEssai, ONGLETS } from "./captures.mjs";
+import { calme, etat, ouvrirOnglet } from "./regarder.mjs";
 const require = createRequire(process.cwd() + "/");
 const { chromium } = require("playwright");
 const [dir, cle, sortie, ...reste] = process.argv.slice(2), lu = (n) => reste.find((a) => a.startsWith(`--${n}=`))?.split("=")[1];
@@ -28,26 +29,11 @@ const dessus = (page) => page.evaluate(() => {
     boutons: [...haut.querySelectorAll("button, summary, [role=tab]")].map((b, i) => ({ i, nom: (b.innerText || b.getAttribute("aria-label") || "").replace(/\s+/g, " ").trim().slice(0, 80), vu: b.getBoundingClientRect().width > 0, eteint: b.disabled || b.getAttribute("aria-disabled") === "true", choisi: ["aria-checked", "aria-pressed", "aria-selected", "aria-current"].some((k) => ["true", "page"].includes(b.getAttribute(k) ?? "")) })) };
 });
 const HAUT = "[data-essai-dessus='1']";
-/** Tout ce qui se voit dans la page : les mots, ce qui est écrit dans les champs, ce qui est coché ou choisi, l'ordre des lignes. Une ligne retirée compte. */
-const etat = (page) => page.evaluate(() => [document.body.innerText, ...[...document.querySelectorAll("input, textarea, select")].map((c) => `${c.type}:${c.type === "checkbox" || c.type === "radio" ? c.checked : c.value}`),
-  ...[...document.querySelectorAll("[aria-checked],[aria-pressed],[aria-selected],[aria-expanded],[aria-label]")].map((c) => ["aria-label", "aria-checked", "aria-pressed", "aria-selected", "aria-expanded"].map((a) => c.getAttribute(a) ?? "").join("/")), String(document.querySelectorAll("img").length)].join("\n"));
 
 const browser = await chromium.launch(), ctx = await contexte(browser, dir, client.email, { telephone }), rapport = [], vues = new Set();
 const note = (x) => { rapport.push(x); fs.writeFileSync(sortie, JSON.stringify(rapport, null, 1)); };
 
-async function ouvrir(onglet) {
-  const page = await ctx.newPage(), vu = { erreurs: [], appels: [], enCours: 0, demandes: 0 };
-  page.on("request", (q) => { if (q.url().includes("/api/")) { vu.enCours++; vu.demandes++; } }); page.on("requestfinished", (q) => { if (q.url().includes("/api/")) vu.enCours--; }); page.on("requestfailed", (q) => { if (q.url().includes("/api/")) vu.enCours--; });
-  page.on("pageerror", (x) => vu.erreurs.push(String(x.message).slice(0, 220)));
-  page.on("response", (r) => { const m = r.request().method(); if (r.url().includes("/api/") && (m !== "GET" || r.status() >= 400)) vu.appels.push(`${m} ${r.url().replace(e.origine, "").replace(client.projet, "…").slice(0, 90)} ${r.status()}`); });
-  page.on("filechooser", () => { vu.fichier = true; });
-  page.on("dialog", (d) => d.dismiss().catch(() => {})); page.on("popup", (p) => p.close().catch(() => {}));
-  await page.goto(`${e.origine}/studio/${client.projet}/${onglet}`, { waitUntil: "domcontentloaded", timeout: 60000 });
-  await page.waitForFunction(() => { const m = document.querySelector("main"); return m && m.innerText.trim().length > 40 && !m.querySelector(".animate-spin"); }, null, { timeout: 9000 }).catch(() => {});
-  await page.waitForTimeout(450);
-  return { page, vu };
-}
-const calme = async (page, vu, ms = 6000) => { const t0 = Date.now(); await page.waitForTimeout(500); while (vu.enCours > 0 && Date.now() - t0 < ms) await page.waitForTimeout(200); await page.waitForTimeout(300); };
+const ouvrir = (onglet) => ouvrirOnglet(ctx, e, client, onglet);
 /** Remplit ce qui est vide : un bouton éteint faute de texte ne dit rien. */
 async function remplir(page) {
   const champs = page.locator(`${HAUT} input:visible, ${HAUT} textarea:visible, ${HAUT} select:visible`), n = Math.min(await champs.count(), 16);

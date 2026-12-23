@@ -3,6 +3,7 @@
  * - Plein cadre sur tablette : la feuille SINA s'arrête au-dessus de la barre de commande (défaut trouvé par la recette).
  * - Une seule conversation : la coquille rend le fil de SINA (`SynaThread`), et lui seul.
  */
+import { hauteurDuRang } from "@/components/fenetres";
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -30,8 +31,10 @@ describe("recette #301 : la coquille ne recouvre jamais les fenêtres natives du
     const css = read("src/components/studio/syna-shell.css");
     const z = (sel: string) => Number(css.match(new RegExp(sel.replace(/[.]/g, "\\.") + " \\{[^}]*?z-index: (\\d+)"))?.[1]);
     const ui = read("src/components/ui.tsx");
-    const modal = Number(ui.match(/className="fixed inset-0 z-\[(\d+)\] flex items-end justify-center/)?.[1]);
-    expect(modal).toBe(90);
+    // Depuis le 23 décembre 2026, la hauteur suit l'ordre d'ouverture (fenetres.ts) : la première est à 90, chaque suivante passe devant.
+    expect(ui).toMatch(/style=\{\{ zIndex: hauteurDuRang\(rang\) \}\} className="fixed inset-0 flex items-end justify-center/);
+    expect(hauteurDuRang(1)).toBe(90);
+    expect(hauteurDuRang(2)).toBeGreaterThan(hauteurDuRang(1));
     for (const sel of [".syna-ui .ss-tabbar", ".syna-ui .ss-sheet-layer"]) {
       expect(z(sel)).toBeGreaterThan(45);
       expect(z(sel)).toBeLessThan(60);
