@@ -609,9 +609,10 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
 
   const { lang } = useLang();
   // Elle suit l'onglet où il est : ce qu'il peut lui demander n'est pas la même chose devant un devis et devant une publicité.
-  const onglet = usePathname()?.split("/")[3] ?? null, idees = ideesPourLOnglet(onglet, project?.data?.business, lang);
+  const onglet = usePathname()?.split("/")[3] ?? null;
   const fmt = (n: number | null | undefined) => n == null ? "—" : formatPct(n, lang);
   const [v, setV] = useState<View | null>(null);
+  const idees = ideesPourLOnglet(onglet, project?.data?.business, lang, !!v?.parcours?.delivery?.enLigne);
   const [delegate, setDelegate] = useState(false);
   /** Les endroits à remplir de la demande prête qu'il vient de choisir. */
   const [trous, setTrous] = useState<string[]>([]);

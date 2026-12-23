@@ -114,8 +114,16 @@ describe("suivi : les vrais chiffres et le point du mois honnête", async () => 
   it("l'horaire : à partir du 1er à 8 h, une tâche par projet abonné pour le mois écoulé ; aucune sans forfait ni avant 8 h", async () => {
     const p = await projet();
     publier(p.id, p.userId, Date.UTC(2026, 9, 1));
+    const { run } = await import("@/lib/db"), arrive = (le: number) => run("UPDATE projects SET created_at=? WHERE id=?", le, p.id);
     const queued: any[] = [];
     const enqueue = (i: any) => { queued.push(i); };
+    // Arrivé le 1er décembre au matin, il n'a rien à lire de novembre : son premier point est celui de décembre.
+    arrive(Date.UTC(2026, 11, 1, 7));
+    R.planifierPointsDuMois(Date.UTC(2026, 11, 1, 9), { enqueue, plan: (pid) => (pid === p.id ? "essentiel" : null) });
+    expect(queued).toHaveLength(0);
+    R.planifierPointsDuMois(Date.UTC(2027, 0, 1, 9), { enqueue, plan: (pid) => (pid === p.id ? "essentiel" : null) });
+    expect(queued.splice(0).map((q) => q.payload)).toEqual([{ month: "2026-12" }]);
+    arrive(Date.UTC(2026, 10, 28));
     R.planifierPointsDuMois(Date.UTC(2026, 11, 1, 5), { enqueue, plan: () => "essentiel" }); // 6 h à Paris
     expect(queued.filter((q) => q.projectId === p.id)).toHaveLength(0);
     R.planifierPointsDuMois(Date.UTC(2026, 11, 1, 9), { enqueue, plan: (pid) => (pid === p.id ? "essentiel" : null) });

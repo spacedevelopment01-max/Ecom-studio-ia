@@ -344,18 +344,20 @@ export async function pointDuMois(p: Project, month: string, o: { jobId?: string
  * L'horaire du point du mois : à partir du 1er du mois, 8 h (heure du client), une tâche de fond par projet avec un
  * forfait actif et une vie dans le Studio (un calendrier, un site publié, une publication validée, un devis ou une facture),
  * pour le mois écoulé. Une seule par mois (clé d'unicité) ; un
- * projet sans forfait n'en reçoit aucune (aucun appel à l'IA sans abonnement).
+ * projet sans forfait n'en reçoit aucune (aucun appel à l'IA sans abonnement). Un projet né après la fin de ce mois-là n'a rien à en lire :
+ * son premier point est celui du mois où il est arrivé (23 décembre 2026, un client du 23 décembre recevait un « point de novembre » à zéro).
  */
 export function planifierPointsDuMois(at = now(), deps: { enqueue?: (i: { userId: string; projectId: string; type: string; label: string; payload: unknown; idempotencyKey: string }) => unknown; plan?: (projectId: string) => unknown } = {}): number {
   // Composé par le code, il est gratuit : il part toujours. Le texte de SINA, lui, attend « 1 » dans `suivi.pointDuMois`.
   const ia = suiviAllume("pointDuMois");
   let n = 0;
   ensureSiteTables();
-  const rows = all<{ id: string; user_id: string; settings_json: string }>("SELECT p.id, p.user_id, p.settings_json FROM projects p WHERE EXISTS (SELECT 1 FROM syna_calendars c WHERE c.project_id=p.id) OR EXISTS (SELECT 1 FROM site_publications s WHERE s.project_id=p.id) OR EXISTS (SELECT 1 FROM posts x WHERE x.project_id=p.id AND x.status IN ('approved','published'))" + (one("SELECT 1 FROM sqlite_master WHERE name='gestion_fiches'") ? " OR EXISTS (SELECT 1 FROM gestion_fiches g WHERE g.project_id=p.id AND g.groupe='document')" : ""));
+  const rows = all<{ id: string; user_id: string; settings_json: string; created_at: number }>("SELECT p.id, p.user_id, p.settings_json, p.created_at FROM projects p WHERE EXISTS (SELECT 1 FROM syna_calendars c WHERE c.project_id=p.id) OR EXISTS (SELECT 1 FROM site_publications s WHERE s.project_id=p.id) OR EXISTS (SELECT 1 FROM posts x WHERE x.project_id=p.id AND x.status IN ('approved','published'))" + (one("SELECT 1 FROM sqlite_master WHERE name='gestion_fiches'") ? " OR EXISTS (SELECT 1 FROM gestion_fiches g WHERE g.project_id=p.id AND g.groupe='document')" : ""));
   for (const r of rows) {
     const tz = json<{ timezone?: string }>(r.settings_json, {}).timezone || "Europe/Paris";
     if (Number(formatInTimeZone(at, tz, "H")) < 8) continue;
     const month = moisDecale(formatInTimeZone(at, tz, "yyyy-MM"), -1);
+    if (r.created_at >= bornesDuMois(month, tz)[1]) continue;
     const deja = pointEnregistre(r.id, month);
     if (deja && (deja.ecrit || !ia)) continue;
     const plan = (deps.plan ?? projectPlan)(r.id);

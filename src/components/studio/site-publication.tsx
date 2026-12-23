@@ -187,7 +187,7 @@ export function SitePublication({ open, onClose, projectId, focusRequest, reques
     <section className="grid gap-2">
       {fenetre}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-semibold">{t("Demandes reçues", "Requests received")} {fresh.length > 0 && <Badge tone="info">{fresh.length} {t("nouvelle(s)", "new")}</Badge>}</h3>
+        <h3 className="font-semibold">{t("Demandes reçues", "Requests received")} {fresh.length > 0 && <Badge tone="info">{t(`${fresh.length} nouvelle(s)`, `${fresh.length} new`)}</Badge>}</h3>
         {data.requests.length > fresh.length && <Button size="sm" variant="ghost" onClick={() => setShowHandled(!showHandled)}>{showHandled ? t("Masquer les traitées", "Hide handled") : t("Afficher aussi les traitées", "Show handled too")}</Button>}
       </div>
       {!shown.length ? <p className="text-sm text-muted">{data.requests.length ? t("Aucune nouvelle demande.", "No new request.") : t("Aucune demande reçue pour l'instant.", "No requests received yet.")}</p> : (

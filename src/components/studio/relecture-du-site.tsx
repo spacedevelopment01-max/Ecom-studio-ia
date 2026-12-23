@@ -26,13 +26,12 @@ function AvecSina({ p, projectId, plein }: { p: Pick<Point, "demande">; projectI
   return <button type="button" className={cx(geste, plein && "border-ink bg-ink text-paper")} onClick={() => offer({ projectId, text: p.demande })}><MessageCircle className="size-3.5" aria-hidden />{t("Avec SINA", "With SINA")}</button>;
 }
 
-/** Dans le point du mois : la phrase, et l'amélioration proposée avec son geste. */
-export function SiteDansLePoint({ r, projectId }: { r: RelectureEnBref; projectId: string }) {
+/** Dans le point du mois : la phrase, et le chemin vers la carte juste dessous, qui porte ce qui est à corriger et l'amélioration proposée (jamais écrites deux fois). */
+export function SiteDansLePoint({ r }: { r: RelectureEnBref }) {
   const t = useT();
   return (
     <div className="mt-3 border-t border-line pt-3 text-sm" data-site-dans-le-point={r.aCorriger}>
-      <p><b className="font-medium">{t("Ton site, relu", "Your site, read through")}</b> : {insecables(r.dit)} {r.aCorriger > 0 && <a href="#relecture" className="font-medium underline underline-offset-4">{t("Voir lesquelles", "See which")}</a>}</p>
-      {r.idee && <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2"><span className="min-w-0 flex-1 basis-64 text-ink-2">{insecables(r.idee.dit)}</span><AvecSina p={r.idee} projectId={projectId} /></div>}
+      <p><b className="font-medium">{t("Ton site, relu", "Your site, read through")}</b> : {insecables(r.dit)} {(r.aCorriger > 0 || r.idee) && <a href="#relecture" className="font-medium underline underline-offset-4">{r.aCorriger > 0 ? t("Voir lesquelles", "See which") : t("Voir l'amélioration que je te propose", "See the improvement I suggest")}</a>}</p>
     </div>
   );
 }

@@ -200,7 +200,7 @@ export default function TabRendezVous() {
                     <li key={b.number} className="grid gap-2 py-3 sm:grid-cols-[7rem_1fr_auto] sm:items-center" data-rdv-booking={b.number}>
                       <p className="font-semibold tabular-nums">{b.start}{b.end ? ` – ${b.end}` : ""}</p>
                       <div className="min-w-0 text-sm [overflow-wrap:anywhere]">
-                        <p><strong>{b.client.name}</strong> · {data.kind === "restaurant" ? `${b.party} ${t("couvert(s)", "cover(s)")}` : b.service}{b.staff && r.staff.length > 1 ? ` · ${b.staff}` : ""}{b.modality ? ` · ${b.modality}` : ""} {b.status === "canceled" && <Badge tone="bad">{t("Annulé", "Canceled")}</Badge>} {rappel && <Badge tone="ok">{t("Rappel envoyé", "Reminder sent")}</Badge>}</p>
+                        <p><strong>{b.client.name}</strong> · {data.kind === "restaurant" ? t(`${b.party} couvert(s)`, `${b.party} cover(s)`) : b.service}{b.staff && r.staff.length > 1 ? ` · ${b.staff}` : ""}{b.modality ? ` · ${b.modality}` : ""} {b.status === "canceled" && <Badge tone="bad">{t("Annulé", "Canceled")}</Badge>} {rappel && <Badge tone="ok">{t("Rappel envoyé", "Reminder sent")}</Badge>}</p>
                         <p className="text-xs text-muted">{[b.client.phone, b.client.email, b.number].filter(Boolean).join(" · ")}</p>
                         {b.note && <p className="mt-1 text-xs">« {b.note} »</p>}
                       </div>

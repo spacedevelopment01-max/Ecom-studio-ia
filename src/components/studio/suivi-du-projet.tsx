@@ -230,7 +230,7 @@ export function SuiviDuProjet({ suivi, projectId, children }: { suivi: SuiviVue;
           {(p.ordre ?? ["lignes", "bilan", "mieux", "actions"]).map((k) => bloc[k])}
           {p.revient && <CeQuiRevient sujets={suivi.revient ?? []} lus={p.revient.lus} mois={p.revient.mois} projectId={projectId} />}
           <NonDisponibles chiffres={p.chiffres} />
-          {p.relecture && <SiteDansLePoint r={p.relecture} projectId={projectId} />}
+          {p.relecture && <SiteDansLePoint r={p.relecture} />}
         </div>
       )}
     </section>

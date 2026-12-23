@@ -79,5 +79,7 @@ it("ce qu'elle propose suit l'onglet et le métier, en phrases du client", () =>
   expect(ideesPourLOnglet("gestion", "products")).not.toContain("Prépare un devis avec moi");
   expect(ideesPourLOnglet("boutique", "services").join(" ")).not.toMatch(/boutique/);
   expect(ideesPourLOnglet("pilote", "products")).toHaveLength(5);
+  // Son site est en ligne : on ne lui propose plus de chercher ce qui manque avant.
+  expect(ideesPourLOnglet("boutique", "services", "fr", true)).toEqual(["Qu'améliorerais-tu en premier sur mon site ?", ...ideesPourLOnglet("boutique", "services").slice(1)]);
   expect(ideesPourLOnglet(null, undefined, "en")[0]).toBe("What would you do in my place this week?");
 });

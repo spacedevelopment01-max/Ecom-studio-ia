@@ -36,7 +36,9 @@ const IDEES: Record<string, readonly Deux[] | { produits: readonly Deux[]; servi
   fichiers: [["Range mes fichiers", "Tidy my files"], ["Où est mon logo ?", "Where is my logo?"]],
   connexions: [["Comment relier ma boutique, pas à pas ?", "How do I link my store, step by step?"]],
 };
-export function ideesPourLOnglet(onglet: string | null | undefined, business: "products" | "services" | undefined, lang: "fr" | "en" = "fr"): string[] {
+/** Son site est déjà en ligne : on ne lui demande plus ce qui manque avant. */
+const EN_LIGNE: Record<"boutique", Deux> = { boutique: ["Qu'améliorerais-tu en premier sur mon site ?", "What would you improve first on my site?"] };
+export function ideesPourLOnglet(onglet: string | null | undefined, business: "products" | "services" | undefined, lang: "fr" | "en" = "fr", enLigne = false): string[] {
   const x = onglet ? IDEES[onglet] : undefined, l = !x ? PARTOUT : Array.isArray(x) ? (x as readonly Deux[]) : (x as { produits: readonly Deux[]; services: readonly Deux[] })[business === "services" ? "services" : "produits"];
-  return l.map((d) => d[lang === "en" ? 1 : 0]);
+  return (enLigne && onglet === "boutique" ? [EN_LIGNE.boutique, ...l.slice(1)] : l).map((d) => d[lang === "en" ? 1 : 0]);
 }
