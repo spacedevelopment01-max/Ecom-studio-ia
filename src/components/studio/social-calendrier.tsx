@@ -57,7 +57,7 @@ export function CalendarPanel({ data, reload, onOpen, onPublier, onRange, onNouv
     // Posée sur aujourd'hui à une heure déjà passée : la prochaine heure ronde, pour que le geste marche.
     if (jour === aujourdhui && at < Date.now()) { const h = Math.ceil((Date.now() + 300_000) / 3_600_000) * 3_600_000; if (formatInTimeZone(h, tz, "yyyy-MM-dd") === jour) at = h; }
     setEnRoute((x) => ({ ...x, [postId]: at }));
-    const lisible = format(parse(jour, "yyyy-MM-dd", new Date()), lang === "en" ? "EEEE, MMMM d" : "EEEE d MMMM", { locale });
+    const lisible = format(parse(jour, "yyyy-MM-dd", new Date()), lang === "en" ? "EEEE, MMMM d" : "EEEE do MMMM", { locale });
     try {
       await poser(postId, at); await reload();
       onRetour(t(`Déplacée au ${lisible}, à ${formatInTimeZone(at, tz, "HH:mm")}.`, `Moved to ${lisible}, ${formatInTimeZone(at, tz, "HH:mm")}.`), async () => { await poser(postId, avant); });
@@ -67,8 +67,8 @@ export function CalendarPanel({ data, reload, onOpen, onPublier, onRange, onNouv
   const enVol = vol && data.posts.find((p) => p.id === vol.id);
 
   const pas = (s: 1 | -1) => setIci((d) => (vue === "month" || vue === "list" ? addMonths(d, s) : addDays(d, s * (vue === "week" ? 7 : 1))));
-  const titre = vue === "day" ? format(ici, lang === "en" ? "EEEE, MMMM d" : "EEEE d MMMM", { locale })
-    : vue === "week" ? (isSameMonth(jours[0], jours[6]) ? t(`${format(jours[0], "d")} au ${format(jours[6], "d MMMM yyyy", { locale })}`, `${format(jours[0], "MMMM d", { locale })} to ${format(jours[6], "d, yyyy")}`) : t(`${format(jours[0], "d MMM", { locale })} au ${format(jours[6], "d MMM yyyy", { locale })}`, `${format(jours[0], "MMM d", { locale })} to ${format(jours[6], "MMM d, yyyy", { locale })}`))
+  const titre = vue === "day" ? format(ici, lang === "en" ? "EEEE, MMMM d" : "EEEE do MMMM", { locale })
+    : vue === "week" ? (isSameMonth(jours[0], jours[6]) ? t(`${format(jours[0], "d")} au ${format(jours[6], "do MMMM yyyy", { locale })}`, `${format(jours[0], "MMMM d", { locale })} to ${format(jours[6], "d, yyyy")}`) : t(`${format(jours[0], "d MMM", { locale })} au ${format(jours[6], "d MMM yyyy", { locale })}`, `${format(jours[0], "MMM d", { locale })} to ${format(jours[6], "MMM d, yyyy", { locale })}`))
     : vue === "list" ? t("À partir d'aujourd'hui", "From today") : format(ici, "MMMM yyyy", { locale });
   const ouvrir = (p: PostV) => (etatDe(p, relie).cle === "publier" ? onPublier(p.id) : onOpen(p.id));
   const reseaux = [...new Set(data.posts.map((p) => p.network))];
@@ -99,7 +99,7 @@ export function CalendarPanel({ data, reload, onOpen, onPublier, onRange, onNouv
       {!fixe && <span {...poignee(p.id)} role="img" aria-label={t("Glisser vers un autre jour", "Drag to another day")} title={t("Glisser vers un autre jour", "Drag to another day")} data-poignee className="grid w-11 shrink-0 cursor-grab touch-none place-items-center text-muted"><GripVertical className="size-5" aria-hidden /></span>}
     </div>
   ); };
-  const ajouter = (jour: string, className?: string) => jour < aujourdhui ? null : <button type="button" onClick={() => onNouvelle(jour)} className={cx("grid size-7 place-items-center rounded-full text-muted hover:bg-paper-2 hover:text-ink", className)} aria-label={t(`Ajouter une publication le ${format(parse(jour, "yyyy-MM-dd", new Date()), "d MMMM", { locale })}`, `Add a post on ${format(parse(jour, "yyyy-MM-dd", new Date()), "MMMM d", { locale })}`)}><Plus className="size-4" /></button>;
+  const ajouter = (jour: string, className?: string) => jour < aujourdhui ? null : <button type="button" onClick={() => onNouvelle(jour)} className={cx("grid size-7 place-items-center rounded-full text-muted hover:bg-paper-2 hover:text-ink", className)} aria-label={t(`Ajouter une publication le ${format(parse(jour, "yyyy-MM-dd", new Date()), "do MMMM", { locale })}`, `Add a post on ${format(parse(jour, "yyyy-MM-dd", new Date()), "MMMM d", { locale })}`)}><Plus className="size-4" /></button>;
   const accueille = (k: string) => (k >= aujourdhui ? { "data-depot": k } : {});
   const surCase = (k: string) => vol?.cible === k && "bg-signal-soft ring-2 ring-inset ring-signal";
   const semaine = [1, 2, 3, 4, 5, 6, 0];
@@ -125,7 +125,7 @@ export function CalendarPanel({ data, reload, onOpen, onPublier, onRange, onNouv
       </div>}
 
       {vue === "list" ? (
-        listeJours.length ? <div className="grid gap-5" data-social-liste>{listeJours.map((k) => <section key={k} {...accueille(k)} className={cx("grid gap-2 rounded-2xl", surCase(k))}><h4 className={cx("text-sm font-semibold first-letter:uppercase", k === aujourdhui ? "text-signal" : "text-ink")}>{format(parse(k, "yyyy-MM-dd", new Date()), lang === "en" ? "EEEE, MMMM d" : "EEEE d MMMM", { locale })}{k === aujourdhui && ` · ${t("aujourd'hui", "today")}`}</h4>{parJour.get(k)!.map((p) => ligne(p))}</section>)}</div>
+        listeJours.length ? <div className="grid gap-5" data-social-liste>{listeJours.map((k) => <section key={k} {...accueille(k)} className={cx("grid gap-2 rounded-2xl", surCase(k))}><h4 className={cx("text-sm font-semibold first-letter:uppercase", k === aujourdhui ? "text-signal" : "text-ink")}>{format(parse(k, "yyyy-MM-dd", new Date()), lang === "en" ? "EEEE, MMMM d" : "EEEE do MMMM", { locale })}{k === aujourdhui && ` · ${t("aujourd'hui", "today")}`}</h4>{parJour.get(k)!.map((p) => ligne(p))}</section>)}</div>
           : <Empty icon={<CalendarPlus className="size-5" />} title={t("Rien à venir", "Nothing coming up")} action={<Button onClick={() => onNouvelle()}>{t("Écrire une publication", "Write a post")}</Button>}>{t("Vos prochaines publications s'afficheront ici, dans l'ordre.", "Your next posts will show here, in order.")}</Empty>
       ) : vue === "day" ? (
         <section data-day={choisi} {...accueille(choisi)} className="grid gap-2">{(parJour.get(choisi) ?? []).map((p) => ligne(p))}{!vide && choisi >= aujourdhui && <button type="button" onClick={() => onNouvelle(choisi)} className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-dashed border-line text-sm text-muted hover:border-ink hover:text-ink"><Plus className="size-4" />{t("Ajouter une publication ce jour-là", "Add a post that day")}</button>}</section>
@@ -137,7 +137,7 @@ export function CalendarPanel({ data, reload, onOpen, onPublier, onRange, onNouv
             <div className="grid grid-cols-7">
               {jours.map((d, i) => { const k = cle(d), l = parJour.get(k) ?? [], dehors = vue === "month" && !isSameMonth(d, ici), maxi = vue === "month" ? 3 : 30; return (
                 <div key={k} data-day={k} {...accueille(k)} className={cx("group/jour min-w-0 border-line p-1.5", i % 7 !== 6 && "border-r", i < jours.length - 7 && "border-b", vue === "month" ? "min-h-32" : "min-h-96", dehors && "bg-paper-2/60", surCase(k))}>
-                  <div className="mb-1 flex h-7 items-center justify-between"><button type="button" onClick={() => (setIci(d), setVue("day"))} className={cx("grid h-7 min-w-7 place-items-center rounded-full px-1.5 text-sm tabular-nums", k === aujourdhui ? "bg-signal font-semibold text-signal-ink" : dehors || k < aujourdhui ? "text-muted hover:text-ink" : "font-medium hover:bg-paper-2")} aria-label={format(d, "d MMMM", { locale })}>{format(d, "d")}</button>{ajouter(k, "opacity-0 focus-visible:opacity-100 group-hover/jour:opacity-100")}</div>
+                  <div className="mb-1 flex h-7 items-center justify-between"><button type="button" onClick={() => (setIci(d), setVue("day"))} className={cx("grid h-7 min-w-7 place-items-center rounded-full px-1.5 text-sm tabular-nums", k === aujourdhui ? "bg-signal font-semibold text-signal-ink" : dehors || k < aujourdhui ? "text-muted hover:text-ink" : "font-medium hover:bg-paper-2")} aria-label={format(d, "do MMMM", { locale })}>{format(d, "d")}</button>{ajouter(k, "opacity-0 focus-visible:opacity-100 group-hover/jour:opacity-100")}</div>
                   <div className="grid min-w-0 gap-1.5">{l.slice(0, maxi).map((p) => puce(p))}{l.length > maxi && <button type="button" onClick={() => (setIci(d), setVue("day"))} className="rounded-lg px-1.5 py-1 text-left text-xs text-muted hover:bg-paper-2 hover:text-ink">{t(`et ${l.length - maxi} de plus`, `and ${l.length - maxi} more`)}</button>}</div>
                 </div>
               ); })}
@@ -148,12 +148,12 @@ export function CalendarPanel({ data, reload, onOpen, onPublier, onRange, onNouv
             <div className="rounded-3xl border border-line bg-card p-2">
               <div className="grid grid-cols-7 text-center text-xs text-muted" aria-hidden>{semaine.map((d) => <span key={d} className="py-1.5">{nomJour(d).slice(0, lang === "en" ? 2 : 1)}</span>)}</div>
               <div className="grid grid-cols-7 gap-0.5">{jours.map((d) => { const k = cle(d), l = parJour.get(k) ?? [], dehors = vue === "month" && !isSameMonth(d, ici); return (
-                <button key={k} type="button" data-day={k} {...accueille(k)} onClick={() => setIci(d)} aria-pressed={k === choisi} aria-label={t(`${format(d, "EEEE d MMMM", { locale })}, ${l.length} publication${l.length > 1 ? "s" : ""}`, `${format(d, "EEEE, MMMM d", { locale })}, ${l.length} post${l.length > 1 ? "s" : ""}`)} className={cx("grid h-13 content-center justify-items-center gap-1 rounded-xl text-sm tabular-nums", k === choisi ? "bg-ink text-paper" : k === aujourdhui ? "font-semibold text-signal" : dehors ? "text-muted/60" : "", surCase(k))}>
+                <button key={k} type="button" data-day={k} {...accueille(k)} onClick={() => setIci(d)} aria-pressed={k === choisi} aria-label={t(`${format(d, "EEEE do MMMM", { locale })}, ${l.length} publication${l.length > 1 ? "s" : ""}`, `${format(d, "EEEE, MMMM d", { locale })}, ${l.length} post${l.length > 1 ? "s" : ""}`)} className={cx("grid h-13 content-center justify-items-center gap-1 rounded-xl text-sm tabular-nums", k === choisi ? "bg-ink text-paper" : k === aujourdhui ? "font-semibold text-signal" : dehors ? "text-muted/60" : "", surCase(k))}>
                   {format(d, "d")}<span className="flex h-1.5 gap-0.5" aria-hidden>{l.slice(0, 3).map((p) => <span key={p.id} className={cx("size-1.5 rounded-full", k === choisi ? "bg-paper" : etatDe(p, relie).barre)} />)}</span>
                 </button>); })}</div>
             </div>
             {!vide && <section className="grid gap-2" data-jour-choisi={choisi}>
-              <div className="flex items-center justify-between"><h4 className="text-sm font-semibold first-letter:uppercase">{format(ici, lang === "en" ? "EEEE, MMMM d" : "EEEE d MMMM", { locale })}</h4>{ajouter(choisi, "size-11")}</div>
+              <div className="flex items-center justify-between"><h4 className="text-sm font-semibold first-letter:uppercase">{format(ici, lang === "en" ? "EEEE, MMMM d" : "EEEE do MMMM", { locale })}</h4>{ajouter(choisi, "size-11")}</div>
               {(parJour.get(choisi) ?? []).map((p) => ligne(p))}
               {!parJour.get(choisi)?.length && <p className="rounded-2xl bg-paper-2 px-4 py-5 text-sm text-muted">{t("Rien ce jour-là. Touchez un jour marqué d'un point pour voir ses publications.", "Nothing that day. Tap a day with a dot to see its posts.")}</p>}
             </section>}

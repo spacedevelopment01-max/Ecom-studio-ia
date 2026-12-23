@@ -12,6 +12,7 @@ import { LangSwitch, useLang, useT } from "../i18n";
 import { formatEur } from "../billing-client";
 import { useConfirmation } from "./gestion/champs";
 import { PLANS, type PlanId } from "@/lib/plans";
+import { premierDuMois } from "@/lib/i18n";
 
 type Data = {
   projects: { id: string; name: string; plan: PlanId; free: boolean; priceEur: number | null; state:"available"|"reserved"|"used"; reason: string | null }[];
@@ -20,7 +21,7 @@ type Data = {
   freeHourUsed: boolean;
 };
 
-const day = (ms: number, lang: string) => new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" }).format(new Date(ms));
+const day = (ms: number, lang: string) => premierDuMois(new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" }).format(new Date(ms)));
 const hour = (ms: number, lang: string) => new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" }).format(new Date(ms));
 
 export function CallsPage() {

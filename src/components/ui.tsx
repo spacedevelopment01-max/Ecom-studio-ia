@@ -7,7 +7,7 @@ import { cloneElement, createContext, isValidElement, useCallback, useContext, u
 import { Moon, Sun, X, Loader2, Check, AlertTriangle, Info } from "lucide-react";
 import { currentLang, useT } from "./i18n";
 import { insecables } from "@/lib/typographie";
-import { CONTENT_LANG_HEADER, intlLocale, type Lang } from "@/lib/i18n";
+import { CONTENT_LANG_HEADER, intlLocale, premierDuMois, type Lang } from "@/lib/i18n";
 
 export function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(" ");
@@ -352,7 +352,7 @@ export function Logo({ className, compact }: { className?: string; compact?: boo
 }
 
 export function formatDate(ms: number, opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }, tz?: string) {
-  return new Intl.DateTimeFormat(intlLocale(currentLang()), { ...opts, timeZone: tz }).format(new Date(ms));
+  return premierDuMois(new Intl.DateTimeFormat(intlLocale(currentLang()), { ...opts, timeZone: tz }).format(new Date(ms)));
 }
 export function formatBytes(n: number) {
   const [b, k, m] = currentLang() === "en" ? ["B", "KB", "MB"] : ["o", "Ko", "Mo"];

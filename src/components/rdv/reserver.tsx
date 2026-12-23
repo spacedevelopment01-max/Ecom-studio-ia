@@ -6,6 +6,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CalendarCheck, ChevronLeft, ChevronRight, Download, MapPin, Phone } from "lucide-react";
+import { premierDuMois } from "@/lib/i18n";
 
 type Prestation = { id: string; nom: string; detail: string; duree: number; prix: number | null; des: boolean };
 type Rdv = { number: string; status: string; service: string; serviceName: string; staff: string; date: string; time: string; duration: number; price: number | null };
@@ -29,7 +30,7 @@ export function motsDeLaPage(langue: Langue) {
   return {
     t,
     euros: (n: number) => n.toLocaleString(region, { style: "currency", currency: "EUR", minimumFractionDigits: n % 1 ? 2 : 0 }),
-    jour: (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(region, { weekday: "long", day: "numeric", month: "long", year: "numeric" }),
+    jour: (d: string) => premierDuMois(new Date(`${d}T12:00:00`).toLocaleDateString(region, { weekday: "long", day: "numeric", month: "long", year: "numeric" })),
     mois: (m: string) => new Date(`${m}-15T12:00:00`).toLocaleDateString(region, { month: "long", year: "numeric" }),
     heure: (h: string) => (en ? h : h.replace(":", " h ").replace(/ 00$/, "")),
     semaine: en ? ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] : ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"],

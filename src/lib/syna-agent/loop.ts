@@ -36,6 +36,7 @@ import { activeSiteScope, committedSiteMicro, plafondDeCreation, SiteCapReached 
 import { PlafondDeLEssaiAtteint } from "../ai/plafond-essai";
 import { requirePlan } from "../plan-gates";
 import { L, uiLang } from "../i18n-server";
+import { premierDuMois } from "../i18n";
 import { direLEcran, type Ecran } from "./a-l-ecran";
 import { nomMontre } from "../nom-de-fichier";
 import { espacesSimples } from "../typographie";
@@ -326,7 +327,7 @@ export function decidePending(user: User, cid: string, input: { pendingId: strin
     addMessage(cid, "event", { kind: input.approve ? "approved" : "declined", pendingId: p.id, tool: p.tool }, r.id);
     if (input.approve) { updateRun(r.id, { pending_json: null }); schedule(getRun(r.id)!); return getRun(r.id)!; }
     const le = reprendLe(cid);
-    addMessage(cid, "assistant", { message: L(`D'accord, je garde le reste pour tes créations.${le ? ` On reprend le ${new Date(le).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}, ou avant si tu changes d'avis : écris-moi, je te repropose de continuer.` : ""} Tout ce qu'on a fait reste dans tes onglets.`, `All right, I keep the rest for your creations.${le ? ` We resume on ${new Date(le).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}, or earlier if you change your mind: just write to me.` : ""} Everything we made stays in your tabs.`), actions: [], done: true, sansIa: true }, r.id);
+    addMessage(cid, "assistant", { message: L(`D'accord, je garde le reste pour tes créations.${le ? ` On reprend le ${premierDuMois(new Date(le).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }))}, ou avant si tu changes d'avis : écris-moi, je te repropose de continuer.` : ""} Tout ce qu'on a fait reste dans tes onglets.`, `All right, I keep the rest for your creations.${le ? ` We resume on ${new Date(le).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}, or earlier if you change your mind: just write to me.` : ""} Everything we made stays in your tabs.`), actions: [], done: true, sansIa: true }, r.id);
     updateRun(r.id, { status: "done", pending_json: null });
     return getRun(r.id)!;
   }
@@ -1013,7 +1014,7 @@ export function budgetInsuffisant(userId: string, projectId: string | null, maxM
   const besoin = probableMicro != null && probableMicro > 0 ? Math.min(maxMicro, Math.ceil((seReprend ? MARGE_D_UNE_CREATION_REPRISE : SEUIL_DE_L_ANNONCE) * probableMicro)) : maxMicro;
   if (b.available >= besoin) return null;
   const pct = (m: number) => budgetPctTu(userId, m, projectId);
-  const fin = new Date(b.periodEnd).toLocaleDateString(L("fr-FR", "en-GB"), { day: "numeric", month: "long" });
+  const fin = premierDuMois(new Date(b.periodEnd).toLocaleDateString(L("fr-FR", "en-GB"), { day: "numeric", month: "long" }));
   const probable = probableMicro != null && probableMicro > b.available ? L(` (il coûte ${coutProbableTu(userId, probableMicro, projectId)})`, ` (it costs ${coutProbableTu(userId, probableMicro, projectId)})`) : "";
   return L(`Pas lancé, rien n'est payé : il ne reste que ${pct(b.available)} pour ce mois, pas assez pour mener ce travail jusqu'au bout${probable}. Dis-le simplement au client, sans jamais lui donner de plafond ni de pire cas : il peut recharger l'IA de son projet (Mon compte), puis te redemander ; sinon, son budget repart le ${fin}.`,
     `Not started, nothing paid: only ${pct(b.available)} is left this month, not enough to see this work through${probable}. Tell the client, never giving a cap or worst case: they can top up the project's AI (My account), or wait until ${fin}.`);

@@ -39,6 +39,8 @@ export const pick = <T,>(lang: Lang, fr: T, en: T): T => (lang === "en" ? dit(en
 
 /** Locale Intl / date-fns correspondante. */
 export const intlLocale = (lang: Lang) => (lang === "en" ? "en-GB" : "fr-FR");
+/** Le premier du mois s'écrit « 1er janvier » ; les dates du navigateur disent « 1 janvier ». */
+export const premierDuMois = (date: string) => date.replace(/(?<!\d)1 (?=(?:janv|févr|mars|avr|mai|juin|juil|août|sept|oct|nov|déc))/giu, "1er ");
 
 /** Langue préférée d'après l'en-tête Accept-Language : français si demandé en premier, anglais sinon. */
 export function langFromAcceptLanguage(h: string | null | undefined): Lang {

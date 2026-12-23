@@ -16,6 +16,7 @@ import { PrestationsEditor } from "./prestations-editor";
 import { fermetureDite, fermetures, heureDite } from "@/lib/contenus/horaires-dits";
 import { nouveauClient } from "@/lib/gestion/modele";
 import { useConfirmation } from "./gestion/champs";
+import { premierDuMois } from "@/lib/i18n";
 
 type Booking = { number: string; status: "confirmed" | "canceled"; date: string; start: string; end: string | null; service: string; staff: string | null; party: number | null; modality: string | null; client: { name: string; email: string; phone: string | null }; note: string | null };
 type Rules = { timezone: string; hours: Record<string, [number, number][]>; closures: string[]; step: number | null; horizonDays: number; leadMinutes: number; cancelHours: number | null; services: { id: string; name: string; duration: number | null; price: number | null; slots?: string[] }[]; staff: { id: string; name: string; days: number[] | null }[]; capacity: number | null; workshops: { id: string; title: string; date: string; time: string; capacity: number | null }[] };
@@ -25,7 +26,7 @@ type View =
 
 const DAYS_FR = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
 const DAYS_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const jourLong = (d: string, lang: string) => new Date(`${d}T12:00:00`).toLocaleDateString(lang === "en" ? "en-GB" : "fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+const jourLong = (d: string, lang: string) => premierDuMois(new Date(`${d}T12:00:00`).toLocaleDateString(lang === "en" ? "en-GB" : "fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }));
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 
 export default function TabRendezVous() {

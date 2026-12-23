@@ -9,6 +9,7 @@ import type { Canal, MessagePret } from "@/lib/suivi/messages";
 import { appareilDe, liensEnvoiBruts } from "@/lib/suivi/liens-envoi";
 import { api, Button, useToast } from "../ui";
 import { useLang, useT } from "../i18n";
+import { premierDuMois } from "@/lib/i18n";
 
 const GESTE = "inline-flex min-h-9 items-center gap-2 rounded-full border border-line bg-card px-3.5 text-sm font-medium transition hover:border-ink";
 const PREMIER = "inline-flex min-h-9 items-center gap-2 rounded-full bg-ink px-4 text-sm font-medium text-paper transition hover:opacity-90";
@@ -26,7 +27,7 @@ export function MessagePretCarte({ projectId, message, envoiGeste }: { projectId
   const par = (k: Exclude<Canal, "copie">) => m.moyens.includes(k);
   // Le texte est aussi copié : si le téléphone ouvre un message vide, il n'a qu'à le coller.
   const partir = (k: Canal) => { setEssai(k); if (k !== "email") void navigator.clipboard?.writeText(texte.trim()).then(() => toast("ok", t("Message copié aussi : s'il n'apparaît pas, collez-le.", "Message copied too: if it doesn't show, paste it.")), () => {}); };
-  const jour = (at: number) => new Date(at).toLocaleDateString(lang === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "long" });
+  const jour = (at: number) => premierDuMois(new Date(at).toLocaleDateString(lang === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "long" }));
 
   async function noter(body: object, dit: string) {
     setBusy(true);

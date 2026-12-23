@@ -14,9 +14,10 @@ import { useAgentPanel, useAgentUi } from "./agent-ui-context";
 import { useLang, useT } from "../i18n";
 import type { JourneePrete, SuiviVue } from "@/lib/syna-agent/rendez-vous";
 import type { ChoseAFaire } from "@/lib/syna-agent/choses-a-faire";
+import { premierDuMois } from "@/lib/i18n";
 
 /** « mardi 22 décembre » et « novembre 2026 » : jamais une date de machine. */
-export const jourEnMots = (ymd: string, lang: "fr" | "en") => new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${ymd}T12:00:00Z`));
+export const jourEnMots = (ymd: string, lang: "fr" | "en") => premierDuMois(new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${ymd}T12:00:00Z`)));
 export const moisEnMots = (month: string, lang: "fr" | "en") => new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "fr-FR", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-15T12:00:00Z`));
 
 const geste = "inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line px-3 text-xs font-medium hover:border-ink disabled:opacity-50";

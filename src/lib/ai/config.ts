@@ -205,8 +205,8 @@ export function assertPricesFresh() {
   if (pricesFresh(at)) return;
   throw new UserFacingError(
     at
-      ? L(`Les tarifs des services d'IA n'ont pas été vérifiés depuis plus de ${PRICE_REVIEW_DAYS} jours : les créations payantes attendent cette vérification (Administration).`, `The prices of the AI services haven't been checked for over ${PRICE_REVIEW_DAYS} days: paid creations are waiting for that check (Administration).`)
-      : L("Les tarifs des services d'IA n'ont jamais été confirmés : les créations payantes attendent cette vérification (Administration).", "The prices of the AI services were never confirmed: paid creations are waiting for that check (Administration)."),
+      ? L(`Les créations payantes sont en pause au Studio : ses tarifs n'ont pas été vérifiés depuis plus de ${PRICE_REVIEW_DAYS} jours. Rien n'est compté.`, `Paid creations are paused in the Studio: its prices haven't been checked for over ${PRICE_REVIEW_DAYS} days. Nothing is counted.`)
+      : L("Les créations payantes sont en pause au Studio : ses tarifs n'ont jamais été confirmés. Rien n'est compté.", "Paid creations are paused in the Studio: its prices were never confirmed. Nothing is counted."),
     "AI_PRICE_UNVERIFIED",
   );
 }
