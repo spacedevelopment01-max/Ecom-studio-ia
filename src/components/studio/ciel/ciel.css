@@ -176,7 +176,9 @@
 .ciel-cherche { height: 40px; max-width: 220px; border-radius: 999px; background: var(--verre); border: 1px solid var(--trait); color: var(--texte); font: 500 12px var(--font-sans); padding: 0 12px; cursor: pointer; }
 .ciel-cherche option { background: #0E1533; color: #E9EDFF; }
 .ciel[data-leger] .ciel-cherche { background: rgba(13, 20, 50, .94); }
-.ciel[data-loin] .ciel-astre[data-type="verrou"] { display: none; }
+.ciel[data-loin] .ciel-astre[data-type="verrou"]:not([data-partenaire]) { display: none; }
+/* Mon partenaire, même fermé aux visites : son nom se lit de loin, comme le mien. */
+.ciel-astre[data-partenaire] > span { color: var(--texte); }
 .ciel-vue-lien { min-width: 40px; height: 40px; border-radius: 999px; background: var(--verre); border: 1px solid var(--trait); color: var(--texte); padding: 0 11px; display: grid; place-items: center; font: 500 12px var(--font-sans); text-decoration: none; white-space: nowrap; }
 .ciel-vue-lien:hover { border-color: var(--bleu); }
 /* Ouvrir son projet aux visites : un petit réglage en haut à droite, avec ce que cela montre écrit en clair. */
@@ -195,6 +197,25 @@
 .ciel-moment a { display: block; width: fit-content; margin-top: 3px; color: #FFF4DE; text-decoration: underline; text-underline-offset: 3px; pointer-events: auto; }
 .ciel[data-etroit] .ciel-moment { left: 16px; right: 16px; bottom: auto; top: 122px; max-width: none; }
 .ciel-vue button.ciel-vue-t { display: inline-flex; align-items: center; }
+
+/* ——— La constellation à la une : une petite carte de verre au liseré d'or ——— */
+.ciel-une { position: absolute; z-index: 5; right: 20px; top: 70px; display: grid; justify-items: start; gap: 3px; max-width: min(260px, calc(100% - 40px)); padding: 12px 16px 12px; border-radius: 18px; background: var(--verre); border: 1px solid rgba(255, 223, 158, .42); }
+.ciel[data-accueil="nouveau"] .ciel-une { top: 20px; }
+.ciel-une p { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 12px; color: #FFE3AE; }
+.ciel-une p svg { width: 13px; height: 13px; flex: none; }
+.ciel-une-nom { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; font: italic 400 22px/1.2 var(--font-serif); color: var(--texte); overflow-wrap: anywhere; }
+.ciel-une-nom:hover { color: #FFF4DE; }
+.ciel-une > span { font-size: 12.5px; line-height: 1.4; color: var(--doux); }
+.ciel-une a { padding: 5px 0 3px; font: 600 13px var(--font-sans); color: var(--texte); text-decoration: underline; text-underline-offset: 4px; }
+.ciel[data-leger] .ciel-une { background: rgba(13, 20, 50, .94); }
+.ciel[data-etroit] .ciel-une { left: 16px; right: 16px; top: 92px; max-width: none; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; padding: 9px 14px 10px; }
+.ciel[data-etroit] .ciel-une p { grid-column: 1 / -1; }
+.ciel[data-etroit] .ciel-une-nom { font-size: 19px; }
+.ciel[data-etroit][data-une] .ciel-moment { top: 172px; }
+/* Sur téléphone, un mot plus court : les boutons gardent leurs trois lignes, le ciel sa place. */
+.ciel-court, .ciel[data-etroit] .ciel-long { display: none; }
+.ciel[data-etroit] .ciel-court { display: inline; }
+.ciel[data-etroit][data-visite-projet] .ciel-titre, .ciel[data-etroit][data-accueil="nouveau"] .ciel-titre { max-width: calc(100% - 32px); }
 .ciel:fullscreen { height: 100dvh; }
 .ciel:fullscreen .ciel-titre { opacity: .7; }
 .ciel-planetarium { bottom: 90px; }

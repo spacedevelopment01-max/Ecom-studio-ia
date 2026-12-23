@@ -14,6 +14,7 @@ import { graine, silhouette, type Forme } from "@/lib/ciel/forme";
 import type { Couleurs, EtatEtoile } from "@/lib/ciel/vue";
 import { descentes, ecartsDuNom, placerNom, zoneAutour, zoneDuNom, type Boite } from "./etiquettes";
 import { dessinerAmbiance, SANS_AMBIANCE, type Ambiance } from "./decors";
+import { dessinerLiens, type LiensDuCiel } from "./liens";
 
 export type Astre = {
   id: string;
@@ -39,6 +40,8 @@ export type DonneesCiel = {
   sina: number | null;
   /** Ce qui vit autour de la constellation principale (le projet ouvert), tiré de vraies données seulement. */
   vie?: VieDuCiel;
+  /** Les ponts entre partenaires et la constellation à la une. */
+  liens?: LiensDuCiel;
 };
 export type VieDuCiel = {
   /** L'étoile choisie (0 à 8) : elle brille plus, et de près on entre dedans (élément [data-interieur]). */
@@ -600,6 +603,7 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
     x.setTransform(d, 0, 0, d, 0, 0);
     dessinerAmbiance(x, W, H, t, amb, { calme, leger });
     x.setTransform(d, 0, 0, d, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = "source-over";
+    if (D.liens) dessinerLiens(x, D.liens, (id) => { const a = D.astres.find((z) => z.id === id), g = a && geo(a, t); return g ? ecran(g.cx, g.cy) : null; }, { t, rayon: R * cam.k, W, H, calme, leger });
     const vues: Record<string, Vue | null> = {};
     for (const a of D.astres) {
       const op = a.opacite ?? 1;
@@ -633,7 +637,7 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
     if (temps - dernierReperes >= 1 || temps < dernierReperes) {
       dernierReperes = temps;
       const b = racine.getBoundingClientRect();
-      lesReperes = [...racine.querySelectorAll<HTMLElement>(".ciel-titre, .ciel-moment, .ciel-vue > *, .ciel-dit, .ciel-visite")].map((el) => ({ el, r: el.getBoundingClientRect() })).filter(({ r }) => r.width > 0).map(({ el, r }) => ({ el, x0: r.left - b.left, x1: r.right - b.left, y: r.top - b.top, h: r.height }));
+      lesReperes = [...racine.querySelectorAll<HTMLElement>(".ciel-titre, .ciel-moment, .ciel-une, .ciel-vue > *, .ciel-dit, .ciel-visite")].map((el) => ({ el, r: el.getBoundingClientRect() })).filter(({ r }) => r.width > 0).map(({ el, r }) => ({ el, x0: r.left - b.left, x1: r.right - b.left, y: r.top - b.top, h: r.height }));
     }
     return lesReperes;
   };
@@ -691,8 +695,8 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
     if (boites.length) for (const r of reperes()) boites.push({ ...r, fixe: true });
     const dy = descentes(boites);
     boites.forEach((B, i) => { if (B.fixe) return; const val = `${Math.round(dy[i])}px`; if (B.el.style.getPropertyValue("--dy") !== val) B.el.style.setProperty("--dy", val); });
-    // Les repères posés dans le ciel (le nom des amas) : visibles de loin.
-    for (const el of racine.querySelectorAll<HTMLElement>("[data-monde]")) { const p = ecran(Number(el.dataset.x), Number(el.dataset.y)); pose(el, p, p.x < -200 || p.x > W + 200 || p.y < -80 || p.y > H + 80); }
+    // Les repères posés dans le ciel (le nom des amas) : visibles de loin, jamais écrits par-dessus le titre ou une carte.
+    for (const el of racine.querySelectorAll<HTMLElement>("[data-monde]")) { const p = ecran(Number(el.dataset.x), Number(el.dataset.y)); pose(el, p, p.x < -200 || p.x > W + 200 || p.y < -80 || p.y > H + 80 || reperes().some((r) => p.x + 130 > r.x0 && p.x - 130 < r.x1 && p.y + 44 > r.y && p.y < r.y + r.h)); }
     // Un bouton invisible sur le cœur de chaque constellation qui en demande un : on clique sur le soleil lui-même.
     for (const el of racine.querySelectorAll<HTMLElement>("[data-coeur]")) { const V = vues[el.dataset.coeur!]; pose(el, V ? V.C : { x: 0, y: 0 }, !V); }
     // Les petites étoiles cliquables (produits, demandes), et l'intérieur de l'étoile choisie, vu de près.

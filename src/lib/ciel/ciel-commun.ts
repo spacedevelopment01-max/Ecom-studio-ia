@@ -8,15 +8,22 @@
  *
  * Un projet ouvert aux visites montre en plus son nom, ses couleurs et l'état de ses étoiles ; sa visite montre sa marque
  * et l'adresse de son site. On regarde, on ne modifie rien. Ce que le client a dit à SINA ne sort jamais.
+ *
+ * Trois choses s'y ajoutent, chacune avec sa règle : la constellation à la une, parmi les projets ouverts (`a-la-une.ts`) ; les ponts
+ * entre partenaires, dont le nom ne sort que chez les deux partenaires (`ponts.ts`) ; les exemples du Studio, qui sont des projets
+ * de l'administrateur (`exemples.ts`).
  */
 import { all, id as nouvelId, json, now, one, run } from "../db";
-import { sha256 } from "../secrets";
 import { journeyOfProject } from "../syna-agent/construction";
 import { PHASES } from "../syna-agent/journey";
 import { etoileDe } from "../syna-agent/etoiles";
-import { formeDuProjet } from "./constellations";
+import { aLaUne } from "./a-la-une";
+import { cleDuProjet, formeDuProjet } from "./constellations";
+import { lesExemples, phraseDeLExemple } from "./exemples";
 import type { Forme } from "./forme";
 import { familleDe, type Famille } from "./familles";
+import { adressePubliqueDuSite } from "../sites/store";
+import { lesPonts } from "./ponts";
 import { soleilDe, type Couleurs, type EtatEtoile } from "./vue";
 
 /** Au-delà, les plus anciens ne sont pas envoyés : le ciel reste fluide. */
@@ -24,7 +31,7 @@ export const AUTRES_MAX = 200;
 /** Un éclat n'est montré que pour une étape finie depuis moins longtemps que cela. */
 export const ECLAT_FENETRE = 10 * 60_000;
 
-export const cleDuProjet = (projectId: string) => sha256(`ciel:${projectId}`).slice(0, 20);
+export { cleDuProjet };
 
 export type AstreCommun = {
   cle: string;
@@ -32,11 +39,15 @@ export type AstreCommun = {
   forme: Forme;
   ouvert: boolean;
   endormi: boolean;
-  /** Seulement pour un projet ouvert aux visites. */
+  /** Seulement pour un projet ouvert aux visites (son nom aussi pour son partenaire, qui l'a accepté). */
   nom?: string;
   couleurs?: Couleurs | null;
   etats?: EtatEtoile[];
+  /** Ce compte est relié à lui par un pont de lumière. */
+  partenaire?: true;
 };
+/** Un exemple du Studio : un projet de l'administrateur, montré avec sa phrase. */
+export type ExempleVu = { cle: string; nom: string; phrase: string; forme: Forme; couleurs: Couleurs | null; etats: EtatEtoile[] };
 
 type Ligne = { id: string; status: string; sector: string | null; ciel_ouvert: number };
 
@@ -60,7 +71,8 @@ function apercu(projectId: string): { nom: string; phrase: string | null; couleu
     nom: typeof b.name === "string" && b.name.trim() ? b.name.trim() : p.name,
     phrase: typeof b.tagline === "string" && b.tagline.trim() ? b.tagline.trim() : null,
     couleurs: Object.values(b.palette ?? {}).filter((c): c is string => typeof c === "string" && HEX.test(c)).slice(0, 6),
-    etats: PHASES.map((ph) => (j ? etoileDe(projectId, j, ph) : "avenir")),
+    // « Attend ton avis » ne s'adresse qu'à lui : pour les autres, l'étape est simplement en cours.
+    etats: PHASES.map((ph) => { const e = j ? etoileDe(projectId, j, ph) : "avenir"; return e === "avis" ? "cours" : e; }),
   };
 }
 
@@ -79,16 +91,36 @@ export type CielCommun = {
   eclats: string[];
   /** Les visites reçues par mes projets ouverts depuis `depuis`. */
   regards: { projectId: string; at: number }[];
+  /** La constellation à la une cette semaine ; `aMoi` : le numéro de mon projet quand c'est la mienne. */
+  une: { cle: string; nom: string; aMoi: string | null } | null;
+  /** Les ponts que ce compte a le droit de voir. Une extrémité est le numéro de mon projet, ou la clé de celui d'un autre. */
+  ponts: { a: string; b: string; mien: boolean }[];
+  exemples: ExempleVu[];
 };
 
 /** Les projets des autres, tels que ce compte peut les voir, et les visites reçues par ses projets ouverts depuis `depuis`. */
 export function cielCommun(userId: string, depuis = 0, at = now()): CielCommun {
-  const lignes = all<Ligne>("SELECT id, status, sector, ciel_ouvert FROM projects WHERE user_id<>? AND archived=0 AND hidden=0 ORDER BY updated_at DESC LIMIT ?", userId, AUTRES_MAX);
-  const total = one<{ n: number }>("SELECT COUNT(*) n FROM projects WHERE user_id<>? AND archived=0 AND hidden=0", userId)?.n ?? 0;
+  const montres = lesExemples(), horsExemples = "p.archived=0 AND p.hidden=0 AND NOT (p.ciel_exemple IS NOT NULL AND EXISTS (SELECT 1 FROM users u WHERE u.id=p.user_id AND u.role='admin'))";
+  const lignes = all<Ligne>(`SELECT p.id, p.status, p.sector, p.ciel_ouvert FROM projects p WHERE p.user_id<>? AND ${horsExemples} ORDER BY p.updated_at DESC LIMIT ?`, userId, AUTRES_MAX);
+  const total = one<{ n: number }>(`SELECT COUNT(*) n FROM projects p WHERE p.user_id<>? AND ${horsExemples}`, userId)?.n ?? 0;
   const regards = all<{ project_id: string; at: number }>("SELECT r.project_id, r.at FROM ciel_regards r JOIN projects p ON p.id=r.project_id WHERE p.user_id=? AND r.at>? ORDER BY r.at DESC LIMIT 20", userId, depuis);
+  const miens = new Set(all<{ id: string }>("SELECT id FROM projects WHERE user_id=? AND archived=0 AND hidden=0", userId).map((x) => x.id));
+  // La une et mes partenaires sont toujours dans mon ciel, même quand il est trop plein pour montrer tout le monde.
+  const elue = aLaUne(at), ponts = lesPonts(), partenaires = new Set(ponts.flatMap((p) => (miens.has(p.projet) && !miens.has(p.autre) ? [p.autre] : miens.has(p.autre) && !miens.has(p.projet) ? [p.projet] : [])));
+  const la = new Set(lignes.map((l) => l.id));
+  for (const id of [elue?.projectId, ...partenaires]) if (id && !miens.has(id) && !la.has(id)) { const l = one<Ligne>(`SELECT p.id, p.status, p.sector, p.ciel_ouvert FROM projects p WHERE p.id=? AND ${horsExemples}`, id); if (l) { lignes.push(l); la.add(id); } }
+  const ouverts = new Set(lignes.filter((l) => l.ciel_ouvert).map((l) => l.id));
   const seuil = Math.max(depuis, at - ECLAT_FENETRE);
   const eclats = lignes.filter((l) => derniereEtape(l.id) > seuil).map((l) => cleDuProjet(l.id));
-  return { autres: lignes.map(astreVu), total, eclats, regards: regards.map((r) => ({ projectId: r.project_id, at: r.at })) };
+  const autres = lignes.map((l) => { const v = astreVu(l); return partenaires.has(l.id) ? { ...v, nom: v.nom ?? apercu(l.id)?.nom, partenaire: true as const } : v; });
+  const bout = (id: string) => (miens.has(id) ? id : cleDuProjet(id));
+  return {
+    autres, total, eclats, regards: regards.map((r) => ({ projectId: r.project_id, at: r.at })),
+    une: elue ? { cle: cleDuProjet(elue.projectId), nom: apercu(elue.projectId)?.nom ?? "", aMoi: miens.has(elue.projectId) ? elue.projectId : null } : null,
+    // Un pont à moi se voit toujours ; celui de deux autres, seulement s'ils sont tous deux ouverts aux visites.
+    ponts: ponts.flatMap((p) => { const mien = miens.has(p.projet) || miens.has(p.autre), vus = [p.projet, p.autre].every((id) => miens.has(id) || la.has(id)); return vus && (mien || (ouverts.has(p.projet) && ouverts.has(p.autre))) ? [{ a: bout(p.projet), b: bout(p.autre), mien }] : []; }),
+    exemples: montres.flatMap((x) => { const a = apercu(x.id); return a ? [{ cle: cleDuProjet(x.id), nom: a.nom, phrase: x.phrase, forme: formeDuProjet(x.id), couleurs: soleilDe(a.couleurs), etats: a.etats }] : []; }),
+  };
 }
 
 /** Le propriétaire ouvre ou referme son projet aux visites. */
@@ -106,6 +138,8 @@ export type Visite = {
   etats: EtatEtoile[];
   marque: { nom: string | null; phrase: string | null; couleurs: string[] } | null;
   site: string | null;
+  /** Exemple du Studio : la phrase de l'administrateur. */
+  exemple?: string;
 };
 
 /**
@@ -114,23 +148,40 @@ export type Visite = {
  * est notée, sauf celle du propriétaire lui-même. Un projet verrouillé ou inconnu : rien (null).
  */
 export function visiteDuProjet(cle: string, visiteurId: string, at = now()): Visite | null {
-  if (!/^[0-9a-f]{20}$/.test(cle)) return null;
-  const p = all<{ id: string; user_id: string; store_url: string | null }>("SELECT id, user_id, store_url FROM projects WHERE ciel_ouvert=1 AND archived=0 AND hidden=0").find((x) => cleDuProjet(x.id) === cle);
-  const d = p ? apercu(p.id) : null;
-  if (!p || !d) return null;
+  const p = projetOuvert(cle), v = p && laVisite(p);
+  if (!p || !v) return null;
   if (p.user_id !== visiteurId) {
     // Une visite par personne et par quart d'heure suffit à faire passer la comète.
     const recente = one("SELECT 1 FROM ciel_regards WHERE project_id=? AND user_id=? AND at>?", p.id, visiteurId, at - 15 * 60_000);
     if (!recente) run("INSERT INTO ciel_regards(id, project_id, user_id, at) VALUES(?,?,?,?)", nouvelId(), p.id, visiteurId, at);
   }
-  const site = typeof p.store_url === "string" && /^https:\/\//.test(p.store_url) ? p.store_url : null;
+  return v;
+}
+/**
+ * La même visite, pour quelqu'un qui arrive du site du client en cliquant sur son badge, sans compte au Studio : seulement si le
+ * projet est ouvert aux visites ET si le client a allumé le badge (les deux le disent en clair). Elle n'est pas notée.
+ */
+export function visiteDepuisLeBadge(cle: string): Visite | null {
+  const p = projetOuvert(cle);
+  return p?.badge_studio ? laVisite(p) : null;
+}
+
+type ProjetOuvert = { id: string; user_id: string; store_url: string | null; badge_studio: number };
+/** Le projet ouvert aux visites, ou l'exemple du Studio, que cette clé désigne. Une clé qui n'en est pas une ne fouille pas la base. */
+const projetOuvert = (cle: string): ProjetOuvert | null => (/^[0-9a-f]{20}$/.test(cle) ? all<ProjetOuvert>("SELECT p.id, p.user_id, p.store_url, p.badge_studio FROM projects p JOIN users u ON u.id=p.user_id WHERE (p.ciel_ouvert=1 OR (p.ciel_exemple IS NOT NULL AND u.role='admin')) AND p.archived=0 AND p.hidden=0").find((x) => cleDuProjet(x.id) === cle) ?? null : null);
+function laVisite(p: ProjetOuvert): Visite | null {
+  const d = apercu(p.id), exemple = phraseDeLExemple(p.id);
+  if (!d) return null;
+  // L'adresse de sa boutique, sinon celle du site que le Studio héberge et qui est vraiment en ligne.
+  const site = typeof p.store_url === "string" && /^https:\/\//.test(p.store_url) ? p.store_url : adressePubliqueDuSite(p.id);
   return {
-    cle,
+    cle: cleDuProjet(p.id),
     forme: formeDuProjet(p.id),
     nom: d.nom,
     couleurs: soleilDe(d.couleurs),
     etats: d.etats,
     marque: { nom: d.nom, phrase: d.phrase, couleurs: d.couleurs },
     site,
+    ...(exemple ? { exemple } : {}),
   };
 }

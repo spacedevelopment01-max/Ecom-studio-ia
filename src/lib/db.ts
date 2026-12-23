@@ -92,6 +92,30 @@ CREATE TABLE IF NOT EXISTS ciel_regards (
   at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ciel_regards_projet ON ciel_regards(project_id, at);
+-- La constellation à la une, une par semaine (le lundi, heure de Paris) ; refermée en cours de semaine, une autre s'ajoute.
+CREATE TABLE IF NOT EXISTS ciel_une (
+  semaine TEXT NOT NULL,
+  project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  at INTEGER NOT NULL,
+  PRIMARY KEY (semaine, project_id)
+);
+-- Les ponts de lumière entre partenaires (ciel/ponts.ts). L'invitation : un code qui sert une fois, son empreinte et sa copie
+-- chiffrée. Un pont : deux lignes, une par projet, sans jamais écrire le numéro de l'un à côté de l'autre.
+CREATE TABLE IF NOT EXISTS ciel_invitations (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  code_hash TEXT NOT NULL UNIQUE,
+  code_secret TEXT NOT NULL,
+  expire_at INTEGER NOT NULL,
+  created_at INTEGER NOT NULL,
+  utilisee_at INTEGER
+);
+CREATE TABLE IF NOT EXISTS ciel_ponts (
+  pont TEXT NOT NULL,
+  project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (pont, project_id)
+);
 -- Ses dates à lui (le marché du village, la braderie, l'anniversaire de sa boutique) : une campagne s'y prépare comme pour une fête.
 CREATE TABLE IF NOT EXISTS moments_a_lui (
   id TEXT PRIMARY KEY,
@@ -1511,6 +1535,10 @@ const ADDED_COLUMNS: [table: string, column: string, ddl: string][] = [
   ["projects", "hidden", "INTEGER NOT NULL DEFAULT 0"],
   // Le ciel partagé : le client a choisi d'ouvrir son projet aux visites (éteint par défaut).
   ["projects", "ciel_ouvert", "INTEGER NOT NULL DEFAULT 0"],
+  // Le badge « Fait avec E-COM STUDIO IA » en bas de son site : éteint tant qu'il ne l'a pas allumé (sites/badge.ts).
+  ["projects", "badge_studio", "INTEGER NOT NULL DEFAULT 0"],
+  // « Exemple du Studio » dans le ciel, avec cette phrase : seulement un projet de l'administrateur (ciel/exemples.ts).
+  ["projects", "ciel_exemple", "TEXT"],
   // Paiements V2 : projet et abonnement (compte de facturation) concernés, paiement Stripe, remboursement.
   ["payments", "project_id", "TEXT"],
   ["payments", "account_key", "TEXT"],

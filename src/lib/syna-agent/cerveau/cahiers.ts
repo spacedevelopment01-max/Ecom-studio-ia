@@ -279,7 +279,7 @@ const STUDIO: Cahier = {
   texte: `Ce qu'il attend : une réponse simple, et l'endroit exact. Mieux encore : fais-le toi-même quand tu en as le geste, et dis-lui où le retrouver. S'il veut le faire lui-même, lis d'abord le guide de l'onglet (studio.guide) : jamais un bouton de mémoire.
 
 Où se trouve quoi, dans le menu (sur téléphone, « Espaces » en bas de l'écran) :
-- Tableau de bord : où en est son projet. Gestion : marges, demandes reçues, clients, devis, factures, règlements.
+- Tableau de bord : où en est son projet ; sous sa constellation, l'ouvrir aux visites, le badge de son site, ses partenaires. Gestion : marges, demandes reçues, clients, devis, factures, règlements.
 - Produit ou ses prestations, Angles, Marque, Boutique ou Site (aperçu, retouches, mise en ligne), Catalogue ; selon son métier : Biens, Carte, Réalisations, Rendez-vous.
 - Atelier, Images, Vidéos : ses visuels. Publications (le Calendrier est dedans), Publicités, Blog : ce qu'il diffuse.
 - « Outils avancés » : Demandes prêtes, Fichiers, Connexions. Chaque onglet a son guide, en haut de la page.

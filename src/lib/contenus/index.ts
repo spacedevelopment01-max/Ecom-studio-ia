@@ -4,6 +4,7 @@
  * contenu métier est rendu exactement comme avant.
  */
 import { avecTextesDuProjet } from "../sites/fiche-legale";
+import { avecLeBadgeDuTheme } from "../sites/badge";
 import { withBiens } from "../biens";
 import type { ThemeSpec } from "../theme/spec";
 import { withCarte } from "./carte";
@@ -34,5 +35,5 @@ const avecLesOnglets = (spec: ThemeSpec, projectId: string, opts: Regards = {}):
 
 export function withContenus(spec: ThemeSpec, projectId: string, opts: Regards = {}): ThemeSpec {
   // Textes et liens obligatoires (sites/fiche-legale.ts) : la fiche de l'entreprise du moment, jamais une copie ancienne.
-  return avecTextesDuProjet(projectId, avecLesOnglets(spec, projectId, opts));
+  return avecLeBadgeDuTheme(avecTextesDuProjet(projectId, avecLesOnglets(spec, projectId, opts)), projectId);
 }

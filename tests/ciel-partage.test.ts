@@ -58,6 +58,11 @@ describe("Ciel partagé", async () => {
     expect(vu.etats!.slice(0, 2)).toEqual(["fait", "cours"]);
     // Même ouvert, son métier précis ne sort pas : seulement sa famille.
     expect(JSON.stringify(vu)).not.toContain("restauration");
+    // Une étape qui attend son avis à lui est simplement « en cours » pour les autres.
+    J.updateJourney(threadFor(a.user, a.projectId), (j) => { J.setStep(j, 2, "review"); });
+    const { etoileDe } = await import("@/lib/syna-agent/etoiles"), { journeyOfProject } = await import("@/lib/syna-agent/construction");
+    expect(J.PHASES.map((ph) => etoileDe(a.projectId, journeyOfProject(a.projectId)!, ph))).toContain("avis");
+    expect(cielCommun(b.user.id).autres.find((x) => x.cle === cleDuProjet(a.projectId))!.etats).not.toContain("avis");
     expect(ouvrirAuxVisites(a.user.id, a.projectId, false)).toBe(true);
     const ferme = cielCommun(b.user.id).autres.find((x) => x.cle === cleDuProjet(a.projectId))!;
     expect(ferme.nom).toBeUndefined();

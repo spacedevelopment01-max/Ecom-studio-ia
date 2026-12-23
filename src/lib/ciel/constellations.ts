@@ -3,7 +3,11 @@
  * existent déjà, puis enregistrée. Elle ne change plus jamais, même si d'autres projets disparaissent.
  */
 import { all, json, now, one, run, tx } from "../db";
+import { sha256 } from "../secrets";
 import { depuisLeCoeur, estForme, formeUnique, type Forme } from "./forme";
+
+/** Le nom public d'un projet dans le ciel : une empreinte, jamais son vrai numéro. */
+export const cleDuProjet = (projectId: string) => sha256(`ciel:${projectId}`).slice(0, 20);
 
 /** La forme du projet (créée et enregistrée à la première demande). */
 export function formeDuProjet(projectId: string): Forme {
