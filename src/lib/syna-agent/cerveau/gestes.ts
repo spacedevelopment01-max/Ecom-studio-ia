@@ -25,7 +25,7 @@ import { getRun } from "../store";
 import { prixJuste } from "../travaux";
 import type { AgentTool } from "../types";
 import { avantLaCarte } from "./avant-la-carte";
-import { cahier, CAHIERS, listeDesCahiers, type NomDeCahier } from "./cahiers";
+import { cahier, cahierDuMoment, CAHIERS, listeDesCahiers, type NomDeCahier } from "./cahiers";
 import { etatDuFil, garderUneVue, noterLEtatDuFil, type ImageVue } from "./fil";
 import { corrigerImagesTool, demanderTool } from "./images-demandees";
 import { aFaireVenir, enNatif, lireLAppel, nomDuRegistre, nomNatif, noticeDe, outilsOfferts, trouverDesOutils } from "./outils";
@@ -40,7 +40,7 @@ function venir(cid: string, projectId: string | null, noms: readonly string[]): 
 }
 const noterLesVenus = (cid: string, venus: readonly string[], change: { cahier?: string } = {}) => {
   const e = etatDuFil(cid);
-  if (e) noterLEtatDuFil(cid, { venus: [...new Set([...e.venus, ...venus])], ...(change.cahier ? { cahiers: [...new Set([...e.cahiers, change.cahier])] } : {}) });
+  if (e) noterLEtatDuFil(cid, { venus: [...new Set([...e.venus, ...venus])], ...(change.cahier ? { cahiers: [...new Set([...e.cahiers, change.cahier])], enCours: { cahier: change.cahier, etape: cahierDuMoment(journeyOf(cid)) } } : {}) });
 };
 
 /** Un geste qui en appelle d'autres (une demande de devis, le devis) : leurs notices arrivent avec son résultat, une seule fois par fil. */

@@ -51,6 +51,8 @@ export type EtatDuFil = {
   dOffice: string[]; venus: string[];
   /** Les cahiers déjà donnés dans ce fil, et la dernière étape annoncée (dite une seule fois). */
   cahiers: string[]; annoncee?: string;
+  /** Le cahier qu'elle a ouvert elle-même, et l'étape d'alors : un fil allégé en plein travail le reprend, avec ses outils. */
+  enCours?: { cahier: string; etape: string | null } | null;
   /** Le dernier état donné, par rubrique : seul ce qui change est redonné. */
   sections: Record<string, string>;
   /** Les images déjà montrées à SINA, tous fils confondus : jamais renvoyées d'elles-mêmes. */

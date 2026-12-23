@@ -72,8 +72,10 @@ type Moment = { user: User; run: SynaRun; ctx: ToolContext; site?: boolean };
 
 /** Un nouveau fil : l'état complet du projet, le cahier de l'étape en cours et vos derniers échanges, en clair. */
 async function ouvrirUnFil(m: Moment): Promise<EtatDuFil> {
-  const cid = m.run.conversation_id, pid = m.run.project_id, j = journeyOf(cid), scope = porteeDuFil(cid, pid), moment = etapeDuMoment(j);
-  const dOffice = outilsDOffice(moment, scope), avant = etatDuFil(cid);
+  const cid = m.run.conversation_id, pid = m.run.project_id, j = journeyOf(cid), scope = porteeDuFil(cid, pid), etape = etapeDuMoment(j), avant = etatDuFil(cid);
+  // Un fil trop long s'allège parfois en plein travail (des publications, un devis…) : le cahier qu'elle avait ouvert reste le sien, avec ses outils.
+  const repris = avant?.enCours && avant.enCours.etape === etape && Date.now() - avant.dernierAppel <= FIL_CHAUD_MS ? avant.enCours : null, moment = (repris?.cahier as NomDeCahier | undefined) ?? etape;
+  const dOffice = outilsDOffice(moment, scope);
   const lignes = filDeConversation(cid).filter(visibleHistory(cid)), aPartirDe = aRepondre(lignes);
   const dit = await sections({ user: m.user, run: m.run, ctx: m.ctx, j });
   const echanges = vosEchanges(lignes.filter((l) => l.seq < aPartirDe));
@@ -88,7 +90,7 @@ async function ouvrirUnFil(m: Moment): Promise<EtatDuFil> {
   ].filter(Boolean).join("\n\n");
   const ligne = addMessage(cid, "event", { kind: "fil", texte: enNatif(texte), aPartirDe, ...(images.images.length ? { images: images.images } : {}) }, m.run.id);
   const etat: EtatDuFil = {
-    ligne: ligne.seq, signature: signatureDe(listeNative(scope, dOffice), cerveauDeSina()), dOffice, venus: [], cahiers: moment ? [moment] : [],
+    ligne: ligne.seq, signature: signatureDe(listeNative(scope, dOffice), cerveauDeSina()), dOffice, venus: [], cahiers: moment ? [moment] : [], enCours: repris, ...(repris && etape ? { annoncee: etape } : {}),
     sections: Object.fromEntries(Object.entries(dit)) as Record<string, string>, vues: [...new Set([...(avant?.vues ?? []), ...images.images.map((x) => x.empreinte)])].slice(-400), dernierAppel: Date.now(),
   };
   noterLEtatDuFil(cid, etat);

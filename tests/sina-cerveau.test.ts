@@ -230,6 +230,28 @@ describe("SINA — le nouveau cerveau", async () => {
     expect(f.lu().split("Combien de temps elles brûlent, déjà ?")).toHaveLength(2);
   });
 
+  it("un fil allégé en plein travail garde le cahier qu'elle avait ouvert, avec ses outils ; le lendemain, il repart de l'étape en cours", async () => {
+    const { user, cid } = await avecProjet();
+    updateJourney(cid, (j) => { for (let n = 0; n <= 13; n++) setStep(j, n, "done"); j.delivery = { at: 1 } as never; });
+    noterLEtatDuFil(cid, { signature: "autre" });
+    await parler(user, cid, "Prépare mes publications.", [[geste("cahier_ouvrir", { etape: "communication" })], [dit("Trois publications, une par type de client.")]]);
+    expect(etatDuFil(cid)).toMatchObject({ cahiers: ["duree", "communication"], enCours: { cahier: "communication", etape: "duree" } });
+    // Le fil est refait au milieu de ce travail : ses outils sont là d'office, et le quotidien n'est pas réannoncé.
+    noterLEtatDuFil(cid, { signature: "autre" });
+    const { f } = await parler(user, cid, "Elles sont parfaites, je valide.", [[dit("C'est validé.")]]);
+    const dOffice = (a: { tools: unknown[] }) => (a.tools as { name: string; defer_loading?: boolean }[]).filter((t) => !t.defer_loading).map((t) => t.name);
+    expect(dOffice(f.appels[0])).toEqual(expect.arrayContaining(["posts_validate", "calendar_plan"]));
+    expect(f.lu()).toContain("# La communication");
+    expect(f.lu()).not.toContain("L'étape en cours est maintenant");
+    expect(etatDuFil(cid)).toMatchObject({ cahiers: ["communication"], enCours: { cahier: "communication", etape: "duree" } });
+    // Le lendemain, un fil neuf repart du quotidien.
+    noterLEtatDuFil(cid, { signature: "autre", dernierAppel: Date.now() - 20 * 60 * 60_000 });
+    const demain = await parler(user, cid, "Bonjour !", [[dit("Bonjour ! Une demande est arrivée.")]]);
+    expect(dOffice(demain.f.appels[0])).toContain("demandes_lire");
+    expect(dOffice(demain.f.appels[0])).not.toContain("posts_validate");
+    expect(etatDuFil(cid)).toMatchObject({ cahiers: ["duree"], enCours: null });
+  });
+
   it("le fournisseur refuse un fil : un seul nouvel essai, sur un fil neuf ; un second refus s'arrête proprement", async () => {
     const { user, cid } = await avecProjet();
     const { f } = await parler(user, cid, "Bonjour", [new FilRefuse("messages.3 : thinking"), [dit("Bonjour ! On reprend où on en était.")]]);
