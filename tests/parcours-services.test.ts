@@ -26,7 +26,7 @@ describe("le parcours entier d'une entreprise de services", async () => {
   let user: any, cid = "", ia: Awaited<ReturnType<typeof fausseIA>>, n = 0;
   const j = () => J.journeyOf(cid), pid = () => projetDuFil(cid)!;
   const vue = () => fr(() => threadView(user, cid)) as Promise<any>, laCarte = async () => { const v = await vue(); return v.pending ?? v.run?.pending; };
-  const lus = (f: ReturnType<typeof fournisseur>) => f.appels.slice(1).map((a) => (a.messages.at(-1) as any).content.map((b: any) => (b.type === "tool_result" ? `\n   ← ${(typeof b.content === "string" ? b.content : JSON.stringify(b.content)).slice(0, 900)}` : b.type === "text" ? `\n   · ${b.text.slice(0, 700)}` : "")).join("")).join("");
+  const lus = (f: ReturnType<typeof fournisseur>) => f.appels.slice(1).map((a) => (a.messages.at(-1) as any).content.map((b: any) => (b.type === "tool_result" ? `\n   ← ${(typeof b.content === "string" ? b.content : JSON.stringify(b.content)).slice(0, 900)}` : b.type === "text" ? `\n   · ${b.text.slice(0, 1600)}` : "")).join("")).join("");
   const etapes = () => Object.entries(j().steps).map(([k, v]) => `${k}:${(v as any).status}`).join(" ");
   async function suite(f: ReturnType<typeof fournisseur>, runId: string, script: Script, quoi: string) {
     const faites = await travailler(f.penser), fin = getRun(runId)!;
