@@ -4,10 +4,10 @@ import { L } from "../i18n-server";
 import { getSetting, setSetting } from "../settings";
 import { usesOpenAIAgents } from "../syna-agent/models";
 import { alibabaBase, alibabaHeaders } from "./alibaba";
-import { ASTRA_MODEL } from "./astra";
 import { BFL_BASE } from "./bfl";
 import { checkBytePlusAccess } from "./byteplus-access";
 import { activeProviderKey, bearer, falAuth, type ProviderId } from "./config";
+import { modelesDuStudio } from "./modeles-du-studio";
 import { agentsReadable } from "./openai-agents";
 import { KLING_BASE, RUNWARE_URL, VERTEX_LOCATION, vertexHeaders } from "./video-direct";
 
@@ -18,26 +18,26 @@ const unreadable = () => fail("Réponse inattendue. Impossible de valider la cl�
 
 function refusal(id: ProviderId, status: number, code: unknown): Result {
   if (id === "kling" && (status === 401 || (typeof code === "number" && code >= 1000 && code <= 1004))) {
-    return fail("Kling refuse l’authentification. Utilise la clé API de la console Kling 4.0. Les anciennes paires Access Key et Secret Key ne conviennent pas.",
+    return fail("Kling refuse l’authentification. Utilisez la clé API de la console Kling 4.0. Les anciennes paires Access Key et Secret Key ne conviennent pas.",
       "Kling rejected authentication. Use an API key from the Kling 4.0 console. Legacy Access Key and Secret Key pairs are unsupported.");
   }
   if (id === "alibaba" && (status === 401 || code === "InvalidApiKey")) {
-    return fail("Alibaba Cloud refuse la clé. Vérifie la région et l’espace de travail de Model Studio.", "Alibaba Cloud rejected the key. Check your Model Studio region and workspace.");
+    return fail("Alibaba Cloud refuse la clé. Vérifiez la région et l’espace de travail de Model Studio.", "Alibaba Cloud rejected the key. Check your Model Studio region and workspace.");
   }
   if (status === 402 || code === "Arrearage" || (id === "kling" && code === 1101)) {
-    return fail("Vérifie le solde et la facturation du compte fournisseur.", "Check the provider account balance and billing.");
+    return fail("Vérifiez le solde et la facturation du compte fournisseur.", "Check the provider account balance and billing.");
   }
   if (status === 401 || code === "invalidApiKey" || code === "API_KEY_INVALID") {
     const suffix = status === 401 ? " (401)" : "";
-    return fail(`Authentification refusée${suffix}. Vérifie la clé et sa date de validité.`, `Authentication rejected${suffix}. Check the key and its expiration date.`);
+    return fail(`Authentification refusée${suffix}. Vérifiez la clé et sa date de validité.`, `Authentication rejected${suffix}. Check the key and its expiration date.`);
   }
-  if (status === 403) return fail("Accès refusé (403). Vérifie les droits de la clé et du projet.", "Access denied (403). Check key and project permissions.");
-  if (status === 429) return fail("Limite de requêtes ou de quota atteinte (429). Réessaie plus tard.", "Request or quota limit reached (429). Try again later.");
-  if (status >= 500 || status === 408) return fail(`Service indisponible (${status}). Réessaie plus tard.`, `Service unavailable (${status}). Try again later.`);
+  if (status === 403) return fail("Accès refusé (403). Vérifiez les droits de la clé et du projet.", "Access denied (403). Check key and project permissions.");
+  if (status === 429) return fail("Limite de requêtes ou de quota atteinte (429). Réessayez plus tard.", "Request or quota limit reached (429). Try again later.");
+  if (status >= 500 || status === 408) return fail(`Service indisponible (${status}). Réessayez plus tard.`, `Service unavailable (${status}). Try again later.`);
   if (id === "vertex" && (status === 400 || status === 404)) {
-    return fail("Comptage indisponible. Vérifie le mode Express ou le projet Google Cloud et l’accès à Gemini.", "Token counting unavailable. Check Express mode or your Google Cloud project and Gemini access.");
+    return fail("Comptage indisponible. Vérifiez le mode Express ou le projet Google Cloud et l’accès à Gemini.", "Token counting unavailable. Check Express mode or your Google Cloud project and Gemini access.");
   }
-  if (id === "pixabay" && status === 400) return fail("Pixabay refuse la requête (400). Vérifie la clé API.", "Pixabay rejected the request (400). Check the API key.");
+  if (id === "pixabay" && status === 400) return fail("Pixabay refuse la requête (400). Vérifiez la clé API.", "Pixabay rejected the request (400). Check the API key.");
   return status >= 400 ? fail(`Test non concluant (HTTP ${status}).`, `Inconclusive check (HTTP ${status}).`) : unreadable();
 }
 
@@ -60,6 +60,40 @@ async function probe(id: ProviderId, url: string, headers: Record<string, string
     return { failure: refusal(id, r.status, code) } as const;
   }
   return { data } as const;
+}
+
+const PageDeModeles = z.looseObject({ data: z.array(z.looseObject({ id: z.string() })), has_more: z.boolean().nullish(), last_id: z.string().nullish() });
+const jourDit = (iso: string, langue: string) => new Date(iso).toLocaleDateString(langue, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+/**
+ * TOUS LES MODÈLES DONT LE STUDIO SE SERT, contre la liste gratuite du fournisseur (23 décembre 2026). La clé peut être acceptée
+ * et un modèle manquer : chaque création qui s'en sert échouerait chez le client. Le message dit ce qui s'arrête, avec le nom du
+ * modèle, et annonce une fin de service déjà datée par le fournisseur (`shutdown_date` chez OpenAI, `retires_at` chez Anthropic).
+ */
+async function modelesOuverts(id: "anthropic" | "openai", key: string, maintenant = Date.now()): Promise<Result> {
+  const adresse = id === "anthropic" ? "https://api.anthropic.com/v1/models?limit=1000" : "https://api.openai.com/v1/models";
+  const entetes = id === "anthropic" ? { "x-api-key": key, "anthropic-version": "2023-06-01" } : bearer(key);
+  const ouverts = new Map<string, number | null>();
+  let suite = "";
+  for (let page = 0; page < 5; page++) {
+    const res = await probe(id, adresse + suite, entetes);
+    if (res.failure) return res.failure;
+    const lue = PageDeModeles.safeParse(res.data);
+    if (!lue.success) return unreadable();
+    for (const m of lue.data.data) { const fin = m.shutdown_date ?? m.retires_at, t = typeof fin === "string" ? Date.parse(fin) : NaN; ouverts.set(m.id, Number.isFinite(t) ? t : null); }
+    if (!lue.data.has_more || !lue.data.last_id) break;
+    suite = `${id === "anthropic" ? "&after_id" : "?after"}=${encodeURIComponent(lue.data.last_id)}`;
+  }
+  const voulus = (await modelesDuStudio()).filter((m) => m.provider === id);
+  // Un modèle peut être listé sous son nom daté (« …-20251001 ») : c'est le même.
+  const nomListe = (model: string) => (ouverts.has(model) ? model : [...ouverts.keys()].find((x) => x.replace(/-\d{8}$/, "") === model));
+  const dire = (l: typeof voulus, langue: 0 | 1) => l.map((m) => `${m.sert.map((s) => s[langue]).join(", ")} (${m.model})`).join(" ; ");
+  const finDe = (m: (typeof voulus)[number]) => { const n = nomListe(m.model); return n ? ouverts.get(n) ?? null : null; };
+  const fermes = voulus.filter((m) => { const fin = finDe(m); return !nomListe(m.model) || (fin != null && fin <= maintenant); });
+  if (fermes.length) return fail(`Clé acceptée, mais ce compte n'a pas accès à tout ce dont le Studio se sert. Ne marcheront pas : ${dire(fermes, 0)}. Ouvrez ces modèles dans la console du fournisseur.`,
+    `Key accepted, but this account can't use everything the Studio needs. These won't work: ${dire(fermes, 1)}. Enable these models in the provider's console.`);
+  const bientot = voulus.flatMap((m) => { const fin = finDe(m); return fin != null && fin - maintenant < 90 * 86_400_000 ? [{ m, fin: new Date(fin).toISOString() }] : []; });
+  const fins = (langue: 0 | 1) => bientot.map((x) => langue ? ` Ending on ${jourDit(x.fin, "en-GB")}: ${dire([x.m], 1)}.` : ` S'arrête le ${jourDit(x.fin, "fr-FR")} : ${dire([x.m], 0)}.`).join("");
+  return pass(`Clé acceptée. Les ${voulus.length} modèles dont le Studio se sert sont ouverts à ce compte.${fins(0)}`, `Key accepted. The ${voulus.length} models the Studio uses are open to this account.${fins(1)}`);
 }
 
 const checks = {
@@ -102,30 +136,16 @@ const checks = {
     return typeof res.data.totalTokens === "number" && res.data.totalTokens > 0
       ? pass("Comptage Vertex autorisé. L’accès à Veo reste à vérifier.", "Vertex token counting is authorized. Veo access remains unverified.") : unreadable();
   },
-  async anthropic(key: string) {
-    const res = await probe("anthropic", "https://api.anthropic.com/v1/messages/count_tokens",
-      { "x-api-key": key, "anthropic-version": "2023-06-01" },
-      { model: "claude-haiku-4-5", messages: [{ role: "user", content: "OK" }] });
-    if (res.failure) return res.failure;
-    return typeof res.data.input_tokens === "number" && res.data.input_tokens > 0
-      ? pass("Anthropic accepte la clé pour compter les jetons de Claude Haiku.", "Anthropic accepted the key for Claude Haiku token counting.") : unreadable();
-  },
+  anthropic: (key: string) => modelesOuverts("anthropic", key),
   async openai(key: string) {
-    const res = await probe("openai", "https://api.openai.com/v1/models", bearer(key));
-    if (res.failure) return res.failure;
-    const models = res.data.data;
-    if (!Array.isArray(models)) return unreadable();
-    if (!models.some(m => m?.id === ASTRA_MODEL)) {
-      return fail(`Clé OpenAI acceptée. Le modèle ${ASTRA_MODEL} ne figure pas dans le catalogue du projet.`,
-        `OpenAI accepted the key. The project does not list ${ASTRA_MODEL}.`);
-    }
-    if (!usesOpenAIAgents()) return pass(`Clé OpenAI acceptée. ${ASTRA_MODEL} figure dans le catalogue.`, `OpenAI accepted the key. ${ASTRA_MODEL} is listed.`);
+    const res = await modelesOuverts("openai", key);
+    if (!res.ok || !usesOpenAIAgents()) return res;
     if (!await agentsReadable(key)) {
-      return fail("Astra est disponible. La lecture des agents a échoué. Vérifie le droit api.agents.read.",
-        "Astra is listed. Agent lookup failed. Check api.agents.read permission.");
+      return fail(`${res.message} Mais la lecture des agents a échoué : vérifiez le droit api.agents.read.`,
+        `${res.message} But agent lookup failed: check api.agents.read permission.`);
     }
-    return pass("Astra est disponible et la lecture des agents est autorisée. La première réponse de SINA vérifiera les droits d’écriture.",
-      "Astra is listed and agent read access is enabled. SINA’s first reply will check write access.");
+    return pass(`${res.message} La lecture des agents est autorisée ; la première réponse de SINA vérifiera les droits d’écriture.`,
+      `${res.message} Agent read access is enabled; SINA’s first reply will check write access.`);
   },
   async google(key: string) {
     const res = await probe("google", "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1", { "x-goog-api-key": key });
@@ -163,8 +183,8 @@ export async function checkProviderAccess(id: ProviderId, options: { recordAliba
   const key = activeProviderKey(id);
   if (!key) return getSetting(`provider.${id}.disabled`) === "1"
     ? fail("Ce fournisseur est désactivé.", "This provider is disabled.")
-    : fail("Enregistre une clé avant le test.", "Save an API key before testing.");
-  if (/[^\x21-\x7e]/.test(key)) return fail("Colle uniquement la clé API, sans espaces.", "Paste only the API key without spaces.");
+    : fail("Enregistrez une clé avant le test.", "Save an API key before testing.");
+  if (/[^\x21-\x7e]/.test(key)) return fail("Collez uniquement la clé API, sans espaces.", "Paste only the API key without spaces.");
   const workspace = () => [alibabaBase().base, getSetting("provider.alibaba.workspace")].join("|");
   const target = id === "alibaba" ? workspace() : null;
   let result: Result;
@@ -174,7 +194,7 @@ export async function checkProviderAccess(id: ProviderId, options: { recordAliba
     result = fail("Fournisseur injoignable ou délai dépassé. Test non concluant.", "Service unreachable or timed out. The check was inconclusive.");
   }
   if (activeProviderKey(id) !== key || (target && target !== workspace())) {
-    return fail("Configuration modifiée pendant le test. Relance la vérification.", "Settings changed during the check. Test again.");
+    return fail("Configuration modifiée pendant le test. Relancez la vérification.", "Settings changed during the check. Test again.");
   }
   if (id === "alibaba" && options.recordAlibaba !== false) {
     setSetting("provider.alibaba.lastTest", JSON.stringify({ ...result, at: Date.now() }));

@@ -6,7 +6,7 @@ import { etatEffortParMessage } from "@/lib/ai/llm";
 import { all, one } from "@/lib/db";
 import { handle, ok } from "@/lib/http";
 import { requireAdmin } from "@/lib/auth";
-import { DEFAULT_PRICES, DEFAULT_ROUTES, PRICE_REVIEW_DAYS, PROVIDERS, TASKS, isGatewayKey, providerKey, routeFor, priceFor, priceValid, pricesCheckedAt, usdToEur, type ProviderId, type TaskId } from "@/lib/ai/config";
+import { DEFAULT_PRICES, DEFAULT_ROUTES, PRICE_REVIEW_DAYS, PROVIDERS, TASKS, isGatewayKey, providerKey, routeFor, priceFor, pricesCheckedAt, usdToEur, type ProviderId, type TaskId } from "@/lib/ai/config";
 import { mask } from "@/lib/secrets";
 import { balance, getSubscription, EUR } from "@/lib/billing";
 import { getSetting, getJsonSetting, appUrl } from "@/lib/settings";
@@ -21,6 +21,7 @@ import { deferredOn } from "@/lib/syna-agent/brand-chain";
 import { performanceByService } from "@/lib/syna-agent/performance";
 import { coutParTravail } from "@/lib/syna-agent/travaux";
 import { sinaConversationStatus } from "@/lib/syna-agent/diagnostic";
+import { modelesDuStudio, sansTarif } from "@/lib/ai/modeles-du-studio";
 
 export const GET = handle(async () => {
   await requireAdmin();
@@ -39,6 +40,8 @@ export const GET = handle(async () => {
   });
   const usage = all<any>("SELECT provider, model, unit, COUNT(*) calls, SUM(input_units) inp, SUM(output_units) out, SUM(quantity) q, SUM(cost) cost, SUM(billed) billed, MAX(estimated) est FROM usage_events WHERE created_at >= ? GROUP BY provider, model, unit ORDER BY cost DESC", since).map((r) => ({ ...r, costEur: r.cost / EUR, billedEur: r.billed / EUR }));
   const revenue = all<any>("SELECT kind, SUM(amount_cents) cents, COUNT(*) n FROM payments WHERE created_at >= ? GROUP BY kind", since);
+  // Les tâches ne suffisaient pas : la conversation, les angles, les logos ou la voix ont leur propre modèle (23 décembre 2026).
+  const modelesSansTarif = sansTarif(await modelesDuStudio());
   const hb = one<{ beat_at: number; info: string }>("SELECT beat_at, info FROM worker_heartbeat ORDER BY beat_at DESC LIMIT 1");
   return ok({
     appUrl: appUrl(),
@@ -61,8 +64,8 @@ export const GET = handle(async () => {
       custom: Object.keys(customPrices),
       checkedAt: pricesCheckedAt(),
       reviewDays: PRICE_REVIEW_DAYS,
-      // Tâches dont le modèle n'a pas de tarif valide : leurs générations sont refusées.
-      missing: (Object.keys(TASKS) as TaskId[]).filter((t) => { const r = routeFor(t); const p = priceFor(r.provider, r.model); return !p || !priceValid(p); }).map((t) => ({ task: t, label: TASKS[t].label, key: `${routeFor(t).provider}:${routeFor(t).model}` })),
+      // Modèles sans tarif valide, parmi tous ceux dont le Studio se sert : ce qui s'en sert est refusé.
+      missing: modelesSansTarif.map((m) => ({ task: `${m.provider}:${m.model}`, label: m.sert.map((x) => L(x[0], x[1])).join(", "), key: `${m.provider}:${m.model}` })),
     },
     markup: getJsonSetting<number>("billing.markup", 1),
     textRouting: textRoutingOverview(),

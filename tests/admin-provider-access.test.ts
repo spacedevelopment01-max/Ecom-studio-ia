@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/admin/test/route";
 import { HttpError, requireAdmin } from "@/lib/auth";
 import { getSetting, setSetting } from "@/lib/settings";
-import { ASTRA_MODEL } from "@/lib/ai/astra";
+import { modelesDuStudio } from "@/lib/ai/modeles-du-studio";
 import { PROVIDERS, PROVIDER_IDS, type ProviderId } from "@/lib/ai/config";
 import { checkProviderAccess } from "@/lib/ai/provider-access";
 import { SINA_AGENT_SETTING } from "@/lib/syna-agent/models";
@@ -17,6 +17,8 @@ const hosts: Record<ProviderId, string> = {
 };
 const credential = (p: ProviderId) => p === "fal" ? "test:private-fal" : "private-" + p;
 const send = vi.fn<typeof fetch>();
+/** La liste rendue par un compte qui a tout ce dont le Studio se sert. */
+const voulus = await modelesDuStudio(), liste = (p: "anthropic" | "openai") => voulus.filter((m) => m.provider === p).map((m) => ({ id: m.model }));
 const post = (provider: string, extra = {}) => POST(new Request("https://studio.test/api/admin/test", {
   method: "POST", headers: { "Content-Type": "application/json", Origin: "https://studio.test", "Accept-Language": "fr" },
   body: JSON.stringify({ provider, ...extra }),
@@ -26,8 +28,8 @@ function success(p: ProviderId, init?: RequestInit) {
   const values: Record<ProviderId, object> = {
     kling: { code: 0, data: { code: 0, resource_pack_subscribe_infos: [] } },
     vertex: { totalTokens: 1 }, google: { models: [] }, bfl: { credits: 0 },
-    byteplus: { items: [], total: 0 }, anthropic: { input_tokens: 4 },
-    openai: { data: [{ id: ASTRA_MODEL }] }, alibaba: { data: [] },
+    byteplus: { items: [], total: 0 }, anthropic: { data: liste("anthropic"), has_more: false },
+    openai: { data: liste("openai") }, alibaba: { data: [] },
     runware: { data: p === "runware" ? JSON.parse(String(init?.body)) : [] },
     fal: { models: [] }, pexels: { photos: [] }, pixabay: { hits: [] },
   };
@@ -81,8 +83,9 @@ describe.each(PROVIDER_IDS)("Contrôle du fournisseur %s", p => {
     else expect(headers.get("authorization")).toBe((p === "fal" ? "Key " : p === "pexels" ? "" : "Bearer ") + credential(p));
     if (p === "runware") expect(JSON.parse(String(init?.body))).toEqual([{ taskType: "accountManagement", operation: "getDetails", taskUUID: expect.any(String) }]);
     else if (p === "vertex") expect(url.pathname.endsWith(":countTokens")).toBe(true);
-    else if (p === "anthropic") expect(url.pathname).toBe("/v1/messages/count_tokens");
     else expect(init?.method).toBe("GET");
+    // La liste gratuite des modèles, jamais un appel à l'un d'eux.
+    if (p === "anthropic" || p === "openai") expect(url.pathname).toBe("/v1/models");
     if (p === "kling") expect(url.pathname).toBe("/account/costs");
   });
   it("ne contacte pas un fournisseur coupé", async () => {
@@ -128,15 +131,42 @@ it("refuse une erreur Runware même en présence de données", async () => {
   expect((await checkProviderAccess("runware")).ok).toBe(false);
 });
 
-it("continue à distinguer la lecture du catalogue Astra et les droits des agents", async () => {
+it("SINA par OpenAI Agents : la liste des modèles d'abord, puis le droit de lire les agents", async () => {
   setSetting(SINA_AGENT_SETTING, "true");
   send.mockResolvedValueOnce(Response.json({ data: [] })).mockResolvedValueOnce(success("openai"))
     .mockResolvedValueOnce(Response.json({ error: true }, { status: 403 }))
     .mockResolvedValueOnce(success("openai")).mockResolvedValueOnce(Response.json({ data: [] }));
-  expect((await checkProviderAccess("openai")).message).toContain(ASTRA_MODEL);
+  expect((await checkProviderAccess("openai")).ok).toBe(false);
   expect((await checkProviderAccess("openai")).message).toContain("api.agents.read");
   expect((await checkProviderAccess("openai")).ok).toBe(true);
   expect(send).toHaveBeenCalledTimes(5);
+});
+
+describe.each(["anthropic", "openai"] as const)("tous les modèles dont le Studio se sert, contre la liste de %s", (p) => {
+  const reponse = (data: object[], o: object = {}) => Response.json({ data, has_more: false, ...o });
+  it("chaque modèle qui manque est nommé avec ce qui s'arrête ; aucun n'est oublié", async () => {
+    for (const m of voulus.filter((x) => x.provider === p)) {
+      send.mockResolvedValueOnce(reponse(liste(p).filter((x) => x.id !== m.model)));
+      const r = await checkProviderAccess(p);
+      expect(r.ok, m.model).toBe(false);
+      expect(r.message, m.model).toContain(`${m.sert.map((s) => s[0]).join(", ")} (${m.model})`);
+      expect(r.message, m.model).toMatch(/^Clé acceptée, mais/);
+    }
+  });
+  it("une fin de service annoncée se dit avant qu'elle arrive ; passée, le modèle est compté comme fermé", async () => {
+    const champ = p === "openai" ? "shutdown_date" : "retires_at", [premier, ...reste] = liste(p), le = (jours: number) => new Date(Date.now() + jours * 86_400_000).toISOString();
+    const avec = (fin: string | null) => send.mockResolvedValueOnce(reponse([{ ...premier, [champ]: fin }, ...reste]));
+    avec(le(20)); const bientot = await checkProviderAccess(p); expect(bientot.ok).toBe(true); expect(bientot.message).toMatch(new RegExp(`S'arrête le \\d+.* \\d{4} : .*\\(${premier.id}\\)`));
+    avec(le(-2)); expect(await checkProviderAccess(p)).toMatchObject({ ok: false, message: expect.stringContaining(premier.id) });
+    avec(le(400)); expect((await checkProviderAccess(p)).message).not.toContain("S'arrête");
+    avec(null); expect((await checkProviderAccess(p)).message).not.toContain("S'arrête");
+  });
+  it("une liste en plusieurs pages est lue jusqu'au bout ; un nom daté est le même modèle", async () => {
+    const l = liste(p), moitie = Math.ceil(l.length / 2);
+    send.mockResolvedValueOnce(reponse(l.slice(0, moitie), { has_more: true, last_id: "suite 1" })).mockResolvedValueOnce(reponse(l.slice(moitie).map((x) => ({ id: `${x.id}-20261001` }))));
+    expect(await checkProviderAccess(p)).toMatchObject({ ok: true, message: expect.stringContaining(`Les ${l.length} modèles`) });
+    expect(new URL(String(send.mock.calls[1][0])).searchParams.get(p === "anthropic" ? "after_id" : "after")).toBe("suite 1");
+  });
 });
 
 it("écarte un succès si la clé change pendant la requête", async () => {

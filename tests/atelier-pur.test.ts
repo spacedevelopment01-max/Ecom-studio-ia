@@ -22,7 +22,7 @@ import { manifesteStudio, signatureActive, signerImage } from "@/lib/atelier/c2p
 import { ELEVENLABS_BRANCHE } from "@/lib/atelier/musique";
 import { phraseNonServies } from "@/lib/atelier/journal";
 import { adaptForPlatform } from "@/lib/social-v2/platforms";
-import { avecModele, motionPrompt, revientAuDepart } from "@/lib/video-v2/three-scenes";
+import { avecModele, motionPrompt, revientAuDepart, type Scene } from "@/lib/video-v2/three-scenes";
 import { SPACES } from "@/lib/studio-nav";
 
 const tous = () => true;
@@ -273,7 +273,7 @@ describe("les vidéos pour vendre (point 10)", () => {
     // L'image de départ montre le produit : il se compare au vrai, et le modèle vidéo n'a pas à l'inventer.
     expect(m.scene).toMatch(/couvercle entrouvert : le produit se voit déjà/);
     expect(m.scene).toMatch(/aucune main, aucune personne/);
-    const plan = avecModele({ scenes: [{ still: "boîte", motion: "camera push-in", title: "" }] }, { modele: "deballage" });
+    const plan = avecModele({ scenes: [{ still: "boîte", motion: "camera push-in", title: "" }] as Scene[] }, { modele: "deballage" });
     // À l'écran, le geste porte son nom français ; le modèle vidéo reçoit sa consigne exacte.
     expect(plan.scenes[0].motion).toBe(gesteDuModele(m, { photoDuDos: false }).nom[0]);
     const consigne = motionPrompt(plan.scenes[0]);

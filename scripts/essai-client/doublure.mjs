@@ -89,7 +89,7 @@ async function anthropic(url, methode, corps) {
     return json({ id, type: "message_batch", processing_status: "ended", results_url: `https://api.anthropic.com/v1/messages/batches/${id}/results`, request_counts: {} });
   }
   if (url.pathname.endsWith("/messages") && methode === "POST") { const m = messageAnthropic(corps); return corps.stream ? fluxAnthropic(m) : json(m); }
-  if (url.pathname.includes("/models")) return json({ data: [], has_more: false });
+  if (url.pathname.endsWith("/models")) return json({ data: modelesConnus("anthropic"), has_more: false });
   return json({ type: "error", error: { type: "not_found_error", message: "doublure : adresse inconnue" } }, 404);
 }
 
@@ -105,7 +105,10 @@ function reponseOpenAI(p) {
   const schema = p.text?.format?.schema, texte = schema ? JSON.stringify(selon(schema)) : p.tools?.length ? TEXTE : phrase();
   return { id: `resp_${Date.now().toString(36)}${tour++}`, object: "response", status: "completed", model: p.model, output: [{ type: "message", id: "msg_1", role: "assistant", status: "completed", content: [{ type: "output_text", text: texte, annotations: [] }] }], usage: { input_tokens: 1200, output_tokens: 240, input_tokens_details: { cached_tokens: 0 }, output_tokens_details: { reasoning_tokens: 0 } } };
 }
+/** La liste gratuite des modèles d'un fournisseur : ceux du catalogue des prix, comme un compte qui a tout. */
+const modelesConnus = (id) => { const c = fs.readFileSync("src/lib/ai/price-catalogue.ts", "utf8"); return [...new Set([...c.matchAll(new RegExp(`"${id}:([\\w.-]+)"`, "g"))].map((m) => m[1]).concat(id === "openai" ? ["omni-moderation-latest", fs.readFileSync("src/lib/ai/astra.ts", "utf8").match(/ASTRA_MODEL = "([^"]+)"/)[1]] : []))].map((x) => ({ id: x, object: "model" })); };
 async function openai(url, methode, corps) {
+  if (url.pathname.endsWith("/models")) return json({ object: "list", data: modelesConnus("openai"), has_more: false });
   if (url.pathname.endsWith("/input_tokens")) return json({ object: "response.input_tokens", input_tokens: Math.max(10, Math.ceil(JSON.stringify(corps).length / 4)) });
   const une = url.pathname.match(/\/responses\/([^/]+)$/)?.[1];
   if (une) return methode === "DELETE" ? json({ id: une, deleted: true }) : json(reponses.get(une) ?? { id: une, status: "failed", error: { message: "inconnue" } });
