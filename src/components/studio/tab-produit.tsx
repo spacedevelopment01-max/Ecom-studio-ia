@@ -8,7 +8,7 @@ import { FromSiteBadge } from "./existing-site";
 import { CatalogPanel } from "./catalog-panel";
 import { ContentPanel } from "./content-panel";
 import TabActivite from "./tab-activite";
-import { cleanVariants, MAX_PRODUCT_OPTIONS, type Fact } from "@/lib/project-types";
+import { cleanVariants, MAX_PRODUCT_OPTIONS, valeursSaisies, type Fact } from "@/lib/project-types";
 import { useLang, useT } from "../i18n";
 import type { Lang } from "@/lib/i18n";
 import { cutoutReasonText, PHOTO_KINDS, type PhotoKind } from "@/lib/cutout-reasons";
@@ -40,6 +40,9 @@ function TabProduit() {
     setName(data.product.name);
     setPrice(data.product.price.amount !== null ? (data.product.price.amount / 100).toFixed(2).replace(".", ",") : "");
   }, [data, dirty]);
+  // Retapé pendant l'enregistrement, son texte reste à l'écran, à enregistrer à son tour.
+  const saisie = useRef("");
+  saisie.current = JSON.stringify([name, price, facts]);
   if (!data) return null;
   const p = data.product;
   const fiches = catalogue?.products ?? [];
@@ -49,14 +52,17 @@ function TabProduit() {
     setDirty(true);
   };
   async function save() {
+    const envoi = saisie.current, sansNom = facts.find((f) => f.value.trim() && !f.label.trim());
     setBusy(true);
     try {
+      if (sansNom) throw new Error(t(`Donnez un nom à l'information « ${sansNom.value.trim()} » : sans nom, elle ne se garde pas.`, `Name the information “${sansNom.value.trim()}”: without a name, it can't be kept.`));
       const amount = price.trim() ? Math.round(Number(price.replace(/\s|€/g, "").replace(",", ".")) * 100) : null;
       if (price.trim() && !Number.isFinite(amount)) throw new Error(t("Prix illisible : écrivez par exemple 24,90.", "Unreadable price: write for example 24.90."));
       await api(`/api/projects/${id}/product`, { method: "PATCH", body: { ...(fiche ? {} : { name, price: amount }), facts: facts.filter((f) => f.label.trim()) } });
       toast("ok", t("Enregistré. SINA s'en sert pour tout ce qu'elle crée.", "Saved. SINA uses it for everything she creates."));
-      setDirty(false);
-      reload();
+      // La fiche se relit d'abord : dans l'autre sens, l'ancienne valeur revenait à l'écran.
+      await reload();
+      if (saisie.current === envoi) setDirty(false);
     } catch (e) {
       toast("bad", (e as Error).message);
     } finally {
@@ -152,7 +158,8 @@ function TabProduit() {
 function cutoutStatus(c: AssetView, lang: Lang): { tone: "ok" | "bad" | "neutral"; label: string; detail?: string } {
   const q = c.meta?.quality as { verdict?: string; reasons?: string[]; by?: string; note?: string } | undefined;
   const reasons = (q?.reasons ?? []).map((r) => cutoutReasonText(r, lang));
-  if (q?.verdict === "user" || (c.status === "rejected" && q?.verdict === "ok")) return { tone: "neutral", label: lang === "en" ? "Not used (your choice)" : "Non utilisé (votre choix)" };
+  // Écarté par lui, puis remis depuis Fichiers : il sert de nouveau, son ancien choix ne se lit plus ici.
+  if (c.status === "rejected" && (q?.verdict === "user" || q?.verdict === "ok")) return { tone: "neutral", label: lang === "en" ? "Not used (your choice)" : "Non utilisé (votre choix)" };
   if (c.status === "rejected") return { tone: "bad", label: lang === "en" ? "Rejected" : "Refusé", detail: [reasons.join(", "), q?.note].filter(Boolean).join(" — ") };
   if (!q) return { tone: "neutral", label: lang === "en" ? "Not checked yet" : "Pas encore contrôlé" };
   return { tone: "ok", label: lang === "en" ? "Approved" : "Validé", detail: q.by === "ai" ? (lang === "en" ? "checked" : "relu") : lang === "en" ? "" : "" };
@@ -193,7 +200,7 @@ function ProductPhotosCard() {
     <Card className="p-5">
       <div className="flex items-center justify-between">
         <h3 className="font-display text-lg font-semibold">{t("Photos du produit", "Product photos")}</h3>
-        <Button size="sm" variant="secondary" icon={<ImagePlus className="size-4" />} onClick={() => upload.current?.click()}>{t("Ajouter", "Add")}</Button>
+        <Button size="sm" variant="secondary" icon={<ImagePlus className="size-4" />} loading={busy === "ajout"} disabled={busy === "ajout"} onClick={() => upload.current?.click()}>{t("Ajouter", "Add")}</Button>
         <input
           ref={upload}
           type="file"
@@ -205,14 +212,18 @@ function ProductPhotosCard() {
             Array.from(e.target.files ?? []).forEach((f) => fd.append("files", f));
             e.target.value = "";
             fd.append("role", "original");
+            setBusy("ajout");
             try {
               await api(`/api/projects/${id}/files`, { form: fd });
               await api(`/api/projects/${id}/cutouts`, { body: { action: "run" } });
               toast("ok", t("Photos ajoutées : tri, détourage et contrôle en cours.", "Photos added: sorting, cutout and check in progress."));
-              reloadPhotos();
-              reload();
             } catch (err) {
               toast("bad", (err as Error).message);
+            } finally {
+              // Même si le détourage n'a pas pu partir, ses photos sont là : la liste les montre.
+              setBusy(null);
+              reloadPhotos();
+              reload();
             }
           }}
         />
@@ -251,7 +262,8 @@ function ProductPhotosCard() {
                 </p>
               )}
               <div className="mt-2 flex flex-wrap gap-1.5">
-                {(c || kind === "packshot" || err) && (
+                {/* Une photo venue de Fichiers n'a pas encore été triée : il lance son détourage d'ici, sinon elle attend pour toujours. */}
+                {(c || kind === "packshot" || err || (!kind && !running)) && (
                   <Button size="sm" variant="ghost" icon={<RefreshCw className="size-3.5" />} loading={busy === `redo:${c?.id ?? o.id}`} onClick={() => act("redo", c?.id ?? o.id)}>
                     {c ? t("Refaire le détourage", "Redo the cutout") : t("Détourer", "Cut out")}
                   </Button>
@@ -284,22 +296,26 @@ function VariantsCard() {
   const [rows, setRows] = useState(toRows(saved));
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [target, setTarget] = useState<string | null>(null);
+  const [target, setTarget] = useState<string | null>(null), [envoi, setEnvoi] = useState<string | null>(null);
   const file = useRef<HTMLInputElement>(null);
   const { data: photos, reload: reloadPhotos } = useApi<{ photos: { id: string; variant: string; url: string }[] }>(`/api/projects/${id}/product/variant-photo`);
   const savedKey = JSON.stringify(saved);
   useEffect(() => {
     if (!dirty) setRows(toRows(saved));
   }, [savedKey, dirty]);
+  const saisie = useRef(rows);
+  saisie.current = rows;
   const edit = (i: number, patch: Partial<{ name: string; values: string }>) => (setRows(rows.map((r, k) => (k === i ? { ...r, ...patch } : r))), setDirty(true));
   const list = cleanVariants(saved);
   async function save() {
     setBusy(true);
     try {
-      await api(`/api/projects/${id}/product`, { method: "PATCH", body: { variants: cleanVariants(rows.map((r) => ({ name: r.name, values: r.values.split(",") }))) } });
+      const lue = (r: { name: string; values: string }) => ({ name: r.name, values: valeursSaisies(r.values) }), incomplete = rows.map(lue).find((v) => !v.name.trim() !== !v.values.length);
+      if (incomplete) throw new Error(incomplete.name.trim() ? t(`Écrivez au moins une valeur pour « ${incomplete.name.trim()} », ou supprimez la ligne.`, `Write at least one value for “${incomplete.name.trim()}”, or delete the line.`) : t(`Donnez un nom à la ligne « ${incomplete.values.join(", ")} » (Coloris, Taille…), ou supprimez-la.`, `Name the line “${incomplete.values.join(", ")}” (Color, Size…), or delete it.`));
+      await api(`/api/projects/${id}/product`, { method: "PATCH", body: { variants: cleanVariants(rows.map(lue)) } });
       toast("ok", t("Enregistré.", "Saved."));
-      setDirty(false);
-      reload();
+      await reload();
+      if (saisie.current === rows) setDirty(false);
     } catch (e) {
       toast("bad", (e as Error).message);
     } finally {
@@ -337,7 +353,7 @@ function VariantsCard() {
                     {ph ? <img src={ph.url} alt={t(`Photo ${val}`, `${val} photo`)} className="size-full object-cover" /> : t("Photo", "Photo")}
                   </span>
                   <span className="min-w-0 flex-1 truncate text-sm">{val}</span>
-                  <Button size="sm" variant="secondary" icon={<ImagePlus className="size-4" />} onClick={() => (setTarget(val), file.current?.click())}>{ph ? t("Changer", "Change") : t("Photo", "Photo")}</Button>
+                  <Button size="sm" variant="secondary" icon={<ImagePlus className="size-4" />} loading={envoi === val} disabled={!!envoi} onClick={() => (setTarget(val), file.current?.click())}>{ph ? t("Changer", "Change") : t("Photo", "Photo")}</Button>
                 </li>
               );
             })}
@@ -356,12 +372,15 @@ function VariantsCard() {
           const fd = new FormData();
           fd.append("value", target);
           fd.append("photo", f);
+          setEnvoi(target);
           try {
             await api(`/api/projects/${id}/product/variant-photo`, { form: fd });
             toast("ok", t(`Photo « ${target} » ajoutée : elle sera détourée à la prochaine construction de la boutique.`, `“${target}” photo added: its background will be removed the next time the store is built.`));
             reloadPhotos();
           } catch (err) {
             toast("bad", (err as Error).message);
+          } finally {
+            setEnvoi(null);
           }
         }}
       />
@@ -374,13 +393,13 @@ function LifestyleCard() {
   const { id } = useProject();
   const toast = useToast();
   const t = useT();
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLInputElement>(null), [envoi, setEnvoi] = useState(false);
   const { data, reload } = useApi<{ assets: AssetView[] }>(`/api/projects/${id}/files?role=lifestyle`);
   return (
     <Card className="p-5">
       <div className="flex items-center justify-between gap-3">
         <h3 className="font-display text-lg font-semibold">{t("Photos en situation", "Photos in use")}</h3>
-        <Button size="sm" variant="secondary" icon={<ImagePlus className="size-4" />} onClick={() => input.current?.click()}>{t("Ajouter", "Add")}</Button>
+        <Button size="sm" variant="secondary" icon={<ImagePlus className="size-4" />} loading={envoi} disabled={envoi} onClick={() => input.current?.click()}>{t("Ajouter", "Add")}</Button>
       </div>
       <p className="mt-1 text-xs text-muted">{t("Votre produit dans la vraie vie. SINA peut s'en servir pour l'ouverture de votre site et vos publications.", "Your product in real life. SINA can use them at the top of your site and in posts.")}</p>
       <input
@@ -394,12 +413,15 @@ function LifestyleCard() {
           Array.from(e.target.files ?? []).forEach((f) => fd.append("files", f));
           e.target.value = "";
           fd.append("role", "lifestyle");
+          setEnvoi(true);
           try {
             await api(`/api/projects/${id}/files`, { form: fd });
             toast("ok", t("Photos ajoutées. SINA peut s'en servir.", "Photos added. SINA can use them."));
             reload();
           } catch (err) {
             toast("bad", (err as Error).message);
+          } finally {
+            setEnvoi(false);
           }
         }}
       />

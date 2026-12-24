@@ -25,5 +25,7 @@ export const DELETE = handle(async (_req: Request, ctx: { params: Promise<{ pid:
   const user = await requireUser();
   const { pid } = await ctx.params;
   run("DELETE FROM user_prompts WHERE id = ? AND user_id = ?", raw(pid), user.id);
+  // Une demande supprimée quitte aussi ses favorites.
+  run("DELETE FROM prompt_favorites WHERE user_id = ? AND prompt_id = ?", user.id, `u:${raw(pid)}`);
   return ok();
 });

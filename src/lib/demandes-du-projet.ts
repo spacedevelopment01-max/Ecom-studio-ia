@@ -36,8 +36,10 @@ export function demandesDuProjet(user: Pick<User, "id">, p: Project): { demandes
   const aimees = new Set(favorites.filter((f) => !siennes.some((d) => d.id === f) && !f.startsWith("u:")));
   const vars = aimees.size ? promptVars(p) : {};
   const anciennes: DemandeAffichee[] = !aimees.size ? [] : libraryPrompts(lang).filter((x) => aimees.has(x.id)).map((x) => ({ id: x.id, groupe: "mes" as const, titre: x.title, texte: fillPrompt(x.body, vars), onglet: ONGLET[x.target] ?? "pilote", attend: null }));
+  const demandes = [...miennes, ...anciennes, ...siennes];
   return {
-    demandes: [...miennes, ...anciennes, ...siennes], favorites,
+    // Une favorite supprimée, ou d'un autre métier que celui-ci, ne compte pas : « Mes favorites » ouvrait une page vide.
+    demandes, favorites: favorites.filter((f) => demandes.some((d) => d.id === f)),
     groupes: [...(miennes.length || anciennes.length ? [{ id: "mes", nom: L("Mes demandes", "My requests") }] : []), ...GROUPES.filter((g) => siennes.some((d) => d.groupe === g.id)).map((g) => ({ id: g.id, nom: nomDuGroupe(g.id, p.business, lang) }))],
   };
 }

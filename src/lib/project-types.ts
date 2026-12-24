@@ -324,6 +324,15 @@ export function cleanVariants(variants: { name: string; values: string[] }[]): {
 }
 
 /**
+ * Les valeurs écrites à la suite : « Bleu, Vert ». La virgule d'un nombre n'en sépare pas deux (« 0,5 L, 1 L »), sauf dans une liste écrite sans espace
+ * (« 40,42,44 »).
+ */
+export function valeursSaisies(texte: string): string[] {
+  const collee = /^\s*[1-9]\d*(,\d+)+\s*$|\d,\d+,\d/.test(texte);
+  return (collee ? texte : texte.replace(/(\d),(?=\d)/g, "$1\u0000")).split(",").map((x) => x.replace(/\u0000/g, ",").trim()).filter(Boolean);
+}
+
+/**
  * Toutes les combinaisons des options du produit (« Noir / 40 mm », « Noir / 42 mm »…), dans l'ordre saisi, limitées
  * aux 3 premières options et à 100 combinaisons (limites de Shopify).
  */

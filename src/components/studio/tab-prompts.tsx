@@ -19,7 +19,7 @@ const plat = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,
 export default function TabPrompts() {
   const { id, data: project } = useProject();
   const t = useT(), { lang } = useLang(), toast = useToast();
-  const { data, error, reload } = useApi<Vue>(`/api/projects/${id}/demandes-pretes`);
+  const { data, error, reload, setData } = useApi<Vue>(`/api/projects/${id}/demandes-pretes`);
   const { offer } = useAgentPanel(), sina = useAgentUi();
   const [q, setQ] = useState(""), [groupe, setGroupe] = useState(""), [ouverte, setOuverte] = useState<string | null>(null);
   const aimees = useMemo(() => new Set(data?.favorites ?? []), [data?.favorites]);
@@ -41,9 +41,12 @@ export default function TabPrompts() {
     offer({ projectId: id, text: texte });
     toast("ok", texte.includes("[") ? t("Votre demande est dans la conversation : complétez-la, puis envoyez-la.", "Your request is in the conversation: fill it in, then send it.") : t("Votre demande est dans la conversation : relisez-la, puis envoyez-la.", "Your request is in the conversation: read it over, then send it."));
   };
+  /** Le cœur répond tout de suite : sinon un second appui, avant la relecture, refaisait le même geste. Refusé, il revient. */
   const aimer = async (d: DemandeAffichee) => {
-    try { await api(`/api/prompts/${encodeURIComponent(d.id)}`, { method: "PATCH", body: { favorite: !aimees.has(d.id) } }); reload(); }
-    catch (e) { toast("bad", (e as Error).message); }
+    const oui = !aimees.has(d.id), poser = (x: boolean) => setData((v) => v && { ...v, favorites: [...v.favorites.filter((f) => f !== d.id), ...(x ? [d.id] : [])] });
+    poser(oui);
+    try { await api(`/api/prompts/${encodeURIComponent(d.id)}`, { method: "PATCH", body: { favorite: oui } }); void reload(); }
+    catch (e) { poser(!oui); toast("bad", (e as Error).message); }
   };
 
   const filtres = [{ id: "", nom: t("Tout", "All") }, ...(aimees.size ? [{ id: "aimees", nom: t("Mes favorites", "My favorites") }] : []), ...(data?.groupes ?? [])];
@@ -84,7 +87,7 @@ export default function TabPrompts() {
                     <button type="button" onClick={() => setOuverte(ouverte === d.id ? null : d.id)} aria-expanded={ouverte === d.id} aria-label={t(`Écrire « ${d.titre} » à ma façon`, `Write “${d.titre}” my way`)} className="grid size-9 place-items-center rounded-full hover:bg-panel"><Pencil className="size-4 text-muted" /></button>
                   </div>
                 </div>
-                {ouverte === d.id && <MaVersion d={d} onEcrire={ecrire} onCopier={copier} onFini={() => { setOuverte(null); reload(); }} />}
+                {ouverte === d.id && <MaVersion d={d} onEcrire={ecrire} onCopier={copier} onFini={() => void reload().then(() => setOuverte(null))} />}
               </Card>
             </li>)}
           </ul>
@@ -107,12 +110,13 @@ function MaVersion({ d, onEcrire, onCopier, onFini }: { d: DemandeAffichee; onEc
     ? api(`/api/prompts/${encodeURIComponent(d.id)}`, { method: "PATCH", body: { title: titre.trim(), body: texte } })
     : api("/api/prompts", { body: { title: titre.trim(), sector: "", category: d.groupe, target: d.onglet, body: texte, basedOn: d.id } }), t("Gardée dans « Mes demandes ».", "Kept in “My requests”."));
   const supprimer = () => window.confirm(t(`Supprimer « ${d.titre} » ?`, `Delete “${d.titre}”?`)) && agir(() => api(`/api/prompts/${encodeURIComponent(d.id)}`, { method: "DELETE" }), t("Demande supprimée.", "Request deleted."));
+  const manque = titre.trim().length < 2 ? t("Donnez-lui un nom pour la garder.", "Give it a name to keep it.") : texte.trim().length < 10 ? t("Écrivez votre demande en quelques mots pour la garder.", "Write your request in a few words to keep it.") : "";
   return <form className="grid gap-3 border-t border-line p-4" onSubmit={(e) => { e.preventDefault(); void garder(); }} data-ma-version>
     <label className="grid gap-1.5 text-sm font-medium">{t("Son nom", "Its name")}<Input value={titre} maxLength={120} onChange={(e) => setTitre(e.target.value)} /></label>
     <label className="grid gap-1.5 text-sm font-medium">{t("Votre demande", "Your request")}<Textarea value={texte} onChange={(e) => setTexte(e.target.value)} rows={5} maxLength={8000} /></label>
     <div className="flex flex-wrap gap-2">
       <Button type="button" variant="signal" icon={<ArrowRight className="size-4" />} disabled={busy || !texte.trim()} onClick={() => onEcrire(texte)}>{t("Écrire à SINA", "Write to SINA")}</Button>
-      <Button type="submit" variant="secondary" disabled={busy || titre.trim().length < 2 || texte.trim().length < 10}>{t("Garder ma version", "Keep my version")}</Button>
+      <Button type="submit" variant="secondary" disabled={busy || !!manque} title={manque || undefined}>{t("Garder ma version", "Keep my version")}</Button>
       <Button type="button" variant="ghost" icon={<Copy className="size-4" />} onClick={() => onCopier(texte)}>{t("Copier", "Copy")}</Button>
       {d.mienne && <Button type="button" variant="danger" disabled={busy} onClick={supprimer}>{t("Supprimer", "Delete")}</Button>}
     </div>
