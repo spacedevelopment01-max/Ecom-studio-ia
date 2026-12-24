@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useT } from "./i18n";
-import { api, Button, Card, Field, Input, Logo, useApi, useToast } from "./ui";
+import { api, Attente, Button, Card, Field, Input, Logo, Toggle, useApi, useToast } from "./ui";
 
-type Moi = { user: { email: string; name: string; emailEnAttente: string | null } };
+type Moi = { user: { email: string; name: string; emailEnAttente: string | null; emails: { matin: boolean; mois: boolean } } };
 
 export function MesInformations() {
   const t = useT(), toast = useToast(), { data, error, reload } = useApi<Moi>("/api/me"), moi = data?.user;
@@ -43,6 +43,23 @@ export function MesInformations() {
           {dire("email")}{dire("annuler")}
           <div><Button type="submit" variant="secondary" loading={occupe === "email"} disabled={!email.trim() || !secret}>{t("Changer mon adresse", "Change my address")}</Button></div>
         </form>
+      </div>
+    </Card>
+  );
+}
+
+/** Mon compte › Les e-mails du Studio : les deux qui reviennent se coupent ici, chacun seul. La cloche prévient toujours. */
+export function EmailsDuStudio() {
+  const t = useT(), toast = useToast(), { data, error, reload } = useApi<Moi>("/api/me"), emails = data?.user.emails;
+  const regler = async (choix: { matin?: boolean; mois?: boolean }) => { try { await api("/api/me", { method: "PATCH", body: { emails: choix } }); await reload(); } catch (e) { toast("bad", (e as Error).message); } };
+  if (!emails) return <Attente error={error} reload={reload} className="h-32 rounded-3xl" />;
+  return (
+    <Card className="p-6 sm:p-7" data-emails-du-studio>
+      <h2 className="font-display text-2xl font-semibold">{t("Les e-mails du Studio", "Emails from the Studio")}</h2>
+      <p className="mt-1 max-w-2xl text-sm text-muted">{t("Coupez ceux que vous ne voulez plus. La cloche du Studio vous prévient toujours.", "Turn off the ones you no longer want. The Studio's bell still lets you know.")}</p>
+      <div className="mt-4 grid justify-items-start gap-4">
+        <Toggle checked={emails.matin} onChange={(v) => void regler({ matin: v })} label={t("Le matin, quand j'ai une publication à faire", "In the morning, when I have a post to publish")} />
+        <Toggle checked={emails.mois} onChange={(v) => void regler({ mois: v })} label={t("Le point du mois, le premier jour de chaque mois", "The monthly report, on the first day of each month")} />
       </div>
     </Card>
   );

@@ -24,6 +24,7 @@ import { HttpError } from "../auth";
 import { all, json, logError, now, one, run, tx } from "../db";
 import { L, runWithLang, userLang } from "../i18n-server";
 import { loadProject, notify, type Project } from "../projects";
+import { arreterCetEmail, emailsReguliers } from "../emails-reguliers";
 import { mailConfigured, sendMail } from "../mail";
 import { assetUrl, getAsset } from "../library";
 import { planOfProject } from "../plan-gates";
@@ -759,10 +760,11 @@ export async function remindDue(at = now()): Promise<number> {
       cal.reminded = [...cal.reminded, today].slice(-60);
       writeCalendar(r.project_id, cal);
     }
-    if (r.email && (calendarDeps.sendMail || mailConfigured())) {
+    // L'e-mail qu'il a coupé dans « Mon compte » ne part pas ; la cloche, au-dessus, l'a prévenu.
+    if (r.email && emailsReguliers(r.user_id).matin && (calendarDeps.sendMail || mailConfigured())) {
       const text = L(
-        `Bonjour,\n\nVoici ce que tu as à publier aujourd'hui pour « ${r.name} » :\n${body}\n\nLes images et les textes à copier sont dans ton calendrier, dans le Studio. Pense à cocher « Publié » une fois posté.\n\nE-COM STUDIO IA`,
-        `Hello,\n\nHere is what to post today for "${r.name}":\n${body}\n\nImages and texts to copy are in your calendar in the Studio. Remember to tick "Posted" once done.\n\nE-COM STUDIO IA`,
+        `Bonjour,\n\nVoici ce que tu as à publier aujourd'hui pour « ${r.name} » :\n${body}\n\nLes images et les textes à copier sont dans ton calendrier, dans le Studio. Pense à cocher « Publié » une fois posté.\n\nE-COM STUDIO IA\n\n${arreterCetEmail()}`,
+        `Hello,\n\nHere is what to post today for "${r.name}":\n${body}\n\nImages and texts to copy are in your calendar in the Studio. Remember to tick "Posted" once done.\n\nE-COM STUDIO IA\n\n${arreterCetEmail()}`,
       );
       try { await (calendarDeps.sendMail ?? sendMail)({ to: r.email, subject: `${title} — ${r.name}`, text }); } catch (e) { logError("calendar:remind-mail", e); }
     }

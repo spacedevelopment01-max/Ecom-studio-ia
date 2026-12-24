@@ -4,6 +4,7 @@
  * quoi faire, et le lien vers le Studio. Aucune phrase de plus que ce que l'écran montre ; rien quand l'envoi d'e-mails n'est pas réglé.
  */
 import { L } from "../i18n-server";
+import { arreterCetEmail, emailsReguliers, reglageDesEmails } from "../emails-reguliers";
 import { mailConfigured, sendMail, type Mail } from "../mail";
 import { appUrl } from "../settings";
 import { logError, one } from "../db";
@@ -24,14 +25,15 @@ export function courrielDuPoint(p: { id: string; name: string }, point: PointDuM
   const pied = L("Les chiffres que je ne peux pas lire y sont dits, avec la raison. Cet e-mail part une fois par mois, le premier jour.", "The figures I can't read are listed there, with the reason. This email goes out once a month, on the first day.");
   return {
     subject: L(`Ton point du mois : ${mois} — ${p.name}`, `Your monthly report: ${mois} — ${p.name}`),
-    text: [bonjour, debut, ...parties.map(([titre, l]) => [titre && `${titre} :`, ...(l.length > 1 || titre ? l.map((x) => `- ${x}`) : l)].filter(Boolean).join("\n")), `${voir} : ${lien}`, pied, "SINA, E-COM STUDIO IA"].join("\n\n"),
-    html: `<!doctype html><html lang="${L("fr", "en")}"><body style="font-family:Arial,Helvetica,sans-serif;color:#12162a;max-width:600px;margin:0 auto;padding:20px;line-height:1.55;font-size:15px"><p>${bonjour}</p><p>${esc(debut)}</p>${parties.map(([titre, l]) => `${titre ? `<h2 style="font-size:16px;margin:22px 0 6px">${esc(titre)}</h2>` : ""}${l.length > 1 ? `<ul style="margin:0;padding-left:20px">${l.map((x) => `<li style="margin:4px 0">${esc(x)}</li>`).join("")}</ul>` : `<p style="margin:0">${esc(l[0])}</p>`}`).join("")}<p style="margin:26px 0"><a href="${esc(lien)}" style="display:inline-block;background:#0a1030;color:#fff;text-decoration:none;padding:12px 20px;border-radius:999px;font-weight:bold">${esc(voir)}</a></p><p style="font-size:12px;color:#5b6573">${esc(pied)}</p><p>SINA, E-COM STUDIO IA</p></body></html>`,
+    text: [bonjour, debut, ...parties.map(([titre, l]) => [titre && `${titre} :`, ...(l.length > 1 || titre ? l.map((x) => `- ${x}`) : l)].filter(Boolean).join("\n")), `${voir} : ${lien}`, pied, "SINA, E-COM STUDIO IA", arreterCetEmail()].join("\n\n"),
+    html: `<!doctype html><html lang="${L("fr", "en")}"><body style="font-family:Arial,Helvetica,sans-serif;color:#12162a;max-width:600px;margin:0 auto;padding:20px;line-height:1.55;font-size:15px"><p>${bonjour}</p><p>${esc(debut)}</p>${parties.map(([titre, l]) => `${titre ? `<h2 style="font-size:16px;margin:22px 0 6px">${esc(titre)}</h2>` : ""}${l.length > 1 ? `<ul style="margin:0;padding-left:20px">${l.map((x) => `<li style="margin:4px 0">${esc(x)}</li>`).join("")}</ul>` : `<p style="margin:0">${esc(l[0])}</p>`}`).join("")}<p style="margin:26px 0"><a href="${esc(lien)}" style="display:inline-block;background:#0a1030;color:#fff;text-decoration:none;padding:12px 20px;border-radius:999px;font-weight:bold">${esc(voir)}</a></p><p style="font-size:12px;color:#5b6573">${esc(pied)}</p><p>SINA, E-COM STUDIO IA</p><p style="font-size:12px"><a href="${esc(reglageDesEmails())}" style="color:#5b6573">${L("Ne plus recevoir cet e-mail", "Stop receiving this email")}</a></p></body></html>`,
   };
 }
 
 /** Rend vrai quand il est parti. Un envoi en panne ne se rejoue pas : le point reste dans le Studio, et sa cloche l'a prévenu. */
 export async function envoyerLePoint(p: { id: string; userId: string; name: string }, point: PointDuMois): Promise<boolean> {
   const a = one<{ email: string | null }>("SELECT email FROM users WHERE id=?", p.userId)?.email;
-  if (!a || !(courrielDuPointDeps.sendMail || mailConfigured())) return false;
+  // Coupé dans « Mon compte » : le point reste dans le Studio, et la cloche le dit.
+  if (!a || !emailsReguliers(p.userId).mois || !(courrielDuPointDeps.sendMail || mailConfigured())) return false;
   try { await (courrielDuPointDeps.sendMail ?? sendMail)({ to: a, ...courrielDuPoint(p, point) }); return true; } catch (e) { logError("suivi:courriel-du-point", e); return false; }
 }

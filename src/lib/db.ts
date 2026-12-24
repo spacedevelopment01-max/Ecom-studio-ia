@@ -1651,6 +1651,8 @@ const ADDED_COLUMNS: [table: string, column: string, ddl: string][] = [
   // Un acheteur a renoncé à sa commande ou mis fin à son abonnement : réglé (remboursé, arrêté) le…
   ["retractations", "regle_at", "INTEGER"],
   ["resiliations", "regle_at", "INTEGER"],
+  // Les e-mails réguliers du Studio qu'il a coupés (« matin,mois ») : aucun au départ (emails-reguliers.ts).
+  ["users", "emails_coupes", "TEXT NOT NULL DEFAULT ''"],
   // Un avis Google collé : ses étoiles, et le jour où le client a publié sa réponse.
   ["fiche_google_reponses", "note", "INTEGER"],
   ["fiche_google_reponses", "repondu_at", "INTEGER"],

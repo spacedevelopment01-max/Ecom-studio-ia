@@ -10,7 +10,7 @@ import { Attente, Badge, Card, formatDate, Logo, ThemeToggle, useApi, useToast }
 import { LangSwitch, useLang, useT } from "./i18n";
 import { formatEur, useBilling } from "./billing-client";
 import { ProjectSubscriptionDialog, SUB_STATUS } from "./studio/project-subscription";
-import { MesInformations } from "./mes-informations";
+import { EmailsDuStudio, MesInformations } from "./mes-informations";
 import { SecurityCard } from "./password-forms";
 import { PaymentStatus } from './payment-status';
 import { SupportPanel } from './support-panel';
@@ -90,6 +90,7 @@ export function AccountPage() {
         )}
         {/* Mot de passe et déconnexion (visible même si le forfait ne se charge pas) */}
         <MesInformations />
+        <section id="emails" className="scroll-mt-24"><EmailsDuStudio /></section>
         <SecurityCard />
         <section id="assistance" className="scroll-mt-24"><SupportPanel /></section>
         <PrivacyPanel />

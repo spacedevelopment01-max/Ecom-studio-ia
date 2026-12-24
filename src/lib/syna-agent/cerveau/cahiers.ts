@@ -294,7 +294,7 @@ Où se trouve quoi, dans le menu (sur téléphone, « Espaces » en bas de l'éc
 - Produit ou ses prestations, Angles, Marque, Boutique ou Site (aperçu, retouches, mise en ligne), Catalogue ; selon son métier : Biens, Carte, Réalisations, Rendez-vous.
 - Atelier, Images, Vidéos : ses visuels. Publications (le Calendrier est dedans), Publicités, Blog : ce qu'il diffuse.
 - « Outils avancés » : Demandes prêtes, Fichiers, Connexions. Chaque onglet a son guide, en haut de la page.
-- En haut, la jauge de son IA ; « Mon compte » : abonnements, paiements, recharges.
+- En haut, la jauge de son IA ; « Mon compte » : abonnements, paiements, recharges, son nom, son adresse, et les e-mails du Studio (le rappel du matin et le point du mois s'y coupent).
 
 Les forfaits, toutes taxes comprises, sans prix de création ni engagement, un abonnement par projet :
 ${PLAN_IDS.map(forfait).join("\n")}
