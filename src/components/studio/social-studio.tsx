@@ -15,7 +15,7 @@ import { addDays, addMonths, endOfMonth, endOfWeek, format, isSameMonth, startOf
 import { enUS, fr } from "date-fns/locale";
 import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
 import { ArrowDown, ArrowUp, BarChart3, Bot, Gauge, CalendarDays, CalendarPlus, Clapperboard, ImageIcon, Check, ChevronLeft, ChevronRight, Copy, ListChecks, MapPin, MessageSquare, Pause, Pencil, Play, Plus, Send, Sparkles, Target, Trash2, Type, Wand2, X } from "lucide-react";
-import { api, Badge, Button, Card, cx, Empty, Field, Input, Modal, Select, Spinner, Textarea, useApi, useToast } from "../ui";
+import { api, Badge, Button, Card, cx, Empty, Field, Input, Ligne, Modal, Select, Spinner, Textarea, useApi, useToast } from "../ui";
 import { useLang, useT } from "../i18n";
 import { useBudgetPct } from "../billing-client";
 import { useGarde } from "./garde";
@@ -432,7 +432,7 @@ function CreatePanel({ data, onDone, onGo, reload }: { data: Data; onDone: () =>
       </Card>
       <Card className="grid gap-4 p-5 sm:p-7">
         <h3 className="font-display text-xl font-semibold">{t("Demander en une phrase", "Ask in one sentence")}</h3>
-        <Textarea rows={2} value={ask} onChange={(e) => setF({ ask: e.target.value })} placeholder={t("Ex. Prépare mes publications pour les 30 prochains jours, avec 3 publications par jour, des images, des vidéos et des textes.", "E.g. Prepare my posts for the next 30 days, 3 posts a day, with images, videos and text.")} />
+        <Textarea autoGrow rows={2} value={ask} onChange={(e) => setF({ ask: e.target.value })} placeholder={t("Ex. 3 publications par jour pendant 30 jours", "E.g. 3 posts a day for 30 days")} aria-label={t("Votre demande", "Your request")} />
         <div><Button variant="secondary" icon={<Wand2 className="size-4" />} loading={busy} disabled={ask.trim().length < 5 || sansAngle} onClick={fromAsk}>{t("Préparer (gratuit)", "Prepare (free)")}</Button></div>
       </Card>
       <Card className="grid gap-4 p-5 sm:p-7">
@@ -546,7 +546,7 @@ function ModifierEnUnePhrase({ reload }: { reload: () => void }) {
         <p className="flex items-center gap-2 font-semibold"><MessageSquare className="size-4" /> {t("Modifier le calendrier en une phrase", "Edit the calendar in one sentence")}</p>
         <p className="text-sm text-muted">{t("Par exemple : « Pas le week-end », « Décale tout d'une semaine », « Mets les vidéos le vendredi à 18 h ». Vous voyez le résultat avant de l'accepter ; si l'IA doit s'en mêler, son prix s'affiche d'abord.", "For example: “No weekends”, “Push everything back a week”, “Move videos to Friday at 6pm”. You see the result before accepting it; if AI is needed, its price shows first.")}</p>
         <div className="flex gap-2">
-          <Input value={chat} onChange={(e) => changer({ chat: e.target.value })} onKeyDown={(e) => e.key === "Enter" && send()} placeholder={t("Votre demande", "Your request")} />
+          <Ligne value={chat} onChange={(e) => changer({ chat: e.target.value })} onKeyDown={(e) => e.key === "Enter" && send()} placeholder={t("Votre demande", "Your request")} />
           <Button onClick={() => send()} loading={sending}>{t("Envoyer", "Send")}</Button>
         </div>
         <AiWait busy={sending} label={t("Modification du calendrier…", "Editing the calendar…")} waitKey="social-edit" expectedMs={15000} />
@@ -764,8 +764,8 @@ function PostEditorV2({ postId, data, onClose, onChanged, onOuvrir, onPublier, o
           <Field label={t("Jour", "Day")} htmlFor="pe-date"><Input id="pe-date" type="date" value={f.date} onChange={(e) => changer({ date: e.target.value })} /></Field>
           <Field label={t("Heure", "Time")} htmlFor="pe-time" hint={tz !== Intl.DateTimeFormat().resolvedOptions().timeZone ? t(`Heure de ${tz.split("/").pop()?.replace(/_/g, " ")}`, `${tz.split("/").pop()?.replace(/_/g, " ")} time`) : undefined}><Input id="pe-time" type="time" value={f.time} onChange={(e) => changer({ time: e.target.value })} /></Field>
           <Field label={t("Réseau", "Network")} htmlFor="pe-net"><Select id="pe-net" value={f.network} onChange={(e) => { const network = e.target.value; changer({ network, connectionId: data.accounts.find((a) => a.provider === network && a.status === "active")?.id ?? "" }); }}>{Object.entries(NET).map(([k, n]) => <option key={k} value={k}>{n.label}</option>)}</Select></Field>
-          <Field label={t("Titre", "Title")} htmlFor="pe-title"><Input id="pe-title" value={f.title} onChange={(e) => changer({ title: e.target.value })} /></Field>
-          <Field label={t("Mots-clés", "Keywords")} htmlFor="pe-tags" hint={reseau.hashtags[1] ? t(`${reseau.hashtags[1]} au plus sur ${reseau.label}`, `${reseau.hashtags[1]} at most on ${reseau.label}`) : undefined}><Input id="pe-tags" value={f.hashtags} onChange={(e) => changer({ hashtags: e.target.value })} /></Field>
+          <Field label={t("Titre", "Title")} htmlFor="pe-title"><Ligne id="pe-title" value={f.title} onChange={(e) => changer({ title: e.target.value })} /></Field>
+          <Field label={t("Mots-clés", "Keywords")} htmlFor="pe-tags" hint={reseau.hashtags[1] ? t(`${reseau.hashtags[1]} au plus sur ${reseau.label}`, `${reseau.hashtags[1]} at most on ${reseau.label}`) : undefined}><Ligne id="pe-tags" value={f.hashtags} onChange={(e) => changer({ hashtags: e.target.value })} /></Field>
           <Field label={t("Lien", "Link")} htmlFor="pe-link"><Input id="pe-link" type="url" inputMode="url" value={f.link} onChange={(e) => changer({ link: e.target.value })} placeholder="https://" /></Field>
           {relie && <Field label={t("Compte", "Account")} htmlFor="pe-acct"><Select id="pe-acct" value={f.connectionId} onChange={(e) => changer({ connectionId: e.target.value })}><option value="">{t("Aucun", "None")}</option>{data.accounts.filter((a) => a.provider === f.network).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</Select></Field>}
         </div>

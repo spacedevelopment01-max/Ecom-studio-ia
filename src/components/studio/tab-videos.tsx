@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Clapperboard, Download, Film, RotateCcw, Search, Upload, Wand2 } from "lucide-react";
-import { api, Button, Card, cx, Empty, Field, Input, Modal, Select, useApi, useToast } from "../ui";
+import { api, Button, Card, cx, Empty, Field, Ligne, Modal, Select, useApi, useToast } from "../ui";
 import { useAdresse } from "./adresse";
 import { useGarde } from "./garde";
 import { useProject } from "./project-context";
@@ -179,7 +179,7 @@ function SearchClips({ services, peopleAllowed, onStarted }: { services: boolean
     <div className="grid gap-4" data-bank-search-dialog>
       <p className="text-sm text-muted">{t("Le studio cherche des plans libres de droits sur votre sujet (ou, sans sujet, sur votre activité) et vérifie leurs mots-clés. Gratuit, aucune IA de vidéo.", "The studio searches royalty-free clips on your subject (or, without one, on your business) and checks their keywords. Free, no AI video.")}</p>
       <div className="grid gap-3 sm:grid-cols-3">
-        <Field label={t("Sujet (facultatif)", "Subject (optional)")} htmlFor="vs-topic"><Input id="vs-topic" value={f.topic} maxLength={200} onChange={(e) => setF({ ...f, topic: e.target.value })} placeholder={services ? t("Ex. atelier, mains sur l'établi", "E.g. workshop, hands on the bench") : t("Ex. café du matin, cuisine lumineuse", "E.g. morning coffee, bright kitchen")} /></Field>
+        <Field label={t("Sujet (facultatif)", "Subject (optional)")} htmlFor="vs-topic"><Ligne id="vs-topic" value={f.topic} maxLength={200} onChange={(e) => setF({ ...f, topic: e.target.value })} placeholder={services ? t("Ex. les mains à l'ouvrage", "E.g. hands at work") : t("Ex. le café du matin", "E.g. the morning coffee")} /></Field>
         <Field label="Format" htmlFor="vs-aspect"><Select id="vs-aspect" value={aspect} onChange={(e) => setAspect(e.target.value as typeof aspect)}><option value="9:16">{t("Vertical (story, reel)", "Vertical (story, reel)")}</option><option value="16:9">{t("Paysage (site, YouTube)", "Landscape (website, YouTube)")}</option></Select></Field>
         <Field label={t("Nombre", "Count")} htmlFor="vs-count"><Select id="vs-count" value={f.count} onChange={(e) => setF({ ...f, count: Number(e.target.value) })}>{[1, 2, 3].map((n) => <option key={n} value={n}>{n}</option>)}</Select></Field>
       </div>
@@ -250,7 +250,7 @@ function AiClip({ onStarted,preparation }: { onStarted: (jobId?: string) => void
         <p className="text-xs text-muted">{t("Votre banque d'images est vide : ajoutez d'abord une image dans l'onglet Images.", "Your image bank is empty: add an image in the Images tab first.")}</p>
       )}
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label={t("Mouvement souhaité (facultatif)", "Desired motion (optional)")} htmlFor="va-prompt"><Input id="va-prompt" value={prompt} maxLength={300} onChange={(e) => setPrompt(e.target.value)} placeholder={t("Ex. lent travelling avant, lumière du matin", "E.g. slow push-in, morning light")} /></Field>
+        <Field label={t("Mouvement souhaité (facultatif)", "Desired motion (optional)")} htmlFor="va-prompt"><Ligne id="va-prompt" value={prompt} maxLength={300} onChange={(e) => setPrompt(e.target.value)} placeholder={t("Ex. la caméra avance", "E.g. the camera moves in")} /></Field>
         <Field label="Format" htmlFor="va-aspect"><Select id="va-aspect" value={aspect} onChange={(e) => { const v = e.target.value as "9:16" | "16:9"; if (duSite) setDuSite(v); else garder(v); }}><option value="9:16">{t("Vertical (story, reel)", "Vertical (story, reel)")}</option><option value="16:9">{t("Paysage (site, YouTube)", "Landscape (website, YouTube)")}</option></Select></Field>
       </div>
       <div className="flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">

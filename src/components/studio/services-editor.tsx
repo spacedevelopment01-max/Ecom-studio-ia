@@ -23,8 +23,8 @@ export function ServicesEditor({ value, onChange, idPrefix = "svc" }: { value: S
             </div>
             <Ligne value={r.description} onChange={(e) => set(i, { description: e.target.value })} placeholder={t("Description courte (facultatif)", "Short description (optional)")} aria-label={t(`Prestation ${i + 1} : description`, `Service ${i + 1}: description`)} className="text-sm" maxLength={1000} />
             <div className="grid grid-cols-2 gap-2">
-              <Input value={r.price ?? ""} onChange={(e) => set(i, { price: e.target.value })} placeholder={t("Prix (facultatif)", "Price (optional)")} aria-label={t(`Prestation ${i + 1} : prix`, `Service ${i + 1}: price`)} className="h-10 text-sm" maxLength={60} />
-              <Input value={r.duration ?? ""} onChange={(e) => set(i, { duration: e.target.value })} placeholder={t("Durée (facultatif)", "Duration (optional)")} aria-label={t(`Prestation ${i + 1} : durée`, `Service ${i + 1}: duration`)} className="h-10 text-sm" maxLength={60} />
+              <Input value={r.price ?? ""} onChange={(e) => set(i, { price: e.target.value })} placeholder={t("Prix", "Price")} aria-label={t(`Prestation ${i + 1} : prix`, `Service ${i + 1}: price`)} className="h-10 text-sm" maxLength={60} />
+              <Input value={r.duration ?? ""} onChange={(e) => set(i, { duration: e.target.value })} placeholder={t("Durée", "Duration")} aria-label={t(`Prestation ${i + 1} : durée`, `Service ${i + 1}: duration`)} className="h-10 text-sm" maxLength={60} />
             </div>
           </li>
         ))}

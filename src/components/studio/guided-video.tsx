@@ -8,7 +8,7 @@ import {CommunicationAngleSelector,useAngleAbsent,useCommunicationAngle} from ".
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Clapperboard, Download, Pencil, Send, Wand2 } from "lucide-react";
-import { api, Button, Card, cx, Field, Input, useApi, useToast } from "../ui";
+import { api, Button, Card, cx, Field, Ligne, useApi, useToast } from "../ui";
 import { useLang, useT } from "../i18n";
 import { useAdresse } from "./adresse";
 import { useProject } from "./project-context";
@@ -187,8 +187,8 @@ export function GuidedVideo({ as,initialSlot }: { as: "post" | "ad";initialSlot?
         {jobs[0] && <JobProgress job={jobs[0]} />}
         {modele&&<div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-signal bg-signal-soft px-3 py-2 text-sm" data-video-atelier-modele={modele.id}><span>{t(`Modèle de l'atelier : ${modele.nom}. Aucune main, aucune personne${quote?.safePlan?"":" ; une image fixe est faite et relue, puis filmée"}.`,`Workshop template: ${modele.nom}. No hands, no people${quote?.safePlan?"":"; a still is made and checked, then filmed"}.`)}</span><button type="button" className="underline" onClick={()=>setModele(null)}>{t("Retirer le modèle","Remove the template")}</button></div>}
         {avecOffre&&<div className="grid gap-3 rounded-xl border border-line p-3 sm:grid-cols-2" data-video-offre>
-          <Field label={t("Votre offre, écrite en grand","Your offer, written large")} hint={t("Avec vos mots : elle n'est jamais inventée.","In your own words: it is never made up.")}><Input value={offre.texte} maxLength={OFFRE_MAX} placeholder={t("−20 % sur tout","20% off everything")} onChange={e=>setOffre({...offre,texte:e.target.value})} data-video-offre-texte /></Field>
-          <Field label={t("Jusqu'à quand ?","Until when?")} hint={t("Facultatif : écrite à la fin de la vidéo.","Optional: written at the end of the video.")}><Input value={offre.fin} maxLength={70} placeholder={t("Jusqu'au 31 décembre","Until 31 December")} onChange={e=>setOffre({...offre,fin:e.target.value})} data-video-offre-fin /></Field>
+          <Field label={t("Votre offre, écrite en grand","Your offer, written large")} hint={t("Avec vos mots : elle n'est jamais inventée.","In your own words: it is never made up.")}><Ligne value={offre.texte} maxLength={OFFRE_MAX} placeholder={t("−20 % sur tout","20% off everything")} onChange={e=>setOffre({...offre,texte:e.target.value})} data-video-offre-texte /></Field>
+          <Field label={t("Jusqu'à quand ?","Until when?")} hint={t("Facultatif : écrite à la fin de la vidéo.","Optional: written at the end of the video.")}><Ligne value={offre.fin} maxLength={70} placeholder={t("Jusqu'au 31 décembre","Until 31 December")} onChange={e=>setOffre({...offre,fin:e.target.value})} data-video-offre-fin /></Field>
         </div>}
         <SubjectPicker subjects={subjects} value={subjectKey} onChange={setSubjectKey} request={request} onRequest={setRequest} idPrefix={`video-${as}`} video photoOptional surface={as === "ad" ? "ad_video" : "post_video"} />
         <div className="grid gap-4 sm:grid-cols-3">

@@ -139,7 +139,7 @@ export function SectionLibrary({
                     <li key={i.type}>
                       <button type="button" role="option" aria-selected={sel === i.type} disabled={!!busy} onMouseEnter={() => hover(i.type)} onFocus={() => setSel(i.type)} onClick={() => click(i.type)} className={cx("group flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm disabled:opacity-60", sel === i.type ? "bg-paper-2 font-medium text-ink" : "text-ink-2 hover:bg-paper-2")}>
                         <span className="truncate">{i.name}</span>
-                        {i.addable === false ? <Settings2 className="size-3.5 shrink-0 text-muted" aria-label={t("Déjà présente : réglages", "Already present: settings")} /> : busy === i.type ? <Loader2 className="size-3.5 animate-spin" /> : <Plus className={cx("size-3.5 shrink-0 text-muted", sel === i.type ? "opacity-100" : "opacity-0 group-hover:opacity-100")} />}
+                        {i.addable === false ? <Settings2 className="size-3.5 shrink-0 text-muted" aria-label={t("Déjà présente : réglages", "Already present: settings")} /> : busy === i.type ? <Loader2 className="size-3.5 animate-spin" /> : <Plus className={cx("size-3.5 shrink-0 text-muted", sel === i.type ? "opacity-100" : "opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100")} />}
                       </button>
                     </li>
                   ))}

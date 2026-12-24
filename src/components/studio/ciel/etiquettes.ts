@@ -3,6 +3,9 @@ import type { Point } from "@/lib/ciel/forme";
 export type Zone = { x: number; y: number; w: number; h: number };
 export const zoneAutour = (p: Point, r: number): Zone => ({ x: p.x - r, y: p.y - r, w: r * 2, h: r * 2 });
 
+/** Le chiffre posé en haut à droite d'une petite étoile (`.ciel-sat > i`, ciel.css), avec deux points d'air autour. */
+export const zoneDeLaPastille = (p: Point, w: number): Zone => ({ x: p.x + 1, y: p.y - 21, w: Math.max(w, 16) + 4, h: 20 });
+
 /** La place du nom du projet, écrit sous le cœur : sa vraie largeur (avant, 90 points pour tous : « Maison & Horizon » cachait l'état d'une étoile). */
 export const zoneDuNom = (coeur: Point, rayon: number, w: number, h: number): Zone => ({ x: coeur.x - Math.max(w, 90) / 2, y: coeur.y + rayon, w: Math.max(w, 90), h: Math.max(h + 18, 42) });
 

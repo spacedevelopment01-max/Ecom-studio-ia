@@ -61,7 +61,7 @@ describe("chaque onglet s'ouvre bien aligné", () => {
     const laCase = () => e.un('textarea[aria-label="Adresse"]');
     await ecrire(laCase(), "5 chemin du Moulin\n13100 Aix-en-Provence\r\nFrance");
     expect(laCase().value).toBe("5 chemin du Moulin 13100 Aix-en-Provence France");
-    const envoyer = vi.fn(), retenir = vi.fn(), touche = (key: string) => (proprietes(laCase()).onKeyDown as (x: unknown) => void)({ key, nativeEvent: { isComposing: false }, preventDefault: retenir, currentTarget: { form: { requestSubmit: envoyer } } });
+    const envoyer = vi.fn(), retenir = vi.fn(), touche = (key: string) => (proprietes(laCase()).onKeyDown as (x: unknown) => void)({ key, nativeEvent: { isComposing: false }, preventDefault: retenir, currentTarget: { form: { requestSubmit: envoyer, querySelector: () => null } } });
     touche("a"); expect(envoyer).not.toHaveBeenCalled(); touche("Enter"); expect(envoyer).toHaveBeenCalledTimes(1); expect(retenir).toHaveBeenCalledTimes(1);
     await e.fermer();
     // Une phrase, une adresse, un horaire, le détail d'un produit : aucune de ces cases ne coupe plus ce qu'on y a écrit.

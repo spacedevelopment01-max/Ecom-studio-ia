@@ -9,7 +9,7 @@
 import { useALEcran } from "./a-l-ecran";
 import { cloneElement, useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { Archive, ArrowDown, ArrowUp, Eye, ImagePlus, KeyRound, Map as MapIcon, Plus, Save, Send, Trash2 } from "lucide-react";
-import { api, Badge, Button, Card, cx, Empty, Field, Input, Modal, Select, Spinner, Textarea, useApi, useToast } from "../ui";
+import { api, Badge, Button, Card, cx, Empty, Field, Input, Ligne, Modal, Select, Spinner, Textarea, useApi, useToast } from "../ui";
 import { useT } from "../i18n";
 import { SiteAJour } from "./site-a-jour";
 import { useProject } from "./project-context";
@@ -127,7 +127,7 @@ export default function TabBiens() {
       ) : (<>
         <div className="mb-3 flex flex-wrap items-center gap-2">
           {VUES.map(([k, label, f]) => <button key={k} type="button" aria-pressed={vue === k} onClick={() => { setVue(k); setLimite(PAR_PAGE); }} className={cx("min-h-9 rounded-full border px-3 text-sm", vue === k ? "border-ink bg-ink text-paper" : "border-line hover:border-ink")}>{label} <span className="opacity-60">{biens.filter(f).length}</span></button>)}
-          {biens.length > 6 && <Input className="min-w-44 flex-1" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Chercher un bien, une ville, une référence", "Find a property, city, reference")} aria-label={t("Chercher un bien", "Find a property")} />}
+          {biens.length > 6 && <Input className="min-w-0 flex-1 basis-64" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Chercher un bien, une ville…", "Find a property or a city…")} aria-label={t("Chercher un bien", "Find a property")} />}
         </div>
         <ul className="grid gap-2">
           {list.slice(0, limite).map((b) => {
@@ -191,7 +191,7 @@ function AddBien({ open, onClose, onCreated }: { open: boolean; onClose: () => v
         <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t("Transaction", "Transaction")}>
           {(["vente", "location"] as const).map((x) => <button key={x} type="button" role="radio" aria-checked={transaction === x} onClick={() => setTransaction(x)} className={cx("rounded-2xl border-2 p-4 text-left text-sm", transaction === x ? "border-signal" : "border-line")}>{x === "vente" ? t("À vendre", "For sale") : t("À louer", "For rent")}</button>)}
         </div>
-        <Fld label={t("Titre du bien (facultatif)", "Property title (optional)")} hint={t("Ex. « Maison avec jardin ». Une référence (V-0001, L-0001…) est attribuée d'office.", "E.g. “House with garden”. A reference (V-0001, L-0001…) is assigned automatically.")}><Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} /></Fld>
+        <Fld label={t("Titre du bien (facultatif)", "Property title (optional)")} hint={t("Ex. « Maison avec jardin ». Une référence (V-0001, L-0001…) est attribuée d'office.", "E.g. “House with garden”. A reference (V-0001, L-0001…) is assigned automatically.")}><Ligne value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} /></Fld>
         <div className="flex justify-end gap-2"><Button variant="secondary" onClick={onClose}>{t("Annuler", "Cancel")}</Button><Button variant="signal" loading={busy} onClick={create}>{t("Créer le brouillon", "Create draft")}</Button></div>
       </div>
     </Modal>
@@ -250,18 +250,18 @@ function EditBien({ bien, onClose, onSaved, preview }: { bien: Bien; onClose: ()
         <section className="grid gap-4 sm:grid-cols-2">
           <Fld label={t("Transaction", "Transaction")} hint={live ? t("Pour en changer, retirez d'abord ce bien de l'affichage.", "To change it, hide this property first.") : undefined}><Select value={transaction} onChange={(e) => setTransaction(e.target.value as never)} disabled={live}><option value="vente">{t("À vendre", "For sale")}</option><option value="location">{t("À louer", "For rent")}</option></Select></Fld>
           <Fld label={t("Type de bien", "Property type")}><Select value={d.type} onChange={(e) => set("type", e.target.value)}>{TYPES.map(([v, fr, en]) => <option key={v} value={v}>{t(fr, en)}</option>)}</Select></Fld>
-          <Fld label={t("Titre (cartes et listes) *", "Title (cards and lists) *")}><Input value={d.title} maxLength={120} onChange={(e) => set("title", e.target.value)} /></Fld>
-          <Fld label={t("Titre de la fiche (facultatif)", "Listing headline (optional)")} hint={t("Ex. « Une maison ouverte sur le jardin ».", "E.g. “A house open onto the garden”.")}><Input value={d.headline} maxLength={140} onChange={(e) => set("headline", e.target.value)} /></Fld>
-          <Fld label={t("Accroche (une phrase)", "Summary (one sentence)")}><Input value={d.summary} maxLength={180} onChange={(e) => set("summary", e.target.value)} /></Fld>
+          <Fld label={t("Titre (cartes et listes) *", "Title (cards and lists) *")}><Ligne value={d.title} maxLength={120} onChange={(e) => set("title", e.target.value)} /></Fld>
+          <Fld label={t("Titre de la fiche (facultatif)", "Listing headline (optional)")} hint={t("Ex. « Une maison ouverte sur le jardin ».", "E.g. “A house open onto the garden”.")}><Ligne value={d.headline} maxLength={140} onChange={(e) => set("headline", e.target.value)} /></Fld>
+          <Fld label={t("Accroche (une phrase)", "Summary (one sentence)")}><Ligne value={d.summary} maxLength={180} onChange={(e) => set("summary", e.target.value)} /></Fld>
           <Fld label={t("Ville *", "City *")} hint={t("Ex. « Lyon 6e » : les arrondissements comptent comme la même ville pour les biens similaires.", "E.g. “Lyon 6e”: districts count as the same city for similar listings.")}><Input value={d.city} maxLength={80} onChange={(e) => set("city", e.target.value)} /></Fld>
           <Fld label={t("Code postal", "Postcode")}><Input value={d.postalCode} maxLength={12} onChange={(e) => set("postalCode", e.target.value)} /></Fld>
           <Fld label={t("Secteur ou quartier", "Area")}><Input value={d.sector} maxLength={80} onChange={(e) => set("sector", e.target.value)} /></Fld>
-          <Fld label={t("Adresse", "Address")}><Input value={d.address} maxLength={160} onChange={(e) => set("address", e.target.value)} /></Fld>
+          <Fld label={t("Adresse", "Address")}><Ligne value={d.address} maxLength={160} onChange={(e) => set("address", e.target.value)} /></Fld>
           <Fld label={t("Adresse affichée sur le site", "Address shown on the site")}><Select value={d.addressVisibility} onChange={(e) => set("addressVisibility", e.target.value as never)}><option value="secteur">{t("Ville et secteur seulement", "City and area only")}</option><option value="exacte">{t("Adresse exacte", "Exact address")}</option><option value="masquee">{t("Rien", "Nothing")}</option></Select></Fld>
         </section>
         <section className="grid gap-4 sm:grid-cols-3">
           {transaction === "vente" ? numField("price", t("Prix (€) *", "Price (€) *")) : <>{numField("rent", t("Loyer hors charges (€ / mois) *", "Rent excl. charges (€ / month) *"))}{numField("charges", t("Charges (€ / mois)", "Charges (€ / month)"))}{numField("deposit", t("Dépôt de garantie (€)", "Deposit (€)"))}</>}
-          {transaction === "location" && <Fld label={t("Honoraires à la charge du locataire", "Fees paid by the tenant")} hint={t("Par exemple : « 540 € TTC, dont 150 € pour l'état des lieux ».", "E.g. “€540 incl. VAT, of which €150 for the inventory”.")}><Input value={d.fees} maxLength={200} onChange={(e) => set("fees", e.target.value)} /></Fld>}
+          {transaction === "location" && <Fld label={t("Honoraires à la charge du locataire", "Fees paid by the tenant")} hint={t("Par exemple : « 540 € TTC, dont 150 € pour l'état des lieux ».", "E.g. “€540 incl. VAT, of which €150 for the inventory”.")}><Ligne value={d.fees} maxLength={200} onChange={(e) => set("fees", e.target.value)} /></Fld>}
           {numField("surface", t("Surface habitable (m²) *", "Living area (m²) *"))}
           {numField("land", t("Terrain (m²)", "Land (m²)"))}
           {numField("rooms", t("Pièces", "Rooms"))}
@@ -286,13 +286,15 @@ function EditBien({ bien, onClose, onSaved, preview }: { bien: Bien; onClose: ()
           {!d.photos.length && <p className="text-sm text-muted">{t("Les photos viennent des médias de ce projet (onglet Images ou Fichiers). Une même photo ne peut pas servir deux fois.", "Photos come from this project's media (Images or Files tab). The same photo can't be used twice.")}</p>}
           <ul className="grid gap-2">
             {d.photos.map((p, i) => (
-              <li key={p.assetId} className="flex items-center gap-3 rounded-xl border border-line p-2">
+              <li key={p.assetId} className="flex flex-wrap items-center gap-2 rounded-xl border border-line p-2 sm:flex-nowrap sm:gap-3">
                 <img src={thumb(p.assetId)} alt="" className="h-14 w-20 shrink-0 rounded-lg object-cover" />
                 {i === 0 && <Badge tone="signal">{t("Couverture", "Cover")}</Badge>}
-                <Input className="flex-1" value={p.alt} maxLength={200} placeholder={t("Description de la photo (lecteurs d'écran, référencement)", "Photo description (screen readers, SEO)")} onChange={(e) => set("photos", d.photos.map((x, j) => (j === i ? { ...x, alt: e.target.value } : x)))} aria-label={t(`Description de la photo ${i + 1}`, `Description of photo ${i + 1}`)} />
-                <Button size="sm" variant="ghost" aria-label={t("Monter", "Move up")} disabled={i === 0} onClick={() => movePhoto(i, -1)} icon={<ArrowUp className="size-4" />} />
-                <Button size="sm" variant="ghost" aria-label={t("Descendre", "Move down")} disabled={i === d.photos.length - 1} onClick={() => movePhoto(i, 1)} icon={<ArrowDown className="size-4" />} />
-                <Button size="sm" variant="ghost" aria-label={t("Retirer la photo de la fiche", "Remove photo from listing")} onClick={() => set("photos", d.photos.filter((_, j) => j !== i))} icon={<Trash2 className="size-4" />} />
+                <Ligne className="order-last basis-full sm:order-none sm:flex-1 sm:basis-0" value={p.alt} maxLength={200} placeholder={t("Ce qu'on voit sur la photo", "What the photo shows")} onChange={(e) => set("photos", d.photos.map((x, j) => (j === i ? { ...x, alt: e.target.value } : x)))} aria-label={t(`Description de la photo ${i + 1}`, `Description of photo ${i + 1}`)} />
+                <span className="ml-auto flex shrink-0">
+                  <Button size="sm" variant="ghost" className="!px-2.5" aria-label={t("Monter", "Move up")} disabled={i === 0} onClick={() => movePhoto(i, -1)} icon={<ArrowUp className="size-4" />} />
+                  <Button size="sm" variant="ghost" className="!px-2.5" aria-label={t("Descendre", "Move down")} disabled={i === d.photos.length - 1} onClick={() => movePhoto(i, 1)} icon={<ArrowDown className="size-4" />} />
+                  <Button size="sm" variant="ghost" className="!px-2.5" aria-label={t("Retirer la photo de la fiche", "Remove photo from listing")} onClick={() => set("photos", d.photos.filter((_, j) => j !== i))} icon={<Trash2 className="size-4" />} />
+                </span>
               </li>
             ))}
           </ul>
@@ -393,7 +395,7 @@ function MentionsForm({ d, transaction, set, setM, fautes }: { d: Data; transact
             {nombre(t("Charges moyennes par an (€)", "Average yearly charges (€)"), c.charges, (n) => setM("copropriete", { charges: n }))}
           </div>
           {choix(t("Une procédure est-elle en cours contre la copropriété ?", "Any legal procedure against the co-ownership?"), c.procedure == null ? "" : c.procedure ? "1" : "0", [["0", t("Non", "No")], ["1", t("Oui", "Yes")]], (v) => setM("copropriete", { procedure: v === "1" }))}
-          {c.procedure && <Fld label={t("Laquelle ? (si vous voulez)", "Which one? (optional)")}><Input maxLength={200} value={c.detail} onChange={(ev) => setM("copropriete", { detail: ev.target.value })} /></Fld>}
+          {c.procedure && <Fld label={t("Laquelle ? (si vous voulez)", "Which one? (optional)")}><Ligne maxLength={200} value={c.detail} onChange={(ev) => setM("copropriete", { detail: ev.target.value })} /></Fld>}
         </>}
       </div>}
       {!!phrases.length && <div className="rounded-xl bg-paper-2 p-3 text-sm"><p className="mb-1 text-xs text-muted">{t("Le site écrira :", "The site will write:")}</p>{phrases.map((x) => <p key={x}>{x}</p>)}</div>}

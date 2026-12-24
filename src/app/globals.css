@@ -268,9 +268,29 @@ html:not(.js) .hp .reveal { opacity: 1; transform: none; }
 main :is(input, select, textarea) { scroll-margin-block: 7rem; }
 /* Un choix trop long pour sa liste finit par « … », jamais au milieu d'une lettre. */
 select { text-overflow: ellipsis; }
+/* De même pour le texte d'aide écrit en gris dans une case vide : sur un petit téléphone, il finit par « … ». Ce que le client écrit, lui, n'est jamais raccourci. */
+input:placeholder-shown { text-overflow: ellipsis; }
+/* L'iPhone agrandit toute la page quand on touche une case écrite en moins de 16 points, et la laisse agrandie. Au doigt, chaque case s'écrit donc en 16 points
+   (18 avec « Taille du texte : Grande ») ; celles de SINA l'étaient déjà. */
+@media (pointer: coarse) {
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), select, textarea, [role="textbox"]):not(.text-lg, .text-xl, .text-2xl) { font-size: 16px; }
+  html[data-texte="large"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), select, textarea, [role="textbox"]):not(.text-lg, .text-xl, .text-2xl) { font-size: 18px; }
+}
 /* La flèche d'une liste déroulante est dans la case : le navigateur la collait à son bord arrondi. Celles qui dessinent déjà la leur (Select, dans ui.tsx) ne changent pas. */
 select:not(.appearance-none, [multiple], [size]) { appearance: none; padding-right: 2rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right .7rem center; background-size: 16px; }
 @layer components {
+/* Les boutons du Studio (Button, ui.tsx). « Proposer les annonces dans cette langue » ne se repliait jamais : sur un téléphone étroit, il élargissait toute la fenêtre
+   « Campagne », dont les cases touchaient le bord (24 décembre 2026). Une seule ligne tant qu'elle tient ; sinon deux, jamais plus large que sa place. */
+.bouton { min-width: fit-content; max-width: 100%; text-align: center; text-wrap: balance; }
+.bouton:has(> svg) { text-align: start; }
+/* Celui qui partage sa rangée (« Améliorer avec SINA », à côté du format) prend la place qui reste, et passe à la ligne. */
+.bouton:is(.flex-1, .grow, .w-full) { min-width: 0; }
+.bouton-sm { min-height: 2rem; padding-block: 5px; line-height: 1.25rem; }
+.bouton-md { min-height: 2.5rem; padding-block: 9px; line-height: 1.25rem; }
+.bouton-lg { min-height: 3rem; padding-block: 11px; line-height: 1.5rem; }
+/* Dans une fenêtre, une colonne unique ne s'élargit pas avec ce qu'elle contient : le nom d'un produit un peu long poussait toute la fenêtre d'une photo hors de l'écran
+   du téléphone, et « Supprimer » s'y lisait coupé (24 décembre 2026). Une grille qui demande ses colonnes les garde. */
+[role="dialog"] :is(.grid:not(.flex > *, .inline-flex > *), .flex > .grid.min-w-0):not([class*="grid-flow-col"], [class*="justify-center"], [class*="justify-start"], [class*="justify-end"], [class*="justify-between"], [class*="place-content"], [class*="w-max"], [class*="w-fit"]) { grid-template-columns: minmax(0, 1fr); }
 /* Une grille qui défile ne tasse jamais ses rangées (23 décembre 2026, « Créer un plan avec l'IA » : trente photos posées les unes sur les autres,
    aucun clic n'y arrivait) : une case qui rogne son image compte pour rien dans la hauteur de sa rangée. */
 .grid.overflow-y-auto[class*="max-h-"] { grid-auto-rows: max-content; }

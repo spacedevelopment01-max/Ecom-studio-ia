@@ -32,6 +32,7 @@ import { LayoutPanel, type LayoutChoice, type LayoutSection } from "./layout-pan
 import { SectionSettingsPanel } from "./section-settings";
 import { ElementDesigne } from "./element-designe";
 import { ContentLangPicker, useContentLang } from "./content-lang";
+import { useDansLEcran } from "./dans-l-ecran";
 import { deliveryLabel, deliveryTone, isPlatform, platformInfo, PlatformPill, PLATFORM_IDS, type PlatformId } from "./platform-picker";
 import type { BusinessType } from "@/lib/project-types";
 import { KeptSiteCard, ReproductionBanner, SiteReading } from "./existing-site";
@@ -1088,7 +1089,7 @@ function pageTemplate(path: string, theme: ThemeData | null): string {
 function AnimationsMenu({ motion, dansLesOutils, onReplay, onSet }: { motion?: { enabled: boolean; intensity: string; parallax: boolean }; /** Dans « Outils du site » : il se déplie sur place, le volet couperait un menu flottant. */ dansLesOutils?: boolean; onReplay: () => void; onSet: (key: string, value: unknown, label: string) => void }) {
   const t = useT();
   const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null), volet = useDansLEcran<HTMLDivElement>(open && !dansLesOutils);
   useEffect(() => {
     if (!open) return;
     const close = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
@@ -1101,7 +1102,7 @@ function AnimationsMenu({ motion, dansLesOutils, onReplay, onSet }: { motion?: {
     <div ref={box} className={cx("relative", dansLesOutils && open && "w-full")} data-animations>
       <button onClick={() => setOpen(!open)} aria-expanded={open} className={cx("inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs", open ? "border-ink bg-ink text-paper" : "border-line bg-card hover:border-ink")}><Sparkles className="size-3.5" /> {t("Animations", "Animations")}</button>
       {open && (
-        <div className={cx("grid gap-3 rounded-2xl border border-line bg-card p-4 text-sm", dansLesOutils ? "mt-2 w-full" : "absolute left-0 top-11 z-30 w-72 shadow-soft")}>
+        <div ref={volet} className={cx("grid gap-3 rounded-2xl border border-line bg-card p-4 text-sm", dansLesOutils ? "mt-2 w-full" : "absolute left-0 top-11 z-30 w-72 shadow-soft")}>
           <Button size="sm" onClick={() => { onReplay(); setOpen(false); }} icon={<Sparkles className="size-3.5" />}>{t("Rejouer les animations", "Replay animations")}</Button>
           <p className="-mt-1 text-[11px] text-muted">{t("L'aperçu remonte et défile seul pour montrer chaque apparition.", "The preview scrolls back up and plays through on its own to show each reveal.")}</p>
           <div className="grid gap-1.5">

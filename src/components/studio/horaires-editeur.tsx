@@ -6,6 +6,8 @@ import { Button, cx, Input, Select } from "../ui";
 import { useLang, useT } from "../i18n";
 import { creneaux, creneauxEntre, ecrireCreneaux, ecrireFermetures, ecrirePlages, fermetures, fermetureDite, heureDite, plages, type Fermeture, type Plage } from "@/lib/contenus/horaires-dits";
 
+/** Deux heures et la croix tiennent sur la même ligne d'un téléphone de 360 points : la croix sortait de l'écran. */
+const HEURE = "w-[6.6rem] !px-3 sm:w-[7.4rem] sm:!px-4";
 const PASTILLE = "inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-card pl-3.5 pr-1 text-sm";
 function Croix({ nom, onClick }: { nom: string; onClick: () => void }) {
   return <button type="button" onClick={onClick} aria-label={nom} className="grid size-7 place-items-center rounded-full text-muted transition hover:bg-paper-2 hover:text-ink"><X className="size-3.5" aria-hidden /></button>;
@@ -33,9 +35,9 @@ export function HorairesSemaine({ jours, valeur, onChange }: { jours: [string, n
             <span className={cx("w-24 shrink-0 text-sm font-medium", !l.length && "text-muted")}>{nom}</span>
             {l.length ? <div className="flex min-w-0 flex-1 basis-72 flex-wrap items-center gap-x-4 gap-y-2">
               {l.map((p, i) => <span key={i} className="inline-flex items-center gap-1.5 text-sm">
-                <Input type="time" step={300} className="w-[7.4rem]" aria-label={t(`${nom}, ouvre à`, `${nom}, opens at`)} value={p.de} onChange={(e) => poser(k, l.map((x, j) => (j === i ? { ...x, de: e.target.value } : x)))} />
+                <Input type="time" step={300} className={HEURE} aria-label={t(`${nom}, ouvre à`, `${nom}, opens at`)} value={p.de} onChange={(e) => poser(k, l.map((x, j) => (j === i ? { ...x, de: e.target.value } : x)))} />
                 <span className="text-muted">{t("à", "to")}</span>
-                <Input type="time" step={300} className="w-[7.4rem]" aria-label={t(`${nom}, ferme à`, `${nom}, closes at`)} value={p.a} onChange={(e) => poser(k, l.map((x, j) => (j === i ? { ...x, a: e.target.value } : x)))} />
+                <Input type="time" step={300} className={HEURE} aria-label={t(`${nom}, ferme à`, `${nom}, closes at`)} value={p.a} onChange={(e) => poser(k, l.map((x, j) => (j === i ? { ...x, a: e.target.value } : x)))} />
                 <Croix nom={l.length > 1 ? t("Retirer ces heures", "Remove these hours") : t(`Fermer le ${nom.toLowerCase()}`, `Close on ${nom}`)} onClick={() => poser(k, l.filter((_, j) => j !== i))} />
               </span>)}
               {l.length < 3 && <button type="button" className="text-sm text-muted underline underline-offset-4 hover:text-ink" onClick={() => poser(k, l.length === 1 && l[0].de < "12:00" && l[0].a > "14:00" ? [{ de: l[0].de, a: "12:00" }, { de: "14:00", a: l[0].a }] : [...l, { de: "", a: "" }])}>{t("Ajouter une coupure", "Add a break")}</button>}
@@ -65,8 +67,8 @@ export function ListeCreneaux({ nom, valeur, depart, onChange, attente }: { nom:
       <legend className="px-1 text-sm font-medium">{nom}</legend>
       {l.length ? <ul className="flex flex-wrap gap-2">{l.map((h) => <li key={h} className={PASTILLE}>{heureDite(h, lang)}<Croix nom={t(`Retirer ${heureDite(h)}`, `Remove ${heureDite(h, "en")}`)} onClick={() => onChange(ecrireCreneaux(l.filter((x) => x !== h)))} /></li>)}</ul> : <p className="text-sm text-muted">{t("Aucune heure : ce service ne se réserve pas.", "No time: this service can't be booked.")}</p>}
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span>{t("De", "From")}</span><Input type="time" step={300} className="w-[7.4rem]" aria-label={t(`${nom} : première heure`, `${nom}: first time`)} value={de} onChange={(e) => { setDe(e.target.value); choisir(true); }} />
-        <span>{t("à", "to")}</span><Input type="time" step={300} className="w-[7.4rem]" aria-label={t(`${nom} : dernière heure`, `${nom}: last time`)} value={a} onChange={(e) => { setA(e.target.value); choisir(true); }} />
+        <span>{t("De", "From")}</span><Input type="time" step={300} className={HEURE} aria-label={t(`${nom} : première heure`, `${nom}: first time`)} value={de} onChange={(e) => { setDe(e.target.value); choisir(true); }} />
+        <span>{t("à", "to")}</span><Input type="time" step={300} className={HEURE} aria-label={t(`${nom} : dernière heure`, `${nom}: last time`)} value={a} onChange={(e) => { setA(e.target.value); choisir(true); }} />
         <Select className="w-auto" aria-label={t("Une table toutes les", "One table every")} value={pas} onChange={(e) => { setPas(Number(e.target.value)); choisir(true); }}>{[15, 30, 45, 60].map((n) => <option key={n} value={n}>{n === 60 ? t("toutes les heures", "every hour") : t(`toutes les ${n} minutes`, `every ${n} minutes`)}</option>)}</Select>
         <Button size="sm" variant="secondary" disabled={!neuves.length} onClick={() => { onChange(ecrireCreneaux([...l, ...neuves])); choisir(false); }}>{t("Ajouter ces heures", "Add these times")}</Button>
       </div>

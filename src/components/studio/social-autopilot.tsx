@@ -7,7 +7,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { Bot, CalendarDays, Check, History, Pause, Play, Power, Save, ShieldCheck, Sparkles } from "lucide-react";
-import { api, Badge, Button, Card, cx, Input, Select, Spinner, useApi, useToast } from "../ui";
+import { api, Badge, Button, Card, cx, Input, Ligne, Select, Spinner, useApi, useToast } from "../ui";
 import { useLang, useT } from "../i18n";
 import { useBudgetPct } from "../billing-client";
 import { useNombreLibre } from "./nombre-libre";
@@ -63,7 +63,7 @@ function ListeDeNoms({ valeur, onChange, ...reste }: { valeur: string[]; onChang
   const [texte, setTexte] = useState(valeur.join(", "));
   // La liste a changé ailleurs (relue, enregistrée) : le texte la suit ; tant qu'elle dit la même chose, on n'y touche pas.
   useEffect(() => { if (enListe(texte).join("\n") !== valeur.join("\n")) setTexte(valeur.join(", ")); }, [valeur.join("\n")]);
-  return <Input {...reste} value={texte} onChange={(e) => { setTexte(e.target.value); onChange(enListe(e.target.value)); }} />;
+  return <Ligne {...reste} value={texte} onChange={(e) => { setTexte(e.target.value); onChange(enListe(e.target.value)); }} />;
 }
 /** Un nombre écrit à la main : la case peut rester vide le temps d'écrire ; ce qui sort des limites y revient en quittant la case (`nombre-libre.ts`). */
 function Nombre({ valeur, min, max, onChange, ...reste }: { valeur: number; min: number; max: number; onChange: (n: number) => void; disabled?: boolean; "data-paid-cap"?: boolean }) {
@@ -196,7 +196,7 @@ export function AutopilotPanel({ onChanged }: { onChanged: () => void }) {
 
       <Step n={4} title={t("Vos préférences", "Your preferences")}>
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="grid content-start gap-1 text-sm">{t("Le ton", "Tone")}<Input value={cfg.tone} maxLength={200} onChange={(e) => set("tone", e.target.value)} placeholder={t("ex. chaleureux, direct", "e.g. warm, direct")} /><span className="text-xs text-muted">{t("Suivi par ce que l'IA écrit pour vos prochaines publications. Les textes gratuits restent simples.", "Followed by what AI writes for your next posts. Free texts stay plain.")}</span></label>
+          <label className="grid content-start gap-1 text-sm">{t("Le ton", "Tone")}<Ligne value={cfg.tone} maxLength={200} onChange={(e) => set("tone", e.target.value)} placeholder={t("ex. chaleureux, direct", "e.g. warm, direct")} /><span className="text-xs text-muted">{t("Suivi par ce que l'IA écrit pour vos prochaines publications. Les textes gratuits restent simples.", "Followed by what AI writes for your next posts. Free texts stay plain.")}</span></label>
           <label className="grid content-start gap-1 text-sm">{t("Langue des publications", "Post language")}
             <Select value={cfg.language} onChange={(e) => set("language", e.target.value as "fr" | "en")}><option value="fr">Français</option><option value="en">English</option></Select>
           </label>

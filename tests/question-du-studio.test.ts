@@ -32,7 +32,7 @@ describe("la question du Studio", () => {
     const e = await afficher(h(Essai, { question: { titre: "Où mène ce lien ?", raison: "Adresse de la page", bouton: "Poser le lien" } }));
     await cliquer(e.bouton("Geste")); expect(e.eteint(e.bouton("Poser le lien"))).toBe(true);
     await geste(e.un("[data-question]"), "onSubmit"); expect(e.tous('[role="dialog"]')).toHaveLength(1);
-    await ecrire(e.un("[data-question] input"), " /pages/atelier "); await cliquer(e.bouton("Poser le lien")); expect(e.texte()).toContain("réponse : /pages/atelier");
+    await ecrire(e.un("[data-question] textarea"), " /pages/atelier "); await cliquer(e.bouton("Poser le lien")); expect(e.texte()).toContain("réponse : /pages/atelier");
   });
   it("aucun écran, ni du client ni de l'administration, ne laisse le navigateur poser la question à sa place", () => {
     const ecrans = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((x) => (x.isDirectory() ? ecrans(`${d}/${x.name}`) : /\.tsx?$/.test(x.name) ? [`${d}/${x.name}`] : []));

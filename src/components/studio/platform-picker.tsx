@@ -5,6 +5,7 @@ import { api, Badge, cx, useToast } from "../ui";
 import { useT } from "../i18n";
 import type { BusinessType } from "@/lib/project-types";
 import { deliveryLabel, deliveryMode, deliveryTone } from "@/lib/delivery";
+import { useDansLEcran } from "./dans-l-ecran";
 
 /** Plateformes livrées par le studio (mêmes identifiants que le serveur : src/lib/theme/platforms.ts). */
 export const PLATFORM_IDS = ["shopify", "woocommerce", "prestashop", "wix", "squarespace"] as const;
@@ -79,7 +80,7 @@ export function PlatformPill({ projectId, platform, business, onChanged }: { pro
   const toast = useToast();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null), liste = useDansLEcran<HTMLUListElement>(open);
   useEffect(() => {
     if (!open) return;
     const close = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
@@ -112,7 +113,7 @@ export function PlatformPill({ projectId, platform, business, onChanged }: { pro
         {platformInfo(cur, business, t).short} <ChevronDown className="size-3.5" aria-hidden />
       </button>
       {open && (
-        <ul role="listbox" aria-label={t("Plateforme du site", "Site platform")} className="absolute right-0 top-11 z-40 grid w-[min(20rem,calc(100vw-2rem))] gap-1 rounded-2xl border border-line bg-card p-2 shadow-soft">
+        <ul ref={liste} role="listbox" aria-label={t("Plateforme du site", "Site platform")} className="absolute right-0 top-11 z-40 grid w-[min(20rem,calc(100vw-2rem))] gap-1 rounded-2xl border border-line bg-card p-2 shadow-soft">
           {PLATFORM_IDS.map((id) => {
             const info = platformInfo(id, business, t);
             return (

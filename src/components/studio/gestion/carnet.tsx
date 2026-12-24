@@ -180,7 +180,7 @@ export function Histoire({ client }: { client: string }) {
             <li key={i} className="flex min-w-0 gap-3">
               <span className="flex flex-col items-center"><span className="grid size-8 shrink-0 place-items-center rounded-full bg-paper-2"><Dessin size={15} aria-hidden /></span>{i < l.length - 1 && <span className="w-px flex-1 bg-line" />}</span>
               {f.ouvre
-                ? <Link href={`/studio/${id}/${f.ouvre}`} className="group -mx-2 mb-1 flex min-w-0 flex-1 items-start justify-between gap-2 rounded-xl px-2 pb-2 pt-1 hover:bg-paper-2">{corps}<ArrowRight size={15} className="mt-4 shrink-0 text-muted opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden /></Link>
+                ? <Link href={`/studio/${id}/${f.ouvre}`} className="group -mx-2 mb-1 flex min-w-0 flex-1 items-start justify-between gap-2 rounded-xl px-2 pb-2 pt-1 hover:bg-paper-2">{corps}<ArrowRight size={15} className="mt-4 shrink-0 text-muted opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 pointer-coarse:opacity-100" aria-hidden /></Link>
                 : <span className="mb-1 min-w-0 flex-1 pb-2 pt-1">{corps}</span>}
             </li>
           );

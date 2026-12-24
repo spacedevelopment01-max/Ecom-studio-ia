@@ -2,7 +2,7 @@
 /** « Votre entreprise » : la fiche que lisent les mentions légales, les conditions de vente et les coordonnées du site. S'ouvre avec l'événement « studio:entreprise », ou par un lien. */
 import { useEffect, useState } from "react";
 import { FUSEAUX, fuseauDit } from "@/lib/fuseaux";
-import { api, Badge, Button, Field, Input, Modal, Select, Spinner, Textarea, useToast } from "../ui";
+import { api, Badge, Button, Field, Input, Ligne, Modal, Select, Spinner, Textarea, useToast } from "../ui";
 import { useAdresse } from "./adresse";
 import { useLang, useT } from "../i18n";
 
@@ -56,7 +56,7 @@ export function FenetreEntreprise({ projectId, onSaved }: { projectId: string; o
           {groupes.map(([titre, ks]) => { const vus = ks.filter((k) => f.champs.includes(k) && LIB[k]); return vus.length > 0 && <fieldset key={titre} className="grid gap-4"><legend className="mb-3 font-display text-lg">{titre}</legend>
             <div className="grid gap-4 sm:grid-cols-2">{vus.map((k) => <div key={k} className={LONGS.includes(k) || k === "address" || k === "legalName" ? "sm:col-span-2" : ""}>
               <Field label={LIB[k].facultatif ? `${LIB[k].nom} (${t("si vous en avez", "if any")})` : LIB[k].nom} htmlFor={`fe-${k}`} hint={<>{manque(k) && <Badge tone="warn" className="mr-2">{t("à remplir", "to fill in")}</Badge>}{LIB[k].aide}</>}>
-                {LONGS.includes(k) ? <Textarea id={`fe-${k}`} rows={2} maxLength={600} value={v[k] ?? ""} onChange={(e) => setV({ ...v, [k]: e.target.value })} /> : <Input id={`fe-${k}`} type={k === "email" ? "email" : k === "phone" ? "tel" : "text"} placeholder={LIB[k].ex} maxLength={600} value={v[k] ?? ""} onChange={(e) => setV({ ...v, [k]: e.target.value })} />}
+                {LONGS.includes(k) ? <Textarea id={`fe-${k}`} rows={2} maxLength={600} value={v[k] ?? ""} onChange={(e) => setV({ ...v, [k]: e.target.value })} /> : k === "email" || k === "phone" ? <Input id={`fe-${k}`} type={k === "email" ? "email" : "tel"} placeholder={LIB[k].ex} maxLength={600} value={v[k] ?? ""} onChange={(e) => setV({ ...v, [k]: e.target.value })} /> : <Ligne id={`fe-${k}`} placeholder={LIB[k].ex} maxLength={600} value={v[k] ?? ""} onChange={(e) => setV({ ...v, [k]: e.target.value })} />}
               </Field>
               {k === "address" && <label className="mt-2 flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={discrete} onChange={(e) => setDiscrete(e.target.checked)} /><span>{t("Ne montrer cette adresse que dans les mentions légales (vous travaillez chez vous).", "Show this address only in the legal notice (you work from home).")}</span></label>}
             </div>)}</div></fieldset>; })}

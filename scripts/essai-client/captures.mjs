@@ -17,9 +17,10 @@ export const lireEssai = (dir) => JSON.parse(fs.readFileSync(path.join(dir, "ess
 export const ONGLETS = ["pilote", "gestion", "produit", "strategie", "marque", "imprimes", "boutique", "catalogue", "biens", "carte", "realisations", "rendez-vous", "atelier", "images", "videos", "publications", "calendrier", "publicites", "blog", "prompts", "fichiers", "connexions"];
 
 /** Un contexte connecté : le témoin de connexion est gardé, une seule connexion par compte. */
-export async function contexte(browser, dir, email, { telephone = false, echelle = 1 } = {}) {
+/** Toute autre option (taille de la fenêtre, doigt, sombre…) est appliquée telle quelle : une option ignorée faisait contrôler « au téléphone » un écran d'ordinateur. */
+export async function contexte(browser, dir, email, { telephone = false, echelle = 1, ...autres } = {}) {
   const e = lireEssai(dir), f = path.join(dir, `session-${email.replace(/[^a-z0-9]/gi, "_")}.json`);
-  const o = telephone ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: echelle, isMobile: true, hasTouch: true, locale: "fr-FR" } : { viewport: { width: 1440, height: 900 }, deviceScaleFactor: echelle, locale: "fr-FR" };
+  const o = { ...(telephone ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } }), deviceScaleFactor: echelle, locale: "fr-FR", ...autres };
   // L'animation d'arrivée et la bulle des tutoriels, déjà vues : on regarde l'onglet (PREMIERE_VISITE=1 pour les revoir).
   const dejaVenu = async (c) => { if (!process.env.PREMIERE_VISITE) await c.addInitScript(() => { try { sessionStorage.setItem("ecsSeen", "1"); const lire = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { return /tuto|guides?-vus?|premiere/i.test(String(k)) ? "1" : lire.call(this, k); }; } catch { /* rien */ } }); return c; };
   if (fs.existsSync(f)) { const c = await dejaVenu(await browser.newContext({ ...o, storageState: f })); const r = await c.request.get(`${e.origine}/api/projects`).catch(() => null); if (r && r.status() < 400) return c; await c.close(); }

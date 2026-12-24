@@ -5,7 +5,7 @@
  */
 import { useEffect, useState, useRef } from "react";
 import { Copy, Wand2 } from "lucide-react";
-import { api, Button, cx, Input, useToast } from "../ui";
+import { api, Button, cx, Ligne, useToast } from "../ui";
 import { useT } from "../i18n";
 import { useBudgetPct } from "../billing-client";
 
@@ -161,14 +161,11 @@ export function AiImageActions({
           )}
         </span>
       </Button>
-      <Input
+      <Ligne
         value={instruction}
         maxLength={400}
         onChange={(e) => setInstruction(e.target.value)}
-        placeholder={t(
-          "Modification souhaitée (ex. « fond plus clair », « titre : Nouvelle collection »)",
-          'Change wanted (e.g. "lighter background", "headline: New collection")',
-        )}
+        placeholder={t("À changer : fond plus clair…", "To change: lighter background…")}
         aria-label={t("Modification souhaitée", "Change wanted")}
       />
       <Button

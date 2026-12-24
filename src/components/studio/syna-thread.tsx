@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Check, Download } from "lucide-react";
-import { api, Button, cx, Portail, Textarea, useApi } from "../ui";
+import { api, Button, cx, Ligne, Portail, Textarea, useApi } from "../ui";
 import { ThemeDemoViewer } from "./theme-demo-viewer";
 import { BrandBoards, type BoardSet } from "./brand-boards";
 import type { ThemeDemoStatus } from "@/lib/theme/theme-demos";
@@ -319,7 +319,7 @@ export function EsquissesCards({ esquisses, busy, onChoose }: { esquisses: Esqui
                   ...(e.phrase!.lignes && e.phrase!.lignes.length > 1 ? e.phrase!.lignes.map((l, i) => <option key={`${e.numero}:${i + 1}`} value={`de:${e.numero}:${i + 1}`}>{t(`Seulement la ligne ${i + 1} de l'esquisse ${e.numero} : « ${l} »`, `Only line ${i + 1} from sketch ${e.numero}: “${l}”`)}</option>) : [])])}
                 <option value="sienne">{t("Ma phrase à moi", "My own line")}</option>
               </select>
-              {p && "sienne" in p && <input type="text" maxLength={500} className="min-w-0 flex-1 rounded-md border border-line bg-card px-2 py-1" value={p.sienne} disabled={busy} onChange={(ev) => setPhr((x) => ({ ...x, [logo]: { sienne: ev.target.value.replace(/[\r\n]+/g, " ") } }))} placeholder={t("Écris ta phrase, je la reprends mot pour mot (« / » pour passer à la ligne)", "Write your line, I keep it word for word (“/” for a new line)")} data-esquisse-phrase-sienne={logo} />}
+              {p && "sienne" in p && <div className="min-w-0 basis-full"><Ligne petite maxLength={500} className="!rounded-md !px-2" value={p.sienne} disabled={busy} onChange={(ev) => setPhr((x) => ({ ...x, [logo]: { sienne: ev.target.value } }))} placeholder={t("Écris ta phrase", "Write your line")} aria-label={t(`Ta phrase sous le logo ${logo}`, `Your line under logo ${logo}`)} data-esquisse-phrase-sienne={logo} /><p className="mt-1 text-[11px] text-muted">{t("Je la reprends mot pour mot. Un « / » passe à la ligne.", "I keep it word for word. A “/” starts a new line.")}</p></div>}
             </div>
           );
         })}

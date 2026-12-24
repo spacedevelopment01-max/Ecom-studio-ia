@@ -86,7 +86,7 @@ function TabProduit() {
             </div>
           ) : (
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label={t("Nom du produit", "Product name")} htmlFor="pname"><Input id="pname" value={name} onChange={(e) => (setName(e.target.value), setDirty(true))} /></Field>
+            <Field label={t("Nom du produit", "Product name")} htmlFor="pname"><Ligne id="pname" value={name} onChange={(e) => (setName(e.target.value), setDirty(true))} /></Field>
             <Field label={t("Prix TTC (€)", "Price incl. tax (€)")} htmlFor="pprice" hint={p.price.status === "unknown" ? t("Il faut un prix pour vendre.", "A price is needed to sell.") : undefined}><Input id="pprice" value={price} onChange={(e) => (setPrice(e.target.value), setDirty(true))} placeholder="24,90" inputMode="decimal" /></Field>
           </div>
           )}
@@ -334,7 +334,7 @@ function VariantsCard() {
               <Input value={r.name} onChange={(e) => edit(i, { name: e.target.value })} placeholder={t("Nom (ex. Coloris, Taille)", "Name (e.g. Color, Size)")} className="h-9 min-w-0 flex-1 text-sm" aria-label={t(`Nom de la variante ${i + 1}`, `Variant ${i + 1} name`)} />
               <button type="button" onClick={() => (setRows(rows.filter((_, k) => k !== i)), setDirty(true))} className="grid size-9 shrink-0 place-items-center rounded-full hover:bg-paper-2" aria-label={t(`Supprimer la variante ${r.name || i + 1}`, `Delete variant ${r.name || i + 1}`)}><Trash2 className="size-4 text-muted" /></button>
             </div>
-            <Input value={r.values} onChange={(e) => edit(i, { values: e.target.value })} placeholder={t("Valeurs séparées par des virgules", "Comma-separated values")} className="h-9 text-sm" aria-label={t(`Valeurs de la variante ${i + 1}`, `Variant ${i + 1} values`)} />
+            <Ligne petite value={r.values} onChange={(e) => edit(i, { values: e.target.value })} placeholder={t("Rouge, Bleu, Vert", "Red, Blue, Green")} aria-label={t(`Valeurs de la variante ${i + 1}`, `Variant ${i + 1} values`)} />
           </li>
         ))}
       </ul>

@@ -28,19 +28,7 @@ import { Recadrer } from "./recadrer";
 import { AnimatePost } from "./animate-post";
 import { StyleGallery } from "./style-gallery";
 import { AiImageActions } from "./ai-image-actions";
-import {
-  api,
-  Badge,
-  Button,
-  Input,
-  cx,
-  formatBytes,
-  formatDate,
-  Modal,
-  Select,
-  useApi,
-  useToast,
-} from "../ui";
+import { api, Badge, Button, cx, formatBytes, formatDate, Ligne, Modal, Select, useApi, useToast } from "../ui";
 import { useProject } from "./project-context";
 import { AssetThumb, ROLE_LABEL, StatusBadge, type AssetView } from "./common";
 import { ChoixDossier, type FolderView } from "./tab-fichiers";
@@ -288,7 +276,7 @@ function Fiche({ asset, onClose, onChanged, onRetire, dossiers }: Props & { asse
                 if (nom.trim()) void changer("nom", { name: nom.trim() }, t("Renommé.", "Renamed."));
               }}
             >
-              <Input value={nom} maxLength={200} autoFocus onChange={(e) => setNom(e.target.value)} aria-label={t("Nom du fichier", "File name")} className="min-w-0 flex-1" />
+              <Ligne value={nom} maxLength={200} autoFocus onChange={(e) => setNom(e.target.value)} aria-label={t("Nom du fichier", "File name")} className="min-w-0 flex-1" />
               <Button type="submit" loading={occupe === "nom"} disabled={!nom.trim()}>{t("Garder", "Save")}</Button>
             </form>
           ) : ranger && dossiers ? (

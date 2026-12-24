@@ -4,7 +4,7 @@ import { enregistrementEnCours, finDesEnregistrements, nombreDEcritures, nombreD
 import { startPolling } from "@/lib/poll";
 import Link from "next/link";
 import { createPortal } from "react-dom";
-import { cloneElement, createContext, isValidElement, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { cloneElement, createContext, isValidElement, useCallback, useContext, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Moon, Sun, X, Loader2, Check, AlertTriangle, Info } from "lucide-react";
 import { currentLang, useLang, useT } from "./i18n";
 import { insecables } from "@/lib/typographie";
@@ -173,7 +173,7 @@ function LaQuestion({ children }: { children: ReactNode }) {
       <Modal open={!!q} onClose={() => finir(null)} title={q?.titre ?? ""}>
         {q && <form className="grid gap-4" data-question onSubmit={(e) => { e.preventDefault(); if (!q.raison || ecrit.trim()) finir(q.raison ? ecrit.trim() : "ok"); }}>
           {q.texte && <div className="grid gap-2 text-sm leading-relaxed text-ink-2">{q.texte}</div>}
-          {q.raison && <Field label={q.raison} htmlFor={`${id}-r`}><Input id={`${id}-r`} value={ecrit} maxLength={q.max ?? 180} placeholder={q.exemple} required onChange={(e) => setEcrit(e.target.value)} /></Field>}
+          {q.raison && <Field label={q.raison} htmlFor={`${id}-r`}><Ligne id={`${id}-r`} value={ecrit} maxLength={q.max ?? 180} placeholder={q.exemple} required onChange={(e) => setEcrit(e.target.value)} /></Field>}
           <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="secondary" onClick={() => finir(null)}>{t("Annuler", "Cancel")}</Button>
             <Button type="submit" variant={q.danger ? "danger" : "primary"} disabled={!!q.raison && !ecrit.trim()}>{q.bouton}</Button>
@@ -223,7 +223,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
 type BtnProps = React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "ghost" | "danger" | "signal"; size?: "sm" | "md" | "lg"; loading?: boolean; icon?: ReactNode };
 
-const btnBase = "inline-flex items-center justify-center gap-2 rounded-full font-medium transition-all duration-200 disabled:pointer-events-none disabled:opacity-50 select-none whitespace-nowrap [&>svg]:shrink-0";
+/** « bouton », et ses trois tailles (globals.css) : le texte tient sur une ligne tant que la place le permet, puis passe à la ligne au lieu d'élargir la fenêtre. */
+const btnBase = "bouton inline-flex items-center justify-center gap-2 rounded-full font-medium transition-all duration-200 disabled:pointer-events-none disabled:opacity-50 select-none [&>svg]:shrink-0";
 const btnVariants = {
   primary: "bg-ink text-paper hover:-translate-y-0.5 hover:shadow-soft",
   signal: "bg-signal text-signal-ink hover:-translate-y-0.5 hover:shadow-soft",
@@ -231,7 +232,7 @@ const btnVariants = {
   ghost: "text-ink hover:bg-paper-2",
   danger: "border border-bad/40 text-bad hover:bg-bad-soft",
 };
-const btnSizes = { sm: "h-8 px-3 text-[13px]", md: "h-10 px-4 text-sm", lg: "h-12 px-6 text-[15px]" };
+const btnSizes = { sm: "bouton-sm px-3 text-[13px]", md: "bouton-md px-4 text-sm", lg: "bouton-lg px-6 text-[15px]" };
 
 /**
  * Éteint pour une raison (son `title`) : le bouton reste pâle, et la dit quand on appuie dessus. Un `title` ne se lit pas au doigt, ni sur un bouton éteint que
@@ -303,32 +304,51 @@ export const inputCls = "h-11 w-full min-w-0 rounded-2xl border border-line bg-c
 export function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={cx(inputCls, props.className)} />;
 }
-/** `autoGrow` : la zone s'agrandit avec son texte (tout reste lisible, sans barre de défilement interne). */
-export function Textarea({ autoGrow, ...props }: React.TextareaHTMLAttributes<HTMLTextAreaElement> & { autoGrow?: boolean }) {
-  const ref = useRef<HTMLTextAreaElement>(null);
+/**
+ * La hauteur d'une zone suit son texte : tout se lit en entier, sans barre de défilement à l'intérieur. Elle suit ce qui s'écrit (même quand personne d'autre ne le
+ * suit), sa largeur, « Taille du texte » changée pendant que l'écran est ouvert, et la police qui arrive après lui : la dernière ligne se lisait coupée.
+ */
+export function useHauteurDuTexte(ref: React.RefObject<HTMLTextAreaElement | null>, texte: unknown, active = true) {
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!autoGrow || !el) return;
+    if (!active || !el) return;
     const fit = () => {
       el.style.height = "auto";
       el.style.height = `${el.scrollHeight + 2}px`;
     };
     fit();
-    const ro = new ResizeObserver(fit);
+    const ro = new ResizeObserver(fit), taille = typeof MutationObserver === "function" ? new MutationObserver(() => requestAnimationFrame(fit)) : null;
     ro.observe(el.parentElement ?? el);
-    return () => ro.disconnect();
-  }, [autoGrow, props.value]);
+    el.addEventListener("input", fit);
+    taille?.observe(document.documentElement, { attributes: true, attributeFilter: ["data-texte"] });
+    document.fonts?.addEventListener?.("loadingdone", fit);
+    return () => { ro.disconnect(); taille?.disconnect(); document.fonts?.removeEventListener?.("loadingdone", fit); el.removeEventListener("input", fit); };
+  }, [ref, active, texte]);
+}
+/** `autoGrow` : la zone s'agrandit avec son texte. */
+export function Textarea({ autoGrow, ref: dehors, ...props }: React.TextareaHTMLAttributes<HTMLTextAreaElement> & { autoGrow?: boolean; ref?: React.Ref<HTMLTextAreaElement> }) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  useImperativeHandle(dehors, () => ref.current!, []);
+  useHauteurDuTexte(ref, props.value, !!autoGrow);
   return <textarea ref={ref} {...props} className={cx(inputCls, "h-auto py-3 leading-relaxed", autoGrow ? "min-h-0 resize-none overflow-hidden" : "min-h-24", props.className)} />;
 }
 /**
  * Une seule phrase, lue en entier : la case s'agrandit au lieu de couper la fin (sur téléphone, un nom de prestation ne tenait pas). Comme dans une case ordinaire, Entrée
- * envoie le formulaire au lieu d'aller à la ligne, et une adresse collée sur trois lignes n'en fait qu'une. `petite` : dans une liste de cases serrées.
+ * envoie le formulaire au lieu d'aller à la ligne (sauf si son bouton d'envoi est éteint), et une adresse collée sur trois lignes n'en fait qu'une. `petite` : dans une
+ * liste de cases serrées. À prendre dès qu'on y écrit une phrase : sur un téléphone, une case ordinaire n'en montre qu'une trentaine de lettres.
  */
-export function Ligne({ className, onKeyDown, onChange, petite, ...props }: React.TextareaHTMLAttributes<HTMLTextAreaElement> & { petite?: boolean }) {
+export function Ligne({ className, onKeyDown, onChange, petite, ...props }: React.TextareaHTMLAttributes<HTMLTextAreaElement> & { petite?: boolean; ref?: React.Ref<HTMLTextAreaElement> }) {
   return <Textarea autoGrow rows={1} {...props}
     onChange={(e) => { const une = e.target.value.replace(/\s*[\r\n]+\s*/g, " "); if (une !== e.target.value) e.target.value = une; onChange?.(e); }}
-    onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } onKeyDown?.(e); }}
-    className={cx(petite ? "!min-h-10 !py-2 !text-sm !leading-snug" : "!min-h-11 !py-2.5 !leading-snug", className)} />;
+    onKeyDown={(e) => {
+      if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+        e.preventDefault();
+        const f = e.currentTarget.form, envoi = f?.querySelector<HTMLButtonElement>('button:not([type="button"], [type="reset"]), input[type="submit"]');
+        if (!envoi?.disabled) f?.requestSubmit();
+      }
+      onKeyDown?.(e);
+    }}
+    className={cx(petite ? "!min-h-10 !py-2 !text-sm !leading-snug pointer-coarse:!text-base" : "!min-h-11 !py-2.5 !leading-snug", className)} />;
 }
 /**
  * Ce que le client vient de choisir se voit tout de suite, pendant que le Studio l'enregistre. Un interrupteur ne bougeait qu'une fois la réponse revenue : sur un

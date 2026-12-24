@@ -13,7 +13,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Bold, Check, ClipboardCopy, Download, ExternalLink, Eye, Heading2, Heading3, ImageIcon, Lightbulb, Link2, List, Newspaper, Pencil, RefreshCw, RotateCcw, Send, Sparkles, Trash2, TriangleAlert, Wand2, X,
 } from "lucide-react";
-import { api, Badge, Button, Card, cx, Empty, Field, formatDate, Input, LinkButton, Modal, Spinner, Textarea, useApi, useQuestion, useToast } from "../ui";
+import { api, Badge, Button, Card, cx, Empty, Field, formatDate, Input, Ligne, LinkButton, Modal, Spinner, Textarea, useApi, useQuestion, useToast } from "../ui";
 import { useLang, useT } from "../i18n";
 import { useDireASina } from "./contenus-commun";
 import { useProject } from "./project-context";
@@ -392,7 +392,7 @@ function WriteDialog({ open, idee, onClose, onStarted, confirm }: { open: boolea
           </div>
         )}
         <Field label={t("Ou votre propre sujet", "Or your own topic")} htmlFor="blog-free">
-          <Input id="blog-free" value={free} onChange={(e) => setFree(e.target.value)} maxLength={200} placeholder={t("Ex. : Comment choisir la bonne taille ?", "E.g. How to choose the right size?")} />
+          <Ligne id="blog-free" value={free} onChange={(e) => setFree(e.target.value)} maxLength={200} placeholder={t("Ex. choisir la bonne taille", "E.g. choosing the right size")} />
         </Field>
         <Field label={t("Précisions pour SINA (facultatif)", "Notes for SINA (optional)")} htmlFor="blog-brief" hint={t("Ce que vous voulez mettre en avant, les questions de vos clients… SINA n'utilise que des informations vraies.", "What you want to highlight, your customers' questions… AI only uses true information.")}>
           <Textarea id="blog-brief" rows={3} value={brief} onChange={(e) => setBrief(e.target.value)} maxLength={1500} />
@@ -630,7 +630,7 @@ function ArticleEditor({ article, data, busy, confirm, onClose, onChanged, onSta
             </div>
           )}
           <Field label={t("Titre", "Title")} htmlFor="blog-title">
-            <Input id="blog-title" value={a.title} onChange={(e) => set("title", e.target.value)} maxLength={200} />
+            <Ligne id="blog-title" value={a.title} onChange={(e) => set("title", e.target.value)} maxLength={200} />
           </Field>
           <Field label={t("Extrait", "Excerpt")} htmlFor="blog-excerpt" hint={t("Une ou deux phrases, affichées dans la liste des articles.", "One or two sentences, shown in the post list.")}>
             <Textarea id="blog-excerpt" rows={2} value={a.excerpt} onChange={(e) => set("excerpt", e.target.value)} maxLength={1000} />
@@ -661,7 +661,7 @@ function ArticleEditor({ article, data, busy, confirm, onClose, onChanged, onSta
                         {data.links.map((l) => <option key={l.url} value={l.url}>{l.title}</option>)}
                       </select>
                     )}
-                    <Input value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} placeholder={t("/products/… ou https://…", "/products/… or https://…")} aria-label={t("Adresse du lien", "Link address")} className="h-9 min-w-0 flex-1" />
+                    <Input value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} placeholder={t("/products/… ou https://…", "/products/… or https://…")} aria-label={t("Adresse du lien", "Link address")} className="h-9 min-w-0 flex-1 basis-full sm:basis-0" />
                     <Button size="sm" onClick={insertLink} disabled={!linkUrl.trim() && !surUnLien}>{!surUnLien ? t("Ajouter le lien", "Add link") : linkUrl.trim() ? t("Changer le lien", "Change link") : t("Retirer le lien", "Remove link")}</Button>
                     <p className="w-full text-xs text-muted">{surUnLien ? t("Pour retirer ce lien, videz son adresse.", "To remove this link, clear its address.") : t("Sélectionnez d'abord les mots à transformer en lien.", "Select the words to turn into a link first.")}</p>
                   </div>
@@ -681,7 +681,7 @@ function ArticleEditor({ article, data, busy, confirm, onClose, onChanged, onSta
             <summary className="cursor-pointer text-sm font-semibold">{t("Référencement Google (facultatif)", "Google search settings (optional)")}</summary>
             <div className="mt-4 grid gap-4">
               <Field label={t("Titre pour Google", "Title for Google")} htmlFor="blog-mt" hint={`${a.metaTitle.length}/${SEO_TITLE_MAX}`}>
-                <Input id="blog-mt" value={a.metaTitle} onChange={(e) => set("metaTitle", e.target.value)} maxLength={SEO_TITLE_MAX} />
+                <Ligne id="blog-mt" value={a.metaTitle} onChange={(e) => set("metaTitle", e.target.value)} maxLength={SEO_TITLE_MAX} />
               </Field>
               <Field label={t("Description pour Google", "Description for Google")} htmlFor="blog-md" hint={`${a.metaDescription.length}/${SEO_DESCRIPTION_MAX}`}>
                 <Textarea id="blog-md" rows={2} value={a.metaDescription} onChange={(e) => set("metaDescription", e.target.value)} maxLength={SEO_DESCRIPTION_MAX} />
@@ -690,7 +690,7 @@ function ArticleEditor({ article, data, busy, confirm, onClose, onChanged, onSta
                 <Input id="blog-slug" value={a.slug} onChange={(e) => set("slug", e.target.value)} maxLength={120} />
               </Field>
               <Field label={t("Étiquettes", "Tags")} htmlFor="blog-tags" hint={t("Séparées par des virgules.", "Separated by commas.")}>
-                <Input id="blog-tags" value={tags} onChange={(e) => (setTags(e.target.value), setDirty(true))} />
+                <Ligne id="blog-tags" value={tags} onChange={(e) => (setTags(e.target.value), setDirty(true))} />
               </Field>
             </div>
           </details>
@@ -754,7 +754,7 @@ function ArticleEditor({ article, data, busy, confirm, onClose, onChanged, onSta
 
           <div className="grid gap-2 rounded-2xl border border-line p-3">
             <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t("Demander une réécriture à SINA", "Ask SINA to rewrite")}</p>
-            <Input value={instruction} onChange={(e) => setInstruction(e.target.value)} maxLength={1000} placeholder={t("Ex. : plus court, ton plus chaleureux", "E.g. shorter, warmer tone")} aria-label={t("Consigne de réécriture", "Rewrite instruction")} />
+            <Ligne value={instruction} onChange={(e) => setInstruction(e.target.value)} maxLength={1000} placeholder={t("Ex. plus court, plus doux", "E.g. shorter, softer")} aria-label={t("Consigne de réécriture", "Rewrite instruction")} />
             {a.reecrivable
               ? <Button variant="secondary" size="sm" icon={<Wand2 className="size-3.5" />} disabled={busy || !data.ai} onClick={rewrite}>{t("Réécrire", "Rewrite")}</Button>
               : <Button variant="secondary" size="sm" icon={<Wand2 className="size-3.5" />} loading={sina.busy} disabled={busy || !data.ai || (!words && !instruction.trim())} onClick={parSina} data-reecrire-sina>{t("L'écrire à SINA", "Write to SINA")}</Button>}

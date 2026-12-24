@@ -6,7 +6,7 @@
  */
 import { useEffect, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import { api, Badge, Button, cx, Input, Select, useApi, useToast } from "../ui";
+import { api, Badge, Button, cx, Input, Ligne, Select, useApi, useToast } from "../ui";
 import { useT } from "../i18n";
 import { HorairesSemaine, ListeCreneaux, ListeFermetures, type CreneauxEnAttente, type FermetureEnAttente } from "./horaires-editeur";
 import { useSaisie } from "./saisie";
@@ -102,17 +102,18 @@ export function PrestationsEditor({ projectId, onSaved }: { projectId: string; o
           {f.services.map((s, i) => (
             <div key={s.id ?? `new-${i}`} className={cx("grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2 rounded-xl border border-line p-3", studio ? "sm:grid-cols-[minmax(0,3fr)_minmax(0,1fr)_minmax(0,1fr)_auto]" : "sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]")} data-prestation={s.id ?? "nouvelle"}>
               {/* Au téléphone : le nom et la corbeille, puis la durée, le prix et « À partir de » ; chacun prenait sa ligne. */}
-              <Input className="order-1 col-span-2 sm:order-none sm:col-span-1" aria-label={t("Nom", "Name")} placeholder={t("Nom de la prestation", "Service name")} value={s.name} onChange={(e) => setService(i, { name: e.target.value })} />
+              <Ligne className="order-1 col-span-2 sm:order-none sm:col-span-1" aria-label={t("Nom", "Name")} placeholder={t("Nom de la prestation", "Service name")} value={s.name} onChange={(e) => setService(i, { name: e.target.value })} />
               {studio ? null : salon
                 ? <Select className="order-3 col-span-3 sm:order-none sm:col-span-1" aria-label={t("Catégorie", "Category")} value={s.category ?? "coupe"} onChange={(e) => setService(i, { category: e.target.value })}>{CATS.map(([v, fr, en]) => <option key={v} value={v}>{t(fr, en)}</option>)}</Select>
                 : <Select className="order-3 col-span-3 sm:order-none sm:col-span-1" aria-label={t("Modalité", "Mode")} value={s.modes ?? "cabinet"} onChange={(e) => setService(i, { modes: e.target.value })}><option value="cabinet">{t("Au cabinet", "In person")}</option><option value="visio">{t("En visio", "Video call")}</option><option value="cabinet,visio">{t("Cabinet ou visio", "In person or video")}</option></Select>}
               <Nombre className="order-4 sm:order-none" unite="min" aria-label={t("Durée (min)", "Length (min)")} placeholder={t("Durée", "Length")} lire={minutesEcrites} v={s.duration} set={(duration) => setService(i, { duration })} />
               <Nombre className="order-5 sm:order-none" unite="€" aria-label={t("Prix (€)", "Price (€)")} placeholder={t("Prix", "Price")} lire={prixEcrit} v={s.price} set={(price) => setService(i, { price })} />
-              <div className="order-2 flex items-center gap-2 justify-self-end sm:order-none sm:justify-self-start">
+              {/* « 2 RDV à venir » passe dessous au téléphone : à sa place, il ne restait que vingt-neuf points pour écrire la durée. */}
+              <div className={cx("flex items-center gap-2 sm:order-none sm:col-span-1 sm:justify-self-start", s.upcoming ? "order-8 col-span-3 justify-self-start" : "order-2 justify-self-end")}>
                 {s.upcoming ? <Badge tone="info">{t(`${s.upcoming} RDV à venir`, `${s.upcoming} upcoming`)}</Badge> : <Button size="sm" variant="ghost" icon={<Trash2 className="size-4" />} aria-label={t("Supprimer", "Delete")} onClick={() => poser((x) => ({ services: x.services.filter((_, j) => j !== i) }))}>{""}</Button>}
               </div>
-              <Input className={cx("order-7 col-span-3 sm:order-none", studio ? "sm:col-span-3" : "sm:col-span-4")} aria-label={t("Description courte", "Short description")} placeholder={t("Description courte (facultatif)", "Short description (optional)")} value={s.short} onChange={(e) => setService(i, { short: e.target.value })} />
-              {f.kind === "salon" && <label className="order-6 flex items-center gap-2 text-xs sm:order-none"><input type="checkbox" checked={s.priceFrom} onChange={(e) => setService(i, { priceFrom: e.target.checked })} /> {t("« À partir de »", "“From”")}</label>}
+              <Ligne className={cx("order-7 col-span-3 sm:order-none", studio ? "sm:col-span-3" : "sm:col-span-4")} aria-label={t("Description courte", "Short description")} placeholder={t("Description courte (facultatif)", "Short description (optional)")} value={s.short} onChange={(e) => setService(i, { short: e.target.value })} />
+              {f.kind === "salon" && <label className="order-6 col-span-3 flex items-center gap-2 text-xs sm:order-none sm:col-span-1"><input type="checkbox" checked={s.priceFrom} onChange={(e) => setService(i, { priceFrom: e.target.checked })} /> {t("Écrire « à partir de » devant le prix", "Write “from” before the price")}</label>}
             </div>
           ))}
           <Button size="sm" variant="secondary" icon={<Plus className="size-4" />} onClick={() => poser((x) => ({ services: [...x.services, { name: "", short: "", duration: 60, price: null, priceFrom: false, ...(x.kind === "salon" ? { category: "coupe" } : { modes: "cabinet" }) }] }))}>{f.kind === "salon" ? t("Ajouter une prestation", "Add a service") : t("Ajouter une séance", "Add a session")}</Button>
@@ -134,7 +135,7 @@ export function PrestationsEditor({ projectId, onSaved }: { projectId: string; o
             <div key={m.id ?? `m-${i}`} className="grid gap-2 rounded-xl border border-line p-3" data-intervenant={m.id ?? "nouveau"}>
               <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
                 <Input aria-label={t("Prénom", "First name")} placeholder={t("Prénom", "First name")} value={m.name} onChange={(e) => setStaff(i, { name: e.target.value })} />
-                <Input className="order-1 col-span-2 sm:order-none sm:col-span-1" aria-label={t("Spécialité", "Speciality")} placeholder={t("Spécialité (facultatif)", "Speciality (optional)")} value={m.title} onChange={(e) => setStaff(i, { title: e.target.value })} />
+                <Ligne className="order-1 col-span-2 sm:order-none sm:col-span-1" aria-label={t("Spécialité", "Speciality")} placeholder={t("Spécialité (facultatif)", "Speciality (optional)")} value={m.title} onChange={(e) => setStaff(i, { title: e.target.value })} />
                 <Button size="sm" variant="ghost" icon={<Trash2 className="size-4" />} aria-label={t("Retirer", "Remove")} onClick={() => poser((x) => ({ staff: x.staff.filter((_, j) => j !== i) }))}>{""}</Button>
               </div>
               <div className="flex flex-wrap gap-3 text-xs">
@@ -174,7 +175,7 @@ export function PrestationsEditor({ projectId, onSaved }: { projectId: string; o
       <section className="grid gap-1">
         <h3 className="font-semibold">{t("Adresse de l'établissement", "Business address")}</h3>
         <p className="text-xs text-muted">{studio ? t("Affichée au client avec son rendez-vous. Laissez vide si vous vous déplacez chez lui.", "Shown to the customer with the appointment. Leave empty if you go to them.") : t("Affichée sur la confirmation de réservation et dans le fichier d'agenda. Obligatoire pour publier le site.", "Shown on the booking confirmation and in the calendar file. Required to publish the site.")}</p>
-        <Input aria-label={t("Adresse de l'établissement", "Business address")} placeholder="12 rue de l'Exemple, 69000 Lyon" value={f.address} onChange={(e) => poser({ address: e.target.value })} />
+        <Ligne aria-label={t("Adresse de l'établissement", "Business address")} placeholder="12 rue de l'Exemple, 69000 Lyon" value={f.address} onChange={(e) => poser({ address: e.target.value })} />
       </section>
 
       <section className="grid gap-1">

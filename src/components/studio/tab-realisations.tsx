@@ -8,7 +8,7 @@
 import { useALEcran } from "./a-l-ecran";
 import { useState } from "react";
 import { Archive, ArrowDown, ArrowUp, Plus, Save, Send, X, ChevronLeft } from "lucide-react";
-import { api, Badge, Button, Card, Empty, Input, Modal, Spinner, Textarea, useApi, useToast } from "../ui";
+import { api, Badge, Button, Card, Empty, Input, Ligne, Modal, Spinner, Textarea, useApi, useToast } from "../ui";
 import { useProject } from "./project-context";
 import { useFicheGardee } from "./saisie";
 import { useRelecture } from "./publications-commun";
@@ -133,23 +133,23 @@ function RealModal({ real, onClose, onSave }: { real: Partial<Real>; onClose: ()
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   /** `avancer` : la photo passe devant celle d'avant. La première est celle qu'on voit en grand, et rien ne permettait de la choisir. */
   const thumb = (p: Photo, onRemove: () => void, onAlt: (alt: string) => void, label: string, avancer?: () => void) => (
-    <li key={p.assetId} className="grid w-28 gap-1 text-xs">
-      <span className="relative"><img src={`/api/files/${p.assetId}?thumb=1`} alt="" className="h-20 w-28 rounded-lg object-cover" />
+    <li key={p.assetId} className="grid w-full grid-cols-[7rem_minmax(0,1fr)] items-start gap-3 text-xs sm:w-44 sm:grid-cols-1 sm:content-start sm:gap-1.5">
+      <span className="relative"><img src={`/api/files/${p.assetId}?thumb=1`} alt="" className="h-20 w-full rounded-lg object-cover sm:h-28" />
         <button type="button" className="absolute right-1 top-1 rounded-full bg-black/60 p-0.5 text-white" aria-label={t(`Retirer ${label}`, `Remove ${label}`)} onClick={onRemove}><X className="size-3" /></button>
         {avancer && <button type="button" className="absolute left-1 top-1 rounded-full bg-black/60 p-0.5 text-white" aria-label={t(`Mettre ${label} avant la précédente`, `Move ${label} before the previous one`)} title={t("Mettre avant", "Move before")} onClick={avancer}><ChevronLeft className="size-3" /></button>}</span>
-      <Input className="text-xs" placeholder={t("Description de la photo", "Photo description")} aria-label={t(`Description de ${label}`, `Description of ${label}`)} value={p.alt} onChange={(e) => onAlt(e.target.value)} />
+      <Ligne petite className="!px-3" placeholder={t("Ce qu'on voit", "What it shows")} aria-label={t(`Description de ${label}`, `Description of ${label}`)} value={p.alt} onChange={(e) => onAlt(e.target.value)} />
     </li>
   );
   return (
     <Modal open onClose={fermer} title={real.id ? t("Modifier la réalisation", "Edit project") : t("Nouvelle réalisation", "New project")}>
       <div className="grid gap-3" data-realisation-form>
-        <label className="grid gap-1 text-sm">{t("Titre", "Title")}<Input placeholder={t("ex. Séjour repeint en vert sauge", "e.g. Living room painted sage green")} value={f.title} onChange={set("title")} /></label>
-        <label className="grid gap-1 text-sm">{t("En une phrase", "In one sentence")}<Input value={f.summary} onChange={set("summary")} maxLength={160} /></label>
+        <label className="grid gap-1 text-sm">{t("Titre", "Title")}<Ligne placeholder={t("ex. Séjour repeint en vert sauge", "e.g. Living room painted sage green")} value={f.title} onChange={set("title")} /></label>
+        <label className="grid gap-1 text-sm">{t("En une phrase", "In one sentence")}<Ligne value={f.summary} onChange={set("summary")} maxLength={160} /></label>
         <label className="grid gap-1 text-sm">{t("Ce qu'on vous a demandé (si vous voulez)", "The client's request (optional)")}<Textarea rows={2} value={f.need} onChange={set("need")} /></label>
         <label className="grid gap-1 text-sm">{t("Ce que vous avez fait", "The work done")}<Textarea rows={3} value={f.work} onChange={set("work")} /></label>
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="grid gap-1 text-sm">{t("Type de travaux", "Type of work")}<Input placeholder={t("ex. Peinture", "e.g. Painting")} value={f.category} onChange={set("category")} maxLength={40} /></label>
-          <label className="grid gap-1 text-sm">{t("Lieu (si vous voulez)", "Location or area (optional)")}<Input placeholder={t("ex. Villeurbanne", "e.g. Brighton")} value={f.location} onChange={set("location")} maxLength={80} /></label>
+          <label className="grid gap-1 text-sm">{t("Lieu (si vous voulez)", "Location or area (optional)")}<Input placeholder={t("ex. Lyon", "e.g. Leeds")} value={f.location} onChange={set("location")} maxLength={80} /></label>
           <label className="grid gap-1 text-sm">{t("Date (si vous voulez)", "Date (optional)")}<Input placeholder={t("ex. Mars 2026", "e.g. March 2026")} value={f.period} onChange={set("period")} maxLength={40} /></label>
         </div>
         <div className="grid gap-2 text-sm">

@@ -12,7 +12,7 @@
  */
 import { graine, silhouette, type Forme } from "@/lib/ciel/forme";
 import type { Couleurs, EtatEtoile } from "@/lib/ciel/vue";
-import { dansLeCadre, decalageLibre, descentes, ecartsDuNom, placerDeLoin, placerNom, zoneAutour, zoneDuNom, type Boite, type Zone } from "./etiquettes";
+import { dansLeCadre, decalageLibre, descentes, ecartsDuNom, placerDeLoin, placerNom, zoneAutour, zoneDeLaPastille, zoneDuNom, type Boite, type Zone } from "./etiquettes";
 import { dessinerAmbiance, SANS_AMBIANCE, type Ambiance } from "./decors";
 import { dessinerLiens, type LiensDuCiel } from "./liens";
 import { dessinerLune, placeDeLaLune, type LuneDuCiel } from "./lune";
@@ -751,8 +751,10 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
     const zn = duProjet ? taille(duProjet) : { w: 0, h: 0 };
     const lune = racine.querySelector<HTMLElement>("[data-lune]"), zl = lune && luneVue ? taille(lune.firstElementChild as HTMLElement) : null;
     if (lune) { pose(lune, luneVue ?? { x: 0, y: 0 }, !luneVue || !etapes); if (luneVue) lune.style.setProperty("--r", `${Math.round(luneVue.r)}px`); }
+    // Le chiffre d'une petite étoile (« 2 demandes ») se lit en haut à droite d'elle : aucun nom ne s'écrit dessous.
+    const pastilles = Array.from(racine.querySelectorAll<HTMLElement>("[data-satellite] > i")).flatMap((i) => { const q = satPos.get(i.parentElement!.dataset.satellite!); return q ? [zoneDeLaPastille(q, taille(i).w)] : []; });
     const reserves = carte && Vm && etapes
-      ? [...Vm.P.map((p) => zoneAutour(p, 9)), ...Array.from(satPos.values(), (p) => zoneAutour(p, 6)),
+      ? [...Vm.P.map((p) => zoneAutour(p, 9)), ...Array.from(satPos.values(), (p) => zoneAutour(p, 6)), ...pastilles,
         ...(luneVue && zl ? [zoneAutour(luneVue, luneVue.r + 7), { x: luneVue.x - zl.w / 2, y: luneVue.y + luneVue.r + 5, w: zl.w, h: zl.h }] : []),
         zoneAutour(Vm.C, Math.max(16, Vm.rc)), zoneDuNom(Vm.C, Vm.rc, zn.w, zn.h), ...reperes().map((r) => ({ x: r.x0, y: r.y, w: r.x1 - r.x0, h: r.h }))]
       : null;

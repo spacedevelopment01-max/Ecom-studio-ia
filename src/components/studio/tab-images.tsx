@@ -10,7 +10,7 @@
 import { aspectLabel } from "@/lib/aspect-label";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ImagePlus, Search, Upload, Wand2 } from "lucide-react";
-import { api, Badge, Button, Card, cx, Empty, Field, Input, Modal, Select, Toggle, useApi, useToast } from "../ui";
+import { api, Badge, Button, Card, cx, Empty, Field, Ligne, Modal, Select, Toggle, useApi, useToast } from "../ui";
 import { IaEnPause } from "./ia-en-pause";
 import { useAdresse } from "./adresse";
 import { useGarde } from "./garde";
@@ -373,7 +373,7 @@ function SearchPhotos({ services, peopleAllowed, onStarted }: { services: boolea
     <div className="grid gap-4" data-bank-search-dialog>
       <p className="text-sm text-muted">{t("Le Studio cherche des photos libres de droits sur votre sujet (ou, sans sujet, sur votre activité) : licence vérifiée, sujet contrôlé. Gratuit, aucune IA d'images.", "The studio searches royalty-free photos on your subject (or, without one, on your business): license verified, subject checked. Free, no AI images.")}</p>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label={t("Sujet (facultatif)", "Subject (optional)")} htmlFor="bs-topic"><Input id="bs-topic" value={f.topic} maxLength={200} onChange={(e) => setF({ ...f, topic: e.target.value })} placeholder={services ? t("Ex. chantier terminé, outils", "E.g. finished job, tools") : t("Ex. salle de bain lumineuse", "E.g. bright bathroom")} /></Field>
+        <Field label={t("Sujet (facultatif)", "Subject (optional)")} htmlFor="bs-topic"><Ligne id="bs-topic" value={f.topic} maxLength={200} onChange={(e) => setF({ ...f, topic: e.target.value })} placeholder={services ? t("Ex. chantier terminé, outils", "E.g. finished job, tools") : t("Ex. salle de bain lumineuse", "E.g. bright bathroom")} /></Field>
         <Field label={t("Type", "Type")} htmlFor="bs-kind">
           <Select id="bs-kind" value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
             {services ? <option value="trade_photo">{t("Photo du métier", "Photo of the trade")}</option> : null}
@@ -464,7 +464,7 @@ function CreateImage({ services, q, prixRefuse, redemander, onStarted,preparatio
       {q && !ai && <div data-bank-create-unavailable>{q.reason ? <p className="text-xs text-warn">{`${majuscule(q.reason)}${/[.!?]$/.test(q.reason) ? "" : "."}`} {t("Aucune autre image n'est mise à la place.", "No other image is put in its place.")}</p> : <IaEnPause className="text-xs">{t("Aucune autre image n'est mise à la place.", "No other image is put in its place.")}</IaEnPause>}</div>}
       {(
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label={t("Sujet (facultatif)", "Subject (optional)")} htmlFor="bc-topic"><Input id="bc-topic" value={f.topic} maxLength={200} onChange={(e) => setF({ ...f, topic: e.target.value })} placeholder={services ? t("Ex. atelier lumineux, matériaux posés", "E.g. bright workshop, materials laid out") : t("Ex. sur une table en bois, lumière du matin", "E.g. on a wooden table, morning light")} /></Field>
+          <Field label={t("Sujet (facultatif)", "Subject (optional)")} htmlFor="bc-topic"><Ligne id="bc-topic" value={f.topic} maxLength={200} onChange={(e) => setF({ ...f, topic: e.target.value })} placeholder={services ? t("Ex. un atelier lumineux", "E.g. a bright workshop") : t("Ex. sur une table en bois", "E.g. on a wooden table")} /></Field>
           <Field label={t("Type", "Type")} htmlFor="bc-aikind"><Select id="bc-aikind" value={kind} onChange={(e) => (f.kind ? setF({ ...f, kind: e.target.value }) : garderType(e.target.value))}>{types.map(([v, fr, en]) => <option key={v} value={v}>{t(fr, en)}</option>)}</Select></Field>
           <Field label="Format" htmlFor="bc-aspect"><Select id="bc-aspect" value={aspect} onChange={(e) => (f.aspect ? setF({ ...f, aspect: e.target.value }) : garderFormat(e.target.value))}>{ASPECTS.map(([v, fr, en]) => <option key={v} value={v}>{t(fr, en)}</option>)}</Select></Field>
           <Field label={t("Nombre", "Count")} htmlFor="bc-count"><Select id="bc-count" value={f.count} onChange={(e) => setF({ ...f, count: Number(e.target.value) })}>{[1, 2].map((n) => <option key={n} value={n}>{n}</option>)}</Select></Field>

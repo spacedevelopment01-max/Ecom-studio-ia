@@ -6,7 +6,7 @@ import { studioFetch } from "@/lib/studio-fetch";
  * tels quels (points bloquants listés), jamais masqués.
  */
 import { useEffect, useRef, useState } from "react";
-import { api, Badge, Button, Modal, formatDate, useApi, useToast } from "../ui";
+import { api, Badge, Button, formatDate, Modal, useApi, useHauteurDuTexte, useToast } from "../ui";
 import { useT } from "../i18n";
 import { fieldLabel, fieldLabelEn } from "@/lib/sites/field-label";
 import { appareilDe, liensEnvoiBruts, TROU, trousDe } from "@/lib/suivi/liens-envoi";
@@ -57,7 +57,7 @@ function DemandeTriee({ r, projectId, envoiGeste, onChange }: { r: Overview["req
   const [texte, setTexte] = useState(insecables(r.reponse?.texte ?? "")), [essai, setEssai] = useState<Canal | null>(null), [busy, setBusy] = useState(false);
   const champ = useRef<HTMLTextAreaElement>(null);
   // La zone suit la longueur de la réponse : elle se lit en entier, sans barre à l'intérieur.
-  useEffect(() => { const c = champ.current; if (c) { c.style.height = "auto"; c.style.height = `${c.scrollHeight + 2}px`; } }, [texte]);
+  useHauteurDuTexte(champ, texte);
   if (!r.tri || !r.resume) return null;
   const cases: Record<CaseDemande, string> = { devis: t("Devis", "Quote"), "rendez-vous": t("Rendez-vous", "Appointment"), question: t("Question", "Question"), urgence: t("Urgence", "Urgent"), "a-regarder": t("À regarder", "To look at") };
   const tel = Object.entries(r.fields).find(([k, v]) => /^(phone|telephone|tel|portable|mobile)$/i.test(k) && v.trim())?.[1] ?? null;
@@ -276,7 +276,7 @@ export function SitePublication({ open, onClose, projectId, focusRequest, reques
             {studio && <p className="text-xs text-muted">{t("Adresse :", "Address:")} <span className="font-medium text-ink" data-site-address>{studio.hostname}</span></p>}
             {data.configured && (
               <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (slug.trim()) act("address", { slug }, t("Adresse enregistrée.", "Address saved.")); }}>
-                <input className="h-9 min-w-0 flex-1 rounded-full border border-line bg-card px-3 text-sm" placeholder={t("mon-entreprise", "my-business")} value={slug} onChange={(e) => setSlug(e.target.value)} aria-label={t("Adresse du site", "Site address")} />
+                <input className="h-9 min-w-0 flex-1 basis-full rounded-full border border-line bg-card px-3 text-sm sm:basis-0" placeholder={t("mon-entreprise", "my-business")} value={slug} onChange={(e) => setSlug(e.target.value)} aria-label={t("Adresse du site", "Site address")} />
                 <span className="text-xs text-muted">.{data.sitesDomain}</span>
                 <Button size="sm" variant="secondary" disabled={!!busy || !slug.trim()} type="submit">{t("Changer l'adresse", "Change address")}</Button>
               </form>
@@ -366,7 +366,7 @@ export function SitePublication({ open, onClose, projectId, focusRequest, reques
             {!data.notifications.recipients.some((r) => r.status === "verified") && <p className="text-sm text-bad" data-no-recipient>{t("Aucune adresse confirmée : les demandes restent seulement ici.", "No confirmed address: requests stay only here.")}</p>}
             {data.notifications.recipients.length < 3 && (
               <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); if (recipient.trim()) act("recipient-add", { email: recipient }, t("Adresse ajoutée. Si ce n'est pas celle de votre compte, un lien de confirmation lui a été envoyé.", "Address added. If it isn't your account address, a confirmation link was sent to it.")).then((x) => x && setRecipient("")); }}>
-                <input type="email" className="h-9 min-w-0 flex-1 rounded-full border border-line bg-card px-3 text-sm" placeholder="contact@mon-entreprise.fr" value={recipient} onChange={(e) => setRecipient(e.target.value)} aria-label={t("Adresse qui recevra les demandes", "Address that will receive requests")} />
+                <input type="email" className="h-9 min-w-0 flex-1 basis-full rounded-full border border-line bg-card px-3 text-sm sm:basis-0" placeholder="contact@mon-entreprise.fr" value={recipient} onChange={(e) => setRecipient(e.target.value)} aria-label={t("Adresse qui recevra les demandes", "Address that will receive requests")} />
                 <Button size="sm" variant="secondary" type="submit" disabled={!!busy || !recipient.trim()}>{t("Ajouter l'adresse", "Add address")}</Button>
               </form>
             )}
@@ -397,7 +397,7 @@ export function SitePublication({ open, onClose, projectId, focusRequest, reques
             <h3 className="font-semibold">{t("Votre propre nom de domaine", "Your own domain name")}</h3>
             <p className="text-xs text-muted">{data.customDomainsServed ? t("Reliez un domaine que vous possédez déjà.", "Connect a domain you already own.") : t("Vous pouvez le préparer ; le Studio ne met pas encore en ligne les sites sous leur propre nom de domaine.", "You can prepare it; the Studio doesn't put sites online under their own domain name yet.")}</p>
             <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); if (domain.trim()) act("domain-add", { hostname: domain }, t("Domaine ajouté : suivez les instructions DNS.", "Domain added: follow the DNS instructions.")).then((x) => x && setDomain("")); }}>
-              <input className="h-9 min-w-0 flex-1 rounded-full border border-line bg-card px-3 text-sm" placeholder="www.mon-entreprise.fr" value={domain} onChange={(e) => setDomain(e.target.value)} aria-label={t("Nom de domaine", "Domain name")} />
+              <input className="h-9 min-w-0 flex-1 basis-full rounded-full border border-line bg-card px-3 text-sm sm:basis-0" placeholder="www.mon-entreprise.fr" value={domain} onChange={(e) => setDomain(e.target.value)} aria-label={t("Nom de domaine", "Domain name")} />
               <Button size="sm" variant="secondary" type="submit" disabled={!!busy || !domain.trim() || !data.configured}>{t("Ajouter", "Add")}</Button>
             </form>
             {data.domains.map((d) => {

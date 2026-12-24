@@ -10,7 +10,7 @@ import { useAdresse } from "./adresse";
 import { useALEcran } from "./a-l-ecran";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowLeft, ArrowUp, Archive, Boxes, Download, FileSpreadsheet, ImagePlus, Plug, Plus, RefreshCw, Tags, Trash2, Upload } from "lucide-react";
-import { api, Badge, Button, Card, cx, Empty, Field, Input, Modal, Select, Spinner, Textarea, useApi, useToast } from "../ui";
+import { api, Badge, Button, Card, cx, Empty, Field, Input, Ligne, Modal, Select, Spinner, Textarea, useApi, useToast } from "../ui";
 import { useProject } from "./project-context";
 import { useFicheGardee } from "./saisie";
 import { useRelecture } from "./publications-commun";
@@ -98,7 +98,7 @@ export default function TabCatalogue() {
         <div className="flex flex-wrap items-center gap-2">
           {vivants.length > 1 && <Button size="sm" variant="secondary" icon={<Tags className="size-4" />} onClick={() => setFenetre("prix")}>{t("Changer plusieurs prix", "Change several prices")}</Button>}
           <Button size="sm" variant="secondary" icon={<FileSpreadsheet className="size-4" />} onClick={() => setFenetre("liste")}>{t("Importer ou exporter une liste", "Import or export a list")}</Button>
-          {vivants.length > 6 && <Input className="min-w-44 flex-1" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Chercher un produit, un rayon, une référence", "Find a product, category, reference")} aria-label={t("Chercher un produit", "Find a product")} />}
+          {vivants.length > 6 && <Input className="min-w-0 flex-1 basis-64" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Chercher un produit, un rayon…", "Find a product, a category…")} aria-label={t("Chercher un produit", "Find a product")} />}
         </div>
         {sansFabricant > 0 && <p className="rounded-xl bg-warn-soft px-3 py-2 text-sm" data-catalogue-fabricant>{t(`${sansFabricant > 1 ? `${sansFabricant} produits n'ont` : "Un produit n'a"} pas de fabricant. La loi demande son nom, son adresse et son courriel sur la fiche. Écrivez-les une fois, vous pourrez les reprendre pour tous.`, `${sansFabricant > 1 ? `${sansFabricant} products have` : "One product has"} no manufacturer. The law requires a name, address and email on the page. Write them once, then reuse them for all.`)}</p>}
         <div className="grid min-w-0 grid-cols-1 gap-2">
@@ -438,7 +438,7 @@ function ProductEditor({ product, autres, templates, onClose, onPerime, onSaved 
     <Modal open onClose={fermer} title={product ? t("Modifier le produit", "Edit product") : t("Nouveau produit", "New product")} xl>
       <div className="grid gap-4" data-fiche-produit>
         <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-          <Field label={t("Nom", "Name")}><Input value={d.title} maxLength={160} onChange={(e) => set("title", e.target.value)} /></Field>
+          <Field label={t("Nom", "Name")}><Ligne value={d.title} maxLength={160} onChange={(e) => set("title", e.target.value)} /></Field>
           <Field label={t("Sur votre site", "On your site")}><Select value={status} onChange={(e) => setStatus(e.target.value as "active" | "draft")}><option value="active">{t("En vente", "On sale")}</option><option value="draft">{t("Brouillon, pas visible", "Draft, not visible")}</option></Select></Field>
         </div>
         <div className="grid gap-2">
@@ -466,7 +466,7 @@ function ProductEditor({ product, autres, templates, onClose, onPerime, onSaved 
             <div key={i} className="grid grid-cols-[minmax(0,1fr)_40px] gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_40px]">
               <Input placeholder={t("Couleur", "Colour")} aria-label={t(`Nom du choix ${i + 1}`, `Choice ${i + 1} name`)} maxLength={40} value={o.name} onChange={(e) => set("options", d.options.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
               <Button size="sm" variant="ghost" className="sm:order-last" aria-label={t(`Retirer ${o.name || "ce choix"}`, `Remove ${o.name || "this choice"}`)} icon={<Trash2 className="size-4" />} onClick={() => retirerOption(i)} />
-              <Input className="col-span-2 sm:col-span-1" placeholder={t("Sable, Nuit, Terre", "Sand, Night, Earth")} aria-label={t(`Valeurs de ${o.name || "ce choix"}, séparées par des virgules`, `Values of ${o.name || "this choice"}, separated by commas`)} value={optionsTexte[i] ?? ""} onChange={(e) => setOptionsTexte((x) => x.map((v, j) => (j === i ? e.target.value : v)))} onBlur={(e) => changerValeurs(i, e.target.value)} />
+              <Ligne className="col-span-2 sm:col-span-1" placeholder={t("Sable, Nuit, Terre", "Sand, Night, Earth")} aria-label={t(`Valeurs de ${o.name || "ce choix"}, séparées par des virgules`, `Values of ${o.name || "this choice"}, separated by commas`)} value={optionsTexte[i] ?? ""} onChange={(e) => setOptionsTexte((x) => x.map((v, j) => (j === i ? e.target.value : v)))} onBlur={(e) => changerValeurs(i, e.target.value)} />
             </div>
           ))}
           <ul className="grid gap-2" data-versions>{rows.map((v, i) => { const k = keyOf(v.options), nom = v.options.join(" / "); return (
@@ -489,12 +489,12 @@ function ProductEditor({ product, autres, templates, onClose, onPerime, onSaved 
           </div>
           {!aliment && <>
             <div className="grid items-start gap-3 sm:grid-cols-2">
-              <Field label={t("Fabricant", "Manufacturer")} hint={t("Vous, si vous le fabriquez.", "You, if you make it.")}><Input value={sec.fabricant} maxLength={160} onChange={(e) => setSec("fabricant", e.target.value)} /></Field>
+              <Field label={t("Fabricant", "Manufacturer")} hint={t("Vous, si vous le fabriquez.", "You, if you make it.")}><Ligne value={sec.fabricant} maxLength={160} onChange={(e) => setSec("fabricant", e.target.value)} /></Field>
               <Field label={t("Son courriel", "Its email")}><Input type="email" value={sec.courriel} maxLength={160} onChange={(e) => setSec("courriel", e.target.value)} /></Field>
-              <Field label={t("Son adresse postale", "Its postal address")}><Input value={sec.adresse} maxLength={300} onChange={(e) => setSec("adresse", e.target.value)} /></Field>
-              <Field label={t("S'il est hors d'Europe : votre contact en Europe", "If outside Europe: your European contact")}><Input value={sec.responsableUE} maxLength={400} onChange={(e) => setSec("responsableUE", e.target.value)} /></Field>
+              <Field label={t("Son adresse postale", "Its postal address")}><Ligne value={sec.adresse} maxLength={300} onChange={(e) => setSec("adresse", e.target.value)} /></Field>
+              <Field label={t("S'il est hors d'Europe : votre contact en Europe", "If outside Europe: your European contact")}><Ligne value={sec.responsableUE} maxLength={400} onChange={(e) => setSec("responsableUE", e.target.value)} /></Field>
               <Field label={t("Numéro de modèle ou de lot", "Model or batch number")}><Input value={sec.reference} maxLength={80} onChange={(e) => setSec("reference", e.target.value)} /></Field>
-              <Field label={t("Précautions à écrire", "Warnings to show")}><Input value={sec.avertissements} maxLength={600} placeholder={t("par exemple : ne convient pas avant 3 ans", "e.g. not suitable under 3 years")} onChange={(e) => setSec("avertissements", e.target.value)} /></Field>
+              <Field label={t("Précautions à écrire", "Warnings to show")}><Ligne value={sec.avertissements} maxLength={600} placeholder={t("Ex. pas avant 3 ans", "E.g. not under 3 years")} onChange={(e) => setSec("avertissements", e.target.value)} /></Field>
             </div>
             {product && autres > 1 && sec.fabricant.trim() && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={partout} onChange={(e) => setPartout(e.target.checked)} />{t("Reprendre ce fabricant pour mes produits qui n'en ont pas", "Use this manufacturer for my products that have none")}</label>}
             {manque.length > 0 && <p className="text-sm text-warn">{t("Il manque encore : ", "Still missing: ")}{manque.join(", ")}.</p>}
@@ -503,14 +503,14 @@ function ProductEditor({ product, autres, templates, onClose, onPerime, onSaved 
         <details className="rounded-2xl border border-line p-4">
           <summary className="cursor-pointer text-sm font-medium">{t("Rayons, poids et recherche Google", "Categories, weight and Google search")}</summary>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <Field label={t("Rayons, séparés par des virgules", "Categories, separated by commas")}><Input defaultValue={d.categories.join(", ")} onBlur={(e) => set("categories", list(e.target.value))} /></Field>
-            <Field label={t("Mots pour le retrouver, séparés par des virgules", "Search words, separated by commas")}><Input defaultValue={d.tags.join(", ")} onBlur={(e) => set("tags", list(e.target.value))} /></Field>
+            <Field label={t("Rayons, séparés par des virgules", "Categories, separated by commas")}><Ligne defaultValue={d.categories.join(", ")} onBlur={(e) => set("categories", list(e.target.value))} /></Field>
+            <Field label={t("Mots pour le retrouver, séparés par des virgules", "Search words, separated by commas")}><Ligne defaultValue={d.tags.join(", ")} onBlur={(e) => set("tags", list(e.target.value))} /></Field>
             <Field label={t("Marque du produit", "Product brand")}><Input value={d.vendor} maxLength={120} onChange={(e) => set("vendor", e.target.value)} /></Field>
             <Field label={t("Genre de produit", "Product type")}><Input value={d.productType} maxLength={120} onChange={(e) => set("productType", e.target.value)} /></Field>
             <Field label={t("Code-barres", "Barcode")}><Input value={d.barcode} maxLength={40} onChange={(e) => set("barcode", e.target.value)} /></Field>
             <Field label={t("Poids du colis, en grammes", "Parcel weight, in grams")}>{champ("poids")}</Field>
-            <Field label={t("Titre dans Google", "Title in Google")}><Input value={d.seo.title} maxLength={70} onChange={(e) => set("seo", { ...d.seo, title: e.target.value })} /></Field>
-            <Field label={t("Phrase dans Google", "Sentence in Google")}><Input value={d.seo.description} maxLength={320} onChange={(e) => set("seo", { ...d.seo, description: e.target.value })} /></Field>
+            <Field label={t("Titre dans Google", "Title in Google")}><Ligne value={d.seo.title} maxLength={70} onChange={(e) => set("seo", { ...d.seo, title: e.target.value })} /></Field>
+            <Field label={t("Phrase dans Google", "Sentence in Google")}><Ligne value={d.seo.description} maxLength={320} onChange={(e) => set("seo", { ...d.seo, description: e.target.value })} /></Field>
             {(templates.length > 1 || d.templateSuffix) && <Field label={t("Présentation de la page", "Page layout")}><Select value={d.templateSuffix} onChange={(e) => set("templateSuffix", e.target.value)}>{templates.map((s) => <option key={s} value={s}>{s || t("La même pour tous mes produits", "The same for all my products")}</option>)}{d.templateSuffix && !templates.includes(d.templateSuffix) && <option value={d.templateSuffix}>{d.templateSuffix}</option>}</Select></Field>}
           </div>
         </details>

@@ -7,7 +7,7 @@
 import { useALEcran } from "./a-l-ecran";
 import { useState } from "react";
 import { Archive, ArrowDown, ArrowUp, Check, Pencil, Plus, Save, Send, Star } from "lucide-react";
-import { api, Badge, Button, Card, cx, Empty, Input, Modal, Select, Spinner, Textarea, useApi, useToast } from "../ui";
+import { api, Badge, Button, Card, cx, Empty, Input, Ligne, Modal, Select, Spinner, Textarea, useApi, useToast } from "../ui";
 import { ALLERGENES, allergenesRemplis, ecrireAllergenes, lireAllergenes, type Allergene } from "@/lib/allergenes";
 import { useProject } from "./project-context";
 import { useFicheGardee } from "./saisie";
@@ -69,7 +69,7 @@ export default function TabCarte() {
         <OuCaParait genre="carte" theme={project?.theme?.direction === "table-saison"} apercu={versionId ? `/preview/${id}/v/${versionId}/pages/la-carte` : null} demande={t("Ajoute une page avec ma carte sur mon site, avec mes plats publiés.", "Add a menu page to my site, with my published dishes.")} />
         {!!aCocher.length && <p className="rounded-xl bg-warn-soft px-3 py-2 text-sm" data-carte-a-cocher>{aCocher.length > 1 ? t(`${aCocher.length} plats n'ont pas leurs allergènes. La loi demande de les annoncer : en attendant, le site invite vos clients à vous les demander.`, `${aCocher.length} dishes have no allergens. The law requires them: until then, the site invites customers to ask you.`) : t(`« ${aCocher[0].name} » n'a pas ses allergènes. La loi demande de les annoncer : en attendant, le site invite vos clients à vous les demander.`, `“${aCocher[0].name}” has no allergens. The law requires them: until then, the site invites customers to ask you.`)}</p>}
         <form className="flex flex-wrap gap-2" onSubmit={async (e) => { e.preventDefault(); if (newCat.trim() && await post({ action: "category-add", title: newCat }, t("Rubrique ajoutée.", "Category added."))) setNewCat((v) => (v === newCat ? "" : v)); }}>
-          <Input className="min-w-40 flex-1" maxLength={60} placeholder={t("Nouvelle rubrique, par exemple « Entrées »", "New category, e.g. “Starters”")} value={newCat} onChange={(e) => setNewCat(e.target.value)} aria-label={t("Nouvelle rubrique", "New category")} />
+          <Input className="min-w-40 flex-1" maxLength={60} placeholder={t("Nouvelle rubrique : Entrées…", "New category: Starters…")} value={newCat} onChange={(e) => setNewCat(e.target.value)} aria-label={t("Nouvelle rubrique", "New category")} />
           <Button type="submit" variant="secondary" icon={<Plus className="size-4" />} disabled={!newCat.trim()} loading={!!newCat.trim() && busy === newCat}>{t("Ajouter la rubrique", "Add category")}</Button>
         </form>
       </Card>
@@ -171,7 +171,7 @@ function ItemModal({ item, categories, onClose, onSave }: { item: Partial<Item> 
   return (
     <Modal open onClose={fermer} title={item.id ? t("Modifier le plat", "Edit dish") : t("Nouveau plat", "New dish")}>
       <div className="grid gap-4" data-carte-form>
-        <label className="grid gap-1 text-sm">{t("Nom du plat", "Dish name")}<Input value={f.name ?? ""} maxLength={120} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
+        <label className="grid gap-1 text-sm">{t("Nom du plat", "Dish name")}<Ligne value={f.name ?? ""} maxLength={120} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
         <label className="grid gap-1 text-sm">{t("Ce qu'il y a dedans", "What's in it")}<Textarea rows={2} maxLength={400} value={f.description ?? ""} onChange={(e) => setF({ ...f, description: e.target.value })} /></label>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="grid gap-1 text-sm">{t("Prix en euros", "Price in euros")}<Input inputMode="decimal" placeholder="14,50" value={f.priceStr} onChange={(e) => setF({ ...f, priceStr: e.target.value })} /></label>
@@ -185,7 +185,7 @@ function ItemModal({ item, categories, onClose, onSave }: { item: Partial<Item> 
             {ALLERGENES.map((a) => { const on = al.coches.includes(a.cle); return <button key={a.cle} type="button" role="checkbox" aria-checked={on} onClick={() => cocher(a.cle)} className={pastille(on)}>{on && <Check className="size-3.5" />}{t(a.fr, a.en)}</button>; })}
             <button type="button" role="checkbox" aria-checked={al.aucun} onClick={() => setAl((a) => ({ ...a, coches: [], aucun: !a.aucun }))} className={cx(pastille(al.aucun), "font-medium")}>{al.aucun && <Check className="size-3.5" />}{t("Aucun des 14", "None of the 14")}</button>
           </div>
-          <label className="grid gap-1 text-sm">{t("Une précision, si besoin", "A note, if needed")}<Input maxLength={100} placeholder={t("par exemple : traces possibles de noisette", "e.g. may contain traces of hazelnut")} value={al.precision} onChange={(e) => setAl({ ...al, precision: e.target.value })} /></label>
+          <label className="grid gap-1 text-sm">{t("Une précision, si besoin", "A note, if needed")}<Ligne maxLength={100} placeholder={t("Ex. traces de noisette", "E.g. traces of hazelnut")} value={al.precision} onChange={(e) => setAl({ ...al, precision: e.target.value })} /></label>
         </fieldset>
         <div className="flex flex-wrap gap-2 text-sm">
           {([["vegetarian", t("Végétarien", "Vegetarian"), !!f.vegetarian], ["available", t("Disponible aujourd'hui", "Available today"), f.available !== false], ["featured", t("Mettre en avant sur le site", "Feature on the site"), !!f.featured]] as const).map(([k, label, on]) => <button key={k} type="button" role="checkbox" aria-checked={on} onClick={() => setF({ ...f, [k]: !on })} className={pastille(on)}>{k === "featured" ? <Star className="size-3.5" /> : on ? <Check className="size-3.5" /> : null}{label}</button>)}

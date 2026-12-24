@@ -8,6 +8,7 @@ import { ArrowDownRight, ChevronDown, ImageIcon } from "lucide-react";
 import { DOMAIN_LABELS, PHASE_DOMAINS, type Domain } from "@/lib/syna-agent/memory-domains";
 import type { DashboardData } from "@/lib/syna-agent/dashboard";
 import { useT } from "../i18n";
+import { Ligne } from "../ui";
 
 type Company = NonNullable<DashboardData["company"]>;
 type Visual = Company["visuals"][number];
@@ -106,12 +107,13 @@ function VisualChoice({ v, pid, building }: { v: Visual; pid: string; building: 
           <div className="mt-2 space-y-2">
             <label className="block">
               {t("Ce que SINA doit retenir", "What SINA should remember")}
-              <input
+              <Ligne
+                petite
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 maxLength={300}
-                className="mt-1 w-full rounded-lg border border-line bg-card px-2 py-2 text-sm"
-                placeholder={t("Ex. Respecter la couleur du flacon", "E.g. Keep the bottle colour")}
+                className="mt-1 !rounded-lg !px-2"
+                placeholder={t("Ex. respecter sa couleur", "E.g. keep its colour")}
               />
             </label>
             {reason.trim() !== v.reason.trim() && <p>{t("Touche son rôle ci-dessous : ta note s'enregistre avec.", "Tap its role below: your note is saved with it.")}</p>}

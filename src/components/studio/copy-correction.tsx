@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
-import {api,Button,Input,useApi,useToast} from "../ui";
+import { api, Button, Ligne, useApi, useToast } from "../ui";
 import {useT} from "../i18n";
 import {useBudgetPct} from "../billing-client";
 import type {CopyReview,CopyTexts} from "@/lib/social-v2/publication-copy-recovery";
@@ -41,7 +41,7 @@ export function CopyCorrection({projectId,jobId,quote,onResumed}:{projectId:stri
     <p className="font-medium">{t("Corriger le texte","Correct the text")}</p>
     <p className="text-sm">{t("La rédaction est conservée. Les champs facultatifs sans fait confirmé peuvent être retirés. La proposition ci-dessous attend votre validation ; le concept et la scène restent conservés.","Copy is kept. Optional fields without confirmed facts can be removed. The proposal below awaits your approval; the concept and scene are kept.")}</p>
     {review.issues.map((issue,i)=><div key={i} className="min-w-0 text-sm" data-copy-issue><p className="font-medium">{labels[issue.field]} — {reasons[issue.code]}</p><blockquote className="break-words border-l-2 border-warn pl-3">{review.original[issue.field]}</blockquote></div>)}
-    {(["headline","subline","cta"] as const).map(field=><label key={field} className="grid gap-1 text-sm">{labels[field]}<Input value={edits[field]} maxLength={field==="headline"?120:field==="subline"?200:40} data-copy-field={field} onChange={e=>{setEdits({...edits,[field]:e.target.value});setSaved(false);}}/></label>)}
+    {(["headline","subline","cta"] as const).map(field=><label key={field} className="grid gap-1 text-sm">{labels[field]}<Ligne value={edits[field]} maxLength={field==="headline"?120:field==="subline"?200:40} data-copy-field={field} onChange={e=>{setEdits({...edits,[field]:e.target.value});setSaved(false);}}/></label>)}
     {saved&&<p role="status" data-copy-saved>{t("Correction enregistrée, sans appel IA.","Correction saved, without an AI call.")}</p>}
     <div className="flex flex-wrap gap-2"><Button size="sm" className="h-auto min-h-9 min-w-0 max-w-full py-2" variant="secondary" loading={busy} disabled={busy} onClick={()=>act("save")} data-copy-save><span className="min-w-0 whitespace-normal">{t("Enregistrer gratuitement","Save for free")}</span></Button><Button size="sm" className="h-auto min-h-9 min-w-0 max-w-full py-2" disabled={busy||quote==null} title={quote==null?t("Le prix n'a pas pu être lu : rechargez la page.","The price couldn't be read: reload the page."):undefined} onClick={()=>act("resume")} data-copy-resume><span className="min-w-0 whitespace-normal">{t("Valider et reprendre l’image","Approve and resume image")}{quote!=null?` · ${budget.label(quote)}`:""}</span></Button></div>
     <p className="text-xs text-muted">{t("Reprendre l'image et la vérifier utilise votre budget IA, sans dépasser le coût déjà annoncé. Le texte n'est pas réécrit.","Resuming and checking the image uses your AI budget, without exceeding the cost already shown. The text isn't rewritten.")}</p>

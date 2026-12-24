@@ -2,7 +2,7 @@
 /** Résilier ou renoncer : remplir, vérifier, confirmer. Rien ne part avant le second bouton. */
 import Link from "next/link";
 import { useState } from "react";
-import { api, Button, Field, Input, Select } from "./ui";
+import { api, Button, Field, Input, Ligne, Select } from "./ui";
 import { useLang, useT } from "./i18n";
 
 type Genre = "resiliation" | "retractation";
@@ -46,7 +46,7 @@ export function ContratForm({ genre, confirmer, contrats, nom: nom0, email: emai
       <Field label={t("Votre adresse e-mail", "Your email address")} htmlFor="c-email" hint={t("L'accusé de réception y sera envoyé.", "The acknowledgement will be sent there.")}><Input id="c-email" type="email" required maxLength={200} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
       {contrats.length > 0
         ? <Field label={t("Quel abonnement ?", "Which subscription?")} htmlFor="c-projet"><Select id="c-projet" required value={projet} onChange={(e) => setProjet(e.target.value)}><option value="">{t("Choisissez", "Choose")}</option>{contrats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
-        : <Field label={t("Quel abonnement ?", "Which subscription?")} htmlFor="c-contrat" hint={t("Le nom de votre projet, ou le forfait et la date d'achat.", "Your project's name, or the plan and purchase date.")}><Input id="c-contrat" required maxLength={300} value={libre} onChange={(e) => setLibre(e.target.value)} /></Field>}
+        : <Field label={t("Quel abonnement ?", "Which subscription?")} htmlFor="c-contrat" hint={t("Le nom de votre projet, ou le forfait et la date d'achat.", "Your project's name, or the plan and purchase date.")}><Ligne id="c-contrat" required maxLength={300} value={libre} onChange={(e) => setLibre(e.target.value)} /></Field>}
       <div className="flex flex-wrap items-center gap-4"><Button type="submit" size="lg">{t("Continuer", "Continue")}</Button>{!contrats.length && !email0 && <Link href={`/connexion?suite=${r ? "/resilier" : "/renoncer"}`} className="text-sm">{t("Ou connectez-vous pour choisir votre projet", "Or sign in to choose your project")}</Link>}</div>
     </form>
   );

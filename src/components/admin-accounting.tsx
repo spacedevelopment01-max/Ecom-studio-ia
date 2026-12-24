@@ -9,7 +9,7 @@ import {
   AlertTriangle, ArrowDownRight, ArrowUpRight, CalendarClock, Check, ChevronLeft, ChevronRight, Copy, Download, FileArchive, Info, Minus, Paperclip,
   Pause, Pencil, Play, Plus, RotateCcw, Search, Settings2, Tags, Trash2, X,
 } from "lucide-react";
-import { api, Attente, Badge, Button, Card, cx, Field, Input, Modal, Select, Textarea, Toggle, useApi, useQuestion, useToast } from "./ui";
+import { api, Attente, Badge, Button, Card, cx, Field, Input, Ligne, Modal, Select, Textarea, Toggle, useApi, useQuestion, useToast } from "./ui";
 import { useLang, useT } from "./i18n";
 import { intlLocale, type Lang } from "@/lib/i18n";
 import {
@@ -919,7 +919,7 @@ function ExpenseModal({ init, d, onClose, onSaved, relire }: { init: { entry?: E
           <Field label={t("Date", "Date")} htmlFor="ex-date"><Input id="ex-date" type="date" value={f.date} onChange={(x) => set("date", x.target.value)} required /></Field>
           <Field label={t("Catégorie", "Category")} htmlFor="ex-cat"><CategorySelect id="ex-cat" d={d} value={f.category} onChange={(v) => set("category", v)} /></Field>
         </div>
-        <Field label={t("Libellé", "Description")} htmlFor="ex-label"><Input id="ex-label" value={f.label} onChange={(x) => set("label", x.target.value)} placeholder={t("ex. Serveur OVH – octobre", "e.g. OVH server – October")} required maxLength={200} /></Field>
+        <Field label={t("Libellé", "Description")} htmlFor="ex-label"><Ligne id="ex-label" value={f.label} onChange={(x) => set("label", x.target.value)} placeholder={t("ex. Serveur OVH – octobre", "e.g. OVH server – October")} required maxLength={200} /></Field>
         <Field label={t("Fournisseur", "Supplier")} htmlFor="ex-sup">
           <Input id="ex-sup" list="ex-sup-list" value={f.supplier} onChange={(x) => set("supplier", x.target.value)} maxLength={120} />
           <datalist id="ex-sup-list">{suppliers.map((s) => <option key={s} value={s} />)}</datalist>
@@ -1015,7 +1015,7 @@ function RecurringModal({ charge, d, onClose, onSaved, onDeleted }: { charge?: R
   return (
     <Modal open onClose={onClose} title={c ? t("Modifier la charge récurrente", "Edit recurring charge") : t("Nouvelle charge récurrente", "New recurring charge")}>
       <form onSubmit={submit} className="grid gap-3">
-        <Field label={t("Libellé", "Description")} htmlFor="rc-label"><Input id="rc-label" value={f.label} onChange={(x) => set("label", x.target.value)} placeholder={t("ex. Hébergement Scaleway", "e.g. Scaleway hosting")} required maxLength={200} /></Field>
+        <Field label={t("Libellé", "Description")} htmlFor="rc-label"><Ligne id="rc-label" value={f.label} onChange={(x) => set("label", x.target.value)} placeholder={t("ex. Hébergement Scaleway", "e.g. Scaleway hosting")} required maxLength={200} /></Field>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label={t("Catégorie", "Category")} htmlFor="rc-cat"><CategorySelect id="rc-cat" d={d} value={f.category} onChange={(v) => set("category", v)} /></Field>
           <Field label={t("Fournisseur", "Supplier")} htmlFor="rc-sup"><Input id="rc-sup" value={f.supplier} onChange={(x) => set("supplier", x.target.value)} maxLength={120} /></Field>

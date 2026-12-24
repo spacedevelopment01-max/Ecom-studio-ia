@@ -9,7 +9,7 @@ import { useState, type FormEvent } from "react";
 import { ArrowRight, Check, Gift, Image as ImageIcon, Wrench } from "lucide-react";
 import type { VueEnPlus } from "@/lib/contenus/prestations-en-plus";
 import { insecables } from "@/lib/typographie";
-import { api, Button, Card, Field, Input, Modal, Textarea, useApi, useToast } from "../ui";
+import { api, Button, Card, Field, Input, Ligne, Modal, Textarea, useApi, useToast } from "../ui";
 import { useT } from "../i18n";
 import { MediaPicker, SectionTitle } from "./common";
 
@@ -79,15 +79,15 @@ function Formulaire({ genre, deja, r, url, fermer, fini }: { genre: Genre; deja:
         {e && <Field label={t("Votre prix", "Your price")}><Input value={v.prix} maxLength={40} required onChange={pose("prix")} placeholder={t("… € par an", "€… a year")} /></Field>}
       </div>
       {!e && <Field label={t("Les montants, ou les prestations à offrir", "The amounts, or the services to give")} hint={t("Une par ligne.", "One per line.")}><Textarea rows={3} autoGrow value={v.montants} required onChange={pose("montants")} placeholder={t("… €\n… €\nUne prestation à vous, avec son prix", "€…\n€…\nOne of your services, with its price")} /></Field>}
-      <Field label={e ? t("Ce qu'il change pour votre client, en une phrase (facultatif)", "What it changes for your customer, in one sentence (optional)") : t("Une phrase pour donner envie de l'offrir (facultatif)", "A sentence that makes people want to give it (optional)")}><Input value={v.phrase} maxLength={200} onChange={pose("phrase")} /></Field>
+      <Field label={e ? t("Ce qu'il change pour votre client, en une phrase (facultatif)", "What it changes for your customer, in one sentence (optional)") : t("Une phrase pour donner envie de l'offrir (facultatif)", "A sentence that makes people want to give it (optional)")}><Ligne value={v.phrase} maxLength={200} onChange={pose("phrase")} /></Field>
       {e ? <>
         <Field label={t("Ce qui est compris", "What's included")} hint={t("Une chose par ligne.", "One thing per line.")}><Textarea rows={3} autoGrow value={v.compris} required onChange={pose("compris")} /></Field>
-        <Field label={t("Combien de temps il dure", "How long it lasts")}><Input value={v.duree} maxLength={160} required onChange={pose("duree")} placeholder={t("Un an, à partir de la signature", "One year from signing")} /></Field>
-        <Field label={t("Comment on y met fin", "How it ends")} hint={t("S'il se renouvelle tout seul, la loi vous demande de prévenir un particulier par écrit avant l'échéance.", "If it renews by itself, French law asks you to tell private customers in writing before it does.")}><Input value={v.fin} maxLength={300} required onChange={pose("fin")} placeholder={t("Il s'arrête au bout de l'année, sans rien à faire", "It stops after the year, nothing to do")} /></Field>
+        <Field label={t("Combien de temps il dure", "How long it lasts")}><Ligne value={v.duree} maxLength={160} required onChange={pose("duree")} placeholder={t("Un an, dès la signature", "One year from signing")} /></Field>
+        <Field label={t("Comment on y met fin", "How it ends")} hint={t("S'il se renouvelle tout seul, la loi vous demande de prévenir un particulier par écrit avant l'échéance.", "If it renews by itself, French law asks you to tell private customers in writing before it does.")}><Ligne value={v.fin} maxLength={300} required onChange={pose("fin")} placeholder={t("Il s'arrête au bout d'un an", "It stops after one year")} /></Field>
       </> : <>
-        <Field label={t("Combien de temps elle est valable", "How long it's valid")}><Input value={v.validite} maxLength={120} required onChange={pose("validite")} placeholder={t("Un an, à partir de l'achat", "One year from purchase")} /></Field>
-        <Field label={t("Comment on vous la règle", "How people pay you for it")}><Input value={v.reglement} maxLength={200} required onChange={pose("reglement")} placeholder={t("Sur place, ou par téléphone", "On site, or by phone")} /></Field>
-        <Field label={t("Comment on la reçoit", "How people get it")}><Input value={v.remise} maxLength={200} required onChange={pose("remise")} placeholder={t("À venir chercher, ou envoyée par la poste", "To collect, or sent by post")} /></Field>
+        <Field label={t("Combien de temps elle est valable", "How long it's valid")}><Ligne value={v.validite} maxLength={120} required onChange={pose("validite")} placeholder={t("Un an, à partir de l'achat", "One year from purchase")} /></Field>
+        <Field label={t("Comment on vous la règle", "How people pay you for it")}><Ligne value={v.reglement} maxLength={200} required onChange={pose("reglement")} placeholder={t("Sur place, ou par téléphone", "On site, or by phone")} /></Field>
+        <Field label={t("Comment on la reçoit", "How people get it")}><Ligne value={v.remise} maxLength={200} required onChange={pose("remise")} placeholder={t("Sur place, ou par la poste", "On site, or by post")} /></Field>
       </>}
       <div className="flex flex-wrap items-center gap-3" data-photo-en-plus={photo ? "1" : "0"}>
         {photo ? <img src={`/api/files/${photo}`} alt={t("La photo de la page", "The page's photo")} className="h-20 w-28 rounded-xl object-cover" /> : <span className="grid h-20 w-28 place-items-center rounded-xl bg-paper-2 text-muted"><ImageIcon className="size-6" aria-hidden /></span>}

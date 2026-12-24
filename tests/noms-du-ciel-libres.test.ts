@@ -2,10 +2,11 @@
  * DANS LA CARTE DU PROJET, RIEN NE S'ÉCRIT SUR AUTRE CHOSE (24 décembre 2026) : en « Grand écran », le nom de l'étoile « Le site » passait sous le
  * titre « Ton projet ». Le vrai moteur du ciel tourne ici sans navigateur, avec les tailles relevées dans le vrai Studio, pour quarante constellations.
  */
+import fs from "node:fs";
 import { afterEach, expect, it, vi } from "vitest";
 import { formeUnique, type Forme } from "@/lib/ciel/forme";
 import { placesAccueil } from "@/lib/ciel/vue";
-import { dansLeCadre, decalageLibre, placerDeLoin, type NomVuDeLoin, type Zone } from "@/components/studio/ciel/etiquettes";
+import { dansLeCadre, decalageLibre, placerDeLoin, zoneDeLaPastille, type NomVuDeLoin, type Zone } from "@/components/studio/ciel/etiquettes";
 import { monterCiel } from "@/components/studio/ciel/moteur";
 
 type Cadre = [x: number, y: number, w: number, h: number];
@@ -78,6 +79,16 @@ it.each(ECRANS.flatMap((e) => [false, true].map((lune) => ({ ...e, lune, nom: `$
   }
   expect(mal).toEqual([]);
 }, 60_000);
+
+it("le chiffre d'une petite étoile (« 2 demandes ») garde sa place : aucun nom d'étape ne s'écrit dessous", () => {
+  // `.ciel-sat` : trente points autour de l'étoile ; son chiffre est à dix-huit points de sa gauche et quatre au-dessus d'elle.
+  const css = fs.readFileSync("src/components/studio/ciel/ciel.css", "utf8"), z = zoneDeLaPastille({ x: 500, y: 300 }, 16);
+  expect(css).toContain(".ciel-sat { position: absolute; left: 0; top: 0; width: 30px; height: 30px; margin: -15px 0 0 -15px;");
+  expect(css).toContain(".ciel-sat > i { position: absolute; left: 18px; top: -4px; min-width: 16px; height: 16px;");
+  const chiffre = { x: 500 - 15 + 18, y: 300 - 15 - 4, w: 16, h: 16 };
+  expect(z.x < chiffre.x && z.y < chiffre.y && z.x + z.w > chiffre.x + chiffre.w && z.y + z.h > chiffre.y + chiffre.h).toBe(true);
+  expect(fs.readFileSync("src/components/studio/ciel/moteur.ts", "utf8")).toMatch(/zoneAutour\(p, 6\)\), \.\.\.pastilles,/);
+});
 
 it("un nom ancré près du bord glisse vers l'intérieur au lieu d'être coupé, sans jamais sauter, et part avec son étoile", () => {
   for (const [largeur, demi] of [[390, 113], [390, 75], [820, 140], [1440, 118]] as const) {

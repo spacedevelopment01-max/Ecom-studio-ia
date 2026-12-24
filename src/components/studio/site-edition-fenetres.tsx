@@ -60,7 +60,7 @@ export function FenetrePages({ open, onClose, etat, agir, occupe, aller }: { ope
         </ul>
         <form className="grid gap-2 rounded-xl bg-paper-2 p-3 sm:grid-cols-[1fr_auto]" onSubmit={async (e) => { e.preventDefault(); if (await agir("page-ajouter", { label: nouvelle.trim() })) { setNouvelle(""); onClose(); } }}>
           {etat.dessine && <p className="text-sm text-muted sm:col-span-2">{t("Ou une page simple, tout de suite et gratuitement : vous écrivez ses textes et posez sa photo vous-même.", "Or a simple page, right away and free: you write its text and add its photo yourself.")}</p>}
-          <Input value={nouvelle} maxLength={40} onChange={(e) => setNouvelle(e.target.value)} placeholder={t("Le nom de la nouvelle page, par exemple « Nos ateliers »", "New page name, e.g. “Our workshops”")} aria-label={t("Nom de la nouvelle page", "New page name")} data-ct-nouvelle-page />
+          <Input value={nouvelle} maxLength={40} onChange={(e) => setNouvelle(e.target.value)} placeholder={t("Nom de la nouvelle page", "New page name")} aria-label={t("Nom de la nouvelle page", "New page name")} data-ct-nouvelle-page />
           <Button type="submit" loading={occupe} disabled={nouvelle.trim().length < 2} icon={<Plus className="size-4" />}>{t("Ajouter la page", "Add page")}</Button>
         </form>
       </div>

@@ -268,7 +268,7 @@ export default function TabMarque() {
             s.logo ? [t("Changer le logo", "Change the logo"), t("Je voudrais un autre logo : ", "I'd like another logo: ")] : [t("Créer mon logo", "Create my logo"), t("Je voudrais un logo pour ma marque. Dis-moi d'abord ce que ça coûte. ", "I'd like a logo for my brand. Tell me the cost first. ")],
             [t("Changer la police", "Change the font"), t("Je voudrais une autre police pour mes titres : ", "I'd like another font for my headings: ")],
           ].map(([l, x], _, toutes) => <button key={l} type="button" className="min-h-9 rounded-full border border-line px-3.5 text-sm hover:border-ink" onClick={() => { setAsk(ajouterLaPhrase(ask, x, toutes.map((y) => y[1]))); document.getElementById("marque-demande")?.focus(); }}>{l}</button>)}</div>
-          <Textarea id="marque-demande" rows={3} value={ask} onChange={(e) => setAsk(e.target.value)} placeholder={t("Par exemple : « Je voudrais un logo plus simple », « Refais la troisième publication avec plus de couleur »…", "For example: \"I'd like a simpler logo\", \"Redo the third post with more colour\"…")} />
+          <Textarea id="marque-demande" rows={3} value={ask} onChange={(e) => setAsk(e.target.value)} placeholder={t("Par exemple : « Je voudrais un logo plus simple »", "For example: “I'd like a simpler logo”")} />
           <div className="flex flex-wrap items-center gap-3">
             <Button onClick={send} loading={sending} disabled={!ask.trim()} icon={<MessageCircle className="size-4" />}>{t("Demander à SINA", "Ask SINA")}</Button>
             {sent && <p className="text-xs text-muted">{t("Envoyé à SINA : elle vous répond dans la conversation.", "Sent to SINA: she answers in the conversation.")}</p>}

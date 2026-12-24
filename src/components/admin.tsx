@@ -527,7 +527,7 @@ function Routes({ data, post }: { data: Overview; post: PostFn }) {
           <p>{t("Seedance se compte à la longueur de la vidéo reçue. Les prix à la seconde sont des estimations pour les réglages du Studio. Pour Kling, vérifiez le prix de l'unité dans votre forfait.", "Seedance is counted by the length of the video received. Per-second prices are estimates for the Studio's settings. For Kling, check the unit price in your plan.")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Input type="search" value={priceFilter} onChange={(e) => setPriceFilter(e.target.value)} placeholder={t("Chercher un fournisseur ou un modèle", "Search providers or models")} aria-label={t("Rechercher un tarif", "Search pricing")} className="min-w-0 flex-1" />
+          <Input type="search" value={priceFilter} onChange={(e) => setPriceFilter(e.target.value)} placeholder={t("Fournisseur ou modèle", "Provider or model")} aria-label={t("Rechercher un tarif", "Search pricing")} className="min-w-0 flex-1" />
           <span className="text-xs text-muted" role="status">{priceRows.length} / {Object.keys(data.prices).length}</span>
         </div>
         <div className="grid max-h-96 min-w-0 gap-1 overflow-y-auto text-xs">

@@ -8,17 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { Download, PenLine, Sparkles } from "lucide-react";
 import { planAllowsAds } from "@/lib/plan-entitlements";
 import type { PlanId } from "@/lib/plans";
-import {
-  api,
-  Badge,
-  Button,
-  Card,
-  Field,
-  Input,
-  Modal,
-  useApi,
-  useToast,
-} from "../../ui";
+import { api, Badge, Button, Card, Field, Input, Ligne, Modal, useApi, useToast } from "../../ui";
 import { useT } from "../../i18n";
 import { useGarde } from "../garde";
 import { useNombreLibre } from "../nombre-libre";
@@ -558,7 +548,7 @@ export function AdCreatives() {
                 "Without an offer, no promotion is written.",
               )}
             >
-              <Input
+              <Ligne
                 maxLength={200}
                 value={form.offer}
                 onChange={(e) => setForm({ ...form, offer: e.target.value })}
@@ -574,7 +564,7 @@ export function AdCreatives() {
                 "Target audience (optional)",
               )}
             >
-              <Input
+              <Ligne
                 maxLength={600}
                 value={form.audience}
                 onChange={(e) => setForm({ ...form, audience: e.target.value })}

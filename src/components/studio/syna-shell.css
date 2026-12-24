@@ -422,3 +422,13 @@ body:has(.syna-ui .ss-panel.is-overlay:not([hidden])) [data-tuto-nudge] { visibi
   .syna-ui[data-syna-density="compact"] .ss-grid { gap: 4px; }
   .syna-ui[data-syna-density="compact"] .ss-grid .ss-link { min-height: 44px; }
 }
+
+/* Téléphone étroit : le titre de l'onglet se lit en entier (« Publicati… » à 360 points), quel que soit l'affichage choisi. Au plus étroit, le guide reste à portée
+   dans le menu « … ». Tout à la fin : ces règles passent après celles de chaque affichage. */
+@container (max-width: 385px) {
+  .syna-ui[data-syna-mode] .ss-h1 { font-size: 17px; }
+  .syna-ui[data-syna-mode] .ss-head { column-gap: 8px; }
+  .syna-ui[data-syna-mode] .ss-tools { gap: 4px; }
+}
+@media (max-width: 385px) { .syna-ui[data-syna-text="large"] .ss-cmd-input { font-size: 17px; } }
+@container (max-width: 345px) { .syna-ui[data-syna-mode] .ss-tools .tuto-bouton { display: none; } }

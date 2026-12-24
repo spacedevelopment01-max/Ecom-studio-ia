@@ -6,7 +6,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, Copy, Heart, Pencil, Search } from "lucide-react";
-import { api, Button, Card, cx, Input, Select, Textarea, useApi, useQuestion, useToast } from "../ui";
+import { api, Button, Card, cx, Input, Ligne, Select, Textarea, useApi, useQuestion, useToast } from "../ui";
 import { useProject } from "./project-context";
 import { useAgentPanel, useAgentUi } from "./agent-ui-context";
 import { useLang, useT } from "../i18n";
@@ -113,7 +113,7 @@ export function MaVersion({ d, onEcrire, onCopier, onFini }: { d: DemandeAffiche
   const supprimer = async () => (await demander({ titre: t(`Supprimer « ${d.titre} » ?`, `Delete “${d.titre}”?`), bouton: t("Supprimer", "Delete"), danger: true })) && agir(() => api(`/api/prompts/${encodeURIComponent(d.id)}`, { method: "DELETE" }), t("Demande supprimée.", "Request deleted."));
   const manque = titre.trim().length < 2 ? t("Donnez-lui un nom pour la garder.", "Give it a name to keep it.") : texte.trim().length < 10 ? t("Écrivez votre demande en quelques mots pour la garder.", "Write your request in a few words to keep it.") : "";
   return <form className="grid gap-3 border-t border-line p-4" onSubmit={(e) => { e.preventDefault(); void garder(); }} data-ma-version>
-    <label className="grid gap-1.5 text-sm font-medium">{t("Son nom", "Its name")}<Input value={titre} maxLength={120} onChange={(e) => setTitre(e.target.value)} /></label>
+    <label className="grid gap-1.5 text-sm font-medium">{t("Son nom", "Its name")}<Ligne value={titre} maxLength={120} onChange={(e) => setTitre(e.target.value)} /></label>
     <label className="grid gap-1.5 text-sm font-medium">{t("Votre demande", "Your request")}<Textarea value={texte} onChange={(e) => setTexte(e.target.value)} rows={5} maxLength={8000} /></label>
     <div className="flex flex-wrap gap-2">
       <Button type="button" variant="signal" icon={<ArrowRight className="size-4" />} disabled={busy || !texte.trim()} onClick={() => onEcrire(texte)}>{t("Écrire à SINA", "Write to SINA")}</Button>

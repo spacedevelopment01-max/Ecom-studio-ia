@@ -8,7 +8,7 @@ import { AiWait } from "../wait-time";
 import { useState,useRef } from "react";
 import { useEffect } from "react";
 import { Download, Megaphone, Plus, Trash2, Wand2, X } from "lucide-react";
-import { api, Badge, Button, Card, Empty, Field, Input, Modal, Select, Textarea, useApi, useQuestion, useToast } from "../ui";
+import { api, Badge, Button, Card, Empty, Field, Input, Ligne, Modal, Select, Textarea, useApi, useQuestion, useToast } from "../ui";
 import { useProject } from "./project-context";
 import { useBrouillon } from "./garde";
 import { coutProbableVous as coutProbableTexte } from "@/lib/budget-pct";
@@ -108,6 +108,8 @@ export function CampaignsPanel({ autoNew = false }: { autoNew?: boolean } = {}) 
   // Chaque campagne ouverte a son numéro : des annonces proposées pour l'une ne se posent jamais dans la suivante.
   const ouverture = useRef(0);
   const setEdit = (e: Campaign | null | ((x: Campaign | null) => Campaign | null)) => { setModifie(true); setEditBrut(e); };
+  /** Une annonce change, le reste de la campagne ne bouge pas. */
+  const poser = (i: number, v: Partial<NonNullable<Campaign["plan"]["ads"]>[number]>) => setEdit((e) => e && { ...e, plan: { ...e.plan, ads: (e.plan.ads ?? []).map((x, k) => (k === i ? { ...x, ...v } : x)) } });
   const ouvrir = (c: Campaign | null) => { ouverture.current++; setModifie(false); setEditBrut(c && structuredClone(c)); };
   const fermer = async () => { if (modifie && !(await demander({ titre: t("Fermer sans enregistrer ?", "Close without saving?"), texte: t("Vos changements seront perdus.", "Your changes will be lost."), bouton: t("Fermer sans enregistrer", "Close without saving"), danger: true }))) return; ouvrir(null); };
   useAdresse((u) => { const voulue = u.get("campaignId"), c = voulue ? list?.campaigns.find((x) => x.id === voulue) : null; if (!c) return; ouvrir(c); return ["campaignId"]; }, list);
@@ -256,13 +258,13 @@ export function CampaignsPanel({ autoNew = false }: { autoNew?: boolean } = {}) 
             {(edit.plan.ads ?? []).map((ad, i) => (
               <Card key={i} className="grid gap-3 p-4 sm:grid-cols-[1fr_200px]">
                 <div className="grid gap-2" lang={editLang}>
-                  <Input value={ad.angle} onChange={(e) => { const ads = [...edit.plan.ads!]; ads[i] = { ...ad, angle: e.target.value }; setEdit({ ...edit, plan: { ...edit.plan, ads } }); }} placeholder={t("Angle : à qui parle cette annonce, et pourquoi", "Angle: who this ad speaks to, and why")} aria-label={t("Angle", "Angle")} />
-                  <Input value={ad.hook ?? ""} onChange={(e) => { const ads = [...edit.plan.ads!]; ads[i] = { ...ad, hook: e.target.value }; setEdit({ ...edit, plan: { ...edit.plan, ads } }); }} placeholder={t("Première phrase, celle qui arrête le regard (10 mots)", "First sentence, the one that stops the scroll (10 words)")} aria-label={t("Accroche", "Hook")} />
-                  <Textarea rows={3} value={ad.primary} onChange={(e) => { const ads = [...edit.plan.ads!]; ads[i] = { ...ad, primary: e.target.value }; setEdit({ ...edit, plan: { ...edit.plan, ads } }); }} placeholder={t("Texte de l'annonce : seulement ce qui est vrai", "Ad text: only what is true")} aria-label={t("Texte principal", "Primary text")} />
-                  <div className="grid gap-2 sm:grid-cols-2 [&>:last-child]:sm:col-span-2">
-                    <Input value={ad.headline} onChange={(e) => { const ads = [...edit.plan.ads!]; ads[i] = { ...ad, headline: e.target.value }; setEdit({ ...edit, plan: { ...edit.plan, ads } }); }} placeholder={t("Titre", "Headline")} aria-label={t("Titre", "Headline")} />
-                    <Input value={ad.description ?? ""} maxLength={60} onChange={(e) => { const ads = [...edit.plan.ads!]; ads[i] = { ...ad, description: e.target.value }; setEdit({ ...edit, plan: { ...edit.plan, ads } }); }} placeholder={t("Petite ligne dessous", "Small line below")} aria-label={t("Description", "Description")} />
-                    <Select value={ad.cta} onChange={(e) => { const ads = [...edit.plan.ads!]; ads[i] = { ...ad, cta: e.target.value }; setEdit({ ...edit, plan: { ...edit.plan, ads } }); }} aria-label={t("Bouton", "Call to action")}>{ctaOptions(ad.cta).map((c) => <option key={c}>{c}</option>)}</Select>
+                  {([["angle", t("À qui parle cette annonce", "Who this ad speaks to"), t("Un client précis, et pourquoi", "One precise customer, and why")], ["hook", t("La première phrase", "The first sentence"), t("En 10 mots", "In 10 words")]] as const).map(([k, nom, aide]) =>
+                    <Field key={k} label={nom}><Ligne value={ad[k] ?? ""} onChange={(e) => poser(i, { [k]: e.target.value })} placeholder={aide} /></Field>)}
+                  <Field label={t("Le texte", "The text")}><Textarea autoGrow rows={3} value={ad.primary} onChange={(e) => poser(i, { primary: e.target.value })} placeholder={t("Seulement ce qui est vrai", "Only what is true")} /></Field>
+                  <div className="grid items-start gap-2 sm:grid-cols-2 [&>:last-child]:sm:col-span-2">
+                    <Field label={t("Le titre", "The headline")}><Ligne value={ad.headline} onChange={(e) => poser(i, { headline: e.target.value })} /></Field>
+                    <Field label={t("La petite ligne dessous", "The small line below")}><Ligne value={ad.description ?? ""} maxLength={60} onChange={(e) => poser(i, { description: e.target.value })} /></Field>
+                    <Field label={t("Le bouton", "The button")}><Select value={ad.cta} onChange={(e) => poser(i, { cta: e.target.value })}>{ctaOptions(ad.cta).map((c) => <option key={c}>{c}</option>)}</Select></Field>
                   </div>
                   {ad.visual && <p className="text-xs text-muted">{t("Création conseillée : ", "Suggested creative: ")}{ad.visual}</p>}
                 </div>

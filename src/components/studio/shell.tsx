@@ -313,7 +313,7 @@ export function QuickSearch({ projectId, business }: { projectId: string; busine
                   else if (e.key === "ArrowUp") (e.preventDefault(), setSel(Math.max(0, sel - 1)));
                   else if (e.key === "Enter" && items[sel]) go(items[sel].href);
                 }}
-                placeholder={t("Que cherchez-vous ? logo, vidéo, publier…", "What are you looking for? logo, video, post…")}
+                placeholder={t("Chercher : logo, vidéo, devis…", "Search: logo, video, quote…")}
                 className="h-12 flex-1 bg-transparent text-sm outline-none"
                 aria-label={t("Rechercher", "Search")}
               />

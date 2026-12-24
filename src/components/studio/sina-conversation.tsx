@@ -121,10 +121,11 @@ export function SinaEtapes({ journey }: { journey: { /** Projet d'avant SINA : e
   return (
     <div className="flex items-center justify-between gap-4 border-b border-line px-4 py-2.5 text-xs" data-syna-journey title={journey.mode === "refonte" && journey.keep.length ? `${t("Gardé tel quel :", "Kept as is:")} ${journey.keep.join(", ")}` : undefined}>
       <p className="min-w-0 truncate"><span className="text-muted">{t(`Étape ${cur.n} sur ${total}`, `Step ${cur.n} of ${total}`)}</span> <span className="font-medium">{t(cur.fr, cur.en)}</span></p>
-      <ol className="flex shrink-0 items-center gap-1" aria-label={t("Étapes de la création", "Creation steps")}>
+      {/* Les traits se resserrent avant que le nom de l'étape ne soit coupé (« La mise e… » sur un téléphone de 360 points). */}
+      <ol className="flex min-w-[4.5rem] shrink-[1000] items-center gap-1" style={{ flexBasis: `${total + 0.5}rem` }} aria-label={t("Étapes de la création", "Creation steps")}>
         {steps.map((s) => (
-          <li key={s.n} title={`${s.n}. ${t(s.fr, s.en)}`} data-step={s.n} data-status={s.status}>
-            <span className={cx("block h-1 rounded-full transition-all", s.n === cur.n ? "w-6 bg-signal" : s.status === "done" ? "w-3 bg-ink" : s.status === "review" ? "w-3 bg-warn" : "w-3 bg-line")} />
+          <li key={s.n} className={cx("min-w-0", s.n === cur.n ? "flex-[2]" : "flex-1")} title={`${s.n}. ${t(s.fr, s.en)}`} data-step={s.n} data-status={s.status}>
+            <span className={cx("block h-1 w-full rounded-full transition-all", s.n === cur.n ? "bg-signal" : s.status === "done" ? "bg-ink" : s.status === "review" ? "bg-warn" : "bg-line")} />
             <span className="sr-only">{s.n}. {t(s.fr, s.en)} : {s.status === "done" ? t("fait", "done") : s.status === "review" ? t("à valider", "to approve") : s.n === cur.n ? t("en cours", "in progress") : s.status === "skipped" ? t("passée", "skipped") : t("à venir", "to come")}</span>
           </li>
         ))}

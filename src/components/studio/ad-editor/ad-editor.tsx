@@ -13,7 +13,7 @@ import { useALEcran } from "../a-l-ecran";
 import { coutProbableVous as coutProbableTexte } from "@/lib/budget-pct";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, ChevronLeft, Circle, Download, Hand, History as HistoryIcon, ImagePlus, Layers, Maximize2, Minus, MoreHorizontal, Plus, Redo2, Save, Send, SlidersHorizontal, Square, Type, Undo2, X, Copy, Ratio, PenLine, Play, Sparkles } from "lucide-react";
-import { api, Button, cx, formatDate, Modal, Portail, Spinner, useQuestion, useToast } from "../../ui";
+import { api, Button, cx, formatDate, Ligne, Modal, Portail, Spinner, useQuestion, useToast } from "../../ui";
 import { hauteurDuRang, prendreRang } from "../../fenetres";
 import { useLang, useT } from "../../i18n";
 import { JobProgress, MediaPicker } from "../common";
@@ -542,11 +542,12 @@ export function AdEditor({ projectId, docKey: initialKey, onClose }: { projectId
   const layersPanel = <LayersPanel doc={doc} selectedId={selected} onSelect={(id) => (setSelected(id), setSheet(null))} apply={apply} />;
   const askBox = (
     <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => (e.preventDefault(), askEdit())}>
-      <input value={ask} onChange={(e) => setAsk(e.target.value)} placeholder={t("Demander une retouche : « Agrandis le titre », « Ajoute des pétales sur la table »…", "Ask for a change: “Make the title bigger”, “Add petals on the table”…")} className="h-10 min-w-40 flex-1 rounded-full border border-line bg-card px-4 text-sm outline-none focus:border-ink" aria-label={t("Demander une retouche", "Ask for a change")} data-testid="ask-input" />
+      <Ligne petite value={ask} onChange={(e) => setAsk(e.target.value)} placeholder={t("Demander une retouche…", "Ask for a change…")} className="min-w-0 flex-1 basis-60 !rounded-[20px]" aria-label={t("Demander une retouche", "Ask for a change")} aria-describedby="ask-exemples" data-testid="ask-input" />
       <Button type="submit" size="sm" icon={<Send className="size-4" />} disabled={!ask.trim()}>{t("Appliquer", "Apply")}</Button>
       {project?.ai.image && photoLayer() && (
         <Button type="button" size="sm" variant="secondary" icon={<Sparkles className="size-4" />} disabled={!ask.trim() || !!busy} onClick={() => editPhotoAi(ask)} data-testid="ai-photo-edit" title={t("Envoie la photo de la publicité à l'IA avec votre demande : seule la demande change (payant, accord demandé).", "Sends the ad's photo to the AI with your request: only what you ask changes (paid, approval asked).")}>{t("Modifier la photo avec l'IA", "Edit the photo with AI")}</Button>
       )}
+      <p id="ask-exemples" className="w-full text-xs text-muted">{t("Par exemple : « Agrandis le titre », « Ajoute des pétales sur la table ».", "For example: “Make the title bigger”, “Add petals on the table”.")}</p>
     </form>
   );
 

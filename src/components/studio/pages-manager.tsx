@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowUp, CalendarClock, Copy, Eye, FileText, LayoutTemplate, Lock, Monitor, Pencil, Plus, Search, Smartphone, Trash2 } from "lucide-react";
-import { api, Badge, Button, cx, Field, Input, Modal, Select, Toggle, useApi, useToast } from "../ui";
+import { api, Badge, Button, cx, Field, Input, Ligne, Modal, Select, Toggle, useApi, useToast } from "../ui";
 import { useT } from "../i18n";
 import { contient } from "@/lib/recherche";
 import { Rate } from "./contenus-commun";
@@ -268,12 +268,12 @@ function EditPage({ page, busy, onClose, onSave }: { page: PageRow; busy: string
   return (
     <Modal open onClose={onClose} title={t(`Réglages de « ${page.title} »`, `Settings of "${page.title}"`)}>
       <div className="grid gap-3">
-        <Field label={t("Nom de la page", "Page name")} htmlFor="pg-title"><Input id="pg-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} /></Field>
+        <Field label={t("Nom de la page", "Page name")} htmlFor="pg-title"><Ligne id="pg-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} /></Field>
         <Field label={t("Adresse", "Address")} htmlFor="pg-handle" hint={t("Les liens du menu et des boutons suivent automatiquement.", "Menu and button links follow automatically.")}>
           <div className="flex items-center gap-1 text-sm"><span className="text-muted">/pages/</span><Input id="pg-handle" value={handle} onChange={(e) => setHandle(e.target.value)} maxLength={80} /></div>
         </Field>
-        <Field label={t("Titre pour Google", "Title for Google")} htmlFor="pg-seo-t" hint={`${seoT.length}/70`}><Input id="pg-seo-t" value={seoT} onChange={(e) => setSeoT(e.target.value)} maxLength={70} /></Field>
-        <Field label={t("Description pour Google", "Description for Google")} htmlFor="pg-seo-d" hint={`${seoD.length}/320`}><Input id="pg-seo-d" value={seoD} onChange={(e) => setSeoD(e.target.value)} maxLength={320} /></Field>
+        <Field label={t("Titre pour Google", "Title for Google")} htmlFor="pg-seo-t" hint={`${seoT.length}/70`}><Ligne id="pg-seo-t" value={seoT} onChange={(e) => setSeoT(e.target.value)} maxLength={70} /></Field>
+        <Field label={t("Description pour Google", "Description for Google")} htmlFor="pg-seo-d" hint={`${seoD.length}/320`}><Ligne id="pg-seo-d" value={seoD} onChange={(e) => setSeoD(e.target.value)} maxLength={320} /></Field>
         <Toggle checked={status === "published"} onChange={(v) => setStatus(v ? "published" : "draft")} label={status === "published" ? t("Publiée", "Published") : t("Brouillon (hors menu, non publiée)", "Draft (not in menu, not published)")} />
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={onClose}>{t("Annuler", "Cancel")}</Button>
@@ -368,7 +368,7 @@ function CreatePage({ model, data, busy, onClose, onCreate }: { model: Model; da
   return (
     <Modal open onClose={onClose} title={t(`Nouvelle page : ${model.name}`, `New page: ${model.name}`)}>
       <div className="grid gap-3">
-        <Field label={t("Nom de la page", "Page name")} htmlFor="np-title"><Input id="np-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} /></Field>
+        <Field label={t("Nom de la page", "Page name")} htmlFor="np-title"><Ligne id="np-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} /></Field>
         <Field label={t("Adresse", "Address")} htmlFor="np-handle" hint={t("Laissez vide : elle est créée à partir du nom (sans doublon).", "Leave empty: it's built from the name (no duplicates).")}>
           <div className="flex items-center gap-1 text-sm"><span className="text-muted">/pages/</span><Input id="np-handle" placeholder={slug(title)} value={handle} onChange={(e) => setHandle(e.target.value)} maxLength={80} /></div>
         </Field>

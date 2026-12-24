@@ -9,7 +9,7 @@ import { useALEcran } from "./a-l-ecran";
 import { AiWait } from "../wait-time";
 import { useRef, useState } from "react";
 import { Check, Download, Film, History, Play, Wand2 } from "lucide-react";
-import { api, Badge, Button, Card, Field, Input, Modal, Select, Textarea, Toggle, useApi, useToast } from "../ui";
+import { api, Badge, Button, Card, Field, Ligne, Modal, Select, Textarea, Toggle, useApi, useToast } from "../ui";
 import { useGarde } from "./garde";
 import { useProject } from "./project-context";
 import { JobProgress, SectionTitle, useActive } from "./common";
@@ -104,7 +104,7 @@ export function VideoV2Panel({ scope }: { scope?: "ad" | "organic" } = {}) {
           <Select id="v2vplat" value={platform} onChange={(e) => (setPlatform(e.target.value), setPlan(null))}>{PLATFORMS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select>
         </Field>
         <div className="sm:col-span-2"><Field label={t("Votre demande (facultatif)", "Your request (optional)")} htmlFor="v2vtext">
-          <Textarea id="v2vtext" rows={2} maxLength={12000} value={form.text} onChange={(e) => (setForm({ ...form, text: e.target.value }), setPlan(null))} placeholder={t("Ex. 20 secondes, montrer la texture et finir sur la boutique", "E.g. 20 seconds, show the texture and end on the store")} />
+          <Textarea autoGrow id="v2vtext" rows={2} maxLength={12000} value={form.text} onChange={(e) => (setForm({ ...form, text: e.target.value }), setPlan(null))} placeholder={t("Ex. 20 secondes, et finir sur la boutique", "E.g. 20 seconds, ending on the store")} />
         </Field></div>
       </div>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
@@ -206,7 +206,7 @@ export function VideoDocModal({ docKey: ouverte, onClose }: { docKey: string; on
             />
           </div>
           <Field label={t("Retouche simple (ex. « raccourcis à 15 secondes », « change le titre en … »)", "Simple change (e.g. \"shorten to 15 seconds\", \"change the title to …\")")} htmlFor="v2edit">
-            <Input id="v2edit" value={instruction} maxLength={400} onChange={(e) => setInstruction(e.target.value)} />
+            <Ligne id="v2edit" value={instruction} maxLength={400} onChange={(e) => setInstruction(e.target.value)} />
           </Field>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" icon={<Wand2 className="size-4" />} disabled={!instruction.trim()} loading={busy === "edit"} onClick={() => post({ action: "edit", instruction }, t("Retouche faite (nouvelle version) : recréez la vidéo pour la voir.", "Edit done (new version): create the video again to see it."), "edit")}>{t("Appliquer", "Apply")}</Button>

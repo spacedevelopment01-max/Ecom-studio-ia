@@ -9,7 +9,7 @@ import {useSearchParams} from "next/navigation";
 import { startPolling } from "@/lib/poll";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Bold, Download, Eye, FileText, Italic, Link2, MessageCircle, MessageSquare, Plus, RotateCcw, Save, Sparkles, Trash2 } from "lucide-react";
-import { api, Badge, Button, Card, cx, Field, formatDate, Input, Select, Spinner, Textarea, useApi, useQuestion, useToast } from "../ui";
+import { api, Badge, Button, Card, cx, Field, formatDate, Input, Ligne, Select, Spinner, Textarea, useApi, useQuestion, useToast } from "../ui";
 import { useT } from "../i18n";
 import { useProject } from "./project-context";
 import { JobProgress } from "./common";
@@ -175,7 +175,7 @@ export function ContentPanel({ types, title }: { types: string[]; title?: string
           </Field>
         ) : <div />}
         <Field label={t("Demande particulière (facultatif)", "Specific request (optional)")} htmlFor="cnt-ask">
-          <Input id="cnt-ask" value={ask} maxLength={600} onChange={(e) => noter({ ask: e.target.value })} placeholder={t("Ex. rassurer sur l'entretien", "E.g. reassure about care")} />
+          <Ligne id="cnt-ask" value={ask} maxLength={600} onChange={(e) => noter({ ask: e.target.value })} placeholder={t("Ex. rassurer sur l'entretien", "E.g. reassure about care")} />
         </Field>
         <div className="flex items-end">
           {parSina
@@ -350,7 +350,7 @@ function DocEditor({ projectId, docKey, onSaved, onEcrit }: { projectId: string;
 
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label={t("Titre affiché par Google", "Title shown by Google")} htmlFor="seo-title" hint={count(doc.meta.seoTitle.length, 60)}>
-          <Input id="seo-title" value={doc.meta.seoTitle} onChange={(e) => update((d) => ({ ...d, meta: { ...d.meta, seoTitle: e.target.value } }))} />
+          <Ligne id="seo-title" value={doc.meta.seoTitle} onChange={(e) => update((d) => ({ ...d, meta: { ...d.meta, seoTitle: e.target.value } }))} />
         </Field>
         <Field label={t("Fin de l'adresse de la page", "End of the page address")} htmlFor="seo-slug">
           <Input id="seo-slug" value={doc.meta.slug} onChange={(e) => update((d) => ({ ...d, meta: { ...d.meta, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]+/g, "-") } }))} />
@@ -410,16 +410,16 @@ function DocEditor({ projectId, docKey, onSaved, onEcrit }: { projectId: string;
                 </select>
                 <button type="button" className="rounded-lg p-1 text-bad hover:bg-bad-soft" title={t("Supprimer", "Delete")} onClick={() => remove(b.id)}><Trash2 className="size-3.5" /></button>
               </div>
-              {(b.kind === "h1" || b.kind === "h2" || b.kind === "h3") && <Input value={b.text} onChange={(e) => setBlock(b.id, { text: e.target.value })} className={cx("font-semibold", b.kind === "h1" && "text-lg")} />}
+              {(b.kind === "h1" || b.kind === "h2" || b.kind === "h3") && <Ligne value={b.text} onChange={(e) => setBlock(b.id, { text: e.target.value })} className={cx("font-semibold", b.kind === "h1" && "text-lg")} />}
               {b.kind === "p" && <Textarea autoGrow rows={3} data-block={b.id} value={b.text} onChange={(e) => setBlock(b.id, { text: e.target.value })} />}
               {(b.kind === "ul" || b.kind === "ol") && <Textarea autoGrow rows={3} value={b.items.join("\n")} onChange={(e) => setBlock(b.id, { items: e.target.value.split("\n") })} aria-label={t("Une ligne par élément", "One line per item")} />}
               {b.kind === "faq" && (
                 <div className="grid gap-2">
-                  <Input value={b.q} onChange={(e) => setBlock(b.id, { q: e.target.value })} placeholder={t("Question", "Question")} />
+                  <Ligne value={b.q} onChange={(e) => setBlock(b.id, { q: e.target.value })} placeholder={t("Question", "Question")} />
                   <Textarea autoGrow rows={2} value={b.a} onChange={(e) => setBlock(b.id, { a: e.target.value })} placeholder={t("Réponse", "Answer")} />
                 </div>
               )}
-              {b.kind === "cta" && <Input value={b.text} onChange={(e) => setBlock(b.id, { text: e.target.value })} />}
+              {b.kind === "cta" && <Ligne value={b.text} onChange={(e) => setBlock(b.id, { text: e.target.value })} />}
             </li>
           ))}
           <li><Button size="sm" variant="secondary" icon={<Plus className="size-4" />} onClick={() => add(doc.blocks.length - 1, "p")}>{t("Ajouter un paragraphe", "Add a paragraph")}</Button></li>
@@ -430,7 +430,7 @@ function DocEditor({ projectId, docKey, onSaved, onEcrit }: { projectId: string;
         <p className="flex items-center gap-2 font-semibold"><MessageSquare className="size-4" /> {t("Demander une retouche", "Ask for an edit")}</p>
         <p className="text-xs text-muted">{t("Gratuit et tout de suite : « Raccourcis ce paragraphe », « Ajoute des questions », « Remplace “bleu” par “bleu nuit” ». Pour réécrire, SINA s'en charge et vous dit son prix avant.", "Free and instant: “Shorten this paragraph”, “Add a FAQ”, “Replace “blue” with “navy””. To rewrite, SINA takes care of it and tells you the price first.")}</p>
         <div className="flex gap-2">
-          <Input value={chat} onChange={(e) => setChat(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} placeholder={selected.length ? t(`${selected.length} passage(s) choisi(s)`, `${selected.length} passage(s) picked`) : t("Votre demande", "Your request")} />
+          <Ligne value={chat} onChange={(e) => setChat(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} placeholder={selected.length ? t(selected.length > 1 ? `Pour ces ${selected.length} passages…` : "Pour ce passage…", selected.length > 1 ? `For these ${selected.length} passages…` : "For this passage…") : t("Votre demande", "Your request")} />
           <Button loading={busy} onClick={send}>{t("Envoyer", "Send")}</Button>
         </div>
         <AiWait busy={busy} label={t("Retouche du texte…", "Editing the text…")} waitKey="content-edit" expectedMs={15000} />

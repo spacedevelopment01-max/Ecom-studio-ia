@@ -8,7 +8,7 @@ import type {AngleId} from "@/lib/marketing-strategy/types";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { prochainJourLibre } from "@/lib/social-v2/jour-libre";
 import { Clapperboard, ImageIcon, Sparkles, Wand2 } from "lucide-react";
-import { api, Badge, Button, Card, cx, Field, Input, Select, Textarea, useApi, useToast } from "../ui";
+import { api, Badge, Button, Card, cx, Field, Input, Ligne, Select, Textarea, useApi, useToast } from "../ui";
 import { useLang, useT } from "../i18n";
 import { useNombreLibre } from "./nombre-libre";
 import { useProject } from "./project-context";
@@ -164,7 +164,7 @@ export function CreateOnePanel({ data, kind, reload, onCreated }: { data: Data; 
       </section>
       <section className="grid min-w-0 gap-3">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t("3 · Le message (facultatif)", "3 · The message (optional)")}</p>
-        <Field label={t("Titre de la publication", "Post headline")} htmlFor={`one-head-${kind}`}><Input id={`one-head-${kind}`} value={headline} maxLength={70} onChange={(e) => changer({ headline: e.target.value })} placeholder={t("Laissé vide : le Studio le propose d'après l'activité", "Left empty: the studio suggests it from your business")} /></Field>
+        <Field label={t("Titre de la publication", "Post headline")} htmlFor={`one-head-${kind}`} hint={t("Laissé vide, le Studio le propose d'après l'activité.", "Left empty, the studio suggests it from your business.")}><Ligne id={`one-head-${kind}`} value={headline} maxLength={70} onChange={(e) => changer({ headline: e.target.value })} /></Field>
       </section>
       {kind === "image" && <section className="grid gap-3" data-editorial-content>
         <Field label={t("Rôle du contenu", "Content role")} htmlFor="editorial-role"><Select id="editorial-role" value={contentKind} onChange={e=>changer({contentKind:e.target.value})}>
@@ -174,7 +174,7 @@ export function CreateOnePanel({ data, kind, reload, onCreated }: { data: Data; 
         <Field label={contentKind==="quote"?t("Citation exacte du client", "Exact customer quote"):t("Contenu utile et légende", "Useful content and caption")} htmlFor="editorial-content" hint={t("Gardez les conseils, questions, réponses et étapes. Un bloc par paragraphe ; pour un carrousel, un paragraphe par page.","Keep advice, questions/answers and steps. One block per paragraph; for a carousel, one paragraph per page.")}><Textarea id="editorial-content" rows={6} maxLength={12000} value={content} onChange={e=>changer({content:e.target.value})} /></Field>
         {contentKind==="quote"&&<>
           <Field label={t("Auteur (facultatif)", "Author (optional)")} htmlFor="review-author"><Input id="review-author" value={reviewAuthor} onChange={e=>changer({reviewAuthor:e.target.value})} /></Field>
-          <Field label={t("Source vérifiable de l'avis", "Verifiable review source")} htmlFor="review-source"><Input id="review-source" value={reviewSource} onChange={e=>changer({reviewSource:e.target.value})} /></Field>
+          <Field label={t("Source vérifiable de l'avis", "Verifiable review source")} htmlFor="review-source"><Ligne id="review-source" value={reviewSource} onChange={e=>changer({reviewSource:e.target.value})} /></Field>
           <label className="flex gap-2 text-sm"><input type="checkbox" checked={reviewAllowed} onChange={e=>changer({reviewAllowed:e.target.checked})} />{t("Je confirme cet avis et dispose de l'autorisation de l'utiliser.","I confirm this review and have permission to use it.")}</label>
         </>}
         <label className="flex gap-2 text-sm"><input type="checkbox" checked={carousel} onChange={e=>changer({carousel:e.target.checked,...(e.target.checked?{nets:nets.filter(n=>data.platforms.find(p=>p.id===n)?.formats.includes("carousel"))}:{})})} />{t("Carrousel : plusieurs visuels IA ordonnés", "Carousel: several ordered AI visuals")}</label>

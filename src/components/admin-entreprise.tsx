@@ -1,7 +1,7 @@
 "use client";
 /** Administration › Votre entreprise : ce que les pages légales du Studio écrivent, et l'hébergeur des sites de ses clients. */
 import { useEffect, useState } from "react";
-import { api, Badge, Button, Card, Field, Input, Textarea, useApi, useToast } from "./ui";
+import { api, Badge, Button, Card, Field, Input, Ligne, Textarea, useApi, useToast } from "./ui";
 import { useT } from "./i18n";
 
 type Etat = { valeurs: Record<string, string>; manques: string[] };
@@ -43,7 +43,8 @@ export function EntrepriseAdmin() {
           <div key={k} className={long || k === "legalName" ? "sm:col-span-2" : ""}>
             <Field label={nom} htmlFor={`es-${k}`} hint={<>{data.manques.includes(k) && !(v[k] ?? "").trim() && <Badge tone="warn" className="mr-2">{t("à remplir", "to fill in")}</Badge>}{aide}</>}>
               {long ? <Textarea id={`es-${k}`} rows={2} maxLength={600} value={v[k] ?? ""} onChange={(e) => setV({ ...v, [k]: e.target.value })} />
-                : <Input id={`es-${k}`} type={type ?? "text"} placeholder={ex} maxLength={600} value={v[k] ?? ""} onChange={(e) => setV({ ...v, [k]: e.target.value })} />}
+                : type ? <Input id={`es-${k}`} type={type} placeholder={ex} maxLength={600} value={v[k] ?? ""} onChange={(e) => setV({ ...v, [k]: e.target.value })} />
+                : <Ligne id={`es-${k}`} placeholder={ex} maxLength={600} value={v[k] ?? ""} onChange={(e) => setV({ ...v, [k]: e.target.value })} />}
             </Field>
           </div>
         ))}

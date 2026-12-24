@@ -9,7 +9,7 @@ import { useId, useState } from "react";
 import { ArrowRight, Check, ChevronDown, Copy, MessageCircle, PenLine, RotateCw } from "lucide-react";
 import type { Point, RelectureEnBref, TexteGoogle, VueRelecture } from "@/lib/sites/relecture";
 import { insecables } from "@/lib/typographie";
-import { api, Button, cx, Field, formatDate, Input, Modal, Spinner, Textarea, useApi, useToast } from "../ui";
+import { api, Button, cx, Field, formatDate, Ligne, Modal, Spinner, Textarea, useApi, useToast } from "../ui";
 import { useT } from "../i18n";
 import { useAgentPanel, useAgentUi } from "./agent-ui-context";
 import { copier, useRelecture } from "./publications-commun";
@@ -137,7 +137,7 @@ function UneGoogle({ x, y, change, boutique }: { x: TexteGoogle; y: { titre: str
       <p className="mt-0.5 line-clamp-2 text-sm text-ink-2">{y.description || t("Dis en une phrase ce qu'on trouve sur cette page.", "Say in one sentence what people find on this page.")}</p>
     </div>
     <div className="mt-3 grid grid-cols-1 gap-3">
-      <Field label={t("Titre", "Title")} hint={compte(y.titre.length, TITRE)}><Input id={`${id}-t`} value={y.titre} maxLength={70} onChange={(e) => change({ titre: e.target.value })} placeholder={t("Ton nom, ce que tu fais, ta ville", "Your name, what you do, your town")} /></Field>
+      <Field label={t("Titre", "Title")} hint={compte(y.titre.length, TITRE)}><Ligne id={`${id}-t`} value={y.titre} maxLength={70} onChange={(e) => change({ titre: e.target.value })} placeholder={t("Ton nom, ce que tu fais, ta ville", "Your name, what you do, your town")} /></Field>
       <Field label={t("Phrase", "Sentence")} hint={compte(y.description.length, PHRASE)}><Textarea id={`${id}-d`} autoGrow rows={2} value={y.description} maxLength={170} onChange={(e) => change({ description: e.target.value })} /></Field>
       {boutique && y.titre && y.description && <button type="button" className={cx(geste, "w-fit")} onClick={async () => { if (await copier(`${y.titre}\n${y.description}`)) { setCopie(true); setTimeout(() => setCopie(false), 2000); } }}>{copie ? <Check className="size-3.5" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}{copie ? t("Copié", "Copied") : t("Copier les deux", "Copy both")}</button>}
     </div>

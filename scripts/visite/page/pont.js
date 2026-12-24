@@ -83,16 +83,20 @@
   function dansLeFil(quoi, o, t) { return new Promise(function (oui) { attendus[++numero] = oui; fil.postMessage(Object.assign({ n: numero, quoi: quoi }, o || {}), t || []); }); }
   function ouvrirLeFil() {
     return ouverture || (ouverture = new Promise(function (oui, non) {
-      var ici = base + "studio/";
-      try { fil = new Worker(ici + "fil.js"); } catch (e) { fil = new Worker(URL.createObjectURL(new Blob(["self.__ici=" + JSON.stringify(ici) + ";importScripts(self.__ici+'fil.js')"], { type: "text/javascript" }))); }
-      fil.onerror = function (e) { non(new Error(e.message || "fil")); };
-      fil.onmessage = function (e) { var d = e.data; if (d.aide) return rendreUnDessin(d); if (d.n === 0) return non(new Error(d.erreur)); var f = attendus[d.n]; delete attendus[d.n]; if (f) f(d); };
-      dansLeFil("ouvrir", { version: R.version, instant: R.instant, temoin: R.temoin, env: R.env, fichiers: R.rangement }).then(function (d) {
-        if (d.erreur || !d.ouvert) return non(new Error(d.erreur || "connexion"));
-        avance += Math.max(0, d.maintenant - maintenant()); etat = d; oui(d);
-        // Une visite reprise : l'écran s'est ouvert sur la page d'origine, il se relit aussitôt.
-        if (d.reprise) (function relire(n) { if (window.next && window.next.router) window.next.router.refresh(); else if (n) setTimeout(relire, 200, n - 1); })(60);
-      });
+      var ici = base + "studio/", repondu = false;
+      // Un cadre peut refuser un fil appelé par son adresse, tout de suite ou un instant après : il est alors relancé depuis la page elle-même.
+      (function lancer(parLaPage) {
+        try { fil = parLaPage ? new Worker(URL.createObjectURL(new Blob(["self.__ici=" + JSON.stringify(ici) + ";importScripts(self.__ici+'fil.js')"], { type: "text/javascript" }))) : new Worker(ici + "fil.js"); } catch (e) { return parLaPage ? non(e) : lancer(true); }
+        var lui = fil;
+        lui.onerror = function (e) { if (lui !== fil) return; if (!repondu && !parLaPage) { lui.terminate(); return lancer(true); } non(new Error(e.message || "fil")); };
+        lui.onmessage = function (e) { var d = e.data; repondu = true; if (d.aide) return rendreUnDessin(d); if (d.n === 0) return non(new Error(d.erreur)); var f = attendus[d.n]; delete attendus[d.n]; if (f) f(d); };
+        dansLeFil("ouvrir", { version: R.version, instant: R.instant, temoin: R.temoin, env: R.env, fichiers: R.rangement }).then(function (d) {
+          if (d.erreur || !d.ouvert) return non(new Error(d.erreur || "connexion"));
+          avance += Math.max(0, d.maintenant - maintenant()); etat = d; oui(d);
+          // Une visite reprise : l'écran s'est ouvert sur la page d'origine, il se relit aussitôt.
+          if (d.reprise) (function relire(n) { if (window.next && window.next.router) window.next.router.refresh(); else if (n) setTimeout(relire, 200, n - 1); })(60);
+        });
+      })(false);
     }));
   }
   function rendreUnDessin(d) {

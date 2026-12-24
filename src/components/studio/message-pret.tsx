@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { Check, Copy, Mail, MessageCircle, Smartphone } from "lucide-react";
 import type { Canal, MessagePret } from "@/lib/suivi/messages";
 import { appareilDe, liensEnvoiBruts, numeroDit } from "@/lib/suivi/liens-envoi";
-import { api, Button, useToast } from "../ui";
+import { api, Button, useHauteurDuTexte, useToast } from "../ui";
 import { copier as copierLeTexte } from "./publications-commun";
 import { useLang, useT } from "../i18n";
 import { premierDuMois } from "@/lib/i18n";
@@ -27,7 +27,7 @@ export function MessagePretCarte({ projectId, message, envoiGeste, onChange }: {
   useEffect(() => { setM(message); setTexte(insecables(message.texte)); }, [message.id, message.texte, message.envoyeLe]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setAppareil(appareilDe(navigator.userAgent)); }, []);
   // La zone suit la longueur du message : il le lit en entier, sans barre dans la carte.
-  useEffect(() => { const c = champ.current; if (c) { c.style.height = "auto"; c.style.height = `${c.scrollHeight + 2}px`; } }, [texte, m.envoyeLe]);
+  useHauteurDuTexte(champ, texte, !m.envoyeLe);
   const liens = liensEnvoiBruts(texte, { email: m.email, telephone: m.telephone, sujet: m.objet, appareil });
   const par = (k: Exclude<Canal, "copie">) => m.moyens.includes(k);
   // Sa retouche l'attend : un détour par un autre onglet remettait le message tel que SINA l'avait écrit.

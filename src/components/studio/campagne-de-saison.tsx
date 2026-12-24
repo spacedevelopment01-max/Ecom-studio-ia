@@ -10,7 +10,7 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, CalendarDays, CalendarHeart, Check, ChevronDown, Megaphone, MessageCircle, Printer, Store, Tag, Undo2 } from "lucide-react";
-import { api, Badge, Button, cx, Input } from "../ui";
+import { api, Badge, Button, cx, Input, Ligne } from "../ui";
 import { useLang, useT } from "../i18n";
 import { useAgentPanel, useAgentUi } from "./agent-ui-context";
 import { jourEnMots } from "./suivi-du-projet";
@@ -109,7 +109,7 @@ function Plan({ c, projectId, envoyer, occupe, idPlan }: { c: Campagne; projectI
         ) : (
           <form className="mt-2 grid gap-2" onSubmit={(e) => { e.preventDefault(); if (offre.trim()) void envoyer({ geste: "offre", offre: offre.trim() }).then((ok) => ok && setEcrire(false)); }}>
             <p className="-mt-1 text-sm text-ink-2">{c.offre.exemple}.</p>
-            <Input value={offre} maxLength={300} onChange={(e) => setOffre(e.target.value)} placeholder={t("Ton offre, avec tes mots", "Your offer, in your own words")} aria-label={c.offre.question} className="h-10 text-sm" />
+            <Ligne value={offre} maxLength={300} onChange={(e) => setOffre(e.target.value)} placeholder={t("Ton offre, avec tes mots", "Your offer, in your own words")} aria-label={c.offre.question} petite />
             <div className="flex flex-wrap gap-2">
               <button type="submit" className={petit} disabled={occupe || !offre.trim()}><Check className="size-3.5" aria-hidden />{t("Garder cette offre", "Keep this offer")}</button>
               <button type="button" className={petit} disabled={occupe} onClick={() => void envoyer({ geste: "offre", offre: null }).then((ok) => ok && setEcrire(false))}>{t("Sans offre", "No offer")}</button>
@@ -236,7 +236,7 @@ function MomentsAVenir({ saison, projectId, onSaison }: { saison: SaisonDuProjet
         <form className="grid gap-2.5" onSubmit={(e) => { e.preventDefault(); if (nom.trim() && jour) void envoyer({ geste: "ajouter", nom: nom.trim(), jour, chaqueAnnee }).then((ok) => { if (ok) { setNom(""); setJour(""); } }); }}>
           <p className="font-medium">{t("Ajouter une date à toi", "Add a date of your own")}</p>
           <div className="grid gap-2 @md:grid-cols-[minmax(0,1fr)_11rem]">
-            <Input value={nom} maxLength={60} onChange={(e) => setNom(e.target.value)} placeholder={t("Le marché de printemps, la braderie…", "The spring market, the street sale…")} aria-label={t("Le nom de cette date", "This date's name")} className="h-10 text-sm" />
+            <Ligne value={nom} maxLength={60} onChange={(e) => setNom(e.target.value)} placeholder={t("Marché de printemps, braderie…", "Spring market, street sale…")} aria-label={t("Le nom de cette date", "This date's name")} petite />
             <Input type="date" lang={lang} value={jour} onChange={(e) => setJour(e.target.value)} aria-label={t("Le jour", "The day")} className="h-10 text-sm" />
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3">

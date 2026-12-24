@@ -38,8 +38,9 @@ attend la relecture, il regarde ce qui reste.
 
 ### Puis un second tour, à l'œil
 
-Les contrôles automatiques ne voient ni deux textes l'un sur l'autre, ni un bouton qui paraît éteint. Le soir du 24 décembre, chaque onglet a donc été regardé en image, sur huit clients : SINA à côté,
-en grand écran, au téléphone, en sombre et en anglais, administration comprise. Une quarantaine de défauts de plus, tous corrigés :
+Les contrôles automatiques ne voient ni deux textes l'un sur l'autre, ni un bouton qui paraît éteint. Le soir du 24 décembre, chaque onglet a donc été regardé en image, avec SINA à côté, en grand
+écran et au téléphone, sur dix clients ; puis la version sombre, la version anglaise, les fenêtres qui s'ouvrent, les pages publiques et toute l'administration. Une cinquantaine de défauts de plus,
+tous corrigés :
 
 - **La constellation** : en « Grand écran », le nom d'une étoile passait sous le titre « Ton projet » ou sous un bouton. Les noms et la lune les évitent, à toutes les tailles.
 - **« Tes constellations »**, la page d'arrivée d'un client qui a plusieurs projets : la phrase du mois s'écrivait sur le nom d'un projet et, au téléphone, des noms se recouvraient, étaient coupés
@@ -54,6 +55,24 @@ en grand écran, au téléphone, en sombre et en anglais, administration compris
 - **Des mots** : « à nantes », un titre coupé au milieu, « #frequente », « Dans 1 jours », un contrat d'entretien proposé à un restaurant.
 
 `tests/noms-du-ciel-libres.test.ts` et `tests/vus-a-l-oeil.test.ts` les gardent.
+
+### Puis un troisième tour, au doigt
+
+Jusque-là, le téléphone d'essai faisait 390 points de large. Beaucoup de téléphones en font 360, et un iPhone a ses propres habitudes. Chaque onglet a été repris à 360 points, chaque bouton
+ouvert, puis chaque bouton de la fenêtre ouverte (plus d'un millier d'écrans), avec le texte en « Grande » et en anglais. Une vingtaine de défauts de plus, dont plusieurs touchaient des dizaines
+d'écrans, tous corrigés :
+
+- **Sur iPhone, la page s'agrandissait toute seule** : toucher une case écrite en moins de 16 points agrandit tout l'écran, et il le reste. Toutes les cases du Studio en faisaient 12 à 15 ;
+  seules celles de SINA étaient bonnes. Au doigt, elles s'écrivent maintenant toutes en 16 points. (Règle connue de l'iPhone ; pas vue sur un vrai appareil.)
+- **Écrire une phrase sans la voir** : une soixantaine de cases d'une seule ligne en cachaient le début ou la fin. Elles s'agrandissent avec ce qu'on écrit, jusque dans l'Atelier. Quand on choisit
+  « Taille du texte : Grande » pendant qu'une fiche est ouverte, elles suivent aussi.
+- **Des fenêtres plus larges que l'écran** : celle d'une photo (« Supprimer » s'y lisait coupé dès qu'un produit portait un nom un peu long), « Campagne », la liste des plateformes du site, la croix
+  des horaires. Un bouton au long texte passe maintenant à la ligne au lieu d'élargir sa fenêtre.
+- **Des mots coupés** : « Publicati… » en haut de l'écran, « D… » à la place de « Durée », « La mise e… » chez SINA, et vingt-cinq textes d'aide écrits en gris.
+- **Des cases sans nom** : dans l'éditeur d'une campagne, rien ne disait plus laquelle était le titre ou l'accroche une fois remplies.
+- **Dans la constellation**, le chiffre des demandes mordait sur l'état d'une étape.
+
+`tests/cases-au-telephone.test.ts` les garde : il refuse une case d'une ligne où l'on écrit une phrase, une aide trop longue et une petite fenêtre qui sort de l'écran.
 
 ## Ce qui vaut maintenant dans tout le Studio
 
@@ -102,10 +121,12 @@ Le détail de chaque correction est dans l'histoire du dépôt, entre `1ab6e5548
 
 ## Ce qui n'a pas été vérifié, et ce qui reste
 
+- **Aucun vrai téléphone** : les écrans d'iPhone et de Samsung sont imités par un navigateur d'ordinateur, à leur taille et au doigt.
 - **Rien de tout cela n'a encore été essayé avec la vraie IA** : l'essai réel attend l'accord du propriétaire. Ni vraie boutique, ni vrai paiement, ni vrai e-mail : le remboursement d'un
   abonnement depuis Stripe suit la documentation, il n'a pas été vu en vrai.
 - **Les quinze anciens thèmes** (projets d'avant ; aucun nouveau client n'y passe) : une boutique sans un seul produit en vente y montre encore le produit du thème ; un prix changé dans un
   texte du thème ne remonte pas dans Activité.
 - **La page de signature d'un devis** est en français, comme le devis lui-même (document français).
 - **Un seul nouveau devis non enregistré** se retrouve à la fois.
-- L'accueil public n'a pas changé.
+- **L'accueil public n'a pas changé**, comme demandé. Il dit encore « quatre modèles de référence » et « onze thèmes », et que l'IA part de l'un d'eux, alors que chaque site est maintenant dessiné
+  pour la marque ; la page « Les thèmes » aussi. Ces phrases se corrigeront avec l'accord du propriétaire.

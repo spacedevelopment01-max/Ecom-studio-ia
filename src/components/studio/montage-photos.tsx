@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Film, Trash2 } from "lucide-react";
 import { BANK_IMAGE_ROLES, isBankImage } from "@/lib/media/bank";
 import { SONG_STYLE_LABELS, SONG_STYLES, type SongStyle } from "@/lib/media/song-styles";
-import { api, Button, cx, Field, Input, Select, useApi, useToast } from "../ui";
+import { api, Button, cx, Field, Ligne, Select, useApi, useToast } from "../ui";
 import { useLang, useT } from "../i18n";
 import type { AssetView } from "./common";
 import { useGarde } from "./garde";
@@ -78,10 +78,11 @@ export function MontagePhotos({ onStarted }: { onStarted: (jobId?: string) => vo
       {choix.length > 0 && (
         <ol className="grid gap-2" data-montage-choix>
           {choix.map((x, k) => (
-            <li key={x.a.id} className="flex items-center gap-2 rounded-xl border border-line p-2">
+            <li key={x.a.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-line p-2 sm:flex-nowrap">
               <img src={x.a.thumbUrl ?? x.a.url} alt="" className="size-12 shrink-0 rounded-lg object-cover" />
-              <Input aria-label={t(`Mot sur l'image ${k + 1}`, `Words on image ${k + 1}`)} value={x.titre} maxLength={60} placeholder={t("Un mot à l'écran (facultatif)", "Words on screen (optional)")} onChange={(e) => setChoix((c) => c.map((y, i) => (i === k ? { ...y, titre: e.target.value } : y)))} />
-              <button type="button" disabled={k === 0} onClick={() => deplacer(k, -1)} aria-label={t("Passer avant", "Move earlier")} className="grid size-9 shrink-0 place-items-center rounded-full border border-line disabled:opacity-30"><ArrowUp className="size-4" /></button>
+              {/* Au téléphone, les mots ont leur ligne : à côté des trois boutons, il en restait la place de dix lettres. */}
+              <Ligne className="order-last basis-full sm:order-none sm:flex-1 sm:basis-0" aria-label={t(`Mot sur l'image ${k + 1}`, `Words on image ${k + 1}`)} value={x.titre} maxLength={60} placeholder={t("Un mot à l'écran (facultatif)", "Words on screen (optional)")} onChange={(e) => setChoix((c) => c.map((y, i) => (i === k ? { ...y, titre: e.target.value } : y)))} />
+              <button type="button" disabled={k === 0} onClick={() => deplacer(k, -1)} aria-label={t("Passer avant", "Move earlier")} className="ml-auto grid size-9 shrink-0 place-items-center rounded-full border border-line disabled:opacity-30"><ArrowUp className="size-4" /></button>
               <button type="button" disabled={k === choix.length - 1} onClick={() => deplacer(k, 1)} aria-label={t("Passer après", "Move later")} className="grid size-9 shrink-0 place-items-center rounded-full border border-line disabled:opacity-30"><ArrowDown className="size-4" /></button>
               <button type="button" onClick={() => basculer(x.a)} aria-label={t("Retirer", "Remove")} className="grid size-9 shrink-0 place-items-center rounded-full border border-line"><Trash2 className="size-4" /></button>
             </li>
@@ -92,7 +93,7 @@ export function MontagePhotos({ onStarted }: { onStarted: (jobId?: string) => vo
         <Field label={t("Format", "Format")} htmlFor="mp-aspect"><Select id="mp-aspect" value={aspect} onChange={(e) => setAspect(e.target.value as typeof aspect)}>{FORMATS.map(([v, fr, en]) => <option key={v} value={v}>{t(fr, en)}</option>)}</Select></Field>
         <Field label={t("Durée", "Length")} htmlFor="mp-duree"><Select id="mp-duree" value={secondes} onChange={(e) => setSecondes(e.target.value)}>{DUREES.map((n) => <option key={n} value={n}>{n} s</option>)}</Select></Field>
         <Field label={t("Musique", "Music")} htmlFor="mp-musique"><Select id="mp-musique" value={musique} onChange={(e) => setMusique(e.target.value as SongStyle | "sans")}>{SONG_STYLES.map((m) => <option key={m} value={m}>{SONG_STYLE_LABELS[m][lang === "en" ? "en" : "fr"].replace(/^./, (x) => x.toUpperCase())}</option>)}<option value="sans">{t("Sans musique", "No music")}</option></Select></Field>
-        <Field label={t("Phrase de fin (facultatif)", "Closing line (optional)")} htmlFor="mp-fin"><Input id="mp-fin" value={fin} maxLength={70} onChange={(e) => setF({ fin: e.target.value })} placeholder={t("À côté de votre logo", "Next to your logo")} /></Field>
+        <Field label={t("Phrase de fin (facultatif)", "Closing line (optional)")} htmlFor="mp-fin"><Ligne id="mp-fin" value={fin} maxLength={70} onChange={(e) => setF({ fin: e.target.value })} placeholder={t("À côté de votre logo", "Next to your logo")} /></Field>
       </div>
       <div className="flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm"><span className="font-medium text-ok">{t("Gratuit", "Free")}</span> <span className="text-muted">{t("· rien n'est compté sur votre budget. Musique composée par le Studio, droits compris.", "· nothing is counted on your budget. Music composed by the Studio, rights included.")}</span></p>

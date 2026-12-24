@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { addDays, format } from "date-fns";
 import { fromZonedTime } from "date-fns-tz";
 import { ArrowLeft, ArrowRight, CalendarDays, Images, Send, Upload, X } from "lucide-react";
-import { api, Button, Card, cx, Field, Input, Textarea, useToast } from "../ui";
+import { api, Button, Card, cx, Field, Input, Ligne, Textarea, useToast } from "../ui";
 import { useT } from "../i18n";
 import { useProject } from "./project-context";
 import { AssetThumb, MediaPicker, type AssetView } from "./common";
@@ -129,9 +129,9 @@ export function SoiMemePanel({ data, onCree, reload, preparer, jour }: { /** Le 
       </Field>
       {plus ? (
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={t("Mots-clés", "Keywords")} htmlFor="soi-mots" hint={tropDeMots.length ? t(`${tropDeMots.map((r) => `${r.label} en garde ${r.hashtags[1]}`).join(", ")} : les suivants ne seront pas repris.`, `${tropDeMots.map((r) => `${r.label} keeps ${r.hashtags[1]}`).join(", ")}: the next ones won't be used.`) : t("Séparés par un espace. Le # est ajouté tout seul.", "Separated by a space. The # is added for you.")}><Input id="soi-mots" value={f.mots} maxLength={500} onChange={(e) => change({ mots: e.target.value })} /></Field>
+          <Field label={t("Mots-clés", "Keywords")} htmlFor="soi-mots" hint={tropDeMots.length ? t(`${tropDeMots.map((r) => `${r.label} en garde ${r.hashtags[1]}`).join(", ")} : les suivants ne seront pas repris.`, `${tropDeMots.map((r) => `${r.label} keeps ${r.hashtags[1]}`).join(", ")}: the next ones won't be used.`) : t("Séparés par un espace. Le # est ajouté tout seul.", "Separated by a space. The # is added for you.")}><Ligne id="soi-mots" value={f.mots} maxLength={500} onChange={(e) => change({ mots: e.target.value })} /></Field>
           <Field label={t("Lien", "Link")} htmlFor="soi-lien"><Input id="soi-lien" type="url" inputMode="url" value={f.lien} maxLength={500} onChange={(e) => change({ lien: e.target.value })} placeholder="https://" /></Field>
-          <Field label={t("Titre", "Title")} htmlFor="soi-titre" hint={t("Pour la retrouver ici ; sert aussi de titre sur Pinterest et YouTube.", "To find it here; also used as the title on Pinterest and YouTube.")}><Input id="soi-titre" value={f.titre} maxLength={200} onChange={(e) => change({ titre: e.target.value })} /></Field>
+          <Field label={t("Titre", "Title")} htmlFor="soi-titre" hint={t("Pour la retrouver ici ; sert aussi de titre sur Pinterest et YouTube.", "To find it here; also used as the title on Pinterest and YouTube.")}><Ligne id="soi-titre" value={f.titre} maxLength={200} onChange={(e) => change({ titre: e.target.value })} /></Field>
         </div>
       ) : <button type="button" onClick={() => setPlus(true)} className="min-h-11 justify-self-start text-sm underline underline-offset-4">{t("Ajouter des mots-clés, un lien ou un titre", "Add keywords, a link or a title")}</button>}
 

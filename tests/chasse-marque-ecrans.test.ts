@@ -281,9 +281,9 @@ describe("la fiche du produit", () => {
 
   it("les tailles à virgule restent entières, et une ligne à moitié remplie le dit au lieu de disparaître", async () => {
     const e = await ecran({ variants: [{ name: "Taille", values: ["1 L"] }] });
-    await ecrire(e.un('input[aria-label="Valeurs de la variante 1"]'), "0,5 L, 1 L");
+    await ecrire(e.un('textarea[aria-label="Valeurs de la variante 1"]'), "0,5 L, 1 L");
     await cliquer(e.bouton("Ajouter une variante"));
-    await ecrire(e.un('input[aria-label="Valeurs de la variante 2"]'), "Bleu, Vert");
+    await ecrire(e.un('textarea[aria-label="Valeurs de la variante 2"]'), "Bleu, Vert");
     await cliquer(e.bouton("Enregistrer les variantes"));
     expect(envois(/product$/)).toHaveLength(0);
     expect(e.texte()).toContain("Donnez un nom à la ligne « Bleu, Vert »");
@@ -341,7 +341,7 @@ describe("les demandes prêtes", () => {
     await cliquer(e.bouton("Écrire « Demande u:1 » à ma façon"));
     const garder = () => e.bouton("Garder ma version");
     expect(garder().getAttribute("title")).toBeNull();
-    await ecrire(e.un("[data-ma-version] textarea"), "Court");
+    await ecrire(e.un('[data-ma-version] textarea[rows="5"]'), "Court");
     expect(e.eteint(garder())).toBe(true);
     expect(garder().getAttribute("title")).toContain("en quelques mots");
   });

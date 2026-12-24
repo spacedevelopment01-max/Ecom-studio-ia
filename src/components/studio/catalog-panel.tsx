@@ -142,7 +142,7 @@ function AddProduct({ open, onClose, onAdded, categories }: { open: boolean; onC
         </label>
         <Field label={t("Nom du produit", "Product name")} htmlFor="cname"><Input id="cname" name="name" required /></Field>
         <div className="grid gap-4 sm:grid-cols-3">
-          <Field label={t("Catégorie (collection)", "Category (collection)")} htmlFor="ccat"><Input id="ccat" name="category" list="ccats" placeholder={t("ex. Accessoires", "e.g. Accessories")} /><datalist id="ccats">{categories.map((c) => <option key={c} value={c} />)}</datalist></Field>
+          <Field label={t("Catégorie (collection)", "Category (collection)")} htmlFor="ccat"><Input id="ccat" name="category" list="ccats" placeholder={t("ex. Sacs", "e.g. Bags")} /><datalist id="ccats">{categories.map((c) => <option key={c} value={c} />)}</datalist></Field>
           <Field label={t("Prix TTC", "Price incl. tax")} htmlFor="cprice"><Input id="cprice" name="price" inputMode="decimal" placeholder={t("ex. 24,90", "e.g. 24.90")} /></Field>
           <Field label={t("Prix barré (facultatif)", "Compare-at price (optional)")} htmlFor="ccmp"><Input id="ccmp" name="compareAt" inputMode="decimal" /></Field>
         </div>

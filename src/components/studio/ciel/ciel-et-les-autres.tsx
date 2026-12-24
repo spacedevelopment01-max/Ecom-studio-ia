@@ -9,7 +9,7 @@ import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Copy, Eye, EyeOff, Link2, RotateCcw, Sparkles, Star, Unlink } from "lucide-react";
 import { useLang, useT } from "../../i18n";
-import { api, cx, Input, useApi, useToast } from "../../ui";
+import { api, cx, Input, Ligne, useApi, useToast } from "../../ui";
 import type { ProjetEtLesAutres } from "@/lib/ciel/projet-et-les-autres";
 import { SiteAJour } from "../site-a-jour";
 
@@ -82,7 +82,7 @@ function Exemple({ phrase, regler, occupe }: { phrase: string | null; regler: Re
       <p>{phrase ? t("Tous les clients voient ce projet parmi les exemples du Studio, avec ta phrase. Ils s'y promènent, ils ne modifient rien.", "All customers see this project among the Studio's examples, with your sentence. They look around, they change nothing.") : t("Montre ce projet à tous les clients, parmi les exemples du Studio : sa constellation, sa marque, l'adresse de son site. Ils s'y promènent, ils ne modifient rien.", "Show this project to all customers, among the Studio's examples: its constellation, its brand, its site's address. They look around, they change nothing.")}</p>
       <form className="mt-3 grid gap-2" onSubmit={(e) => { e.preventDefault(); if (mots.trim()) void regler("/api/ciel/exemple", { phrase: mots.trim() }, t("C'est en place : tout le monde le voit dans le ciel.", "Done: everyone sees it in the sky.")); }}>
         <label className="font-medium" htmlFor="phrase-exemple">{t("La phrase de la visite guidée", "The guided tour's sentence")}</label>
-        <Input id="phrase-exemple" value={mots} maxLength={140} onChange={(e) => setMots(e.target.value)} placeholder={t("Ce que cet exemple montre, en une phrase", "What this example shows, in one sentence")} className="h-10 text-sm" />
+        <Ligne petite id="phrase-exemple" value={mots} maxLength={140} onChange={(e) => setMots(e.target.value)} placeholder={t("Ce que cet exemple montre", "What this example shows")} />
         <div className="flex flex-wrap gap-2">
           <button type="submit" className={petit} disabled={occupe || !mots.trim() || mots.trim() === phrase}><Star className="size-3.5" aria-hidden />{phrase ? t("Garder cette phrase", "Keep this sentence") : t("Montrer comme exemple", "Show as an example")}</button>
           {phrase && <button type="button" className={petit} disabled={occupe} onClick={() => void regler("/api/ciel/exemple", { phrase: null }, t("Il n'est plus parmi les exemples.", "It's no longer among the examples.")).then((ok) => ok && setMots(""))}>{t("Ne plus le montrer", "Stop showing it")}</button>}

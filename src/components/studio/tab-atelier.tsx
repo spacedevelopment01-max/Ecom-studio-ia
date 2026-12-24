@@ -13,7 +13,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, CalendarPlus, Columns2, Eraser, Expand, ImageIcon, ImagePlus, Info, Lock, Megaphone, Monitor, Pin, Play, Printer, ShieldCheck, Sparkles, Square, UserRound, Video, Wallpaper, Wand2, Layers } from "lucide-react";
-import { api, Badge, Button, Card, cx, Empty, Field, Input, Modal, useApi, useToast } from "../ui";
+import { api, Badge, Button, Card, cx, Empty, Field, Ligne, Modal, useApi, useToast } from "../ui";
 import { useLang, useT } from "../i18n";
 import { useBrouillon, useGarde } from "./garde";
 import { useProject } from "./project-context";
@@ -146,7 +146,7 @@ export default function TabAtelier() {
   const [produitKey, setProduitKey] = useState<string | null>(null);
   const suivre = useSuivi(reload);
   const sceneRef = useRef<HTMLDivElement>(null);
-  const decorRef = useRef<HTMLInputElement>(null);
+  const decorRef = useRef<HTMLTextAreaElement>(null);
   // Pendant une création, l'écran relit l'atelier (avancement réel de la tâche) ; au repos, rien ne tourne.
   useEffect(() => { setPoll(data?.enCours?.length ? 4000 : undefined); }, [data?.enCours?.length]);
   if (!data) return <div className="py-24 text-center text-muted">{t("Ouverture de l'atelier…", "Opening the workshop…")}</div>;
@@ -322,7 +322,7 @@ const BOUTON_BARRE = "!h-auto min-h-11 !whitespace-normal py-2.5 text-center lea
 
 const FORMATS_SCENE = ["4:5", "1:1", "9:16", "16:9"] as const;
 
-export function Scene({ etat, mode, setMode, type, setType, decor, setDecor, ajouts, setAjouts, onStarted, disabled, decorRef, onModele, produit, onProduit, onPhoto }: { etat: Etat; mode: Mode; setMode: (m: Mode) => void; type: "image" | "video"; setType: (t: "image" | "video") => void; decor: string; setDecor: (s: string) => void; ajouts: string[]; setAjouts: (a: string[]) => void; onStarted: (jobId?: string) => void; disabled: boolean; decorRef: React.RefObject<HTMLInputElement | null>; onModele: (m: ModeleVideoVue) => void; produit: ProduitVue | null; onProduit: (key: string) => void; onPhoto: () => unknown }) {
+export function Scene({ etat, mode, setMode, type, setType, decor, setDecor, ajouts, setAjouts, onStarted, disabled, decorRef, onModele, produit, onProduit, onPhoto }: { etat: Etat; mode: Mode; setMode: (m: Mode) => void; type: "image" | "video"; setType: (t: "image" | "video") => void; decor: string; setDecor: (s: string) => void; ajouts: string[]; setAjouts: (a: string[]) => void; onStarted: (jobId?: string) => void; disabled: boolean; decorRef: React.RefObject<HTMLTextAreaElement | null>; onModele: (m: ModeleVideoVue) => void; produit: ProduitVue | null; onProduit: (key: string) => void; onPhoto: () => unknown }) {
   const { id } = useProject();
   const t = useT();
   const { lang } = useLang();
@@ -413,7 +413,7 @@ export function Scene({ etat, mode, setMode, type, setType, decor, setDecor, ajo
           <>
             <ChoixProduit produits={etat.produits} produit={produit} onChange={onProduit} className="basis-full border-b border-line pb-2.5 @xl:-ml-2.5 @xl:basis-[calc(100%+0.625rem)]" />
             <label htmlFor="atelier-decor" className="sr-only">{t("Que voulez-vous créer ?", "What do you want to create?")}</label>
-            <input id="atelier-decor" ref={decorRef} value={decor} maxLength={200} onChange={(e) => setDecor(e.target.value)} placeholder={t("Que voulez-vous créer ?", "What do you want to create?")} title={geste.demande ? `${t("Par exemple :", "For example:")} ${pick(geste.demande.exemple, lang)}` : undefined} className="min-h-11 min-w-0 grow basis-full rounded-xl bg-transparent px-3 text-[15px] placeholder:text-muted focus-visible:outline-2 focus-visible:outline-[var(--or-2)] @xl:px-0 @6xl:basis-0" data-atelier-decor />
+            <Ligne id="atelier-decor" ref={decorRef} value={decor} maxLength={200} onChange={(e) => setDecor(e.target.value)} placeholder={t("Que voulez-vous créer ?", "What do you want to create?")} title={geste.demande ? `${t("Par exemple :", "For example:")} ${pick(geste.demande.exemple, lang)}` : undefined} className="!w-auto grow basis-full !rounded-xl !border-0 !bg-transparent !px-3 placeholder:!text-muted focus-visible:!outline-2 focus-visible:!outline-[var(--or-2)] @xl:!px-0 @6xl:basis-0" data-atelier-decor />
             <div className="flex grow flex-nowrap gap-2 @6xl:grow-0">
               <label className="relative inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-line bg-card px-3 text-[13px]">
                 <Square className="size-3.5" aria-hidden /><span className="sr-only">{t("Format", "Format")}</span>
@@ -706,7 +706,7 @@ function GesteDialog({ etat, ouvert, setOuvert, mode, onStarted, disabled }: { e
                 <Button variant="secondary" className={BOUTON_BARRE} onClick={() => setPicker(true)} data-atelier-choisir-photo>{photo ? t("Changer d'image", "Change image") : t("Choisir une image", "Choose an image")}</Button>
               </div>
             )}
-            {geste.demande && <Field label={pick(geste.demande.label, lang)} htmlFor="atelier-mots"><Input id="atelier-mots" value={mots} maxLength={300} onChange={(e) => setMots(e.target.value)} placeholder={pick(geste.demande.exemple, lang)} /></Field>}
+            {geste.demande && <Field label={pick(geste.demande.label, lang)} htmlFor="atelier-mots"><Ligne id="atelier-mots" value={mots} maxLength={300} onChange={(e) => setMots(e.target.value)} placeholder={pick(geste.demande.exemple, lang)} /></Field>}
             {geste.conseil && <p className="text-sm">{geste.conseil}</p>}
             <Outils geste={geste} choisi={mode === "sina" ? geste.outils.find((o) => o.id.startsWith("openai:"))?.id ?? null : outil} onChoix={setOutil} mode={mode} />
             {risque && <p className="text-xs text-warn">{risque}</p>}
