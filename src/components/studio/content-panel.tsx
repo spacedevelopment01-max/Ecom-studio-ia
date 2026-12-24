@@ -64,7 +64,7 @@ const VERDICT: Record<string, ["ok" | "info" | "warn" | "bad", string, string]> 
 
 export function ContentPanel({ types, title }: { types: string[]; title?: string }) {
   const { id, data: projectData } = useProject();
-  const demander = useQuestion();
+  const questionner = useQuestion();
   const t = useT();
   const toast = useToast();
   // La langue de son projet d'abord ; il peut en choisir une autre pour ce texte.
@@ -77,7 +77,7 @@ export function ContentPanel({ types, title }: { types: string[]; title?: string
   const [job, setJob] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null), nonEnregistre = useRef(false);
   /** Changer de texte n'emporte jamais ce qui vient d'être écrit sans le demander. */
-  const ouvrir = async (cle: string | null) => { if (nonEnregistre.current && cle !== open && !(await demander({ titre: t("Fermer sans enregistrer ?", "Close without saving?"), texte: t("Ce que vous avez changé dans ce texte sera perdu.", "What you changed in this text will be lost."), bouton: t("Fermer sans enregistrer", "Close without saving"), danger: true }))) return; nonEnregistre.current = false; setOpen(cle); };
+  const ouvrir = async (cle: string | null) => { if (nonEnregistre.current && cle !== open && !(await questionner({ titre: t("Fermer sans enregistrer ?", "Close without saving?"), texte: t("Ce que vous avez changé dans ce texte sera perdu.", "What you changed in this text will be lost."), bouton: t("Fermer sans enregistrer", "Close without saving"), danger: true }))) return; nonEnregistre.current = false; setOpen(cle); };
   const search=useSearchParams(),openedLink=useRef<string|null>(null),requestedContent=search.get('content');
   useEffect(()=>{if(!requestedContent||!data?.contents.some(c=>c.docKey===requestedContent&&types.includes(c.type)))return;const key=id+':'+requestedContent;if(openedLink.current===key)return;openedLink.current=key;ouvrir(requestedContent);},[id,data,requestedContent,types]);
   const sina = useAgentUi(), { offer } = useAgentPanel();
