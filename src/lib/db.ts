@@ -1206,6 +1206,8 @@ CREATE TABLE IF NOT EXISTS password_resets (
   created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS password_resets_user ON password_resets(user_id);
+-- Une nouvelle adresse e-mail demandée dans « Mon compte », tant que son lien n'est pas confirmé (src/lib/adresse-du-compte.ts).
+CREATE TABLE IF NOT EXISTS email_changes (user_id TEXT PRIMARY KEY, email TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE, expires_at INTEGER NOT NULL, created_at INTEGER NOT NULL);
 -- Confirmation de l'accès administrateur (lien signé envoyé à ADMIN_EMAIL, voir admin-claim.ts).
 CREATE TABLE IF NOT EXISTS admin_claims (
   token_hash TEXT PRIMARY KEY,
