@@ -504,7 +504,7 @@ function Boutique() {
 
   // Thème sur mesure monté par SINA (étape 6) : montré ici en grand, avec la désignation d'un élément (consigne du
   // propriétaire du 9 novembre 2026) ; la boutique actuelle reste à un clic.
-  const { data: ctInfo, reload: relireSite } = useApi<CustomThemeInfo>(`/api/projects/${id}/custom-theme/info`);
+  const { data: ctInfo, reload: relireSite, loading: chargeSite } = useApi<CustomThemeInfo>(`/api/projects/${id}/custom-theme/info`);
   const [storeView, setStoreView] = useState(false);
   // Son site se dessine d'abord, page par page, puis se construit (23 décembre 2026) : tant qu'il n'est pas construit, l'onglet montre ses dessins.
   const [attendu, setAttendu] = useState<string | null>(null), [pageVoulue, setPageVoulue] = useState<string | null>(null), [auxDessins, setAuxDessins] = useState(false);
@@ -523,7 +523,8 @@ function Boutique() {
   if (ctInfo && !storeView && !auxDessins) return <CustomThemeBoutique projectId={id} pageVoulue={pageVoulue} onShowStore={theme?.current ? () => setStoreView(true) : undefined} dessins={dessins || dessinEnCours ? { ouvrir: () => setAuxDessins(true), neufs: !!dessins && dessins.temps !== "fini" } : null} />;
   if ((ctInfo && auxDessins) || (!ctInfo && !theme?.current && (dessins || dessinEnCours))) return <SiteEnDessins onFermer={ctInfo ? () => setAuxDessins(false) : undefined} />;
   if (!theme && erreurTheme) return <Rate message={erreurTheme} reessayer={reload} />;
-  if (!theme || (!theme.current && chargeDessins)) return <div className="grid place-items-center py-24"><Spinner /></div>;
+  // Tant qu'on ne sait pas si SINA a monté son site, rien ne se montre : l'ancien aperçu s'affichait un instant avant le sien.
+  if (!theme || chargeSite || (!theme.current && chargeDessins)) return <div className="grid place-items-center py-24"><Spinner /></div>;
   // « J'ai déjà mon site et mon logo » : site en cours de lecture, conservé tel quel, ou reproduit.
   const site = data?.settings.existingSite;
   if (site && site.status !== "read" && !theme.current) return <div className="mx-auto max-w-3xl"><SiteReading site={site} /></div>;

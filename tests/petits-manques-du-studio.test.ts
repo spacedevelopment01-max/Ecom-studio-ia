@@ -129,4 +129,11 @@ describe("ce qu'un geste permet enfin", () => {
     vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 25 * 3_600_000 });
     e = await page(); expect(e.champ("Mot").value).toBe(""); vi.useRealTimers();
   });
+
+  it("l'onglet Boutique n'affiche jamais l'ancien aperçu en attendant de savoir que SINA a monté son site", () => {
+    const s = lire("src/components/studio/tab-boutique.tsx"), attente = s.indexOf("if (!theme || chargeSite || (!theme.current && chargeDessins)) return");
+    expect(s).toContain("loading: chargeSite } = useApi<CustomThemeInfo>(`/api/projects/${id}/custom-theme/info`)");
+    // Après le site de SINA, avant tout ce qui vient de l'ancien thème.
+    expect(attente).toBeGreaterThan(s.indexOf("return <CustomThemeBoutique")); expect(attente).toBeLessThan(s.indexOf("if (!theme.current)\n    return ("));
+  });
 });
