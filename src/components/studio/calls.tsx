@@ -10,6 +10,7 @@ import { ArrowLeft, Phone } from "lucide-react";
 import { api, Badge, Button, Card, cx, Field, Input, Logo, Select, Textarea, ThemeToggle, useApi, useToast } from "../ui";
 import { LangSwitch, useLang, useT } from "../i18n";
 import { formatEur } from "../billing-client";
+import { useBrouillon } from "./garde";
 import { useConfirmation } from "./gestion/champs";
 import { PLANS, type PlanId } from "@/lib/plans";
 import { premierDuMois } from "@/lib/i18n";
@@ -36,6 +37,8 @@ export function CallsPage() {
   const [topic, setTopic] = useState("");
   const [phone, setPhone] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
+  // Ce qu'il prépare pour l'appel l'attend : aller vérifier un détail ailleurs l'effaçait. Réservé, c'est parti avec le rendez-vous.
+  useBrouillon("rendez-vous", { depart: "", valeur: { topic, phone }, modifie: !!(topic.trim() || phone.trim()), remettre: (b) => { setTopic(b.topic); setPhone(b.phone); } });
   useEffect(() => {
     const p = new URL(window.location.href).searchParams.get("paiement");
     if (!p) return;
@@ -68,6 +71,7 @@ export function CallsPage() {
     run("book", async () => {
       if (!project || !slotId) return;
       const r = await api<{ confirmed: boolean; url?: string }>("/api/calls", { body: { projectId: project.id, slotId, topic: topic || undefined, phone: phone || undefined } });
+      setTopic(""); setPhone("");
       if (r.url) {
         window.location.href = r.url;
         return;
