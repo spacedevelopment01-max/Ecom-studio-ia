@@ -21,7 +21,7 @@ import {
 } from "../journey";
 import { short } from "./common";
 import { companyFromText, saveCompany } from "../activity";
-import { addWordingRule, loadWordingRules } from "../../client-wording";
+import { addWordingRule, loadWordingRules, removeWordingRule } from "../../client-wording";
 import { stableHash } from "../../brain/hash";
 import { DOMAINS } from "../memory-domains";
 import { getRun, pendingOf } from "../store";
@@ -281,10 +281,16 @@ const faitTool: AgentTool<any> = {
 
 const wordingTool: AgentTool<any> = {
   name: "client.wording", module: "parcours", kind: "write", needsProject: true,
-  description: "Retient pour toujours un mot que le client corrige : le mot à ne plus employer (avoid) et celui qu'il veut à la place (use). À appeler dès qu'il dit « ne dis pas X, dis Y », ou qu'il reprend un mot que tu as employé. Tous les textes créés ensuite (site, publications, publicités) le respectent. Gratuit.",
-  args: z.object({ avoid: z.string().min(2).max(60), use: z.string().min(1).max(60), note: z.string().max(200).optional() }).strict(),
-  run: (ctx, a: { avoid: string; use: string; note?: string }) => {
+  description: "Retient pour toujours un mot que le client corrige : le mot à ne plus employer (avoid) et celui qu'il veut à la place (use). À appeler dès qu'il dit « ne dis pas X, dis Y », ou qu'il reprend un mot que tu as employé. Tous les textes créés ensuite (site, publications, publicités) le respectent. S'il change d'avis (« finalement, tu peux dire X ») : avoid et oublier=true. Gratuit.",
+  args: z.object({ avoid: z.string().min(2).max(60), use: z.string().min(1).max(60).optional(), oublier: z.boolean().optional(), note: z.string().max(200).optional() }).strict(),
+  run: (ctx, a: { avoid: string; use?: string; oublier?: boolean; note?: string }) => {
     const before = loadWordingRules(ctx.projectId!);
+    if (a.oublier) {
+      const after = removeWordingRule(ctx.projectId!, a.avoid);
+      if (after.length === before.length) return { ok: false, summary: L(`Aucune consigne sur « ${a.avoid} ».`, `No rule about "${a.avoid}".`), hint: `Consignes retenues : ${before.map((r) => `« ${r.avoid} »`).join(", ") || "aucune"}.` };
+      return { ok: true, summary: L(`« ${a.avoid} » peut de nouveau s'écrire.`, `"${a.avoid}" may be written again.`), data: { regles: after.length }, changes: [{ module: "parcours", object: "vocabulaire du client", summary: `consigne « ${a.avoid} » retirée`, before: before.length, after: after.length, verified: true }] };
+    }
+    if (!a.use) return { ok: false, summary: L("Il manque le mot qu'il veut à la place.", "The word they want instead is missing."), hint: "Donne use, ou oublier=true si le client ne veut plus de cette consigne." };
     const after = addWordingRule(ctx.projectId!, { avoid: a.avoid, use: a.use, ...(a.note ? { note: a.note } : {}) });
     return { ok: true, summary: L(`Retenu : « ${a.use} », jamais « ${a.avoid} ».`, "Wording saved."), data: { regles: after.length }, changes: [{ module: "parcours", object: "vocabulaire du client", summary: `« ${a.avoid} » → « ${a.use} »`, before: before.length, after: after.length, verified: true }] };
   },

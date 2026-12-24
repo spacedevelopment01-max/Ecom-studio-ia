@@ -15,6 +15,7 @@ import {
   ExternalLink,
   PenLine,
   Send,
+  Star,
   Store,
   X,
   Package,
@@ -300,6 +301,8 @@ function Fiche({ asset, onClose, onChanged, onRetire, dossiers }: Props & { asse
             <div className="flex flex-wrap gap-2" data-fichier-gestes>
               <Button size="sm" className="min-h-11" variant="secondary" icon={<Pencil className="size-4" />} onClick={() => setNom(a.name)}>{t("Renommer", "Rename")}</Button>
               {dossiers && <Button size="sm" className="min-h-11" variant="secondary" icon={<FolderInput className="size-4" />} onClick={() => setRanger(true)}>{t("Ranger", "Move")}</Button>}
+              {/* L'étoile se voyait dans Fichiers sans que rien ne la pose : le Studio prend pourtant ces images-là en premier (imprimés, articles, fiche Google). */}
+              {a.kind === "image" && !a.corbeille && <Button size="sm" className="min-h-11" variant="secondary" loading={occupe === "prefere"} icon={<Star className={cx("size-4", a.starred && "fill-signal text-signal")} />} onClick={() => void changer("prefere", { starred: !a.starred }, a.starred ? t("Retirée de vos préférées.", "Removed from your favourites.") : t("Dans vos préférées : le Studio la prendra en premier.", "In your favourites: the Studio will use it first."))} data-prefere={a.starred}>{a.starred ? t("Retirer des préférées", "Remove from favourites") : t("Préférée", "Favourite")}</Button>}
               {a.corbeille
                 ? <Button size="sm" className="min-h-11" variant="secondary" loading={occupe === "corbeille"} icon={<ArchiveRestore className="size-4" />} onClick={() => void changer("corbeille", { restore: true }, t("Fichier remis à sa place.", "File put back."))} data-sortir-de-la-corbeille>{t("Remettre", "Put back")}</Button>
                 : <Button size="sm" className="min-h-11" variant="ghost" loading={occupe === "supprimer"} icon={<Trash2 className="size-4" />} onClick={() => void supprimer()} data-supprimer-fichier>{t("Supprimer", "Delete")}</Button>}

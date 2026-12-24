@@ -84,8 +84,8 @@ export default function TabFichiers() {
   const deplacer = (ids: string[], vers: string | null) => faire("deplacer", async () => {
     let fait = 0; let raison = "";
     for (const aid of ids) { try { await api(`/api/files/${aid}`, { method: "PATCH", body: { folderId: vers, ...(trash ? { restore: true } : {}) } }); fait++; } catch (e) { raison = (e as Error).message; } }
-    const nom = vers ? nomDuDossier(folders.find((f) => f.id === vers)!) : t("À ranger", "To sort");
-    if (fait) toast("ok", t(`Rangé dans « ${nom} ».`, `Moved to “${nom}”.`));
+    const nom = vers && nomDuDossier(folders.find((f) => f.id === vers)!);
+    if (fait) toast("ok", nom ? t(`Rangé dans « ${nom} ».`, `Moved to “${nom}”.`) : t("Sorti de son dossier.", "Taken out of its folder."));
     if (raison) toast("bad", raison);
     setSel(new Set()); setMoveOpen(false);
   });
@@ -222,17 +222,19 @@ export default function TabFichiers() {
         {nommer && <form onSubmit={enregistrerNom} className="grid gap-5"><Field label={t("Nom du dossier", "Folder name")} htmlFor="nom-dossier" error={faute}><Input id="nom-dossier" value={nommer.nom} maxLength={120} onChange={(e) => setNommer({ ...nommer, nom: e.target.value })} autoFocus /></Field><div className="flex justify-end gap-2"><Button type="button" variant="ghost" onClick={() => setNommer(null)}>{t("Annuler", "Cancel")}</Button><Button type="submit" disabled={!nommer.nom.trim()} loading={busy === "nommer"}>{nommer.dossier ? t("Renommer", "Rename") : t("Créer", "Create")}</Button></div></form>}
       </Modal>
       <Modal open={moveOpen} onClose={() => setMoveOpen(false)} title={t("Ranger dans quel dossier ?", "Move to which folder?")}>
-        <ChoixDossier folders={folders} actuel={folder} busy={!!busy} onChoix={(vers) => deplacer(choisis, vers)} />
+        <ChoixDossier folders={folders} actuel={mots || trash ? undefined : folder} busy={!!busy} onChoix={(vers) => deplacer(choisis, vers)} />
       </Modal>
     </div>
   );
 }
 
-/** Les dossiers, à toucher : le même choix pour un fichier ou pour plusieurs. */
-export function ChoixDossier({ folders, actuel, busy, onChoix }: { folders: FolderView[]; actuel: string | null; busy?: boolean; onChoix: (id: string | null) => void }) {
+/** Les dossiers, à toucher : le même choix pour un fichier ou pour plusieurs. `actuel` : là où il est ; `null`, dans aucun dossier ; absent, à plusieurs endroits. */
+export function ChoixDossier({ folders, actuel, busy, onChoix }: { folders: FolderView[]; actuel?: string | null; busy?: boolean; onChoix: (id: string | null) => void }) {
   const t = useT();
   const lignes: { f: FolderView; niveau: number }[] = [];
   const suivre = (pid: string | null, niveau: number) => { for (const f of folders.filter((x) => x.parentId === pid)) { lignes.push({ f, niveau }); if (niveau < 8) suivre(f.id, niveau + 1); } };
   suivre(null, 0);
-  return <div className="grid gap-1" data-choix-dossier>{lignes.map(({ f, niveau }) => <button key={f.id} type="button" disabled={busy || f.id === actuel} onClick={() => onChoix(f.id)} style={{ paddingLeft: `${0.75 + niveau * 1.25}rem` }} className="flex min-h-11 items-center gap-2.5 rounded-xl py-2 pr-3 text-left text-sm hover:bg-paper-2 disabled:opacity-50"><Folder className="size-4 shrink-0 text-signal" aria-hidden /><span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{nomDuDossier(f)}</span>{f.id === actuel && <Check className="size-4" aria-label={t("Il y est déjà", "Already here")} />}</button>)}</div>;
+  // « Aucun dossier » d'abord : sur un téléphone, où rien ne se glisse, un fichier rangé ne pouvait plus en sortir.
+  const ligne = (cle: string, vers: string | null, nom: string, niveau: number) => <button key={cle} type="button" disabled={busy || vers === actuel} onClick={() => onChoix(vers)} style={{ paddingLeft: `${0.75 + niveau * 1.25}rem` }} className="flex min-h-11 items-center gap-2.5 rounded-xl py-2 pr-3 text-left text-sm hover:bg-paper-2 disabled:opacity-50"><Folder className={cx("size-4 shrink-0", vers ? "text-signal" : "text-muted")} aria-hidden /><span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{nom}</span>{vers === actuel && <Check className="size-4" aria-label={t("Il y est déjà", "Already here")} />}</button>;
+  return <div className="grid gap-1" data-choix-dossier>{ligne("aucun", null, t("Aucun dossier", "No folder"), 0)}{lignes.map(({ f, niveau }) => ligne(f.id, f.id, nomDuDossier(f), niveau))}</div>;
 }

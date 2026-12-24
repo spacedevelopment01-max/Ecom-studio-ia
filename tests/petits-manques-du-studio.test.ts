@@ -1,0 +1,65 @@
+/**
+ * LES PETITS MANQUES (24 décembre 2026, « trouver et corriger tous ce genre de défauts ») : ce que le Studio montrait, gardait ou promettait sans qu'aucun
+ * geste ne permette de le changer. De vrais écrans, sans navigateur ; aucune IA, aucun réseau.
+ */
+import { afterEach, describe, expect, it, vi } from "vitest";
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }), headers: async () => new Headers() }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/studio/p1/fichiers", useSearchParams: () => new URLSearchParams(), useParams: () => ({}), useRouter: () => ({ push() {}, refresh() {}, replace() {} }) }));
+import { afficher, cliquer, pause, toutFermer } from "./ecran-sans-navigateur";
+import { createElement } from "react";
+import { renderToString } from "react-dom/server";
+import { Button } from "@/components/ui";
+import { ChoixDossier, type FolderView } from "@/components/studio/tab-fichiers";
+import { saisieEnClair } from "@/lib/saisie-en-clair";
+import { addWordingRule, loadWordingRules } from "@/lib/client-wording";
+import { startTools } from "@/lib/syna-agent/tools/start";
+import { account, project } from "./conversation209-fixtures";
+import fs from "node:fs";
+
+afterEach(toutFermer);
+const lire = (f: string) => fs.readFileSync(f, "utf8");
+
+describe("ce qu'un geste permet enfin", () => {
+  it("un second appui pendant que le bouton travaille ne refait pas le geste", async () => {
+    let fois = 0;
+    const Essai = ({ occupe }: { occupe: boolean }) => createElement(Button, { loading: occupe, onClick: () => void fois++ }, "Envoyer");
+    const e = await afficher(createElement(Essai, { occupe: false }));
+    await cliquer(e.bouton("Envoyer"));
+    await e.redessiner(createElement(Essai, { occupe: true }));
+    await cliquer(e.bouton("Envoyer")); await cliquer(e.bouton("Envoyer"));
+    expect(fois).toBe(1);
+    expect(renderToString(createElement(Button, { loading: true, type: "submit" }, "Envoyer"))).toMatch(/aria-disabled="true"[^>]*type="button"|type="button"[^>]*aria-disabled="true"/);
+  });
+
+  it("un fichier rangé sort de son dossier, sans avoir à le glisser", async () => {
+    const dossiers = [{ id: "a", name: "Atelier", parentId: null, system: false, key: null, count: 1 }] as unknown as FolderView[], vers: (string | null)[] = [];
+    const e = await afficher(createElement(ChoixDossier, { folders: dossiers, actuel: "a", onChoix: (x: string | null) => void vers.push(x) }));
+    expect(e.eteint(e.bouton(/^Atelier/))).toBe(true);
+    await cliquer(e.bouton("Aucun dossier"));
+    expect(vers).toEqual([null]);
+    // Une recherche mêle des fichiers de partout : aucun endroit n'est « déjà le sien ».
+    await e.redessiner(createElement(ChoixDossier, { folders: dossiers, onChoix: (x: string | null) => void vers.push(x) }));
+    expect(e.eteint(e.bouton("Aucun dossier"))).toBe(false);
+    await pause();
+  });
+
+  it("l'étoile des préférées se pose et s'enlève depuis la fiche d'une image", () => {
+    const s = lire("src/components/studio/asset-viewer.tsx");
+    expect(s).toContain('changer("prefere", { starred: !a.starred }');
+  });
+
+  it("SINA oublie une consigne quand le client change d'avis, et dit ce qu'elle retient encore", async () => {
+    const pid = project(await account()) as string, outil = startTools.find((x) => x.name === "client.wording")!, ctx = { projectId: pid } as any;
+    addWordingRule(pid, { avoid: "chronographe", use: "montre" });
+    expect(await outil.run(ctx, { avoid: "horloge", oublier: true })).toMatchObject({ ok: false, hint: expect.stringContaining("chronographe") });
+    expect(await outil.run(ctx, { avoid: "Chronographe", oublier: true })).toMatchObject({ ok: true });
+    expect(loadWordingRules(pid)).toEqual([]);
+    expect(await outil.run(ctx, { avoid: "horloge" })).toMatchObject({ ok: false });
+    // Et lui-même, sans passer par elle : « Effacer », à côté de chaque mot, dans « Ce que SINA sait de toi ».
+    expect(lire("src/components/studio/project-dashboard.tsx")).toContain("body: { avoid: mot.avoid, remove: true }");
+  });
+
+  it("un refus dans Connexions, Fichiers ou les imprimés nomme le champ", () => {
+    for (const [champ, dit] of [["shop", "adresse de la boutique"], ["clientSecret", "secret de l'application"], ["folderId", "dossier"], ["positioning", "positionnement"]] as const) expect(saisieEnClair([{ code: "too_small", origin: "string", minimum: 4, message: "Too small", path: [champ] }]).toLowerCase()).toContain(dit);
+  });
+});
