@@ -49,7 +49,7 @@ export function useDictee(value: string, onChange: (v: string) => void, max: num
         : t("La dictée ne répond pas. Le micro de ton clavier marche aussi.", "Dictation isn't responding. Your keyboard's microphone works too."));
     r.onend = () => { if (enCours.current === r) { enCours.current = null; setEcoute(false); } };
     pose.current = value; enCours.current = r; setSouci("");
-    try { r.start(); setEcoute(true); } catch { enCours.current = null; }
+    try { r.start(); setEcoute(true); } catch { enCours.current = null; setSouci(t("La dictée ne répond pas. Le micro de ton clavier marche aussi.", "Dictation isn't responding. Your keyboard's microphone works too.")); }
   };
   return { possible, ecoute, basculer, mot: ecoute ? t("Je t'écoute. C'est ton navigateur qui écrit ce que tu dis : relis avant d'envoyer.", "I'm listening. Your browser writes down what you say: read it over before sending.") : souci };
 }

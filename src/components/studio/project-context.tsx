@@ -62,6 +62,14 @@ export function ProjectProvider({ id, children }: { id: string; children: ReactN
     if (fin.current !== null && lue > fin.current) window.dispatchEvent(new CustomEvent("studio:ecrit", { detail: `/api/projects/${id}/tache-finie` }));
     fin.current = lue;
   }, [id, lue]);
+  // Un enregistrement dans ce projet, où qu'il soit fait : le menu (ses pastilles, le nom, le statut) suit aussitôt, sans attendre le prochain tour.
+  const relire = first.reload;
+  useEffect(() => {
+    let h: ReturnType<typeof setTimeout> | undefined;
+    const ecrit = (e: Event) => { const url = String((e as CustomEvent).detail ?? ""); if (!/(tache-finie|syna\/open)$/.test(url) && /^\/api\/(syna|jobs|files|projects)\//.test(url)) { clearTimeout(h); h = setTimeout(() => void relire(), 400); } };
+    window.addEventListener("studio:ecrit", ecrit);
+    return () => { clearTimeout(h); window.removeEventListener("studio:ecrit", ecrit); };
+  }, [relire]);
   return <Ctx.Provider value={{ id, data: first.data, reload: first.reload, error: first.error }}>{children}</Ctx.Provider>;
 }
 

@@ -23,15 +23,18 @@ export function SuiviTaches({ onFermer }: { onFermer?: () => void }) {
   const active = data?.active ?? [];
   const [finies, setFinies] = useState<Tache[] | null>(null), [suite, setSuite] = useState(false), [page, setPage] = useState(0);
   const [aConfirmer, setAConfirmer] = useState<Geste | null>(null), [occupe, setOccupe] = useState(false), [erreur, setErreur] = useState<string | null>(null);
-  const vivant = useRef(true);
+  const vivant = useRef(true), enCours = useRef(active);
+  enCours.current = active;
   useEffect(() => { vivant.current = true; return () => { vivant.current = false; }; }, []);
 
   const lire = async (n: number) => {
     try {
       const r = await api<{ jobs: Tache[]; suite: boolean }>(`/api/projects/${id}/jobs?historique=1&page=${n}`);
       if (!vivant.current) return;
-      setFinies((avant) => (n && avant ? [...avant, ...r.jobs.filter((j) => !avant.some((a) => a.id === j.id))] : r.jobs));
-      setSuite(r.suite); setPage(n); setErreur(null);
+      // Une tâche qui finit s'ajoute en haut ; les plus anciennes qu'il avait ouvertes restent ouvertes, sauf celle qu'il vient de relancer.
+      setFinies((avant) => (!avant ? r.jobs : n ? [...avant, ...r.jobs.filter((j) => !avant.some((a) => a.id === j.id))] : [...r.jobs, ...avant.filter((a) => !r.jobs.some((j) => j.id === a.id) && !enCours.current.some((j) => j.id === a.id))]));
+      if (n >= page) { setSuite(r.suite); setPage(n); }
+      setErreur(null);
     } catch (e) { if (vivant.current) { setErreur((e as Error).message); setFinies((a) => a ?? []); } }
   };
   // Une tâche qui finit passe d'elle-même dans l'historique.

@@ -1,6 +1,6 @@
 "use client";
 /** Éléments partagés entre les espaces du studio. */
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, Search, Film, FileText, Sparkles, Upload } from "lucide-react";
 import { api, Badge, Button, cx, formatBytes, Input, Modal, Progress, Spinner, useApi } from "../ui";
 import { useProject, type JobView } from "./project-context";
@@ -107,10 +107,12 @@ export function MediaPicker({ open, onClose, onPick, multiple, kinds, title }: {
   const input = useRef<HTMLInputElement>(null);
   const [sending, setSending] = useState(false), [error, setError] = useState(""), [conseils, setConseils] = useState<{ id: string; nom: string; conseil: string }[]>([]);
   const accept = kinds && !kinds.includes("video") ? "image/*" : kinds && !kinds.includes("image") && !kinds.includes("logo") ? "video/*" : "image/*,video/*";
-  const { data, loading, reload } = useApi<{ assets: AssetView[] }>(open ? `/api/projects/${id}/files?q=${encodeURIComponent(q)}` : null);
+  const { data, loading, error: panne, reload } = useApi<{ assets: AssetView[] }>(open ? `/api/projects/${id}/files?q=${encodeURIComponent(q)}` : null);
   const tous = (data?.assets ?? []).filter((a) => !kinds || kinds.includes(a.kind as any)).filter((a) => a.status !== "rejected");
   // Ses photos d'abord, l'ordre de la bibliothèque gardé dans chaque famille ; une famille se montre seule d'un geste.
   const [famille, setFamille] = useState<FamilleDeFichier | null>(null);
+  // Refermée, elle oublie tout : rouverte pour une autre image, « Utiliser ce fichier » posait celle cochée puis annulée la fois d'avant.
+  useEffect(() => { if (!open) { setSel([]); setQ(""); setFamille(null); setError(""); setConseils([]); } }, [open]);
   const presentes = FAMILLES.filter((f) => tous.some((a) => familleDuFichier(a) === f)), choisie = famille && presentes.includes(famille) ? famille : null;
   const list = presentes.filter((f) => !choisie || f === choisie).flatMap((f) => tous.filter((a) => familleDuFichier(a) === f));
   const nomDe: Record<FamilleDeFichier, string> = { photos: t("Vos photos", "Your photos"), creees: t("Images créées", "Created images"), videos: t("Vidéos", "Videos"), marque: t("Logo et marque", "Logo and brand") };
@@ -125,6 +127,7 @@ export function MediaPicker({ open, onClose, onPick, multiple, kinds, title }: {
       setQ(""); setConseils(r.conseils ?? []);
       const ok = r.assets.filter((a) => !kinds || kinds.includes(a.kind as any));
       setSel((s) => (multiple ? [...s, ...ok] : ok.slice(0, 1)));
+      if (multiple && files.length > 30) setError(t("30 fichiers au plus à la fois : ajoutez les suivants maintenant.", "30 files at most at a time: add the next ones now."));
       await reload();
     } catch (e) { setError((e as Error).message); } finally { setSending(false); }
   };
@@ -157,7 +160,7 @@ export function MediaPicker({ open, onClose, onPick, multiple, kinds, title }: {
               </button>
             );
           })}
-          {!list.length && <p className="col-span-full py-10 text-center text-sm text-muted">{q ? t("Aucun fichier à ce nom.", "No file with this name.") : t("Rien ici pour l'instant : ajoutez vos photos depuis votre appareil.", "Nothing here yet: add your photos from your device.")}</p>}
+          {!list.length && <p className="col-span-full py-10 text-center text-sm text-muted">{panne && !data ? <>{panne} <button type="button" className="underline hover:text-ink" onClick={reload}>{t("Réessayer", "Try again")}</button></> : q ? t("Aucun fichier à ce nom.", "No file with this name.") : t("Rien ici pour l'instant : ajoutez vos photos depuis votre appareil.", "Nothing here yet: add your photos from your device.")}</p>}
         </div>
       )}
       <div className="mt-5 flex justify-end gap-2">

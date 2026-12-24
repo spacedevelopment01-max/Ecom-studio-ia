@@ -52,8 +52,9 @@ describe("polices", () => {
 
 describe("aucun écran actuel n'est touché", () => {
   // Lot 1 : la coquille SINA et la mise en page du projet, qui la choisit. Lot 1 bis : ses modules (réglages, commande,
-  // personnalisation) et la route des réglages d'affichage. Rien d'autre.
-  const allowed = [/^src\/components\/syna\//, /^src\/lib\/syna-ui\//, /^src\/app\/syna-fondations\//, /^src\/components\/studio\/syna-(shell|prefs|command|customize)\.(tsx|css)$/, /^src\/app\/studio\/\[projectId\]\/layout\.tsx$/, /^src\/app\/api\/studio\/ui-prefs\/route\.ts$/];
+  // personnalisation) et la route des réglages d'affichage. Rien d'autre. Le 24 décembre 2026 : le clair ou le sombre choisi pour tout le
+  // compte vaut dans tout le Studio, liste des projets comprise (`apparence.ts`, posé dans le cadre du Studio).
+  const allowed = [/^src\/components\/syna\//, /^src\/lib\/syna-ui\//, /^src\/app\/syna-fondations\//, /^src\/components\/studio\/syna-(shell|prefs|command|customize)\.(tsx|css)$/, /^src\/app\/studio\/(\[projectId\]\/)?layout\.tsx$/, /^src\/components\/apparence\.ts$/, /^src\/app\/api\/studio\/ui-prefs\/route\.ts$/];
   it("seules la vitrine, les fondations, la coquille SINA et ses réglages importent les primitives SINA", () => {
     const users = walk("src").filter((f) => !allowed.some((a) => a.test(f.split(path.sep).join("/")))).filter((f) => /components\/syna["/]|lib\/syna-ui|syna\.css/.test(read(f)));
     expect(users).toEqual([]);

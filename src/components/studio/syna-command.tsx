@@ -15,7 +15,7 @@ import { ArrowRight, Undo2 } from "lucide-react";
 import { useLang } from "../i18n";
 import { parseSynaUiCommand, nextConvoWidth, type SynaUiCommand } from "@/lib/syna-ui/ui-commands";
 import type { SynaUiPrefs } from "@/lib/syna-ui/preferences";
-import { useAgentPanel } from "./agent-ui-context";
+import { useAgentPanel, useAgentUi } from "./agent-ui-context";
 import { useOptionalSynaPrefs } from "./syna-prefs";
 
 export type SynaCommandFeedback = { text: string; undo?: () => void; options?: { label: string; command: string }[] } | null;
@@ -24,27 +24,37 @@ type Feedback = SynaCommandFeedback;
 /**
  * Comprend et applique une commande d'affichage. Rend ce qu'il faut dire (et comment l'annuler), ou null : ce n'est pas une
  * commande d'affichage, c'est à SINA d'y répondre. Hors du Studio (brouillon, tests), aucun réglage : toujours null.
+ * Ce qui est dit est ce qui se voit : un réglage sans effet ici le dit, au lieu d'annoncer un changement.
  */
 export function useCommandeDAffichage(): (texte: string) => SynaCommandFeedback {
-  const { lang } = useLang(), prefs = useOptionalSynaPrefs();
+  const { lang } = useLang(), prefs = useOptionalSynaPrefs(), avecSina = useAgentUi(), { open, setOpen } = useAgentPanel();
   return useCallback((texte: string): SynaCommandFeedback => {
-    const cmd: SynaUiCommand | null = prefs ? parseSynaUiCommand(texte) : null;
+    const cmd: SynaUiCommand | null = prefs ? parseSynaUiCommand(texte, { avecSina }) : null;
     if (!prefs || !cmd) return null;
     const say = (s: [string, string]) => (lang === "en" ? s[1] : s[0]);
     if (cmd.kind === "ask") return { text: say(cmd.question), options: cmd.options.map((o) => ({ label: say(o.label), command: o.command })) };
-    const r = prefs.resolved;
+    const r = prefs.resolved, avant = prefs.instantane(), creation = !!document.querySelector("[data-studio-workspace][data-focus]");
+    const large = (px: number) => window.matchMedia(`(min-width: ${px}px)`).matches;
     if (cmd.kind === "reset") {
-      const before = { ...prefs.stored.account };
-      prefs.resetAccount();
-      return { text: say(cmd.say), undo: () => prefs.update(before, "account") };
+      prefs.reset();
+      return { text: say(cmd.say), undo: () => prefs.revenir(avant) };
     }
-    const patch: Partial<SynaUiPrefs> = cmd.kind === "width" ? { convoWidth: nextConvoWidth(r.convoWidth, cmd.delta) } : cmd.patch;
-    const keys = Object.keys(patch) as (keyof SynaUiPrefs)[];
-    const before = Object.fromEntries(keys.map((k) => [k, r[k]])) as Partial<SynaUiPrefs>;
-    prefs.update(patch);
-    const atLimit = cmd.kind === "width" && patch.convoWidth === r.convoWidth;
-    return { text: atLimit ? say(["C'est déjà au maximum.", "Already at the limit."]) : say(cmd.say), undo: atLimit ? undefined : () => prefs.update(before) };
-  }, [prefs, lang]);
+    if (cmd.kind === "width") {
+      if (!open || creation || !large(1280)) return { text: say(["La conversation n'est pas à côté de ton travail en ce moment : sa largeur ne change rien ici.", "The conversation isn't next to your work right now: its width changes nothing here."]) };
+      const convoWidth = nextConvoWidth(r.convoWidth, cmd.delta);
+      if (convoWidth === r.convoWidth) return { text: say(["C'est déjà au maximum.", "Already at the limit."]) };
+      prefs.update({ convoWidth });
+      return { text: say(cmd.say), undo: () => prefs.revenir(avant, ["convoWidth"]) };
+    }
+    prefs.update(cmd.patch);
+    // « Replie SINA », « Ouvre SINA » : tout de suite, et pas seulement à la prochaine arrivée.
+    if (cmd.patch.panel) setOpen(cmd.patch.panel === "pinned");
+    const plusTard = creation && (cmd.patch.mode || (cmd.patch.panel && large(1024)));
+    return {
+      text: plusTard ? say(["C'est noté pour tes autres espaces. Ici, pendant la création, SINA garde la grande place.", "Noted for your other spaces. Here, during the creation, SINA keeps the main place."]) : say(cmd.say),
+      undo: () => { prefs.revenir(avant, Object.keys(cmd.patch) as (keyof SynaUiPrefs)[]); if (cmd.patch.panel) setOpen(open); },
+    };
+  }, [prefs, lang, avecSina, open, setOpen]);
 }
 
 export function SynaCommandBar({ projectId, agentUi, onOpenSyna, working, workingText, value, onValue, expanded, feedback, onFeedback }: {

@@ -4,7 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ArrowRight, X, KeyRound, Search, Bell, BookOpen, Briefcase, CalendarDays, ChevronDown, Compass, Calculator, FolderTree, Film, Image as ImageIcon, LayoutGrid, ListChecks, LogOut, Megaphone, MoreHorizontal, Newspaper, Package, Palette, Pause, Play, Plug, Send, Settings, SlidersHorizontal, Store, Shield, Loader2, PanelLeftClose, PanelLeftOpen , CalendarCheck, Boxes, UtensilsCrossed, Hammer, Printer, Sparkles, Target } from "lucide-react";
-import { api, Badge, cx, formatDate, Logo, Progress, ThemeToggle, useApi } from "../ui";
+import { api, Badge, cx, formatDate, Logo, Progress, ThemeToggle, useApi, useToast } from "../ui";
 import { LangSwitch, useLang, useT } from "../i18n";
 import { useProject } from "./project-context";
 import { missingActivity } from "./services-editor";
@@ -16,6 +16,7 @@ import type { ContenusDuMetier } from "@/lib/metier-contenus";
 import { advancedOpen, navSpace, nomDeLOnglet, space, spacePurpose, spaceVisible, SPACE_GROUPS, type SpaceGroup, type SpaceId } from "@/lib/studio-nav";
 import { etapeDeLEspace, projectProgress } from "@/lib/project-progress";
 import { SuiviTaches } from "./suivi-taches";
+import { useGarde } from "./garde";
 
 export const TABS = [
   { id: "pilote", label: "Tableau de bord", labelEn: "Dashboard", icon: Compass },
@@ -67,14 +68,14 @@ export const STATUS: Record<string, { label: string; labelEn: string; tone: any 
   building: { label: "En création avec SINA", labelEn: "Being created with SINA", tone: "info" },
 };
 
-/** Une fenêtre accrochée à un bouton se ferme au clic dehors et avec Échap (sauf si une boîte de dialogue est ouverte par-dessus). */
+/** Une fenêtre accrochée à un bouton se ferme au clic dehors et avec Échap (sauf si une boîte de dialogue est ouverte par-dessus). Elle garde la touche pour elle : SINA, ouverte à côté, se refermait avec elle. */
 function useFermeture(ouvert: boolean, fermer: () => void) {
   const box = useRef<HTMLDivElement>(null), f = useRef(fermer);
   f.current = fermer;
   useEffect(() => {
     if (!ouvert) return;
     const dehors = (e: MouseEvent) => { const el = e.target as HTMLElement; if (box.current && !box.current.contains(el) && !el.closest?.("[role=dialog]")) f.current(); };
-    const touche = (e: KeyboardEvent) => { if (e.key !== "Escape") return; f.current(); box.current?.querySelector<HTMLElement>("button")?.focus(); };
+    const touche = (e: KeyboardEvent) => { if (e.key !== "Escape" || e.defaultPrevented || document.querySelector('[role="dialog"][aria-modal="true"]')) return; e.preventDefault(); f.current(); box.current?.querySelector<HTMLElement>("button")?.focus(); };
     document.addEventListener("mousedown", dehors);
     document.addEventListener("keydown", touche);
     return () => { document.removeEventListener("mousedown", dehors); document.removeEventListener("keydown", touche); };
@@ -82,10 +83,19 @@ function useFermeture(ouvert: boolean, fermer: () => void) {
   return box;
 }
 
+/** Déconnexion, sur ordinateur comme au téléphone. La page se recharge entière : revenir en arrière ne remontre pas le projet. Sans réponse, la session est encore ouverte, et il le sait. */
+export function useDeconnexion(): () => Promise<void> {
+  const t = useT(), dire = useToast();
+  return async () => {
+    try { await api("/api/auth/logout", { method: "POST" }); window.location.href = "/"; }
+    catch { dire("bad", t("La déconnexion n'a pas abouti : votre session est encore ouverte. Réessayez dans un instant.", "Signing out didn't go through: your session is still open. Try again in a moment.")); }
+  };
+}
+
 export function ProjectSwitcher({ current }: { current: string }) {
   const t = useT();
   const [open, setOpen] = useState(false);
-  const { data } = useApi<{ projects: { id: string; name: string; status: string; cover: string | null }[] }>(open ? "/api/projects" : null);
+  const { data, error, reload } = useApi<{ projects: { id: string; name: string; status: string; cover: string | null }[] }>(open ? "/api/projects" : null);
   const { data: p } = useProject();
   const router = useRouter();
   const box = useFermeture(open, () => setOpen(false));
@@ -103,7 +113,9 @@ export function ProjectSwitcher({ current }: { current: string }) {
       </button>
       {open && (
         <div className="absolute inset-x-0 top-full z-50 mt-2 max-h-80 overflow-y-auto rounded-2xl border border-line bg-card p-1.5 shadow-soft">
-          {!data && <div className="skeleton m-1 h-10 rounded-xl" aria-label={t("Lecture de vos projets", "Reading your projects")} />}
+          {!data && (error
+            ? <p className="p-2 text-sm text-muted">{t("Vos projets ne s'affichent pas pour l'instant.", "Your projects can't be shown right now.")} <button type="button" className="underline hover:text-ink" onClick={reload}>{t("Réessayer", "Try again")}</button></p>
+            : <div className="skeleton m-1 h-10 rounded-xl" aria-label={t("Lecture de vos projets", "Reading your projects")} />)}
           {(data?.projects ?? []).map((x) => (
             <Link key={x.id} href={`/studio/${x.id}/pilote`} aria-current={x.id === current ? "true" : undefined} onClick={() => setOpen(false)} className={cx("flex items-center gap-3 rounded-xl p-2 text-sm hover:bg-paper-2", x.id === current && "bg-paper-2")}>
               <span className="size-8 shrink-0 overflow-hidden rounded-lg bg-paper-2">{x.cover ? <img src={x.cover} alt="" className="size-full object-cover" /> : <Store className="m-2 size-4 text-muted" aria-hidden />}</span>
@@ -152,18 +164,18 @@ const TON_DE_NOTIFICATION: Record<string, string> = { error: "bg-bad", warn: "bg
 export function Notifications() {
   const t = useT();
   const [open, setOpen] = useState(false);
-  const { data, reload } = useApi<{ items: Notification[] }>("/api/notifications", { poll: 30000 });
-  // Ce qui était nouveau à l'ouverture reste marqué tant que la fenêtre est ouverte.
+  const { data, error, reload } = useApi<{ items: Notification[] }>("/api/notifications", { poll: 30000 });
+  // Ce qui est nouveau à l'ouverture, ou arrive pendant, reste marqué tant que la fenêtre est ouverte ; à l'ouverture d'après, c'est lu.
   const [nouvelles, setNouvelles] = useState<ReadonlySet<string>>(new Set());
   const box = useFermeture(open, () => setOpen(false));
-  const items = data?.items ?? [];
-  const unread = items.filter((n) => !n.read_at).length;
-  const ouvrir = async () => {
-    setOpen(!open);
-    if (open || !unread) return;
-    setNouvelles(new Set(items.filter((n) => !n.read_at).map((n) => n.id)));
-    await api("/api/notifications", { method: "POST" }).then(() => reload()).catch(() => {});
-  };
+  const items = data?.items ?? [], nonLues = items.filter((n) => !n.read_at), unread = nonLues.length, lesquelles = nonLues.map((n) => n.id).join();
+  const ouvrir = () => { if (!open) setNouvelles(new Set()); setOpen(!open); };
+  useEffect(() => {
+    if (!open || !unread) return;
+    setNouvelles((x) => new Set([...x, ...nonLues.map((n) => n.id)]));
+    // Seulement celles qui sont affichées : une notification arrivée entre-temps n'est pas marquée lue sans avoir été vue.
+    api("/api/notifications", { body: { jusqua: Math.max(...nonLues.map((n) => n.created_at)) } }).then(() => reload()).catch(() => {});
+  }, [open, lesquelles]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="relative shrink-0" ref={box}>
       <button type="button" onClick={ouvrir} aria-expanded={open} className="relative grid size-10 place-items-center rounded-full border border-line bg-card hover:border-ink" aria-label={`Notifications${unread ? t(` (${unread} non lue${unread > 1 ? "s" : ""})`, ` (${unread} unread)`) : ""}`} title="Notifications">
@@ -172,7 +184,7 @@ export function Notifications() {
       </button>
       {open && (
         <div className="fixed inset-x-3 top-[calc(4.25rem+env(safe-area-inset-top))] z-50 max-h-[70vh] overflow-y-auto rounded-2xl border border-line bg-card p-2 shadow-soft sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:max-h-96 sm:w-80">
-          {!data ? <div className="skeleton m-1 h-12 rounded-xl" /> : items.length === 0 && <p className="p-3 text-sm text-muted">{t("Aucune notification.", "No notifications.")}</p>}
+          {!data ? (error ? <p className="p-3 text-sm text-muted">{error}</p> : <div className="skeleton m-1 h-12 rounded-xl" />) : items.length === 0 && <p className="p-3 text-sm text-muted">{t("Aucune notification.", "No notifications.")}</p>}
           {items.map((n) => {
             const dedans = (
               <>
@@ -197,23 +209,10 @@ export function Notifications() {
 /** Sélecteur de langue compact pour l'en-tête sur téléphone (un seul bouton : bascule FR ↔ EN). */
 /** Menu de l'en-tête sur téléphone et tablette (le menu latéral n'y est pas affiché) : compte, tutoriels, déconnexion. */
 export function MobileMenu({ tab, business, isAdmin, billing, onCustomize }: { tab: string; business?: "products" | "services"; isAdmin: boolean; billing: BillingView | null; /** Téléphone : ouvre « Personnaliser » depuis ce menu, l'en-tête garde la place du titre. */ onCustomize?: () => void }) {
-  const t = useT();
+  const t = useT(), deconnecter = useDeconnexion();
   const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      // Le lecteur de tutoriels s'ouvre dans un portail : un clic dedans ne ferme pas le menu (il le démonterait).
-      if (box.current && !box.current.contains(e.target as Node) && !(e.target as HTMLElement).closest?.("[role=dialog]")) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
+  // Le lecteur de tutoriels s'ouvre dans un portail : un clic dedans ne ferme pas le menu (il le démonterait).
+  const box = useFermeture(open, () => setOpen(false));
   const item = "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-ink-2 hover:bg-paper-2 hover:text-ink";
   return (
     <div ref={box} className="relative lg:hidden">
@@ -230,7 +229,7 @@ export function MobileMenu({ tab, business, isAdmin, billing, onCustomize }: { t
           {isAdmin && <Link role="menuitem" href="/admin" onClick={() => setOpen(false)} className={item}><Shield className="size-4 shrink-0" /> {t("Administration", "Admin")}</Link>}
           {onCustomize && <button role="menuitem" type="button" onClick={() => { setOpen(false); onCustomize(); }} className={cx(item, "text-left sm:hidden")}><SlidersHorizontal className="size-4 shrink-0" /> {t("Personnaliser l'interface", "Customise the interface")}</button>}
           <div className="flex items-center justify-between px-3 py-1.5 text-sm text-ink-2 sm:hidden">{t("Langue", "Language")}<LangSwitch large /></div>
-          <button role="menuitem" type="button" onClick={async () => { await api("/api/auth/logout", { method: "POST" }).catch(() => {}); window.location.href = "/"; }} className={cx(item, "border-t border-line text-left")}><LogOut className="size-4 shrink-0" /> {t("Déconnexion", "Log out")}</button>
+          <button role="menuitem" type="button" onClick={deconnecter} className={cx(item, "border-t border-line text-left")}><LogOut className="size-4 shrink-0" /> {t("Déconnexion", "Log out")}</button>
         </div>
       )}
     </div>
@@ -270,10 +269,13 @@ export function QuickSearch({ projectId, business }: { projectId: string; busine
   // Échap ferme la recherche où que soit le curseur (pas seulement dans le champ).
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onKey = (e: KeyboardEvent) => { if (e.key !== "Escape") return; e.preventDefault(); setOpen(false); };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
+  // La ligne choisie avec les flèches reste sous les yeux : au-delà de la fenêtre, on ne voyait plus où l'on était.
+  const liste = useRef<HTMLUListElement>(null);
+  useEffect(() => { liste.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" }); }, [sel, q]);
   const fold = (x: string) => x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const items = [
     ...TABS.filter((x) => x.id === ici || spaceVisible(x.id, ctx)).map((x) => ({ key: x.id, label: tabLabel(x, lang, business), group: t("Espaces du projet", "Project spaces"), href: `/studio/${projectId}/${x.id}`, Icon: tabIcon(x, business), hint: spacePurpose(x.id, lang, business) })),
@@ -301,8 +303,7 @@ export function QuickSearch({ projectId, business }: { projectId: string; busine
                 value={q}
                 onChange={(e) => (setQ(e.target.value), setSel(0))}
                 onKeyDown={(e) => {
-                  if (e.key === "Escape") setOpen(false);
-                  else if (e.key === "ArrowDown") (e.preventDefault(), setSel((v) => Math.min(items.length - 1, v + 1)));
+                  if (e.key === "ArrowDown") (e.preventDefault(), setSel((v) => Math.min(items.length - 1, v + 1)));
                   else if (e.key === "ArrowUp") (e.preventDefault(), setSel((v) => Math.max(0, v - 1)));
                   else if (e.key === "Enter" && items[sel]) go(items[sel].href);
                 }}
@@ -314,12 +315,12 @@ export function QuickSearch({ projectId, business }: { projectId: string; busine
                 <X className="size-3.5" /> <span className="hidden sm:inline">{t("Fermer", "Close")}</span> <kbd className="hidden rounded border border-line px-1 text-[10px] sm:inline">{t("Échap", "Esc")}</kbd>
               </button>
             </div>
-            <ul className="max-h-[50vh] overflow-y-auto p-1.5" role="listbox">
+            <ul ref={liste} className="max-h-[50vh] overflow-y-auto p-1.5" role="listbox">
               {items.length === 0 && <li className="p-3 text-sm text-muted">{t("Aucun résultat.", "No results.")}</li>}
               {items.map((x, i) => (
                 <li key={`${x.group}-${x.key}`} role="option" aria-selected={i === sel}>
                   {(i === 0 || items[i - 1].group !== x.group) && <p className="px-3 pb-1 pt-2 text-[11px] font-medium uppercase tracking-[.14em] text-muted">{x.group}</p>}
-                  <button type="button" onMouseEnter={() => setSel(i)} onClick={() => go(x.href)} className={cx("flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm", i === sel ? "bg-paper-2 text-ink" : "text-ink-2")}>
+                  <button type="button" onMouseMove={() => i !== sel && setSel(i)} onClick={() => go(x.href)} className={cx("flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm", i === sel ? "bg-paper-2 text-ink" : "text-ink-2")}>
                     <x.Icon className="size-4 shrink-0" />
                     <span className="min-w-0">
                       <span className="block truncate">{x.label}</span>
@@ -340,28 +341,19 @@ export function QuickSearch({ projectId, business }: { projectId: string; busine
 /**
  * Repère en haut de chaque espace : une ligne discrète qui dit à quoi il sert. S'il manque quelque chose ICI, elle le dit ;
  * jamais une étape d'un autre onglet (22 décembre 2026 : « Choisir le logo » s'affichait partout, même projet fini : la
- * suite du projet se lit sur le tableau de bord et avec SINA). Pas sur le tableau de bord. Masquable (sur cet appareil).
+ * suite du projet se lit sur le tableau de bord et avec SINA). Pas sur le tableau de bord. Masquable (sur cet appareil) ;
+ * « Réglages par défaut », dans « Personnaliser l'interface », la fait revenir.
  */
 export function SpaceGuide({ tab }: { projectId: string; tab: TabId }) {
   const t = useT();
   const { lang } = useLang();
   const { data } = useProject();
-  const [hidden, setHidden] = useState(false);
-  useEffect(() => {
-    try {
-      setHidden(localStorage.getItem("ecs-space-guide") === "hidden");
-    } catch {}
-  }, []);
-  if (!data || tab === "pilote" || hidden) return null;
+  const [explications, montrer] = useGarde("cadre:explications", "visibles", ["visibles", "hidden"]);
+  if (!data || tab === "pilote" || explications === "hidden") return null;
   const purpose = spacePurpose(tab, lang, data.business);
   if (!purpose) return null;
   const ici = etapeDeLEspace(projectProgress({ business: data.business, product: data.product, enVente: data.enVente, videosDuForfait: data.plan ? PLANS[data.plan as PlanId]?.videosParMois : undefined, missingActivity: data.business === "services" ? missingActivity(data.services).length : 0, brand: data.brand, theme: data.theme, siteDeSina: data.siteDeSina, counts: data.counts, posts: data.posts }), tab);
-  const hide = () => {
-    setHidden(true);
-    try {
-      localStorage.setItem("ecs-space-guide", "hidden");
-    } catch {}
-  };
+  const hide = () => montrer("hidden");
   return (
     <div className="mx-auto mb-4 flex max-w-6xl items-start gap-2 text-sm text-muted" data-space-guide>
       <p className="min-w-0 flex-1 pt-1">{purpose}{ici && <span className="text-ink-2"> {t("À faire ici :", "To do here:")} {(lang === "en" ? ici.action[1] : ici.action[0]).toLowerCase()}.</span>}</p>

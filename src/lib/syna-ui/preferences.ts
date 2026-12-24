@@ -71,9 +71,43 @@ export function sanitizeSynaPrefs(input: unknown): Partial<SynaUiPrefs> {
   return out;
 }
 
-/** L'apparence encore choisie quand une portée (le compte ou ce projet) est effacée ; `null` : c'est de nouveau l'appareil qui décide. */
-export const apparenceQuiReste = (s: { account: Partial<SynaUiPrefs>; project: Partial<SynaUiPrefs> | null }, effacee: "account" | "project"): SynaAppearance | null =>
+/** Ce qui est gardé : les réglages du compte, et ceux de ce projet s'il a les siens. */
+export type SynaPortees = { account: Partial<SynaUiPrefs>; project: Partial<SynaUiPrefs> | null };
+export type SynaPortee = "account" | "project";
+type Cle = keyof SynaUiPrefs;
+const TOUS = Object.keys(SYNA_DEFAULT_PREFS) as Cle[];
+const ouRien = (p: Partial<SynaUiPrefs>) => (Object.keys(p).length ? p : null);
+
+/** L'apparence encore choisie quand une portée (le compte ou ce projet) est effacée ou quittée ; `null` : c'est de nouveau l'appareil qui décide. */
+export const apparenceQuiReste = (s: SynaPortees, effacee: SynaPortee): SynaAppearance | null =>
   (effacee === "account" ? s.project?.appearance : s.account.appearance) ?? null;
+
+/**
+ * Un réglage changé vaut là où le client l'a dit (24 décembre 2026 : « Tout mon compte » choisi, le réglage ne partait que dans ce projet, et les autres ne
+ * bougeaient pas). Pour tout le compte, l'exception de ce projet sur ce réglage tombe : sinon rien ne changeait sous ses yeux.
+ */
+export function changerReglages(s: SynaPortees, portee: SynaPortee, patch: Partial<SynaUiPrefs>): SynaPortees {
+  if (portee === "project") return { account: s.account, project: { ...s.project, ...patch } };
+  return { account: { ...s.account, ...patch }, project: ouRien(Object.fromEntries(Object.entries(s.project ?? {}).filter(([k]) => !(k in patch)))) };
+}
+
+/**
+ * « Réglages par défaut », là où il l'a dit. Tout le compte : le compte et ce projet reviennent au début (les autres projets gardent leurs exceptions). Ce projet
+ * seulement : il reprend les valeurs du début même là où le compte en a choisi d'autres, et le compte ne bouge pas.
+ */
+export function remettreParDefaut(s: SynaPortees, portee: SynaPortee): SynaPortees {
+  if (portee === "account") return { account: {}, project: null };
+  return { account: s.account, project: ouRien(Object.fromEntries((Object.keys(s.account) as Cle[]).map((k) => [k, SYNA_DEFAULT_PREFS[k]]))) };
+}
+
+/** « Annuler » : ces réglages redeviennent ce qu'ils étaient, dans les deux portées ; ce qui a changé depuis, ailleurs, ne bouge pas. */
+export function revenirSur(s: SynaPortees, avant: SynaPortees, cles: readonly Cle[] = TOUS): SynaPortees {
+  const une = (x: Partial<SynaUiPrefs> | null, y: Partial<SynaUiPrefs> | null) => {
+    const garde = Object.fromEntries(Object.entries(x ?? {}).filter(([k]) => !cles.includes(k as Cle)));
+    return { ...garde, ...Object.fromEntries(cles.filter((k) => y && k in y).map((k) => [k, y![k]])) } as Partial<SynaUiPrefs>;
+  };
+  return { account: une(s.account, avant.account), project: ouRien(une(s.project, avant.project)) };
+}
 
 export type ResolvedSynaPrefs = SynaUiPrefs & { accent: SynaAccent; convoWidth: number; source: Record<keyof SynaUiPrefs, "project" | "account" | "default"> };
 

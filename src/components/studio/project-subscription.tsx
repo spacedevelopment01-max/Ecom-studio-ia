@@ -38,11 +38,12 @@ export function ProjectSubscriptionDialog({ projectId, name, open, onClose, onCh
   const t = useT();
   const { lang } = useLang();
   const toast = useToast();
-  const { data, reload } = useApi<{ subscription: ProjectSub | null }>(open ? `/api/projects/${projectId}/subscription` : null);
+  const { data, error, reload } = useApi<{ subscription: ProjectSub | null }>(open ? `/api/projects/${projectId}/subscription` : null);
   const s = data?.subscription ?? null;
   const { demander, fenetre } = useConfirmation();
   /** Sans service de paiement branché, chaque bouton qui paie est éteint et dit pourquoi. */
   const ferme = useBilling().billing?.paymentMode === "unconfigured";
+  const pourquoi = ferme ? t("Le paiement en ligne n'est pas encore ouvert sur ce Studio.", "Online payment isn't open on this Studio yet.") : undefined;
   const [busy, setBusy] = useState<string | null>(null);
   const [plan, setPlan] = useState<PlanId | null>(null);
   const [billing, setBilling] = useState<Billing | null>(null);
@@ -71,8 +72,9 @@ export function ProjectSubscriptionDialog({ projectId, name, open, onClose, onCh
   const st = SUB_STATUS[s?.status ?? "none"] ?? SUB_STATUS.none;
   return (
     <>{fenetre}<Modal open={open} onClose={onClose} title={t(`Abonnement de « ${name} »`, `Subscription for "${name}"`)} wide>
-      {!data ? (
-        <div className="skeleton h-40 rounded-2xl" aria-busy="true" />
+      {!data ? (error
+        ? <div className="grid justify-items-start gap-3 text-sm"><p role="alert" className="text-bad">{error}</p><Button size="sm" variant="secondary" onClick={reload}>{t("Réessayer", "Try again")}</Button></div>
+        : <div className="skeleton h-40 rounded-2xl" aria-busy="true" />
       ) : !s ? (
         <p className="text-sm text-ink-2">{t("Ce projet n'a pas d'abonnement.", "This project has no subscription.")}</p>
       ) : (
@@ -95,7 +97,7 @@ export function ProjectSubscriptionDialog({ projectId, name, open, onClose, onCh
           {s.status === "past_due" && (
             <div className="grid gap-3 rounded-2xl bg-warn-soft p-4 text-sm" role="status" data-paiement-refuse>
               <p><strong>{t("Votre dernier paiement n'est pas passé.", "Your last payment didn't go through.")}</strong> {t("Votre projet et vos données sont gardés, mais les créations sont arrêtées. Changez votre carte : le paiement est présenté à nouveau.", "Your project and data are kept, but creations are stopped. Change your card: the payment is attempted again.")}</p>
-              <Button size="sm" className="justify-self-start" disabled={ferme || !!busy} loading={busy === "carte"} onClick={() => run("carte", async () => { window.location.href = (await api<{ url: string }>("/api/billing/portail", { body: {} })).url; })}>{t("Changer ma carte", "Change my card")}</Button>
+              <Button size="sm" className="justify-self-start" title={pourquoi} disabled={ferme || !!busy} loading={busy === "carte"} onClick={() => run("carte", async () => { window.location.href = (await api<{ url: string }>("/api/billing/portail", { body: {} })).url; })}>{t("Changer ma carte", "Change my card")}</Button>
             </div>
           )}
           {ferme && !s.managedByAdmin && <p className="rounded-2xl bg-paper-2 p-4 text-sm text-ink-2" data-paiement-ferme>{t("Le paiement en ligne n'est pas encore ouvert sur ce Studio : la recharge et le changement de forfait seront possibles dès son ouverture.", "Online payment isn't open on this Studio yet: top-ups and plan changes will be possible as soon as it opens.")}</p>}
@@ -117,7 +119,7 @@ export function ProjectSubscriptionDialog({ projectId, name, open, onClose, onCh
               {paid && (
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
                   <p className="text-xs text-muted">{t("La recharge s'ajoute au budget IA de ce projet seulement, et n'expire pas.", "The top-up is added to this project's AI budget only, and never expires.")}</p>
-                  <Button size="sm" variant="secondary" loading={busy === "topup"} disabled={!!busy || ferme} onClick={() => checkout({ kind: "topup", projectId }, "topup")}>{t(`Recharger l'IA · ${formatEur(TOPUP_PRICE_EUR, lang)}`, `Top up AI · ${formatEur(TOPUP_PRICE_EUR, lang)}`)}</Button>
+                  <Button size="sm" variant="secondary" title={pourquoi} loading={busy === "topup"} disabled={!!busy || ferme} onClick={() => checkout({ kind: "topup", projectId }, "topup")}>{t(`Recharger l'IA · ${formatEur(TOPUP_PRICE_EUR, lang)}`, `Top up AI · ${formatEur(TOPUP_PRICE_EUR, lang)}`)}</Button>
                 </div>
               )}
             </div>
@@ -127,7 +129,7 @@ export function ProjectSubscriptionDialog({ projectId, name, open, onClose, onCh
             <div className="grid gap-3 rounded-2xl border border-line p-4">
               <p className="font-medium">{t("Réabonner ce projet", "Resubscribe this project")}</p>
               <PlanChoice plan={wantPlan} billing={wantBilling} onPlan={setPlan} onBilling={setBilling} />
-              <Button variant="signal" loading={busy === "reactivate"} disabled={!!busy || ferme} onClick={() => checkout({ kind: "reactivate", projectId, plan: wantPlan, billing: wantBilling }, "reactivate")}>{t("Payer et réactiver ce projet", "Pay and reactivate this project")}</Button>
+              <Button variant="signal" title={pourquoi} loading={busy === "reactivate"} disabled={!!busy || ferme} onClick={() => checkout({ kind: "reactivate", projectId, plan: wantPlan, billing: wantBilling }, "reactivate")}>{t("Payer et réactiver ce projet", "Pay and reactivate this project")}</Button>
             </div>
           ) : s.managedByAdmin ? (
             <p className="rounded-2xl bg-paper-2 p-4 text-sm text-ink-2">{t("Cet abonnement est géré par l'équipe E-COM STUDIO IA : contactez-la pour le modifier.", "This subscription is managed by the E-COM STUDIO IA team: contact them to change it.")}</p>
@@ -137,7 +139,7 @@ export function ProjectSubscriptionDialog({ projectId, name, open, onClose, onCh
                 <p className="font-medium">{t("Changer le forfait de ce projet", "Change this project's plan")}</p>
                 <p className="text-xs text-muted">{t("Une hausse est facturée tout de suite au prorata ; une baisse s'ajuste au prorata sur les prochaines factures. Vos autres projets ne changent pas.", "An upgrade is charged right away, prorated; a downgrade is prorated on the next invoices. Your other projects don't change.")}</p>
                 <PlanChoice plan={wantPlan} billing={wantBilling} onPlan={setPlan} onBilling={setBilling} />
-                <Button variant="primary" loading={busy === "change"} disabled={!!busy || ferme || (wantPlan === s.plan && wantBilling === s.billing)} onClick={() => run("change", () => api(`/api/projects/${projectId}/subscription`, { body: { action: "change", plan: wantPlan, billing: wantBilling } }), t("Forfait modifié pour ce projet.", "Plan changed for this project."))}>{t("Changer le forfait", "Change plan")}</Button>
+                <Button variant="primary" title={pourquoi ?? (wantPlan === s.plan && wantBilling === s.billing ? t("C'est déjà votre forfait : choisissez-en un autre au-dessus.", "This is already your plan: pick another one above.") : undefined)} loading={busy === "change"} disabled={!!busy || ferme || (wantPlan === s.plan && wantBilling === s.billing)} onClick={() => run("change", () => api(`/api/projects/${projectId}/subscription`, { body: { action: "change", plan: wantPlan, billing: wantBilling } }), t("Forfait modifié pour ce projet.", "Plan changed for this project."))}>{t("Changer le forfait", "Change plan")}</Button>
               </div>
               {s.cancelAtPeriodEnd ? (
                 <Button variant="secondary" loading={busy === "resume"} disabled={!!busy} onClick={() => run("resume", () => api(`/api/projects/${projectId}/subscription`, { body: { action: "resume" } }), t("Résiliation annulée.", "Cancellation withdrawn."))}>{t("Annuler la résiliation", "Withdraw cancellation")}</Button>

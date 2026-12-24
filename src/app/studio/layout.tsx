@@ -3,7 +3,9 @@ import { headers } from "next/headers";
 import { safeNextPath } from "@/lib/safe-path";
 import { currentUser } from "@/lib/auth";
 import { ToastProvider } from "@/components/ui";
+import { ApparenceDuCompte } from "@/components/apparence";
 import { PreviewBridge } from "@/components/studio/preview-bridge";
+import { readSynaPrefs } from "@/lib/syna-ui/prefs-store";
 
 export const metadata = { title: "Studio" };
 export const dynamic = "force-dynamic";
@@ -12,5 +14,5 @@ export default async function StudioLayout({ children }: { children: React.React
   const user = await currentUser();
   // Sans session : retour à la page demandée après la connexion (chemin interne uniquement).
   if (!user) redirect(`/connexion?suite=${encodeURIComponent(safeNextPath((await headers()).get("x-ecs-path")))}`);
-  return <ToastProvider><PreviewBridge />{children}</ToastProvider>;
+  return <ToastProvider><ApparenceDuCompte choix={readSynaPrefs(user.id).account.appearance ?? null} /><PreviewBridge />{children}</ToastProvider>;
 }
