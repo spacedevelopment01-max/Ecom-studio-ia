@@ -1,0 +1,79 @@
+# La chasse aux défauts, décembre 2026
+
+Le 24 décembre 2026, dans la visite du Studio, le propriétaire règle l'affichage : « En fait aucun réglage dans les paramètres n'est faisable dans le
+studio d'affichage », puis : « Tu dois impérativement corriger tout ce genre de défauts, tu dois donc les trouver et les corrigés tous ».
+
+« Ce genre de défauts » : un réglage qui se défait, un bouton sans effet, un choix perdu quand on rouvre la page, un texte effacé avant d'être enregistré, un
+« enregistré » pour rien, un refus qui ne dit pas quoi reprendre, une chose changée dans un onglet et restée l'ancienne dans un autre.
+
+## D'où venait ce qu'il a vu
+
+- **La visite** répondait « rien ne s'enregistre ici » : ses réglages s'y défaisaient. Le vrai Studio y tourne maintenant, dans la page elle-même (sa base, ses
+  routes, ses tâches), et garde ce qu'on y change. Seules les créations payantes y sont arrêtées, et le disent.
+- **Le vrai Studio** avait le même genre de défaut, plus discret : une page se relit toute seule, et une lecture partie avant un geste du client, arrivée après lui,
+  remettait l'ancien choix à l'écran. Chaque enregistrement se compte maintenant au centre ; une lecture qui en a croisé un est jetée et refaite.
+- **Dans « Personnaliser l'interface »**, la densité et la taille du texte n'avaient aucun effet, « Par défaut » et « Annuler » ne rendaient pas tout, et SINA à côté
+  ou en grand écran ne tenait pas partout.
+
+## Comment les défauts ont été cherchés
+
+Huit équipes, une par partie du Studio, sur dix clients inventés de métiers différents (café, cuir, vélo, cuisine, boutique, salon, restaurant, agence immobilière,
+électricien, architecte), dans un vrai Studio construit comme en ligne, avec un vrai navigateur, sur ordinateur et sur téléphone, connexion rapide puis lente.
+`scripts/essai-client/tient.mjs` ouvre un onglet, change chaque réglage, recharge la page et vérifie que chaque choix est toujours là ; il relève aussi les boutons
+sans effet et les refus qui n'expliquent rien. L'IA y est remplacée par une doublure : aucune dépense, aucun e-mail réel, aucun paiement réel.
+
+Chaque défaut corrigé a son essai, en échec sur l'ancien code. `tests/ecran-sans-navigateur.ts` fait vivre un vrai écran du Studio dans un essai : il clique, il écrit, il
+attend la relecture, il regarde ce qui reste.
+
+## Ce qui vaut maintenant dans tout le Studio
+
+- Un choix se voit tout de suite, tient pendant qu'il s'enregistre, et ne revient en arrière que si l'enregistrement a échoué, avec la raison.
+- Deux gestes faits de suite comptent tous les deux ; un double appui ne crée pas deux fois la même chose.
+- Un texte pas encore enregistré attend le client quand il revient ; toucher à côté d'une fenêtre ne l'efface plus.
+- Un bouton éteint dit pourquoi quand on appuie dessus. Un refus nomme le champ à reprendre, avec un exemple quand il s'écrit d'une façon précise.
+- Une case de nombre se vide et se retape ; la virgule est acceptée partout.
+- Un écran qui ne se charge pas le dit et propose de réessayer, au lieu d'attendre sans fin.
+- Revenir en arrière, ou rouvrir la page, montre l'état d'aujourd'hui.
+
+## Partie par partie
+
+**Le cadre et SINA.** Clair ou sombre, couleur, largeur, densité, taille du texte, SINA à côté ou en grand écran, portée du réglage, « Par défaut » et « Annuler ». Le
+brouillon, les pièces jointes et l'arrêt de SINA. La cloche, la recherche rapide, les raccourcis. Une tâche en pause se reprend toujours. Ce qu'on dit à SINA au téléphone se lit
+sur l'ordinateur resté ouvert. Un mot qu'elle a retenu s'oublie quand le client change d'avis.
+
+**La constellation et le ciel.** La musique suit d'une page à l'autre et s'arrête du même bouton. Agrandir ou suspendre les animations ne remet plus la vue au départ. « Fêter ma
+première vente » est gardé avec le projet. « Corriger » part du texte d'aujourd'hui.
+
+**La marque, le produit, les fichiers, les imprimés.** Une couleur, une police ou un nom changés se retrouvent dans l'onglet, l'archive et la charte. La bonne fiche s'ouvre, la corbeille et
+« Placer » font ce qu'ils disent. Une ligne ajoutée à un imprimé reste. « Sans angle » est retenu.
+
+**Le site, le catalogue et les métiers.** Une page en brouillon ne part plus en ligne. Un produit en brouillon quitte aussi le site fait par SINA. « Adresse affichée » d'un bien a son effet. Une carte
+dont tout est épuisé ne remontre plus les plats d'exemple. L'ordre du catalogue est suivi partout. Le site d'une marque ne part jamais dans la boutique d'une autre.
+
+**Les publications, le calendrier, le blog.** Une publication enregistrée ne revient plus en arrière ; déplacée ou supprimée, elle l'est aussi dans le calendrier de SINA et le rappel du
+matin. Le rythme automatique suit ses réglages. « Publiées » montre toutes celles qui le sont.
+
+**Les images, les vidéos, l'atelier, les publicités.** Le format, le modèle et la façon de faire se retrouvent. L'éditeur de publicité applique la taille, la graisse et la couleur choisies, et garde les
+retouches quand on change de format. Une vidéo courte n'est plus refusée par son propre contrôle. « Proposer les annonces » réfléchit à chaque demande.
+
+**La gestion, les rendez-vous, le suivi.** Un nom, une adresse, un SIRET écrits à un endroit suivent dans les trois autres. Une case vidée reste vide. « 45,50 » n'est plus 4 550. Un rendez-vous déjà pris
+s'annule même réservations fermées. L'heure de l'entreprise se change, et ce qui est prévu garde son heure écrite. Une réponse notée par erreur sur un devis se retire.
+
+**Le compte et les pages publiques.** Le client corrige son nom, change son adresse e-mail (confirmée depuis la nouvelle), change la carte de chaque projet, coupe les deux e-mails réguliers du Studio.
+« À l'année » arrive jusqu'au paiement. Renoncer et résilier parlent la langue du site et gardent ce qui était écrit après un refus. L'équipe est prévenue d'une demande d'aide, le client
+de la réponse.
+
+**L'administration.** Un remboursement se déduit, un premier paiement ne compte qu'une fois, un client qui paie par projet est compté. Une saisie refusée n'est plus effacée. Une clé se retire seule.
+
+Le détail de chaque correction est dans l'histoire du dépôt, entre `1ab6e5548` et l'enregistrement de ce document ; les essais portent le nom de la partie
+(`tests/chasse-*.test.ts`, `tests/cadre-*.test.ts`, `tests/*-qui-tiennent.test.ts`, `tests/ecrans-de-creation-tiennent.test.ts`).
+
+## Ce qui n'a pas été vérifié, et ce qui reste
+
+- **Rien de tout cela n'a encore été essayé avec la vraie IA** : l'essai réel attend l'accord du propriétaire. Ni vraie boutique, ni vrai paiement, ni vrai e-mail : le remboursement d'un
+  abonnement depuis Stripe suit la documentation, il n'a pas été vu en vrai.
+- **Les quinze anciens thèmes** (projets d'avant ; aucun nouveau client n'y passe) : une boutique sans un seul produit en vente y montre encore le produit du thème ; un prix changé dans un
+  texte du thème ne remonte pas dans Activité.
+- **La page de signature d'un devis** est en français, comme le devis lui-même (document français).
+- **Un seul nouveau devis non enregistré** se retrouve à la fois.
+- L'accueil public n'a pas changé.
