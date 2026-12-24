@@ -312,9 +312,16 @@ export function Portail({ children }: { children: ReactNode }) {
   return dansLaPage ? createPortal(children, document.body) : <>{children}</>;
 }
 
+/** Un vrai texte du client dans une fenêtre : ni une recherche, ni une case, ni un curseur. */
+export const texteDuClient = (x: Pick<Element, "matches" | "getAttribute">) => x.matches("textarea, input:not([type=search], [type=checkbox], [type=radio], [type=range], [type=color], [type=file])") && !/cherch|search/i.test(`${x.getAttribute("placeholder") ?? ""} ${x.getAttribute("aria-label") ?? ""}`);
+
 export function Modal({ open, onClose, title, children, wide, xl }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean; xl?: boolean }) {
-  const t = useT();
+  const t = useT(), dire = useToast();
   const ref = useRef<HTMLDivElement>(null);
+  // Un doigt à côté de la fenêtre, ou Échap, jetait sans un mot ce qu'il venait d'écrire. La première fois, elle le dit et reste ouverte ; la croix ferme toujours.
+  const ecrit = useRef(false);
+  const quitter = useRef(() => {});
+  quitter.current = () => { if (ecrit.current) { ecrit.current = false; dire("info", t("Ce qui est écrit ici n'est pas enregistré. Refermer une seconde fois l'abandonne.", "What's written here isn't saved. Closing a second time discards it.")); } else closeRef.current(); };
   // onClose change à chaque rendu du parent (actualisation automatique du studio) : on garde la dernière
   // version dans une ref pour que l'ouverture (focus, défilement) ne soit faite qu'une fois.
   const closeRef = useRef(onClose);
@@ -333,11 +340,17 @@ export function Modal({ open, onClose, title, children, wide, xl }: { open: bool
     ref.current?.querySelector<HTMLElement>("input,textarea,select,button")?.focus({ preventScroll: true });
     // La touche ne ferme que la fenêtre du dessus : le panneau ouvert à côté la voit déjà servie et reste en place.
     const auDessus = () => { const l = [...document.querySelectorAll<HTMLElement>('[role="dialog"][aria-modal="true"]')].map((el) => ({ el, rang: el.dataset.rang ? Number(el.dataset.rang) : null, z: Number(getComputedStyle(el).zIndex) || 0 })); return (celleDuDessus(l)?.el ?? ref.current) === ref.current; };
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !e.defaultPrevented && auDessus()) { e.preventDefault(); closeRef.current(); } };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !e.defaultPrevented && auDessus()) { e.preventDefault(); quitter.current(); } };
     window.addEventListener("keydown", onKey);
+    ecrit.current = false;
+    const saisie = (e: Event) => { if (e.target instanceof Element && texteDuClient(e.target)) ecrit.current = true; }, garde = () => { ecrit.current = false; }, fenetre = ref.current;
+    fenetre?.addEventListener("input", saisie);
+    window.addEventListener("studio:ecrit", garde);
     document.body.style.overflow = "hidden";
     return () => {
       window.removeEventListener("keydown", onKey);
+      fenetre?.removeEventListener("input", saisie);
+      window.removeEventListener("studio:ecrit", garde);
       document.body.style.overflow = "";
       prev?.focus({ preventScroll: true });
     };
@@ -345,7 +358,7 @@ export function Modal({ open, onClose, title, children, wide, xl }: { open: bool
   if (!open) return null;
   return (
     <Portail>
-    <div style={{ zIndex: hauteurDuRang(rang) }} className="fixed inset-0 flex items-end justify-center bg-black/40 p-0 backdrop-blur-sm sm:items-center sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && closeRef.current()}>
+    <div style={{ zIndex: hauteurDuRang(rang) }} className="fixed inset-0 flex items-end justify-center bg-black/40 p-0 backdrop-blur-sm sm:items-center sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && quitter.current()}>
       <div ref={ref} role="dialog" aria-modal="true" data-rang={rang} aria-label={title} className={cx("@container max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl border border-line bg-card p-5 shadow-soft sm:rounded-3xl sm:p-7", xl ? "sm:max-w-6xl" : wide ? "sm:max-w-4xl" : "sm:max-w-lg")}>
         <div className="mb-4 flex items-start justify-between gap-4">
           <h2 className="font-display text-2xl">{title}</h2>
