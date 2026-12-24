@@ -12,6 +12,7 @@ vi.mock("@/lib/auth", async (orig) => ({ ...(await orig<any>()), requireUser: as
 import { account, project } from "./conversation209-fixtures";
 import { encoreRetenues } from "@/components/studio/gestion/carnet";
 import { TauxTva } from "@/components/studio/gestion/edition";
+import { bancale } from "@/components/studio/horaires-editeur";
 import { lecture, modifier } from "@/lib/gestion/store";
 import { loadProject, saveServices } from "@/lib/projects";
 import { morceaux } from "@/lib/suivi/ma-fiche-google";
@@ -109,6 +110,32 @@ describe("une fiche ouverte à l'écran", () => {
   });
   it("copier marche aussi quand le navigateur ferme son presse-papiers", () => {
     for (const f of ["gestion/details.tsx", "tab-rendez-vous.tsx", "message-pret.tsx", "site-publication.tsx"]) expect(source(f), f).not.toContain("navigator.clipboard");
+  });
+  it("une plage d'heures commencée se remarque : il manque une heure, ou elle est à l'envers", () => {
+    expect([["09:00", ""], ["", "18:00"], ["18:00", "09:00"], ["09:00", "18:00"], ["", ""]].map(([de, a]) => bancale({ de, a }))).toEqual([true, true, true, false, false]);
+    expect(source("prestations-editor.tsx")).toContain("if (souci) return toast(");
+    expect(source("prestations-editor.tsx")).toContain("attente ? ecrireFermetures([...fermetures(f!.closures), attente])");
+  });
+  it("chaque écran dit ce qui lui manque, ce qui ne s'est pas chargé et ce qui n'est pas gardé", () => {
+    const dit: Record<string, string[]> = {
+      "gestion/documents.tsx": ["{selection && !f && <Avis>", 'getElementById("facture-electronique")'],
+      "gestion/entreprise.tsx": ['id="facture-electronique"'],
+      "gestion/contacts.tsx": ["{choisi && !f && <Avis>", "{f && !client.email && !client.telephone && (", "<Histoire key={f.id}"],
+      "gestion/carnet.tsx": ['if (!vue) return carnet.error ? <p role="alert"', "{!avis.length && vraisClients && !vue.lienAvis && <LienDAvis"],
+      "gestion/declarations.tsx": ['return error && !data ? <p role="alert"'],
+      // Un article repris avec son prix n'est plus « offert ».
+      "gestion/edition.tsx": ["(nette ? 0 : l.tva))), offert: undefined } : {})"],
+      "prestations-en-plus.tsx": ['if (error && !data) return <p role="alert"', "Il reste à remplir : "],
+      "prestations-editor.tsx": ['if (!f) return error ? <div className="grid gap-3"><p role="alert"'],
+      "horaires-editeur.tsx": ["Touchez « Ajouter ces heures » pour les garder."],
+      "tab-rendez-vous.tsx": ["if (!data) return error ? <Empty", 'montrer(body.action === "move" || body.action === "create" ? body.date : "");', "Aucune confirmation ne part par e-mail quand vous l'ajoutez vous-même"],
+      "tab-activite.tsx": ["const manque = sansNom();", "Cochez au moins une façon de vous contacter pour enregistrer.", "hint={discrete ?"],
+      "site-publication.tsx": ['window.dispatchEvent(new CustomEvent("studio:ecrit", { detail: url }));'],
+      "message-pret.tsx": ['setEssai("copie");'],
+      "project-dashboard.tsx": ["Une ligne vide ne s'enregistre pas."],
+      "objectif-du-mois.tsx": ['{fini ? <button type="button" className={lien} onClick={fini}'],
+    };
+    for (const [f, extraits] of Object.entries(dit)) for (const x of extraits) expect(source(f), `${f} : ${x}`).toContain(x);
   });
   it("un taux de TVA hors de la liste se lit tel quel, jamais « 20 % »", () => {
     const h = renderToString(createElement(TauxTva, { v: 850, set: () => {} }));

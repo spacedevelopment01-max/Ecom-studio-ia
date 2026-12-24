@@ -17,7 +17,9 @@ import { minutesEcrites, nombreEcrit, prixEcrit, valeurEcrite } from "@/lib/nomb
 import { envoyerLesRappels } from "@/lib/rappels-rdv";
 import { carnet, effacer, leverLeRefus, noterAccord, refuse } from "@/lib/suivi/carnet";
 import { lecture, modifier } from "@/lib/gestion/store";
-import { loadProject, saveServices } from "@/lib/projects";
+import { loadProject, saveServices, saveThemeVersion } from "@/lib/projects";
+import { setSetting } from "@/lib/settings";
+import { serviceSpec } from "./fixtures";
 import { ouvrirSaisie, relireSaisie, reprendreSaisie, saisieGardee, suivre } from "@/lib/saisie-suivie";
 import { poserBrouillon } from "@/components/studio/garde";
 import { documentLaisse, preparer } from "@/components/studio/gestion/edition";
@@ -218,6 +220,15 @@ describe("ses rendez-vous", () => {
     const deplace = await rdv({ action: "move", number: numero, date: dimanche, time: "10:00" });
     expect([deplace.status, (await deplace.json()).error]).toEqual([400, expect.stringContaining("la date (jour fermé")]);
     expect((await rdv(base)).status).toBe(200);
+  });
+  it("un thème de cabinet : une séance donnée seulement en visio s'ajoute aussi", async () => {
+    setSetting("app.url", "https://studio.example.com");
+    saveThemeVersion(pid, serviceSpec("parenthese" as never), "essai", "user");
+    const { upcoming: _u, ...s } = readPrestations(pid)!.services[0];
+    savePrestations(pid, { services: [{ ...s, name: "Bilan", price: 60, duration: 60, modes: "visio" }], hours: { mon: "09:00-18:00", tue: "09:00-18:00", wed: "09:00-18:00", thu: "09:00-18:00", fri: "09:00-18:00" } } as never);
+    setRdvLive(pid, true);
+    const r = await rdv({ action: "create", service: s.id, date: jourOuvert(), time: "10:00", firstName: "Nora", lastName: "Essai", email: "nora@essai.test" });
+    expect([r.status, rdvOverview(pid, jourOuvert(), jourOuvert())]).toMatchObject([200, { kind: "cabinet", bookings: [{ modality: "visio" }] }]);
   });
   it("l'adresse vidée dans l'agenda (« je me déplace ») reste vide quand celle de son activité change", async () => {
     saveServices(pid, { ...loadProject(pid).services, address: "7 rue de Test, 69002 Lyon" });
