@@ -9,6 +9,8 @@ import { phraseDeLExemple } from "./exemples";
 import { partenairesDuProjet, type PartenairesDuProjet } from "./ponts";
 
 export type ProjetEtLesAutres = {
+  /** Son projet est ouvert aux visites. */
+  ouvert: boolean;
   /** Le badge « Fait avec E-COM STUDIO IA » : allumé ou non, et tel qu'il sera sur son site. */
   badge: { allume: boolean; apercu: string };
   partenaires: PartenairesDuProjet;
@@ -18,6 +20,7 @@ export type ProjetEtLesAutres = {
 
 /** `null` : ce projet n'est pas à lui. */
 export function projetEtLesAutres(user: { id: string; role: string }, projectId: string): ProjetEtLesAutres | null {
-  if (!one("SELECT 1 FROM projects WHERE id=? AND user_id=? AND archived=0", projectId, user.id)) return null;
-  return { badge: { allume: badgeAllume(projectId), apercu: apercuDuBadge(projectId) }, partenaires: partenairesDuProjet(projectId), ...(user.role === "admin" ? { exemple: { phrase: phraseDeLExemple(projectId) } } : {}) };
+  const p = one<{ ciel_ouvert: number }>("SELECT ciel_ouvert FROM projects WHERE id=? AND user_id=? AND archived=0", projectId, user.id);
+  if (!p) return null;
+  return { ouvert: !!p.ciel_ouvert, badge: { allume: badgeAllume(projectId), apercu: apercuDuBadge(projectId) }, partenaires: partenairesDuProjet(projectId), ...(user.role === "admin" ? { exemple: { phrase: phraseDeLExemple(projectId) } } : {}) };
 }

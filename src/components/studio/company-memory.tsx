@@ -1,7 +1,8 @@
 "use client";
 import { studioFetch } from "@/lib/studio-fetch";
-import { voirEtape } from "./constellation-navigation";
-import { useState } from "react";
+import { deplier, voirEtape } from "./constellation-navigation";
+import { lignesDeSaFiche } from "./constellation-state";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowDownRight, ChevronDown, ImageIcon } from "lucide-react";
 import { DOMAIN_LABELS, PHASE_DOMAINS, type Domain } from "@/lib/syna-agent/memory-domains";
@@ -63,11 +64,13 @@ export function translated(value: string, t: ReturnType<typeof useT>) {
 function VisualChoice({ v, pid, building }: { v: Visual; pid: string; building: boolean }) {
   const t = useT(),
     router = useRouter();
-  const [busy, setBusy] = useState(false),
+  const [envoi, setEnvoi] = useState(false),
+    [suite, relire] = useTransition(),
+    busy = envoi || suite,
     [error, setError] = useState(""),
     [reason, setReason] = useState(v.reason);
   const save = async (choice: "reference" | "inspiration" | "exclude" | "reset") => {
-    setBusy(true);
+    setEnvoi(true);
     setError("");
     try {
       const r = await studioFetch("/api/projects/" + pid + "/company-memory", {
@@ -76,11 +79,12 @@ function VisualChoice({ v, pid, building }: { v: Visual; pid: string; building: 
         body: JSON.stringify({ assetId: v.id, version: v.version, choice, reason }),
       });
       if (!r.ok) throw new Error();
-      router.refresh();
+      // Les boutons attendent le nouvel état : ils remontraient l'ancien choix un instant.
+      relire(() => router.refresh());
     } catch {
       setError(t("Fichier indisponible ou modifié. Actualise la page.", "File unavailable or changed. Refresh the page."));
     } finally {
-      setBusy(false);
+      setEnvoi(false);
     }
   };
   return (
@@ -137,17 +141,23 @@ function VisualChoice({ v, pid, building }: { v: Visual; pid: string; building: 
     </details>
   );
 }
-export function CompanyPanel({ data, phase }: { data: DashboardData; phase: number }) {
+const rubriqueDe = (phase: number): Domain => PHASE_DOMAINS[phase]?.[0] ?? "entreprise";
+/**
+ * `phase` : l'étoile montrée ; `choisie` : celle qu'il a choisie lui-même (`null` : le ciel suit SINA). Ouverte, la mémoire garde
+ * la rubrique qu'il lit : elle se refermait, et perdait ce qu'il écrivait, chaque fois que SINA changeait d'étoile.
+ */
+export function CompanyPanel({ data, phase, choisie = null }: { data: DashboardData; phase: number; choisie?: number | null }) {
   const t = useT(),
     memory = data.company;
   const [picked, setPicked] = useState<Domain | null>(null);
+  useEffect(() => { if (choisie !== null) setPicked((lue) => lue && rubriqueDe(choisie)); }, [choisie]);
   if (!memory) return null;
   const { sections, resume, visuals } = memory;
-  const key = picked ?? PHASE_DOMAINS[phase]?.[0] ?? "entreprise";
+  const key = picked ?? rubriqueDe(phase);
   const active = sections.find((s) => s.key === key)!;
   const date = (n: number) => new Date(n).toLocaleDateString(t("fr-FR", "en-GB"), { timeZone: "Europe/Paris" });
   return (
-    <details className="mt-3 rounded-2xl border border-line bg-card text-sm" data-sina-memory>
+    <details className="mt-3 rounded-2xl border border-line bg-card text-sm" data-sina-memory onToggle={(e) => { if (e.target === e.currentTarget) setPicked(e.currentTarget.open ? key : null); }}>
       <summary className="flex cursor-pointer items-center gap-2 px-4 py-3">
         <span className="min-w-0 flex-1 font-semibold">{t("Mémoire de ton entreprise", "Business memory")}</span>
         <span className="text-xs text-muted">
@@ -237,9 +247,12 @@ export function CompanyPanel({ data, phase }: { data: DashboardData; phase: numb
             ))}
           </div>
         )}
-        <a className="mt-3 inline-block text-xs underline underline-offset-2" href="#sina-phase-1" onClick={(event) => voirEtape(event)}>
-          {t("Relire et corriger ma fiche", "Review and edit my record")}
-        </a>
+        {/* Un projet monté sans SINA n'a pas de fiche : le lien n'y menait à rien. */}
+        {lignesDeSaFiche(data) > 0 && (
+          <a className="mt-3 inline-block text-xs underline underline-offset-2" href="#sina-phase-1" onClick={(event) => voirEtape(event, () => deplier(document.querySelector("[data-dashboard-fiche]")))}>
+            {t("Relire et corriger ma fiche", "Review and edit my record")}
+          </a>
+        )}
       </div>
     </details>
   );

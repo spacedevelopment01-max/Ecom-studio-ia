@@ -51,7 +51,8 @@ type Props = {
   /** Pendant le film de la naissance : les étoiles déjà allumées (les autres attendent). */
   allumees: boolean[] | null;
   interieur: Record<number, ReactNode>;
-  paused?: boolean;
+  /** Les animations sont suspendues ; `null` : pas encore lu, le réglage de l'appareil décide. */
+  paused?: boolean | null;
 };
 
 export function CielDuProjet(p: Props) {
@@ -72,12 +73,16 @@ export function CielDuProjet(p: Props) {
   premier.current = donnees;
   const amb = useRef(p.ambiance);
   amb.current = p.ambiance;
+  const calme = useRef(p.paused);
+  calme.current = p.paused;
+  // Monté une seule fois : suspendre les animations, ou agrandir la constellation, remettait son zoom et sa place au départ.
   useEffect(() => {
     if (!racine.current) return;
-    const c = monterCiel(racine.current, premier.current, { surLeger: setLeger, ambiance: amb.current, calme: p.paused || undefined });
+    const c = monterCiel(racine.current, premier.current, { surLeger: setLeger, ambiance: amb.current, calme: calme.current ?? undefined });
     moteur.current = c;
     return () => { c.detruire(); moteur.current = null; };
-  }, [p.paused]);
+  }, []);
+  useEffect(() => { moteur.current?.calmer(p.paused ?? undefined); }, [p.paused]);
   useEffect(() => { moteur.current?.maj(donnees); }, [donnees]);
   useEffect(() => { moteur.current?.ambiance(p.ambiance); }, [p.ambiance]);
   // Pendant le film, chaque étoile qui s'allume brille et chante (si le son est allumé).

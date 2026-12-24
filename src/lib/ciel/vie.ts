@@ -11,7 +11,7 @@
  * - l'activité du site (ses vraies visites de la semaine), pour qu'elle brille ;
  * - la première vente réglée (gestion commerciale), pour l'aurore si le client le veut.
  */
-import { all, one } from "../db";
+import { all, json, one } from "../db";
 import { listProducts } from "../products/catalog";
 import { journeyOfProject } from "../syna-agent/construction";
 import { PHASES } from "../syna-agent/journey";
@@ -33,6 +33,8 @@ export type VieDuProjet = {
   demandes: { nonLues: number; recentes: number[] } | null;
   activite: { semaine: number; avant: number } | null;
   premiereVente: string | null;
+  /** Il veut la fêter, il ne le veut pas, ou il n'a rien choisi (`null`). */
+  feteVente: boolean | null;
 };
 
 /** Le vrai travail d'un mois devient de petites étoiles : une pour quatre tâches finies, au moins une, au plus six. */
@@ -41,7 +43,7 @@ export const etoilesDuMois = (taches: number) => (taches <= 0 ? 0 : Math.min(6, 
 const mois = (at: number) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit" }).format(at);
 
 export function vieDuProjet(projectId: string, at = Date.now()): VieDuProjet | null {
-  const p = one<{ created_at: number; ciel_ouvert: number }>("SELECT created_at, ciel_ouvert FROM projects WHERE id=?", projectId);
+  const p = one<{ created_at: number; ciel_ouvert: number; business_type: string; settings_json: string }>("SELECT created_at, ciel_ouvert, business_type, settings_json FROM projects WHERE id=?", projectId);
   if (!p) return null;
   const j = journeyOfProject(projectId);
   const naissance = PHASES.map((ph) => {
@@ -63,7 +65,8 @@ export function vieDuProjet(projectId: string, at = Date.now()): VieDuProjet | n
   for (const l of lignes) parMois.set(mois(l.finished_at), (parMois.get(mois(l.finished_at)) ?? 0) + 1);
   const croissance = [...parMois.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([m, taches]) => ({ mois: m, taches, etoiles: etoilesDuMois(taches) }));
 
-  const actifs = listProducts(projectId).filter((x) => x.status === "active" && x.data.title?.trim());
+  // Une entreprise de services n'a pas de catalogue : une étoile de produit y mènerait à un écran qui dit « Vous vendez des prestations ».
+  const actifs = p.business_type === "services" ? [] : listProducts(projectId).filter((x) => x.status === "active" && x.data.title?.trim());
   const produits = actifs.slice(0, 8).map((x) => ({ id: x.id, nom: x.data.title.trim() }));
 
   let demandes: VieDuProjet["demandes"] = null;
@@ -91,7 +94,7 @@ export function vieDuProjet(projectId: string, at = Date.now()): VieDuProjet | n
     premiereVente = dates.sort()[0] ?? null;
   } catch { premiereVente = null; }
 
-  return { forme: formeDuProjet(projectId), ouvert: !!p.ciel_ouvert, creeLe: p.created_at, naissance, enLigneLe, croissance, produits, produitsTotal: actifs.length, demandes, activite, premiereVente };
+  return { forme: formeDuProjet(projectId), ouvert: !!p.ciel_ouvert, creeLe: p.created_at, naissance, enLigneLe, croissance, produits, produitsTotal: actifs.length, demandes, activite, premiereVente, feteVente: json<{ feteVente?: boolean }>(p.settings_json, {}).feteVente ?? null };
 }
 
 /**

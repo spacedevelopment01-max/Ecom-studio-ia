@@ -90,6 +90,8 @@ export type Ciel = {
   comete(id: string): void;
   /** L'heure, les grands moments de l'année et l'aurore. */
   ambiance(a: Ambiance): void;
+  /** Suspend ou relance les animations, sans remonter le ciel : la vue du client (son zoom, sa place) ne bouge pas. Sans valeur : comme l'appareil le demande. */
+  calmer(oui?: boolean): void;
   /** La toile du ciel, pour en faire une image à partager. */
   readonly toile: HTMLCanvasElement;
   /** Mode piloté : pose la caméra telle quelle. */
@@ -286,13 +288,17 @@ export function appareilModeste(): boolean {
 
 type Cam = { x: number; y: number; k: number; r: number };
 type P2 = { x: number; y: number };
+/** L'appareil demande moins de mouvements (réglage du téléphone ou de l'ordinateur). */
+const moinsDeMouvements = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 type Vue = { C: P2; P: P2[]; rc: number };
 
 export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: OptionsCiel = {}): Ciel {
   const cv = racine.querySelector("canvas") as HTMLCanvasElement, xPrincipal = cv.getContext("2d")!;
   /** Le pinceau : la toile, ou un calque le temps de dessiner une constellation à demi visible. */
   let x = xPrincipal, calque: HTMLCanvasElement | null = null;
-  const calme = options.calme ?? (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  let calme = options.calme ?? moinsDeMouvements();
+  // L'horloge du ciel, quatre fois plus lente au calme. Elle repart d'où elle en est quand on suspend ou relance : rien ne saute.
+  let horloge = { ciel: 0, reel: 0 };
   let leger = options.leger === true || (options.leger !== false && appareilModeste());
   let U = creerUnivers(leger);
   let D = donnees;
@@ -782,7 +788,7 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
     // Si le dessin reste trop lent sur cet appareil, le ciel passe seul en version allégée.
     if (!leger && options.leger !== false && avant && t > 1.5) { const pas = ms - avant; mesures++; if (pas > 34) lent++; if (mesures >= 90) { if (lent > 40) alleger(); mesures = 0; lent = 0; } }
     avant = ms;
-    dessiner(calme ? t * 0.25 : t);
+    dessiner(horloge.ciel + (t - horloge.reel) * (calme ? 0.25 : 1));
   }
   function relancer() {
     const doit = vivant && visible;
@@ -827,6 +833,12 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
     aller(wx, wy, k = 0.6) { touche(); cible = { x: wx, y: wy, k: borne(k, K_MIN, K_MAX), r: cam.r }; },
     eclat(id) { eclats.set(id, temps); options.surEclat?.(id); },
     ambiance(a) { amb = a; if (!boucle) dessiner(temps); },
+    calmer(oui = moinsDeMouvements()) {
+      if (oui === calme) return;
+      horloge = { ciel: temps, reel: performance.now() / 1000 }; calme = oui;
+      if (oui) filante = null;
+      if (!boucle) dessiner(temps);
+    },
     get toile() { return cv; },
     comete(id) { cometes.set(id, temps); },
     poser(c) { cam = { ...c }; cible = null; v = { x: 0, y: 0, r: 0 }; },

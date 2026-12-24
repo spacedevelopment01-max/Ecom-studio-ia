@@ -22,13 +22,13 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Expand, Lock, Minus, Plus, RotateCcw, RotateCw, Sparkles, Volume2, VolumeX } from "lucide-react";
 import { useLang, useT } from "../../i18n";
-import { useApi } from "../../ui";
+import { useApi, useToast } from "../../ui";
 import type { CielCommun, ExempleVu } from "@/lib/ciel/ciel-commun";
 import { FAMILLES, type Famille } from "@/lib/ciel/familles";
 import { deCeMois, poserLaGrande } from "@/lib/ciel/grande";
 import { MOMENTS, type Moment } from "@/lib/ciel/moments";
 import { useAmbiance } from "./ambiance";
-import { chanter, endormir, musique, sonActif } from "./son";
+import { chanter, endormir, musique, sonActif, useMusique } from "./son";
 import { formeDe, type Forme } from "@/lib/ciel/forme";
 import { placesAccueil, placesCommun, soleilDe, type EtatEtoile } from "@/lib/ciel/vue";
 import { monterCiel, type Astre, type Ciel, type DonneesCiel } from "./moteur";
@@ -44,7 +44,7 @@ const EXEMPLES = " exemples";
 const AUCUN: ExempleVu[] = [];
 
 export function CielAccueil({ projets, onNouveau }: { projets: ProjetDuCiel[]; /** Lance la création d'un projet (le chemin habituel : forfait si besoin, puis SINA). */ onNouveau: () => void }) {
-  const t = useT(), { lang } = useLang();
+  const t = useT(), { lang } = useLang(), toast = useToast();
   const seul = projets.length === 0;
   const ambiance = useAmbiance();
   // Le ciel partagé, relu toutes les trente secondes : c'est ce qui le fait s'allumer en direct.
@@ -71,7 +71,7 @@ export function CielAccueil({ projets, onNouveau }: { projets: ProjetDuCiel[]; /
   };
   const voirLaGrande = () => { const v = vueDeLaGrande(); moteur.current?.aller(v.x, v.y, v.k); };
   const nomAmas = (m: string) => { if (m === EXEMPLES) return t("Les exemples du Studio", "The Studio's examples"); const f = FAMILLES[m as Famille] ?? FAMILLES.autres; return t(f.fr, f.en); };
-  const [son, setSon] = useState(false);
+  const son = useMusique();
   const [planetarium, setPlanetarium] = useState(false);
   const [legende, setLegende] = useState<string | null>(null);
   const racine = useRef<HTMLElement>(null), moteur = useRef<Ciel | null>(null);
@@ -157,7 +157,8 @@ export function CielAccueil({ projets, onNouveau }: { projets: ProjetDuCiel[]; /
   const monAmas = rangement.amas.find((a) => projets.some((p) => (p.famille ?? "") === a.metier)) ?? null;
 
   // Le mode planétarium : le ciel en plein écran, et une visite en boucle d'une constellation à l'autre (pour un salon
-  // ou une vitrine). Il s'arrête en quittant le plein écran.
+  // ou une vitrine). Il s'arrête en quittant le plein écran. Le ciel se relit souvent pendant ce temps : la visite prend les
+  // étapes du moment sans repartir du début (elle ne quittait jamais « Nouveau projet »).
   const etapes = useMemo(() => {
     const places = placesAccueil(projets.map((p) => p.id));
     return [
@@ -170,16 +171,18 @@ export function CielAccueil({ projets, onNouveau }: { projets: ProjetDuCiel[]; /
     ];
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projets, autres, exemples, rangement, grande]);
+  const etapesDuMoment = useRef(etapes);
+  etapesDuMoment.current = etapes;
   useEffect(() => {
     if (!planetarium) { setLegende(null); return; }
     let i = 0;
-    const aller = () => { const e = etapes[i++ % etapes.length]; moteur.current?.aller(e.x, e.y, e.k); setLegende(e.mot); };
+    const aller = () => { const l = etapesDuMoment.current, e = l[i++ % l.length]; moteur.current?.aller(e.x, e.y, e.k); setLegende(e.mot); };
     aller();
     const h = setInterval(aller, 9000);
     const sortir = () => { if (!document.fullscreenElement) setPlanetarium(false); };
     document.addEventListener("fullscreenchange", sortir);
     return () => { clearInterval(h); document.removeEventListener("fullscreenchange", sortir); };
-  }, [planetarium, etapes]);
+  }, [planetarium]);
   const lancerPlanetarium = async () => {
     try { await racine.current?.requestFullscreen?.(); } catch {}
     setPlanetarium(true);
@@ -188,7 +191,7 @@ export function CielAccueil({ projets, onNouveau }: { projets: ProjetDuCiel[]; /
     try { if (document.fullscreenElement) await document.exitFullscreen(); } catch {}
     setPlanetarium(false);
   };
-  const basculerSon = async () => { if (son) { await endormir(); setSon(false); } else setSon(await musique(true)); };
+  const basculerSon = async () => { if (son) await endormir(); else if (!(await musique(true))) toast("bad", t("Ce navigateur ne sait pas jouer le son du ciel.", "This browser can't play the sky's sound.")); };
 
   const etat = (i: number) => (i < allumees ? t("Exemple", "Example") : t("À allumer", "To light up"));
   const resume = (p: ProjetDuCiel) => { const n = p.etats.filter((e) => e === "fait").length; return n >= p.etats.length && n > 0 ? t("Toutes ses étoiles sont allumées", "All its stars are lit") : t(`${n} étoile${n > 1 ? "s" : ""} allumée${n > 1 ? "s" : ""} sur 9`, `${n} of 9 stars lit`); };

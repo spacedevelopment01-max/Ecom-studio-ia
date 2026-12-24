@@ -95,6 +95,7 @@ export const PATCH = handle(async (req: Request, ctx: Ctx) => {
           socialLinks: z.record(z.string(), z.string()).optional(),
           language: z.enum(["fr", "en"]).optional(),
           peopleAllowed: z.boolean().optional(),
+          feteVente: z.boolean().optional(),
         })
         .optional(),
       servicesVersion:z.number().int().nonnegative().optional(),

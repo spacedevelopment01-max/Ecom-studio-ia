@@ -6,7 +6,7 @@ import { studioFetch } from "@/lib/studio-fetch";
  * marque, son angle). Après la construction, elle reste le résumé du projet. Tout se demande à SINA, sauf sa fiche
  * (« Ce que SINA sait de toi ») : il la lit et la corrige lui-même (le socle, 21 novembre 2026).
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
 import { cx } from "../ui";
@@ -15,7 +15,7 @@ import { DOMAINS, DOMAIN_LABELS, domainOf, type Domain } from "@/lib/syna-agent/
 import { ProjectConstellation, type VieVue } from "./project-constellation";
 import { SuiviDuProjet } from "./suivi-du-projet";
 import { CampagneDeSaison } from "./campagne-de-saison";
-import { branches } from "./constellation-state";
+import { branches, lignesDeSaFiche } from "./constellation-state";
 import { RelectureDuSite } from "./relecture-du-site";
 import { stepLabel } from "./journey-labels";
 import type { DashboardData, DashboardStep } from "@/lib/syna-agent/dashboard";
@@ -125,7 +125,7 @@ function Fiche({ data, open }: { data: DashboardData; open: boolean }) {
   const v = data.savoir;
   const notes = v?.notes ?? [];
   const faits = v?.faits ?? [];
-  const n = data.fiche.length + (v ? notes.length + v.choix.length + v.mots.length + faits.length : data.notes.length);
+  const n = lignesDeSaFiche(data);
   if (!n) return null;
   const answers = new Map((v?.reponses ?? []).map((r) => [r.label, r]));
   const groups = [
@@ -195,14 +195,17 @@ type Edit = { type: "reponse"; champ: string; value: string } | { type: "note"; 
 function Line({ projectId, label, value, tag, muted, corrected, edit, note }: { projectId: string; label: string; value: string; tag?: string; muted?: boolean; corrected?: boolean; edit: Edit | null; note?: boolean }) {
   const t = useT(), router = useRouter();
   const [domain,setDomain] = useState<Domain>(edit?.type === "note" ? edit.domaine : "entreprise");
-  const [editing, setEditing] = useState(false), [text, setText] = useState(edit?.value ?? ""), [busy, setBusy] = useState(false), [err, setErr] = useState("");
+  const [editing, setEditing] = useState(false), [text, setText] = useState(edit?.value ?? ""), [envoi, setEnvoi] = useState(false), [suite, relire] = useTransition(), [err, setErr] = useState(""), busy = envoi || suite;
+  // SINA a pu changer cette ligne depuis que la page est ouverte : on corrige ce qui est écrit aujourd'hui, jamais le texte d'avant.
+  const corriger = () => { setText(edit?.value ?? ""); if (edit?.type === "note") setDomain(edit.domaine); setErr(""); setEditing(true); };
   const send = async (payload: Record<string, unknown>) => {
-    setBusy(true); setErr("");
+    setEnvoi(true); setErr("");
     try {
       const r = await studioFetch(`/api/projects/${projectId}/fiche`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       if (!r.ok) throw new Error(((await r.json().catch(() => ({}))) as { error?: string }).error ?? "");
-      setEditing(false); router.refresh();
-    } catch (e) { setErr((e as Error).message || t("La correction n'a pas pu être enregistrée.", "The correction could not be saved.")); } finally { setBusy(false); }
+      // La ligne se referme avec le nouveau texte, pas avant : l'ancien revenait un instant.
+      relire(() => { router.refresh(); setEditing(false); });
+    } catch (e) { setErr((e as Error).message || t("La correction n'a pas pu être enregistrée.", "The correction could not be saved.")); } finally { setEnvoi(false); }
   };
   const save = () => edit && text.trim() && send(edit.type === "note" ? { type: "note", sujet: edit.sujet, value: text.trim(), domaine:domain } : edit.type === "fait" ? { type: "fait", sujet: edit.sujet, ...(edit.produit ? { produit: edit.produit } : {}), value: text.trim() } : { type: "reponse", champ: edit.champ, value: text.trim() });
   return (
@@ -218,22 +221,23 @@ function Line({ projectId, label, value, tag, muted, corrected, edit, note }: { 
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} className="w-full rounded-xl border border-line bg-paper px-3 py-2 text-sm" aria-label={t(`Corriger : ${label}`, `Fix: ${label}`)} />
           <div className="mt-1.5 flex flex-wrap gap-2">
             <button type="button" disabled={busy || !text.trim()} onClick={save} className="rounded-full bg-ink px-3.5 py-1.5 text-xs font-medium text-paper disabled:opacity-50">{t("Enregistrer", "Save")}</button>
-            <button type="button" disabled={busy} onClick={() => { setEditing(false); setText(edit?.value ?? ""); if (edit?.type === "note") setDomain(edit.domaine); }} className="rounded-full border border-line px-3.5 py-1.5 text-xs">{t("Annuler", "Cancel")}</button>
+            <button type="button" disabled={busy} onClick={() => setEditing(false)} className="rounded-full border border-line px-3.5 py-1.5 text-xs">{t("Annuler", "Cancel")}</button>
           </div>
-          {err && <p className="mt-1 text-xs text-bad">{err}</p>}
         </dd>
       ) : (
         <dd className="mt-0.5 flex items-start gap-3">
           <span className={cx("min-w-0 flex-1 whitespace-pre-wrap text-sm [overflow-wrap:anywhere]", muted && "text-muted")}>{value}</span>
           {edit && (
             <span className="flex shrink-0 gap-2 text-xs">
-              <button type="button" onClick={() => setEditing(true)} className="text-ink-2 underline underline-offset-2">{t("Corriger", "Fix")}</button>
+              <button type="button" onClick={corriger} className="text-ink-2 underline underline-offset-2">{t("Corriger", "Fix")}</button>
               {edit.type === "fait" && <button type="button" disabled={busy} onClick={() => void send({ type: "fait", sujet: edit.sujet, ...(edit.produit ? { produit: edit.produit } : {}), value: null })} className="text-muted underline underline-offset-2">{t("Ne pas le montrer", "Don't show it")}</button>}
               {edit.type === "note" && <button type="button" disabled={busy} onClick={() => { if (window.confirm(t("Effacer cette ligne de ta fiche ?", "Delete this line from your file?"))) void send({ type: "note", sujet: edit.sujet, value: null }); }} className="text-muted underline underline-offset-2">{t("Effacer", "Delete")}</button>}
             </span>
           )}
         </dd>
       )}
+      {/* « Effacer » et « Ne pas le montrer » échouaient sans un mot : la raison ne s'écrivait que pendant une correction. */}
+      {err && <dd role="alert" className="mt-1 text-xs text-bad">{err}</dd>}
     </div>
   );
 }

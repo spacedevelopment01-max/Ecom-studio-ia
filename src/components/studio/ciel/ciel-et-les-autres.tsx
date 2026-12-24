@@ -7,7 +7,7 @@
  */
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { Copy, Eye, EyeOff, Link2, Sparkles, Star, Unlink } from "lucide-react";
+import { Copy, Eye, EyeOff, Link2, RotateCcw, Sparkles, Star, Unlink } from "lucide-react";
 import { useLang, useT } from "../../i18n";
 import { api, cx, Input, useApi, useToast } from "../../ui";
 import type { ProjetEtLesAutres } from "@/lib/ciel/projet-et-les-autres";
@@ -92,8 +92,10 @@ function Exemple({ phrase, regler, occupe }: { phrase: string | null; regler: Re
   );
 }
 
-export function CielEtLesAutres({ projectId, ouvert }: { projectId: string; ouvert: boolean }) {
-  const t = useT(), toast = useToast(), router = useRouter(), { data, reload } = useApi<ProjetEtLesAutres>(`/api/ciel/projet?projet=${projectId}`);
+export function CielEtLesAutres({ projectId, ouvert: ouvertAuDepart }: { projectId: string; ouvert: boolean }) {
+  const t = useT(), toast = useToast(), router = useRouter(), { data, error, reload } = useApi<ProjetEtLesAutres>(`/api/ciel/projet?projet=${projectId}`);
+  // Relu avec le reste après chaque geste : le bouton disait encore « Fermé aux visites » tant que la page entière n'était pas revenue.
+  const ouvert = data?.ouvert ?? ouvertAuDepart;
   const [volet, setVolet] = useState<Volet | null>(null), [occupe, setOccupe] = useState(false);
   const basculer = (v: Volet) => setVolet(volet === v ? null : v);
   /** Un réglage envoyé au serveur ; l'écran relit ce qui a vraiment changé. */
@@ -108,6 +110,7 @@ export function CielEtLesAutres({ projectId, ouvert }: { projectId: string; ouve
     <div className="grid gap-3" data-ciel-et-les-autres>
       <div className="flex flex-wrap gap-2">
         <button type="button" className={bouton} onClick={() => basculer("visites")} aria-expanded={volet === "visites"} data-volet="visites">{ouvert ? <Eye className="size-4" aria-hidden /> : <EyeOff className="size-4" aria-hidden />}{ouvert ? t("Ouvert aux visites", "Open to visits") : t("Fermé aux visites", "Closed to visits")}</button>
+        {error && !data && <button type="button" className={bouton} onClick={() => void reload()}><RotateCcw className="size-4" aria-hidden />{t("Ton badge et tes partenaires n'ont pas pu se lire : réessayer", "Your badge and partners could not be read: try again")}</button>}
         {data && <button type="button" className={bouton} onClick={() => basculer("badge")} aria-expanded={volet === "badge"} data-volet="badge"><Sparkles className={cx("size-4", allume && "text-[#ffd9a0]")} aria-hidden />{allume ? t("Badge allumé", "Badge on") : t("Badge de ton site", "Your site's badge")}</button>}
         {data && <button type="button" className={bouton} onClick={() => basculer("partenaires")} aria-expanded={volet === "partenaires"} data-volet="partenaires"><Link2 className="size-4" aria-hidden />{t("Tes partenaires", "Your partners")}{data.partenaires.ponts.length ? ` · ${data.partenaires.ponts.length}` : ""}</button>}
         {data?.exemple && <button type="button" className={bouton} onClick={() => basculer("exemple")} aria-expanded={volet === "exemple"} data-volet="exemple"><Star className={cx("size-4", data.exemple.phrase && "text-[#ffd9a0]")} aria-hidden />{data.exemple.phrase ? t("Exemple du Studio : montré", "Studio example: shown") : t("En faire un exemple du Studio", "Make it a Studio example")}</button>}
