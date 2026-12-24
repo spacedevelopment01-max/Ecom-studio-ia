@@ -379,6 +379,18 @@ export function decidePending(user: User, cid: string, input: { pendingId: strin
   return getRun(r.id)!;
 }
 
+/**
+ * Sa réponse à « je continue ? » donnée depuis le suivi des tâches (24 décembre 2026) : « Reprendre » vaut oui, « Annuler » vaut non. La tâche repartait, mais la
+ * carte posait encore la question, et SINA ne montrait jamais le résultat.
+ */
+export function reponduDansLeSuivi(jobId: string) {
+  const job = getJob(jobId);
+  if (!job || attenteDAccordDe(job)) return;
+  const r = one<SynaRun>("SELECT * FROM syna_runs WHERE user_id=? AND status='waiting_confirmation' AND json_extract(pending_json,'$.tool')=? AND json_extract(pending_json,'$.args.job')=?", job.user_id, TRAVAIL_CONTINUER, jobId);
+  const p = r ? pendingOf(r) : null;
+  if (r && p && activeRun(r.conversation_id)?.id === r.id) decidePending(userOf(r.user_id), r.conversation_id, { pendingId: p.id, approve: job.status !== "cancelled" });
+}
+
 export function stopRun(user: User, cid: string) {
   const r = activeRun(cid);
   if (!r || r.user_id !== user.id) return null;

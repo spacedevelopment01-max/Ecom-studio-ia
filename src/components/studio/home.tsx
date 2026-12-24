@@ -186,7 +186,8 @@ export function StudioHome({agentEnabled=false}:{agentEnabled?:boolean}) {
                   <p className="text-sm font-medium uppercase tracking-[.18em] text-signal">{t("Nouveau projet", "New project")}</p>
                   <h1 className="mt-2 font-display text-4xl font-semibold">{t("Choisissez l'abonnement de ce projet", "Choose this project's subscription")}</h1>
                 </div>
-                {projects.length > 0 && <Button variant="ghost" onClick={() => setCreating(false)}>{t("← Retour à mes projets", "← Back to my projects")}</Button>}
+                {/* Sans projet aussi : arrivé d'un clic sur « Nouveau projet », le visiteur ne retrouvait plus son ciel ni la démonstration. */}
+                <Button variant="ghost" onClick={() => setCreating(false)}>{projects.length > 0 ? t("← Retour à mes projets", "← Back to my projects") : t("← Retour", "← Back")}</Button>
               </div>
             )}
             <NewSubscription paymentsOpen={!!billing?.paymentsLive} initialPlan={params.plan} initialBilling={params.billing} />
@@ -277,7 +278,7 @@ function ProjectTile({ p, onManage, onDeleted }: { p: ProjectCard; onManage: () 
           {s && <button type="button" onClick={onManage} className="inline-flex h-10 items-center justify-center whitespace-nowrap rounded-full border border-line px-4 text-sm font-medium hover:border-ink">{t("Gérer mon abonnement", "Manage my subscription")}</button>}
         </div>
       </div>
-      <DeleteProjectButton compact projectId={p.id} name={p.brand ?? p.name} onDeleted={onDeleted} className="absolute right-3 top-3 opacity-100 sm:opacity-0 sm:focus-visible:opacity-100 sm:group-hover:opacity-100" />
+      <DeleteProjectButton compact projectId={p.id} name={p.brand ?? p.name} onDeleted={onDeleted} className="absolute right-3 top-3 opacity-100 sm:opacity-0 sm:focus-visible:opacity-100 sm:group-hover:opacity-100 pointer-coarse:opacity-100" />
     </div>
   );
 }

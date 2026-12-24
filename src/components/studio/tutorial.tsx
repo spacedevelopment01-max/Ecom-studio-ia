@@ -99,6 +99,8 @@ export function TutorialPlayer({ id, business, onPick, onClose }: { id: Tutorial
   const current = timing ? timing.steps.reduce((acc, s, i) => (now >= s ? i : acc), -1) : -1;
   // La liste des étapes suit la vidéo : l'étape en cours reste visible dans sa colonne (sans faire défiler la fenêtre).
   const list = useRef<HTMLDivElement>(null);
+  // Un autre guide, choisi tout en bas de la fenêtre, se lit depuis son début.
+  useEffect(() => { list.current?.closest("[role=dialog]")?.scrollTo(0, 0); }, [id]);
   useEffect(() => {
     const box = list.current;
     const el = box?.querySelector<HTMLElement>(`[data-step="${current}"]`);

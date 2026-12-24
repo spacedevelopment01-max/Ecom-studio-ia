@@ -40,7 +40,7 @@ import { PHRASE_PLANCHE_INCOMPLETE, plancheDuBouton } from "@/lib/syna-agent/cho
 import { pourSinaSeule } from "@/lib/syna-agent/phrase-d-outil";
 import { aLEcran } from "./a-l-ecran";
 import { ACompleter, choisirLePassage, crochetsDe } from "./a-completer";
-import { basculer, messageDuChoix, messageDuChoixAvecPhrases, type PhraseSurLaCarte } from "@/lib/syna-agent/choix-esquisses";
+import { auMoinsDEsquisses, basculer, messageDuChoix, messageDuChoixAvecPhrases, type PhraseSurLaCarte } from "@/lib/syna-agent/choix-esquisses";
 import { copier, useRelecture } from "./publications-commun";
 import { useBrouillon } from "./garde";
 
@@ -267,6 +267,11 @@ export function EsquissesCards({ esquisses, busy, onChoose }: { esquisses: Esqui
   const choisies = esquisses.choix;
   const fini = choisies.length > 0;
   const plein = sel.length >= esquisses.max;
+  // Une seule esquisse cochée partait, et le Studio la refusait toujours : une réponse de SINA dépensée pour rien.
+  const auMoins = auMoinsDEsquisses(esquisses.max, esquisses.list.length), une = esquisses.max === 1;
+  // Ses cases et la phrase qu'il écrit l'attendent : un détour par un autre onglet les effaçait.
+  useBrouillon(`esquisses:${esquisses.list[0]?.href ?? ""}`, { depart: choisies, valeur: { sel, phr }, modifie: !fini && sel.length > 0,
+    remettre: (b) => { setSel(b.sel.filter((n) => esquisses.list.some((e) => e.numero === n))); setPhr(b.phr); } });
   const proposables = esquisses.list.filter((e) => e.phrase?.ok);
   const message = (lang: "fr" | "en") => messageDuChoixAvecPhrases(sel, phr, lang);
   // « de:5 » : toutes les lignes de la phrase de l'esquisse 5, dans l'ordre ; « de:5:2 » : seulement sa ligne 2.
@@ -281,7 +286,8 @@ export function EsquissesCards({ esquisses, busy, onChoose }: { esquisses: Esqui
     <div className="@container mt-2 space-y-2" data-syna-esquisses>
       <p className="text-xs text-muted">{fini
         ? t("Les esquisses que tu as choisies sont entourées.", "The sketches you chose are outlined.")
-        : t(`Voici les pistes de ton logo, numérotées. Coche celles que tu préfères : ${esquisses.max} au plus (moins, c'est possible). Je les transforme ensuite en vrais logos, relus avant de te les montrer.`, `Here are your logo directions, numbered. Tick your favourites: ${esquisses.max} at most (fewer is fine). I then turn them into real logos, reviewed before you see them.`)}</p>
+        : une ? t("Voici les pistes de ton logo, numérotées. Coche celle que tu préfères. Je la transforme ensuite en vrai logo, relu avant de te le montrer.", "Here are your logo directions, numbered. Tick your favourite. I then turn it into a real logo, reviewed before you see it.")
+        : t(`Voici les pistes de ton logo, numérotées. Coche celles que tu préfères : ${esquisses.max} au plus${esquisses.max > auMoins && auMoins > 1 ? ", deux au moins" : ""}. Je les transforme ensuite en vrais logos, relus avant de te les montrer.`, `Here are your logo directions, numbered. Tick your favourites: ${esquisses.max} at most${esquisses.max > auMoins && auMoins > 1 ? ", two at least" : ""}. I then turn them into real logos, reviewed before you see them.`)}</p>
       <div className="grid grid-cols-2 gap-2 @md:grid-cols-3 @2xl:grid-cols-4">
         {esquisses.list.map((e) => {
           const coche = fini ? choisies.includes(e.numero) : sel.includes(e.numero);
@@ -319,8 +325,8 @@ export function EsquissesCards({ esquisses, busy, onChoose }: { esquisses: Esqui
         })}
       </div>}
       {!fini && <div className="flex flex-wrap items-start gap-2">
-        <Button size="sm" className={CHOIX_ENTIER} disabled={busy || !sel.length} onClick={() => onChoose(t(message("fr"), message("en")))} data-esquisses-choisir>
-          {sel.length ? t(message("fr"), message("en")) : t("Coche au moins une esquisse", "Tick at least one sketch")}
+        <Button size="sm" className={CHOIX_ENTIER} disabled={busy || sel.length < auMoins} onClick={() => onChoose(t(message("fr"), message("en")))} data-esquisses-choisir>
+          {sel.length >= auMoins ? t(message("fr"), message("en")) : auMoins < 2 ? t("Coche une esquisse", "Tick a sketch") : sel.length ? t("Coche encore une esquisse : il en faut deux au moins", "Tick one more sketch: you need at least two") : t("Coche au moins deux esquisses", "Tick at least two sketches")}
         </Button>
       </div>}
     </div>
