@@ -15,10 +15,12 @@ import { studioFetch } from "@/lib/studio-fetch";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { apparenceQuiReste, changerReglages, remettreParDefaut, resolveSynaPrefs, revenirSur, sanitizeSynaPrefs, type ResolvedSynaPrefs, type SynaAppearance, type SynaPortee, type SynaPortees, type SynaUiPrefs } from "@/lib/syna-ui/preferences";
 import { serialQueue } from "@/lib/syna-ui/serial-queue";
+import type { SynaMode } from "@/lib/syna-ui/tokens";
 import { apparenceIci, choixFaitIci, poserApparence, poserLeTexte, remettreIci, vus } from "../apparence";
 import { useT } from "../i18n";
 import { useToast } from "../ui";
 import { garder, lireGarde } from "./garde";
+import { useAgentPanel, useAgentUi } from "./agent-ui-context";
 
 export type StoredSynaPrefs = SynaPortees & { updatedAt: number };
 export type SynaPrefsScope = SynaPortee;
@@ -249,4 +251,19 @@ export function useSynaPrefs(): Ctx {
 /** Variante tolérante : réglages par défaut hors du fournisseur (rendu isolé, tests). */
 export function useOptionalSynaPrefs(): Ctx | null {
   return useContext(SynaPrefsCtx);
+}
+
+/** Un ordinateur, une tablette couchée : elle peut se tenir à côté du travail. En dessous, seul le bas de l'écran change. */
+export const ORDINATEUR = "(min-width: 1024px)";
+/**
+ * Un affichage choisi se voit tout de suite, d'où qu'il vienne (en-tête, « Personnaliser », clavier, phrase écrite) : « SINA à côté » l'ouvre, même si ce mode
+ * était déjà le sien et qu'il l'avait refermée ; « Grand écran » la range dans sa barre. Le réglage seul ne suffisait pas : sur un petit ordinateur, « SINA à côté »
+ * ne montrait rien. Pendant la création, elle garde la grande place.
+ */
+export function useAfficher(): (mode: SynaMode) => void {
+  const { update } = useSynaPrefs(), { setOpen } = useAgentPanel(), avecSina = useAgentUi();
+  return useCallback((mode: SynaMode) => {
+    update({ mode });
+    if (avecSina && window.matchMedia(ORDINATEUR).matches && !document.querySelector("[data-studio-workspace][data-focus]")) setOpen(mode === "encre");
+  }, [update, setOpen, avecSina]);
 }

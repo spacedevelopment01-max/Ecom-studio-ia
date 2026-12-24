@@ -33,7 +33,9 @@ const seul = (x: Element_, s: string) => {
   const m = /^([a-z0-9*-]*)((?:\[[^\]]+\])*)$/i.exec(s);
   return !!m && (!m[1] || m[1] === "*" || x.nodeName === m[1].toUpperCase()) && [...m[2].matchAll(/\[([\w-]+)(?:="([^"]*)")?\]/g)].every(([, k, v]) => (v === undefined ? x.attributs.has(k) : x.attributs.get(k) === v));
 };
-const correspond = (x: Element_, selecteur: string) => selecteur.split(",").some((s) => {
+const correspond = (x: Element_, selecteur: string): boolean => selecteur.split(",").some((s) => {
+  // « textarea:not(:disabled) » : un champ où écrire vraiment.
+  if (s.includes(":not(:disabled)")) return !x.hasAttribute("disabled") && correspond(x, s.replaceAll(":not(:disabled)", ""));
   const mots = s.trim().split(/\s+(?![^[]*\])/), dernier = mots.pop()!;
   if (!seul(x, dernier)) return false;
   let y: Noeud | null = x.parentNode;
@@ -65,6 +67,8 @@ class Element_ extends Noeud {
   click() { /* la fenêtre du téléphone, un fichier qui part : hors de l'écran */ }
   select() { /* rien à surligner */ } setSelectionRange() { /* idem */ } setPointerCapture() { /* idem */ } scrollIntoView() { /* idem */ }
   getBoundingClientRect() { return { left: 0, top: 0, width: 100, height: 100, right: 100, bottom: 100, x: 0, y: 0 }; }
+  getClientRects() { return this.closest("[hidden]") ? [] : [this.getBoundingClientRect()]; }
+  get offsetParent(): Element_ | null { return this.closest("[hidden]") ? null : page.body; }
 }
 class Page extends Noeud {
   documentElement = new Element_("html"); head = new Element_("head"); body = new Element_("body"); activeElement: Element_ = this.body; visibilityState = "visible"; readyState = "complete"; cookie = "";

@@ -176,12 +176,12 @@ describe("« Taille du texte » et « Densité » se voient", () => {
 
 describe("un réglage sans effet ici le dit", () => {
   const panneau = ecran("syna-customize.tsx"), commande = ecran("syna-command.tsx");
-  it("« Repliée » et « Ouverte à l'arrivée » agissent aussi tout de suite ; ailleurs, le panneau dit où le réglage se verra", () => {
-    expect(panneau).toMatch(/p\.update\(\{ panel: v \}\); if \(docked && r\.mode !== "plein"\) setOpen\(v === "pinned"\)/);
-    for (const m of ["Se voit sur un ordinateur", "Se voit avec « SINA à côté »", "Se voit quand la conversation est ouverte à côté de votre travail", "Pendant la création, SINA garde la grande place"]) expect(panneau).toContain(m);
+  it("« Repliée » et « Ouverte à l'arrivée » agissent aussi tout de suite ; ailleurs, le panneau dit où le réglage se verra, ou ne le montre pas", () => {
+    expect(panneau).toMatch(/\{ordinateur && <Seg label=\{T\("Conversation SINA"[^\n]*p\.update\(\{ panel: v \}\); if \(r\.mode !== "plein"\) setOpen\(v === "pinned"\)/);
+    for (const m of ["Se voit avec « SINA à côté »", "Se voit quand la conversation est ouverte à côté de votre travail", "Pendant la création, SINA garde la grande place"]) expect(panneau).toContain(m);
   });
   it("la commande ne dit pas « Aperçu agrandi » quand rien ne bouge, et « Annuler » remet les deux portées", () => {
-    expect(commande).toMatch(/if \(!open \|\| creation \|\| !large\(1280\)\) return \{ text: say\(\["La conversation n'est pas à côté/);
+    expect(commande).toMatch(/if \(!open \|\| creation \|\| !ordinateur\) return \{ text: say\(\["La conversation n'est pas à côté/);
     expect(commande).toContain("undo: () => prefs.revenir(avant)");
     expect(commande).toContain("C'est noté pour tes autres espaces");
   });

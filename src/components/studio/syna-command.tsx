@@ -14,9 +14,9 @@ import { useCallback, useId, useRef, type FormEvent } from "react";
 import { ArrowRight, Undo2 } from "lucide-react";
 import { useLang } from "../i18n";
 import { parseSynaUiCommand, nextConvoWidth, type SynaUiCommand } from "@/lib/syna-ui/ui-commands";
-import type { SynaUiPrefs } from "@/lib/syna-ui/preferences";
+import { convoMax, SYNA_CONVO_WIDTH, type SynaUiPrefs } from "@/lib/syna-ui/preferences";
 import { useAgentPanel, useAgentUi } from "./agent-ui-context";
-import { useOptionalSynaPrefs } from "./syna-prefs";
+import { ORDINATEUR, useOptionalSynaPrefs } from "./syna-prefs";
 
 export type SynaCommandFeedback = { text: string; undo?: () => void; options?: { label: string; command: string }[] } | null;
 type Feedback = SynaCommandFeedback;
@@ -34,25 +34,27 @@ export function useCommandeDAffichage(): (texte: string) => SynaCommandFeedback 
     const say = (s: [string, string]) => (lang === "en" ? s[1] : s[0]);
     if (cmd.kind === "ask") return { text: say(cmd.question), options: cmd.options.map((o) => ({ label: say(o.label), command: o.command })) };
     const r = prefs.resolved, avant = prefs.instantane(), creation = !!document.querySelector("[data-studio-workspace][data-focus]");
-    const large = (px: number) => window.matchMedia(`(min-width: ${px}px)`).matches;
+    const ordinateur = window.matchMedia(ORDINATEUR).matches;
     if (cmd.kind === "reset") {
       prefs.reset();
       return { text: say(cmd.say), undo: () => prefs.revenir(avant) };
     }
     if (cmd.kind === "width") {
-      if (!open || creation || !large(1280)) return { text: say(["La conversation n'est pas à côté de ton travail en ce moment : sa largeur ne change rien ici.", "The conversation isn't next to your work right now: its width changes nothing here."]) };
-      const convoWidth = nextConvoWidth(r.convoWidth, cmd.delta);
-      if (convoWidth === r.convoWidth) return { text: say(["C'est déjà au maximum.", "Already at the limit."]) };
+      if (!open || creation || !ordinateur) return { text: say(["La conversation n'est pas à côté de ton travail en ce moment : sa largeur ne change rien ici.", "The conversation isn't next to your work right now: its width changes nothing here."]) };
+      const max = r.mode === "encre" ? convoMax(window.innerWidth) : SYNA_CONVO_WIDTH.max, vue = Math.min(r.convoWidth, max), convoWidth = Math.min(max, nextConvoWidth(vue, cmd.delta));
+      if (convoWidth === vue) return { text: say(["C'est déjà au maximum.", "Already at the limit."]) };
       prefs.update({ convoWidth });
       return { text: say(cmd.say), undo: () => prefs.revenir(avant, ["convoWidth"]) };
     }
     prefs.update(cmd.patch);
     // « Replie SINA », « Ouvre SINA » : tout de suite, et pas seulement à la prochaine arrivée.
     if (cmd.patch.panel) setOpen(cmd.patch.panel === "pinned");
-    const plusTard = creation && (cmd.patch.mode || (cmd.patch.panel && large(1024)));
+    // « SINA à côté », « Grand écran » : elle s'ouvre, ou se range dans sa barre (la même règle que les boutons, `useAfficher`).
+    if (cmd.patch.mode && ordinateur && avecSina && !creation) setOpen(cmd.patch.mode === "encre");
+    const plusTard = creation && (cmd.patch.mode || (cmd.patch.panel && ordinateur));
     return {
       text: plusTard ? say(["C'est noté pour tes autres espaces. Ici, pendant la création, SINA garde la grande place.", "Noted for your other spaces. Here, during the creation, SINA keeps the main place."]) : say(cmd.say),
-      undo: () => { prefs.revenir(avant, Object.keys(cmd.patch) as (keyof SynaUiPrefs)[]); if (cmd.patch.panel) setOpen(open); },
+      undo: () => { prefs.revenir(avant, Object.keys(cmd.patch) as (keyof SynaUiPrefs)[]); if (cmd.patch.panel || cmd.patch.mode) setOpen(open); },
     };
   }, [prefs, lang, avecSina, open, setOpen]);
 }

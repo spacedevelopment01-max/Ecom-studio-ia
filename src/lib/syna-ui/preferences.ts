@@ -22,6 +22,16 @@ export type SynaPanel = (typeof SYNA_PANELS)[number];
 /** Largeur de la conversation : bornes et pas (en pixels CSS). */
 export const SYNA_CONVO_WIDTH = { min: 360, max: 560, step: 20 } as const;
 const DEFAULT_WIDTH: Record<SynaMode, number> = { encre: 440, plein: 420 };
+/** Ce que le travail garde toujours à côté d'elle : chaque onglet s'y lit en entier. Et le menu en icônes. */
+const TRAVAIL_MIN = 588, MENU_EN_ICONES = 72;
+/**
+ * La plus grande largeur de la conversation à côté du travail, sur un écran de cette largeur. Sur un petit ordinateur ou une tablette couchée (1024 à 1279 px),
+ * le menu se fait en icônes et le travail garde sa place : au-delà, élargir ne changerait rien. La même règle est dans `syna-shell.css`.
+ */
+export function convoMax(ecran: number): number {
+  const { min, max, step } = SYNA_CONVO_WIDTH;
+  return ecran >= 1280 ? max : Math.min(max, Math.max(min, Math.floor((ecran - MENU_EN_ICONES - TRAVAIL_MIN) / step) * step));
+}
 
 export type SynaUiPrefs = {
   mode: SynaMode;

@@ -46,8 +46,8 @@ import { ActiveJobs, MobileMenu, Notifications, ProjectSwitcher, QuickSearch, Sp
 import { useBrouillon, useGarde } from "./garde";
 import { advancedOpen, navSpace, space, spacePurpose, SPACE_GROUPS } from "@/lib/studio-nav";
 import { SynaScope, SynaTrigger } from "@/components/syna";
-import { resolveSynaPrefs, SYNA_CONVO_WIDTH, type ResolvedSynaPrefs } from "@/lib/syna-ui/preferences";
-import { SynaPrefsProvider, useOptionalSynaPrefs, useSynaPrefs, type StoredSynaPrefs } from "./syna-prefs";
+import { convoMax, resolveSynaPrefs, SYNA_CONVO_WIDTH, type ResolvedSynaPrefs } from "@/lib/syna-ui/preferences";
+import { ORDINATEUR, SynaPrefsProvider, useAfficher, useOptionalSynaPrefs, useSynaPrefs, type StoredSynaPrefs } from "./syna-prefs";
 import { SynaCustomize } from "./syna-customize";
 import { SynaCommandBar, type SynaCommandFeedback } from "./syna-command";
 
@@ -176,16 +176,19 @@ function AppearanceToggle({ className }: { className?: string }) {
   );
 }
 
-/** Sélecteur de mode toujours visible dans l'en-tête (ordinateur, tablette). */
-function ModeSwitch() {
+/**
+ * Le choix d'affichage, dans l'en-tête, sur un ordinateur (ailleurs, rien ne tient « à côté » : le choix est dans « Personnaliser »). Un bouton n'est enfoncé que si
+ * c'est vraiment ce qu'on voit : SINA refermée, « SINA à côté » se presse de nouveau et la rouvre.
+ */
+function ModeSwitch({ aCote }: { aCote: boolean }) {
   const t = useT();
-  const p = useSynaPrefs();
+  const p = useSynaPrefs(), afficher = useAfficher();
   const isMac = useClavierMac();
   const key = isMac ? "⌘ Maj M" : "Ctrl Maj M";
   return (
     <div className="ss-modeswitch" role="group" aria-label={t(`Mode d'affichage (${key})`, `Display mode (${key.replace("Maj", "Shift")})`)}>
-      <button type="button" aria-pressed={p.resolved.mode === "encre"} onClick={() => p.update({ mode: "encre" })} title={t("SINA à côté : la conversation à côté de votre travail", "SINA alongside: the conversation next to your work")} aria-label={t("SINA à côté", "SINA alongside")}><PanelRight className="ss-mode-dessin size-4" aria-hidden /><span className="ss-mode-mots">{t("SINA à côté", "SINA alongside")}</span></button>
-      <button type="button" aria-pressed={p.resolved.mode === "plein"} onClick={() => p.update({ mode: "plein" })} title={t("Grand écran : votre travail prend toute la place, SINA en barre en bas", "Full screen: your work takes all the room, SINA in a bar at the bottom")} aria-label={t("Grand écran", "Full screen")}><Maximize2 className="ss-mode-dessin size-4" aria-hidden /><span className="ss-mode-mots">{t("Grand écran", "Full screen")}</span></button>
+      <button type="button" aria-pressed={aCote} onClick={() => afficher("encre")} title={t("SINA à côté : la conversation à côté de votre travail", "SINA alongside: the conversation next to your work")} aria-label={t("SINA à côté", "SINA alongside")}><PanelRight className="ss-mode-dessin size-4" aria-hidden /><span className="ss-mode-mots">{t("SINA à côté", "SINA alongside")}</span></button>
+      <button type="button" aria-pressed={p.resolved.mode === "plein"} onClick={() => afficher("plein")} title={t("Grand écran : votre travail prend toute la place, SINA en barre en bas", "Full screen: your work takes all the room, SINA in a bar at the bottom")} aria-label={t("Grand écran", "Full screen")}><Maximize2 className="ss-mode-dessin size-4" aria-hidden /><span className="ss-mode-mots">{t("Grand écran", "Full screen")}</span></button>
     </div>
   );
 }
@@ -235,14 +238,18 @@ function ShellInner({ projectId, children, building }: { projectId: string; chil
   const [avances, ranger] = useGarde("cadre:avances", "auto", ["auto", "open", "closed"]);
   // Dans l'un de ces outils, le groupe est ouvert ; s'il le replie quand même, il n'y reste que l'endroit où il est (le bouton ne faisait rien).
   const showAdvanced = advancedOpen(tab, avances === "open") && avances !== "closed";
-  const compactNav = folded || plein;
-  const toggleFold = () => plier(folded ? "open" : "folded");
+  // Petit ordinateur, tablette couchée, SINA à côté : le menu se fait en icônes le temps qu'elle est là, pour que le travail garde sa place.
+  const wide = useMedia(ORDINATEUR), roomy = useMedia("(min-width: 1280px)"), afficher = useAfficher();
+  const serre = agentUi && open && wide && !roomy && !plein && !focus;
+  const compactNav = folded || plein || serre;
+  const toggleFold = () => { if (!plein && !serre) plier(folded ? "open" : "folded"); };
   const toggleAdvanced = () => ranger(showAdvanced ? "closed" : "open");
   const wideRef = useRef(false);
+  wideRef.current = wide;
   // Alt+1…9 : les espaces du menu, dans son ordre et tels que ce métier les voit.
   const espaces = SPACE_GROUPS.flatMap((g) => tabsOf(g.id, ctx));
-  const keysRef = useRef({ toggleFold, plein, update: prefsCtx.update, mode, agentUi, focus, espaces, toggleSyna: () => {} });
-  keysRef.current = { toggleFold, plein, update: prefsCtx.update, mode, agentUi, focus, espaces, toggleSyna: () => { if (!(focus && wideRef.current)) setOpen(!open); } };
+  const keysRef = useRef({ toggleFold, afficher, mode, agentUi, focus, espaces, toggleSyna: () => {} });
+  keysRef.current = { toggleFold, afficher, mode, agentUi, focus, espaces, toggleSyna: () => { if (!(focus && wideRef.current)) setOpen(!open); } };
   useEffect(() => {
     // Raccourcis : « [ » replie le menu (Encre), Alt+1…9 change d'espace, Ctrl / ⌘ + Maj + M change de mode,
     // Ctrl / ⌘ + J ouvre ou replie SINA.
@@ -252,7 +259,7 @@ function ShellInner({ projectId, children, building }: { projectId: string; chil
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === "m") {
         e.preventDefault();
         if (keysRef.current.focus) return;
-        keysRef.current.update({ mode: keysRef.current.mode === "plein" ? "encre" : "plein" });
+        keysRef.current.afficher(keysRef.current.mode === "plein" ? "encre" : "plein");
         return;
       }
       // Ctrl / ⌘ + J : ouvrir ou replier SINA (si elle est ouverte sur l'installation).
@@ -262,7 +269,7 @@ function ShellInner({ projectId, children, building }: { projectId: string; chil
         return;
       }
       const touche = typing ? null : toucheDuMenu(e);
-      if (touche === "replier") { if (!keysRef.current.plein) keysRef.current.toggleFold(); return; }
+      if (touche === "replier") { keysRef.current.toggleFold(); return; }
       const vers = touche && keysRef.current.espaces[touche - 1];
       if (vers) { e.preventDefault(); router.push(`/studio/${projectId}/${vers.id}`); }
     };
@@ -326,28 +333,27 @@ function ShellInner({ projectId, children, building }: { projectId: string; chil
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode]);
 
-  // ——— SINA : colonne (Encre) ou feuille (Plein cadre) à côté de l'espace de travail dès 1280 px ; par-dessus sinon.
-  const wide = useMedia("(min-width: 1024px)");
-  const roomy = useMedia("(min-width: 1280px)");
-  // En grand au centre dès l'ordinateur (1024 px) ; en colonne à côté de l'espace de travail à partir de 1280 px.
+  // ——— SINA : en colonne à côté du travail sur tout ordinateur (Encre), en grand au centre pendant la création. En Plein cadre, une feuille : à côté dès 1280 px,
+  // par-dessus avant. Au téléphone et sur une tablette debout, par-dessus.
   const focusWide = focus && wide;
-  const docked = roomy || focusWide;
-  wideRef.current = wide;
+  const docked = roomy || (wide && !plein);
   const [mounted, setMounted] = useState(false);
+  // Avant d'avoir mesuré l'écran : ce que dit le réglage, sans clignoter.
+  const [mesure, setMesure] = useState(false);
+  useEffect(() => { if (wide || !window.matchMedia(ORDINATEUR).matches) setMesure(true); }, [wide]);
+  const aCote = !plein && (!agentUi || (mesure ? open : prefs.panel === "pinned"));
   const pinnedRef = useRef(prefs.panel);
   pinnedRef.current = prefs.panel;
   useEffect(() => { setOpen(false); setMounted(false); }, [projectId, setOpen]);
   // « Ouverte à l'arrivée » : à l'ordinateur seulement (ailleurs, l'espace de travail d'abord).
   // En grand écran, l'espace de travail prend toute la place : SINA attend dans sa barre en bas, et s'ouvre quand il lui écrit.
-  useEffect(() => { if (agentUi && docked && pinnedRef.current === "pinned") setOpen(!plein); }, [agentUi, docked, plein, projectId, setOpen]);
+  useEffect(() => { if (agentUi && wide && (plein || pinnedRef.current === "pinned")) setOpen(!plein); }, [agentUi, wide, plein, projectId, setOpen]);
   // Création en cours : la conversation s'ouvre d'elle-même sur le tableau de bord (téléphone compris). En quittant le
-  // tableau de bord sur un écran moyen, elle se replie pour ne pas recouvrir l'espace ouvert.
-  const roomyRef = useRef(roomy);
-  roomyRef.current = roomy;
+  // tableau de bord là où elle passerait par-dessus, elle se replie pour ne pas recouvrir l'espace ouvert.
   const wasFocus = useRef(false);
   useEffect(() => {
     if (focus) setOpen(true);
-    else if (wasFocus.current && !(roomyRef.current && pinnedRef.current === "pinned")) setOpen(false);
+    else if (wasFocus.current && !(wideRef.current && pinnedRef.current === "pinned")) setOpen(false);
     wasFocus.current = focus;
   }, [focus, projectId, setOpen]);
   useEffect(() => { if (open) setMounted(true); }, [open]);
@@ -356,13 +362,14 @@ function ShellInner({ projectId, children, building }: { projectId: string; chil
   const panel = useRef<HTMLElement>(null);
   const close = () => { if (!focusWide) setOpen(false); };
   const kb = useKeyboardInset();
-  useDialogFocus(agentUi && open, panel, close, !docked, () => (docked ? panel.current?.querySelector<HTMLElement>("textarea:not(:disabled)") : null),
+  useDialogFocus(agentUi && open, panel, close, !docked, // À la souris seulement : sur une tablette, le clavier de l'écran s'ouvrirait tout seul.
+    () => (docked && !window.matchMedia("(pointer: coarse)").matches ? panel.current?.querySelector<HTMLElement>("textarea:not(:disabled)") : null),
     () => [...document.querySelectorAll<HTMLElement>('[aria-controls="syna-panel"], [data-syna-command]')].find((b) => b.getClientRects().length) ?? null);
 
   // Largeur de la conversation : réglage, ou en direct pendant qu'on glisse le bord.
   const [dragW, setDragW] = useState<number | null>(null);
   const convoW = dragW ?? prefs.convoWidth;
-  const clampW = (w: number) => Math.min(SYNA_CONVO_WIDTH.max, Math.max(SYNA_CONVO_WIDTH.min, Math.round(w / SYNA_CONVO_WIDTH.step) * SYNA_CONVO_WIDTH.step));
+  const clampW = (w: number) => Math.min(convoMax(window.innerWidth), Math.max(SYNA_CONVO_WIDTH.min, Math.round(w / SYNA_CONVO_WIDTH.step) * SYNA_CONVO_WIDTH.step));
   const startDrag = (e: React.PointerEvent<HTMLDivElement>) => {
     e.preventDefault();
     const handle = e.currentTarget;
@@ -383,7 +390,7 @@ function ShellInner({ projectId, children, building }: { projectId: string; chil
     const step = e.key === "ArrowLeft" ? SYNA_CONVO_WIDTH.step : e.key === "ArrowRight" ? -SYNA_CONVO_WIDTH.step : e.key === "Home" ? -999 : e.key === "End" ? 999 : 0;
     if (!step) return;
     e.preventDefault();
-    prefsCtx.update({ convoWidth: clampW(prefs.convoWidth + step) });
+    prefsCtx.update({ convoWidth: clampW(clampW(prefs.convoWidth) + step) });
   };
 
   // ——— Téléphone : feuilles « Espaces » et « Suivi », fermées à chaque changement de page. Panneau « Personnaliser ».
@@ -391,7 +398,7 @@ function ShellInner({ projectId, children, building }: { projectId: string; chil
   const [customize, setCustomize] = useState(false);
   useEffect(() => { setSheet(null); setCmdFeedback(null); }, [pathname]);
   const customBox = useRef<HTMLDivElement>(null);
-  useDialogFocus(customize, customBox, () => setCustomize(false), !docked, undefined, () => [...document.querySelectorAll<HTMLElement>("[data-open-customize],[data-open-menu]")].find((x) => x.offsetParent) ?? null);
+  useDialogFocus(customize, customBox, () => setCustomize(false), !wide, undefined, () => [...document.querySelectorAll<HTMLElement>("[data-open-customize],[data-open-menu]")].find((x) => x.offsetParent) ?? null);
   const navLink = (x: (typeof TABS)[number], compact: boolean) => {
     const Icon = tabIcon(x, business);
     const b = badge(x.id);
@@ -466,7 +473,7 @@ function ShellInner({ projectId, children, building }: { projectId: string; chil
         <aside className="ss-side" data-folded={compactNav ? "" : undefined} aria-label={t("Studio", "Studio")}>
           <div className="ss-side-top">
             <Link href="/" className="ss-brand" aria-label={t("Accueil E-COM STUDIO IA", "E-COM STUDIO IA home")}><Logo compact={compactNav} /></Link>
-            {!plein && (
+            {!plein && !serre && (
               <button type="button" onClick={toggleFold} className="ss-icon-btn" aria-label={folded ? t("Déplier le menu", "Expand menu") : t("Replier le menu", "Collapse menu")} aria-expanded={!folded} title={folded ? t("Déplier le menu ([)", "Expand menu ([)") : t("Replier le menu ([)", "Collapse menu ([)")}>
                 {folded ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
               </button>
@@ -504,7 +511,7 @@ function ShellInner({ projectId, children, building }: { projectId: string; chil
               <div className="ss-title-row">
                 <h1 className="ss-h1">{court !== currentLabel ? <><span className="sm:hidden">{court}</span><span className="hidden sm:inline">{currentLabel}</span></> : currentLabel}</h1>
                 {building ? null : status ? <span className="ss-title-status hidden sm:inline-flex"><Badge tone={status.tone} dot>{lang === "en" ? status.labelEn : status.label}</Badge></span> : <span className="ss-title-status skeleton hidden h-6 w-24 rounded-full sm:inline-flex" aria-hidden />}
-                {!focus && <span className="ss-title-mode hidden md:inline-flex"><ModeSwitch /></span>}
+                {!focus && <span className="ss-title-mode hidden lg:inline-flex"><ModeSwitch aCote={aCote} /></span>}
               </div>
             </div>
             <div className="ss-tools">
@@ -550,7 +557,7 @@ function ShellInner({ projectId, children, building }: { projectId: string; chil
                 aria-label={t("SINA — conversation du projet", "SINA — project conversation")}
               >
                 {docked && (
-                  <div className="ss-resize" role="separator" aria-orientation="vertical" tabIndex={0} aria-valuemin={SYNA_CONVO_WIDTH.min} aria-valuemax={SYNA_CONVO_WIDTH.max} aria-valuenow={convoW}
+                  <div className="ss-resize" role="separator" aria-orientation="vertical" tabIndex={0} aria-valuemin={SYNA_CONVO_WIDTH.min} aria-valuemax={convoMax(window.innerWidth)} aria-valuenow={clampW(convoW)}
                     aria-label={t("Largeur de la conversation (flèches gauche / droite)", "Conversation width (left / right arrows)")} onPointerDown={startDrag} onKeyDown={keyResize} />
                 )}
                 <div className="ss-panel-h">
@@ -634,8 +641,8 @@ function ShellInner({ projectId, children, building }: { projectId: string; chil
       <SynaScope prefs={scopePrefs} lang={lang} className="ss-custom-scope">
         {customize && (
           <>
-            {!docked && <button type="button" className="ss-scrim" aria-label={t("Fermer", "Close")} tabIndex={-1} onClick={() => setCustomize(false)} />}
-            <div ref={customBox}><SynaCustomize onClose={() => setCustomize(false)} docked={docked} creation={focus} aCote={synaColumnOpen && !focus} /></div>
+            {!wide && <button type="button" className="ss-scrim" aria-label={t("Fermer", "Close")} tabIndex={-1} onClick={() => setCustomize(false)} />}
+            <div ref={customBox}><SynaCustomize onClose={() => setCustomize(false)} ordinateur={wide} creation={focus} aCote={synaColumnOpen && !focus} /></div>
           </>
         )}
         <p className="sy-sr" role="status" aria-live="polite">{announce}</p>

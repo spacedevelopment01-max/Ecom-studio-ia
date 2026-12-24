@@ -112,13 +112,17 @@
   .syna-ui .ss-tools .tuto-bouton > span { display: none; }
   .syna-ui .ss-modeswitch button[aria-pressed="true"] { display: none; }
   .syna-ui .ss-tools { gap: 6px; }
+  /* SINA refermée : les deux affichages restent proposés, en dessins, pour que le titre se lise en entier. */
+  .syna-ui .ss-modeswitch:not(:has([aria-pressed="true"])) .ss-mode-dessin { display: block; }
+  .syna-ui .ss-modeswitch:not(:has([aria-pressed="true"])) .ss-mode-mots { display: none; }
+  .syna-ui .ss-modeswitch:not(:has([aria-pressed="true"])) button { padding: 0 9px; }
 }
 /* SINA ouverte à côté : le chiffre du budget suffit, la petite barre laisse la place au titre entier. */
 @container (max-width: 800px) {
   .syna-ui .ss-tools a[href="/studio/compte#ia"] > .grid { display: none; }
 }
 /*
- * Petit ordinateur avec SINA à côté, tablette debout : le bouton d'affichage devient un dessin et le budget un seul chiffre,
+ * Petit ordinateur avec SINA à côté : le bouton d'affichage devient un dessin et le budget un seul chiffre,
  * pour que le titre de la page se lise toujours en entier.
  */
 .syna-ui .ss-mode-dessin { display: none; }
@@ -131,13 +135,6 @@
 @media (min-width: 1024px) {
   @container (max-width: 745px) { .syna-ui .ss-h1 { font-size: 22px; } .syna-ui .ss-title-row { gap: 8px; } }
   @container (max-width: 640px) { .syna-ui .ss-h1 { font-size: 20px; } .syna-ui .ss-head { padding-inline: 16px; column-gap: 8px; } .syna-ui .ss-crumb-g { display: none; } }
-}
-@media (max-width: 1023px) {
-  @container (max-width: 900px) {
-    .syna-ui .ss-mode-dessin { display: block; }
-    .syna-ui .ss-mode-mots { display: none; }
-    .syna-ui .ss-modeswitch button { padding: 0 9px; }
-  }
 }
 
 /* ——— SYNA : onglet signature et colonne ——— */
@@ -152,6 +149,10 @@
 .syna-ui .ss-panel { display: grid; grid-template-rows: auto minmax(0, 1fr); background: var(--sy-sheet); color: var(--sy-ink); }
 .syna-ui .ss-panel[hidden] { display: none; }
 .syna-ui .ss-panel.is-docked { width: var(--sy-convo-w); height: 100dvh; border-left: 1px solid var(--sy-rule); }
+@media (min-width: 1024px) and (max-width: 1279px) {
+  /* Petit ordinateur, tablette couchée : le menu est en icônes (72 px) et le travail garde 588 px ; elle prend le reste (`convoMax`). */
+  .syna-ui .ss-panel.is-docked { width: clamp(360px, var(--sy-convo-w), max(360px, calc(100vw - 660px))); }
+}
 .syna-ui .ss-panel.is-overlay {
   position: fixed; z-index: 90; top: 0; right: 0; bottom: 0; width: min(var(--sy-convo-w), 100vw);
   border-left: 1px solid var(--sy-rule); box-shadow: var(--sy-shadow-lg);
@@ -225,6 +226,9 @@
    ouverte, au lieu de la recouvrir. Ne s'applique que dans la coquille SYNA, colonne ouverte. */
 @media (min-width: 1280px) {
   body:has(.syna-ui .ss-panel.is-docked:not([hidden])) [data-tuto-nudge] { right: calc(440px + 20px); }
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  body:has(.ss-root:not([data-focus]) .syna-ui .ss-panel.is-docked:not([hidden])) [data-tuto-nudge] { right: calc(clamp(360px, 100vw - 660px, 560px) + 20px); }
 }
 /* Téléphone et tablette : SINA prend l'écran, et la bulle recouvrait ses boutons. Elle attend derrière, et revient quand SINA se replie. */
 body:has(.syna-ui .ss-panel.is-overlay:not([hidden])) [data-tuto-nudge] { visibility: hidden; }
@@ -353,6 +357,11 @@ body:has(.syna-ui .ss-panel.is-overlay:not([hidden])) [data-tuto-nudge] { visibi
 .syna-ui .ss-mode[data-mode="encre"] .ss-mode-art b { right: 0; top: 0; bottom: 0; width: 34%; background: var(--sy-sheet); box-shadow: -1px 0 0 var(--sy-rule), inset 2px 0 0 var(--sy-accent); }
 .syna-ui .ss-mode[data-mode="plein"] .ss-mode-art i { left: 8px; right: 8px; top: 8px; bottom: 18px; border-radius: 4px; background: color-mix(in srgb, var(--sy-accent) 22%, var(--sy-sheet)); }
 .syna-ui .ss-mode[data-mode="plein"] .ss-mode-art b { left: 24%; right: 24%; bottom: 5px; height: 8px; border-radius: 8px; background: var(--sy-sheet); box-shadow: 0 0 0 1px var(--sy-rule-strong); }
+/* Téléphone, tablette debout : les dessins montrent le bas de l'écran, la seule chose qui change (quatre boutons, ou la barre où écrire). */
+.syna-ui .ss-modes[data-bas] .ss-mode-art i { left: 50%; right: auto; top: 6px; bottom: -8px; width: 76px; margin-left: -38px; border-radius: 9px; background: var(--sy-sheet); box-shadow: 0 0 0 1px var(--sy-rule-strong); }
+.syna-ui .ss-modes[data-bas] .ss-mode-art b { left: 50%; right: auto; top: auto; bottom: 7px; width: 60px; height: 10px; margin-left: -30px; border-radius: 6px; box-shadow: none; }
+.syna-ui .ss-modes[data-bas] .ss-mode[data-mode="encre"] .ss-mode-art b { background: radial-gradient(circle, var(--sy-accent) 3px, transparent 3.6px) 0 0 / 25% 100%; }
+.syna-ui .ss-modes[data-bas] .ss-mode[data-mode="plein"] .ss-mode-art b { background: var(--sy-accent-soft); box-shadow: inset 0 0 0 1px var(--sy-accent); }
 .syna-ui .ss-mode-n { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-weight: 600; }
 .syna-ui .ss-mode[data-mode="encre"] .ss-mode-n { font: italic 500 17px/1.1 var(--sy-f-voice); }
 .syna-ui .ss-mode[data-mode="plein"] .ss-mode-n { font: 700 15px/1.1 var(--sy-f-display); }
