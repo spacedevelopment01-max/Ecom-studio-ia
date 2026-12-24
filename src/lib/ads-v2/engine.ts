@@ -165,7 +165,9 @@ async function engine(ctx: JobContext | null, p: Project, req: AdRequestV2, deps
         stats.copyCalls++;
         let set;
         try {
-          set = await deps.writeCopy(sys, copyPrompt(insight, pending, feedback), `${jobId ?? "ads2"}:ads2:copy:${hash(pending.map((a) => a.id))}:${round}`);
+          // Sans tâche (« Proposer les annonces »), chaque clic est une nouvelle demande : une clé commune à tout le projet faisait refuser la suivante dès que
+          // le public, l'objectif ou la langue changeait, et le client recevait la version simplifiée.
+          set = await deps.writeCopy(sys, copyPrompt(insight, pending, feedback), `${jobId ?? runId}:ads2:copy:${hash(pending.map((a) => a.id))}:${round}`);
         } catch (e) {
           if (e instanceof JobCancelled || e instanceof JobPaused || e instanceof CostCapReached) throw e;
           notes.push(`rédaction IA indisponible (${(e as Error).message.slice(0, 80)}) : version locale gardée`);

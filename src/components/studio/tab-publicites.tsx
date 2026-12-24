@@ -8,6 +8,7 @@
 import { useEffect, useState } from "react";
 import { BarChart3, Clapperboard, Download, FolderOpen, Gauge, ImageIcon, Megaphone, Target } from "lucide-react";
 import { Badge, Button, Card, cx, Empty, useApi } from "../ui";
+import { useAdresse } from "./adresse";
 import { useProject } from "./project-context";
 import { useRelecture } from "./publications-commun";
 import { StatusBadge, type AssetView } from "./common";
@@ -31,24 +32,26 @@ const SECTIONS = [
   ["bibliotheque", "Tous vos visuels", "All your visuals", FolderOpen],
 ] as const;
 type Section = (typeof SECTIONS)[number][0];
+type Genre = "" | "image" | "video";
 export default function TabPublicites() {
   const { id,data } = useProject();
   const creationAllowed=planAllowsAds((data?.plan??null) as PlanId|null);
   const t = useT();
   const [section, setSection] = useState<Section>("vue");
   const [newCampaign, setNewCampaign] = useState(false);
+  const [genre, setGenre] = useState<Genre>("");
   // Lien direct vers une rubrique (#image, #campagnes…), y compris quand seul le lien change.
+  const lire = (h: string) => { if (SECTIONS.some((x) => x[0] === h)) setSection(h as Section); };
   useEffect(() => {
-    const read = () => {
-      const h = window.location.hash.slice(1) as Section;
-      if (SECTIONS.some((x) => x[0] === h)) setSection(h);
-    };
-    read();
+    const read = () => lire(window.location.hash.slice(1));
     window.addEventListener("hashchange", read);
     return () => window.removeEventListener("hashchange", read);
   }, []);
-  const go = (x: Section, o: { newCampaign?: boolean } = {}) => {
+  // Un lien suivi depuis cet onglet même (« Ouvrir la campagne » dans la conversation de SINA) change l'adresse sans prévenir la page.
+  useAdresse((_reglages, rubrique) => lire(rubrique));
+  const go = (x: Section, o: { newCampaign?: boolean; genre?: Genre } = {}) => {
     setNewCampaign(!!o.newCampaign);
+    setGenre(o.genre ?? "");
     setSection(x);
     try {
       history.replaceState(null, "", `#${x}`);
@@ -86,18 +89,19 @@ export default function TabPublicites() {
           </>
         )}
         {section === "campagnes" && <CampaignsPanel autoNew={newCampaign} />}
-        {section === "bibliotheque" && <AdsLibrary assets={files ? adVisuals : null} reload={reload} />}
+        {section === "bibliotheque" && <AdsLibrary key={genre} genre={genre} assets={files ? adVisuals : null} reload={reload} />}
       </div>
     </div>
   );
 }
 
 /** Vue d'ensemble : ce qui existe et les trois gestes, dans l'ordre. */
-function AdsOverview({ counts, onGo }: { counts: { images: number; videos: number; campaigns: number } | null; onGo: (s: Section, o?: { newCampaign?: boolean }) => void }) {
+function AdsOverview({ counts, onGo }: { counts: { images: number; videos: number; campaigns: number } | null; onGo: (s: Section, o?: { newCampaign?: boolean; genre?: Genre }) => void }) {
   const t = useT();
-  const tiles: [string, number | null, Section][] = [
-    [t("Images", "Images"), counts?.images ?? null, "bibliotheque"],
-    [t("Vidéos", "Videos"), counts?.videos ?? null, "bibliotheque"],
+  // Chaque tuile ouvre ce qu'elle compte : « Vidéos » montrait tous les visuels, images d'abord.
+  const tiles: [string, number | null, Section, Genre?][] = [
+    [t("Images", "Images"), counts?.images ?? null, "bibliotheque", "image"],
+    [t("Vidéos", "Videos"), counts?.videos ?? null, "bibliotheque", "video"],
     [t("Campagnes", "Campaigns"), counts?.campaigns ?? null, "campagnes"],
   ];
   const etapes: [string, string, string, () => void][] = [
@@ -108,8 +112,8 @@ function AdsOverview({ counts, onGo }: { counts: { images: number; videos: numbe
   return (
     <div className="grid gap-6" data-ads-overview>
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
-        {tiles.map(([label, n, s]) => (
-          <button key={label} type="button" onClick={() => onGo(s)} className="rounded-2xl border border-line bg-card p-3 text-left transition hover:border-ink sm:p-4">
+        {tiles.map(([label, n, s, genre]) => (
+          <button key={label} type="button" onClick={() => onGo(s, { genre })} className="rounded-2xl border border-line bg-card p-3 text-left transition hover:border-ink sm:p-4">
             <p className="text-xs text-muted">{label}</p>
             <p className="font-display text-3xl font-semibold">{n ?? "…"}</p>
           </button>
@@ -164,10 +168,10 @@ function AdsStrategy({ campaigns, onGo }: { campaigns: Campaign[] | null; onGo: 
 }
 
 /** Tous les visuels publicitaires (images et vidéos), séparés de l'organique, prêts à télécharger. */
-function AdsLibrary({ assets, reload }: { assets: AssetView[] | null; reload: () => void }) {
+function AdsLibrary({ assets, reload, genre }: { assets: AssetView[] | null; reload: () => void; genre: Genre }) {
   const t = useT();
   const [viewer, setViewer] = useState<AssetView | null>(null);
-  const [kind, setKind] = useState<"" | "image" | "video">("");
+  const [kind, setKind] = useState<Genre>(genre);
   // Ce que le client a écarté reste là, mais après le reste.
   const shown = (assets ?? []).filter((a) => !kind || a.kind === kind).sort((a, b) => Number(a.status === "rejected") - Number(b.status === "rejected"));
   return (

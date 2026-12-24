@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { Download, Wand2 } from "lucide-react";
 import { api, Button, Card, cx, useApi, useToast } from "../../ui";
 import { useLang, useT } from "../../i18n";
+import { useGarde } from "../garde";
 import { useProject, type JobView } from "../project-context";
 import { JobProgress, SectionTitle, useActive } from "../common";
 import { useBudgetPct } from "../../billing-client";
@@ -60,16 +61,18 @@ function ProjectAdCreator({ onDone }: { onDone?: () => void }) {
   const [angleId,setAngleId]=useCommunicationAngle();
   const [subjectKey, setSubjectKey] = useState("");
   const [request, setRequest] = useState("");
-  const [aspect, setAspect] =
-    useState<(typeof ASPECTS)[number]["aspect"]>("4:5");
+  const [aspect, setAspect] = useGarde<(typeof ASPECTS)[number]["aspect"]>("publicites:image:format", "4:5", ASPECTS.map((a) => a.aspect));
   const [quote, setQuote] = useState<number | null>(null);
+  // Prix refusé ou illisible : la raison du serveur, et de quoi redemander, au lieu d'un « Calcul du prix… » sans fin.
+  const [quoteKo, setQuoteKo] = useState<string | null>(null);
+  const [demande, setDemande] = useState(0);
   const [busy, setBusy] = useState(false);
   const [submittedJob, setSubmittedJob] = useState<string | null>(null);
   const operation = useRef<string | null>(null);
   const sending = useRef(false);
   useEffect(() => {
     operation.current = null;
-  }, [request, subjectKey, aspect]);
+  }, [request, subjectKey, aspect, angleId]);
   useEffect(() => {
     const refresh = () => {
       void reload();
@@ -82,12 +85,13 @@ function ProjectAdCreator({ onDone }: { onDone?: () => void }) {
     if (!subjectKey && subjects[0]) setSubjectKey(subjects[0].key);
   }, [subjects, subjectKey]);
   useEffect(() => {
+    setQuoteKo(null);
     api<{ estimateMicro: number }>(`/api/projects/${id}/campaigns/v2`, {
       body: { action: "ai_quote" },
     })
       .then((r) => setQuote(r.estimateMicro))
-      .catch(() => setQuote(null));
-  }, [id]);
+      .catch((e) => { setQuote(null); setQuoteKo((e as Error).message); });
+  }, [id, demande]);
   // Fin de la création : la liste se recharge d'elle-même.
   const latest = data?.aiJobs?.[0];
   const tracked = submittedJob ? data?.aiJobs?.find(j=>j.id===submittedJob) : latest;
@@ -209,7 +213,9 @@ function ProjectAdCreator({ onDone }: { onDone?: () => void }) {
             <div className="flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-sm">
                 {quote == null
-                  ? t("Calcul du prix…", "Calculating the price…")
+                  ? quoteKo
+                    ? <>{quoteKo} <button type="button" className="underline underline-offset-2" onClick={() => setDemande((n) => n + 1)}>{t("Redemander le prix", "Ask for the price again")}</button></>
+                    : t("Calcul du prix…", "Calculating the price…")
                   : t(
                       <>
                         Coût probable : <strong>{budget.label(quote)}</strong>.
@@ -227,6 +233,7 @@ function ProjectAdCreator({ onDone }: { onDone?: () => void }) {
                 onClick={create}
                 loading={busy}
                 disabled={busy || running || quote == null || !subjects.length}
+                title={running ? t("Une publicité est déjà en préparation : elle doit finir d'abord.", "An ad is already being prepared: it has to finish first.") : data && !subjects.length ? t("Ajoutez d'abord un produit ou une prestation à votre projet.", "Add a product or a service to your project first.") : undefined}
                 icon={<Wand2 className="size-4" />}
                 className="min-h-11 w-full shrink-0 sm:w-auto"
                 data-ai-ad-submit

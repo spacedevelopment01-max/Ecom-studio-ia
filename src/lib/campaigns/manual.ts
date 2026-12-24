@@ -7,9 +7,9 @@ import {id,now,one,run,tx}from '../db';
 import type {Project}from '../projects';
 import {assertAdvertising}from '../job-entitlements';
 import {assertCampaignSlot}from '../plan-gates';
-import {strategyContent}from '../strategy-consumption';
+import {recordedContentStrategy,strategyContent}from '../strategy-consumption';
 import {canonicalJSON}from '../brain/hash';
-export const ManualCampaignSchema=z.object({id:z.string().optional(),name:z.string().min(1).max(120),objective:z.string().max(80),networks:z.array(z.string()).max(6),brief:z.object({language:z.enum(['fr','en']).optional()}).catchall(z.any()).default({}),plan:z.record(z.string(),z.any()).default({}),status:z.enum(['draft','ready','archived']).default('draft')});
+export const ManualCampaignSchema=z.object({id:z.string().optional(),name:z.string().min(1).max(120),objective:z.string().max(80),networks:z.array(z.string().max(20)).max(12),brief:z.object({language:z.enum(['fr','en']).optional()}).catchall(z.any()).default({}),plan:z.record(z.string(),z.any()).default({}),status:z.enum(['draft','ready','archived']).default('draft')});
 export type ManualCampaignInput=z.input<typeof ManualCampaignSchema>;
 export function saveManualCampaign(p:Project,u:User,input:ManualCampaignInput,o:{createId?:string}={}){return tx(()=>{
  if(p.userId!==u.id)throw new HttpError(404,L("Cette campagne n'est plus là.", "This campaign is gone."));
@@ -26,7 +26,8 @@ export function saveManualCampaign(p:Project,u:User,input:ManualCampaignInput,o:
   const old=one<{status:string}>('SELECT status FROM campaigns WHERE id=? AND project_id=?',b.id,p.id);if(!old)throw new HttpError(404,L("Cette campagne n'est plus là.", "This campaign is gone."));
   // Reprendre une campagne archivée ne la recompte pas : seule la création compte dans le mois (15 décembre 2026).
   run('UPDATE campaigns SET name=?,objective=?,networks=?,brief=?,plan=?,status=?,updated_at=? WHERE id=? AND project_id=?',values.name,values.objective,values.networks,values.brief,values.plan,values.status,now(),b.id,p.id);
-  strategyContent(p.id,'campaign',b.id,{protected:true});return{id:b.id,reused:false};
+  // L'angle est celui de sa création : la ranger, ou corriger un mot, ne la fait pas passer sous l'angle du jour.
+  strategyContent(p.id,'campaign',b.id,{protected:true,stamp:recordedContentStrategy(p.id,'campaign',b.id)??undefined});return{id:b.id,reused:false};
  }
  assertCampaignSlot(u,p.id);const cid=o.createId??id(),at=now();
  run('INSERT INTO campaigns (id,project_id,name,objective,networks,status,brief,plan,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)',cid,p.id,values.name,values.objective,values.networks,values.status,values.brief,values.plan,at,at);
