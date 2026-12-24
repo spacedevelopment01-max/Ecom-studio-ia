@@ -49,6 +49,26 @@ describe("la rétractation en ligne", async () => {
     expect(R.retractationsDuProjet(pid)).toHaveLength(1);
   });
 
+  it("un site en anglais le dit en anglais, de la page à l'accusé ; le marchand, lui, est prévenu dans sa langue", async () => {
+    const { renderToStaticMarkup } = await import("react-dom/server"), { run } = await import("@/lib/db"), resiliation = await import("@/lib/sites/resiliation"), { declarationsRecues } = await import("@/lib/sites/declarations");
+    const u = await account(), pid = project(u) as string, ctx = { params: Promise.resolve({ pid }) };
+    run("UPDATE projects SET settings_json=json_set(COALESCE(settings_json,'{}'),'$.language','en') WHERE id=?", pid);
+    const page = async (m: { default: (p: never) => Promise<unknown> }, q: object = {}) => renderToStaticMarkup((await m.default({ ...ctx, searchParams: Promise.resolve(q) } as never)) as never).replace(/<[^>]+>/g, " ");
+    const renoncer = await import("@/app/renoncer/[pid]/page"), resilier = await import("@/app/resilier/[pid]/page"), FRANCAIS = /\b(votre|vous|commande|résiliation|rétractation|heure de Paris|au plus tôt)\b/i;
+    const vues = [await page(renoncer), await page(renoncer, { recu: "1766570000000", accuse: "1" }), await page(resilier), await page(resilier, { verifier: "1", nom: "Ann Lee", contrat: "1001", email: "ann@example.test" }), await page(resilier, { recu: "1766570000000" })];
+    expect(vues[0]).toContain("Withdraw from the contract here"); expect(vues[1]).toContain("(Paris time)"); expect(vues[3]).toContain("as soon as possible");
+    for (const v of vues) expect(v).not.toMatch(FRANCAIS);
+    const form = new FormData(); form.set("nom", "Ann Lee"); form.set("commande", "#1001"); form.set("email", "faux");
+    expect(decodeURIComponent((await POST(new Request(`http://x/api/renoncer/${pid}`, { method: "POST", body: form }), ctx)).headers.get("location")!).replace(/\+/g, " ")).toMatch(/A valid email is required/);
+    form.set("email", "ann@example.test"); await POST(new Request(`http://x/api/renoncer/${pid}`, { method: "POST", body: form }), ctx);
+    await resiliation.resilier(pid, { nom: "Ann Lee", contrat: "Monthly box", email: "ann@example.test" });
+    for (const d of declarationsRecues(pid)) expect(`${d.ecrit.sujet}\n${d.ecrit.texte}`).not.toMatch(FRANCAIS);
+    expect(all<{ title: string }>("SELECT title FROM notifications WHERE project_id=? ORDER BY title", pid).map((n) => n.title)).toEqual(["Une résiliation vient d'arriver", "Une rétractation vient d'arriver"]);
+    // Un site en français ne change pas d'un mot.
+    const fr = project(await account()) as string, ctxFr = { params: Promise.resolve({ pid: fr }), searchParams: Promise.resolve({}) };
+    expect(renderToStaticMarkup((await renoncer.default(ctxFr as never)) as never)).toContain("Renoncer au contrat ici");
+  });
+
   it("le site de SINA et la boutique Shopify portent le lien (boutiques seulement)", () => {
     const render = fs.readFileSync("src/lib/syna-agent/custom-theme/render.ts", "utf8");
     expect(render).toContain('(p.business === "services" ? html : avecResiliation(avecRetractation(html, retractationUrl(p.id)), p.id)');

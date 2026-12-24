@@ -46,7 +46,7 @@ it("un abonnement offert ne demande rien au service de paiement", async () => {
 });
 it("changer sa carte : la bonne personne, une adresse contrôlée, un refus clair sans service de paiement", async () => {
   await abonne();
-  const demande = () => portail();
+  const demande = () => portail(new Request("http://studio.test/api", { method: "POST" }));
   let corps = "", url = "https://billing.stripe.com/p/session/x";
   vi.stubGlobal("fetch", async (_u: string, o: any) => { corps = String(o.body); return new Response(JSON.stringify({ url }), { status: 200 }); });
   expect(await (await demande()).json()).toEqual({ url });

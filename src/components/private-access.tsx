@@ -61,7 +61,7 @@ export function PrivateAccess({ idea, next, proof }: { proof: string; idea?: str
     <div className="grid gap-5">
       <h1 className="font-display text-4xl font-semibold">{t("Premier accès privé", "First private sign-in")}</h1>
       {access && <>
-        <p className="text-sm text-ink-2">{t("La création des comptes est réservée au propriétaire. Si un autre navigateur est déjà autorisé, termine la création dans celui-ci.", "Only the owner can set up accounts. If another browser is already approved, finish setup there.")}</p>
+        <p className="text-sm text-ink-2">{t("La création des comptes est réservée au propriétaire. Si un autre navigateur est déjà autorisé, terminez la création dans celui-ci.", "Only the owner can set up accounts. If another browser is already approved, finish setup there.")}</p>
         <details className="min-w-0 rounded-2xl border border-line p-4 text-sm">
           <summary className="cursor-pointer font-medium">{t("Autoriser ce navigateur", "Authorize this browser")}</summary>
           <p className="mt-3">{t("Dans le terminal de votre espace de travail privé, lancez la commande ci-dessous pour ce navigateur uniquement. Vérifiez que l'accès 3000 est privé.", "In your private workspace's terminal, run the command below for this browser only. Check that port 3000 is private.")}</p>

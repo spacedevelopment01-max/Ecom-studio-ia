@@ -21,8 +21,8 @@ const cartes = (user: User) => {
 export const GET = handle(async () => ok({ cartes: cartes(await requireUser()).filter((c) => ["active", "past_due", "trial"].includes(c.status)).map((c) => ({ projectId: c.project_id, nom: c.nom, enRetard: c.status === "past_due" })) }));
 
 /** Ouvre la page sécurisée du service de paiement où le client change sa carte et règle une facture en attente. */
-export const POST = handle(async (req?: Request) => {
-  const user = await requireUser(), { projectId } = z.object({ projectId: z.string().max(100).optional() }).catch({}).parse(await req?.json().catch(() => ({})));
+export const POST = handle(async (req: Request) => {
+  const user = await requireUser(), { projectId } = z.object({ projectId: z.string().max(100).optional() }).catch({}).parse(await req.json().catch(() => ({})));
   if (!stripeKeys().secret) throw new HttpError(503, L("Le paiement en ligne n'est pas encore ouvert.", "Online payment isn't open yet."));
   const liste = cartes(user), c = projectId ? liste.find((x) => x.project_id === projectId) : liste[0];
   if (!c) throw new HttpError(404, L("Aucune carte n'est enregistrée : votre premier paiement la demandera.", "No card is saved: your first payment will ask for it."));

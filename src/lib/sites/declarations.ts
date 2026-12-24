@@ -5,9 +5,9 @@
  * Demandes jusqu'à ce qu'il les note comme réglés, et SINA les lui rappelle. Aucune IA, rien n'est envoyé tout seul.
  */
 import { all, now, run } from "../db";
-import { loadProject } from "../projects";
-import { resiliationsDuProjet, texteConfirmation } from "./resiliation";
-import { retractationsDuProjet, texteAccuse } from "./retractation";
+import { langueDesClients, loadProject } from "../projects";
+import { resiliationsDuProjet, sujetConfirmation, texteConfirmation } from "./resiliation";
+import { retractationsDuProjet, sujetAccuse, texteAccuse } from "./retractation";
 
 /** Rembourser « au plus tard dans les quatorze jours » qui suivent la déclaration (code de la consommation, article L. 221-24). */
 export const DELAI_DE_REMBOURSEMENT = 14 * 86_400_000;
@@ -18,17 +18,17 @@ export type DeclarationRecue = {
 };
 
 export function declarationsRecues(projectId: string): DeclarationRecue[] {
-  const boutique = loadProject(projectId).name;
+  const boutique = loadProject(projectId).name, lang = langueDesClients(projectId);
   const reglees = new Map([...reglements("retractations", projectId), ...reglements("resiliations", projectId)]);
   return [
     ...retractationsDuProjet(projectId).map((r): DeclarationRecue => ({
       id: r.id, sorte: "retractation", nom: r.nom, objet: r.commande, email: r.email, recueLe: r.created_at, ecritEnvoye: !!r.accuse_at,
-      ecrit: { sujet: `Accusé de réception de votre rétractation — ${boutique}`, texte: texteAccuse(boutique, r, r.created_at) },
+      ecrit: { sujet: sujetAccuse(boutique, lang), texte: texteAccuse(boutique, r, r.created_at, lang) },
       avant: r.created_at + DELAI_DE_REMBOURSEMENT, finVoulue: null, regleeLe: reglees.get(r.id) ?? null,
     })),
     ...resiliationsDuProjet(projectId).map((r): DeclarationRecue => ({
       id: r.id, sorte: "resiliation", nom: r.nom, objet: r.contrat, email: r.email, recueLe: r.created_at, ecritEnvoye: !!r.confirme_at,
-      ecrit: { sujet: `Confirmation de votre demande de résiliation — ${boutique}`, texte: texteConfirmation(boutique, { nom: r.nom, contrat: r.contrat, email: r.email, date: r.date_voulue ?? undefined }, r.created_at) },
+      ecrit: { sujet: sujetConfirmation(boutique, lang), texte: texteConfirmation(boutique, { nom: r.nom, contrat: r.contrat, email: r.email, date: r.date_voulue ?? undefined }, r.created_at, lang) },
       avant: null, finVoulue: r.date_voulue, regleeLe: reglees.get(r.id) ?? null,
     })),
   ].sort((a, b) => b.recueLe - a.recueLe);
