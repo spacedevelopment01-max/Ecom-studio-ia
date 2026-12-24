@@ -59,6 +59,18 @@ describe("ce qu'un geste permet enfin", () => {
     expect(lire("src/components/studio/project-dashboard.tsx")).toContain("body: { avoid: mot.avoid, remove: true }");
   });
 
+  it("au Catalogue comme sur la fiche du produit, « 0,5 L » est une taille, pas deux ; et corriger d'anciennes tailles coupées compte comme un changement", () => {
+    const catalogue = lire("src/components/studio/tab-catalogue.tsx");
+    expect(catalogue).toContain("apres = valeursSaisies(texte).filter(");
+    // Écrites à la suite, « 0 » et « 5 L » ressemblaient à « 0,5 L » : la correction passait pour rien.
+    expect(catalogue).toContain("JSON.stringify(apres) === JSON.stringify(avant)");
+  });
+
+  it("un refus sur une publication nomme le champ, et l'angle qui manque se cherche là où il est", () => {
+    for (const [champ, dit] of [["horizonDays", "jours préparés d'avance"], ["paidCapEurWeek", "plafond de la semaine"], ["editorial", "contenu de la publication"], ["musique", "musique"]] as const) expect(saisieEnClair([{ code: "too_small", origin: "string", minimum: 4, message: "Too small", path: [champ] }]).toLowerCase()).toContain(dit);
+    expect(lire("src/lib/marketing-strategy/index.ts")).toContain("Il se choisit avec SINA, dans l'onglet Angles, ou dans le menu");
+  });
+
   it("un refus dans Connexions, Fichiers ou les imprimés nomme le champ", () => {
     for (const [champ, dit] of [["shop", "adresse de la boutique"], ["clientSecret", "secret de l'application"], ["folderId", "dossier"], ["positioning", "positionnement"]] as const) expect(saisieEnClair([{ code: "too_small", origin: "string", minimum: 4, message: "Too small", path: [champ] }]).toLowerCase()).toContain(dit);
   });

@@ -19,6 +19,7 @@ import { LigneContenu, lireNombre, nb, Rate, Vignette } from "./contenus-commun"
 import { dansLOrdre, deplace, useGestes } from "./gestes";
 import { estAlimentaire, lignePrixUnite, manquePourVendre, REMISE_MAX_ALIMENT, UNITES } from "@/lib/products/infos-obligatoires";
 import { enHtml, enTexte } from "@/lib/products/texte-description";
+import { valeursSaisies } from "@/lib/project-types";
 import { contient } from "@/lib/recherche";
 
 type Variant = { id: string; options: string[]; sku: string; price: number | null; compareAt: number | null; stock: number | null; stockPolicy: "deny" | "continue"; image: string | null; barcode: string; weightGrams: number | null };
@@ -375,8 +376,8 @@ function ProductEditor({ product, autres, templates, onClose, onPerime, onSaved 
   };
   /** Une valeur renommée (« Sable » devient « Sable doux ») garde son prix, son stock et sa référence. */
   const changerValeurs = (i: number, texte: string) => {
-    const avant = d.options[i].values, vus = new Set<string>(), apres = list(texte).filter((x) => { const k = x.toLowerCase(); if (vus.has(k)) return false; vus.add(k); return true; });
-    if (apres.join() === avant.join()) return;
+    const avant = d.options[i].values, vus = new Set<string>(), apres = valeursSaisies(texte).filter((x) => { const k = x.toLowerCase(); if (vus.has(k)) return false; vus.add(k); return true; });
+    if (JSON.stringify(apres) === JSON.stringify(avant)) return;
     if (!avant.length && apres.length) refaire((vs) => vs.map((v) => (v.options.length <= i ? { ...v, options: [...v.options, apres[0]] } : v)));
     else if (apres.length === avant.length) refaire((vs) => vs.map((v) => { const k = avant.findIndex((x) => x.toLowerCase() === v.options[i]?.toLowerCase()); return k < 0 || apres.some((x) => x.toLowerCase() === avant[k].toLowerCase()) ? v : { ...v, options: v.options.map((o, j) => (j === i ? apres[k] : o)) }; }));
     set("options", d.options.map((x, j) => (j === i ? { ...x, values: apres } : x)));

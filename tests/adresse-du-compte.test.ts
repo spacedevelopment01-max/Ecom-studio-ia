@@ -17,7 +17,7 @@ import { setSetting } from "@/lib/settings";
 const SECRET = "un-mot-de-passe-d-essai";
 const envoi = (method: string, corps?: object) => new Request("http://localhost/api/me", { method, headers: { "content-type": "application/json" }, ...(corps ? { body: JSON.stringify(corps) } : {}) });
 const compte = async (nom = "Lena Essai") => { const u = await createUser(`compte-${id()}@essai.test`, SECRET, nom); jarre.jeton = `s-${id()}`; run("INSERT INTO sessions(id,user_id,expires_at,created_at) VALUES(?,?,?,?)", sha256(jarre.jeton), u.id, now() + 3600_000, now()); return u; };
-const moi = async () => (await (await GET(envoi("GET"))).json()).user as User & { emailEnAttente: string | null };
+const moi = async () => (await (await GET()).json()).user as User & { emailEnAttente: string | null };
 const demander = (email: string, password = SECRET) => POST(envoi("POST", { email, password }));
 const lien = () => decodeURIComponent(/jeton=([^\s]+)/.exec(poste.partis.at(-1)!.text)![1]);
 beforeEach(() => { poste.refuse = false; poste.partis = []; setSetting("smtp.host", "mail.essai.invalid"); setSetting("smtp.from", "studio@essai.invalid"); });
@@ -54,7 +54,7 @@ it("rien ne change sans le bon mot de passe, sans e-mail réglé, si le message 
   expect((await demander(u.email)).status).toBe(400);
   poste.refuse = true; expect((await demander(neuve)).status).toBe(502); expect((await moi()).emailEnAttente).toBeNull(); poste.refuse = false;
   await compte(); expect((await demander(neuve)).status).toBe(200);
-  const jeton = lien(); await DELETE(envoi("DELETE")); expect((await moi()).emailEnAttente).toBeNull();
+  const jeton = lien(); await DELETE(); expect((await moi()).emailEnAttente).toBeNull();
   expect((await PUT(envoi("PUT", { token: jeton }))).status).toBe(400);
   setSetting("smtp.host", null); await compte(); const r = await demander(neuve); expect(r.status).toBe(503); expect((await r.json()).error).toContain("Assistance et suivi");
 });
