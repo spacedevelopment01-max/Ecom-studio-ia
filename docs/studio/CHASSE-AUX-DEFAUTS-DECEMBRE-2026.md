@@ -12,9 +12,13 @@ studio d'affichage », puis : « Tu dois impérativement corriger tout ce genre 
   routes, ses tâches), et garde ce qu'on y change. Seules les créations payantes y sont arrêtées, et le disent.
 - **Le vrai Studio** avait le même genre de défaut, plus discret : une page se relit toute seule, et une lecture partie avant un geste du client, arrivée après lui,
   remettait l'ancien choix à l'écran. Chaque enregistrement se compte maintenant au centre ; une lecture qui en a croisé un est jetée et refaite.
+- **« SINA à côté » et « Grand écran »** : refermée à la croix, SINA ne se rouvrait plus avec « SINA à côté », dont le bouton restait enfoncé. Sur un petit ordinateur ou une tablette
+  couchée, ce bouton ne montrait qu'un liseré ; au téléphone, ces deux mots ne disaient pas ce qu'on y voyait. Le choix se voit maintenant tout de suite, à toutes les tailles : dès
+  1 024 pixels de large, elle se tient vraiment à côté, et le menu se fait en icônes le temps qu'elle est là. Au téléphone et sur une tablette debout, les deux choix s'appellent
+  « Quatre boutons » et « La barre de SINA », et ce qui n'y servirait à rien n'est plus proposé.
 - **Dans « Personnaliser l'interface »** : le clair demandé hors d'un projet revenait sombre dedans ; « Ce projet seulement » gagnait tout le Studio ; « Réglages par défaut »
-  ne changeait rien à l'écran ; de deux réglages faits de suite, l'un effaçait l'autre ; la densité ne faisait rien, et la taille du texte presque rien. La taille du texte vaut
-  maintenant dans tout le Studio, fenêtres comprises.
+  ne changeait rien à l'écran ; de deux réglages faits de suite, l'un effaçait l'autre ; la densité ne faisait rien, et la taille du texte presque rien. La taille du texte et le bleu
+  d'accent valent maintenant dans tout le Studio, fenêtres comprises : le bleu choisi ne colorait que le menu.
 - **Une vingtaine de boutons** (« Supprimer », « Retirer », « Fermer ») attendaient une question du navigateur. Dans la visite et dans l'application de certains téléphones, elle
   répond « non » toute seule, sans rien afficher : le bouton ne faisait rien. La question est maintenant une fenêtre du Studio.
 

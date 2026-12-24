@@ -14,6 +14,6 @@ export default async function StudioLayout({ children }: { children: React.React
   const user = await currentUser();
   // Sans session : retour à la page demandée après la connexion (chemin interne uniquement).
   if (!user) redirect(`/connexion?suite=${encodeURIComponent(safeNextPath((await headers()).get("x-ecs-path")))}`);
-  const { appearance, textSize } = readSynaPrefs(user.id).account;
-  return <ToastProvider><ApparenceDuCompte choix={appearance ?? null} texte={textSize} /><PreviewBridge />{children}</ToastProvider>;
+  const { appearance, textSize, accent } = readSynaPrefs(user.id).account;
+  return <ToastProvider><ApparenceDuCompte choix={appearance ?? null} texte={textSize} bleu={accent} /><PreviewBridge />{children}</ToastProvider>;
 }

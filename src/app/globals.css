@@ -56,6 +56,23 @@
   color-scheme: dark;
 }
 
+/*
+ * « Bleu d'accent » choisi dans « Personnaliser » : le travail et les fenêtres le suivent, pas seulement le cadre (`poserLeBleu`). Rien de choisi, ou le bleu d'encre :
+ * les bleus ci-dessus, inchangés. Aussi lisibles qu'eux, en clair comme en sombre (tests/bleu-d-accent.test.ts). Le logo du Studio garde toujours le sien.
+ */
+:root[data-bleu] { --marque: #2F5BEA; }
+:root[data-bleu="cobalt"] { --signal: #2443D6; --signal-2: #5C78F2; --signal-soft: #E8ECFC; --glow: rgba(36, 67, 214, .28); }
+:root[data-bleu="prusse"] { --signal: #1E4E8C; --signal-2: #4A8CC8; --signal-soft: #E4EDF7; --glow: rgba(30, 78, 140, .28); }
+@media (prefers-color-scheme: dark) {
+  :root[data-bleu]:not([data-theme="light"]) { --marque: #3D6EF0; }
+  :root[data-bleu="cobalt"]:not([data-theme="light"]) { --signal: #5769F1; --signal-2: #A3B3FF; --signal-soft: #171E45; --glow: rgba(87, 105, 241, .45); }
+  :root[data-bleu="prusse"]:not([data-theme="light"]) { --signal: #2F7ABF; --signal-2: #A8CCF2; --signal-soft: #122236; --glow: rgba(47, 122, 191, .45); }
+}
+:root[data-bleu][data-theme="dark"] { --marque: #3D6EF0; }
+:root[data-bleu="cobalt"][data-theme="dark"] { --signal: #5769F1; --signal-2: #A3B3FF; --signal-soft: #171E45; --glow: rgba(87, 105, 241, .45); }
+:root[data-bleu="prusse"][data-theme="dark"] { --signal: #2F7ABF; --signal-2: #A8CCF2; --signal-soft: #122236; --glow: rgba(47, 122, 191, .45); }
+:root[data-bleu] .logo-ia { color: var(--marque); }
+
 @theme inline {
   --color-paper: var(--paper);
   --color-paper-2: var(--paper-2);

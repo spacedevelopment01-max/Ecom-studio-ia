@@ -488,11 +488,11 @@ export function Logo({ className, compact }: { className?: string; compact?: boo
       <svg viewBox="0 0 64 64" className="size-8 shrink-0" aria-hidden>
         <rect width="64" height="64" rx="16" fill="currentColor" />
         <path d="M18 20h22v6H25v4h13v6H25v4h15v6H18z" fill="var(--paper)" />
-        <circle cx="46" cy="44" r="5" fill="var(--signal)" />
+        <circle cx="46" cy="44" r="5" fill="var(--marque, var(--signal))" />
       </svg>
       {!compact && (
         <span className="font-display text-[17px] font-semibold leading-none tracking-tight">
-          E-COM STUDIO <span className="serif-i text-signal">ia</span>
+          E-COM STUDIO <span className="serif-i text-signal logo-ia">ia</span>
         </span>
       )}
     </span>

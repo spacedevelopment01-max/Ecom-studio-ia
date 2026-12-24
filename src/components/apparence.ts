@@ -13,6 +13,7 @@ import { useParams } from "next/navigation";
 import { studioFetch } from "@/lib/studio-fetch";
 import { useAppareilSombre } from "./appareil";
 import type { SynaAppearance, SynaTextSize, SynaUiPrefs } from "@/lib/syna-ui/preferences";
+import type { SynaAccent } from "@/lib/syna-ui/tokens";
 
 const ICI = "ecs-theme", COMPTE = "ecs-theme-compte", duProjet = (id: string) => `ecs-theme:${id}`;
 const lire = (cle: string): SynaAppearance | null => { try { const v = localStorage.getItem(cle); return v === "light" || v === "dark" || v === "auto" ? v : null; } catch { return null; } };
@@ -50,25 +51,29 @@ export function choisirIci(v: "light" | "dark") {
 }
 
 /**
- * « TAILLE DU TEXTE : GRANDE » vaut pour tout le Studio, fenêtres comprises : le menu et la conversation étaient seuls à grandir. Posée sur la page entière
- * (globals.css) et retenue sur l'appareil pour le premier dessin (src/app/layout.tsx), l'exception d'un projet restant chez lui, comme le clair ou le sombre.
+ * Un réglage qui vaut pour tout le Studio, fenêtres comprises : posé sur la page entière (globals.css) et retenu sur l'appareil pour le premier dessin
+ * (src/app/layout.tsx), l'exception d'un projet restant chez lui, comme le clair ou le sombre. `pose` : ce qui change la page ; le reste est ce qu'elle est d'elle-même.
  */
-const TEXTE = "ecs-texte";
-export function poserLeTexte(compte: SynaTextSize | undefined, projet?: { id: string; choix: SynaTextSize | undefined }) {
-  const garder = (cle: string, v: SynaTextSize | undefined) => { try { if (v) localStorage.setItem(cle, v); else localStorage.removeItem(cle); } catch { /* stockage indisponible : la taille se pose après le premier dessin */ } };
-  garder(TEXTE, compte);
-  if (projet) garder(`${TEXTE}:${projet.id}`, projet.choix);
-  const r = document.documentElement;
-  if ((projet?.choix ?? compte) === "large") r.dataset.texte = "large"; else delete r.dataset.texte;
-}
+const surLaPage = <T extends string>(nom: "texte" | "bleu", pose: readonly T[]) => (compte: T | null | undefined, projet?: { id: string; choix: T | null | undefined }) => {
+  const garder = (cle: string, v: T | null | undefined) => { try { if (v) localStorage.setItem(cle, v); else localStorage.removeItem(cle); } catch { /* stockage indisponible : le réglage se pose après le premier dessin */ } };
+  garder(`ecs-${nom}`, compte);
+  if (projet) garder(`ecs-${nom}:${projet.id}`, projet.choix);
+  const r = document.documentElement, v = projet?.choix ?? compte;
+  if (v && pose.includes(v)) r.dataset[nom] = v; else delete r.dataset[nom];
+};
+/** « TAILLE DU TEXTE : GRANDE » : le menu et la conversation étaient seuls à grandir. */
+export const poserLeTexte = surLaPage<SynaTextSize>("texte", ["large"]);
+/** « BLEU D'ACCENT » : seul le cadre changeait de bleu ; au téléphone, on ne voyait presque rien. Le bleu d'encre, ou rien de choisi : les bleus du Studio, inchangés. */
+export const poserLeBleu = surLaPage<SynaAccent>("bleu", ["cobalt", "prusse"]);
 
-/** Posés dans le cadre du Studio : hors d'un projet aussi, l'apparence et la taille du texte du compte s'affichent (la liste des projets d'un autre appareil les ignorait). Dans un projet, `syna-prefs.tsx` s'en charge. */
-export function ApparenceDuCompte({ choix, texte }: { choix: SynaAppearance | null; texte?: SynaTextSize }) {
+/** Posés dans le cadre du Studio : hors d'un projet aussi, l'apparence, la taille du texte et le bleu du compte s'affichent (la liste des projets d'un autre appareil les ignorait). Dans un projet, `syna-prefs.tsx` s'en charge. */
+export function ApparenceDuCompte({ choix, texte, bleu }: { choix: SynaAppearance | null; texte?: SynaTextSize; bleu?: SynaAccent | null }) {
   const dansUnProjet = !!useParams<{ projectId?: string }>().projectId;
   useEffect(() => { if (!dansUnProjet && !choixFaitIci()) poserApparence(choix); }, [choix]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!dansUnProjet) poserLeTexte(texte); }, [texte]); // eslint-disable-line react-hooks/exhaustive-deps
-  // L'accueil public et les pages sans compte gardent leur taille.
-  useEffect(() => () => { delete document.documentElement.dataset.texte; }, []);
+  useEffect(() => { if (!dansUnProjet) poserLeBleu(bleu); }, [bleu]); // eslint-disable-line react-hooks/exhaustive-deps
+  // L'accueil public et les pages sans compte gardent leur taille et leur bleu.
+  useEffect(() => () => { const r = document.documentElement; delete r.dataset.texte; delete r.dataset.bleu; }, []);
   return null;
 }
 

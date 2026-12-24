@@ -46,6 +46,6 @@ describe("grande partout, retrouvée au premier dessin", () => {
   it("posée par le cadre du Studio et par chaque projet ; quitter le Studio la retire", () => {
     expect(lire("src/app/studio/layout.tsx")).toContain("texte={textSize}");
     expect(lire("src/components/studio/syna-prefs.tsx")).toContain("poserLeTexte(texteDuCompte, { id: projectId, choix: texteDuProjet });");
-    expect(lire("src/components/apparence.ts")).toContain("useEffect(() => () => { delete document.documentElement.dataset.texte; }, []);");
+    expect(lire("src/components/apparence.ts")).toContain("useEffect(() => () => { const r = document.documentElement; delete r.dataset.texte; delete r.dataset.bleu; }, []);");
   });
 });
