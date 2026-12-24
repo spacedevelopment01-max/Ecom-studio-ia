@@ -56,6 +56,17 @@ export function useSynaShellPrefs(): ResolvedSynaPrefs {
   return useOptionalSynaPrefs()?.resolved ?? resolveSynaPrefs();
 }
 
+/**
+ * « [ » replie le menu ; Alt + 1 à 9 ouvre un espace. Sur un clavier français, « [ » se fait avec AltGr (que Windows annonce comme Ctrl + Alt) ou Alt + Maj
+ * (Mac), et la rangée du haut écrit « & é " » : c'est la touche qui compte, pas son signe.
+ */
+export function toucheDuMenu(e: Pick<KeyboardEvent, "key" | "code" | "altKey" | "ctrlKey" | "metaKey">): "replier" | number | null {
+  if (e.metaKey) return null;
+  if (e.key === "[") return e.altKey || !e.ctrlKey ? "replier" : null;
+  const n = e.altKey && !e.ctrlKey ? /^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1] : undefined;
+  return n ? Number(n) : null;
+}
+
 /** Les panneaux du cadre ouverts en ce moment, le dernier ouvert en dernier. */
 const ouverts: RefObject<HTMLElement | null>[] = [];
 
@@ -250,11 +261,9 @@ function ShellInner({ projectId, children, building }: { projectId: string; chil
         keysRef.current.toggleSyna();
         return;
       }
-      if (typing || e.metaKey) return;
-      // Sur un clavier français, « [ » se fait avec AltGr (que Windows annonce comme Ctrl + Alt) ou Alt + Maj (Mac).
-      if (e.key === "[" && (e.altKey || !e.ctrlKey)) { if (!keysRef.current.plein) keysRef.current.toggleFold(); return; }
-      // La touche, pas le signe : sans Maj, la rangée du haut d'un clavier français écrit « & é " ».
-      const n = e.altKey && !e.ctrlKey ? /^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1] : undefined, vers = n && keysRef.current.espaces[Number(n) - 1];
+      const touche = typing ? null : toucheDuMenu(e);
+      if (touche === "replier") { if (!keysRef.current.plein) keysRef.current.toggleFold(); return; }
+      const vers = touche && keysRef.current.espaces[touche - 1];
       if (vers) { e.preventDefault(); router.push(`/studio/${projectId}/${vers.id}`); }
     };
     window.addEventListener("keydown", onKey);

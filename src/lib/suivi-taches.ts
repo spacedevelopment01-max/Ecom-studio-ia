@@ -28,6 +28,16 @@ const OU: [RegExp, string][] = [
 /** L'onglet où se trouve le résultat de cette tâche, ou null si elle n'en a pas d'évident. */
 export const ouVoirLaTache = (type: string): string | null => OU.find(([re]) => re.test(type))?.[1] ?? null;
 
+/**
+ * L'historique relu : une tâche qui finit s'ajoute en haut, et les plus anciennes déjà ouvertes par le client le restent (elles se repliaient à chaque fin de
+ * tâche), sauf celle qu'il vient de relancer. `page` : 0 pour une relecture, sinon la page de plus qu'il a demandée.
+ */
+export function fondreLHistorique<T extends { id: string }>(avant: readonly T[] | null, recues: readonly T[], page: number, enCours: readonly { id: string }[]): T[] {
+  if (!avant) return [...recues];
+  if (page) return [...avant, ...recues.filter((j) => !avant.some((a) => a.id === j.id))];
+  return [...recues, ...avant.filter((a) => ![...recues, ...enCours].some((j) => j.id === a.id))];
+}
+
 /** Peut-on l'annuler ? Tant qu'elle n'est pas finie. */
 export const annulable = (status: string) => ["queued", "running", "paused"].includes(status);
 /**
