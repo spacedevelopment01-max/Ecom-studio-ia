@@ -3,8 +3,9 @@
  * Ce que partagent les écrans des publications (22 décembre 2026) : les mots du statut quand le client publie lui-même, le nom des
  * formats, copier un texte, envoyer ses fichiers un par un, se relire quand quelque chose vient d'être enregistré ailleurs.
  */
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, cx } from "../ui";
+import { apresEnvoi } from "./saisie-publication";
 import type { AssetView } from "./common";
 
 export const NET: Record<string, { label: string; color: string }> = {
@@ -44,6 +45,36 @@ export function useRelecture(relire: () => void, concerne: RegExp = /./) {
     window.addEventListener("studio:ecrit", ecrit); window.addEventListener("syna:refresh", agent);
     return () => { clearTimeout(h); window.removeEventListener("studio:ecrit", ecrit); window.removeEventListener("syna:refresh", agent); };
   }, []);
+}
+
+/** Dix photos au plus ; une vidéo se publie seule : elle prend la place des photos, et une photo prend la sienne. `mot` : ce qui n'a pas été gardé, à dire. */
+export function ajouterMedias<T extends { id: string; kind: string }>(deja: T[], neufs: T[], t: Mots): { medias: T[]; mot: string | null } {
+  const film = neufs.find((m) => m.kind === "video");
+  if (film) return { medias: [film], mot: deja.some((m) => m.id !== film.id) || neufs.length > 1 ? t("Une vidéo se publie seule : elle prend la place du reste.", "A video goes alone: it takes the place of the rest.") : null };
+  const photos = deja.filter((m) => m.kind !== "video"), tout = [...photos, ...neufs.filter((m) => m.kind === "image" && !deja.some((d) => d.id === m.id))];
+  return { medias: tout.slice(0, 10), mot: tout.length > 10 ? t("Dix photos au plus : les suivantes ne sont pas ajoutées.", "Ten photos at most: the next ones aren't added.") : photos.length < deja.length && neufs.length ? t("Une vidéo se publie seule : les photos prennent sa place.", "A video goes alone: the photos take its place.") : null };
+}
+
+const enCours = new Map<string, object>();
+/**
+ * Ce qui s'écrit dans une rubrique y est encore quand on va voir ailleurs et qu'on revient (le temps de la visite). Seulement ce qui a été
+ * touché : le reste vient du départ de l'écran, ou du serveur. `oublier` : c'est créé ou enregistré ; avec ce qui est parti, garde ce qui
+ * a été écrit pendant l'envoi.
+ */
+export function useEnCours<T extends object>(cle: string): readonly [ecrit: Partial<T>, changer: (x: Partial<T>) => void, oublier: (parti?: Partial<T>) => void] {
+  const [ecrit, setEcrit] = useState<Partial<T>>(() => (enCours.get(cle) ?? {}) as Partial<T>), ref = useRef(ecrit);
+  const poser = useCallback((x: Partial<T>) => { ref.current = x; enCours.set(cle, x); setEcrit(x); }, [cle]);
+  return [ecrit, useCallback((x) => poser({ ...ref.current, ...x }), [poser]), useCallback((parti) => poser(parti ? apresEnvoi(ref.current, parti) : {}), [poser])];
+}
+
+/** Fermer ou recharger la page en pleine écriture : le navigateur demande d'abord, au lieu d'emporter le texte. */
+export function useAvantDeFermer(ecrit: boolean) {
+  useEffect(() => {
+    if (!ecrit) return;
+    const retenir = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", retenir);
+    return () => window.removeEventListener("beforeunload", retenir);
+  }, [ecrit]);
 }
 
 const MAXI = 200 * 1024 * 1024;

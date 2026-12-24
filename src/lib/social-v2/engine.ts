@@ -1,5 +1,5 @@
 import {serviceStrategyProject} from '../marketing-strategy';
-import { recordedContentStrategy, strategyContent } from "../strategy-consumption";
+import { recordedContentStrategy, strategyContent, withCommunicationStrategy } from "../strategy-consumption";
 import { planOfProject } from "../plan-gates";
 import { PLANS } from "../plans";
 /**
@@ -19,6 +19,7 @@ import { createHash } from "node:crypto";
 import { lintClaims } from "../ai/tasks";
 import { extraDesFaits } from "../syna-agent/faits-a-montrer";
 import { limitesDuProjet } from "../syna-agent/angles-v2/communication";
+import { suivreDansLeCalendrier } from "../syna-agent/calendar";
 import { EUR } from "../billing";
 import { budgetPctOf, budgetPctText } from "../ai/budget-pct";
 import { enqueue } from "../jobs";
@@ -93,25 +94,37 @@ export function planFromAsk(p: Project, text: string, o: { at?: number; lang?: "
   return { ...r, ask, request: req, notes };
 }
 
-/** `format` : format voulu (ramené au format natif du réseau) ; utilisé par les retouches en une phrase. */
-export type ManualPatch = { title?: string; caption?: string; editorial?:Editorial; hashtags?: string; link?: string | null; media?: string[]; scheduledAt?: number; network?: Platform; format?: PostFormat; connectionId?: string | null };
+/**
+ * `format` : format voulu (ramené au format natif du réseau) ; utilisé par les retouches en une phrase. Sans lui, le format suit les
+ * fichiers posés. `scheduledAt: null` : elle n'a plus de jour.
+ */
+export type ManualPatch = { title?: string; caption?: string; editorial?:Editorial; hashtags?: string; link?: string | null; media?: string[]; scheduledAt?: number | null; network?: Platform; format?: PostFormat; connectionId?: string | null };
+
+/** Le format qui va avec les fichiers posés. Sans fichier, le format prévu reste ; une story d'un seul fichier reste une story. */
+export function formatDesFichiers(actuel: PostFormat, fichiers: ({ kind: string } | undefined)[]): PostFormat {
+  if (!fichiers.length || (actuel === "story" && fichiers.length === 1)) return actuel;
+  if (fichiers.some((f) => f?.kind === "video")) return ["video", "reel", "short"].includes(actuel) ? actuel : "video";
+  return fichiers.length > 1 ? "carousel" : ["image", "pin"].includes(actuel) ? actuel : "image";
+}
 
 /** Modification manuelle (gratuite, aucune IA). Une version approuvée modifiée redevient « à valider ». */
 export function editPostV2(p: Project, postId: string, patch: ManualPatch): { reapproval: boolean } {
-  const r = one<{ id: string; status: string; project_id: string; network: string }>("SELECT id, status, project_id, network FROM posts WHERE id = ?", postId);
-  if (!r || r.project_id !== p.id) throw new Error("publication introuvable");
-  if (["publishing", "published", "uncertain"].includes(r.status)) throw new Error("publication déjà envoyée : elle ne peut plus être modifiée");
-  if (patch.media) for (const m of patch.media) if (getAsset(m)?.project_id !== p.id) throw new Error("média étranger au projet");
+  const r = one<{ id: string; status: string; project_id: string; network: string; format: string; media: string; scheduled_at: number | null }>("SELECT id, status, project_id, network, format, media, scheduled_at FROM posts WHERE id = ?", postId);
+  if (!r || r.project_id !== p.id) throw new Error(L("publication introuvable", "post not found"));
+  if (["publishing", "published", "uncertain"].includes(r.status)) throw new Error(L("publication déjà envoyée : elle ne peut plus être modifiée", "post already sent: it can no longer be changed"));
+  if (patch.media) for (const m of patch.media) if (getAsset(m)?.project_id !== p.id) throw new Error(L("média étranger au projet", "this file is not in the project"));
   // Une date inchangée n'est pas un déplacement : une publication en retard se corrige sans changer de jour.
-  if (patch.scheduledAt !== undefined && patch.scheduledAt === one<{ scheduled_at: number | null }>("SELECT scheduled_at FROM posts WHERE id = ?", postId)?.scheduled_at) patch = { ...patch, scheduledAt: undefined };
-  if (patch.scheduledAt !== undefined) {
+  if (patch.scheduledAt !== undefined && patch.scheduledAt === r.scheduled_at) patch = { ...patch, scheduledAt: undefined };
+  if (patch.scheduledAt != null) {
     const why = moveRefusal(p.id, postId, patch.scheduledAt);
     if (why) throw new Error(why);
   }
-  if (patch.network && !(PLATFORMS as readonly string[]).includes(patch.network)) throw new Error("réseau inconnu");
+  if (patch.network && !(PLATFORMS as readonly string[]).includes(patch.network)) throw new Error(L("réseau inconnu", "unknown network"));
+  // Un autre réseau : le compte de l'ancien ne va plus, celui du nouveau prend sa place.
+  if (patch.network && patch.network !== r.network && patch.connectionId === undefined) patch = { ...patch, connectionId: connectionFor(p, patch.network) };
   if (patch.connectionId) {
     const c = one<{ user_id: string }>("SELECT user_id FROM connections WHERE id = ?", patch.connectionId);
-    if (!c || c.user_id !== p.userId) throw new Error("compte inconnu");
+    if (!c || c.user_id !== p.userId) throw new Error(L("compte inconnu", "unknown account"));
   }
   const sets: [string, unknown][] = [];
   if (patch.title !== undefined) sets.push(["title", patch.title.slice(0, 200)]);
@@ -126,12 +139,14 @@ export function editPostV2(p: Project, postId: string, patch: ManualPatch): { re
   if (patch.link !== undefined) sets.push(["link", patch.link]);
   if (patch.media) sets.push(["media", JSON.stringify(patch.media)]);
   if (patch.scheduledAt !== undefined) sets.push(["scheduled_at", patch.scheduledAt]);
-  if (patch.network || patch.format) {
-    // Changement de réseau ou de format : format natif du réseau (le plus proche du format voulu ou de l'actuel).
-    const cur = one<{ format: string }>("SELECT format FROM posts WHERE id = ?", postId)!.format as PostFormat;
+  // Sans jour, un envoi programmé n'a plus d'heure : elle reste seulement validée.
+  if (patch.scheduledAt === null && ["scheduled", "paused"].includes(r.status)) sets.push(["status", "approved"]);
+  if (patch.network || patch.format || patch.media) {
+    // Changement de réseau, de format ou de fichiers : format natif du réseau, celui voulu, sinon celui des fichiers posés.
     const net = patch.network ?? (r.network as Platform);
     if (patch.network) sets.push(["network", patch.network]);
-    sets.push(["format", nativeFormatFor(net, patch.format ?? cur)]);
+    const voulu = nativeFormatFor(net, patch.format ?? formatDesFichiers(r.format as PostFormat, (patch.media ?? json<string[]>(r.media, [])).map((m) => getAsset(m))));
+    if (voulu !== r.format) sets.push(["format", voulu]);
   }
   if (patch.connectionId !== undefined) sets.push(["connection_id", patch.connectionId]);
   if (!sets.length) return { reapproval: false };
@@ -141,10 +156,11 @@ export function editPostV2(p: Project, postId: string, patch: ManualPatch): { re
     for (const m of patch.media) addUsage(m, "post", postId, "Publication");
   }
   // Seul le déplacement (date) ne change pas la version ; tout le reste est une modification du client protégée.
-  const contentChanged = sets.some(([c]) => c !== "scheduled_at" && c !== "connection_id");
+  const contentChanged = sets.some(([c]) => c !== "scheduled_at" && c !== "connection_id" && c !== "status");
   if (contentChanged) strategyContent(p.id, "post", postId, { stamp: serviceStrategyProject(p.id)?recordedContentStrategy(p.id,"post",postId):null, protected: true });
   // Le texte corrigé ne dit plus l'ancien prix : la publication suit le nouveau, elle n'est plus retenue pour lui.
   if (patch.title !== undefined || patch.caption !== undefined || patch.media) suivreLesPrix(p, postId);
+  if (sets.some(([c]) => ["scheduled_at", "network", "format", "media"].includes(c))) suivreDansLeCalendrier(p.id, [postId]);
   return { reapproval: contentChanged ? afterEdit(postId) : false };
 }
 
@@ -224,6 +240,11 @@ export async function applySocialEdit(p: Project, text: string, deps: SocialDeps
   const base = { ids: plan.ids, costMicro: 0 };
   if (plan.kind === "unclear") return { ...base, applied: false, by: "none", unclear: true, summary: plan.summary };
   if (plan.kind === "local") return applyLocalEdit(p, plan, o);
+  // Ce que l'IA réécrit ou redessine suit l'angle choisi ; déplacer, supprimer ou valider n'en demande aucun.
+  return withCommunicationStrategy(p.id, () => retoucheParIA(p, plan, deps, o));
+}
+async function retoucheParIA(p: Project, plan: Exclude<SocialEditPlan, { kind: "unclear" } | { kind: "local" }>, deps: SocialDeps, o: { confirm?: boolean; maxCostEur?: number; approvedPct?: number | null }): Promise<EditOutcome> {
+  const base = { ids: plan.ids, costMicro: 0 };
   if (plan.action === "replace_media") return replaceImagesWithAi(p, plan, deps, o);
   // Réécriture IA : seulement les publications visées, estimée, confirmée, plafonnée.
   if (!deps.aiActive) return { ...base, applied: false, by: "none", needsAi: true, summary: L("Cette retouche demande l'IA, non disponible pour ce compte : modifiez les textes directement.", "This edit needs AI, which isn't available for this account: edit the texts directly.") };
@@ -349,8 +370,12 @@ function applyLocalEdit(p: Project, plan: LocalPlan, o: { confirm?: boolean; pla
     }
   }
   finishUndo(p.id, ids, created);
+  // Déplacées une par une ci-dessus : le calendrier de SINA suit en une fois.
+  suivreDansLeCalendrier(p.id, ids);
   const again = reapproval ? L(` — ${reapproval} publication(s) à valider de nouveau`, ` — ${reapproval} post(s) to approve again`) : "";
-  if (refused.length) return { ...base, applied: done > 0, by: "local", summary: L(`${plan.summary} — ${done} fait(es), ${refused.length} non modifiée(s)${again}`, `${plan.summary} — ${done} done, ${refused.length} not changed${again}`), refused };
+  // Ce qui n'a pas bougé dit pourquoi (une fois par raison).
+  const raisons = [...new Set(refused.map((x) => x.slice(x.indexOf(" : ") + 3)))].slice(0, 2).join(" ");
+  if (refused.length) return { ...base, applied: done > 0, by: "local", summary: L(`${plan.summary} — ${done} fait(es), ${refused.length} non modifiée(s)${again}. ${raisons}`, `${plan.summary} — ${done} done, ${refused.length} not changed${again}. ${raisons}`), refused };
   return { ...base, applied: true, by: "local", summary: `${plan.summary}${again}` };
 }
 
@@ -476,6 +501,7 @@ function undoLastEdit(p: Project): EditOutcome {
     removed += run("DELETE FROM posts WHERE id = ? AND project_id = ?", nid, p.id).changes;
   }
   run("DELETE FROM social_edit_undo WHERE project_id = ?", p.id);
+  suivreDansLeCalendrier(p.id, rows.map((r) => r.id as string));
   const keptNote = kept.length ? L(` ; ${kept.length} laissée(s) telle(s) quelle(s)`, `; ${kept.length} left as they are`) : "";
   return { ids: rows.map((r) => r.id as string), costMicro: 0, applied: restored + removed > 0, by: "local", refused: kept.length ? kept : undefined, summary: L(`Dernière modification annulée (« ${u.summary} ») : ${restored} publication(s) remise(s) comme avant${removed ? `, ${removed} copie(s) retirée(s)` : ""}${keptNote}.`, `Last change undone ("${u.summary}"): ${restored} post(s) restored${removed ? `, ${removed} cop(y|ies) removed` : ""}${keptNote}.`) };
 }

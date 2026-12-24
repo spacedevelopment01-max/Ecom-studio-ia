@@ -87,7 +87,7 @@ const REGLES: [string, string, string, string, string][] = [
   ["notify_errors", "Me prévenir d'un envoi raté", "Tell me if a send fails", "Un message dans vos notifications.", "A message in your notifications."],
 ];
 
-export function PostsPanel({ data, reload, onOpen, onPublier, onGo }: { data: Data; reload: () => void } & Gestes) {
+export function PostsPanel({ data, reload, onOpen, onPublier, onGo }: { data: Data; reload: () => Promise<unknown> | void } & Gestes) {
   const { id } = useProject(); const t = useT(); const toast = useToast();
   const relie = estRelie(data.accounts), tz = data.timezone || "Europe/Paris";
   const vus = useMemo(() => data.posts.map((p) => ({ p, e: etatDe(p, relie) })), [data.posts, relie]);
@@ -103,6 +103,8 @@ export function PostsPanel({ data, reload, onOpen, onPublier, onGo }: { data: Da
   const [mots, setMots] = useState("");
   const [nombre, setNombre] = useState(40);
   const [occupe, setOccupe] = useState<string | null>(null);
+  /** Les interrupteurs touchés, à leur nouvelle place le temps de l'enregistrement : chacun pour soi, le second n'attend pas le premier. */
+  const [reglees, setReglees] = useState<Record<string, boolean>>({});
   const garde = onglets.find((o) => o[0] === onglet)![2];
   const liste = vus.filter((x) => garde(x.e) && contient(`${x.p.title} ${x.p.caption} ${NET[x.p.network]?.label}`, mots)).sort((a, b) => onglet === "publiees" ? (b.p.publishedAt ?? 0) - (a.p.publishedAt ?? 0) : (a.p.scheduledAt ?? 9e15) - (b.p.scheduledAt ?? 9e15));
   const validables = liste.filter((x) => ["relire", "brouillon", "idee"].includes(x.e.cle) && !x.p.blocking.length);
@@ -113,14 +115,17 @@ export function PostsPanel({ data, reload, onOpen, onPublier, onGo }: { data: Da
       const n = (r.approved ?? r.scheduled ?? []).length, non = r.refused ?? [];
       if (n) toast("ok", action === "approve" ? t(`${n} publication${n > 1 ? "s" : ""} prête${n > 1 ? "s" : ""}.`, `${n} post${n > 1 ? "s" : ""} ready.`) : t(`${n} programmée${n > 1 ? "s" : ""}.`, `${n} scheduled.`));
       if (non.length) toast("bad", t(`${non.length} à corriger d'abord : ${non[0].reason}`, `${non.length} to fix first: ${non[0].reason}`));
-      setCoches(new Set()); reload();
+      await reload(); setCoches(new Set());
     } catch (e) { toast("bad", (e as Error).message); } finally { setOccupe(null); }
   };
+  /** La règle de ce genre : celle qui tourne, s'il en reste plusieurs d'avant. */
+  const regleDe = (genre: string) => data.automations.find((x) => x.kind === genre && x.status === "active") ?? data.automations.find((x) => x.kind === genre);
   const regle = async (genre: string, oui: boolean) => {
-    if (occupe) return; setOccupe(genre);
-    const a = data.automations.find((x) => x.kind === genre);
-    try { await api(`/api/projects/${id}/social/v2`, { body: a ? { action: "automation_status", automationId: a.id, status: oui ? "active" : "paused" } : { action: "automation", kind: genre } }); reload(); }
-    catch (e) { toast("bad", (e as Error).message); } finally { setOccupe(null); }
+    if (genre in reglees) return;
+    setReglees((x) => ({ ...x, [genre]: oui }));
+    const a = regleDe(genre);
+    try { await api(`/api/projects/${id}/social/v2`, { body: a ? { action: "automation_status", automationId: a.id, status: oui ? "active" : "paused" } : { action: "automation", kind: genre } }); await reload(); }
+    catch (e) { toast("bad", (e as Error).message); } finally { setReglees(({ [genre]: _fini, ...x }) => x); }
   };
   const vide: Record<string, [string, string]> = { relire: [t("Tout est relu", "Everything is reviewed"), t("Les prochaines publications à relire arriveront ici.", "The next posts to review will come here.")], publier: [t("Rien à publier maintenant", "Nothing to post right now"), t("Une publication prête arrive ici quand son heure est venue.", "A ready post comes here when its time has come.")], pretes: [t("Aucune publication prête", "No post ready"), t("Validez une publication : elle attendra son jour ici.", "Approve a post: it will wait for its day here.")], publiees: [t("Rien de publié pour l'instant", "Nothing posted yet"), t("Dites « C'est publié » après l'avoir mise en ligne : elle se range ici.", "Say “It's posted” once it's out: it is kept here.")], toutes: [t("Aucune publication", "No posts"), t("Écrivez la première.", "Write the first one.")] };
   return (
@@ -138,7 +143,7 @@ export function PostsPanel({ data, reload, onOpen, onPublier, onGo }: { data: Da
       {liste.length > nombre && <Button variant="secondary" className="justify-self-center" onClick={() => setNombre((n) => n + 40)}>{t(`Voir la suite (${liste.length - nombre})`, `Show more (${liste.length - nombre})`)}</Button>}
       <Card className="grid gap-4 p-5" data-automatismes>
         <div><h3 className="font-display text-lg font-semibold">{t("Ce que le Studio fait pour vous", "What the Studio does for you")}</h3><p className="text-sm text-muted">{t("Gratuit. Rien n'est publié sans vous.", "Free. Nothing is posted without you.")}</p></div>
-        {REGLES.filter(([k]) => relie || !["schedule_approved", "notify_errors"].includes(k)).map(([k, frl, enl, dfr, den]) => { const a = data.automations.find((x) => x.kind === k); return <div key={k} className="flex items-center justify-between gap-4" data-regle={k}><div className="grid min-w-0 gap-1"><Toggle checked={a?.status === "active"} disabled={occupe === k} onChange={(v) => regle(k, v)} label={t(frl, enl)} /><p className="pl-14 text-sm text-muted">{t(dfr, den)}{a?.status === "active" && a.last_result ? ` ${a.last_result}` : ""}</p></div></div>; })}
+        {REGLES.filter(([k]) => relie || !["schedule_approved", "notify_errors"].includes(k)).map(([k, frl, enl, dfr, den]) => { const a = regleDe(k), oui = reglees[k] ?? a?.status === "active"; return <div key={k} className="flex items-center justify-between gap-4" data-regle={k}><div className="grid min-w-0 gap-1"><Toggle checked={oui} disabled={k in reglees} onChange={(v) => regle(k, v)} label={t(frl, enl)} /><p className="pl-14 text-sm text-muted">{t(dfr, den)}{oui && data.enPause && ["prepare_next_week", "schedule_approved"].includes(k) ? ` ${t("En pause avec votre communication automatique : elle reprendra avec elle.", "Paused with your automatic communication: it resumes with it.")}` : a?.status === "active" && a.last_result ? ` ${a.last_result}` : ""}</p></div></div>; })}
       </Card>
     </div>
   );
@@ -148,7 +153,7 @@ export function StatsPanel({ data, onGo }: { data: Data; onGo: (s: string) => vo
   const t = useT(); const relie = estRelie(data.accounts);
   const lignes = data.platforms.map((pl) => { const l = data.posts.filter((p) => p.network === pl.id); return { id: pl.id, label: pl.label, publiees: data.stats.byPlatform.find((x) => x.platform === pl.id)?.published ?? l.filter((p) => p.status === "published").length, venir: l.filter((p) => ["prete", "publier", "programmee"].includes(etatDe(p, relie).cle)).length, mesures: Object.entries(data.stats.byPlatform.find((x) => x.platform === pl.id)?.metrics ?? {}).filter(([, m]) => m.value != null) }; }).filter((x) => x.publiees || x.venir);
   const total = lignes.reduce((n, x) => n + x.publiees, 0), maxi = Math.max(1, ...lignes.map((x) => x.publiees));
-  const MESURES: Record<string, [string, string]> = { reach: ["Personnes touchées", "Reach"], impressions: ["Affichages", "Impressions"], views: ["Vues", "Views"], likes: ["J'aime", "Likes"], comments: ["Commentaires", "Comments"], shares: ["Partages", "Shares"], saves: ["Enregistrements", "Saves"], clicks: ["Clics", "Clicks"], engagement: ["Réactions", "Engagement"], followers: ["Abonnés", "Followers"] };
+  const MESURES: Record<string, [string, string]> = { reach: ["Personnes touchées", "Reach"], impressions: ["Affichages", "Impressions"], views: ["Vues", "Views"], likes: ["J'aime", "Likes"], comments: ["Commentaires", "Comments"], shares: ["Partages", "Shares"], saves: ["Enregistrements", "Saves"], clicks: ["Clics", "Clicks"], interactions: ["J'aime et commentaires", "Likes and comments"], engagement: ["Réactions", "Engagement"], followers: ["Abonnés", "Followers"] };
   if (!lignes.length) return <Empty icon={<Send className="size-5" />} title={t("Vos chiffres commencent à la première publication", "Your numbers start with the first post")} action={<Button onClick={() => onGo("soi")}>{t("Écrire ma publication", "Write my post")}</Button>}>{t("Le Studio compte ce que vous publiez, réseau par réseau.", "The Studio counts what you post, network by network.")}</Empty>;
   return (
     <Card className="grid gap-6 p-5 sm:p-7" data-social-stats>

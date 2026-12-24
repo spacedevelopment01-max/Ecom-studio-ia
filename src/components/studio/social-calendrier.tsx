@@ -14,6 +14,7 @@ import { useLang, useT } from "../i18n";
 import { useProject } from "./project-context";
 import { AssetThumb } from "./common";
 import { Dot, estRelie, ETATS, etatDe, NET } from "./publications-commun";
+import { useGarde } from "./garde";
 import { useGlisser } from "./glisser";
 import type { Data, PostV } from "./social-studio";
 
@@ -30,7 +31,10 @@ export function CalendarPanel({ data, reload, onOpen, onPublier, onRange, onNouv
   const locale = lang === "en" ? enUS : fr;
   const tz = data.timezone || "Europe/Paris", relie = estRelie(data.accounts);
   const aujourdhui = formatInTimeZone(Date.now(), tz, "yyyy-MM-dd");
-  const [vue, setVue] = useState<Vue>("month");
+  // L'affichage choisi l'attend à la visite d'après ; ouvrir un jour depuis la grille n'est qu'un passage.
+  const [gardee, garderVue] = useGarde<Vue>("publications:calendrier", "month", VUES.map((x) => x[0]));
+  const [passage, setPassage] = useState(false);
+  const vue: Vue = passage ? "day" : gardee;
   const [ici, setIci] = useState(() => parse(aujourdhui, "yyyy-MM-dd", new Date()));
   const [net, setNet] = useState("all");
   /** Déplacées à l'écran tout de suite, en attendant la réponse. */
@@ -53,6 +57,7 @@ export function CalendarPanel({ data, reload, onOpen, onPublier, onRange, onNouv
   const deplacer = async (postId: string, jour: string) => {
     const p = data.posts.find((x) => x.id === postId);
     if (!p?.scheduledAt || FIXES.has(p.status) || formatInTimeZone(p.scheduledAt, tz, "yyyy-MM-dd") === jour) return;
+    if (jour < aujourdhui) return toast("info", t("Ce jour est passé : posez-la sur un jour à venir.", "That day has passed: drop it on a coming day."));
     const avant = p.scheduledAt; let at = fromZonedTime(`${jour}T${formatInTimeZone(avant, tz, "HH:mm")}:00`, tz).getTime();
     // Posée sur aujourd'hui à une heure déjà passée : la prochaine heure ronde, pour que le geste marche.
     if (jour === aujourdhui && at < Date.now()) { const h = Math.ceil((Date.now() + 300_000) / 3_600_000) * 3_600_000; if (formatInTimeZone(h, tz, "yyyy-MM-dd") === jour) at = h; }
@@ -60,7 +65,9 @@ export function CalendarPanel({ data, reload, onOpen, onPublier, onRange, onNouv
     const lisible = format(parse(jour, "yyyy-MM-dd", new Date()), lang === "en" ? "EEEE, MMMM d" : "EEEE do MMMM", { locale });
     try {
       await poser(postId, at); await reload();
-      onRetour(t(`Déplacée au ${lisible}, à ${formatInTimeZone(at, tz, "HH:mm")}.`, `Moved to ${lisible}, ${formatInTimeZone(at, tz, "HH:mm")}.`), async () => { await poser(postId, avant); });
+      const fait = t(`Déplacée au ${lisible}, à ${formatInTimeZone(at, tz, "HH:mm")}.`, `Moved to ${lisible}, ${formatInTimeZone(at, tz, "HH:mm")}.`);
+      // Elle était en retard : son ancien jour est passé, on ne propose pas un retour que le Studio refuserait.
+      if (avant > Date.now()) onRetour(fait, async () => { await poser(postId, avant); }); else toast("ok", fait);
     } catch (e) { toast("bad", (e as Error).message); } finally { setEnRoute((x) => { const y = { ...x }; delete y[postId]; return y; }); }
   };
   const { vol, carte, poignee } = useGlisser((pid, jour) => void deplacer(pid, jour));
@@ -101,8 +108,8 @@ export function CalendarPanel({ data, reload, onOpen, onPublier, onRange, onNouv
     </div>
   ); };
   const ajouter = (jour: string, className?: string) => jour < aujourdhui ? null : <button type="button" onClick={() => onNouvelle(jour)} className={cx("grid size-7 place-items-center rounded-full text-muted hover:bg-paper-2 hover:text-ink", className)} aria-label={t(`Ajouter une publication le ${format(parse(jour, "yyyy-MM-dd", new Date()), "do MMMM", { locale })}`, `Add a post on ${format(parse(jour, "yyyy-MM-dd", new Date()), "MMMM d", { locale })}`)}><Plus className="size-4" /></button>;
-  const accueille = (k: string) => (k >= aujourdhui ? { "data-depot": k } : {});
-  const surCase = (k: string) => vol?.cible === k && "bg-signal-soft ring-2 ring-inset ring-signal";
+  const accueille = (k: string) => ({ "data-depot": k });
+  const surCase = (k: string) => k >= aujourdhui && vol?.cible === k && "bg-signal-soft ring-2 ring-inset ring-signal";
   const semaine = [1, 2, 3, 4, 5, 6, 0];
   const nomJour = (d: number) => t(["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"][d], ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][d]);
 
@@ -115,7 +122,7 @@ export function CalendarPanel({ data, reload, onOpen, onPublier, onRange, onNouv
         </div>
         {vue !== "list" && choisi !== aujourdhui && <button type="button" onClick={() => setIci(parse(aujourdhui, "yyyy-MM-dd", new Date()))} className="min-h-11 text-sm underline underline-offset-4">{t("Aujourd'hui", "Today")}</button>}
         <div className="flex w-full flex-wrap items-center gap-2 @2xl:ml-auto @2xl:w-auto">
-          <div className="flex flex-1 rounded-full border border-line bg-card p-1 @2xl:flex-none" role="group" aria-label={t("Affichage", "View")}>{VUES.map(([v, frl, enl]) => <button key={v} type="button" data-view={v} aria-pressed={vue === v} onClick={() => setVue(v)} className={cx("min-h-9 flex-1 rounded-full px-3 text-sm", vue === v ? "bg-ink text-paper" : "text-ink-2 hover:text-ink")}>{t(frl, enl)}</button>)}</div>
+          <div className="flex flex-1 rounded-full border border-line bg-card p-1 @2xl:flex-none" role="group" aria-label={t("Affichage", "View")}>{VUES.map(([v, frl, enl]) => <button key={v} type="button" data-view={v} aria-pressed={vue === v} onClick={() => { garderVue(v); setPassage(false); }} className={cx("min-h-9 flex-1 rounded-full px-3 text-sm", vue === v ? "bg-ink text-paper" : "text-ink-2 hover:text-ink")}>{t(frl, enl)}</button>)}</div>
           {reseaux.length > 1 && <select value={net} onChange={(e) => setNet(e.target.value)} data-net-filter aria-label={t("Réseau", "Network")} className="h-11 rounded-full border border-line bg-card px-4 text-sm"><option value="all">{t("Tous les réseaux", "All networks")}</option>{reseaux.map((n) => <option key={n} value={n}>{NET[n]?.label ?? n}</option>)}</select>}
         </div>
       </div>
@@ -138,8 +145,8 @@ export function CalendarPanel({ data, reload, onOpen, onPublier, onRange, onNouv
             <div className="grid grid-cols-7">
               {jours.map((d, i) => { const k = cle(d), l = parJour.get(k) ?? [], dehors = vue === "month" && !isSameMonth(d, ici), maxi = vue === "month" ? 3 : 30; return (
                 <div key={k} data-day={k} {...accueille(k)} className={cx("group/jour min-w-0 border-line p-1.5", i % 7 !== 6 && "border-r", i < jours.length - 7 && "border-b", vue === "month" ? "min-h-32" : "min-h-96", dehors && "bg-paper-2/60", surCase(k))}>
-                  <div className="mb-1 flex h-7 items-center justify-between"><button type="button" onClick={() => (setIci(d), setVue("day"))} className={cx("grid h-7 min-w-7 place-items-center rounded-full px-1.5 text-sm tabular-nums", k === aujourdhui ? "bg-signal font-semibold text-signal-ink" : dehors || k < aujourdhui ? "text-muted hover:text-ink" : "font-medium hover:bg-paper-2")} aria-label={format(d, "do MMMM", { locale })}>{format(d, "d")}</button>{ajouter(k, "opacity-0 focus-visible:opacity-100 group-hover/jour:opacity-100")}</div>
-                  <div className="grid min-w-0 gap-1.5">{l.slice(0, maxi).map((p) => puce(p))}{l.length > maxi && <button type="button" onClick={() => (setIci(d), setVue("day"))} className="rounded-lg px-1.5 py-1 text-left text-xs text-muted hover:bg-paper-2 hover:text-ink">{t(`et ${l.length - maxi} de plus`, `and ${l.length - maxi} more`)}</button>}</div>
+                  <div className="mb-1 flex h-7 items-center justify-between"><button type="button" onClick={() => (setIci(d), setPassage(true))} className={cx("grid h-7 min-w-7 place-items-center rounded-full px-1.5 text-sm tabular-nums", k === aujourdhui ? "bg-signal font-semibold text-signal-ink" : dehors || k < aujourdhui ? "text-muted hover:text-ink" : "font-medium hover:bg-paper-2")} aria-label={format(d, "do MMMM", { locale })}>{format(d, "d")}</button>{ajouter(k, "opacity-0 focus-visible:opacity-100 group-hover/jour:opacity-100")}</div>
+                  <div className="grid min-w-0 gap-1.5">{l.slice(0, maxi).map((p) => puce(p))}{l.length > maxi && <button type="button" onClick={() => (setIci(d), setPassage(true))} className="rounded-lg px-1.5 py-1 text-left text-xs text-muted hover:bg-paper-2 hover:text-ink">{t(`et ${l.length - maxi} de plus`, `and ${l.length - maxi} more`)}</button>}</div>
                 </div>
               ); })}
             </div>

@@ -52,12 +52,13 @@ function ChangerLeJour({ q, envoyer, occupe }: { q: PublicationPrevue; envoyer: 
   const t = useT(), { lang } = useLang(), [valeur, setValeur] = useState(q.jour), champ = useRef<HTMLInputElement>(null);
   useEffect(() => setValeur(q.jour), [q.jour]);
   if (!q.bornes) return <span className="text-sm font-medium first-letter:uppercase">{jourEnMots(q.jour, lang)}</span>;
-  const poser = (v: string) => { if (v && v !== q.jour && v >= q.bornes!.du && v <= q.bornes!.au) void envoyer({ geste: "jour", publication: q.n, jour: v }).then((ok) => { if (!ok) setValeur(q.jour); }); };
+  const dedans = (v: string) => v >= q.bornes!.du && v <= q.bornes!.au;
+  const poser = (v: string) => { if (v && v !== q.jour) void envoyer({ geste: "jour", publication: q.n, jour: v }).then((ok) => { if (!ok) setValeur(q.jour); }); };
   return (
     <span className={cx(petit, "relative cursor-pointer focus-within:border-ink", occupe && "opacity-50")}>
       <CalendarDays className="size-3.5" aria-hidden /><span className="first-letter:uppercase">{jourEnMots(valeur || q.jour, lang)}</span><span className="text-muted">· {t("changer", "change")}</span>
       <input ref={champ} type="date" value={valeur} min={q.bornes.du} max={q.bornes.au} disabled={occupe} aria-label={t(`Changer le jour de la publication ${q.n}`, `Change the day of post ${q.n}`)}
-        onClick={() => { try { champ.current?.showPicker(); } catch { /* ce navigateur ouvre son calendrier lui-même */ } }} onChange={(e) => { setValeur(e.target.value); poser(e.target.value); }} onBlur={() => setValeur(q.jour)} className="absolute inset-0 size-full cursor-pointer opacity-0" />
+        onClick={() => { try { champ.current?.showPicker(); } catch { /* ce navigateur ouvre son calendrier lui-même */ } }} onChange={(e) => { setValeur(e.target.value); if (dedans(e.target.value)) poser(e.target.value); }} /* Écrit au clavier, un jour hors du plan part en quittant la case : le Studio répond entre quels jours choisir. */ onBlur={() => { if (valeur && !dedans(valeur)) poser(valeur); setValeur(q.jour); }} className="absolute inset-0 size-full cursor-pointer opacity-0" />
     </span>
   );
 }
@@ -193,10 +194,10 @@ function Carte({ c, projectId, onSaison, onRefusee }: { c: Campagne; projectId: 
 
 /** La suite de son calendrier : les prochains grands moments de son métier, et ses dates à lui, qu'il ajoute et retire ici. */
 function MomentsAVenir({ saison, projectId, onSaison }: { saison: SaisonDuProjet; projectId: string; onSaison: (s: SaisonDuProjet | null) => void }) {
-  const t = useT(), { lang } = useLang(), [nom, setNom] = useState(""), [jour, setJour] = useState(""), [chaqueAnnee, setChaqueAnnee] = useState(true), [occupe, setOccupe] = useState(false), [erreur, setErreur] = useState("");
+  const t = useT(), { lang } = useLang(), router = useRouter(), [nom, setNom] = useState(""), [jour, setJour] = useState(""), [chaqueAnnee, setChaqueAnnee] = useState(true), [occupe, setOccupe] = useState(false), [erreur, setErreur] = useState("");
   const envoyer = async (geste: Record<string, unknown>) => {
     setOccupe(true); setErreur("");
-    try { onSaison((await api<{ saison: SaisonDuProjet | null }>(`/api/projects/${projectId}/campagne-de-saison`, { body: geste })).saison); return true; }
+    try { onSaison((await api<{ saison: SaisonDuProjet | null }>(`/api/projects/${projectId}/campagne-de-saison`, { body: geste })).saison); router.refresh(); return true; }
     catch (e) { setErreur((e as Error).message); return false; }
     finally { setOccupe(false); }
   };
@@ -219,6 +220,19 @@ function MomentsAVenir({ saison, projectId, onSaison }: { saison: SaisonDuProjet
             ))}
           </ul>
         )}
+        {!!saison.deCote?.length && (
+          <ul className="grid gap-x-6 gap-y-2.5 @xl:grid-cols-2" data-moments-de-cote>
+            {saison.deCote.map((x) => (
+              <li key={x.cle} className="flex items-start justify-between gap-3" data-moment-de-cote={x.etat}>
+                <span className="min-w-0"><span className="block font-medium [overflow-wrap:anywhere]">{x.nom}</span><span className="block text-xs text-muted"><span className="inline-block first-letter:uppercase">{x.quand}</span> · {x.etat === "refusee" ? t("pas de campagne cette fois", "no campaign this time") : t("trop proche pour préparer sa campagne", "too close to prepare its campaign")}</span></span>
+                <span className="flex shrink-0 flex-wrap justify-end gap-2">
+                  {x.etat === "refusee" && <button type="button" className={petit} disabled={occupe} onClick={() => void envoyer({ cle: x.cle, geste: "reprendre" })} aria-label={t(`Reprendre la campagne : ${x.nom}`, `Resume the campaign: ${x.nom}`)} data-reprendre-campagne>{t("Reprendre", "Resume")}</button>}
+                  {x.aLui && <button type="button" className={petit} disabled={occupe} onClick={() => void envoyer({ geste: "retirer", date: x.aLui })} aria-label={t(`Retirer ${x.nom}`, `Remove ${x.nom}`)}>{t("Retirer", "Remove")}</button>}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
         <form className="grid gap-2.5" onSubmit={(e) => { e.preventDefault(); if (nom.trim() && jour) void envoyer({ geste: "ajouter", nom: nom.trim(), jour, chaqueAnnee }).then((ok) => { if (ok) { setNom(""); setJour(""); } }); }}>
           <p className="font-medium">{t("Ajouter une date à toi", "Add a date of your own")}</p>
           <div className="grid gap-2 @md:grid-cols-[minmax(0,1fr)_11rem]">
@@ -237,20 +251,20 @@ function MomentsAVenir({ saison, projectId, onSaison }: { saison: SaisonDuProjet
 }
 
 export function CampagneDeSaison({ saison: lue, projectId }: { saison: SaisonDuProjet; projectId: string }) {
-  const t = useT(), [saison, setSaison] = useState<SaisonDuProjet | null>(lue), [refusee, setRefusee] = useState<Campagne | null>(null), [erreur, setErreur] = useState("");
+  const t = useT(), router = useRouter(), [saison, setSaison] = useState<SaisonDuProjet | null>(lue), [refusee, setRefusee] = useState<Campagne | null>(null), [erreur, setErreur] = useState("");
   useEffect(() => setSaison(lue), [lue]);
   const annuler = async () => {
     if (!refusee) return;
     setErreur("");
-    try { const r = await api<{ saison: SaisonDuProjet | null }>(`/api/projects/${projectId}/campagne-de-saison`, { body: { cle: refusee.cle, geste: "reprendre" } }); setSaison(r.saison); setRefusee(null); } catch (e) { setErreur((e as Error).message); }
+    try { const r = await api<{ saison: SaisonDuProjet | null }>(`/api/projects/${projectId}/campagne-de-saison`, { body: { cle: refusee.cle, geste: "reprendre" } }); setSaison(r.saison); setRefusee(null); router.refresh(); } catch (e) { setErreur((e as Error).message); }
   };
-  const campagnes = saison?.campagnes ?? [], calendrier = saison && saison.metier !== "reserve" ? saison : null;
-  if (!campagnes.length && !refusee && !calendrier) return null;
+  const campagnes = saison?.campagnes ?? [], ecartee = refusee && !campagnes.some((c) => c.cle === refusee.cle) ? refusee : null, calendrier = saison && saison.metier !== "reserve" ? saison : null;
+  if (!campagnes.length && !ecartee && !calendrier) return null;
   return (
     <div id="campagne-de-saison" className="@container scroll-mt-24 space-y-3" data-saison>
-      {refusee && (
+      {ecartee && (
         <p className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-dashed border-line px-4 py-3 text-sm text-ink-2" role="status" data-campagne-refusee>
-          <span className="min-w-0 flex-1 basis-56">{t(`C'est noté : pas de campagne pour ${refusee.leMoment} cette année.`, `Noted: no ${refusee.nom} campaign this year.`)}</span>
+          <span className="min-w-0 flex-1 basis-56">{t(`C'est noté : pas de campagne pour ${ecartee.leMoment} cette année.`, `Noted: no ${ecartee.nom} campaign this year.`)}</span>
           <button type="button" className={petit} onClick={() => void annuler()}><Undo2 className="size-3.5" aria-hidden />{t("Annuler", "Undo")}</button>
           {erreur && <span role="alert" className="basis-full text-xs text-bad">{erreur}</span>}
         </p>

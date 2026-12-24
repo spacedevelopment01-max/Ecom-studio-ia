@@ -35,6 +35,8 @@ export type OneRequest = {
   lang?: "fr" | "en";
   /** Produit (principal ou du catalogue) ou service choisi par le client pour ce visuel. */
   subject?: CreativeSubject | null;
+  /** Création gratuite : le sujet n'est pas demandé à l'écran, c'est le premier de la liste. Le thème choisi passe donc avant lui. */
+  sujetParDefaut?: boolean;
   /** Demande du client écrite librement (« comme en conversation ») : l'idée du visuel. */
   request?: string | null;
   caption?: string;
@@ -92,9 +94,9 @@ function createOneInScope(p:Project,r:OneRequest):ReturnType<typeof createOnePos
     platforms: r.platforms,
     distribution: "all",
     formatMix: r.kind === "video" ? { video: 100 } : r.kind==="carousel"?{carousel:100}:{ image: 100 },
-    priority: r.pillar ? [r.pillar] : undefined,
+    theme: r.pillar,
     lang: r.lang,
-    ...(r.caption == null && r.subject ? { matiere: matiereDuSujet(p, r.subject) } : {}),
+    ...(r.caption == null && r.subject ? { [r.sujetParDefaut && r.pillar ? "repli" : "matiere"]: matiereDuSujet(p, r.subject) } : {}),
   });
   const ids = postsOfPlan(res.planId);
   if (r.legendeParIA && r.caption == null && ids.length) run(`UPDATE posts SET brief = json_set(COALESCE(brief, '{}'), '$.legendeAEcrire', json('true')) WHERE plan_id = ?`, res.planId);

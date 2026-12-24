@@ -88,7 +88,11 @@ export type CalendarRequest = { startDate?: string; days: number; perDay: number
 export function readCalendar(projectId: string): Calendar | null {
   const r = one<{ plan_json: string }>("SELECT plan_json FROM syna_calendars WHERE project_id=?", projectId);
   const cal = r ? json<Calendar | null>(r.plan_json, null) : null;
-  return cal ? checkCoverage(cal) : null;
+  if (!cal) return null;
+  // Supprimée dans l'onglet Publications, elle n'est plus à faire ici non plus (« Annuler » la remet dans les deux).
+  const retirees = new Set(all<{ id: string }>("SELECT id FROM posts WHERE project_id=? AND status='cancelled'", projectId).map((x) => x.id));
+  if (retirees.size) cal.entries = cal.entries.filter((e) => e.kind !== "publication" || !retirees.has(e.ref));
+  return checkCoverage(cal);
 }
 
 function writeCalendar(projectId: string, cal: Calendar) {
@@ -544,6 +548,27 @@ export function remplacerDansLeCalendrier(projectId: string, ancien: string, neu
   writeCalendar(projectId, { ...cal, updatedAt: now(), entries: cal.entries.map((e) => (e.status !== "publie" && e.assetIds?.includes(ancien) ? { ...e, assetIds: e.assetIds.map((x) => (x === ancien ? neuf : x)) } : e)) });
 }
 
+/**
+ * Une publication corrigée dans l'onglet Publications (jour, heure, photo, réseau) : sa case suit, sinon « Ta journée » et le rappel du
+ * matin gardent l'ancien jour, ou cherchent l'ancienne photo. Sans jour, elle quitte le calendrier. Ce qui est publié ne bouge plus.
+ */
+export function suivreDansLeCalendrier(projectId: string, postIds: string[]): void {
+  const cal = readCalendar(projectId), voulus = new Set(postIds);
+  if (!cal) return;
+  let change = false;
+  const entries = cal.entries.flatMap((e) => {
+    if (e.kind !== "publication" || e.status === "publie" || !voulus.has(e.ref)) return [e];
+    const r = one<{ scheduled_at: number | null; network: string; format: string; media: string }>("SELECT scheduled_at, network, format, media FROM posts WHERE id=? AND project_id=?", e.ref, projectId);
+    if (!r) return [e];
+    if (r.scheduled_at == null) { change = true; return []; }
+    const media = json<string[]>(r.media, []), deplacee = r.scheduled_at !== e.at;
+    if (!deplacee && r.network === e.network && r.format === e.format && sameMedia(e, media)) return [e];
+    change = true;
+    return [{ ...e, network: r.network, format: r.format, ...(e.assetIds ? { assetIds: media } : {}), ...(deplacee ? { at: r.scheduled_at, ymd: formatInTimeZone(r.scheduled_at, cal.settings.timezone, "yyyy-MM-dd"), time: formatInTimeZone(r.scheduled_at, cal.settings.timezone, "HH:mm"), movedByClient: true } : {}) }];
+  });
+  if (change) writeCalendar(projectId, { ...cal, updatedAt: now(), entries: entries.sort((a, b) => a.at - b.at || a.network.localeCompare(b.network)) });
+}
+
 export function sameMedia(e: CalendarEntry, ids: string[]) {
   return !e.assetIds || (e.assetIds.length === ids.length && e.assetIds.every((id, i) => ids[i] === id));
 }
@@ -708,7 +733,7 @@ export async function remindDue(at = now()): Promise<number> {
   run("CREATE TABLE IF NOT EXISTS rappels_du_jour (project_id TEXT PRIMARY KEY, ymd TEXT NOT NULL)");
   for (const r of all<{ project_id: string; plan_json: string | null; settings_json: string; user_id: string; email: string | null; name: string }>(`SELECT p.id AS project_id, c.plan_json, p.settings_json, p.user_id, u.email, p.name FROM projects p JOIN users u ON u.id = p.user_id LEFT JOIN syna_calendars c ON c.project_id = p.id
     WHERE c.project_id IS NOT NULL OR EXISTS (SELECT 1 FROM posts x WHERE x.project_id=p.id AND x.engine='v2' AND x.status='approved' AND x.scheduled_at BETWEEN ? AND ?)`, at - DAY, at + DAY)) {
-    const cal = json<Calendar | null>(r.plan_json, null), tz = cal?.settings.timezone ?? (json<{ timezone?: string }>(r.settings_json, {}).timezone || "Europe/Paris");
+    const cal = r.plan_json ? readCalendar(r.project_id) : null, tz = cal?.settings.timezone ?? (json<{ timezone?: string }>(r.settings_json, {}).timezone || "Europe/Paris");
     const today = todayOf(tz, at);
     if (cal?.reminded.includes(today) || Number(formatInTimeZone(at, tz, "H")) < REMIND_HOUR || one("SELECT 1 FROM rappels_du_jour WHERE project_id=? AND ymd=?", r.project_id, today)) continue;
     const due = [
@@ -732,7 +757,7 @@ export async function remindDue(at = now()): Promise<number> {
     run("INSERT INTO rappels_du_jour(project_id,ymd) VALUES(?,?) ON CONFLICT(project_id) DO UPDATE SET ymd=excluded.ymd", r.project_id, today);
     if (cal) {
       cal.reminded = [...cal.reminded, today].slice(-60);
-      run("UPDATE syna_calendars SET plan_json=? WHERE project_id=?", JSON.stringify(cal), r.project_id);
+      writeCalendar(r.project_id, cal);
     }
     if (r.email && (calendarDeps.sendMail || mailConfigured())) {
       const text = L(

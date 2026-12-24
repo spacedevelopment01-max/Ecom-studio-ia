@@ -56,6 +56,12 @@ export type PlanRequest = {
   focus?: string[];
   /** Une seule publication sur UN sujet choisi : le texte ne parle que de lui (posé par le serveur, `single.ts`). */
   matiere?: Atom[];
+  /** Le sujet qui sert quand le thème choisi n'a pas de matière : mieux qu'un texte à compléter. */
+  repli?: Atom[];
+  /** Une seule publication dont le client a choisi le thème : c'est le sien, pas celui qui pèse le plus (posé par le serveur, `single.ts`). */
+  theme?: string;
+  /** Le ton voulu (« chaleureux, direct ») : gardé avec chaque publication, pour tout ce que l'IA écrira dessus. */
+  ton?: string;
 };
 
 export const DEFAULT_SLOTS = ["11:30", "18:30", "08:30", "13:00", "21:00"];
@@ -113,8 +119,8 @@ export function planSlots(req: PlanRequest, strategy: SocialStrategy): { slots: 
   const platforms = req.platforms.length ? req.platforms : [{ platform: "instagram" as Platform, connectionId: null }];
   const all = req.distribution === "all";
   const count = dates.length * perDay;
-  const prio = new Set(req.priority ?? []);
-  const pillars = weightedSequence(strategy.pillars.map((p) => ({ item: p, weight: p.share * (prio.has(p.id) ? 1.6 : 1) })), count);
+  const prio = new Set(req.priority ?? []), choisi = strategy.pillars.filter((p) => p.id === req.theme);
+  const pillars = weightedSequence((choisi.length ? choisi : strategy.pillars).map((p) => ({ item: p, weight: p.share * (prio.has(p.id) ? 1.6 : 1) })), count);
   const mix = req.formatMix && Object.values(req.formatMix).some((v) => (v ?? 0) > 0) ? weightedSequence(Object.entries(req.formatMix).filter(([, v]) => (v ?? 0) > 0).map(([k, v]) => ({ item: k as FormatKind, weight: v! })), count, false) : null;
   const slots: PlannedSlot[] = [];
   let k = 0;
@@ -144,14 +150,15 @@ export type PlanResult = { planId: string; created: number; existing: number; da
  * Crée (ou complète) un calendrier V2 : une ligne `posts` par publication, statut « planned », texte local proposé
  * (gratuit), aucun média. Relancer avec le même plan ne crée aucun doublon.
  * `completer` (demandes du client) : on ne remplit que ce qui est libre. Un second clic, ou une seconde demande sur les mêmes
- * jours, ne double rien et ne dépasse jamais le nombre de publications par jour du forfait (22 décembre 2026).
+ * jours, ne double rien et ne dépasse jamais le nombre de publications par jour du forfait (22 décembre 2026). `parJour` : un jour
+ * qui en a déjà autant reste comme il est.
  */
-export function createPlanV2(p: Project, req: PlanRequest, o: { planId?: string; appendFuture?:boolean; completer?:boolean } = {}): PlanResult {
+export function createPlanV2(p: Project, req: PlanRequest, o: { planId?: string; appendFuture?:boolean; completer?:boolean; parJour?:number } = {}): PlanResult {
   const original=p.business==='services'&&o.planId&&one('SELECT 1 FROM content_plans WHERE project_id=? AND id=?',p.id,o.planId)?contentStrategy(p.id,"calendar",o.planId):null;
   if(original&&req.angleId&&original.angleId!==req.angleId)throw new HttpError(409,L("Ce calendrier a été fait pour un autre angle. Il en faut un nouveau ; les publications déjà faites restent comme elles sont.", "This calendar was made for another angle. A new one is needed; the posts already made stay as they are."),"strategy_calendar_old_angle");
   return withCommunicationStrategy(p.id,()=>createPlanInScope(p,req,o),original?{strategyId:original.id}:{angleId:req.angleId});
 }
-function createPlanInScope(p:Project,req:PlanRequest,o:{planId?:string;appendFuture?:boolean;completer?:boolean}):PlanResult {
+function createPlanInScope(p:Project,req:PlanRequest,o:{planId?:string;appendFuture?:boolean;completer?:boolean;parJour?:number}):PlanResult {
   const lang = req.lang ?? "fr";
   // Dernier rempart : quel que soit le chemin (route, demande écrite, automatisation), jamais plus de publications par
   // jour que le forfait du projet (Découverte : brouillons de démonstration, rien ne peut être programmé).
@@ -217,12 +224,23 @@ function createPlanInScope(p:Project,req:PlanRequest,o:{planId?:string;appendFut
       parJour.set(jourDe(x.scheduled_at), (parJour.get(jourDe(x.scheduled_at)) ?? new Set()).add(x.scheduled_at));
     }
   }
+  // Le rythme automatique repasse sur les mêmes jours : un jour déjà préparé garde ses publications, même si ses heures ont changé depuis.
+  const prepares = new Map<string, Set<string>>();
+  if (o.appendFuture) for (const x of all<{ publish_key: string }>("SELECT publish_key FROM posts WHERE plan_id = ? AND publish_key LIKE 'v2:%'", planId)) {
+    const [ymd, h, m] = x.publish_key.slice(`v2:${planId}:`.length).split(":");
+    prepares.set(ymd, (prepares.get(ymd) ?? new Set()).add(`${h}:${m}`));
+  }
   tx(() => {
     for (const [i, s] of slots.entries()) {
       if (o.completer) {
         const heures = parJour.get(s.ymd) ?? new Set<number>();
-        if (prises.has(`${s.at}:${s.platform}`) || (!heures.has(s.at) && heures.size >= (forfait ? PLANS[forfait].postsPerDay : req.perDay))) { existing++; continue; }
+        if (prises.has(`${s.at}:${s.platform}`) || (!heures.has(s.at) && heures.size >= (o.parJour ?? (forfait ? PLANS[forfait].postsPerDay : req.perDay)))) { existing++; continue; }
         parJour.set(s.ymd, heures.add(s.at));
+      }
+      if (o.appendFuture) {
+        const heures = prepares.get(s.ymd) ?? new Set<string>();
+        if (!heures.has(s.time) && heures.size >= req.perDay) { existing++; continue; }
+        prepares.set(s.ymd, heures.add(s.time));
       }
       const key = `v2:${planId}:${s.ymd}:${s.time}:${s.platform}`;
       if (one("SELECT 1 FROM posts WHERE publish_key = ?", key)) {
@@ -266,17 +284,19 @@ function createPlanInScope(p:Project,req:PlanRequest,o:{planId?:string;appendFut
           const n = nth.get(s.pillar.id) ?? 0;
           nth.set(s.pillar.id, n + 1);
           const mots = { pillar: s.pillar, archetype: strategy.archetype, f: facts, questions, n, lang, cta: cta(s.pillar, n) };
-          if (req.matiere?.length) {
-            d = writeLocal({ ...mots, used, atoms: req.matiere, tpls: DU_SUJET });
+          if (!req.matiere?.length) d = writeLocal({ ...mots, used });
+          const atoms = req.matiere?.length ? req.matiere : d?.material === "missing" ? req.repli : undefined;
+          if (atoms?.length) {
+            d = writeLocal({ ...mots, used, atoms, tpls: DU_SUJET });
             // Déjà plusieurs publications sur ce sujet : la tournure revient, le texte ne se vide jamais.
-            if (d.material === "missing") d = writeLocal({ ...mots, used: new Set(), atoms: req.matiere, tpls: DU_SUJET });
-          } else d = writeLocal({ ...mots, used });
+            if (d.material === "missing") d = writeLocal({ ...mots, used: new Set(), atoms, tpls: DU_SUJET });
+          }
         }
         if (s.groupId) groupDraft.set(s.groupId, d);
       }
       const a = adaptForPlatform(s.platform, { caption: d.caption, title: d.title, hashtags: d.hashtags, link: req.link ?? null, format: s.format, mediaCount: 0 }, lang);
       const pid = id();
-      const brief = { kind: d.visual, headline: d.headline, subline: "", layout: "editorial", material: d.material, fullCaption:d.caption, verifiedFacts:itemFacts(null), editorialObjective:s.pillar.objective, adapt: a.notes, ...(aboutOf.get(s.groupId ?? key)?.length ? { items: aboutOf.get(s.groupId ?? key) } : {}), ...(s.role ? { role: s.role.id, roleKind: s.role.kind, roleTitle: s.role.title[lang],roleIdea:s.role.idea[lang] } : {}) };
+      const brief = { kind: d.visual, headline: d.headline, subline: "", layout: "editorial", material: d.material, fullCaption:d.caption, verifiedFacts:itemFacts(null), editorialObjective:s.pillar.objective, adapt: a.notes, ...(aboutOf.get(s.groupId ?? key)?.length ? { items: aboutOf.get(s.groupId ?? key) } : {}), ...(req.ton ? { request: lang === "en" ? `Tone of voice wanted: ${req.ton}.` : `Ton voulu : ${req.ton}.` } : {}), ...(s.role ? { role: s.role.id, roleKind: s.role.kind, roleTitle: s.role.title[lang],roleIdea:s.role.idea[lang] } : {}) };
       const row = { network: s.platform, format: a.format, title: a.title, caption: a.caption, hashtags: a.hashtags.join(" "), link: a.link, media: "[]" };
       run(
         `INSERT INTO posts (id, project_id, plan_id, connection_id, network, format, status, scheduled_at, timezone, title, caption, hashtags, link, angle, media, brief, publish_key, created_at, updated_at, engine, pillar, objective, content_hash, group_id)

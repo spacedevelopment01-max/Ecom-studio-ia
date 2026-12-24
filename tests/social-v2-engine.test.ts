@@ -167,7 +167,8 @@ describe("Social V2 — parcours", async () => {
     const vid = fr(() => createPlanV2(p, { startDate: start(), days: 1, perDay: 1, timezone: "Europe/Paris", platforms: [{ platform: "instagram" }], formatMix: { video: 100 } }));
     const v = postsOfPlan(vid.planId)[0];
     const still = await fakeImage(p, "still.jpg");
-    editPostV2(p, v, { caption: "Le flacon en mouvement.", media: [still.id] });
+    // Format imposé : sans lui, il suit la photo posée (24 décembre 2026).
+    editPostV2(p, v, { caption: "Le flacon en mouvement.", media: [still.id], format: "reel" });
     expect(fr(() => checkPost(p, v)).codes).toContain("wrong_media");
     const clean = await fakeImage(p, "clean.jpg");
     editPostV2(p, b, { media: [clean.id] });
@@ -334,8 +335,13 @@ describe("Social V2 — parcours", async () => {
     await fr(() => runDueAutomations());
     expect(statusOf(a.pid)).toBe("scheduled");
     const drafts = all<{ status: string }>("SELECT status FROM posts WHERE plan_id LIKE ?", `auto-${prep}-%`);
-    expect(drafts.length).toBe(7);
+    expect(drafts.length).toBeGreaterThan(0);
     expect(drafts.every((d) => d.status === "planned")).toBe(true);
+    // Chaque jour de la semaine suivante a la sienne ; un jour qui en avait déjà une n'en reçoit pas une seconde (24 décembre 2026).
+    const lundi = JSON.parse(one<{ params: string }>("SELECT params FROM content_plans WHERE id LIKE ?", `auto-${prep}-%`)!.params).startDate as string;
+    const semaine = Array.from({ length: 7 }, (_, i) => new Date(Date.parse(`${lundi}T12:00:00Z`) + i * 86_400_000).toISOString().slice(0, 10));
+    const poses = all<{ at: number }>("SELECT scheduled_at at FROM posts WHERE project_id = ? AND status != 'cancelled'", p.id).map((x) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" }).format(x.at));
+    expect(semaine.map((j) => poses.filter((x) => x === j).length)).toEqual([1, 1, 1, 1, 1, 1, 1]);
     expect(all("SELECT 1 FROM ai_calls WHERE project_id = ? AND id NOT GLOB 'fixture_research_*'", p.id)).toHaveLength(0);
     setAutomationStatus(p.id, sched, "paused");
     expect(listAutomations(p.id).find((x) => x.id === sched)!.status).toBe("paused");

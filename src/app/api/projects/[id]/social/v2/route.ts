@@ -1,5 +1,6 @@
 import { ANGLE_IDS, SINA_ANGLE_IDS } from "@/lib/marketing-strategy/types";
 import { withCommunicationRequest } from "@/lib/marketing-strategy/communication-route";
+import { withCommunicationStrategy } from "@/lib/strategy-consumption";
 import { strategyVisibilitySql } from "@/lib/marketing-strategy/visibility";
 import { EditorialSchema, editorialPages, creativeContract, type Editorial } from "@/lib/social-v2/creative-contract";
 import { z } from "zod";
@@ -7,7 +8,7 @@ import { HttpError } from "@/lib/auth";
 import { body, handle, ok } from "@/lib/http";
 import { all, now } from "@/lib/db";
 import { enqueue } from "@/lib/jobs";
-import { L } from "@/lib/i18n-server";
+import { L, uiLang } from "@/lib/i18n-server";
 import { aiActiveFor } from "@/lib/ai/access";
 import { assertCalendarDays, assertPerDayRequest, planOfUserId, requirePlan } from "@/lib/plan-gates";
 import { PLANS } from "@/lib/plans";
@@ -26,6 +27,7 @@ import { schedulePosts, setPlanPaused, unschedule } from "@/lib/social-v2/schedu
 import { checkPost, varietyReport } from "@/lib/social-v2/quality";
 import { socialStats } from "@/lib/social-v2/analytics";
 import { AUTOMATION_KINDS, createAutomation, listAutomations, setAutomationStatus } from "@/lib/social-v2/automations";
+import { getSettings } from "@/lib/social-v2/autopilot";
 import { publicationsHorsAngle } from "@/lib/marketing-strategy";
 import { PERIODE_DES_PUBLICATIONS } from "@/lib/social-v2/a-faire";
 import { creerSoiMeme, elleConvient } from "@/lib/social-v2/soi-meme";
@@ -45,7 +47,8 @@ export const GET = handle(async (req: Request, ctx: Ctx) => {
   const rows = all<any>(`SELECT p.*, c.name AS connection_name FROM posts p LEFT JOIN connections c ON c.id = p.connection_id WHERE p.project_id = ? AND ${strategyVisibilitySql(p.id,"post","p.id")} AND p.status != 'cancelled' AND ((p.scheduled_at >= ? AND p.scheduled_at < ?) OR p.scheduled_at IS NULL) ORDER BY COALESCE(p.scheduled_at, p.created_at) LIMIT 800`, p.id, from, to);
   const plans = all<{ id: string; params: string; status: string; engine: string; paused: number; created_at: number }>(`SELECT id, params, status, engine, paused, created_at FROM content_plans WHERE status NOT IN ('archived','cancelled') AND project_id = ? AND ${strategyVisibilitySql(p.id,"calendar","content_plans.id")} ORDER BY created_at DESC LIMIT 20`, p.id);
   const latest = plans.find((x) => x.engine === "v2");
-  const lang = p.settings.language === "en" ? "en" : "fr";
+  // Une stratégie qu'on lui montre : dans la langue de son écran, pas dans celle de ses publications.
+  const lang = uiLang();
   const facts = verifiedFacts(p);
   // Temps forts des 90 prochains jours (dates réelles) et stratégie à 12 mois.
   const strategy = socialStrategy(p, { lang, startDate: new Date().toISOString().slice(0, 10), days: 90, facts });
@@ -61,6 +64,8 @@ export const GET = handle(async (req: Request, ctx: Ctx) => {
     platforms: PLATFORMS.map((pl) => ({ ...PLATFORM_SPECS[pl] })),
     stats: socialStats(p.id, user.id),
     automations: listAutomations(p.id),
+    /** « Tout mettre en pause » : les règles qui préparent ou programment attendent la reprise. */
+    enPause: getSettings(p).paused,
     ai: aiActiveFor(p.userId, p.id),
     /** Produits ou services du projet pour la création guidée (photo de référence comprise). */
     subjects: subjectOptions(p).map((x) => ({ kind: x.kind, key: x.key, name: x.name, hasPhoto: !!x.referenceAssetId, photoId: x.referenceAssetId })),
@@ -216,6 +221,8 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
     }
     case "automation":
       requirePlan(user, p.id);
+      // Seule la règle qui rédige a besoin de l'angle : un simple rappel ne le demande pas.
+      if (b.kind === "prepare_next_week") withCommunicationStrategy(p.id, () => null);
       return ok({ id: createAutomation(p.id, b.kind, b.config ?? {}) });
     case "soi_meme":
       // Écrite par le client, avec ses photos : aucune IA, aucune dépense.
@@ -262,7 +269,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
         const [{ imagesPourMonter }, { projectInventory }] = await Promise.all([import("@/lib/social-v2/montage-gratuit"), import("@/lib/video-v2/deps")]);
         if ((await imagesPourMonter(p)) < 2 && !projectInventory(p).videos.length) throw new HttpError(409, L("Le montage gratuit a besoin d'au moins deux images : ajoutez vos photos dans l'onglet Images, ou choisissez les plans filmés par l'IA.", "The free edit needs at least two images: add your photos in the Images tab, or choose AI-filmed shots."));
       }
-      const one = createOnePost(p, { kind: b.kind, date: b.date, time: b.time, timezone: b.timezone, platforms: b.platforms, pillar: b.pillar, headline: b.headline, lang: p.settings.language === "en" ? "en" : "fr", subject: b.subject ?? null, request: b.request ?? null,caption:b.caption,editorial:b.editorial, legendeParIA: b.mode !== "free" && b.kind !== "video" });
+      const one = createOnePost(p, { kind: b.kind, date: b.date, time: b.time, timezone: b.timezone, platforms: b.platforms, pillar: b.pillar, headline: b.headline, lang: p.settings.language === "en" ? "en" : "fr", subject: b.subject ?? null, sujetParDefaut: b.mode === "free", request: b.request ?? null,caption:b.caption,editorial:b.editorial, legendeParIA: b.mode !== "free" && b.kind !== "video" });
       const params = produceParams(b.kind, b.mode);
       if (params.allowPaid) {
         const job = enqueue({ userId: user.id, projectId: p.id, type: "social.v2.produce", label: b.kind === "video" ? L("Publication vidéo", "Video post") : L("Publication image", "Image post"), payload: { projectId: p.id, ids: one.ids,expectedInputs:productionInputVersions(p.id,one.ids), allowPaid: true, maxCostEur: capOne / 1e6, approvedEstimateMicro: quote, aiImages: params.aiImages ?? null, aiBackground: !!params.aiBackground } });
@@ -280,5 +287,5 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
       setAutomationStatus(p.id, b.automationId, b.status);
       return ok({ ok: true });
   }
-  },["plan", "ask", "create_one", "automation", "edit"]);
+  },["plan", "ask", "create_one"]);
 });

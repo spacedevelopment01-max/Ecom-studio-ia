@@ -23,6 +23,9 @@ import { ContentLangPicker, useContentLang } from "./content-lang";
 import { type PlanId } from "@/lib/plans";
 import { countWords, sanitizeBlogHtml } from "@/lib/blog-html";
 import { ContentPanel } from "./content-panel";
+import { useAvantDeFermer } from "./publications-commun";
+import { adresseDeLien, apresReponse } from "./saisie-publication";
+import { SEO_DESCRIPTION_MAX, SEO_TITLE_MAX } from "@/lib/seo-limits";
 import { enMotsSimples } from "@/lib/seo-v2/mots-simples";
 import {startNativeBlog,type NativeBlogOperation} from "@/lib/native-blog-client";
 
@@ -80,7 +83,7 @@ async function download(url: string, onError: (m: string) => void) {
   const r = await fetch(url);
   if (!r.ok) {
     const j = await r.json().catch(() => null);
-    return onError(j?.error ?? `Erreur ${r.status}`);
+    return onError(j?.error ?? "");
   }
   const name = decodeURIComponent(r.headers.get("Content-Disposition")?.match(/filename\*=UTF-8''([^;]+)/)?.[1] ?? "article");
   const href = URL.createObjectURL(await r.blob());
@@ -99,12 +102,15 @@ export default function TabBlog() {
   const toast = useToast();
   const active = useActive(["blog.write", "content.v2"]);
   const requestedArticle=useSearchParams().get("article"),handledArticle=useRef<string|null>(null);
-  const [showTrash, setShowTrash] = useState(false);
+  const [showTrash, voirCorbeille] = useState(false);
+  // La corbeille se garde dans l'adresse, après « # » : recharger la page ou revenir en arrière la retrouve.
+  useEffect(() => { const lire = () => voirCorbeille(window.location.hash === "#corbeille"); lire(); window.addEventListener("hashchange", lire); return () => window.removeEventListener("hashchange", lire); }, []);
+  const setShowTrash = (oui: boolean) => { voirCorbeille(oui); history.replaceState(null, "", `${window.location.pathname}${window.location.search}${oui ? "#corbeille" : ""}`); };
   const { data, reload, error } = useApi<BlogData>(`/api/projects/${id}/blog${showTrash ? "?trash=1" : ""}`,{poll:active.length?2000:15000});
   const [writeOpen, setWriteOpen] = useState(false);
   /** L'idée choisie dans la liste : la fenêtre de SINA s'ouvre avec elle. */
   const [idee, setIdee] = useState("");
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null), ouvert = useRef(openId); ouvert.current = openId;
   const [pending, setPending] = useState<string | null>(null);
   useEffect(()=>{if(!data||!requestedArticle)return;const key=id+":"+requestedArticle;if(handledArticle.current===key)return;handledArticle.current=key;if(data.articles.some(a=>a.id===requestedArticle))setOpenId(requestedArticle);else toast("bad", t("Article demandé absent ou retiré.","Requested article is missing or removed."));},[data,id,requestedArticle,t,toast]);
   // Un article créé depuis SINA reste visible si son panneau est fermé avant la fin.
@@ -124,8 +130,9 @@ export default function TabBlog() {
           setPending(null);
           await reload();
           if (job.status === "done" && job.result?.articleId) {
-            setOpenId(job.result.articleId);
-            toast("ok", t("Votre article est prêt : relisez-le avant de le publier.", "Your post is ready: review it before publishing."));
+            // Un autre article est ouvert, peut-être en pleine écriture : il reste à l'écran, le nouveau l'attend dans la liste.
+            if (ouvert.current) toast("ok", t("L'article de SINA est prêt : il vous attend dans la liste.", "SINA's post is ready: it's waiting for you in the list."));
+            else { setOpenId(job.result.articleId); toast("ok", t("Votre article est prêt : relisez-le avant de le publier.", "Your post is ready: review it before publishing.")); }
           } else if (job.status === "failed") toast("bad", job.error ?? t("L'article n'a pas pu être écrit.", "The post couldn't be written."));
         }
       } catch {}
@@ -184,7 +191,7 @@ export default function TabBlog() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-display text-2xl font-semibold">{showTrash ? t("Corbeille", "Trash") : t("Vos articles", "Your posts")}</h2>
         {(data.trashCount > 0 || showTrash) && (
-          <button type="button" onClick={() => setShowTrash((v) => !v)} className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-sm hover:border-ink">
+          <button type="button" onClick={() => setShowTrash(!showTrash)} className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-sm hover:border-ink">
             {showTrash ? <><X className="size-3.5" /> {t("Fermer la corbeille", "Close trash")}</> : <><Trash2 className="size-3.5" /> {t(`Corbeille (${data.trashCount})`, `Trash (${data.trashCount})`)}</>}
           </button>
         )}
@@ -328,7 +335,8 @@ function WriteDialog({ open, idee, onClose, onStarted, confirm }: { open: boolea
   useEffect(() => {
     if (open && !topics && !loading) void load();
   }, [open, topics, loading, load]);
-  useEffect(() => { if (open) { setChosen(idee); setFree(""); } }, [open, idee]);
+  // Fermée puis rouverte, la fenêtre garde le sujet écrit ; une idée choisie dans la liste, elle, prend sa place.
+  useEffect(() => { if (open) { setChosen(idee); if (idee) setFree(""); } }, [open, idee]);
   useEffect(() => {
     if (!open) return;
     setTopics(null);
@@ -336,6 +344,7 @@ function WriteDialog({ open, idee, onClose, onStarted, confirm }: { open: boolea
 
   const topic = free.trim() || chosen;
   const go = async () => {
+    if (sending) return;
     setSending(true);
     try {
       // Sujet proposé choisi : sa requête et son intention de recherche partent avec la demande.
@@ -398,6 +407,8 @@ function WriteDialog({ open, idee, onClose, onStarted, confirm }: { open: boolea
   );
 }
 
+/** Un article vide s'ouvre sur une ligne prête à écrire : la première phrase est déjà un paragraphe. */
+const LIGNE_VIDE = "<p><br></p>";
 /** Éditeur simple : titre, extrait, corps (mise en forme de base) avec aperçu, méta SEO repliées. */
 function ArticleEditor({ article, data, busy, confirm, onClose, onChanged, onStarted }: { article: Article; data: BlogData; busy: boolean; confirm: Confirm; onClose: () => void; onChanged: () => Promise<void> | void; onStarted: (jobId: string) => void }) {
   const { id } = useProject();
@@ -416,15 +427,29 @@ function ArticleEditor({ article, data, busy, confirm, onClose, onChanged, onSta
   const [publishing, setPublishing] = useState<"draft" | "live" | null>(null);
   const editor = useRef<HTMLDivElement>(null);
   const sina = useDireASina();
-  const html = useRef(article.bodyHtml);
+  const html = useRef(article.bodyHtml || LIGNE_VIDE);
   const [words, setWords] = useState(article.words);
+  const courant = useRef({ a, tags }); courant.current = { a, tags };
+  useAvantDeFermer(dirty);
 
   useEffect(() => {
-    if (mode === "edit" && editor.current) editor.current.innerHTML = html.current;
+    if (mode !== "edit" || !editor.current) return;
+    // Chaque ligne est un paragraphe : sans cela, le navigateur les range autrement et elles se collaient à l'enregistrement.
+    document.execCommand("defaultParagraphSeparator", false, "p");
+    editor.current.innerHTML = html.current;
   }, [mode]);
+  // Écrire l'adresse d'un lien fait perdre les mots choisis dans le texte : ils sont gardés, puis rendus au moment de poser le lien.
+  const choisis = useRef<Range | null>(null), panneauLien = useRef(linkOpen); panneauLien.current = linkOpen;
+  useEffect(() => {
+    const suivre = () => { const s = window.getSelection(); if (s?.rangeCount && editor.current?.contains(s.anchorNode) && !(panneauLien.current && s.isCollapsed)) choisis.current = s.getRangeAt(0).cloneRange(); };
+    document.addEventListener("selectionchange", suivre);
+    return () => document.removeEventListener("selectionchange", suivre);
+  }, []);
 
   const set = <K extends keyof Article>(k: K, v: Article[K]) => (setA((x) => ({ ...x, [k]: v })), setDirty(true));
   const onInput = () => {
+    // Tout effacé : la prochaine phrase s'écrit de nouveau dans un paragraphe.
+    if (/^(<br>)?$/.test(editor.current?.innerHTML ?? "") && document.activeElement === editor.current) document.execCommand("formatBlock", false, "<p>");
     const next = editor.current?.innerHTML ?? "";
     // Un simple clic (sortie du champ sans rien changer) ne marque pas l'article comme modifié.
     if (next === html.current) return;
@@ -439,16 +464,21 @@ function ArticleEditor({ article, data, busy, confirm, onClose, onChanged, onSta
   };
 
   const save = async (extra: Record<string, unknown> = {}) => {
+    const envoye = { ...courant.current, corps: html.current };
     setSaving(true);
     try {
       const r = await api<{ article: Article }>(`/api/projects/${id}/blog/${a.id}`, {
         method: "PATCH",
         body: { title: a.title, slug: a.slug, excerpt: a.excerpt, metaTitle: a.metaTitle, metaDescription: a.metaDescription, bodyHtml: html.current, tags: tags.split(",").map((x) => x.trim()).filter(Boolean), coverAssetId: a.cover?.id ?? null, ...extra },
       });
-      setA(r.article);
-      html.current = r.article.bodyHtml;
-      if (editor.current && mode === "edit") editor.current.innerHTML = r.article.bodyHtml;
-      setDirty(false);
+      // Ce qui a été écrit pendant l'envoi reste à l'écran, et reste à enregistrer.
+      const { a: ici, tags: mots } = courant.current, corps = html.current === envoye.corps;
+      setA(apresReponse(r.article, envoye.a, ici));
+      if (corps) {
+        html.current = r.article.bodyHtml || LIGNE_VIDE;
+        if (editor.current && mode === "edit") editor.current.innerHTML = html.current;
+      }
+      setDirty(!corps || ici !== envoye.a || mots !== envoye.tags);
       await onChanged();
       return r.article;
     } catch (e) {
@@ -464,6 +494,8 @@ function ArticleEditor({ article, data, busy, confirm, onClose, onChanged, onSta
     onClose();
   };
 
+  /** Où il en est, sans toucher à ce qui a été écrit pendant la mise en ligne. */
+  const noterLEtat = (n: Article) => setA((x) => ({ ...x, status: n.status, publishedUrl: n.publishedUrl, onShopify: n.onShopify }));
   /** Article actuellement en ligne sur Shopify (même s'il a été modifié depuis). */
   const online = !!a.publishedUrl;
 
@@ -474,7 +506,7 @@ function ArticleEditor({ article, data, busy, confirm, onClose, onChanged, onSta
     try {
       if (dirty && !(await save())) return;
       const r = await api<{ article: Article; url: string; hasCover?: boolean; coverSent: boolean }>(`/api/projects/${id}/blog/${a.id}/publish`, { body: { publish: live, ...(!live && online ? { unpublish: true } : {}) } });
-      setA(r.article);
+      noterLEtat(r.article);
       await onChanged();
       const msg = live
         ? t("Article publié dans votre blog Shopify.", "Post published to your Shopify blog.")
@@ -492,20 +524,22 @@ function ArticleEditor({ article, data, busy, confirm, onClose, onChanged, onSta
 
   const visible = a.status === "published" || a.status === "ready";
   /** Site hébergé par le Studio : l'article y paraît, ou s'en retire, et le site public est remis à jour aussitôt. */
-  const surMonSite = async (montrer: boolean, avecLesAutres = false) => {
-    if (publishing) return;
-    if (!montrer && !avecLesAutres && online && !window.confirm(t("Retirer cet article de votre site ? Il reste ici, en brouillon.", "Remove this post from your site? It stays here as a draft."))) return;
+  const surMonSite = async (montrer: boolean, avecLesAutres = false, demande = true): Promise<boolean> => {
+    if (publishing) return false;
+    if (!montrer && !avecLesAutres && demande && online && !window.confirm(t("Retirer cet article de votre site ? Il reste ici, en brouillon.", "Remove this post from your site? It stays here as a draft."))) return false;
     setPublishing(montrer ? "live" : "draft");
     try {
-      if (dirty && !(await save())) return;
+      if (montrer && dirty && !(await save())) return false;
       const r = await api<{ article: Article; enLigne: boolean; url?: string | null }>(`/api/projects/${id}/blog/${a.id}/site`, { body: { visible: montrer, avecLesAutres } });
-      setA(r.article); await onChanged();
+      noterLEtat(r.article); await onChanged();
       toast("ok", !montrer ? t("L'article n'est plus sur votre site.", "The post is no longer on your site.") : !data.site.heberge ? t("L'article est visible sur l'aperçu de votre site.", "The post now shows on your site preview.") : r.enLigne ? t("L'article est en ligne sur votre site.", "The post is live on your site.") : t("L'article est prêt : il paraîtra dès que votre site sera en ligne.", "The post is ready: it will appear as soon as your site is live."));
     } catch (e) {
       const x = e as Error & { code?: string };
-      if (x.code === "autres_changements" && window.confirm(`${x.message} ${t("Tout mettre en ligne maintenant ?", "Put everything live now?")}`)) { setPublishing(null); return void surMonSite(montrer, true); }
+      if (x.code === "autres_changements" && window.confirm(`${x.message} ${t("Tout mettre en ligne maintenant ?", "Put everything live now?")}`)) { setPublishing(null); return surMonSite(montrer, true); }
       if (x.code !== "autres_changements") toast("bad", x.message);
+      return false;
     } finally { setPublishing(null); }
+    return true;
   };
 
   const copy = async () => {
@@ -538,13 +572,18 @@ function ArticleEditor({ article, data, busy, confirm, onClose, onChanged, onSta
   };
 
   const remove = async () => {
-    const msg = online
+    // Le site hébergé par le Studio est entre nos mains : l'article en part vraiment. Sur Shopify, c'est à lui de l'y supprimer.
+    const surNotreSite = online && data.site.heberge, surShopify = online && !data.site.heberge;
+    const msg = surNotreSite
+      ? t("Mettre cet article à la corbeille ? Il disparaît aussi de votre site. Vous pourrez le restaurer.", "Move this post to the trash? It also disappears from your site. You can restore it.")
+      : surShopify
       ? t("Mettre cet article à la corbeille ? Vous pourrez le restaurer. Il reste en ligne sur Shopify tant que vous ne l'y supprimez pas.", "Move this post to the trash? You can restore it. It stays live on Shopify until you delete it there.")
       : t("Mettre cet article à la corbeille ? Vous pourrez le restaurer.", "Move this post to the trash? You can restore it.");
     if (!window.confirm(msg)) return;
+    if (surNotreSite && !(await surMonSite(false, false, false))) return;
     try {
       await api(`/api/projects/${id}/blog/${a.id}`, { method: "DELETE" });
-      toast("ok", online ? t("Article mis à la corbeille. Il reste en ligne sur Shopify tant que vous ne l'y supprimez pas.", "Post moved to the trash. It stays live on Shopify until you delete it there.") : t("Article mis à la corbeille.", "Post moved to the trash."));
+      toast("ok", surShopify ? t("Article mis à la corbeille. Il reste en ligne sur Shopify tant que vous ne l'y supprimez pas.", "Post moved to the trash. It stays live on Shopify until you delete it there.") : t("Article mis à la corbeille.", "Post moved to the trash."));
       await onChanged();
       onClose();
     } catch (e) {
@@ -553,16 +592,22 @@ function ArticleEditor({ article, data, busy, confirm, onClose, onChanged, onSta
   };
 
   const insertLink = () => {
-    const url = linkUrl.trim();
-    if (!url) return;
+    const url = adresseDeLien(linkUrl), mots = choisis.current;
+    if (!url) return toast("bad", t("Cette adresse ne semble pas complète : elle commence par https://, ou par / pour une page de votre site.", "This address looks incomplete: it starts with https://, or with / for a page of your site."));
+    if (!mots || mots.collapsed || !editor.current?.contains(mots.commonAncestorContainer)) return toast("info", t("Choisissez d'abord, dans le texte, les mots à transformer en lien.", "First select, in the text, the words to turn into a link."));
+    editor.current.focus();
+    const s = window.getSelection(); s?.removeAllRanges(); s?.addRange(mots);
     cmd("createLink", url);
     setLinkOpen(false);
     setLinkUrl("");
   };
 
   const tool = "grid size-9 place-items-center rounded-xl text-ink-2 hover:bg-paper-2 hover:text-ink";
-  const exportUrl = (f: "html" | "wxr") => `/api/projects/${id}/blog/${a.id}/export?format=${f}`;
-  const exportError = (m: string) => toast("bad", m);
+  /** Le fichier vient de la version enregistrée : ce qui vient d'être écrit est gardé d'abord. */
+  const exporter = async (f: "html" | "wxr") => {
+    if (dirty && !(await save())) return;
+    await download(`/api/projects/${id}/blog/${a.id}/export?format=${f}`, (m) => toast("bad", m || t("Le fichier n'a pas pu être préparé.", "The file couldn't be prepared.")));
+  };
 
   return (
     <Modal open onClose={close} title={t("Article", "Post")} xl>
@@ -625,11 +670,11 @@ function ArticleEditor({ article, data, busy, confirm, onClose, onChanged, onSta
           <details className="rounded-2xl border border-line p-4">
             <summary className="cursor-pointer text-sm font-semibold">{t("Référencement Google (facultatif)", "Google search settings (optional)")}</summary>
             <div className="mt-4 grid gap-4">
-              <Field label={t("Titre pour Google", "Title for Google")} htmlFor="blog-mt" hint={`${a.metaTitle.length}/60`}>
-                <Input id="blog-mt" value={a.metaTitle} onChange={(e) => set("metaTitle", e.target.value)} maxLength={70} />
+              <Field label={t("Titre pour Google", "Title for Google")} htmlFor="blog-mt" hint={`${a.metaTitle.length}/${SEO_TITLE_MAX}`}>
+                <Input id="blog-mt" value={a.metaTitle} onChange={(e) => set("metaTitle", e.target.value)} maxLength={SEO_TITLE_MAX} />
               </Field>
-              <Field label={t("Description pour Google", "Description for Google")} htmlFor="blog-md" hint={`${a.metaDescription.length}/160`}>
-                <Textarea id="blog-md" rows={2} value={a.metaDescription} onChange={(e) => set("metaDescription", e.target.value)} maxLength={180} />
+              <Field label={t("Description pour Google", "Description for Google")} htmlFor="blog-md" hint={`${a.metaDescription.length}/${SEO_DESCRIPTION_MAX}`}>
+                <Textarea id="blog-md" rows={2} value={a.metaDescription} onChange={(e) => set("metaDescription", e.target.value)} maxLength={SEO_DESCRIPTION_MAX} />
               </Field>
               <Field label={t("Adresse de l'article", "Post address")} htmlFor="blog-slug" hint={`…/blogs/…/${a.slug}`}>
                 <Input id="blog-slug" value={a.slug} onChange={(e) => set("slug", e.target.value)} maxLength={120} />
@@ -647,10 +692,10 @@ function ArticleEditor({ article, data, busy, confirm, onClose, onChanged, onSta
             {online && <a href={a.publishedUrl!} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-signal underline">{t("Voir en ligne", "View online")} <ExternalLink className="size-3" /></a>}
           </div>
           {online && a.status !== "published" && (
-            <p className="rounded-xl border border-warn/30 bg-warn-soft p-2.5 text-xs text-warn">{t("Version en ligne différente : republiez avec « Mettre à jour sur Shopify » pour mettre le blog à jour.", "The live version is different: use \"Update on Shopify\" to update your blog.")}</p>
+            <p className="rounded-xl border border-warn/30 bg-warn-soft p-2.5 text-xs text-warn">{data.site.heberge ? t("Version en ligne différente : « Mettre à jour sur mon site » la remplace.", "The live version is different: \"Update on my site\" replaces it.") : t("Version en ligne différente : republiez avec « Mettre à jour sur Shopify » pour mettre le blog à jour.", "The live version is different: use \"Update on Shopify\" to update your blog.")}</p>
           )}
           <Button icon={<Check className="size-4" />} loading={saving} disabled={saving || !dirty} onClick={() => save()}>{t("Enregistrer", "Save")}</Button>
-          {a.status === "draft" && !dirty && <Button variant="secondary" size="sm" onClick={() => save({ status: "ready" })}>{t("Marquer comme prêt", "Mark as ready")}</Button>}
+          {a.status === "draft" && !dirty && <Button variant="secondary" size="sm" disabled={saving} onClick={() => save({ status: "ready" })}>{t("Marquer comme prêt", "Mark as ready")}</Button>}
 
           <div className="grid gap-2 rounded-2xl border border-line p-3">
             <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t("Image de couverture", "Cover image")}</p>
@@ -678,6 +723,7 @@ function ArticleEditor({ article, data, busy, confirm, onClose, onChanged, onSta
                 ) : (
                   <Button variant="secondary" size="sm" loading={publishing === "draft"} disabled={!!publishing} onClick={() => publish(false)}>{t("Envoyer en brouillon sur Shopify", "Send as a draft to Shopify")}</Button>
                 )}
+                {visible && !online && <Button variant="ghost" size="sm" disabled={saving} onClick={() => save({ status: "draft" })} data-remettre-brouillon>{t("Remettre en brouillon", "Back to draft")}</Button>}
               </>
             ) : (
               <>
@@ -691,8 +737,8 @@ function ArticleEditor({ article, data, busy, confirm, onClose, onChanged, onSta
           <div className="grid gap-2 rounded-2xl border border-line p-3">
             <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t("Exporter", "Export")}</p>
             <Button variant="secondary" size="sm" icon={<ClipboardCopy className="size-3.5" />} onClick={copy}>{t("Copier le texte HTML", "Copy the HTML")}</Button>
-            <Button variant="secondary" size="sm" icon={<Download className="size-3.5" />} onClick={() => download(exportUrl("html"), exportError)}>{t("Fichier HTML", "HTML file")}</Button>
-            <Button variant="secondary" size="sm" icon={<Download className="size-3.5" />} onClick={() => download(exportUrl("wxr"), exportError)}>{t("WordPress / WooCommerce", "WordPress / WooCommerce")}</Button>
+            <Button variant="secondary" size="sm" icon={<Download className="size-3.5" />} onClick={() => void exporter("html")}>{t("Fichier HTML", "HTML file")}</Button>
+            <Button variant="secondary" size="sm" icon={<Download className="size-3.5" />} onClick={() => void exporter("wxr")}>{t("WordPress / WooCommerce", "WordPress / WooCommerce")}</Button>
             <p className="text-[11px] text-muted">{t("WordPress : Outils › Importer › WordPress, puis choisissez le fichier.", "WordPress: Tools › Import › WordPress, then choose the file.")}</p>
           </div>
 
@@ -701,7 +747,7 @@ function ArticleEditor({ article, data, busy, confirm, onClose, onChanged, onSta
             <Input value={instruction} onChange={(e) => setInstruction(e.target.value)} maxLength={1000} placeholder={t("Ex. : plus court, ton plus chaleureux", "E.g. shorter, warmer tone")} aria-label={t("Consigne de réécriture", "Rewrite instruction")} />
             {a.reecrivable
               ? <Button variant="secondary" size="sm" icon={<Wand2 className="size-3.5" />} disabled={busy || !data.ai} onClick={rewrite}>{t("Réécrire", "Rewrite")}</Button>
-              : <Button variant="secondary" size="sm" icon={<Wand2 className="size-3.5" />} loading={sina.busy} disabled={busy || !data.ai || (!html.current.trim() && !instruction.trim())} onClick={parSina} data-reecrire-sina>{t("L'écrire à SINA", "Write to SINA")}</Button>}
+              : <Button variant="secondary" size="sm" icon={<Wand2 className="size-3.5" />} loading={sina.busy} disabled={busy || !data.ai || (!words && !instruction.trim())} onClick={parSina} data-reecrire-sina>{t("L'écrire à SINA", "Write to SINA")}</Button>}
             {sina.error && <p role="alert" className="text-xs text-bad">{sina.error}</p>}
             <p className="text-[11px] text-muted">{t("Vos modifications à la main ne consomment rien.", "Your own edits don't use anything.")}</p>
           </div>

@@ -11,19 +11,22 @@ import { api, Button, Card, cx, Field, Input, Textarea, useToast } from "../ui";
 import { useT } from "../i18n";
 import { useProject } from "./project-context";
 import { AssetThumb, MediaPicker, type AssetView } from "./common";
-import { Dot, envoyerFichiers, NET, type Envoi } from "./publications-commun";
+import { ajouterMedias, Dot, envoyerFichiers, NET, type Envoi } from "./publications-commun";
 import type { Data } from "./social-studio";
 
 type Saisie = { cle: string; medias: AssetView[]; reseaux: string[]; titre: string; texte: string; mots: string; lien: string; quand: "maintenant" | "jour"; jour: string; heure: string };
 const neuve = (): Saisie => ({ cle: Array.from(crypto.getRandomValues(new Uint8Array(20)), (b) => (b % 36).toString(36)).join(""), medias: [], reseaux: ["instagram"], titre: "", texte: "", mots: "", lien: "", quand: "jour", jour: format(addDays(new Date(), 1), "yyyy-MM-dd"), heure: "11:30" });
 const VIDEO_SEULE = new Set(["tiktok", "youtube"]);
+/** Quelque chose est déjà écrit ou choisi : c'est gardé dans ce navigateur. */
+const commencee = (x: Saisie) => !!(x.texte || x.medias?.length || x.titre || x.mots || x.lien);
 
 export function SoiMemePanel({ data, onCree, reload, preparer, jour }: { /** Le jour touché dans le calendrier. */ jour?: string; data: Data; onCree: (ids: string[], publier: boolean) => void; reload: () => void; /** Une photo choisie ailleurs (Fichiers, Images). */ preparer?: AssetView | null }) {
   const { id } = useProject();
   const t = useT();
   const toast = useToast();
   const rangement = `publication-commencee:${id}`;
-  const [f, setF] = useState<Saisie>(() => ({ ...neuve(), ...(jour ? { jour } : {}) }));
+  const depart = () => ({ ...neuve(), ...(jour ? { jour } : {}) });
+  const [f, setF] = useState<Saisie>(depart);
   const [reprise, setReprise] = useState(false);
   const [choix, setChoix] = useState(false);
   const [envoi, setEnvoi] = useState<{ fait: number; total: number } | null>(null);
@@ -37,29 +40,31 @@ export function SoiMemePanel({ data, onCree, reload, preparer, jour }: { /** Le 
   const change = (x: Partial<Saisie>) => { setManque(null); setF((y) => ({ ...y, ...x })); };
 
   useEffect(() => {
-    try { const garde = JSON.parse(localStorage.getItem(rangement) ?? "null") as Saisie | null; if (garde?.cle && (garde.texte || garde.medias?.length)) { setF({ ...neuve(), ...garde, ...(jour ? { quand: "jour" as const, jour } : {}) }); setReprise(true); if (garde.titre || garde.mots || garde.lien) setPlus(true); } } catch { /* navigateur sans mémoire */ }
+    try { const garde = JSON.parse(localStorage.getItem(rangement) ?? "null") as Saisie | null; if (garde?.cle && commencee(garde)) { setF({ ...neuve(), ...garde, ...(jour ? { quand: "jour" as const, jour } : {}) }); setReprise(true); if (garde.titre || garde.mots || garde.lien) setPlus(true); } } catch { /* navigateur sans mémoire */ }
     pret.current = true;
   }, [rangement]);
-  useEffect(() => { if (preparer) setF((y) => y.medias.some((m) => m.id === preparer.id) ? y : { ...y, medias: ajouter(y.medias, [preparer]) }); }, [preparer?.id]);
-  useEffect(() => { if (!pret.current) return; try { if (f.texte || f.medias.length) localStorage.setItem(rangement, JSON.stringify(f)); else localStorage.removeItem(rangement); } catch { /* rien */ } }, [f, rangement]);
+  useEffect(() => { if (preparer) setF((y) => y.medias.some((m) => m.id === preparer.id) ? y : { ...y, medias: ajouterMedias(y.medias, [preparer], t).medias }); }, [preparer?.id]);
+  useEffect(() => { if (!pret.current) return; try { if (commencee(f)) localStorage.setItem(rangement, JSON.stringify(f)); else localStorage.removeItem(rangement); } catch { /* rien */ } }, [f, rangement]);
 
   const video = f.medias[0]?.kind === "video";
-  /** Une vidéo se publie seule : elle remplace les photos, et une photo la remplace. */
-  function ajouter(deja: AssetView[], neufs: AssetView[]): AssetView[] {
-    const v = neufs.find((m) => m.kind === "video"); if (v) return [v];
-    return [...deja.filter((m) => m.kind !== "video"), ...neufs.filter((m) => m.kind === "image" && !deja.some((d) => d.id === m.id))].slice(0, 10);
-  }
+  const poser = (neufs: AssetView[]) => {
+    const { mot } = ajouterMedias(f.medias, neufs, t);
+    setManque(null); setF((y) => ({ ...y, medias: ajouterMedias(y.medias, neufs, t).medias }));
+    if (mot) toast("info", mot);
+  };
   const importer = async (liste: FileList | File[] | null) => {
     const fichiers = Array.from(liste ?? []); if (!fichiers.length || envoi) return;
     setRefus([]); setEnvoi({ fait: 0, total: fichiers.length });
     const r = await envoyerFichiers(id, fichiers, { medias: true, t, avance: (fait, total) => setEnvoi({ fait, total }) });
     setEnvoi(null); setRefus(r.filter((x) => !x.ok));
     const neufs = r.flatMap((x) => (x.fichier ? [x.fichier] : []));
-    if (neufs.length) setF((y) => ({ ...y, medias: ajouter(y.medias, neufs) }));
+    if (neufs.length) poser(neufs);
   };
   const glisse = (i: number, sens: -1 | 1) => setF((y) => { const m = [...y.medias], j = i + sens; if (j < 0 || j >= m.length) return y; [m[i], m[j]] = [m[j], m[i]]; return { ...y, medias: m }; });
   const reseaux = data.platforms;
   const long = useMemo(() => reseaux.filter((r) => f.reseaux.includes(r.id) && f.texte.length > r.captionMax), [f.reseaux, f.texte, reseaux]);
+  // Au-delà de ce que le réseau accepte, les derniers mots-clés ne sont pas repris : c'est dit avant, jamais découvert après.
+  const nombreDeMots = f.mots.split(/[\s,;]+/).filter(Boolean).length, tropDeMots = reseaux.filter((r) => f.reseaux.includes(r.id) && nombreDeMots > r.hashtags[1]);
   const sansVideo = !video ? f.reseaux.filter((r) => VIDEO_SEULE.has(r)) : [];
   const creer = async (brouillon: boolean) => {
     if (occupe) return;
@@ -87,7 +92,7 @@ export function SoiMemePanel({ data, onCree, reload, preparer, jour }: { /** Le 
       <div>
         <h3 className="font-display text-xl font-semibold">{t("Écrire ma publication", "Write my post")}</h3>
         <p className="mt-1 text-sm text-muted">{t("Vos photos, vos mots. Gratuit, sans l'IA.", "Your photos, your words. Free, without AI.")}</p>
-        {reprise && <p className="mt-3 flex flex-wrap items-center gap-x-3 rounded-2xl bg-info-soft px-4 py-2 text-sm text-info" role="status">{t("Voici ce que vous aviez commencé.", "Here is what you had started.")}<button type="button" className="min-h-11 underline underline-offset-4" onClick={() => (setF(neuve()), setReprise(false))}>{t("Repartir de zéro", "Start over")}</button></p>}
+        {reprise && <p className="mt-3 flex flex-wrap items-center gap-x-3 rounded-2xl bg-info-soft px-4 py-2 text-sm text-info" role="status">{t("Voici ce que vous aviez commencé.", "Here is what you had started.")}<button type="button" className="min-h-11 underline underline-offset-4" onClick={() => (setF(depart()), setReprise(false))}>{t("Repartir de zéro", "Start over")}</button></p>}
       </div>
 
       <section className="grid min-w-0 gap-3">
@@ -124,7 +129,7 @@ export function SoiMemePanel({ data, onCree, reload, preparer, jour }: { /** Le 
       </Field>
       {plus ? (
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={t("Mots-clés", "Keywords")} htmlFor="soi-mots" hint={t("Séparés par un espace. Le # est ajouté tout seul.", "Separated by a space. The # is added for you.")}><Input id="soi-mots" value={f.mots} maxLength={500} onChange={(e) => change({ mots: e.target.value })} /></Field>
+          <Field label={t("Mots-clés", "Keywords")} htmlFor="soi-mots" hint={tropDeMots.length ? t(`${tropDeMots.map((r) => `${r.label} en garde ${r.hashtags[1]}`).join(", ")} : les suivants ne seront pas repris.`, `${tropDeMots.map((r) => `${r.label} keeps ${r.hashtags[1]}`).join(", ")}: the next ones won't be used.`) : t("Séparés par un espace. Le # est ajouté tout seul.", "Separated by a space. The # is added for you.")}><Input id="soi-mots" value={f.mots} maxLength={500} onChange={(e) => change({ mots: e.target.value })} /></Field>
           <Field label={t("Lien", "Link")} htmlFor="soi-lien"><Input id="soi-lien" type="url" inputMode="url" value={f.lien} maxLength={500} onChange={(e) => change({ lien: e.target.value })} placeholder="https://" /></Field>
           <Field label={t("Titre", "Title")} htmlFor="soi-titre" hint={t("Pour la retrouver ici ; sert aussi de titre sur Pinterest et YouTube.", "To find it here; also used as the title on Pinterest and YouTube.")}><Input id="soi-titre" value={f.titre} maxLength={200} onChange={(e) => change({ titre: e.target.value })} /></Field>
         </div>
@@ -152,7 +157,7 @@ export function SoiMemePanel({ data, onCree, reload, preparer, jour }: { /** Le 
           <Button type="button" variant="signal" loading={occupe === "valider"} disabled={!!occupe || !!envoi || long.length > 0} onClick={() => creer(false)} data-action="valider-soi-meme">{f.quand === "maintenant" ? t("Continuer pour publier", "Continue to post") : f.reseaux.length > 1 ? t(`Mettre au calendrier (${f.reseaux.length} réseaux)`, `Add to the calendar (${f.reseaux.length} networks)`) : t("Mettre au calendrier", "Add to the calendar")}</Button>
         </div>
       </div>
-      <MediaPicker open={choix} onClose={() => setChoix(false)} multiple kinds={["image", "video"]} onPick={(as) => change({ medias: ajouter(f.medias, as) })} />
+      <MediaPicker open={choix} onClose={() => setChoix(false)} multiple kinds={["image", "video"]} onPick={poser} />
     </Card>
   );
 }

@@ -434,6 +434,28 @@ describe("la campagne dans son projet", () => {
     expect(u.id).not.toBe(f.u.id);
   });
 
+  it("rien ne disparaît de son calendrier : ses dates lointaines ou trop proches se voient et se retirent, un refus se reprend", async () => {
+    const { p } = await client("Fleuriste, bouquets"), ajouter = (nom: string, jour: string, chaqueAnnee = false) => fr(() => ajouterUneDate(p(), { nom, jour, chaqueAnnee })), lire = (at?: number) => fr(() => saisonDuProjet(p(), at))!;
+    // Au-delà des prochains moments de son métier, sa date à lui se montre quand même : sinon il ne pourrait plus la retirer.
+    for (let i = 1; i <= 7; i++) ajouter(`Vente privée ${i}`, `2027-03-${String(i * 3).padStart(2, "0")}`);
+    ajouter("Fête du village", "2028-02-20");
+    expect(lire().calendrier.filter((x) => x.aLui).map((x) => x.nom)).toEqual([...Array.from({ length: 7 }, (_, i) => `Vente privée ${i + 1}`), "Fête du village"]);
+    // Trop proche pour préparer sa campagne : elle est là, avec la raison, et se retire.
+    ajouter("Portes ouvertes", "2027-01-26");
+    const proche = lire().deCote!;
+    expect(proche.map((x) => [x.nom, x.quand, x.etat, !!x.aLui])).toEqual([["Portes ouvertes", "le 26 janvier", "trop_tard", true]]);
+    fr(() => retirerLaDate(p(), proche[0].aLui!)); expect(lire().deCote).toBeUndefined();
+    // Refusée hier, elle se reprend aujourd'hui, à l'écran comme avec SINA.
+    const cle = lire().campagnes[0].cle; fr(() => refuser(p(), cle));
+    expect(lire().campagnes.some((x) => x.cle === cle)).toBe(false); expect(lire().deCote).toMatchObject([{ cle, etat: "refusee" }]);
+    fr(() => reprendre(p(), cle)); expect(lire().campagnes[0]).toMatchObject({ cle, etat: "proposee" }); expect(lire().deCote).toBeUndefined();
+    // Une date d'une seule fois déjà passée ne prend plus la place d'une nouvelle.
+    for (let i = 1; i <= 4; i++) ajouter(`Brocante ${i}`, `2027-04-0${i}`);
+    expect(() => ajouter("Une de trop", "2027-09-01")).toThrow("Tu as déjà 12 dates à toi");
+    const plusTard = Date.parse("2027-04-10T10:00:00Z");
+    expect(() => fr(() => ajouterUneDate(p(), { nom: "Une de plus", jour: "2027-09-01", chaqueAnnee: false }, plusTard))).not.toThrow();
+  });
+
   it("l'adresse : à lui seul ; un geste inconnu ou une campagne d'un autre est refusé", async () => {
     const { u, pid } = await client("Fleuriste, bouquets"), autre = await account(), ctx = { params: Promise.resolve({ id: pid }) };
     const envoyer = (corps: unknown) => POST(new Request("http://localhost/api", { method: "POST", headers: { "content-type": "application/json", origin: "http://localhost" }, body: JSON.stringify(corps) }), ctx);

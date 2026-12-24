@@ -35,11 +35,11 @@ export const GET = handle(async (_req: Request, ctx: PostCtx) => {
   return ok(view(p, (await ctx.params).postId));
 });
 
-/** Modification manuelle (gratuite) : texte, hashtags, lien, médias (ordre), date, réseau, compte. */
+/** Modification manuelle (gratuite) : texte, hashtags, lien, médias (ordre), date (`null` : plus de jour), réseau, compte. */
 export const PATCH = handle(async (req: Request, ctx: PostCtx) => {
   const { project: p } = await projectFromCtx(ctx as Ctx);
   const { postId } = await ctx.params;
-  const b = await body(req, z.object({ title: z.string().max(200).optional(), caption: z.string().max(12000).optional(), editorial:EditorialSchema.optional(), hashtags: z.string().max(500).optional(), link: z.string().max(500).nullable().optional(), media: z.array(z.string().max(40)).max(10).optional(), scheduledAt: z.number().optional(), network: z.enum(PLATFORMS).optional(), connectionId: z.string().max(40).nullable().optional() }));
+  const b = await body(req, z.object({ title: z.string().max(200).optional(), caption: z.string().max(12000).optional(), editorial:EditorialSchema.optional(), hashtags: z.string().max(500).optional(), link: z.string().max(500).nullable().optional(), media: z.array(z.string().max(40)).max(10).optional(), scheduledAt: z.number().nullable().optional(), network: z.enum(PLATFORMS).optional(), connectionId: z.string().max(40).nullable().optional() }));
   try {
     const r = editPostV2(p, postId, b);
     return ok({ ...view(p, postId), reapproval: r.reapproval });

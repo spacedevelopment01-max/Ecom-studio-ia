@@ -27,7 +27,8 @@ import { PostsPanel, SocialOverview, StatsPanel } from "./social-suivi";
 import { SoiMemePanel } from "./social-soi-meme";
 import { PublierSoiMeme } from "./publier-soi-meme";
 import { AngleAConfirmer, ConvientToujours } from "./publications-angle";
-import { Dot, estRelie, etatDe, FORMATS, NET, useRelecture } from "./publications-commun";
+import { ajouterMedias, Dot, estRelie, etatDe, FORMATS, NET, useEnCours, useRelecture } from "./publications-commun";
+import { aEnregistrer, apresEnvoi, champsChanges, heureSansJour, saisieDe, type Ecrit } from "./saisie-publication";
 import { VisualChoice } from "./visual-choice";
 import { useAdresse } from "./adresse";
 import { VideoChoice, BatchVisuals, CreateOnePanel } from "./social-create";
@@ -55,6 +56,7 @@ export type Data = {
   platforms: { id: string; label: string; level: string; limits: string[]; formats: string[]; captionMax: number; hashtags: [number, number] }[];
   stats: { counts: Record<string, number>; byPlatform: { platform: string; label: string; scheduled: number; published: number; failed: number; uncertain: number; connected: boolean; metrics: Record<string, { state: string; value: number | null }> }[]; note: string };
   automations: { id: string; kind: string; status: string; last_run_at: number | null; last_result: string }[];
+  enPause?: boolean;
   ai: boolean;
   /** Produits ou services du projet (création guidée). */
   subjects?: SubjectView[];
@@ -132,6 +134,8 @@ export function SocialStudio({ initial = "calendrier" }: { initial?: Section }) 
     return ["ouvrir", "post", "photo"].filter((k) => u.has(k));
   });
   const { data: photoVue } = useApi<{ asset: AssetView }>(photo ? `/api/files/${photo}?info=1` : null);
+  // Le jour touché dans le calendrier, la photo venue d'ailleurs : une seule fois. Revenir plus tard à ce qu'on écrivait garde ce qui a été choisi depuis.
+  useEffect(() => { if (section === "soi") return () => { setJour(undefined); setPhoto(null); }; }, [section]);
   useEffect(() => { if (!retour) return; const h = setTimeout(() => setRetour((x) => (x?.n === retour.n ? null : x)), 9000); return () => clearTimeout(h); }, [retour?.n]);
   if (error && !data) return <Empty title={t("Vos publications ne se sont pas chargées", "Your posts didn't load")} action={<Button onClick={() => void reload()}>{t("Réessayer", "Try again")}</Button>}>{error}</Empty>;
   if (!data) return <div className="grid place-items-center py-24 text-muted"><Spinner className="size-6" /></div>;
@@ -178,7 +182,7 @@ export function SocialStudio({ initial = "calendrier" }: { initial?: Section }) 
         <CopyFailureHistory/>
         {["vue", "calendrier", "publications"].includes(section) && <AngleAConfirmer data={data} reload={reload} onOpen={setOpen} />}
         {section === "vue" && <SocialOverview data={data} onOpen={setOpen} onPublier={setPublier} onGo={(x) => go(x as Section)} />}
-        {section === "soi" && <SoiMemePanel key={jour ?? "soi"} data={data} jour={jour} preparer={photoVue?.asset ?? null} reload={reload} onCree={(ids, tout) => { setPhoto(null); if (tout) setPublier(ids[0]); go(tout ? "publications" : "calendrier"); }} />}
+        {section === "soi" && <SoiMemePanel key={jour ?? "soi"} data={data} jour={jour} preparer={(photo && photoVue?.asset) || null} reload={reload} onCree={(ids, tout) => { setPhoto(null); if (tout) setPublier(ids[0]); go(tout ? "publications" : "calendrier"); }} />}
         {section === "pilote" && <AutopilotPanel onChanged={reload} />}
         {section === "strategie" && <StrategyPanel data={data} />}
         {section === "image" && (
@@ -360,9 +364,10 @@ function CreatePanel({ data, onDone, onGo, reload }: { data: Data; onDone: () =>
   const t = useT();
   const toast = useToast();
   const tomorrow = format(addDays(new Date(), 1), "yyyy-MM-dd");
-  const [f, setF] = useState({ startDate: tomorrow, endDate: format(addDays(new Date(), Math.min(30, data.limits?.calendarDays ?? 7)), "yyyy-MM-dd"), perDay: Math.min(1, data.limits?.perDay ?? 1), weekdays: [0, 1, 2, 3, 4, 5, 6], slots: ["11:30", "18:30", "08:30", "13:00", "21:00"], timezone: data.timezone || "Europe/Paris", exclude: [] as string[], distribution: "rotate" as "rotate" | "all", priority: [] as string[], mix: { image: 40, carousel: 20, video: 30, text: 10 } });
-  const [nets, setNets] = useState<Record<string, { on: boolean; account: string }>>(() => Object.fromEntries(["instagram", "facebook", "tiktok", "youtube", "pinterest", "linkedin"].map((n) => [n, { on: n === "instagram" || n === "facebook", account: data.accounts.find((a) => a.provider === n && a.status === "active")?.id ?? "" }])));
-  const [ask, setAsk] = useState("");
+  // Aller voir le calendrier puis revenir garde les réglages commencés.
+  const [depart] = useState(() => ({ startDate: tomorrow, endDate: format(addDays(new Date(), Math.min(30, data.limits?.calendarDays ?? 7)), "yyyy-MM-dd"), perDay: Math.min(1, data.limits?.perDay ?? 1), weekdays: [0, 1, 2, 3, 4, 5, 6], slots: ["11:30", "18:30", "08:30", "13:00", "21:00"], timezone: data.timezone || "Europe/Paris", exclude: [] as string[], distribution: "rotate" as "rotate" | "all", priority: [] as string[], mix: { image: 40, carousel: 20, video: 30, text: 10 }, ask: "",
+    nets: Object.fromEntries(["instagram", "facebook", "tiktok", "youtube", "pinterest", "linkedin"].map((n) => [n, { on: n === "instagram" || n === "facebook", account: data.accounts.find((a) => a.provider === n && a.status === "active")?.id ?? "" }])) as Record<string, { on: boolean; account: string }> }));
+  const [ecrit, setF] = useEnCours<typeof depart>(`${id}:planifier`), f = { ...depart, ...ecrit }, { nets, ask } = f;
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ created: number; warnings: string[]; notes?: string[] } | null>(null);
   const { lang } = useLang();
@@ -391,7 +396,8 @@ function CreatePanel({ data, onDone, onGo, reload }: { data: Data; onDone: () =>
   const plan = () => run(async () => {
     const platforms = Object.entries(nets).filter(([, v]) => v.on).map(([platform, v]) => ({ platform, connectionId: v.account || null }));
     if (!platforms.length) throw new Error(t("Choisissez au moins un réseau.", "Choose at least one network."));
-    const r = await api<{ created: number; warnings: string[] }>(`/api/projects/${id}/social/v2`, { body: { action: "plan", angleId, request: { angleId, startDate: f.startDate, endDate: f.endDate, perDay: f.perDay, weekdays: f.weekdays, slots: f.slots.slice(0, f.perDay), timezone: f.timezone, platforms, distribution: f.distribution, priority: f.priority, formatMix: f.mix, structure: "weekly", exclude: f.exclude } } });
+    if (memeHeure) throw new Error(t("Deux publications ont la même heure : changez l'une des deux.", "Two posts have the same time: change one of them."));
+    const r = await api<{ created: number; warnings: string[] }>(`/api/projects/${id}/social/v2`, { body: { action: "plan", angleId, request: { angleId, startDate: f.startDate, endDate: f.endDate, perDay: f.perDay, weekdays: f.weekdays, slots: f.slots.slice(0, f.perDay), timezone: f.timezone, platforms, distribution: f.distribution, priority: f.priority, formatMix: f.mix, structure: f.priority.length ? "pillars" : "weekly", exclude: f.exclude } } });
     setResult(r);
     if (r.created) toast("ok", t(`${r.created} publication${r.created > 1 ? "s" : ""} au calendrier, à relire.`, `${r.created} post${r.created > 1 ? "s" : ""} in the calendar, to review.`));
     reload();
@@ -402,7 +408,8 @@ function CreatePanel({ data, onDone, onGo, reload }: { data: Data; onDone: () =>
     if (r.created) toast("ok", t(`${r.created} publication${r.created > 1 ? "s" : ""} au calendrier, à relire.`, `${r.created} post${r.created > 1 ? "s" : ""} in the calendar, to review.`));
     reload();
   }, { key: "social-ask", label: t("Préparation de vos publications…", "Preparing your posts…"), ms: 25000 });
-  const toggleDay = (d: number) => setF((x) => ({ ...x, weekdays: x.weekdays.includes(d) ? x.weekdays.filter((y) => y !== d) : [...x.weekdays, d].sort() }));
+  const toggleDay = (d: number) => setF({ weekdays: f.weekdays.includes(d) ? f.weekdays.filter((y) => y !== d) : [...f.weekdays, d].sort() });
+  const memeHeure = new Set(f.slots.slice(0, f.perDay)).size < f.perDay;
   return (
     <div className="grid min-w-0 grid-cols-1 gap-5" data-social-create>
       <CommunicationAngleSelector value={angleId} onChange={setAngleId}/>
@@ -419,22 +426,22 @@ function CreatePanel({ data, onDone, onGo, reload }: { data: Data; onDone: () =>
       </Card>
       <Card className="grid gap-4 p-5 sm:p-7">
         <h3 className="font-display text-xl font-semibold">{t("Demander en une phrase", "Ask in one sentence")}</h3>
-        <Textarea rows={2} value={ask} onChange={(e) => setAsk(e.target.value)} placeholder={t("Ex. Prépare mes publications pour les 30 prochains jours, avec 3 publications par jour, des images, des vidéos et des textes.", "E.g. Prepare my posts for the next 30 days, 3 posts a day, with images, videos and text.")} />
+        <Textarea rows={2} value={ask} onChange={(e) => setF({ ask: e.target.value })} placeholder={t("Ex. Prépare mes publications pour les 30 prochains jours, avec 3 publications par jour, des images, des vidéos et des textes.", "E.g. Prepare my posts for the next 30 days, 3 posts a day, with images, videos and text.")} />
         <div><Button variant="secondary" icon={<Wand2 className="size-4" />} loading={busy} disabled={ask.trim().length < 5 || sansAngle} onClick={fromAsk}>{t("Préparer (gratuit)", "Prepare (free)")}</Button></div>
       </Card>
       <Card className="grid gap-4 p-5 sm:p-7">
         <h3 className="font-display text-xl font-semibold">{t("1. Planifier", "1. Plan")} <span className="text-sm font-normal text-muted">{t("— calendrier, thèmes, formats et textes proposés : gratuit", "— calendar, themes, formats and proposed copy: free")}</span></h3>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label={t("Début", "Start")} htmlFor="s-start"><Input id="s-start" type="date" value={f.startDate} onChange={(e) => setF({ ...f, startDate: e.target.value })} /></Field>
-          <Field label={t("Fin", "End")} htmlFor="s-end"><Input id="s-end" type="date" value={f.endDate} onChange={(e) => setF({ ...f, endDate: e.target.value })} /></Field>
+          <Field label={t("Début", "Start")} htmlFor="s-start"><Input id="s-start" type="date" value={f.startDate} onChange={(e) => setF({ startDate: e.target.value })} /></Field>
+          <Field label={t("Fin", "End")} htmlFor="s-end"><Input id="s-end" type="date" value={f.endDate} onChange={(e) => setF({ endDate: e.target.value })} /></Field>
         </div>
-        <Field label={t("Publications par jour", "Posts per day")} htmlFor="s-per">
+        <Field label={t("Publications par jour", "Posts per day")} htmlFor="s-per" hint={data.limits && data.limits.perDay < 3 ? t(`Votre forfait : jusqu'à ${data.limits.perDay} publication${data.limits.perDay > 1 ? "s" : ""} par jour.`, `Your plan: up to ${data.limits.perDay} post${data.limits.perDay > 1 ? "s" : ""} per day.`) : undefined}>
           <div className="flex gap-1.5" id="s-per">
-            {Array.from({ length: Math.max(3, data.limits?.perDay ?? 1) }, (_, i) => i + 1).map((n) => { const over = !!data.limits && n > data.limits.perDay; return <button key={n} type="button" aria-pressed={f.perDay === n} data-per-day={n} disabled={over} title={over ? t("Forfait supérieur nécessaire", "Higher plan needed") : undefined} onClick={() => setF({ ...f, perDay: n })} className={cx("h-10 flex-1 rounded-xl border text-sm", f.perDay === n ? "border-ink bg-ink text-paper" : "border-line", over && "cursor-not-allowed opacity-40")}>{n}</button>; })}
+            {Array.from({ length: Math.max(3, data.limits?.perDay ?? 1) }, (_, i) => i + 1).map((n) => { const over = !!data.limits && n > data.limits.perDay; return <button key={n} type="button" aria-pressed={f.perDay === n} data-per-day={n} disabled={over} title={over ? t("Forfait supérieur nécessaire", "Higher plan needed") : undefined} onClick={() => setF({ perDay: n })} className={cx("h-10 flex-1 rounded-xl border text-sm", f.perDay === n ? "border-ink bg-ink text-paper" : "border-line", over && "cursor-not-allowed opacity-40")}>{n}</button>; })}
           </div>
         </Field>
-        <Field label={t("Horaires", "Times")} htmlFor="s-slot0">
-          <div className="flex flex-wrap gap-2">{Array.from({ length: f.perDay }, (_, i) => <Input key={i} id={`s-slot${i}`} type="time" value={f.slots[i]} onChange={(e) => { const s = [...f.slots]; s[i] = e.target.value; setF({ ...f, slots: s }); }} className="h-10 w-32" />)}</div>
+        <Field label={t("Horaires", "Times")} htmlFor="s-slot0" error={memeHeure ? t("Deux publications ont la même heure : changez l'une des deux.", "Two posts have the same time: change one of them.") : null}>
+          <div className="flex flex-wrap gap-2">{Array.from({ length: f.perDay }, (_, i) => <Input key={i} id={`s-slot${i}`} type="time" value={f.slots[i]} onChange={(e) => { const s = [...f.slots]; s[i] = e.target.value || s[i]; setF({ slots: s }); }} className="h-10 w-32" />)}</div>
         </Field>
         <Field label={t("Jours de publication", "Publishing days")} htmlFor="s-days">
           <div className="flex flex-wrap gap-1.5" id="s-days">
@@ -442,7 +449,7 @@ function CreatePanel({ data, onDone, onGo, reload }: { data: Data; onDone: () =>
           </div>
         </Field>
         <Field label={t("Jours sans publication (congés, fermeture)", "Days without posts (holidays, closure)")} htmlFor="s-ex">
-          <div className="flex flex-wrap items-center gap-2">{f.exclude.map((d) => <button key={d} type="button" onClick={() => setF({ ...f, exclude: f.exclude.filter((x) => x !== d) })} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-paper-2 px-4 text-sm" aria-label={t(`Remettre le ${d}`, `Put ${d} back`)}>{format(new Date(`${d}T12:00:00`), "d MMM", { locale: lang === "en" ? enUS : fr })}<X className="size-3.5" aria-hidden /></button>)}<Input id="s-ex" type="date" min={f.startDate} max={f.endDate} value="" onChange={(e) => { const d = e.target.value; if (d && !f.exclude.includes(d)) setF({ ...f, exclude: [...f.exclude, d].sort() }); }} className="w-auto" /></div>
+          <div className="flex flex-wrap items-center gap-2">{f.exclude.map((d) => <button key={d} type="button" onClick={() => setF({ exclude: f.exclude.filter((x) => x !== d) })} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-paper-2 px-4 text-sm" aria-label={t(`Remettre le ${d}`, `Put ${d} back`)}>{format(new Date(`${d}T12:00:00`), "d MMM", { locale: lang === "en" ? enUS : fr })}<X className="size-3.5" aria-hidden /></button>)}<Input id="s-ex" type="date" min={f.startDate} max={f.endDate} value="" onChange={(e) => { const d = e.target.value; if (d && !f.exclude.includes(d)) setF({ exclude: [...f.exclude, d].sort() }); }} className="w-auto" /></div>
         </Field>
         <div>
           <p className="mb-1.5 text-sm font-medium">{t("Réseaux", "Networks")}</p>
@@ -452,14 +459,14 @@ function CreatePanel({ data, onDone, onGo, reload }: { data: Data; onDone: () =>
               const accts = data.accounts.filter((a) => a.provider === pl.id);
               return (
                 <label key={pl.id} className={cx("flex flex-wrap items-center gap-2 rounded-2xl border p-3", v.on ? "border-ink" : "border-line")}>
-                  <input type="checkbox" checked={v.on} onChange={(e) => setNets({ ...nets, [pl.id]: { ...v, on: e.target.checked } })} data-platform={pl.id} />
+                  <input type="checkbox" checked={v.on} onChange={(e) => setF({ nets: { ...nets, [pl.id]: { ...v, on: e.target.checked } } })} data-platform={pl.id} />
                   <Dot n={pl.id} /> <span className="font-medium">{pl.label}</span>
-                  {accts.length > 0 && <Select value={v.account} onChange={(e) => setNets({ ...nets, [pl.id]: { ...v, account: e.target.value } })} className="h-8 w-full text-xs"><option value="">{t("Aucun compte", "No account")}</option>{accts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</Select>}
+                  {accts.length > 0 && <Select value={v.account} onChange={(e) => setF({ nets: { ...nets, [pl.id]: { ...v, account: e.target.value } } })} className="h-8 w-full text-xs"><option value="">{t("Aucun compte", "No account")}</option>{accts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</Select>}
                 </label>
               );
             })}
           </div>
-          <label className="mt-2 inline-flex items-center gap-2 text-sm"><input type="checkbox" checked={f.distribution === "all"} onChange={(e) => setF({ ...f, distribution: e.target.checked ? "all" : "rotate" })} /> {t("Chaque créneau sur tous les réseaux choisis (texte adapté à chacun)", "Each slot on every chosen network (copy adapted to each)")}</label>
+          <label className="mt-2 inline-flex items-center gap-2 text-sm"><input type="checkbox" checked={f.distribution === "all"} onChange={(e) => setF({ distribution: e.target.checked ? "all" : "rotate" })} /> {t("Chaque créneau sur tous les réseaux choisis (texte adapté à chacun)", "Each slot on every chosen network (copy adapted to each)")}</label>
         </div>
         <div>
           <p className="mb-1.5 text-sm font-medium">{t("Répartition des formats", "Format mix")}</p>
@@ -467,14 +474,14 @@ function CreatePanel({ data, onDone, onGo, reload }: { data: Data; onDone: () =>
             {(["image", "carousel", "video", "text"] as const).map((k) => (
               <label key={k} className="grid gap-1 text-xs">
                 <span>{t({ image: "Images", carousel: "Carrousels", video: "Vidéos", text: "Textes" }[k], { image: "Images", carousel: "Carousels", video: "Videos", text: "Text" }[k])} : {f.mix[k]} %</span>
-                <input type="range" min={0} max={100} step={5} value={f.mix[k]} onChange={(e) => setF({ ...f, mix: { ...f.mix, [k]: Number(e.target.value) } })} />
+                <input type="range" min={0} max={100} step={5} value={f.mix[k]} onChange={(e) => setF({ mix: { ...f.mix, [k]: Number(e.target.value) } })} />
               </label>
             ))}
           </div>
         </div>
         <div>
           <p className="mb-1.5 text-sm font-medium">{t("Thèmes prioritaires", "Priority themes")}</p>
-          <div className="flex flex-wrap gap-1.5">{data.strategy.pillars.map((p) => <button key={p.id} type="button" aria-pressed={f.priority.includes(p.id)} onClick={() => setF({ ...f, priority: f.priority.includes(p.id) ? f.priority.filter((x) => x !== p.id) : [...f.priority, p.id] })} className={cx("min-h-11 rounded-full border px-4 py-1.5 text-sm", f.priority.includes(p.id) ? "border-signal bg-signal-soft text-signal" : "border-line")}>{p.title}</button>)}</div>
+          <div className="flex flex-wrap gap-1.5">{data.strategy.pillars.map((p) => <button key={p.id} type="button" aria-pressed={f.priority.includes(p.id)} onClick={() => setF({ priority: f.priority.includes(p.id) ? f.priority.filter((x) => x !== p.id) : [...f.priority, p.id] })} className={cx("min-h-11 rounded-full border px-4 py-1.5 text-sm", f.priority.includes(p.id) ? "border-signal bg-signal-soft text-signal" : "border-line")}>{p.title}</button>)}</div>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <Button variant="signal" icon={<CalendarDays className="size-4" />} loading={busy} disabled={!days || sansAngle} onClick={plan} data-action="plan">{sansAngle ? t("Choisissez d'abord votre angle", "Choose your angle first") : !days ? t("Aucun jour choisi", "No day chosen") : t(`Planifier ${days * f.perDay} publication${days * f.perDay > 1 ? "s" : ""} (gratuit)`, `Plan ${days * f.perDay} post${days * f.perDay > 1 ? "s" : ""} (free)`)}</Button>
@@ -499,7 +506,7 @@ function ModifierEnUnePhrase({ reload }: { reload: () => void }) {
   const { id } = useProject();
   const t = useT();
   const toast = useToast();
-  const [chat, setChat] = useState("");
+  const [{ chat = "" }, changer, oublier] = useEnCours<{ chat: string }>(`${id}:phrase`);
   // Aperçu à confirmer (suppression, autre modification, ou coût IA en % du budget) et dernière réponse affichée.
   const [pending, setPending] = useState<{ text: string; kind: "delete" | "change" | "ai"; summary: string; pct: number | null } | null>(null);
   const [answer, setAnswer] = useState<{ ok: boolean; text: string } | null>(null);
@@ -517,7 +524,7 @@ function ModifierEnUnePhrase({ reload }: { reload: () => void }) {
         setPending({ text, kind: r.confirmKind ?? "ai", summary: r.summary, pct: r.pct ?? null });
       } else {
         setPending(null);
-        if (r.applied) setChat("");
+        if (r.applied) oublier({ chat: text });
         setAnswer({ ok: r.applied, text: r.summary });
         if (r.applied) toast("ok", r.summary);
         reload();
@@ -533,7 +540,7 @@ function ModifierEnUnePhrase({ reload }: { reload: () => void }) {
         <p className="flex items-center gap-2 font-semibold"><MessageSquare className="size-4" /> {t("Modifier le calendrier en une phrase", "Edit the calendar in one sentence")}</p>
         <p className="text-sm text-muted">{t("Par exemple : « Pas le week-end », « Décale tout d'une semaine », « Mets les vidéos le vendredi à 18 h ». Vous voyez le résultat avant de l'accepter ; si l'IA doit s'en mêler, son prix s'affiche d'abord.", "For example: “No weekends”, “Push everything back a week”, “Move videos to Friday at 6pm”. You see the result before accepting it; if AI is needed, its price shows first.")}</p>
         <div className="flex gap-2">
-          <Input value={chat} onChange={(e) => setChat(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} placeholder={t("Votre demande", "Your request")} />
+          <Input value={chat} onChange={(e) => changer({ chat: e.target.value })} onKeyDown={(e) => e.key === "Enter" && send()} placeholder={t("Votre demande", "Your request")} />
           <Button onClick={() => send()} loading={sending}>{t("Envoyer", "Send")}</Button>
         </div>
         <AiWait busy={sending} label={t("Modification du calendrier…", "Editing the calendar…")} waitKey="social-edit" expectedMs={15000} />
@@ -604,37 +611,38 @@ export function SocialPostEditor({postId,onClose,onChanged}:{postId:string;onClo
   return <PostEditorV2 postId={postId} data={data} onClose={onClose} onChanged={()=>{void reload();onChanged();}}/>;
 }
 type VuePost = { post: PostV; attempts: { attempt: number; started_at: number; outcome: string; detail: string }[]; platform: { label: string; captionMax: number; hashtags: [number, number]; level: string; formats: string[] }; variants?: { id: string; network: string; label: string; format: string; status: string; blocking: string[] }[] };
-type Saisie = { title: string; caption: string; editorial?: Editorial; hashtags: string; link: string; date: string; time: string; media: AssetView[]; network: string; connectionId: string };
 function PostEditorV2({ postId, data, onClose, onChanged, onOuvrir, onPublier, onRetire }: { postId: string; data: Data; onClose: () => void; onChanged: () => void; /** Aller à une autre publication (la copie qu'on vient de faire). */ onOuvrir?: (id: string) => void; onPublier?: (id: string) => void; /** Retirée : l'écran propose de la remettre. */ onRetire?: (id: string) => void }) {
   const { id } = useProject();
   const t = useT();
   const toast = useToast();
   const relie = estRelie(data.accounts);
   const base = `/api/projects/${id}/social/v2/posts/${postId}`;
-  const { data: v, reload, error } = useApi<VuePost>(base);
+  const { data: v, reload, error, setData } = useApi<VuePost>(base);
   useALEcran("publication", postId);
   const tz = v?.post.timezone || data.timezone || "Europe/Paris";
-  const [f, setF] = useState<Saisie | null>(null);
+  const [ecrit, setEcrit] = useState<Ecrit>({});
   const [picker, setPicker] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [quitter, setQuitter] = useState(false);
   const [local, setLocal] = useState(false);
   const [faute, setFaute] = useState<string | null>(null);
   const [remplacant, setRemplacant] = useState<Record<string, string>>({});
-  const depart = useMemo<Saisie | null>(() => (v ? { title: v.post.title, caption: v.post.caption, editorial: v.post.editorial ?? undefined, hashtags: v.post.hashtags, link: v.post.link ?? "", date: v.post.scheduledAt ? formatInTimeZone(v.post.scheduledAt, tz, "yyyy-MM-dd") : "", time: v.post.scheduledAt ? formatInTimeZone(v.post.scheduledAt, tz, "HH:mm") : "10:00", media: v.post.media, network: v.post.network, connectionId: v.post.connectionId ?? "" } : null), [v, tz]);
-  useEffect(() => { if (depart && !f) setF(depart); }, [depart, f]);
+  // Ce qu'il écrit est posé par-dessus la publication connue du serveur : une relecture n'efface jamais sa saisie, et ne la remonte jamais en arrière.
+  const depart = useMemo(() => (v ? saisieDe(v.post, tz) : null), [v, tz]);
+  const f = depart && { ...depart, ...ecrit };
+  const changer = (x: Ecrit) => setEcrit((e) => ({ ...e, ...x }));
   const refresh = useCallback(async () => {
     await reload();
     onChanged();
   }, [reload, onChanged]);
-  // Le visuel créé en arrière-plan, ou une correction faite partout : relu tant que rien n'est en cours d'écriture ici.
-  const empreinte = (x: Saisie | null) => (x ? JSON.stringify({ ...x, media: x.media.map((m) => m.id) }) : "");
-  const modifie = !!f && !!depart && empreinte(f) !== empreinte(depart);
-  useRelecture(() => { if (!modifie && !busy) void reload().then(() => setF(null)); }, /partout|\/products|social\/v2$|tache-finie/);
-  if (!v || !f) return <Modal open onClose={onClose} title={t("Publication", "Post")}>{error && !v ? <p role="alert" className="text-sm text-bad">{error}</p> : <div className="grid place-items-center py-10"><Spinner /></div>}</Modal>;
+  const modifie = !!depart && champsChanges(depart, ecrit).length > 0;
+  // Le visuel créé en arrière-plan, ou une correction faite partout.
+  useRelecture(() => void reload(), /partout|\/products|social\/v2$|tache-finie/);
+  if (!v || !depart || !f) return <Modal open onClose={onClose} title={t("Publication", "Post")}>{error && !v ? <p role="alert" className="text-sm text-bad">{error}</p> : <div className="grid place-items-center py-10"><Spinner /></div>}</Modal>;
   const p = v.post, etat = etatDe(p, relie);
   const locked = ["publishing", "published", "uncertain"].includes(p.status);
   const enVideo = ["video", "reel", "short"].includes(p.format);
+  const reseau = data.platforms.find((x) => x.id === f.network) ?? v.platform;
   const run = async (quoi: string, fn: () => Promise<void>) => {
     if (busy) return;
     setBusy(quoi);
@@ -648,19 +656,21 @@ function PostEditorV2({ postId, data, onClose, onChanged, onOuvrir, onPublier, o
     }
   };
   const enregistre = async () => {
-    // Seule une date vraiment changée est envoyée : corriger le texte d'une publication en retard reste possible.
-    const date = f.date && (f.date !== depart?.date || f.time !== depart?.time) ? fromZonedTime(`${f.date}T${f.time || "10:00"}:00`, tz).getTime() : undefined;
-    return api<{ reapproval: boolean }>(base, { method: "PATCH", body: { title: f.title, caption: f.caption, editorial: f.editorial, hashtags: f.hashtags, link: f.link || null, media: f.media.map((m) => m.id), scheduledAt: date, network: f.network, connectionId: f.connectionId || null } });
+    const parti = ecrit;
+    if (heureSansJour(depart, parti)) throw new Error(t("Choisissez aussi le jour : l'heure seule ne suffit pas.", "Choose the day too: the time alone isn't enough."));
+    // La réponse est la publication enregistrée : l'écran la prend tout de suite, l'ancienne version ne revient pas.
+    setData(await api<VuePost>(base, { method: "PATCH", body: aEnregistrer(depart, parti, tz) }));
+    setEcrit((e) => apresEnvoi(e, parti));
   };
   const save = () => run("save", async () => {
     await enregistre();
     toast("ok", t("Enregistré.", "Saved."));
-    setF(null);
     await refresh();
   });
   /** Toute action garde d'abord ce qui vient d'être écrit : valider ne valide jamais une ancienne version. */
   const action = (a: string, extra: Record<string, unknown> = {}, fait?: string) => run(a, async () => {
-    if (modifie && !locked) await enregistre();
+    // Supprimer reste possible même quand ce qui est écrit ne peut pas être gardé (une date passée, par exemple).
+    if (modifie && !locked) await enregistre().catch((e) => { if (a !== "retirer") throw e; });
     const r = await api<{ id?: string; aFaire?: string | null }>(base, { body: { action: a, ...extra } });
     if (fait) toast("ok", fait);
     if (a === "retirer") {
@@ -670,7 +680,6 @@ function PostEditorV2({ postId, data, onClose, onChanged, onOuvrir, onPublier, o
       return;
     }
     if (r?.aFaire) toast("info", r.aFaire);
-    setF(null);
     await refresh();
     if (r?.id && r.id !== postId) onOuvrir?.(r.id);
   });
@@ -680,7 +689,7 @@ function PostEditorV2({ postId, data, onClose, onChanged, onOuvrir, onPublier, o
     onPublier?.(postId);
   });
   const fermer = () => { if (picker || busy) return; if (modifie && !locked) setQuitter(true); else onClose(); };
-  const moveMedia = (i: number, dir: -1 | 1) => setF((x) => { if (!x) return x; const m = [...x.media]; const j = i + dir; if (j < 0 || j >= m.length) return x; [m[i], m[j]] = [m[j], m[i]]; return { ...x, media: m }; });
+  const moveMedia = (i: number, dir: -1 | 1) => { const m = [...f.media], j = i + dir; if (j < 0 || j >= m.length) return; [m[i], m[j]] = [m[j], m[i]]; changer({ media: m }); };
   const valide = ["approved", "scheduled", "paused"].includes(p.status) && !p.blocking.length && !p.horsAngle && !modifie;
   const codes = p.codes ?? [], retires = (p.produits ?? []).filter((x) => p.blocking.some((b) => b.includes(`« ${x.name} »`) || b.includes(`“${x.name}”`)));
   const autres = Object.entries(NET).filter(([k]) => k !== p.network && data.platforms.some((x) => x.id === k));
@@ -707,7 +716,7 @@ function PostEditorV2({ postId, data, onClose, onChanged, onOuvrir, onPublier, o
             {codes.includes("mention_personne") && <div><Button size="sm" variant="secondary" loading={busy === "mention"} onClick={() => action("mention", {}, t("Mention ajoutée au texte.", "Mention added to the text."))} data-action="poser-mention">{t("Ajouter la mention au texte", "Add the mention to the text")}</Button></div>}
           </div>
         )}
-        {!locked && <ConvientToujours p={p} bloque={modifie} fini={async () => { setF(null); await refresh(); }} />}
+        {!locked && <ConvientToujours p={p} bloque={modifie} fini={refresh} />}
         {p.status === "uncertain" && (
           <div className="rounded-2xl bg-bad-soft p-4 text-sm text-bad">
             <p>{p.error}</p>
@@ -726,34 +735,34 @@ function PostEditorV2({ postId, data, onClose, onChanged, onOuvrir, onPublier, o
             {f.media.map((m, i) => (
               <div key={m.id} className="w-24">
                 <div className="relative"><AssetThumb a={m} className="size-24 rounded-2xl" />
-                {!locked && <button type="button" className="absolute right-1 top-1 grid size-8 place-items-center rounded-full bg-card shadow" onClick={() => setF({ ...f, media: f.media.filter((x) => x.id !== m.id) })} aria-label={t(`Retirer ${m.name}`, `Remove ${m.name}`)}><X className="size-4" /></button>}</div>
+                {!locked && <button type="button" className="absolute right-1 top-1 grid size-8 place-items-center rounded-full bg-card shadow" onClick={() => changer({ media: f.media.filter((x) => x.id !== m.id) })} aria-label={t(`Retirer ${m.name}`, `Remove ${m.name}`)}><X className="size-4" /></button>}</div>
                 {!locked && f.media.length > 1 && <div className="flex justify-between"><button type="button" disabled={!i} className="grid size-9 place-items-center disabled:opacity-25" onClick={() => moveMedia(i, -1)} aria-label={t("Mettre avant", "Move earlier")}><ArrowUp className="size-4 -rotate-90" /></button><button type="button" disabled={i === f.media.length - 1} className="grid size-9 place-items-center disabled:opacity-25" onClick={() => moveMedia(i, 1)} aria-label={t("Mettre après", "Move later")}><ArrowDown className="size-4 -rotate-90" /></button></div>}
               </div>
             ))}
             {!locked && <button type="button" onClick={() => setPicker(true)} className="grid size-24 place-content-center justify-items-center gap-1 rounded-2xl border border-dashed border-line text-sm text-muted hover:border-ink hover:text-ink"><Plus className="size-5" aria-hidden />{t("Ajouter", "Add")}</button>}
           </div>
-          <MediaPicker open={picker} onClose={() => setPicker(false)} multiple kinds={["image", "video"]} onPick={(as) => { const film = as.find((m) => m.kind === "video"); setF({ ...f, media: film ? [film] : [...f.media.filter((m) => m.kind !== "video"), ...as.filter((a) => !f.media.some((m) => m.id === a.id))].slice(0, 10) }); setPicker(false); }} />
+          <MediaPicker open={picker} onClose={() => setPicker(false)} multiple kinds={["image", "video"]} onPick={(as) => { const x = ajouterMedias(f.media, as, t); changer({ media: x.medias }); if (x.mot) toast("info", x.mot); setPicker(false); }} />
         </div>
-        <Field label={t("Texte", "Text")} htmlFor="pe-cap" error={f.caption.length > v.platform.captionMax ? t(`Trop long pour ${v.platform.label} : ${f.caption.length} signes, ${v.platform.captionMax} au plus.`, `Too long for ${v.platform.label}: ${f.caption.length} characters, ${v.platform.captionMax} at most.`) : null}>
-          <Textarea id="pe-cap" rows={6} autoGrow className="min-h-36" value={f.caption} onChange={(e) => setF({ ...f, caption: e.target.value })} />
+        <Field label={t("Texte", "Text")} htmlFor="pe-cap" error={f.caption.length > reseau.captionMax ? t(`Trop long pour ${reseau.label} : ${f.caption.length} signes, ${reseau.captionMax} au plus.`, `Too long for ${reseau.label}: ${f.caption.length} characters, ${reseau.captionMax} at most.`) : null}>
+          <Textarea id="pe-cap" rows={6} autoGrow className="min-h-36" value={f.caption} onChange={(e) => changer({ caption: e.target.value })} />
         </Field>
         {!!f.editorial?.blocks?.length&&<section className="grid gap-2" data-edit-editorial-blocks>
           <p className="text-sm font-medium">{t("Texte écrit sur l'image", "Text written on the image")}</p>
           <p className="text-xs text-muted">{t("Si vous le changez, il faudra refaire l'image. L'actuelle reste dans vos fichiers.","If you change it, the image must be remade. The current one stays in your files.")}</p>
-          {f.editorial.blocks.map((block,i)=><Field key={i} label={t(`Partie ${i+1}`,`Part ${i+1}`)} htmlFor={`editorial-block-${i}`}><Textarea id={`editorial-block-${i}`} value={block.text} disabled={locked||!!f.editorial?.testimonial} onChange={e=>setF({...f,editorial:{...f.editorial,blocks:f.editorial!.blocks!.map((b,n)=>n===i?{...b,text:e.target.value}:b)}})} /></Field>)}
+          {f.editorial.blocks.map((block,i)=><Field key={i} label={t(`Partie ${i+1}`,`Part ${i+1}`)} htmlFor={`editorial-block-${i}`}><Textarea id={`editorial-block-${i}`} value={block.text} disabled={locked||!!f.editorial?.testimonial} onChange={e=>changer({editorial:{...f.editorial,blocks:f.editorial!.blocks!.map((b,n)=>n===i?{...b,text:e.target.value}:b)}})} /></Field>)}
         </section>}
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={t("Jour", "Day")} htmlFor="pe-date"><Input id="pe-date" type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></Field>
-          <Field label={t("Heure", "Time")} htmlFor="pe-time" hint={tz !== Intl.DateTimeFormat().resolvedOptions().timeZone ? t(`Heure de ${tz.split("/").pop()?.replace(/_/g, " ")}`, `${tz.split("/").pop()?.replace(/_/g, " ")} time`) : undefined}><Input id="pe-time" type="time" value={f.time} onChange={(e) => setF({ ...f, time: e.target.value })} /></Field>
-          <Field label={t("Réseau", "Network")} htmlFor="pe-net"><Select id="pe-net" value={f.network} onChange={(e) => setF({ ...f, network: e.target.value })}>{Object.entries(NET).map(([k, n]) => <option key={k} value={k}>{n.label}</option>)}</Select></Field>
-          <Field label={t("Titre", "Title")} htmlFor="pe-title"><Input id="pe-title" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
-          <Field label={t("Mots-clés", "Keywords")} htmlFor="pe-tags" hint={v.platform.hashtags[1] ? t(`${v.platform.hashtags[1]} au plus sur ${v.platform.label}`, `${v.platform.hashtags[1]} at most on ${v.platform.label}`) : undefined}><Input id="pe-tags" value={f.hashtags} onChange={(e) => setF({ ...f, hashtags: e.target.value })} /></Field>
-          <Field label={t("Lien", "Link")} htmlFor="pe-link"><Input id="pe-link" type="url" inputMode="url" value={f.link} onChange={(e) => setF({ ...f, link: e.target.value })} placeholder="https://" /></Field>
-          {relie && <Field label={t("Compte", "Account")} htmlFor="pe-acct"><Select id="pe-acct" value={f.connectionId} onChange={(e) => setF({ ...f, connectionId: e.target.value })}><option value="">{t("Aucun", "None")}</option>{data.accounts.filter((a) => a.provider === f.network).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</Select></Field>}
+          <Field label={t("Jour", "Day")} htmlFor="pe-date"><Input id="pe-date" type="date" value={f.date} onChange={(e) => changer({ date: e.target.value })} /></Field>
+          <Field label={t("Heure", "Time")} htmlFor="pe-time" hint={tz !== Intl.DateTimeFormat().resolvedOptions().timeZone ? t(`Heure de ${tz.split("/").pop()?.replace(/_/g, " ")}`, `${tz.split("/").pop()?.replace(/_/g, " ")} time`) : undefined}><Input id="pe-time" type="time" value={f.time} onChange={(e) => changer({ time: e.target.value })} /></Field>
+          <Field label={t("Réseau", "Network")} htmlFor="pe-net"><Select id="pe-net" value={f.network} onChange={(e) => { const network = e.target.value; changer({ network, connectionId: data.accounts.find((a) => a.provider === network && a.status === "active")?.id ?? "" }); }}>{Object.entries(NET).map(([k, n]) => <option key={k} value={k}>{n.label}</option>)}</Select></Field>
+          <Field label={t("Titre", "Title")} htmlFor="pe-title"><Input id="pe-title" value={f.title} onChange={(e) => changer({ title: e.target.value })} /></Field>
+          <Field label={t("Mots-clés", "Keywords")} htmlFor="pe-tags" hint={reseau.hashtags[1] ? t(`${reseau.hashtags[1]} au plus sur ${reseau.label}`, `${reseau.hashtags[1]} at most on ${reseau.label}`) : undefined}><Input id="pe-tags" value={f.hashtags} onChange={(e) => changer({ hashtags: e.target.value })} /></Field>
+          <Field label={t("Lien", "Link")} htmlFor="pe-link"><Input id="pe-link" type="url" inputMode="url" value={f.link} onChange={(e) => changer({ link: e.target.value })} placeholder="https://" /></Field>
+          {relie && <Field label={t("Compte", "Account")} htmlFor="pe-acct"><Select id="pe-acct" value={f.connectionId} onChange={(e) => changer({ connectionId: e.target.value })}><option value="">{t("Aucun", "None")}</option>{data.accounts.filter((a) => a.provider === f.network).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</Select></Field>}
         </div>
         </fieldset>
         </div>
-        {!locked && <details className="rounded-2xl border border-line" data-visuel-ia><summary className="flex min-h-12 cursor-pointer items-center px-4 text-sm font-medium">{enVideo ? (f.media.length > 0 ? t("Refaire la vidéo", "Remake the video") : t("Créer la vidéo", "Create the video")) : f.media.length > 0 ? t("Refaire l'image avec l'IA", "Remake the image with AI") : t("Créer l'image avec l'IA", "Create the image with AI")}</summary><div className="px-4 pb-4"><PostVisualMaker postId={p.id} video={enVideo} ai={!!data.ai} hasMedia={f.media.length > 0} avant={modifie ? async () => { await enregistre(); } : undefined} onDone={async () => (setF(null), await refresh())} /></div></details>}
+        {!locked && <details className="rounded-2xl border border-line" data-visuel-ia><summary className="flex min-h-12 cursor-pointer items-center px-4 text-sm font-medium">{enVideo ? (f.media.length > 0 ? t("Refaire la vidéo", "Remake the video") : t("Créer la vidéo", "Create the video")) : f.media.length > 0 ? t("Refaire l'image avec l'IA", "Remake the image with AI") : t("Créer l'image avec l'IA", "Create the image with AI")}</summary><div className="px-4 pb-4"><PostVisualMaker postId={p.id} video={enVideo} ai={!!data.ai} hasMedia={f.media.length > 0} avant={modifie ? enregistre : undefined} onDone={refresh} /></div></details>}
         <div className="grid gap-3 rounded-2xl bg-paper-2 p-4 text-sm" data-reprendre>
           <p className="font-medium">{t("S'en resservir", "Use it again")}</p>
           <div className="flex flex-wrap items-center gap-2">
@@ -814,14 +823,17 @@ function PostVisualMaker({ postId, ai, video = false, hasMedia, avant, onDone }:
   const [est, setEst] = useState<{ estimateMicro: number; capMicro?: number; paid: number; notes: string[] } | null>(null);
   const budget = useBudgetPct();
   const url = `/api/projects/${id}/social/v2`;
+  // Posé tout de suite : un second clic sur « J'accepte et je lance » ne paie pas une seconde image.
+  const verrou = useRef(false);
   const go = async (fn: () => Promise<void>) => {
-    setBusy(true);
+    if (verrou.current) return;
+    verrou.current = true; setBusy(true);
     try {
       await fn();
     } catch (e) {
       toast("bad", (e as Error).message);
     } finally {
-      setBusy(false);
+      verrou.current = false; setBusy(false);
     }
   };
   const make = () => go(async () => {

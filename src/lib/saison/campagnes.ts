@@ -64,11 +64,15 @@ export type CampagneDeSaison = {
 };
 /** Un grand moment encore loin, et le jour où SINA en présentera la campagne. */
 export type MomentAVenir = { cle: string; nom: string; leMoment: string; quand: string; presentee: string; /** Une date qu'il a ajoutée : il peut la retirer. */ aLui?: string };
+/** Un moment tout proche qui n'a pas sa campagne : il l'a refusée (il peut changer d'avis), ou sa date à lui est trop proche pour la préparer. */
+export type MomentDeCote = MomentAVenir & { etat: "refusee" | "trop_tard" };
 export type SaisonDuProjet = {
   /** Celles d'aujourd'hui, la plus pressée d'abord. */
   campagnes: CampagneDeSaison[];
   /** La suite de son calendrier : les prochains grands moments de son métier, et ses dates à lui. */
   calendrier: MomentAVenir[];
+  /** Ceux d'ici trois semaines qui restent sans campagne, avec la raison ; absent quand il n'y en a pas. */
+  deCote?: MomentDeCote[];
   /** `inconnu` : rien à proposer sans ses dates à lui ; `reserve` : santé, droit, funéraire, jamais de campagne. */
   metier: "connu" | "inconnu" | "reserve";
 };
@@ -232,8 +236,12 @@ export function saisonDuProjet(p: Project, at = now()): SaisonDuProjet | null {
     if (v.etat === "proposee" && !joursPrevus(x, auj)) return [];
     return [v];
   }).sort((a, b) => RANG[a.etat] - RANG[b.etat] || a.debut.localeCompare(b.debut));
-  const calendrier = toutes.filter((x) => x.debut > jourPlus(auj, JOURS_AVANT)).slice(0, A_VENIR).map((x): MomentAVenir => ({ cle: x.cle, nom: dit(x.mo.nom), leMoment: leMoment(x.mo), quand: quandEnClair(x, L("fr", "en") as "fr" | "en", numeroDuJour(x.debut) - numeroDuJour(auj) > 60 ? auj : undefined), presentee: jourPlus(x.debut, -JOURS_AVANT), ...(x.aLui ? { aLui: x.aLui } : {}) }));
-  return { campagnes, calendrier, metier };
+  const enBref = (x: Occasion): MomentAVenir => ({ cle: x.cle, nom: dit(x.mo.nom), leMoment: leMoment(x.mo), quand: quandEnClair(x, L("fr", "en") as "fr" | "en", numeroDuJour(x.debut) - numeroDuJour(auj) > 60 ? auj : undefined), presentee: jourPlus(x.debut, -JOURS_AVANT), ...(x.aLui ? { aLui: x.aLui } : {}) });
+  // Les prochains moments, et toutes ses dates à lui, même lointaines : une date invisible ne se retire plus.
+  const plusTard = toutes.filter((x) => x.debut > jourPlus(auj, JOURS_AVANT)), vues = new Set<string>();
+  const calendrier = plusTard.filter((x, i) => { const nouvelle = !!x.aLui && !vues.has(x.aLui); if (x.aLui) vues.add(x.aLui); return i < A_VENIR || nouvelle; }).map(enBref);
+  const deCote = enVue.filter((x) => x.fin >= auj && !campagnes.some((c) => c.cle === x.cle)).flatMap((x): MomentDeCote[] => { const l = gardees.get(x.cle), encoreTemps = !!l?.donnees.accepteeLe || !!joursPrevus(x, auj); return l?.etat === "refusee" && encoreTemps ? [{ ...enBref(x), etat: "refusee" }] : x.aLui ? [{ ...enBref(x), etat: "trop_tard" }] : []; });
+  return { campagnes, calendrier, ...(deCote.length ? { deCote } : {}), metier };
 }
 
 /**
@@ -307,7 +315,8 @@ export function ajouterUneDate(p: Project, d: { nom: string; jour: string; chaqu
   if (nom.length < 3 || nom.length > 60) throw new HttpError(400, L("Donne un nom court à cette date, comme « Marché de printemps ».", "Give this date a short name, like “Spring market”."));
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d.jour) || new Date(`${d.jour}T12:00:00Z`).toISOString().slice(0, 10) !== d.jour) throw new HttpError(400, L("Cette date n'existe pas : vérifie le jour.", "This date doesn't exist: check the day."));
   if (!d.chaqueAnnee && d.jour <= formatInTimeZone(at, c.fuseau, "yyyy-MM-dd")) throw new HttpError(400, L("Cette date est passée : choisis-en une à venir.", "This date has passed: choose an upcoming one."));
-  const deja = sesDates(p.id);
+  // Une date d'une seule fois déjà passée ne se voit plus nulle part : elle ne prend plus la place d'une nouvelle.
+  const auj = formatInTimeZone(at, c.fuseau, "yyyy-MM-dd"), deja = sesDates(p.id).filter((x) => !x.annee || `${x.annee}-${String(x.mois).padStart(2, "0")}-${String(x.jour).padStart(2, "0")}` >= auj);
   if (deja.length >= DATES_MAX) throw new HttpError(409, L(`Tu as déjà ${DATES_MAX} dates à toi : retires-en une d'abord.`, `You already have ${DATES_MAX} dates: remove one first.`));
   if (deja.some((x) => plat(x.nom) === plat(nom) && x.mois === mois && x.jour === jour)) return;
   run("INSERT INTO moments_a_lui(id,project_id,nom,mois,jour,annee,created_at) VALUES(?,?,?,?,?,?,?)", id(), p.id, nom, mois, jour, d.chaqueAnnee ? null : an, now());

@@ -4,7 +4,8 @@ import { aiActiveFor } from "@/lib/ai/access";
 import { planOfProject, requirePlan } from "@/lib/plan-gates";
 import { PLANS } from "@/lib/plans";
 import { projectFromCtx, type Ctx } from "@/lib/route-helpers";
-import { autopilotLog, CONSENT_TEXT, disableAutopilot, enableAutopilot, getSettings, pauseAll, runAutopilot, saveSettings, SUGGESTED_SLOTS } from "@/lib/social-v2/autopilot";
+import { uiLang } from "@/lib/i18n-server";
+import { autopilotLog, CONSENT_TEXT, disableAutopilot, enableAutopilot, getSettings, noterLePassage, pauseAll, runAutopilot, saveSettings } from "@/lib/social-v2/autopilot";
 import { networkStatuses } from "@/lib/social-v2/networks";
 import { memorySummary } from "@/lib/social-v2/memory";
 import { realSocialDeps } from "@/lib/social-v2/deps";
@@ -17,12 +18,11 @@ function view(p: Parameters<typeof getSettings>[0]) {
   const plan = planOfProject(p.id);
   const s = getSettings(p);
   return {
-    week: weekPreview(s.config.perDay, s.config.goal, s.config.commercial, s.config.language),
+    week: weekPreview(s.config.perDay, s.config.goal, s.config.commercial, uiLang()),
     settings: s,
     networks: networkStatuses(p),
     limits: plan ? { plan, perDay: PLANS[plan].postsPerDay, calendarDays: PLANS[plan].calendarDays, autopublish: PLANS[plan].autopublish } : null,
     consentText: CONSENT_TEXT,
-    suggestedSlots: SUGGESTED_SLOTS,
     memory: memorySummary(p.id),
     log: autopilotLog(p.id, 40),
     ai: aiActiveFor(p.userId, p.id),
@@ -38,7 +38,7 @@ export const GET = handle(async (req: Request, ctx: Ctx) => {
     const perDay = Math.max(1, Math.min(5, Number(q.get("perDay")) || 1));
     const goal = (GOALS as string[]).includes(q.get("goal") ?? "") ? (q.get("goal") as Goal) : "balanced";
     const commercial = (Math.max(0, Math.min(2, Number(q.get("commercial") ?? 1))) || 0) as 0 | 1 | 2;
-    return ok({ week: weekPreview(perDay, goal, commercial, q.get("lang") === "en" ? "en" : "fr") });
+    return ok({ week: weekPreview(perDay, goal, commercial, uiLang()) });
   }
   return ok(view(p));
 });
@@ -100,6 +100,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
     case "run_now": {
       requirePlan(user, p.id);
       const r = await runAutopilot(p, realSocialDeps(null, p, aiActiveFor(p.userId, p.id)));
+      noterLePassage(p.id, r);
       return ok({ ...view(p), run: r });
     }
   }

@@ -23,6 +23,7 @@ import { addUsage, getAsset, type Asset } from "../library";
 import type { Project } from "../projects";
 import { isAutoUsable } from "../quality/usable";
 import { EUR } from "../billing";
+import { suivreDansLeCalendrier } from "../syna-agent/calendar";
 import { afterEdit } from "./approval";
 import { JobCancelled, JobPaused } from "../jobs";
 import type { MediaResult, PostBrief, SocialCostKind, SocialDeps } from "./deps";
@@ -271,6 +272,8 @@ export async function produceBatch(p: Project, ids: string[], deps: SocialDeps, 
       afterEdit(r.id);
       run("UPDATE posts SET user_edited = ? WHERE id = ?", r.user_edited, r.id);
       strategyContent(p.id, "post", r.id,own?{stamp:own}:{});
+      // Dans le calendrier de SINA, sa case cherche la nouvelle image, plus l'ancienne.
+      suivreDansLeCalendrier(p.id, [r.id]);
     });}catch(error){if(error instanceof JobCancelled||error instanceof JobPaused)throw error;res.failed++;notes.push(causePourLeClient(error));continue;}
     res.produced++;
     res.byMethod[out.by] = (res.byMethod[out.by] ?? 0) + 1;
