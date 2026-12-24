@@ -20,7 +20,7 @@ export const runtime = "nodejs";
 
 const AskSchema = z.object({
   purpose:z.enum(["ad","organic"]).optional(),
-  subject:z.discriminatedUnion("kind",[z.object({kind:z.literal("product"),key:z.string().max(80)}),z.object({kind:z.literal("service"),name:z.string().max(120)})]).optional(),
+  subject:z.discriminatedUnion("kind",[z.object({kind:z.literal("product"),key:z.string().max(80)}),z.object({kind:z.literal("service"),name:z.string().max(160)})]).optional(),
   text: z.string().max(12000).optional(),
   kind: z.enum(VIDEO_INTENTS).optional(),
   platform: z.enum(VIDEO_PLATFORMS).optional(),

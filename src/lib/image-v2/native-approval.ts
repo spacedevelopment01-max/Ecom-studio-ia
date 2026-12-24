@@ -37,7 +37,8 @@ export const NativeImageRequestSchema=z.object({
  kind:z.enum(VISUAL_KINDS).optional(),text:z.string().max(400).optional(),
  support:z.enum(['site','product_page','service_page','social','ad','blog','video','banner','gallery','brand']).optional(),
  aspect:z.enum(['1:1','4:5','2:3','3:2','9:16','16:9','3:1','4:1']).optional(),count:z.number().int().min(1).max(4).optional(),
- topic:z.string().max(200).optional(),allowGenerate:z.boolean().optional(),noStock:z.boolean().optional(),broad:z.boolean().optional(),silhouettes:z.boolean().optional(),
+ /** Ses mots et ce que SINA y ajoute : à 200 signes, la fin (le produit entier, une place calme pour un texte) se perdait sans un mot. */
+ topic:z.string().max(600).optional(),allowGenerate:z.boolean().optional(),noStock:z.boolean().optional(),broad:z.boolean().optional(),silhouettes:z.boolean().optional(),
  /** « Mets mon produit dans une scène » lancé depuis l'atelier (rapport 10, point 3) : inscrit dans « Mes créations ». */
  atelier:z.object({mode:z.enum(['sina','ensemble','moi']),/** Sa demande nomme une personne, et il a choisi « Faire sans personne » : personne n'est montré. */sansPersonne:z.literal(true).optional(),/** Le produit à montrer, parmi ceux qui ont leur photo (`produitsMontrables`) : sa clé, ou son nom. */produit:z.string().max(200).optional()}).optional(),
  /** La même demande, encore : une autre image, différente de celles déjà faites (jamais la même rendue une seconde fois). */

@@ -2,7 +2,7 @@ import { assertAdvertising } from "@/lib/job-entitlements";
 import { z } from "zod";
 import { HttpError } from "@/lib/auth";
 import { body, handle, ok } from "@/lib/http";
-import { L } from "@/lib/i18n-server";
+import { L, uiLang } from "@/lib/i18n-server";
 import { projectFromCtx, type Ctx } from "@/lib/route-helpers";
 import { assertDocVersion,guardedForkKey,organicDocument, AdDocumentSchema, docImages, exportDoc, foreignAssets, latestDoc, listVersions, saveAndRender, versionDoc } from "@/lib/ad-doc/store";
 import { docMetrics } from "@/lib/ad-doc/server";
@@ -25,7 +25,7 @@ type DocCtx = Ctx<{ id: string; docKey: string }>;
 async function review(p: Project, doc: AdDocument) {
   const m = docMetrics(doc, await docImages(p.id, doc));
   const texts = doc.layers.filter((l) => (l.kind === "text" || l.kind === "button") && l.visible).map((l) => ({ id: l.id, text: (l as { text: string }).text }));
-  const claims = texts.flatMap((t) => lintClaims({ text: t.text }, p).map((c) => ({ layerId: t.id, code: "unverified_claim", message: `« ${c.term} » (${c.label}) n'est pas confirmé` })));
+  const claims = texts.flatMap((t) => lintClaims({ text: t.text }, p).map((c) => ({ layerId: t.id, code: "unverified_claim", message: L(`« ${c.term} » (${c.label}) n'est pas confirmé`, `“${c.term}” (${c.label}) is not confirmed`) })));
   const policy = texts.flatMap((t) => adPolicyIssues([{ primary: t.text, headline: "" }], p).map((x) => ({ layerId: t.id, code: "policy", message: x.replace(/^(Annonce|Ad) 1\s*:\s*/, "") })));
   return { metrics: { minFontPx: m.minFontPx, textContrast: m.textContrast, textShare: m.textShare }, problems: [...m.problems, ...claims, ...policy] };
 }
@@ -169,7 +169,7 @@ export const POST = handle(async (req: Request, ctx: DocCtx) => {
   // Retouche en langage naturel : locale et gratuite si possible ; sinon, demande payante ANNONCÉE (rien n'est lancé).
   if (!b.instruction?.trim()) throw new HttpError(400, L("Demande manquante.", "Missing request."));
   const cur = latestDoc(p.id, docKey)!;
-  const r = localAdEdit(cur.doc, b.instruction);
+  const r = localAdEdit(cur.doc, b.instruction, uiLang() === "en");
   if (!r.local) return ok({ ...(await view(p, docKey)), edit: { local: false, reason: r.reason, paid: r.paid } });
   await saveAndRender(p.id, user.id, docKey, r.doc, `retouche locale : ${r.summary}`,writeGuard());
   return ok({ ...(await view(p, docKey)), edit: { local: true, summary: r.summary } });

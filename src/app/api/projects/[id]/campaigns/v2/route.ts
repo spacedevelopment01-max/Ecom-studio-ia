@@ -80,7 +80,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
       operationId:z.string().min(8).max(100).optional(),
       action: z.enum(["generate", "reject", "ai_quote", "ai_create", "campaign_quote"]),
       /** Création guidée par l'IA : produit ou service, demande libre, format, prix accepté. */
-      subject: z.discriminatedUnion("kind", [z.object({ kind: z.literal("product"), key: z.string().min(1).max(80) }), z.object({ kind: z.literal("service"), name: z.string().min(1).max(120) })]).optional(),
+      subject: z.discriminatedUnion("kind", [z.object({ kind: z.literal("product"), key: z.string().min(1).max(80) }), z.object({ kind: z.literal("service"), name: z.string().min(1).max(160) })]).optional(),
       request: z.string().max(600).optional(),
       aspect: z.enum(["1:1", "4:5", "2:3", "3:2", "9:16", "16:9", "1.91:1", "3:1", "4:1"]).optional(),
       approvedEstimateMicro: z.number().int().min(0).nullable().optional(),

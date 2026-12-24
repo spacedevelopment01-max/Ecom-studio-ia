@@ -7,9 +7,10 @@
  */
 import { useALEcran } from "./a-l-ecran";
 import { AiWait } from "../wait-time";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Check, Download, Film, History, Play, Wand2 } from "lucide-react";
 import { api, Badge, Button, Card, Field, Input, Modal, Select, Textarea, Toggle, useApi, useToast } from "../ui";
+import { useGarde } from "./garde";
 import { useProject } from "./project-context";
 import { JobProgress, SectionTitle, useActive } from "./common";
 import { useT } from "../i18n";
@@ -19,8 +20,10 @@ import { MusicChoice } from "./music-choice";
 
 type VideoItem = { docKey: string; version: number; edited: boolean; intent: string | null; aspect: string | null; platform: string | null; durationS: number; clips: number; url: string | null; renderedAssetId: string | null; renderedVersion: number | null; needsRender: boolean; status: string | null; verdict: string | null; at: number };
 type Plan = { approvalToken?:string; shots: { id: string; part: string; durationS: number; subject: string; method: string; paid: boolean; estimateMicro: number }[]; estimateMicro: number; notes: string[]; script?: { hook?: string } | null };
-type DocView = { docKey: string; version: {version:number}; versions: { version: number; source: string; note: string; renderedAssetId: string | null; createdAt: number }[]; problems: string[]; durationS: number; doc: { aspect: string; audio?: { music?: unknown | null }; clips: { id: string; durationS: number; source?: { kind?: string }; text?: { value?: string }[] }[] } };
+type DocView = { docKey: string; version: {version:number}; versions: { version: number; source: string; note: string; renderedAssetId: string | null; createdAt: number }[]; problems: string[]; durationS: number; /** Sa musique, même coupée. */ musique: unknown; doc: { aspect: string; audio?: { music?: unknown | null }; clips: { id: string; durationS: number; source?: { kind?: string }; text?: { value?: string }[] }[] } };
 
+/** Les parties d'une vidéo, dites au client (le plan montrait « hook », « cta »). */
+const PARTIES: Record<string, [string, string]> = { hook: ["Accroche", "Hook"], development: ["Développement", "Development"], demonstration: ["Démonstration", "Demonstration"], proof: ["Preuve", "Proof"], conclusion: ["Conclusion", "Conclusion"], cta: ["Appel à l'action", "Call to action"] };
 const KINDS: [string, string, string][] = [
   ["video_ad", "Publicité vidéo", "Video ad"],
   ["product_demo", "Démonstration produit", "Product demo"],
@@ -44,18 +47,27 @@ export function VideoV2Panel({ scope }: { scope?: "ad" | "organic" } = {}) {
   const active = useActive("video.v2");
   const { data: list, reload } = useApi<{ videos: VideoItem[] }>(`/api/projects/${id}/videos/v2`, { poll: active.length ? 4000 : undefined });
   const kinds = KINDS.filter(([v]) => !scope || (scope === "ad") === AD_KINDS.has(v));
-  const [form, setForm] = useState({ kind: scope === "ad" ? "video_ad" : scope === "organic" ? (services ? "service_presentation" : "social_content") : services ? "company_presentation" : "video_ad", platform: scope === "ad" ? "meta_feed" : "reels", text: "", allowGeneration: false });
-  const [plan, setPlan] = useState<Plan | null>(null);
+  // Le type et la diffusion choisis la dernière fois se retrouvent ; l'accord pour des plans payants se redonne à chaque visite.
+  const [kind, setKind] = useGarde(`videos:avancee:type:${scope ?? "toutes"}`, scope === "ad" ? "video_ad" : scope === "organic" ? (services ? "service_presentation" : "social_content") : services ? "company_presentation" : "video_ad", kinds.map(([v]) => v));
+  const [platform, setPlatform] = useGarde(`videos:avancee:diffusion:${scope ?? "toutes"}`, scope === "ad" ? "meta_feed" : "reels", PLATFORMS.map(([v]) => v));
+  const [form, setForm] = useState({ text: "", allowGeneration: false });
+  const [plan, montrerPlan] = useState<Plan | null>(null);
+  // Un plan demandé pour les réglages d'avant ne s'affiche pas sous les nouveaux : chaque changement périme la demande en cours.
+  const demande = useRef(0);
+  const setPlan = (p: Plan | null) => { demande.current++; montrerPlan(p); };
   // Rapport 09, point 11 : aucune photo animée sans « j'ai les droits sur cette photo ».
   const [rights, setRights] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const aiVideo = !!data?.ai.video;
-  const ask = () => ({generation:form.allowGeneration&&aiVideo?"direct":undefined, purpose:scope==="organic"?"organic":scope==="ad"?"ad":undefined, kind: form.kind, platform: form.platform, text: form.text.trim() || undefined, allowGeneration: form.allowGeneration && aiVideo });
+  const ask = () => ({generation:form.allowGeneration&&aiVideo?"direct":undefined, purpose:scope==="organic"?"organic":scope==="ad"?"ad":undefined, kind, platform, text: form.text.trim() || undefined, allowGeneration: form.allowGeneration && aiVideo });
   async function preparePlan() {
     setBusy("plan");
+    const numero = ++demande.current;
     try {
-      setPlan(await api<Plan>(`/api/projects/${id}/videos/v2`, { body: { action: "plan", ask: ask() } }));
+      const p = await api<Plan>(`/api/projects/${id}/videos/v2`, { body: { action: "plan", ask: ask() } });
+      if (demande.current === numero) setPlan(p);
+      else toast("info", t("Vos réglages ont changé pendant la préparation : demandez le plan à nouveau.", "Your settings changed while it was being prepared: ask for the plan again."));
     } catch (e) {
       toast("bad", (e as Error).message);
     } finally {
@@ -85,10 +97,10 @@ export function VideoV2Panel({ scope }: { scope?: "ad" | "organic" } = {}) {
       {active.map((j) => <JobProgress key={j.id} job={j} className="mb-4" />)}
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label={t("Type de vidéo", "Video type")} htmlFor="v2vkind">
-          <Select id="v2vkind" value={form.kind} onChange={(e) => (setForm({ ...form, kind: e.target.value }), setPlan(null))}>{kinds.map(([v, fr, en]) => <option key={v} value={v}>{t(fr, en)}</option>)}</Select>
+          <Select id="v2vkind" value={kind} onChange={(e) => (setKind(e.target.value), setPlan(null))}>{kinds.map(([v, fr, en]) => <option key={v} value={v}>{t(fr, en)}</option>)}</Select>
         </Field>
         <Field label={t("Diffusion", "Where it runs")} htmlFor="v2vplat">
-          <Select id="v2vplat" value={form.platform} onChange={(e) => (setForm({ ...form, platform: e.target.value }), setPlan(null))}>{PLATFORMS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select>
+          <Select id="v2vplat" value={platform} onChange={(e) => (setPlatform(e.target.value), setPlan(null))}>{PLATFORMS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select>
         </Field>
         <div className="sm:col-span-2"><Field label={t("Votre demande (facultatif)", "Your request (optional)")} htmlFor="v2vtext">
           <Textarea id="v2vtext" rows={2} maxLength={12000} value={form.text} onChange={(e) => (setForm({ ...form, text: e.target.value }), setPlan(null))} placeholder={t("Ex. 20 secondes, montrer la texture et finir sur la boutique", "E.g. 20 seconds, show the texture and end on the store")} />
@@ -104,7 +116,7 @@ export function VideoV2Panel({ scope }: { scope?: "ad" | "organic" } = {}) {
         <div className="mt-4 rounded-xl border border-line p-4 text-sm">
           <p className="font-medium">{t(`${plan.shots.length} plan(s) · coût probable : ${budget.label(plan.estimateMicro)}`, `${plan.shots.length} shot(s) · likely cost: ${budget.label(plan.estimateMicro)}`)}</p>
           <ul className="mt-2 grid gap-1 text-xs text-ink-2">
-            {plan.shots.map((s) => <li key={s.id}>{s.part} · {s.durationS} s · {s.subject} — {s.paid ? t(`plan généré (${budget.short(s.estimateMicro)})`, `generated shot (${budget.short(s.estimateMicro)})`) : t("montage local (gratuit)", "local edit (free)")}</li>)}
+            {plan.shots.map((s) => <li key={s.id}>{t(...(PARTIES[s.part] ?? [s.part, s.part]))} · {s.durationS} s · {s.subject} — {s.paid ? t(`plan généré (${budget.short(s.estimateMicro)})`, `generated shot (${budget.short(s.estimateMicro)})`) : t("montage local (gratuit)", "local edit (free)")}</li>)}
           </ul>
           {plan.notes.length > 0 && <p className="mt-2 text-xs text-muted">{plan.notes.slice(0, 3).join(" · ")}</p>}
           {plan.estimateMicro > 0 && form.allowGeneration && aiVideo && <p className="mt-2 text-xs text-ink-2">{t("Seul le plan accepté par le contrôle est compté : un plan refusé est remplacé par votre vrai produit, et ne vous coûte rien.", "Only the shot accepted by the check is counted: a rejected shot is replaced by your real product, at no cost to you.")}</p>}
@@ -141,22 +153,30 @@ export function VideoV2Panel({ scope }: { scope?: "ad" | "organic" } = {}) {
   );
 }
 
-export function VideoDocModal({ docKey, onClose }: { docKey: string; onClose: () => void }) {
+export function VideoDocModal({ docKey: ouverte, onClose }: { docKey: string; onClose: () => void }) {
   const { id } = useProject();
   const t = useT();
   const toast = useToast();
+  // « Dupliquer » ouvre la copie : elle n'a pas encore de fichier, aucune liste ne la montrait.
+  const [docKey, setDocKey] = useState(ouverte);
   const base = `/api/projects/${id}/videos/v2/${encodeURIComponent(docKey)}`;
   useALEcran("video", docKey);
-  const { data, reload } = useApi<DocView>(base);
+  const { data: lue, error, reload } = useApi<DocView>(base);
+  const data = lue?.docKey === docKey ? lue : null;
   const [instruction, setInstruction] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   async function post(body: Record<string, unknown>, ok: string, key: string) {
     setBusy(key);
     try {
-      const r = await api<{ edit?: { local: boolean; reason?: string; summary?: string } }>(base, { body });
+      const r = await api<{ docKey?: string; edit?: { local: boolean; reason?: string; summary?: string } }>(base, { body });
       if (r?.edit && !r.edit.local) toast("info", r.edit.reason ?? t("Cette retouche demande de refaire la vidéo.", "This edit requires making the video again."));
-      else toast("ok", ok);
-      reload();
+      else {
+        // Faite, la demande quitte le champ : appuyer une seconde fois l'appliquait encore.
+        if (key === "edit") setInstruction("");
+        toast("ok", r?.edit?.summary ? `${ok} (${r.edit.summary})` : ok);
+      }
+      if (key === "dup" && r?.docKey) setDocKey(r.docKey);
+      else await reload();
     } catch (e) {
       toast("bad", (e as Error).message);
     } finally {
@@ -165,7 +185,7 @@ export function VideoDocModal({ docKey, onClose }: { docKey: string; onClose: ()
   }
   return (
     <Modal open onClose={onClose} title={t("Votre vidéo", "Your video")}>
-      {!data ? null : (
+      {!data ? (error ? <div role="alert" className="grid justify-items-start gap-3 text-sm"><p>{error}</p><Button size="sm" variant="secondary" onClick={() => void reload()}>{t("Réessayer", "Try again")}</Button></div> : <p role="status" className="py-6 text-center text-sm text-muted">{t("Votre vidéo arrive…", "Loading your video…")}</p>) : (
         <div className="grid gap-4 text-sm">
           <p className="text-xs text-muted">{t(`Version ${data.version.version} · ${data.durationS} s · ${data.doc.clips.length} plan(s) · format ${data.doc.aspect}`, `Version ${data.version.version} · ${data.durationS} s · ${data.doc.clips.length} shot(s) · ${data.doc.aspect} format`)}</p>
           <ol className="grid gap-1 text-xs">
@@ -180,7 +200,7 @@ export function VideoDocModal({ docKey, onClose }: { docKey: string; onClose: ()
               onChange={(on) => {
                 if (on === !!data.doc.audio?.music) return;
                 // Musique composée par le studio (droits inclus) ou aucune ; nouvelle version, puis rendu.
-                void post({ action: "ops", ops: [{ op: "music", music: on ? { source: "synth", mood: "warm", gainDb: -14 } : null }], note: on ? "musique ajoutée" : "musique retirée" }, on ? t("Musique ajoutée : recréez la vidéo pour l'entendre.", "Music added: create the video again to hear it.") : t("Musique retirée : recréez la vidéo.", "Music removed: create the video again."), "music");
+                void post({ action: "ops", ops: [{ op: "music", music: on ? data.musique : null }], note: on ? "musique ajoutée" : "musique retirée" }, on ? t("Musique ajoutée : recréez la vidéo pour l'entendre.", "Music added: create the video again to hear it.") : t("Musique retirée : recréez la vidéo.", "Music removed: create the video again."), "music");
               }}
             />
           </div>
@@ -190,7 +210,7 @@ export function VideoDocModal({ docKey, onClose }: { docKey: string; onClose: ()
           <div className="flex flex-wrap gap-2">
             <Button size="sm" icon={<Wand2 className="size-4" />} disabled={!instruction.trim()} loading={busy === "edit"} onClick={() => post({ action: "edit", instruction }, t("Retouche faite (nouvelle version) : recréez la vidéo pour la voir.", "Edit done (new version): create the video again to see it."), "edit")}>{t("Appliquer", "Apply")}</Button>
             <Button size="sm" variant="secondary" icon={<Play className="size-4" />} loading={busy === "render"} onClick={() => post({ action: "render" }, t("La vidéo est en cours de création.", "The video is being created."), "render")}>{t("Rendre la vidéo", "Render the video")}</Button>
-            <Button size="sm" variant="ghost" loading={busy === "dup"} onClick={() => post({ action: "duplicate" }, t("Copie créée.", "Copy created."), "dup")}>{t("Dupliquer", "Duplicate")}</Button>
+            <Button size="sm" variant="ghost" loading={busy === "dup"} onClick={() => post({ action: "duplicate" }, t("Copie créée : c'est elle qui est ouverte. Créez sa vidéo pour la retrouver dans votre liste.", "Copy created: it's the one now open. Create its video to find it in your list."), "dup")}>{t("Dupliquer", "Duplicate")}</Button>
           </div>
           <div className="flex flex-wrap items-center gap-2" data-video-reformat>
             <span className="text-xs text-muted">{t("Dupliquer dans un autre format (gratuit) :", "Duplicate in another format (free):")}</span>
@@ -212,7 +232,7 @@ export function VideoDocModal({ docKey, onClose }: { docKey: string; onClose: ()
             <ul className="mt-2 grid gap-1">
               {data.versions.map((v) => (
                 <li key={v.version} className="flex items-center justify-between gap-2">
-                  <span>v{v.version} · {v.note || v.source}</span>
+                  <span>v{v.version} · {v.note || (v.source === "engine" ? t("création du Studio", "Studio creation") : v.source === "user" ? t("vos modifications", "your changes") : t("retouche", "edit"))}</span>
                   {v.version !== data.version.version && <button className="underline" onClick={() => post({ action: "restore", version: v.version }, t("Version restaurée.", "Version restored."), `r${v.version}`)}>{t("Restaurer", "Restore")}</button>}
                 </li>
               ))}

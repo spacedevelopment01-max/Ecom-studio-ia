@@ -20,6 +20,8 @@ import {
   useToast,
 } from "../../ui";
 import { useT } from "../../i18n";
+import { useGarde } from "../garde";
+import { useNombreLibre } from "../nombre-libre";
 import { useProject } from "../project-context";
 import { JobProgress, SectionTitle, useActive } from "../common";
 import { useBudgetPct } from "../../billing-client";
@@ -95,6 +97,11 @@ const FORMAT_OPTIONS: {
   },
 ];
 
+/** Une à six images : le nombre se vide et se retape (« 3 » après avoir effacé « 2 » donnait 6). */
+function NombreDImages({ valeur, poser, ...champ }: { valeur: number; poser: (n: number) => void; id?: string }) {
+  return <Input type="number" min={1} max={6} step={1} {...champ} {...useNombreLibre(valeur, (n) => poser(Math.round(n)), 1, 6)} data-testid="ads-count" />;
+}
+
 export function AdCreatives() {
   const { id, data } = useProject();
   const t = useT();
@@ -105,6 +112,8 @@ export function AdCreatives() {
   );
   const jobs = useActive("ads.v2");
   const [open, setOpen] = useState<string | null>(null);
+  // Le dernier format choisi se retrouve ; le nombre d'images, qui fait le prix, repart toujours de deux.
+  const [format, garderFormat] = useGarde<AdAspect>("publicites:plusieurs:format", "4:5", FORMAT_OPTIONS.map((f) => f.aspect));
   const [form, setForm] = useState<{
     count: number;
     aspect: AdAspect;
@@ -199,7 +208,7 @@ export function AdCreatives() {
       for (let i = 0; i < 400; i++) {
         await new Promise((res) => setTimeout(res, 2000));
         const jobs = await api<{
-          jobs: { id: string; status: string; error: string | null }[];
+          jobs: { id: string; status: string; error: string | null; message: string | null }[];
         }>(`/api/projects/${id}/jobs?type=ads.v2`);
         const j = jobs.jobs.find((x) => x.id === r.jobId);
         if (
@@ -210,13 +219,15 @@ export function AdCreatives() {
         )
           continue;
         await reload();
-        if (j?.status === "failed")
+        // Annulée, bloquée ou disparue du suivi : elle n'est pas « prête ».
+        if (j?.status !== "done")
           toast(
             "bad",
-            j.error ||
+            j?.error ||
+              j?.message ||
               t(
-                "La création des publicités a échoué.",
-                "Creating the ads failed.",
+                "La création des publicités s'est arrêtée avant la fin.",
+                "Creating the ads stopped before the end.",
               ),
           );
         else {
@@ -309,14 +320,14 @@ export function AdCreatives() {
           <Button
             variant="signal"
             icon={<Sparkles className="size-4" />}
-            title={!data?.brand ? t("Créez d'abord votre marque : les publicités reprennent son logo et ses couleurs.", "Create your brand first: ads use its logo and colors.") : undefined}
+            title={!data?.brand ? t("Créez d'abord votre marque : les publicités reprennent son logo et ses couleurs.", "Create your brand first: ads use its logo and colors.") : !planAllowsAds((data.plan ?? null) as PlanId | null) ? t("Créer des publicités est compris avec les forfaits Développer et Dominer.", "Creating ads is included in the Grow and Dominate plans.") : running ? t("Des publicités sont déjà en préparation : leur avancée s'affiche ci-dessous.", "Ads are already being prepared: their progress shows below.") : undefined}
             disabled={running || !data?.brand || !planAllowsAds((data.plan ?? null) as PlanId | null)}
             onClick={() =>
               setForm({
                 count: 2,
-                aspect: "4:5",
+                aspect: format,
                 offer: "",
-                audience: data?.brand?.audience ?? "",
+                audience: (data?.brand?.audience ?? "").slice(0, 600),
               })
             }
             data-testid="create-ads"
@@ -502,6 +513,7 @@ export function AdCreatives() {
           <div className="grid gap-4">
             <CommunicationAngleSelector value={angleId} onChange={setAngleId} />
             <Field
+              htmlFor="ads-count"
               label={t(
                 "Nombre d'images différentes",
                 "Number of different images",
@@ -511,19 +523,7 @@ export function AdCreatives() {
                 "One ad per image, each with its own photo and copy.",
               )}
             >
-              <Input
-                type="number"
-                min={1}
-                max={6}
-                value={form.count}
-                onChange={(e) =>
-                  setForm({
-                    ...form,
-                    count: Math.max(1, Math.min(6, +e.target.value || 1)),
-                  })
-                }
-                data-testid="ads-count"
-              />
+              <NombreDImages id="ads-count" valeur={form.count} poser={(count) => setForm((f) => f && { ...f, count })} />
             </Field>
             <Field
               label={t("Format", "Format")}
@@ -541,7 +541,7 @@ export function AdCreatives() {
                       type="button"
                       role="radio"
                       aria-checked={on}
-                      onClick={() => setForm({ ...form, aspect: f.aspect })}
+                      onClick={() => { garderFormat(f.aspect); setForm({ ...form, aspect: f.aspect }); }}
                       className={`rounded-full border px-3 py-1.5 text-sm ${on ? "border-ink bg-ink text-paper" : "border-line"}`}
                       data-testid={`ads-format-${f.aspect}`}
                     >
@@ -559,6 +559,7 @@ export function AdCreatives() {
               )}
             >
               <Input
+                maxLength={200}
                 value={form.offer}
                 onChange={(e) => setForm({ ...form, offer: e.target.value })}
                 placeholder={t(
@@ -574,6 +575,7 @@ export function AdCreatives() {
               )}
             >
               <Input
+                maxLength={600}
                 value={form.audience}
                 onChange={(e) => setForm({ ...form, audience: e.target.value })}
               />

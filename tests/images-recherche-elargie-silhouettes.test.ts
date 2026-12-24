@@ -184,6 +184,7 @@ describe("Images : recherche élargie et silhouettes (photos libres)", async () 
     // liée à l'activité, une fenêtre ouverte avant le chargement gardait le type d'une boutique pour un service.
     expect(src).toMatch(/<SearchPhotos key=\{services \? "services" : "products"\}/);
     expect(src).toMatch(/<CreateImage key=\{themePreparation\?\.themePlacement.slotKey\?\?\(services \? "services" : "products"\)\}/);
-    expect(src).toMatch(/useState\(\{ kind: services \? "trade_photo" : "ambiance"/);
+    // Le dernier type choisi se retrouve, un par activité : à défaut, photo du métier pour un service, univers pour une boutique.
+    expect(src).toContain('useGarde(`images:chercher:type:${services ? "services" : "produits"}`, services ? "trade_photo" : "ambiance"');
   });
 });

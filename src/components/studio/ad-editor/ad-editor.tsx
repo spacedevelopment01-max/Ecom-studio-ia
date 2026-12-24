@@ -11,10 +11,11 @@
  */
 import { useALEcran } from "../a-l-ecran";
 import { coutProbableVous as coutProbableTexte } from "@/lib/budget-pct";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, ChevronLeft, Circle, Download, Hand, History as HistoryIcon, ImagePlus, Layers, Maximize2, Minus, MoreHorizontal, Plus, Redo2, Save, Send, SlidersHorizontal, Square, Type, Undo2, X, Copy, Ratio, PenLine, Play, Sparkles } from "lucide-react";
 import { api, Button, cx, Modal, Portail, Spinner, useToast } from "../../ui";
-import { useT } from "../../i18n";
+import { hauteurDuRang, prendreRang } from "../../fenetres";
+import { useLang, useT } from "../../i18n";
 import { JobProgress, MediaPicker } from "../common";
 import { AiWait } from "../../wait-time";
 import { useCostConfirm } from "../cost-confirm";
@@ -58,13 +59,20 @@ function useIsMobile() {
 
 export function AdEditor({ projectId, docKey: initialKey, onClose }: { projectId: string; docKey: string; onClose: () => void }) {
   const t = useT();
+  const { lang } = useLang();
   const toast = useToast();
   const cost = useCostConfirm();
   const { data: project } = useProject();
-  useALEcran("publicite", initialKey);
   const mobile = useIsMobile();
   const catalog = useFontCatalog();
   const [docKey, setDocKey] = useState(initialKey);
+  // SINA voit la création ouverte : après une copie, la copie.
+  useALEcran("publicite", docKey);
+  // L'éditeur prend son rang comme une fenêtre (fenetres.ts) : les versions, l'export ou une carte d'accord s'ouvraient derrière lui.
+  const [rang, setRang] = useState(1);
+  useLayoutEffect(() => { const place = prendreRang(); setRang(place.rang); return place.fermer; }, []);
+  const fenetre = { role: "dialog", "aria-modal": true, "aria-label": t("Éditeur de publicité", "Ad editor"), "data-rang": rang, style: { zIndex: hauteurDuRang(rang) } } as const;
+  const [echec, setEchec] = useState<string | null>(null);
   const [view, setView] = useState<View | null>(null);
   const hist = useRef<History | null>(null);
   const [doc, setDoc] = useState<AdDocument | null>(null);
@@ -132,9 +140,9 @@ export function AdEditor({ projectId, docKey: initialKey, onClose }: { projectId
     },
     [docKey, projectId],
   );
-  useEffect(() => {
-    load().catch((e) => toast("bad", (e as Error).message));
-  }, [load, toast]);
+  // Une ouverture ratée se dit, avec de quoi recommencer ou fermer : l'écran tournait sans fin, sans bouton.
+  const ouvrir = useCallback(() => { setEchec(null); load().catch((e) => (currentDraft.current.doc ? toast("bad", (e as Error).message) : setEchec((e as Error).message))); }, [load, toast]);
+  useEffect(ouvrir, [ouvrir]);
 
   // Polices et images chargées avant le rendu (aperçu identique à l'export).
   useEffect(() => {
@@ -170,18 +178,29 @@ export function AdEditor({ projectId, docKey: initialKey, onClose }: { projectId
     },
     [projectId,docKey, view],
   );
+  const refus = useCallback((e: unknown) => toast("bad", (e as Error).message.includes("verrouillé") ? t("Cet élément est verrouillé : déverrouillez-le dans les calques.", "This element is locked: unlock it in the layers.") : (e as Error).message), [toast, t]);
   const apply = useCallback(
     (op: DocOp, merge?: string) => {
       if (!hist.current) return;
       try {
         commit(hist.current.apply(op, merge));
       } catch (e) {
-        toast("bad", (e as Error).message.includes("verrouillé") ? t("Cet élément est verrouillé : déverrouillez-le dans les calques.", "This element is locked: unlock it in the layers.") : (e as Error).message);
+        refus(e);
       }
     },
-    [commit, toast, t],
+    [commit, refus],
   );
-  const applyMany = useCallback((ops: DocOp[]) => hist.current && ops.length && commit(hist.current.applyAll(ops)), [commit]);
+  /** Plusieurs changements en un pas ; vrai quand ils sont faits. */
+  const applyMany = useCallback((ops: DocOp[]): boolean => {
+    if (!hist.current || !ops.length) return false;
+    try {
+      commit(hist.current.applyAll(ops));
+      return true;
+    } catch (e) {
+      refus(e);
+      return false;
+    }
+  }, [commit, refus]);
   const undo = () => hist.current?.canUndo && commit(hist.current.undo());
   const redo = () => hist.current?.canRedo && commit(hist.current.redo());
 
@@ -219,16 +238,29 @@ export function AdEditor({ projectId, docKey: initialKey, onClose }: { projectId
     }
   }, [base, doc, docKey,projectId, t, toast,view?.version.version]);
 
+  // Un texte en train de s'écrire sur la création est validé d'abord (il l'est en quittant le champ), puis enregistré avec le reste.
+  const dernierSave = useRef(save);
+  dernierSave.current = save;
+  const enregistrer = () => {
+    if (editing) (document.activeElement as HTMLElement | null)?.blur();
+    setTimeout(() => currentDraft.current.dirty && dernierSave.current(), 0);
+  };
+
   // Raccourcis clavier (ordinateur) : annuler, rétablir, enregistrer, supprimer, dupliquer, déplacer au clavier.
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement)?.tagName;
-      if (editing || tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      const el = e.target as HTMLElement | null, tag = el?.tagName, k = e.key.toLowerCase();
       const mod = e.metaKey || e.ctrlKey;
-      if (mod && e.key.toLowerCase() === "z") (e.preventDefault(), e.shiftKey ? redo() : undo());
-      else if (mod && e.key.toLowerCase() === "y") (e.preventDefault(), redo());
-      else if (mod && e.key.toLowerCase() === "s") (e.preventDefault(), save());
-      else if (selected && mod && e.key.toLowerCase() === "d") (e.preventDefault(), duplicate());
+      if (mod && k === "s") e.preventDefault();
+      // Une fenêtre ouverte par-dessus (versions, export, accord) : les raccourcis de l'éditeur l'attendent.
+      if ([...document.querySelectorAll<HTMLElement>("[role=dialog][data-rang]")].some((x) => Number(x.dataset.rang) > rang)) return;
+      if (mod && k === "s") return enregistrer();
+      // Où l'on écrit, les touches restent au texte ; une liste, un curseur ou une case ne gardent que leurs flèches.
+      if (editing || tag === "TEXTAREA" || (tag === "INPUT" && !["range", "checkbox", "color", "file"].includes((el as HTMLInputElement).type))) return;
+      if (mod && k === "z") (e.preventDefault(), e.shiftKey ? redo() : undo());
+      else if (mod && k === "y") (e.preventDefault(), redo());
+      else if (selected && mod && k === "d") (e.preventDefault(), duplicate());
+      else if (tag === "SELECT" || tag === "INPUT") return;
       else if (selected && (e.key === "Delete" || e.key === "Backspace")) (e.preventDefault(), remove());
       else if (selected && e.key.startsWith("Arrow")) {
         const l = doc?.layers.find((x) => x.id === selected);
@@ -244,8 +276,16 @@ export function AdEditor({ projectId, docKey: initialKey, onClose }: { projectId
 
   if (!view || !doc) {
     return (
-      <Portail><div className="fixed inset-0 z-[95] grid place-items-center bg-paper">
-        <Spinner />
+      <Portail><div {...fenetre} className="fixed inset-0 grid place-items-center bg-paper">
+        {echec ? (
+          <div className="grid justify-items-center gap-4 p-6 text-center text-sm" role="alert">
+            <p>{echec}</p>
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button size="sm" onClick={ouvrir}>{t("Réessayer", "Try again")}</Button>
+              <Button size="sm" variant="secondary" onClick={onClose}>{t("Fermer", "Close")}</Button>
+            </div>
+          </div>
+        ) : <Spinner />}
       </div></Portail>
     );
   }
@@ -272,7 +312,12 @@ export function AdEditor({ projectId, docKey: initialKey, onClose }: { projectId
     applyMany([{ op: "add", layer: { id, name: t("Image", "Image"), role: "image", kind: "image", assetId, fit: "cover", crop: null, radius: 12, shadow: null, x: (doc.width - w) / 2, y: (doc.height - w) / 2, w, h: w, rotation: 0, opacity: 1, visible: true, locked: false, anchor: { h: "center", v: "middle" } } }]);
     setSelected(id);
   };
-  const duplicate = () => layer && !layer.locked && (applyMany([{ op: "duplicate", id: layer.id, newId: newLayerId(doc, layer.id.replace(/-\d+$/, "")) }]), undefined);
+  /** La copie devient l'élément choisi : c'est elle qu'on déplace, et une seconde copie se décale de la première au lieu de la recouvrir. */
+  const duplicate = () => {
+    if (!layer || layer.locked) return;
+    const newId = newLayerId(doc, layer.id.replace(/-\d+$/, ""));
+    if (applyMany([{ op: "duplicate", id: layer.id, newId }])) setSelected(newId);
+  };
   const remove = () => {
     if (!layer || layer.locked) return;
     apply({ op: "remove", id: layer.id });
@@ -306,6 +351,8 @@ export function AdEditor({ projectId, docKey: initialKey, onClose }: { projectId
       const operationId=backgroundOperation.current.id,quote=await api<{jobId?:string;approvalToken:string;maximumMicro:number;estimatePct:number;maximumPct:number;maximumCalls:number}>(`/api/projects/${projectId}/images/v2`,{body:{action:'quote',operationId,request}});
       if(!quote.jobId&&quote.maximumMicro>0&&!(await cost.confirm('images',{quote})))return;
       const r = quote.jobId?{jobId:quote.jobId}:await api<{ jobId: string }>(`/api/projects/${projectId}/images/v2`, { body: { action:'generate',operationId,request,approvalToken:quote.approvalToken,confirmation:true } });
+      // Sa demande n'est effacée qu'une fois acceptée et partie.
+      setAsk("");
       for (let i = 0; i < 300; i++) {
         await new Promise((res) => setTimeout(res, 2000));
         const jobs = await api<{ jobs: { id: string; status: string; result: any; error: string | null; message?: string | null }[] }>(`/api/projects/${projectId}/jobs?type=image.v2`);
@@ -322,6 +369,7 @@ export function AdEditor({ projectId, docKey: initialKey, onClose }: { projectId
         backgroundOperation.current=null;
         return;
       }
+      throw new Error(t("L'image n'est pas encore prête : vous la retrouverez dans l'onglet Images.", "The image isn't ready yet: you will find it in the Images tab."));
     } catch (e) {
       toast("bad", (e as Error).message);
     } finally {
@@ -375,9 +423,10 @@ export function AdEditor({ projectId, docKey: initialKey, onClose }: { projectId
   const askEdit = async () => {
     const q = ask.trim();
     if (!q) return;
-    const r = localAdEdit(doc, q);
+    let r: ReturnType<typeof localAdEdit>;
+    try { r = localAdEdit(doc, q, lang === "en"); } catch (e) { return refus(e); }
     if (r.local) {
-      applyMany(r.ops);
+      if (!applyMany(r.ops)) return;
       setAsk("");
       toast("ok", t(`Fait sans IA : ${r.summary}.`, `Done without AI: ${r.summary}.`));
       return;
@@ -400,6 +449,7 @@ export function AdEditor({ projectId, docKey: initialKey, onClose }: { projectId
       }
       return;
     }
+    if (r.verrouille) return toast("bad", r.reason);
     // La retouche libre par l'IA n'a pas encore son prix annoncé (le serveur la refuse) : on dit ce qui marche ici, gratuitement.
     toast("bad", t(`${r.reason} Vous pouvez aussi cliquer sur l'élément et le changer à la main : c'est gratuit.`, `${r.reason} You can also click the element and change it by hand: it's free.`));
   };
@@ -486,11 +536,11 @@ export function AdEditor({ projectId, docKey: initialKey, onClose }: { projectId
     </div>
   );
 
-  const propsPanel = catalog && <PropertiesPanel doc={doc} layer={layer} apply={apply} catalog={catalog} onPickImage={() => setPicker("replace")} onUploadImage={upload} onDuplicate={duplicate} onDelete={remove} />;
+  const propsPanel = catalog && <PropertiesPanel key={layer?.id ?? ""} doc={doc} layer={layer} apply={apply} catalog={catalog} onPickImage={() => setPicker("replace")} onUploadImage={upload} onDuplicate={duplicate} onDelete={remove} />;
   const layersPanel = <LayersPanel doc={doc} selectedId={selected} onSelect={(id) => (setSelected(id), setSheet(null))} apply={apply} />;
   const askBox = (
-    <form className="flex items-center gap-2" onSubmit={(e) => (e.preventDefault(), askEdit())}>
-      <input value={ask} onChange={(e) => setAsk(e.target.value)} placeholder={t("Demander une retouche : « Agrandis le titre », « Ajoute des pétales sur la table »…", "Ask for a change: “Make the title bigger”, “Add petals on the table”…")} className="h-10 min-w-0 flex-1 rounded-full border border-line bg-card px-4 text-sm outline-none focus:border-ink" aria-label={t("Demander une retouche", "Ask for a change")} data-testid="ask-input" />
+    <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => (e.preventDefault(), askEdit())}>
+      <input value={ask} onChange={(e) => setAsk(e.target.value)} placeholder={t("Demander une retouche : « Agrandis le titre », « Ajoute des pétales sur la table »…", "Ask for a change: “Make the title bigger”, “Add petals on the table”…")} className="h-10 min-w-40 flex-1 rounded-full border border-line bg-card px-4 text-sm outline-none focus:border-ink" aria-label={t("Demander une retouche", "Ask for a change")} data-testid="ask-input" />
       <Button type="submit" size="sm" icon={<Send className="size-4" />} disabled={!ask.trim()}>{t("Appliquer", "Apply")}</Button>
       {project?.ai.image && photoLayer() && (
         <Button type="button" size="sm" variant="secondary" icon={<Sparkles className="size-4" />} disabled={!ask.trim() || !!busy} onClick={() => editPhotoAi(ask)} data-testid="ai-photo-edit" title={t("Envoie la photo de la publicité à l'IA avec votre demande : seule la demande change (payant, accord demandé).", "Sends the ad's photo to the AI with your request: only what you ask changes (paid, approval asked).")}>{t("Modifier la photo avec l'IA", "Edit the photo with AI")}</Button>
@@ -554,7 +604,7 @@ export function AdEditor({ projectId, docKey: initialKey, onClose }: { projectId
   );
 
   return (
-    <Portail><div className="fixed inset-0 z-[95] flex flex-col bg-paper text-ink" data-testid="ad-editor" data-ready={env ? "1" : "0"}>
+    <Portail><div {...fenetre} className="fixed inset-0 flex flex-col bg-paper text-ink" data-testid="ad-editor" data-ready={env ? "1" : "0"}>
       {/* Barre supérieure */}
       <header className="flex h-14 shrink-0 items-center gap-1 border-b border-line bg-card px-2 sm:gap-2 sm:px-3">
         <IconBtn label={t("Fermer l'éditeur", "Close the editor")} onClick={close} testId="close-editor"><ChevronLeft className="size-5" /></IconBtn>
@@ -588,7 +638,7 @@ export function AdEditor({ projectId, docKey: initialKey, onClose }: { projectId
             <Button size="sm" variant="secondary" icon={<Download className="size-4" />} onClick={() => setPanel("export")} data-testid="open-export">{t("Exporter", "Export")}</Button>
           </>
         )}
-        <Button size="sm" icon={<Save className="size-4" />} loading={saving} disabled={!dirty && !saving} onClick={save} data-testid="save">{t("Enregistrer", "Save")}</Button>
+        <Button size="sm" icon={<Save className="size-4" />} loading={saving} disabled={!dirty && !saving && !editing} onClick={enregistrer} data-testid="save">{t("Enregistrer", "Save")}</Button>
       </header>
 
       {draft && (
@@ -657,7 +707,7 @@ export function AdEditor({ projectId, docKey: initialKey, onClose }: { projectId
               {sheet === "props" && propsPanel}
               {sheet === "layers" && layersPanel}
               {sheet === "more" && (
-                <div className="grid gap-4">
+                <div className="grid grid-cols-1 gap-4">
                   {askBox}
                   <div className="grid grid-cols-2 gap-2">
                     <Button variant="secondary" onClick={() => setPanel("export")}>{t("Exporter", "Export")}</Button>
@@ -697,7 +747,7 @@ export function AdEditor({ projectId, docKey: initialKey, onClose }: { projectId
         <div className="grid gap-3 text-sm">
           {project?.ai.image && photoLayer() && <Button onClick={() => { setPhotoChoice(null); editPhotoAi(ask); }} data-testid="ai-photo-edit-modal">{t("Modifier cette photo avec l'IA (le reste ne bouge pas)…", "Edit this photo with AI (the rest stays)…")}</Button>}
           <Button variant="secondary" onClick={() => (setPhotoChoice(null), setSelected(photoLayer()), setPicker(photoLayer() ? "replace" : "add"))}>{t("Choisir dans la bibliothèque (gratuit)", "Choose from the library (free)")}</Button>
-          <Button onClick={() => { const topic = photoChoice?.paid?.imageRequest?.topic ?? ask; setPhotoChoice(null); setAsk(""); generateBackground(topic); }}>{t("Créer une nouvelle image avec l'IA…", "Create a new image with AI…")}</Button>
+          <Button onClick={() => { const topic = photoChoice?.paid?.imageRequest?.topic ?? ask; setPhotoChoice(null); generateBackground(topic); }}>{t("Créer une nouvelle image avec l'IA…", "Create a new image with AI…")}</Button>
           <p className="text-xs text-muted">{t("La création par l'IA utilise votre forfait : le nombre exact vous est indiqué avant de lancer.", "AI creation uses your plan: the exact amount is shown before starting.")}</p>
         </div>
       </Modal>

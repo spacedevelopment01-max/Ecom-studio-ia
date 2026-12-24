@@ -21,10 +21,11 @@ export function ScenarioVideo({ scenario, ambiance, onChange, corriger, photo }:
   const [demande, setDemande] = useState(""), [occupe, setOccupe] = useState(false);
   const scene = (k: number, v: Partial<ScenarioLu["scenes"][number]>) => onChange({ ...scenario, scenes: scenario.scenes.map((s, i) => (i === k ? { ...s, ...v } : s)) });
   const envoyer = async () => { setOccupe(true); try { await corriger(demande); setDemande(""); } catch { /* la raison est déjà dite */ } finally { setOccupe(false); } };
-  const fin: [Fin, string, string | undefined][] = [
-    ["line", t("Phrase de la marque", "Brand line"), undefined],
-    ["cta", t("Ce que vous proposez de faire", "What you invite people to do"), t("Facultatif : « Appelez-nous », « Voir la boutique »…", "Optional: “Call us”, “See the shop”…")],
-    ["voiceEnd", t("Phrase dite", "Spoken line"), undefined],
+  // Les longueurs sont celles que le serveur accepte (scene-contract.ts) : au-delà, le scénario entier était refusé au moment de le valider.
+  const fin: [Fin, string, string | undefined, number][] = [
+    ["line", t("Phrase de la marque", "Brand line"), undefined, 70],
+    ["cta", t("Ce que vous proposez de faire", "What you invite people to do"), t("Facultatif : « Appelez-nous », « Voir la boutique »…", "Optional: “Call us”, “See the shop”…"), 80],
+    ["voiceEnd", t("Phrase dite", "Spoken line"), undefined, 160],
   ];
   return (
     <div data-video-scenario className="grid gap-4 rounded-2xl border border-line p-4">
@@ -49,7 +50,7 @@ export function ScenarioVideo({ scenario, ambiance, onChange, corriger, photo }:
             </div>
             {s.intent && <p className="text-sm text-ink-2">{s.intent}</p>}
             <Field label={t("Ce qu'on voit", "What we see")}><Textarea autoGrow rows={2} value={s.still} onChange={(e) => scene(k, { still: e.target.value })} /></Field>
-            <Field label={t("Mouvement de la caméra", "Camera movement")}><Input list={liste} value={s.motion} onChange={(e) => scene(k, { motion: e.target.value })} /></Field>
+            <Field label={t("Mouvement de la caméra", "Camera movement")}><Input list={liste} maxLength={400} value={s.motion} onChange={(e) => scene(k, { motion: e.target.value })} /></Field>
             {!ambiance && <div className="grid gap-3 sm:grid-cols-2">
               <Field label={t("Titre à l'écran", "On-screen title")}><Input data-video-scene-title={k} maxLength={40} value={s.title} onChange={(e) => scene(k, { title: e.target.value })} /></Field>
               <Field label={t("Phrase dite, et son sous-titre", "Spoken line and its caption")}><Input data-video-scene-voice={k} maxLength={200} value={s.voice ?? ""} onChange={(e) => scene(k, { voice: e.target.value })} /></Field>
@@ -59,7 +60,7 @@ export function ScenarioVideo({ scenario, ambiance, onChange, corriger, photo }:
       </ol>
       {!ambiance && <div className="grid gap-3 rounded-2xl bg-paper-2 p-3 sm:p-4">
         <p className="text-sm font-medium">{t("À la fin", "At the end")}</p>
-        {fin.map(([champ, nom, aide]) => <Field key={champ} label={nom} hint={aide}><Input data-video-plan-field={champ} value={scenario[champ] ?? ""} onChange={(e) => onChange({ ...scenario, [champ]: e.target.value })} /></Field>)}
+        {fin.map(([champ, nom, aide, max]) => <Field key={champ} label={nom} hint={aide}><Input data-video-plan-field={champ} maxLength={max} value={scenario[champ] ?? ""} onChange={(e) => onChange({ ...scenario, [champ]: e.target.value })} /></Field>)}
       </div>}
     </div>
   );

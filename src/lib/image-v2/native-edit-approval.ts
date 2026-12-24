@@ -98,7 +98,7 @@ export async function runNativePhotoEdit(ctx:JobContext){
  return runEdit(ctx,pid,r,a);
 }
 async function runEdit(ctx:JobContext,pid:string,r:Request,a:Approval){
- if(estCadre(r.geste))return withTrace({costCapMicro:a.capMicro},()=>ctx.step('native-photo-edit',()=>withQuotedImageRoute(a.route,()=>agrandirCadre(ctx,pid,r.assetId,r.geste as 'story'|'carre',a.route))));
+ if(estCadre(r.geste))return withTrace({costCapMicro:a.capMicro},()=>ctx.step('native-photo-edit',()=>withQuotedImageRoute(a.route,()=>agrandirCadre(ctx,pid,r.assetId,r.geste as 'story'|'carre',a.route,r.mode))));
  const out=await withTrace({costCapMicro:a.capMicro},()=>ctx.step('native-photo-edit',()=>withQuotedImageRoute(a.route,()=>editProjectPhoto(ctx,pid,r.assetId,consigneDe(r)))));
  if(r.geste)await ctx.step('atelier-inscription',()=>apresRetouche(ctx,pid,out,{geste:r.geste!,route:a.route,mode:r.mode,personneAjoutee:r.geste!=='retirer'&&!r.sansPersonne&&parleDUnePersonne(r.instruction)}).then(()=>true));
  return out;

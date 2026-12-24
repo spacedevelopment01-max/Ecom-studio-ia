@@ -1,14 +1,16 @@
 "use client";
-import { studioFetch } from "@/lib/studio-fetch";
 /**
  * Onglet Vidéos : la BANQUE DE VIDÉOS du projet. Seulement des plans neutres, sans texte (vos vidéos importées, plans
  * libres de droits, plans filmés par l'IA), utilisés ensuite dans les publications vidéo et les publicités. Les vidéos
  * montées avec titres sont dans Publications › Publication vidéo.
  */
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Clapperboard, Download, Film, RotateCcw, Search, Upload, Wand2 } from "lucide-react";
 import { api, Button, Card, cx, Empty, Field, Input, Modal, Select, useApi, useToast } from "../ui";
+import { useAdresse } from "./adresse";
+import { useGarde } from "./garde";
 import { useProject } from "./project-context";
+import { envoyerFichiers } from "./publications-commun";
 import {PLANS,type PlanId} from '@/lib/plans';
 import { JobProgress, StatusBadge, useActive, type AssetView } from "./common";
 import { AssetViewer } from "./asset-viewer";
@@ -44,7 +46,9 @@ export default function TabVideos() {
   const [viewer, setViewer] = useState<AssetView | null>(null);
   const [dialog, setDialog] = useState<"search" | "ai" | "montage" | null>(null);
   const [themePreparation,setThemePreparation]=useState<ThemeVideoPreparation|null>(null);
-  useEffect(()=>{const q=new URLSearchParams(window.location.search),slot=q.get('themeSlot'),version=q.get('themeVersion');if(!slot||!version)return;let active=true;api<ThemeVideoPreparation>(`/api/projects/${id}/theme/adaptation?slot=${encodeURIComponent(slot)}&version=${encodeURIComponent(version)}`).then(p=>{if(active&&p.request.kind==='video'){setThemePreparation(p);setDialog('ai');}}).catch(e=>{if(active)toast('bad',(e as Error).message);});return()=>{active=false;};},[id]);
+  // Le lien est lu une fois puis retiré : resté dans l'adresse, il rouvrait la fenêtre à chaque visite et collait sa demande aux plans suivants.
+  useAdresse((q)=>{const slot=q.get('themeSlot'),version=q.get('themeVersion');if(!slot||!version)return;api<ThemeVideoPreparation>(`/api/projects/${id}/theme/adaptation?slot=${encodeURIComponent(slot)}&version=${encodeURIComponent(version)}`).then(p=>{if(p.request.kind==='video'){setThemePreparation(p);setDialog('ai');}}).catch(e=>toast('bad',(e as Error).message));return['themeSlot','themeVersion'];});
+  const fermer=useCallback(()=>{setDialog(null);setThemePreparation(null);},[]);
   useEffect(() => {
     if (!active.length) { reload(); reloadMontes(); }
   }, [active.length, reload, reloadMontes]);
@@ -54,15 +58,11 @@ export default function TabVideos() {
     if (!files?.length) return;
     setUploading(true);
     try {
-      const fd = new FormData();
-      for (const f of Array.from(files).slice(0, 10)) fd.append("files", f);
-      fd.append("role", "original");
-      const r = await studioFetch(`/api/projects/${id}/files`, { method: "POST", body: fd });
-      if (!r.ok) throw new Error((await r.json().catch(() => ({})))?.error ?? t("Import impossible.", "Upload failed."));
-      toast("ok", t("Vidéos ajoutées à votre banque.", "Videos added to your bank."));
+      // Une par une, comme dans Fichiers : au-delà de dix, les suivantes disparaissaient sans un mot, et un mauvais fichier faisait refuser les autres.
+      const r = await envoyerFichiers(id, Array.from(files), { role: "original", medias: true, t }), rates = r.filter((x) => !x.ok), bons = r.length - rates.length;
+      if (bons) toast("ok", rates.length ? t(`${bons} sur ${r.length} ajoutées à votre banque.`, `${bons} of ${r.length} added to your bank.`) : t("Vidéos ajoutées à votre banque.", "Videos added to your bank."));
+      for (const x of rates.slice(0, 3)) toast("bad", `${x.nom} : ${x.raison}`);
       await reload();
-    } catch (e) {
-      toast("bad", (e as Error).message);
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = "";
@@ -84,7 +84,7 @@ export default function TabVideos() {
     }
   };
   const started = (jobId?: string) => {
-    setDialog(null);
+    fermer();
     if (jobId) toast("ok", t("C'est parti : les plans arrivent dans votre banque.", "Started: the clips will land in your bank."));
   };
   return (
@@ -100,7 +100,7 @@ export default function TabVideos() {
           <Button variant="ghost" icon={<Upload className="size-4" />} loading={uploading} onClick={() => fileRef.current?.click()} data-bank-upload>{t("Importer", "Upload")}</Button>
           <Button variant="secondary" icon={<Search className="size-4" />} disabled={locked} onClick={() => setDialog("search")} data-bank-search>{t("Chercher des plans libres", "Find royalty-free clips")}</Button>
           <Button variant="secondary" icon={<Film className="size-4" />} disabled={locked} onClick={() => setDialog("montage")} data-bank-montage>{t("Monter mes images", "Edit my images")}</Button>
-          <Button icon={<Wand2 className="size-4" />} disabled={aiLocked} onClick={() => setDialog("ai")} data-bank-create>{t("Créer un plan avec l'IA", "Create a clip with AI")}</Button>
+          <Button icon={<Wand2 className="size-4" />} disabled={aiLocked} title={aiLocked ? t("Les plans filmés par l’IA sont compris avec les forfaits Développer et Dominer.", "AI-filmed clips are included in the Grow and Dominate plans.") : undefined} onClick={() => setDialog("ai")} data-bank-create>{t("Créer un plan avec l'IA", "Create a clip with AI")}</Button>
         </div>
         </div>
         {locked && <div className="mt-4"><PlanRequired what="videos" /></div>}
@@ -148,7 +148,7 @@ export default function TabVideos() {
       <Modal open={dialog === "montage"} onClose={() => setDialog(null)} title={t("Monter une vidéo avec mes images", "Make a video from my images")} wide>
         <MontagePhotos onStarted={() => { setDialog(null); setSource("montages"); toast("ok", t("Le montage est lancé : votre vidéo arrive dans « Vos montages ».", "Editing started: your video will land in “Your edits”.")); reload(); }} />
       </Modal>
-      <Modal open={dialog === "ai"} onClose={() => setDialog(null)} title={t("Créer un plan avec l'IA", "Create a clip with AI")} wide>
+      <Modal open={dialog === "ai"} onClose={fermer} title={t("Créer un plan avec l'IA", "Create a clip with AI")} wide>
         <AiClip key={themePreparation?.themePlacement.slotKey??'bank'} preparation={themePreparation} onStarted={started} />
       </Modal>
       <AssetViewer asset={viewer} onClose={() => setViewer(null)} onChanged={() => { reload(); reloadMontes(); }} />
@@ -161,12 +161,13 @@ function SearchClips({ services, peopleAllowed, onStarted }: { services: boolean
   const { id } = useProject();
   const t = useT();
   const toast = useToast();
-  const [f, setF] = useState({ topic: "", aspect: "9:16", count: 2, broad: false, silhouettes: false });
+  const [aspect, setAspect] = useGarde("videos:chercher:format", "9:16", ["9:16", "16:9"]);
+  const [f, setF] = useState({ topic: "", count: 2, broad: false, silhouettes: false });
   const [busy, setBusy] = useState(false);
   const go = async () => {
     setBusy(true);
     try {
-      const r = await api<{ jobId?: string }>(`/api/projects/${id}/videos/bank`, { body: { action: "stock", topic: f.topic.trim() || undefined, aspect: f.aspect, count: f.count, broad: f.broad || undefined, silhouettes: f.silhouettes || undefined } });
+      const r = await api<{ jobId?: string }>(`/api/projects/${id}/videos/bank`, { body: { action: "stock", topic: f.topic.trim() || undefined, aspect, count: f.count, broad: f.broad || undefined, silhouettes: f.silhouettes || undefined } });
       onStarted(r.jobId);
     } catch (e) {
       toast("bad", (e as Error).message);
@@ -179,7 +180,7 @@ function SearchClips({ services, peopleAllowed, onStarted }: { services: boolean
       <p className="text-sm text-muted">{t("Le studio cherche des plans libres de droits sur votre sujet (ou, sans sujet, sur votre activité) et vérifie leurs mots-clés. Gratuit, aucune IA de vidéo.", "The studio searches royalty-free clips on your subject (or, without one, on your business) and checks their keywords. Free, no AI video.")}</p>
       <div className="grid gap-3 sm:grid-cols-3">
         <Field label={t("Sujet (facultatif)", "Subject (optional)")} htmlFor="vs-topic"><Input id="vs-topic" value={f.topic} maxLength={200} onChange={(e) => setF({ ...f, topic: e.target.value })} placeholder={services ? t("Ex. atelier, mains sur l'établi", "E.g. workshop, hands on the bench") : t("Ex. café du matin, cuisine lumineuse", "E.g. morning coffee, bright kitchen")} /></Field>
-        <Field label="Format" htmlFor="vs-aspect"><Select id="vs-aspect" value={f.aspect} onChange={(e) => setF({ ...f, aspect: e.target.value })}><option value="9:16">{t("Vertical (story, reel)", "Vertical (story, reel)")}</option><option value="16:9">{t("Paysage (site, YouTube)", "Landscape (website, YouTube)")}</option></Select></Field>
+        <Field label="Format" htmlFor="vs-aspect"><Select id="vs-aspect" value={aspect} onChange={(e) => setAspect(e.target.value as typeof aspect)}><option value="9:16">{t("Vertical (story, reel)", "Vertical (story, reel)")}</option><option value="16:9">{t("Paysage (site, YouTube)", "Landscape (website, YouTube)")}</option></Select></Field>
         <Field label={t("Nombre", "Count")} htmlFor="vs-count"><Select id="vs-count" value={f.count} onChange={(e) => setF({ ...f, count: Number(e.target.value) })}>{[1, 2, 3].map((n) => <option key={n} value={n}>{n}</option>)}</Select></Field>
       </div>
       <label className="flex items-start gap-2 text-sm">
@@ -207,12 +208,15 @@ function AiClip({ onStarted,preparation }: { onStarted: (jobId?: string) => void
   const t = useT();
   const { lang } = useLang();
   const toast = useToast();
-  const { data: q } = useApi<{ ai: boolean; clipEstimateMicro: number }>(`/api/projects/${id}/videos/bank`);
+  const { data: q, error: prixRefuse, reload: redemander } = useApi<{ ai: boolean; clipEstimateMicro: number }>(`/api/projects/${id}/videos/bank`);
   const { data: bank } = useApi<{ assets: AssetView[] }>(`/api/projects/${id}/files?role=${BANK_IMAGE_ROLES.join(",")}`);
-  const images = (bank?.assets ?? []).filter((a) => isBankImage(a) && a.status !== "rejected"&&(!preparation||preparation.request.referenceAssetIds.includes(a.id))).slice(0, 40);
+  const images = (bank?.assets ?? []).filter((a) => isBankImage(a) && a.status !== "rejected"&&(!preparation||preparation.request.referenceAssetIds.includes(a.id)));
   const [imageId, setImageId] = useState(preparation?.request.referenceAssetIds[0]??"");
   const [prompt, setPrompt] = useState("");
-  const [aspect, setAspect] = useState(preparation?.request.aspect==='16:9'?'16:9':"9:16");
+  // Le format d'une demande du site est le sien ; sinon, le dernier choisi ici.
+  const [garde, garder] = useGarde("videos:plan:format", "9:16", ["9:16", "16:9"]);
+  const [duSite, setDuSite] = useState(preparation ? (preparation.request.aspect === "16:9" ? "16:9" : "9:16") : null);
+  const aspect = duSite ?? garde;
   const [busy, setBusy] = useState(false);
   // Prix en % du budget IA du mois (jamais en euros).
   const budget = useBudgetPct();
@@ -247,11 +251,11 @@ function AiClip({ onStarted,preparation }: { onStarted: (jobId?: string) => void
       )}
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label={t("Mouvement souhaité (facultatif)", "Desired motion (optional)")} htmlFor="va-prompt"><Input id="va-prompt" value={prompt} maxLength={300} onChange={(e) => setPrompt(e.target.value)} placeholder={t("Ex. lent travelling avant, lumière du matin", "E.g. slow push-in, morning light")} /></Field>
-        <Field label="Format" htmlFor="va-aspect"><Select id="va-aspect" value={aspect} onChange={(e) => setAspect(e.target.value)}><option value="9:16">{t("Vertical (story, reel)", "Vertical (story, reel)")}</option><option value="16:9">{t("Paysage (site, YouTube)", "Landscape (website, YouTube)")}</option></Select></Field>
+        <Field label="Format" htmlFor="va-aspect"><Select id="va-aspect" value={aspect} onChange={(e) => { const v = e.target.value as "9:16" | "16:9"; if (duSite) setDuSite(v); else garder(v); }}><option value="9:16">{t("Vertical (story, reel)", "Vertical (story, reel)")}</option><option value="16:9">{t("Paysage (site, YouTube)", "Landscape (website, YouTube)")}</option></Select></Field>
       </div>
       <div className="flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm">{price ? t(<>Coût probable : <strong>{price}</strong>. Rien n'est lancé sans votre clic.</>, <>Likely cost: <strong>{price}</strong>. Nothing starts without your click.</>) : t("Calcul du prix…", "Calculating the price…")}</p>
-        <Button icon={<Wand2 className="size-4" />} loading={busy} disabled={busy || !imageId || !price} onClick={go} data-bank-ai-go>{t(`Créer le plan · ${price && q ? budget.short(q.clipEstimateMicro) : "…"}`, `Create the clip · ${price && q ? budget.short(q.clipEstimateMicro) : "…"}`)}</Button>
+        <p className="text-sm">{price ? t(<>Coût probable : <strong>{price}</strong>. Rien n'est lancé sans votre clic.</>, <>Likely cost: <strong>{price}</strong>. Nothing starts without your click.</>) : prixRefuse ? <>{prixRefuse} <button type="button" className="underline underline-offset-2" onClick={() => void redemander()}>{t("Redemander le prix", "Ask for the price again")}</button></> : t("Calcul du prix…", "Calculating the price…")}</p>
+        <Button icon={<Wand2 className="size-4" />} loading={busy} disabled={busy || !imageId || !price} title={price && !imageId ? t("Choisissez d'abord l'image de départ.", "Pick the starting image first.") : undefined} onClick={go} data-bank-ai-go>{t(`Créer le plan · ${price && q ? budget.short(q.clipEstimateMicro) : "…"}`, `Create the clip · ${price && q ? budget.short(q.clipEstimateMicro) : "…"}`)}</Button>
       </div>
     </div>
   );

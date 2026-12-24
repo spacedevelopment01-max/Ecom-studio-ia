@@ -12,7 +12,7 @@ import type { AdDocument } from "../../ad-doc/types";
 import { L } from "../../i18n-server";
 import { restyleDoc } from "../compose";
 import type { AdVariant } from "../art";
-import { isTemplateLayout, templatesFor } from "./index";
+import { templatesFor } from "./index";
 import { TEMPLATE_FAMILIES, type TemplateFamily } from "./types";
 
 /** Compositions du moteur proposées dans la galerie (famille « studio »). */
@@ -49,7 +49,8 @@ export async function styleGallery(projectId: string, doc: AdDocument, family: G
   for (const it of items) {
     let preview: string | null = null;
     try {
-      const d = await restyleDoc(doc, { layout: it.layout, variant: isTemplateLayout(it.layout) ? {} : { treatment: undefined } }, load);
+      // Le même réglage que celui qui sera appliqué : une photo passée en noir et blanc s'affichait en couleurs, puis revenait en noir et blanc au clic.
+      const d = await restyleDoc(doc, { layout: it.layout }, load);
       if (d) {
         const jpg = await renderDocToBuffer(d, await docImages(projectId, d), "jpeg");
         preview = `data:image/jpeg;base64,${(await sharp(jpg).resize({ width: 300 }).jpeg({ quality: 72 }).toBuffer()).toString("base64")}`;

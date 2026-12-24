@@ -15,7 +15,9 @@ import Link from "next/link";
 import { ArrowRight, CalendarPlus, Columns2, Eraser, Expand, ImageIcon, ImagePlus, Info, Lock, Megaphone, Monitor, Pin, Play, Printer, ShieldCheck, Sparkles, Square, UserRound, Video, Wallpaper, Wand2, Layers } from "lucide-react";
 import { api, Badge, Button, Card, cx, Empty, Field, Input, Modal, useApi, useToast } from "../ui";
 import { useLang, useT } from "../i18n";
+import { useGarde } from "./garde";
 import { useProject } from "./project-context";
+import { envoyerFichiers } from "./publications-commun";
 import { Recadrer } from "./recadrer";
 import { FondDeLImage, MediaPicker, PhotoEntiere, type AssetView } from "./common";
 import { useCostConfirm } from "./cost-confirm";
@@ -130,8 +132,9 @@ export default function TabAtelier() {
   const [poll, setPoll] = useState<number | undefined>(undefined);
   // La langue est dans l'adresse : les prix et les conseils écrits par le serveur changent avec elle, sans recharger la page.
   const { data, reload } = useApi<Etat>(`/api/projects/${id}/atelier?lang=${lang}`, { poll });
-  const [mode, setMode] = useState<Mode>("ensemble");
-  const [type, setType] = useState<"image" | "video">("image");
+  // Sa façon de faire et ce qu'il crée se retrouvent à la visite d'après ; sa demande, elle, repart vide.
+  const [mode, setMode] = useGarde<Mode>("atelier:facon", "ensemble", ["sina", "ensemble", "moi"]);
+  const [type, setType] = useGarde("atelier:type", "image", ["image", "video"]);
   const [decor, setDecor] = useState("");
   const [ajouts, setAjouts] = useState<string[]>([]);
   const [geste, setGeste] = useState<Ouvert>(null);
@@ -151,7 +154,6 @@ export default function TabAtelier() {
   };
   const versLaScene = () => {
     setType("image");
-    if (mode === "sina") setMode("ensemble");
     sceneRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     setTimeout(() => decorRef.current?.focus({ preventScroll: true }), 350);
   };
@@ -292,15 +294,13 @@ export function PhotoManquante({ manque, projectId, onPhoto, className }: { manq
     if (!files?.length || busy) return;
     setBusy(true);
     try {
-      const fd = new FormData();
-      Array.from(files).slice(0, 10).forEach((x) => fd.append("files", x));
-      fd.append("role", "original");
-      const { avertissements } = await api<{ avertissements?: string[] }>(`/api/projects/${projectId}/files`, { form: fd });
+      // Une par une, comme dans Fichiers : au-delà de dix, les suivantes disparaissaient sans un mot, et un mauvais fichier faisait refuser les autres.
+      const r = await envoyerFichiers(projectId, Array.from(files), { role: "original", medias: true, t });
+      for (const x of r.filter((x) => !x.ok).slice(0, 3)) toast("bad", `${x.nom} : ${x.raison}`);
       await onPhoto();
-      // Une photo gardée de côté (pas encore vérifiée, ou refusée) le dit avec sa phrase.
-      if (avertissements?.length) toast("bad", avertissements[0]);
-      else toast("ok", t("Votre photo est là : l'atelier part d'elle.", "Your photo is in: the workshop starts from it."));
-    } catch (e) { toast("bad", (e as Error).message); } finally { setBusy(false); }
+      // Une photo gardée de côté (pas encore vérifiée, ou refusée) le dit déjà avec sa phrase.
+      if (r.some((x) => x.ok && ["verifiee", undefined].includes((x.fichier?.meta?.verification as { etat?: string } | undefined)?.etat))) toast("ok", t("Votre photo est là : l'atelier part d'elle.", "Your photo is in: the workshop starts from it."));
+    } finally { setBusy(false); }
   };
   return (
     <div className={cx("flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3 text-sm", className)} data-atelier-photo-manque={manque.ou}>
@@ -318,6 +318,8 @@ export function PhotoManquante({ manque, projectId, onPhoto, className }: { manq
 /** La grande barre « Que voulez-vous créer ? » : un bouton qui ne se coupe jamais (il passe à la ligne et grandit). */
 const BOUTON_BARRE = "!h-auto min-h-11 !whitespace-normal py-2.5 text-center leading-tight";
 
+const FORMATS_SCENE = ["4:5", "1:1", "9:16", "16:9"] as const;
+
 export function Scene({ etat, mode, setMode, type, setType, decor, setDecor, ajouts, setAjouts, onStarted, disabled, decorRef, onModele, produit, onProduit, onPhoto }: { etat: Etat; mode: Mode; setMode: (m: Mode) => void; type: "image" | "video"; setType: (t: "image" | "video") => void; decor: string; setDecor: (s: string) => void; ajouts: string[]; setAjouts: (a: string[]) => void; onStarted: (jobId?: string) => void; disabled: boolean; decorRef: React.RefObject<HTMLInputElement | null>; onModele: (m: ModeleVideoVue) => void; produit: ProduitVue | null; onProduit: (key: string) => void; onPhoto: () => unknown }) {
   const { id } = useProject();
   const t = useT();
@@ -328,9 +330,11 @@ export function Scene({ etat, mode, setMode, type, setType, decor, setDecor, ajo
   const reduit = useMouvementReduit();
   const geste = etat.gestes.find((g) => g.id === "scene")!;
   const outilScene = geste.outils.find((o) => o.conseille) ?? null;
-  const [aspect, setAspect] = useState("4:5");
+  const [aspect, garderAspect] = useGarde("atelier:format", "4:5", FORMATS_SCENE);
+  // « au format 9:16 », ajouté par SINA à sa demande, suit le format choisi ensuite : l'image partait en carré avec la consigne d'avant.
+  const setAspect = (v: (typeof FORMATS_SCENE)[number]) => { setAjouts(ajouts.map((x) => x.replaceAll(aspect, v))); garderAspect(v); };
   const [busy, setBusy] = useState(false);
-  const [modeleId, setModeleId] = useState<string>(etat.modelesVideos.find((m) => !m.gratuit && m.prix)?.id ?? etat.modelesVideos[0]?.id ?? "");
+  const [modeleId, setModeleId] = useGarde<string>("atelier:modele", etat.modelesVideos.find((m) => !m.gratuit && m.prix)?.id ?? etat.modelesVideos[0]?.id ?? "", etat.modelesVideos.map((m) => m.id));
   const operation = useRef<string | null>(null);
   useEffect(() => { operation.current = null; }, [decor, ajouts, aspect, produit?.key]);
   const ameliorer = async () => {
@@ -339,7 +343,7 @@ export function Scene({ etat, mode, setMode, type, setType, decor, setDecor, ajo
       setAjouts(r.ajouts);
     } catch (e) { toast("bad", (e as Error).message); }
   };
-  const demande = [decor.trim(), ...ajouts].filter(Boolean).join(lang === "en" ? "; " : " ; ").slice(0, 200);
+  const demande = [decor.trim(), ...ajouts].filter(Boolean).join(lang === "en" ? "; " : " ; ").slice(0, 600);
   const go = async (sansPersonne = false): Promise<void> => {
     setBusy(true);
     try {
@@ -411,7 +415,7 @@ export function Scene({ etat, mode, setMode, type, setType, decor, setDecor, ajo
             <div className="flex grow flex-nowrap gap-2 @6xl:grow-0">
               <label className="relative inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-line bg-card px-3 text-[13px]">
                 <Square className="size-3.5" aria-hidden /><span className="sr-only">{t("Format", "Format")}</span>
-                <select id="atelier-aspect" aria-label={t("Format", "Format")} className="bg-transparent pr-1 outline-none" value={aspect} onChange={(e) => setAspect(e.target.value)}>{["4:5", "1:1", "9:16", "16:9"].map((a) => <option key={a} value={a}>{a}</option>)}</select>
+                <select id="atelier-aspect" aria-label={t("Format", "Format")} className="bg-transparent pr-1 outline-none" value={aspect} onChange={(e) => setAspect(e.target.value as typeof aspect)}>{FORMATS_SCENE.map((a) => <option key={a} value={a}>{a}</option>)}</select>
               </label>
               {mode !== "moi" && <Button variant="secondary" className={cx(BOUTON_BARRE, "flex-1 @xl:flex-none")} icon={<Wand2 className="size-4" aria-hidden />} onClick={ameliorer} disabled={disabled} data-atelier-ameliorer>{t("Améliorer avec SINA (gratuit)", "Improve with SINA (free)")}</Button>}
             </div>
@@ -639,7 +643,8 @@ function GesteDialog({ etat, ouvert, setOuvert, mode, onStarted, disabled }: { e
   const [outil, setOutil] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const geste = etat.gestes.find((g) => g.id === ouvert?.geste) ?? null;
-  useEffect(() => { setOutil(geste?.outils.find((o) => o.conseille)?.id ?? null); setMots(""); }, [ouvert?.geste]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Passer du vertical au carré garde l'outil choisi ; un autre geste repart de celui que SINA conseille.
+  useEffect(() => { setOutil((o) => (geste?.outils.some((x) => x.id === o && x.disponible) ? o : geste?.outils.find((x) => x.conseille)?.id ?? null)); setMots(""); }, [ouvert?.geste]); // eslint-disable-line react-hooks/exhaustive-deps
   const lancer = async (assetIds: string[], sansPersonne = false): Promise<void> => {
     if (!geste) return;
     setBusy(true);
@@ -704,7 +709,7 @@ function GesteDialog({ etat, ouvert, setOuvert, mode, onStarted, disabled }: { e
             <Outils geste={geste} choisi={mode === "sina" ? geste.outils.find((o) => o.id.startsWith("openai:"))?.id ?? null : outil} onChoix={setOutil} mode={mode} />
             {risque && <p className="text-xs text-warn">{risque}</p>}
             <p className="text-xs text-muted">{pick(etat.sousLePrix, lang)}</p>
-            <div className="flex justify-end"><Button className={BOUTON_BARRE} loading={busy} disabled={disabled || busy || (geste.id !== "lot" && !photo) || (!!geste.demande && mots.trim().length < (geste.demande.min || 0))} onClick={go} data-atelier-geste-go>{choisi?.prix ? `${pick(geste.nom, lang)} : ${choisi.prix}` : pick(geste.nom, lang)}</Button></div>
+            <div className="flex justify-end"><Button className={BOUTON_BARRE} loading={busy} disabled={disabled || busy || (geste.id !== "lot" && !photo) || (!!geste.demande && mots.trim().length < (geste.demande.min || 0))} title={geste.id !== "lot" && !photo ? t("Choisissez d'abord une image.", "Choose an image first.") : geste.demande && mots.trim().length < (geste.demande.min || 0) ? t(`Écrivez d'abord votre demande : ${pick(geste.demande.exemple, "fr")}`, `Write your request first: ${pick(geste.demande.exemple, "en")}`) : undefined} onClick={go} data-atelier-geste-go>{choisi?.prix ? `${pick(geste.nom, lang)} : ${choisi.prix}` : pick(geste.nom, lang)}</Button></div>
           </div>
         )}
       </Modal>
@@ -742,7 +747,7 @@ function AvantApres({ open, onClose, onStarted }: { open: boolean; onClose: () =
               return <button key={k} type="button" onClick={() => setPicker(k)} className="grid aspect-square place-items-center overflow-hidden rounded-2xl border border-dashed border-line">{a ? <img src={a.thumbUrl ?? a.url} alt={a.name} className="h-full w-full object-cover" /> : <span className="text-sm">{k === "avant" ? t("Photo d'avant", "Before photo") : t("Photo d'après", "After photo")}</span>}</button>;
             })}
           </div>
-          <div className="flex justify-end"><Button className={BOUTON_BARRE} loading={busy} disabled={!avant || !apres || busy} onClick={go}>{t("Monter mes deux photos (gratuit)", "Put my two photos together (free)")}</Button></div>
+          <div className="flex justify-end"><Button className={BOUTON_BARRE} loading={busy} disabled={!avant || !apres || busy} title={!avant || !apres ? t("Choisissez d'abord vos deux photos.", "Choose your two photos first.") : undefined} onClick={go}>{t("Monter mes deux photos (gratuit)", "Put my two photos together (free)")}</Button></div>
         </div>
       </Modal>
       <MediaPicker open={!!picker} onClose={() => setPicker(null)} kinds={["image"]} title={t("Choisissez une de vos photos", "Choose one of your photos")} onPick={(sel) => { if (picker === "avant") setAvant(sel[0] ?? null); else setApres(sel[0] ?? null); setPicker(null); }} />

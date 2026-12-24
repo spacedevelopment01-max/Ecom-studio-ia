@@ -33,7 +33,7 @@ export const GET = handle(async (_req: Request, ctx: Ctx) => {
 export const POST = handle(async (req: Request, ctx: Ctx) => {
   const { user, project: p } = await projectFromCtx(ctx);
   return withCommunicationRequest(p.id,req,async()=>{
-  const b = await body(req, z.object({ count: z.number().int().min(1).max(6).optional(), objective: z.string().max(80).optional(), audience: z.string().max(600).optional(), networks: z.array(z.string().max(20)).max(6).optional() }));
+  const b = await body(req, z.object({ count: z.number().int().min(1).max(6).optional(), objective: z.string().max(80).optional(), audience: z.string().max(600).optional(), networks: z.array(z.string().max(20)).max(12).optional() }));
   const lang = contentLang();
   const platforms = [...new Set((b.networks ?? []).map((n) => PLATFORM_OF[n]).filter(Boolean))];
   const r = await runForUser(user.id, () => orchestrateNow(p, "ads.draft", `ads:${randomUUID()}`, () => runAdEngineV2(null, p.id, { count: b.count ?? 3, objective: b.objective ?? null, audience: b.audience ?? null, platforms: platforms.length ? platforms : undefined, copyOnly: true, maxCostEur: 0.5 })), "normal", p.id);

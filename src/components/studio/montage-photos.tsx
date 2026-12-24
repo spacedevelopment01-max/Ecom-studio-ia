@@ -7,6 +7,7 @@ import { SONG_STYLE_LABELS, SONG_STYLES, type SongStyle } from "@/lib/media/song
 import { api, Button, cx, Field, Input, Select, useApi, useToast } from "../ui";
 import { useLang, useT } from "../i18n";
 import type { AssetView } from "./common";
+import { useGarde } from "./garde";
 import { useProject } from "./project-context";
 import { useEnCours } from "./publications-commun";
 
@@ -16,9 +17,9 @@ const FORMATS = [
   ["1:1", "Carré", "Square"],
   ["16:9", "Large (site, ordinateur)", "Wide (website, computer)"],
 ] as const;
-const MAX = 6;
-type Montage = { choix: { a: AssetView; titre: string }[]; aspect: string; secondes: number; musique: SongStyle | "" | "sans"; fin: string };
-const DEPART: Montage = { choix: [], aspect: "9:16", secondes: 12, musique: "", fin: "" };
+const DUREES = [6, 10, 12, 15, 20, 30], MAX = 6;
+type Montage = { choix: { a: AssetView; titre: string }[]; fin: string };
+const DEPART: Montage = { choix: [], fin: "" };
 
 export function MontagePhotos({ onStarted }: { onStarted: (jobId?: string) => void }) {
   const { id } = useProject();
@@ -28,8 +29,12 @@ export function MontagePhotos({ onStarted }: { onStarted: (jobId?: string) => vo
   const { data, error } = useApi<{ assets: AssetView[] }>(`/api/projects/${id}/files?role=${BANK_IMAGE_ROLES.join(",")}&latest=1`);
   const images = (data?.assets ?? []).filter((a) => isBankImage(a) && a.status !== "rejected" && (a.meta?.verification as { etat?: string } | undefined)?.etat !== "refusee");
   // Fermer la fenêtre par mégarde n'emporte ni les images choisies ni les mots écrits.
-  const [ecrit, setF, oublier] = useEnCours<Montage>(`${id}:montage`), f = { ...DEPART, ...ecrit }, { choix } = f;
+  const [ecrit, setF, oublier] = useEnCours<Montage>(`${id}:montage`), { choix, fin } = { ...DEPART, ...ecrit };
   const setChoix = (change: (c: Montage["choix"]) => Montage["choix"]) => setF({ choix: change(choix) });
+  // Le format, la durée et la musique choisis la dernière fois se retrouvent ; la phrase de fin, elle, est propre à chaque vidéo.
+  const [aspect, setAspect] = useGarde("videos:montage:format", "9:16", FORMATS.map((x) => x[0]));
+  const [secondes, setSecondes] = useGarde("videos:montage:duree", "12", DUREES.map(String));
+  const [musique, setMusique] = useGarde<SongStyle | "sans">("videos:montage:musique", "acoustic", [...SONG_STYLES, "sans"]);
   const [busy, setBusy] = useState(false);
   const envoi = useRef(false);
   const basculer = (a: AssetView) => setChoix((c) => (c.some((x) => x.a.id === a.id) ? c.filter((x) => x.a.id !== a.id) : c.length >= MAX ? c : [...c, { a, titre: "" }]));
@@ -43,7 +48,7 @@ export function MontagePhotos({ onStarted }: { onStarted: (jobId?: string) => vo
     envoi.current = true;
     setBusy(true);
     try {
-      const r = await api<{ jobId: string }>(`/api/projects/${id}/videos/montage`, { body: { images: choix.map((x) => ({ assetId: x.a.id, titre: x.titre.trim() || undefined })), aspect: f.aspect, secondes: f.secondes, musique: f.musique === "sans" ? null : f.musique || "acoustic", fin: f.fin.trim() || undefined } });
+      const r = await api<{ jobId: string }>(`/api/projects/${id}/videos/montage`, { body: { images: choix.map((x) => ({ assetId: x.a.id, titre: x.titre.trim() || undefined })), aspect, secondes: Number(secondes), musique: musique === "sans" ? null : musique, fin: fin.trim() || undefined } });
       oublier(); onStarted(r.jobId);
     } catch (e) {
       toast("bad", (e as Error).message);
@@ -84,10 +89,10 @@ export function MontagePhotos({ onStarted }: { onStarted: (jobId?: string) => vo
         </ol>
       )}
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label={t("Format", "Format")} htmlFor="mp-aspect"><Select id="mp-aspect" value={f.aspect} onChange={(e) => setF({ aspect: e.target.value })}>{FORMATS.map(([v, fr, en]) => <option key={v} value={v}>{t(fr, en)}</option>)}</Select></Field>
-        <Field label={t("Durée", "Length")} htmlFor="mp-duree"><Select id="mp-duree" value={f.secondes} onChange={(e) => setF({ secondes: Number(e.target.value) })}>{[6, 10, 12, 15, 20, 30].map((n) => <option key={n} value={n}>{n} s</option>)}</Select></Field>
-        <Field label={t("Musique", "Music")} htmlFor="mp-musique"><Select id="mp-musique" value={f.musique || "acoustic"} onChange={(e) => setF({ musique: e.target.value as SongStyle | "sans" })}>{SONG_STYLES.map((m) => <option key={m} value={m}>{SONG_STYLE_LABELS[m][lang === "en" ? "en" : "fr"].replace(/^./, (x) => x.toUpperCase())}</option>)}<option value="sans">{t("Sans musique", "No music")}</option></Select></Field>
-        <Field label={t("Phrase de fin (facultatif)", "Closing line (optional)")} htmlFor="mp-fin"><Input id="mp-fin" value={f.fin} maxLength={70} onChange={(e) => setF({ fin: e.target.value })} placeholder={t("À côté de votre logo", "Next to your logo")} /></Field>
+        <Field label={t("Format", "Format")} htmlFor="mp-aspect"><Select id="mp-aspect" value={aspect} onChange={(e) => setAspect(e.target.value as typeof aspect)}>{FORMATS.map(([v, fr, en]) => <option key={v} value={v}>{t(fr, en)}</option>)}</Select></Field>
+        <Field label={t("Durée", "Length")} htmlFor="mp-duree"><Select id="mp-duree" value={secondes} onChange={(e) => setSecondes(e.target.value)}>{DUREES.map((n) => <option key={n} value={n}>{n} s</option>)}</Select></Field>
+        <Field label={t("Musique", "Music")} htmlFor="mp-musique"><Select id="mp-musique" value={musique} onChange={(e) => setMusique(e.target.value as SongStyle | "sans")}>{SONG_STYLES.map((m) => <option key={m} value={m}>{SONG_STYLE_LABELS[m][lang === "en" ? "en" : "fr"].replace(/^./, (x) => x.toUpperCase())}</option>)}<option value="sans">{t("Sans musique", "No music")}</option></Select></Field>
+        <Field label={t("Phrase de fin (facultatif)", "Closing line (optional)")} htmlFor="mp-fin"><Input id="mp-fin" value={fin} maxLength={70} onChange={(e) => setF({ fin: e.target.value })} placeholder={t("À côté de votre logo", "Next to your logo")} /></Field>
       </div>
       <div className="flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm"><span className="font-medium text-ok">{t("Gratuit", "Free")}</span> <span className="text-muted">{t("· rien n'est compté sur votre budget. Musique composée par le Studio, droits compris.", "· nothing is counted on your budget. Music composed by the Studio, rights included.")}</span></p>

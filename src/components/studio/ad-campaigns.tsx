@@ -7,7 +7,7 @@ import {CommunicationAngleSelector,useCommunicationAngle} from "./communication-
 import { AiWait } from "../wait-time";
 import { useState,useRef } from "react";
 import { useEffect } from "react";
-import { Download, Megaphone, Plus, Trash2, Wand2 } from "lucide-react";
+import { Download, Megaphone, Plus, Trash2, Wand2, X } from "lucide-react";
 import { api, Badge, Button, Card, Empty, Field, Input, Modal, Select, Textarea, useApi, useToast } from "../ui";
 import { useProject } from "./project-context";
 import { coutProbableVous as coutProbableTexte } from "@/lib/budget-pct";
@@ -101,8 +101,10 @@ export function CampaignsPanel({ autoNew = false }: { autoNew?: boolean } = {}) 
   const [saving, setSaving] = useState(false);
   const [pack, setPack] = useState<Campaign | null>(null);
   const enCours = useRef(false);
+  // Chaque campagne ouverte a son numéro : des annonces proposées pour l'une ne se posent jamais dans la suivante.
+  const ouverture = useRef(0);
   const setEdit = (e: Campaign | null | ((x: Campaign | null) => Campaign | null)) => { setModifie(true); setEditBrut(e); };
-  const ouvrir = (c: Campaign | null) => { setModifie(false); setEditBrut(c && structuredClone(c)); };
+  const ouvrir = (c: Campaign | null) => { ouverture.current++; setModifie(false); setEditBrut(c && structuredClone(c)); };
   const fermer = () => { if (modifie && !window.confirm(t("Fermer sans enregistrer ? Vos changements seront perdus.", "Close without saving? Your changes will be lost."))) return; ouvrir(null); };
   useAdresse((u) => { const voulue = u.get("campaignId"), c = voulue ? list?.campaigns.find((x) => x.id === voulue) : null; if (!c) return; ouvrir(c); return ["campaignId"]; }, list);
   const [picker, setPicker] = useState<number | null>(null);
@@ -121,7 +123,7 @@ export function CampaignsPanel({ autoNew = false }: { autoNew?: boolean } = {}) 
     objective: svc ? (data?.services?.contactMode === "quote" ? "Demandes de devis" : data?.services?.contactMode === "call" ? "Appels" : "Prises de rendez-vous") : "Trafic vers la boutique",
     networks: ["instagram", "facebook"],
     status: "draft",
-    brief: { audience: data?.brand?.audience ?? "", budgetNote: "", kpis: svc ? t("Taux de clic, coût par contact, demandes reçues (rendez-vous, devis, appels)", "Click-through rate, cost per lead, requests received (bookings, quotes, calls)") : t("Taux de clic, coût par clic, ajouts au panier", "Click-through rate, cost per click, add-to-carts"), language: projectLang },
+    brief: { audience: (data?.brand?.audience ?? "").slice(0, 600), budgetNote: "", kpis: svc ? t("Taux de clic, coût par contact, demandes reçues (rendez-vous, devis, appels)", "Click-through rate, cost per lead, requests received (bookings, quotes, calls)") : t("Taux de clic, coût par clic, ajouts au panier", "Click-through rate, cost per click, add-to-carts"), language: projectLang },
     plan: { ads: [] }, // No automatic campaign from legacy, unsourced directions.
     posts: [],
   });
@@ -134,8 +136,8 @@ export function CampaignsPanel({ autoNew = false }: { autoNew?: boolean } = {}) 
     try {
       const r = await api<{ id: string }>(`/api/projects/${id}/campaigns`, { body: { angleId, id: c.id || undefined, name: c.name, objective: c.objective, networks: c.networks, brief: { ...c.brief, language: langOf(c) }, plan: { ...c.plan, ads: (c.plan.ads ?? []).map((a) => ({ ...a, media: a.media.map((m) => ({ id: m.id, name: m.name, url: m.url, thumbUrl: m.thumbUrl, kind: m.kind, meta: { format: m.meta?.format } })) })) }, status: c.status } });
       toast("ok", t("Campagne enregistrée.", "Campaign saved."));
+      await reload();
       setModifie(false);
-      reload();
       return r.id;
     } catch (e) {
       toast("bad", (e as Error).message);
@@ -159,11 +161,15 @@ export function CampaignsPanel({ autoNew = false }: { autoNew?: boolean } = {}) 
   const draft = async (c: Campaign) => {
     const lang = langOf(c);
     const current = c.plan.ads ?? [];
+    const numero = ouverture.current;
+    // Fermer pendant l'écriture perdrait des annonces déjà payées : la fenêtre le demande d'abord.
+    setModifie(true);
     setDrafting(true);
     try {
       const r = await api<{ ads: Omit<Ad, "media">[]; by: "ai" | "local"; strategy?: AdStrategy }>(`/api/projects/${id}/campaigns/draft`, { body: { angleId, campaignId:c.id||undefined, count: Math.max(1, Math.min(6, current.length || 3)), objective: objectiveIn(c.objective, lang), audience: c.brief.audience || undefined, networks: c.networks }, lang });
-      // Les créations déjà choisies restent attachées aux annonces (même position).
-      setEdit((e) => e && { ...e, plan: { ...e.plan, strategy: r.strategy ?? e.plan.strategy, ads: r.ads.map((a, i) => ({ ...a, media: current[i]?.media ?? [] })) } });
+      if (ouverture.current !== numero) return void toast("info", t(`Les annonces proposées pour « ${c.name} » n'ont pas été posées : sa fenêtre a été fermée.`, `The ads drafted for “${c.name}” were not placed: its window was closed.`));
+      // Les créations déjà choisies restent attachées aux annonces (même position), y compris celles posées pendant l'écriture.
+      setEdit((e) => e && { ...e, plan: { ...e.plan, strategy: r.strategy ?? e.plan.strategy, ads: r.ads.map((a, i) => ({ ...a, media: e.plan.ads?.[i]?.media ?? [] })) } });
       toast("ok", r.by === "ai" ? t("Annonces proposées : relisez-les avant d'enregistrer.", "Ads drafted: review them before saving.") : (svc ? t("Annonces proposées à partir de vos prestations (version simplifiée) : complétez les passages entre crochets.", "Ads drafted from your services (simplified version): fill in the bracketed parts.") : t("Annonces proposées à partir des faits du produit (version simplifiée) : complétez les passages entre crochets.", "Ads drafted from the product facts (simplified version): fill in the bracketed parts.")));
     } catch (e) {
       toast("bad", (e as Error).message);
@@ -222,7 +228,7 @@ export function CampaignsPanel({ autoNew = false }: { autoNew?: boolean } = {}) 
           {!edit.id&&<CommunicationAngleSelector value={angleId} onChange={setAngleId}/>}
           <div className="grid gap-4">
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label={t("Nom", "Name")} htmlFor="cname"><Input id="cname" value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></Field>
+              <Field label={t("Nom", "Name")} htmlFor="cname"><Input id="cname" maxLength={120} value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></Field>
               <Field label={t("Objectif", "Objective")} htmlFor="cobj"><Select id="cobj" value={edit.objective} onChange={(e) => setEdit({ ...edit, objective: e.target.value })}>{(objectives.some(([fr]) => fr === edit.objective) ? objectives : [[edit.objective, edit.objective] as [string, string], ...objectives]).map(([fr, en]) => <option key={fr} value={fr}>{fr ? t(fr, en) : t("À choisir", "To choose")}</option>)}</Select></Field>
             </div>
             <div className="flex flex-wrap gap-3">
@@ -231,7 +237,7 @@ export function CampaignsPanel({ autoNew = false }: { autoNew?: boolean } = {}) 
               ))}
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label={t("À qui elle parle", "Who it speaks to")} htmlFor="caud"><Textarea id="caud" rows={2} value={edit.brief.audience ?? ""} onChange={(e) => setEdit({ ...edit, brief: { ...edit.brief, audience: e.target.value } })} /></Field>
+              <Field label={t("À qui elle parle", "Who it speaks to")} htmlFor="caud"><Textarea id="caud" rows={2} maxLength={600} value={edit.brief.audience ?? ""} onChange={(e) => setEdit({ ...edit, brief: { ...edit.brief, audience: e.target.value } })} /></Field>
               <Field label={t("Ce qu'on regardera pour savoir si elle marche", "What we'll look at to know if it works")} htmlFor="ckpi"><Textarea id="ckpi" rows={2} value={edit.brief.kpis ?? ""} onChange={(e) => setEdit({ ...edit, brief: { ...edit.brief, kpis: e.target.value } })} /></Field>
             </div>
             <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-paper-2 p-3">
@@ -258,7 +264,12 @@ export function CampaignsPanel({ autoNew = false }: { autoNew?: boolean } = {}) 
                 </div>
                 <div>
                   <div className="flex flex-wrap gap-1.5">
-                    {ad.media.map((m) => <AssetThumb key={m.id} a={m} className="size-14 rounded-xl" />)}
+                    {ad.media.map((m) => (
+                      <span key={m.id} className="relative">
+                        <AssetThumb a={m} className="size-14 rounded-xl" />
+                        <button type="button" onClick={() => setEdit((e) => e && { ...e, plan: { ...e.plan, ads: (e.plan.ads ?? []).map((x, k) => (k === i ? { ...x, media: x.media.filter((y) => y.id !== m.id) } : x)) } })} className="absolute -right-1.5 -top-1.5 grid size-6 place-items-center rounded-full border border-line bg-card" aria-label={t("Retirer cette création de l'annonce", "Remove this creative from the ad")} data-retirer-creation><X className="size-3" /></button>
+                      </span>
+                    ))}
                     <button onClick={() => setPicker(i)} className="grid size-14 place-items-center rounded-xl border border-dashed border-line" aria-label={t("Choisir des créations", "Choose creatives")}><Plus className="size-4" /></button>
                   </div>
                   <button onClick={() => setEdit({ ...edit, plan: { ...edit.plan, ads: edit.plan.ads!.filter((_, k) => k !== i) } })} className="mt-2 inline-flex items-center gap-1 text-xs text-muted"><Trash2 className="size-3" /> {t("Retirer l'annonce", "Remove ad")}</button>
@@ -272,7 +283,7 @@ export function CampaignsPanel({ autoNew = false }: { autoNew?: boolean } = {}) 
               <label className="flex items-center gap-2 text-sm sm:ml-auto">{t("État", "Status")}<Select value={edit.status} onChange={(e) => setEdit({ ...edit, status: e.target.value })}><option value="draft">{t("Brouillon", "Draft")}</option><option value="ready">{t("Prête", "Ready")}</option><option value="archived">{t("Rangée", "Archived")}</option></Select></label>
             </div>
           </div>
-          <MediaPicker open={picker !== null} onClose={() => setPicker(null)} multiple kinds={["image", "video"]} onPick={(m) => { if (picker === null) return; const ads = [...edit.plan.ads!]; ads[picker] = { ...ads[picker], media: [...ads[picker].media, ...m] }; setEdit({ ...edit, plan: { ...edit.plan, ads } }); }} />
+          <MediaPicker open={picker !== null} onClose={() => setPicker(null)} multiple kinds={["image", "video"]} onPick={(m) => { if (picker === null) return; const ads = [...edit.plan.ads!]; ads[picker] = { ...ads[picker], media: [...ads[picker].media, ...m.filter((x) => !ads[picker].media.some((y) => y.id === x.id))] }; setEdit({ ...edit, plan: { ...edit.plan, ads } }); }} />
         </Modal>
       )}
       {pack && <PackDeLancement campagne={pack} contenu={contenuDuPack(pack)} onClose={() => setPack(null)} onCsv={() => exportCsv(pack)} onEdit={() => { const c = pack; setPack(null); ouvrir(c); }} />}

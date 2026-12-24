@@ -7,13 +7,15 @@ import { useState } from "react";
 import { Clapperboard } from "lucide-react";
 import { api, Button, Select, useToast } from "../ui";
 import { useT } from "../i18n";
+import { useGarde } from "./garde";
 import { MusicChoice } from "./music-choice";
 
 export function AnimatePost({ projectId, docKey, compact, onDone }: { projectId: string; docKey: string; compact?: boolean; onDone?: () => void }) {
   const t = useT();
   const toast = useToast();
-  const [style, setStyle] = useState<"pop" | "slide" | "zoom">("pop");
-  const [music, setMusic] = useState(true);
+  const [style, setStyle] = useGarde("animer:style", "pop", ["pop", "slide", "zoom"]);
+  const [son, setSon] = useGarde("animer:musique", "oui", ["oui", "non"]);
+  const music = son === "oui";
   const [busy, setBusy] = useState(false);
   const [url, setUrl] = useState<string | null>(null);
   const run = async () => {
@@ -37,7 +39,7 @@ export function AnimatePost({ projectId, docKey, compact, onDone }: { projectId:
           <option value="slide">{t("Titre qui glisse", "Sliding headline")}</option>
           <option value="zoom">{t("Zoom d'ouverture", "Opening zoom")}</option>
         </Select>
-        <MusicChoice value={music} onChange={setMusic} compact />
+        <MusicChoice value={music} onChange={(v) => setSon(v ? "oui" : "non")} compact />
         <Button size="sm" variant="secondary" icon={<Clapperboard className="size-3.5" />} onClick={run} disabled={busy}>{busy ? t("Animation en cours…", "Animating…") : compact ? t("Animer", "Animate") : t("Créer la version animée (vidéo)", "Create the animated version (video)")}</Button>
       </div>
       {url && <video src={url} className="max-h-72 w-full rounded-xl bg-paper-2 object-contain" autoPlay loop muted playsInline controls />}

@@ -5,6 +5,7 @@
  */
 import crypto from "node:crypto";
 import type { Project } from "../projects";
+import { produitRepere } from "../products/produit-repere";
 import { resolveTrade, tradeOf, tradeText, GLOBAL_NEGATIVES, type TradeProfile } from "../brain/trade";
 import { tradeStock } from "../stock/trade-queries";
 import { POLICIES } from "../quality/policies";
@@ -146,7 +147,8 @@ export function buildBrief(p: Project, req: BriefRequest, opts: { rejectedDirect
         uniq([...(gesture ? [`${gesture} tools materials`, `finished ${gesture} ${req.kind === "banner" ? "interior" : "work"}`] : []), ...peopleFreeQueries([reg[v % Math.max(1, reg.length)] ?? "", ...reg])]).slice(0, 3);
     understanding = { source: trade.source === "generic" ? "generic" : "trade", id: trade.id, confidence: trade.source === "core" || trade.source === "combo" ? "high" : trade.source === "sector" ? "medium" : "low" };
   } else {
-    category = resolveProductCategory(p.product);
+    const produit = produitRepere(p);
+    category = resolveProductCategory(produit);
     environment = category.environments[v % category.environments.length] ?? null;
     environmentFr = environment ? toFr(environment) : null;
     if (productKind) {
@@ -166,17 +168,17 @@ export function buildBrief(p: Project, req: BriefRequest, opts: { rejectedDirect
       queries = [];
     } else {
       // Univers du produit : lieu, matière, usage — jamais le produit lui-même.
-      subject = `world of ${category.labels.en || p.product.category || "the product"} (without the product itself)`;
+      subject = `world of ${category.labels.en || produit.category || "the product"} (without the product itself)`;
       const usage = noPerson(category.usage);
       action = people ? (category.usage[v % category.usage.length] ?? null) : usage.length ? `${usage[v % usage.length]}, objects only, nobody in frame` : "objects and materials of everyday use in place, nobody in frame";
       // Univers concret (essai ARVEN du 16/10 : « univers de la famille accessoires », « porté chaque jour » ont donné
       // une personne en manteau et des sacs de luxe) : une nature morte d'objets précis, avec les matières du produit.
       // Sans les matières ni le nom du produit (essai v3 : « acier poli » + « écrin à montre » ont fait inventer une
       // montre) : la palette de la marque suffit pour les couleurs.
-      subjectFr = `nature morte de l'univers de la marque (${category.labels.fr || p.product.category || "produit"}), avec seulement les objets décrits`;
+      subjectFr = `nature morte de l'univers de la marque (${category.labels.fr || produit.category || "produit"}), avec seulement les objets décrits`;
       // Décor entièrement décrit (demande du propriétaire après les essais ARVEN) : surface, fond, 3 objets au plus avec
       // matière, couleur et place, lumière, cadrage — liste fermée.
-      const scene = stillLifeFor(category.id, `${p.product.name ?? ""} ${p.product.category ?? ""} ${p.product.summary ?? ""}`, v);
+      const scene = stillLifeFor(category.id, `${produit.name ?? ""} ${produit.category ?? ""} ${produit.summary ?? ""}`, v);
       actionFr = people ? toFr(category.usage[v % category.usage.length] ?? "") || null : null;
       if (!people || demandeEcrite) {
         // Sans la RegExp de choix de variante (brief enregistré avec l'image).
@@ -186,7 +188,7 @@ export function buildBrief(p: Project, req: BriefRequest, opts: { rejectedDirect
         sceneExclude = scene.exclude;
       }
       positive = uniq(noPerson([...category.environments, ...category.usage]));
-      const uq = [category.universeQueries[v % Math.max(1, category.universeQueries.length)], ...category.universeQueries];
+      const uq = category.universeQueries.length ? [category.universeQueries[v % category.universeQueries.length], ...category.universeQueries] : [];
       queries = uniq(people ? uq : peopleFreeQueries(uq)).slice(0, 3);
     }
     negative = uniq([...category.negative, ...GLOBAL_NEGATIVES.filter((n) => n !== "isolated object")]);

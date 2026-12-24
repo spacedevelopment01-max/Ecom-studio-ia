@@ -102,7 +102,7 @@ export function allocate(parts: ScriptPart[], total: number): number[] {
 }
 
 /** Ton des phrases selon le style narratif (formulations sobres, aucune promesse inventée). */
-function voiceLines(i: AdInsight, st: CreativeStrategy, intent: VideoIntent): Record<ScriptPart, { voice: string; onScreen: string }> {
+function voiceLines(i: AdInsight, st: CreativeStrategy, intent: VideoIntent, unSeulFait = false): Record<ScriptPart, { voice: string; onScreen: string }> {
   const services = i.business === "services";
   const style: NarrativeStyle = st.style.narrative;
   const you = style === "conversational" ? "Franchement, " : "";
@@ -110,7 +110,7 @@ function voiceLines(i: AdInsight, st: CreativeStrategy, intent: VideoIntent): Re
   const end = (x: string) => x.trim().replace(/[.;:,!?…\s]+$/, "");
   const svc = i.services[0];
   const fact = i.facts[0];
-  const second = i.facts[1];
+  const second = unSeulFait ? undefined : i.facts[1];
   const hook = st.hook;
   const development = services
     ? `${you}${svc ? `${svc.name}${svc.description ? ` : ${svc.description}` : ""}` : i.category.label}${i.area ? `, à ${i.area} et alentours` : ""}.`
@@ -151,9 +151,25 @@ export function localScript(i: AdInsight, st: CreativeStrategy, intent: VideoInt
   const grid = gridFor(intent);
   const parts: ScriptPart[] = grid ? gridParts(grid, { proof: st.proofs.length > 0, cta: intent.purpose !== "organic" }) : ["hook", "development", "demonstration", ...(st.proofs.length ? (["proof"] as const) : []), "conclusion", ...(intent.purpose === "organic" ? [] : ["cta" as const])];
   // Vidéo très courte hors grille : on garde l'essentiel (accroche, démonstration, CTA).
-  const kept = !grid && st.durationS < 10 ? parts.filter((p) => p === "hook" || p === "demonstration" || p === "cta") : parts;
-  const durations = grid ? gridDurations(grid, kept, st.durationS) : allocate(kept, st.durationS);
+  let kept = !grid && st.durationS < 10 ? parts.filter((p) => p === "hook" || p === "demonstration" || p === "cta") : parts;
+  let durations = grid ? gridDurations(grid, kept, st.durationS) : allocate(kept, st.durationS);
   const lines = voiceLines(i, st, intent);
+  // Une phrase trop longue pour son temps en prend aux autres. Quand tout ne tient pas, le moins utile s'efface : la conclusion, le développement, le second fait
+  // de la preuve, la preuve, puis les mots de la démonstration (son plan reste). « 10 secondes », avec un nom de produit un peu long, se montait puis était refusée
+  // par le contrôle de la vidéo elle-même : des sous-titres trop rapides pour être lus.
+  const trop = (voix: string, d: number) => voix.trim().split(/\s+/).length > Math.ceil(d * WORDS_PER_SECOND) + 1 || voix.length > (d - 0.3) * 20;
+  if (kept.some((p, k) => trop(lines[p].voice, durations[k]))) {
+    const besoins = (ps: ScriptPart[]) => tempsDesLignes(ps.map((p) => lines[p].voice)).map((t, k) => Math.max(t, lines[ps[k]].voice.length / 18 + 0.25));
+    const somme = (l: number[]) => l.reduce((a, b) => a + b, 0);
+    for (const p of ["conclusion", "development", "second fait", "proof", "mots"] as const) if (somme(besoins(kept)) > st.durationS) {
+      if (p === "second fait") lines.proof = voiceLines(i, st, intent, true).proof;
+      else if (p === "mots") lines.demonstration.voice = "";
+      else kept = kept.filter((x) => x !== p);
+    }
+    const b = besoins(kept), total = somme(b), reste = (st.durationS - total) / b.length;
+    durations = b.map((x) => Math.round((reste >= 0 ? x + reste : (x * st.durationS) / total) * 10) / 10);
+    durations[durations.length - 1] = Math.round((st.durationS - somme(durations.slice(0, -1))) * 10) / 10;
+  }
   const cap = (x: string) => x.charAt(0).toLocaleUpperCase() + x.slice(1);
   const sections = kept.map((part, k) => ({ part, durationS: durations[k], voice: lines[part].voice, onScreen: cap(lines[part].onScreen.slice(0, 60)) }));
   return { style: st.style.narrative, sections, by: "local", issues: scriptIssues(sections, { proofs: st.proofs, facts: i.facts, claimsToAvoid: i.claimsToAvoid,ctaRequired:intent.purpose!=="organic",names:[i.brand,i.offerName] }) };
