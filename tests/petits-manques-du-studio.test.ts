@@ -5,7 +5,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }), headers: async () => new Headers() }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/studio/p1/fichiers", useSearchParams: () => new URLSearchParams(), useParams: () => ({}), useRouter: () => ({ push() {}, refresh() {}, replace() {} }) }));
-import { afficher, cliquer, pause, toutFermer } from "./ecran-sans-navigateur";
+import { afficher, cliquer, ecrire, pause, toutFermer } from "./ecran-sans-navigateur";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { Button } from "@/components/ui";
@@ -92,5 +92,25 @@ describe("ce qu'un geste permet enfin", () => {
 
   it("un refus dans Connexions, Fichiers ou les imprimés nomme le champ", () => {
     for (const [champ, dit] of [["shop", "adresse de la boutique"], ["clientSecret", "secret de l'application"], ["folderId", "dossier"], ["positioning", "positionnement"]] as const) expect(saisieEnClair([{ code: "too_small", origin: "string", minimum: 4, message: "Too small", path: [champ] }]).toLowerCase()).toContain(dit);
+  });
+
+  it("un message à l'assistance refusé, ou commencé, attend encore quand la page est rouverte ; envoyé, il s'efface", async () => {
+    const { SupportPanel } = await import("@/components/support-panel"), envois: { subject?: string; jobId?: string }[] = [];
+    vi.stubGlobal("fetch", async (_: string, o?: { method?: string; body?: string }) => {
+      if (o?.method !== "POST") return Response.json({ tickets: [] });
+      const b = JSON.parse(o.body!); envois.push(b); return b.jobId ? Response.json({ error: "Tâche introuvable." }, { status: 404 }) : Response.json({ ok: true });
+    });
+    const remplir = async (e: Awaited<ReturnType<typeof afficher>>, l: string[]) => { const c = e.tous("form input,form textarea"); for (const [k, v] of l.entries()) await ecrire(c[k], v); };
+    const lu = (e: Awaited<ReturnType<typeof afficher>>) => e.tous("form input,form textarea").map((x) => x.value);
+    let e = await afficher(createElement(SupportPanel)); await pause(5);
+    await remplir(e, ["Ma vidéo ne part pas", "Elle reste à moitié.", "abc-123"]); await cliquer(e.bouton("Enregistrer ma demande")); await pause(5);
+    expect(envois).toHaveLength(1);
+    await e.fermer(); e = await afficher(createElement(SupportPanel)); await pause(5);
+    expect(lu(e)).toEqual(["Ma vidéo ne part pas", "Elle reste à moitié.", "abc-123"]);
+    await ecrire(e.tous("form input")[1], ""); await cliquer(e.bouton("Enregistrer ma demande")); await pause(5);
+    expect(envois[1]).toMatchObject({ subject: "Ma vidéo ne part pas" }); expect(envois[1].jobId).toBeUndefined();
+    await e.fermer(); e = await afficher(createElement(SupportPanel)); await pause(5);
+    expect(lu(e)).toEqual(["", "", ""]);
+    vi.unstubAllGlobals();
   });
 });

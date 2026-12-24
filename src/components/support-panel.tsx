@@ -3,6 +3,7 @@ import {useEffect,useRef,useState} from 'react';
 import {api,Button,Card,formatDate,useApi,useToast} from './ui';
 import {useT} from './i18n';
 import {useRelecture} from './studio/publications-commun';
+import {useBrouillon} from './studio/garde';
 type Ticket={id:string;subject:string;category:string;status:string;client?:{name:string;email:string};messages:{id:string;staff:boolean;text:string;createdAt:number}[];diagnostic:null|{status:string;progress:number;resultPresent:boolean;usageEntries:number;budgetPct:number|null}};
 const field='w-full rounded-xl border border-line bg-card p-3 text-sm';
 const SUJETS:Record<string,[string,string]>={account:['Compte et accès','Account and access'],billing:['Paiement et abonnement','Payment and subscription'],generation:['Création et résultat IA','Creation and AI result'],other:['Autre demande','Other request']};
@@ -15,6 +16,8 @@ export function SupportPanel({queue=false}:{queue?:boolean}){
  useEffect(()=>{if(lu&&window.location.hash===`#${repere}`)document.getElementById(repere)?.scrollIntoView();},[lu,repere]);
  const [subject,setSubject]=useState(''),[category,setCategory]=useState('account'),[text,setText]=useState(''),[jobId,setJobId]=useState(''),[busy,setBusy]=useState(false);
  const key=useRef<string|null>(null);
+ // Un message commencé, ou refusé (« Tâche introuvable »), l'attend : une page rechargée l'effaçait.
+ useBrouillon(queue?'assistance:equipe':'assistance:nouvelle',{depart:'',valeur:{subject,category,text,jobId},modifie:!!(subject+text+jobId).trim(),remettre:(v:{subject:string;category:string;text:string;jobId:string})=>{setSubject(v.subject);setCategory(v.category);setText(v.text);setJobId(v.jobId);}});
  async function submit(e:React.FormEvent){e.preventDefault();setBusy(true);try{key.current??=crypto.randomUUID();await api('/api/support',{body:{action:'create',subject,category,text,requestKey:key.current,...(jobId?{jobId}:{})}});key.current=null;setSubject('');setText('');setJobId('');await reload();toast('ok',t('Votre demande est enregistrée. Retrouvez son suivi ci-dessous.','Your request is saved. Track it below.'));}catch(e){toast('bad',(e as Error).message);}finally{setBusy(false);}}
  return <Card className="p-6 sm:p-7" data-support-panel>
   <h2 className="font-display text-2xl font-semibold">{queue?t('Demandes à traiter','Requests to review'):t('Assistance et suivi','Support and tracking')}</h2>
@@ -31,6 +34,7 @@ export function SupportPanel({queue=false}:{queue?:boolean}){
 }
 function SupportThread({ticket,reload,staffView}:{ticket:Ticket;reload:()=>unknown;staffView:boolean}){
  const t=useT(),toast=useToast(),[text,setText]=useState(''),[busy,setBusy]=useState(false),key=useRef<string|null>(null);
+ useBrouillon(`assistance:${ticket.id}`,{depart:'',valeur:text,modifie:!!text.trim(),remettre:setText});
  const state=ticket.status==='closed'?t('Clôturée','Closed'):ticket.status==='in_progress'?t('En cours de traitement','In progress'):t('En attente de traitement','Awaiting review');
  const taskState=ticket.diagnostic?.status==='failed'?t('Échec','Failed'):ticket.diagnostic?.status==='done'?t('Terminée','Completed'):ticket.diagnostic?.status==='cancelled'?t('Annulée','Canceled'):t('À vérifier','To check');
  async function send(status?:'open'|'in_progress'|'closed'){setBusy(true);try{key.current??=crypto.randomUUID();await api('/api/support',{body:{action:'reply',id:ticket.id,...(text.trim()?{text}:{}),...(status?{status}:{}),requestKey:key.current}});key.current=null;setText('');await reload();}catch(e){toast('bad',(e as Error).message);}finally{setBusy(false);}}
