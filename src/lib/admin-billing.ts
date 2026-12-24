@@ -9,7 +9,8 @@ import { EUR } from "./billing";
 import { PLANS, type PlanId } from "./plans";
 
 const VAT = 1.2;
-const monthlyTtc = (s: { plan: string | null; billing: string | null; price_cents: number | null }) => {
+/** Ce que l'abonnement rapporte par mois, TTC (à l'année : le prix payé divisé par douze). */
+export const monthlyTtc = (s: { plan: string | null; billing: string | null; price_cents: number | null }) => {
   const cents = s.price_cents ?? Math.round(PLANS[((s.plan ?? "creer") in PLANS ? s.plan : "creer") as PlanId].price[s.billing === "year" ? "year" : "month"] * 100);
   return (s.billing === "year" ? cents / 12 : cents) / 100;
 };

@@ -5,7 +5,7 @@
  * réabonnement d'un projet résilié. Les autres projets du compte ne changent jamais.
  */
 import { useState } from "react";
-import { api, Badge, Button, formatDate, Modal, Select, useApi, useToast } from "../ui";
+import { api, Attente, Badge, Button, formatDate, Modal, Select, useApi, useToast } from "../ui";
 import { useLang, useT } from "../i18n";
 import { formatEur, useBilling, UsageMeter } from "../billing-client";
 import { useConfirmation } from "./gestion/champs";
@@ -55,7 +55,7 @@ export function ProjectSubscriptionDialog({ projectId, name, open, onClose, onCh
     try {
       await fn();
       if (done) toast("ok", done);
-      reload();
+      await reload();
       onChanged?.();
     } catch (e) {
       toast("bad", (e as Error).message);
@@ -72,9 +72,8 @@ export function ProjectSubscriptionDialog({ projectId, name, open, onClose, onCh
   const st = SUB_STATUS[s?.status ?? "none"] ?? SUB_STATUS.none;
   return (
     <>{fenetre}<Modal open={open} onClose={onClose} title={t(`Abonnement de « ${name} »`, `Subscription for "${name}"`)} wide>
-      {!data ? (error
-        ? <div className="grid justify-items-start gap-3 text-sm"><p role="alert" className="text-bad">{error}</p><Button size="sm" variant="secondary" onClick={reload}>{t("Réessayer", "Try again")}</Button></div>
-        : <div className="skeleton h-40 rounded-2xl" aria-busy="true" />
+      {!data ? (
+        <Attente error={error} reload={reload} className="h-40 rounded-2xl" />
       ) : !s ? (
         <p className="text-sm text-ink-2">{t("Ce projet n'a pas d'abonnement.", "This project has no subscription.")}</p>
       ) : (

@@ -133,6 +133,9 @@ export function mediaUsageOverview() {
       backupInherited: u !== "logo" && !("backup" in own),
       off,
       canBeOff: !!info.canBeOff,
+      // Le modèle des logos est imposé, sans secours ; les publications n'ont pas de choix automatique : l'écran éteint ce qui ne serait pas suivi.
+      impose: u === "logo",
+      sansAuto: u === "logo" || u === "social_image",
       current,
       nonSuivi: horsRegle,
       explicit: usageExplicit(u),

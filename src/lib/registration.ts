@@ -6,7 +6,7 @@ import { HttpError, type User } from "./auth";
 import { hmac, randomToken } from "./secrets";
 import { appUrl } from "./settings";
 import { sendMailInBackground } from "./mail";
-import { setUserLang } from "./i18n-server";
+import { L, setUserLang } from "./i18n-server";
 import { pick, type Lang } from "./i18n";
 
 export const REGISTRATION_TTL_MS = 3600_000;
@@ -34,7 +34,8 @@ export function registrationTokenValid(token: string): boolean {
 export async function confirmRegistration(token: string, password: string): Promise<{ user: User; next: string }> {
   const pending = /^[\w-]{40,100}$/.test(token) ? one<Pending>("SELECT * FROM pending_registrations WHERE token_hash=? AND expires_at>?", hmac(token), now()) : null;
   // Un simple clic involontaire ne confirme pas une inscription précréée par un tiers avec son propre mot de passe.
-  if (!pending || password.length > 200 || !(await bcrypt.compare(password, pending.password_hash))) throw new HttpError(400, "Confirmation non valable / Invalid confirmation", "invalid_token");
+  if (!pending) throw new HttpError(400, L("Ce lien est expiré ou a déjà été utilisé. Recommencez l'inscription, ou connectez-vous.", "This link has expired or was already used. Register again, or sign in."), "invalid_token");
+  if (password.length > 200 || !(await bcrypt.compare(password, pending.password_hash))) throw new HttpError(400, L("Ce mot de passe n'est pas celui choisi à l'inscription. Retapez-le, ou recommencez l'inscription.", "This isn't the password chosen at registration. Type it again, or register again."), "invalid_token");
   const result = tx(() => {
     const p = /^[\w-]{40,100}$/.test(token) ? one<Pending>("SELECT * FROM pending_registrations WHERE token_hash=? AND expires_at>?", hmac(token), now()) : null;
     if (!p || p.password_hash !== pending.password_hash || one("SELECT 1 FROM users WHERE email=?", p.email)) return null;
@@ -46,6 +47,6 @@ export async function confirmRegistration(token: string, password: string): Prom
     setUserLang(uid, p.language);
     return { user: one<User>("SELECT id,email,name,role,timezone,created_at FROM users WHERE id=?", uid)!, next: p.next_path };
   });
-  if (!result) throw new HttpError(400, "Lien non valable ou expiré / Invalid or expired link", "invalid_token");
+  if (!result) throw new HttpError(400, L("Ce lien est expiré ou a déjà été utilisé. Recommencez l'inscription, ou connectez-vous.", "This link has expired or was already used. Register again, or sign in."), "invalid_token");
   return result;
 }

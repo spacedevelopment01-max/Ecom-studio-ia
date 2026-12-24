@@ -9,7 +9,7 @@ import {
   AlertTriangle, ArrowDownRight, ArrowUpRight, CalendarClock, Check, ChevronLeft, ChevronRight, Copy, Download, FileArchive, Info, Minus, Paperclip,
   Pause, Pencil, Play, Plus, RotateCcw, Search, Settings2, Tags, Trash2, X,
 } from "lucide-react";
-import { api, Badge, Button, Card, cx, Field, Input, Modal, Select, Textarea, Toggle, useApi, useToast } from "./ui";
+import { api, Attente, Badge, Button, Card, cx, Field, Input, Modal, Select, Textarea, Toggle, useApi, useToast } from "./ui";
 import { useLang, useT } from "./i18n";
 import { intlLocale, type Lang } from "@/lib/i18n";
 import {
@@ -108,16 +108,12 @@ export function AccountingView() {
   const [preset, setPreset] = useState<Preset>("month");
   const [custom, setCustom] = useState({ from: "", to: "" });
   const qs = `preset=${preset}${preset === "custom" ? `&from=${custom.from}&to=${custom.to}` : ""}&l=${lang}`;
-  const { data, reload, loading } = useApi<Report>(`/api/admin/accounting?${qs}`);
+  const { data, error, reload, loading } = useApi<Report>(`/api/admin/accounting?${qs}`);
   const [expenseForm, setExpenseForm] = useState<{ entry?: Entry; duplicate?: boolean } | null>(null);
   const [recurringForm, setRecurringForm] = useState<{ charge?: Recurring } | null>(null);
   const [catsOpen, setCatsOpen] = useState(false);
   const [undo, setUndo] = useState<{ id: string; label: string } | null>(null);
   const undoTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-
-  useEffect(() => {
-    if (data && preset === "custom" && !custom.from) setCustom(data.range);
-  }, [data, preset, custom.from]);
 
   const catLabel = useMemo(() => {
     const m = new Map<string, Category>();
@@ -132,7 +128,7 @@ export function AccountingView() {
     try {
       await fn();
       if (msg) toast("ok", msg);
-      reload();
+      await reload();
       return true;
     } catch (e) {
       toast("bad", (e as Error).message);
@@ -178,7 +174,12 @@ export function AccountingView() {
         <div className="flex flex-wrap items-end gap-2">
           <div className="grid min-w-[12rem] flex-1 gap-1 sm:flex-none">
             <label htmlFor="acc-period" className="text-xs font-medium text-ink-2">{t("Période", "Period")}</label>
-            <Select id="acc-period" value={preset} onChange={(e) => setPreset(e.target.value as Preset)} className="h-10 text-sm">
+            <Select id="acc-period" value={preset} onChange={(e) => {
+              const p = e.target.value as Preset;
+              // Les dates partent de la période affichée, une seule fois : remises à chaque date vidée, elles empêchaient d'en écrire une autre.
+              if (p === "custom" && data && !custom.from && !custom.to) setCustom(data.range);
+              setPreset(p);
+            }} className="h-10 text-sm">
               {PRESETS.map((p) => <option key={p} value={p}>{t(...PRESET_LABELS[p])}</option>)}
             </Select>
           </div>
@@ -201,7 +202,7 @@ export function AccountingView() {
         </div>
       </Card>
 
-      {!data ? <div className="skeleton h-96 rounded-3xl" /> : (
+      {!data ? <Attente error={error} reload={reload} className="h-96 rounded-3xl" /> : (
         <div className={cx("grid grid-cols-[minmax(0,1fr)] gap-5 transition-opacity", loading && "opacity-60")}>
           <Kpis d={data} />
           <div className="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -232,7 +233,7 @@ export function AccountingView() {
         </div>
       )}
 
-      {expenseForm && data && <ExpenseModal init={expenseForm} d={data} onClose={() => setExpenseForm(null)} onSaved={() => { setExpenseForm(null); reload(); }} />}
+      {expenseForm && data && <ExpenseModal init={expenseForm} d={data} onClose={() => setExpenseForm(null)} onSaved={() => { setExpenseForm(null); reload(); }} relire={reload} />}
       {recurringForm && data && <RecurringModal charge={recurringForm.charge} d={data} onClose={() => setRecurringForm(null)} onSaved={() => { setRecurringForm(null); reload(); }} onDeleted={() => { setRecurringForm(null); reload(); }} />}
       {catsOpen && data && <CategoriesModal d={data} onClose={() => setCatsOpen(false)} reload={reload} />}
       {undo && (
@@ -580,8 +581,9 @@ function Journal({ d, catLabel, onEdit, onDuplicate, onPaid, onDelete }: { d: Re
   const [status, setStatus] = useState<"" | "paid" | "to_pay" | "late">("");
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "date", dir: -1 });
-  const [page, setPage] = useState(0);
-  useEffect(() => setPage(0), [type, cat, status, q, d]);
+  const [voulue, setPage] = useState(0);
+  // Une dépense marquée payée relit le journal : on reste sur sa page. Seuls un filtre ou une autre période ramènent à la première.
+  useEffect(() => setPage(0), [type, cat, status, q, d.range.from, d.range.to]);
 
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -603,7 +605,7 @@ function Journal({ d, catLabel, onEdit, onDuplicate, onPaid, onDelete }: { d: Re
       return (typeof va === "number" && typeof vb === "number" ? va - vb : String(va).localeCompare(String(vb), intlLocale(lang))) * sort.dir || b.date.localeCompare(a.date);
     });
   }, [d, type, cat, status, q, sort, catLabel, lang]);
-  const pages = Math.max(1, Math.ceil(rows.length / PAGE));
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE)), page = Math.min(voulue, pages - 1);
   const shown = rows.slice(page * PAGE, page * PAGE + PAGE);
   const totals = rows.reduce((s, e) => ({ ht: s.ht + (e.kind === "revenue" ? e.ht : -e.ht), n: s.n + 1 }), { ht: 0, n: 0 });
   const usedCats = useMemo(() => [...new Set(d.entries.map((e) => e.category))], [d.entries]);
@@ -725,9 +727,9 @@ function Journal({ d, catLabel, onEdit, onDuplicate, onPaid, onDelete }: { d: Re
             <div className="mt-3 flex items-center justify-between gap-2 text-sm">
               <span className="text-muted tabular-nums">{page * PAGE + 1}–{Math.min(rows.length, (page + 1) * PAGE)} / {rows.length}</span>
               <div className="flex gap-1">
-                <Button size="sm" variant="secondary" disabled={page === 0} onClick={() => setPage((p) => p - 1)} aria-label={t("Page précédente", "Previous page")} icon={<ChevronLeft className="size-4" />} />
+                <Button size="sm" variant="secondary" disabled={page === 0} onClick={() => setPage(page - 1)} aria-label={t("Page précédente", "Previous page")} icon={<ChevronLeft className="size-4" />} />
                 <span className="grid place-items-center px-2 tabular-nums">{page + 1} / {pages}</span>
-                <Button size="sm" variant="secondary" disabled={page >= pages - 1} onClick={() => setPage((p) => p + 1)} aria-label={t("Page suivante", "Next page")} icon={<ChevronRight className="size-4" />} />
+                <Button size="sm" variant="secondary" disabled={page >= pages - 1} onClick={() => setPage(page + 1)} aria-label={t("Page suivante", "Next page")} icon={<ChevronRight className="size-4" />} />
               </div>
             </div>
           )}
@@ -855,7 +857,7 @@ function AmountFields({ basis, setBasis, amount, setAmount, rate, setRate, idp }
   );
 }
 
-function ExpenseModal({ init, d, onClose, onSaved }: { init: { entry?: Entry; duplicate?: boolean }; d: Report; onClose: () => void; onSaved: () => void }) {
+function ExpenseModal({ init, d, onClose, onSaved, relire }: { init: { entry?: Entry; duplicate?: boolean }; d: Report; onClose: () => void; onSaved: () => void; relire: () => unknown }) {
   const t = useT();
   const toast = useToast();
   const e = init.entry;
@@ -875,6 +877,8 @@ function ExpenseModal({ init, d, onClose, onSaved }: { init: { entry?: Entry; du
   const [file, setFile] = useState<File | null>(null);
   const [dropReceipt, setDropReceipt] = useState(false);
   const [busy, setBusy] = useState(false);
+  // La dépense existe dès son premier enregistrement : un justificatif refusé ensuite ne la crée pas une seconde fois.
+  const deja = useRef(editing ? e!.id : null);
   const suppliers = useMemo(() => [...new Set(d.entries.filter((x) => x.kind === "expense" && x.supplier).map((x) => x.supplier))].slice(0, 50), [d.entries]);
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
 
@@ -884,10 +888,13 @@ function ExpenseModal({ init, d, onClose, onSaved }: { init: { entry?: Entry; du
     if (cents === null) return toast("bad", t("Indiquez un montant valide.", "Enter a valid amount."));
     if (file && file.size > 10 * 1024 * 1024) return toast("bad", t("Le justificatif dépasse 10 Mo.", "The receipt exceeds 10 MB."));
     setBusy(true);
+    let justificatif = false;
     try {
       const payload = { ...f, basis, amount: cents, vatRate: rate };
-      const id = editing ? e!.id : (await api<{ id: string }>("/api/admin/accounting/expenses", { body: payload })).id;
-      if (editing) await api(`/api/admin/accounting/expenses/${id}`, { method: "PATCH", body: payload });
+      if (deja.current) await api(`/api/admin/accounting/expenses/${deja.current}`, { method: "PATCH", body: payload });
+      else deja.current = (await api<{ id: string }>("/api/admin/accounting/expenses", { body: payload })).id;
+      const id = deja.current;
+      justificatif = true;
       if (dropReceipt && !file) await api(`/api/admin/accounting/expenses/${id}/receipt`, { method: "DELETE" });
       if (file) {
         const form = new FormData();
@@ -897,7 +904,9 @@ function ExpenseModal({ init, d, onClose, onSaved }: { init: { entry?: Entry; du
       toast("ok", editing ? t("Dépense modifiée.", "Expense updated.") : t("Dépense ajoutée.", "Expense added."));
       onSaved();
     } catch (err) {
-      toast("bad", (err as Error).message);
+      const phrase = (err as Error).message;
+      if (justificatif) void relire();
+      toast("bad", justificatif ? t(`La dépense est enregistrée, mais pas son justificatif : ${phrase}`, `The expense is saved, but not its receipt: ${phrase}`) : phrase);
     }
     setBusy(false);
   };

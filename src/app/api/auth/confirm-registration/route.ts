@@ -4,6 +4,8 @@ import { startSession, HttpError } from "@/lib/auth";
 import { requestAdminClaim } from "@/lib/admin-claim";
 import { confirmRegistration } from "@/lib/registration";
 import { clientIp, rateTake } from "@/lib/rate-limit";
+import { accorderLaLangue } from "@/lib/i18n-server";
+import { LANG_COOKIE } from "@/lib/i18n";
 
 export const POST = handle(async (req: Request) => {
   const ip = clientIp(req);
@@ -12,5 +14,8 @@ export const POST = handle(async (req: Request) => {
   const { user, next } = await confirmRegistration(b.token, b.password);
   await startSession(user.id);
   requestAdminClaim(user);
-  return ok({ ok: true, next: safeInternalPath(next) });
+  // Le lien s'ouvre souvent sur un autre appareil (le téléphone) : il prend la langue choisie à l'inscription.
+  const langue = accorderLaLangue(req, user.id), res = ok({ ok: true, next: safeInternalPath(next) });
+  if (langue) res.cookies.set(LANG_COOKIE, langue, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
+  return res;
 });

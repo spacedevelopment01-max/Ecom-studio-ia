@@ -66,8 +66,20 @@ export function userLang(userId: string | null | undefined): Lang {
   return isLang(v) ? v : "fr";
 }
 
+/** Le français choisi se note aussi : sans trace, un appareil neuf ne pouvait pas le retrouver. */
 export function setUserLang(userId: string, lang: Lang) {
-  setSetting(`user.${userId}.lang`, lang === "fr" ? null : lang);
+  setSetting(`user.${userId}.lang`, lang);
+}
+
+/**
+ * À l'ouverture d'une session : l'appareil où la langue a été choisie la donne au compte ; un appareil neuf prend celle du compte (la connexion depuis un
+ * téléphone ne remet pas en français un compte passé en anglais, ni ses e-mails). Renvoie la langue à poser sur l'appareil, ou null s'il a déjà la sienne.
+ */
+export function accorderLaLangue(req: Request, userId: string): Lang | null {
+  const duCompte = getSetting(`user.${userId}.lang`);
+  if (!langFromCookieHeader(req.headers.get("cookie")) && isLang(duCompte)) return duCompte;
+  setUserLang(userId, uiLang());
+  return null;
 }
 
 /** Langue de l'interface dans un composant serveur ou une page (cookie, sinon Accept-Language). */

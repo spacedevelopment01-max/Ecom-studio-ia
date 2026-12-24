@@ -4,7 +4,8 @@ import { ideaCookie, projectIdea, saveIdea } from "@/lib/syna-agent/idee";
 import { startSession, verifyLogin } from "@/lib/auth";
 import { requestAdminClaim } from "@/lib/admin-claim";
 import { body, fail, handle, ok } from "@/lib/http";
-import { L, setUserLang, uiLang } from "@/lib/i18n-server";
+import { accorderLaLangue, L } from "@/lib/i18n-server";
+import { LANG_COOKIE } from "@/lib/i18n";
 import { clientIp, LIMITS, rateClear, rateTake } from "@/lib/rate-limit";
 
 export const POST = handle(async (req: Request) => {
@@ -21,11 +22,13 @@ export const POST = handle(async (req: Request) => {
     return fail(401, L("Adresse e-mail ou mot de passe incorrect.", "Incorrect email address or password."));
   }
   rateClear(emailKey);
-  // Mémorise la langue de l'interface sur le compte (tâches en arrière-plan, notifications, e-mails).
-  setUserLang(u.id, uiLang());
+  // La langue du compte sert aussi aux tâches de fond, aux notifications et aux e-mails.
+  const langue = accorderLaLangue(req, u.id);
   await startSession(u.id);
   saveIdea(u.id, b.projectIdea);
   requestAdminClaim(u);
   if (b.projectIdea !== undefined) (await cookies()).delete(ideaCookie);
-  return ok({ user: { id: u.id, email: u.email, role: u.role } });
+  const res = ok({ user: { id: u.id, email: u.email, role: u.role } });
+  if (langue) res.cookies.set(LANG_COOKIE, langue, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
+  return res;
 });

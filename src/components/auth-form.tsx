@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { api, Button, Field, Input, Logo, ThemeToggle } from "./ui";
+import { api, Button, cx, Field, Input, Logo, ThemeToggle } from "./ui";
 import { LangSwitch, useLang, useT } from "./i18n";
 import { formatEur } from "./billing-client";
 import { monthlyEquivalent, PLANS, type Billing, type PlanId } from "@/lib/plans";
@@ -83,13 +83,15 @@ export function AuthForm({ mode, plan, next: nextPath, idea, privateLogin, priva
               <span className="mt-1 block text-xs text-ink-2">{t("Vous réglerez juste après la création du compte.", "You'll pay right after creating your account.")}</span>
             </p>
           )}
-          {confirmation ? (
+          {confirmation && (
             <div role="status" className="mt-8 grid gap-4 rounded-2xl border border-line bg-card p-5 text-sm" data-inscription-envoyee>
               <p className="text-base font-medium">{t("Ouvrez votre boîte e-mail", "Open your inbox")}</p>
               <p className="text-ink-2">{t("Si cette adresse peut être inscrite, l’envoi d’un lien valable une heure a été demandé. Vérifiez votre boîte et les indésirables. Si vous avez déjà un compte, connectez-vous.", "If this address can be registered, sending a link valid for one hour has been requested. Check your inbox and spam. If you already have an account, sign in.")}</p>
               <button type="button" onClick={() => setConfirmation(false)} className="justify-self-start font-medium underline underline-offset-4">{t("Corriger mon adresse", "Correct my address")}</button>
             </div>
-          ) : <form onSubmit={submit} className="mt-8 grid gap-4">
+          )}
+          {/* Le formulaire reste là, caché : « Corriger mon adresse » retrouve le nom, l'adresse et l'idée déjà écrits. */}
+          <form onSubmit={submit} className={cx("mt-8 gap-4", confirmation ? "hidden" : "grid")}>
             {mode === "register" && (
               <Field label={t("Prénom ou nom", "First name or full name")} htmlFor="name">
                 <Input id="name" name="name" autoComplete="name" />
@@ -119,7 +121,7 @@ export function AuthForm({ mode, plan, next: nextPath, idea, privateLogin, priva
               {mode === "login" ? t("Se connecter", "Sign in") : t("Créer mon compte", "Create my account")}
             </Button>
             {mode === "register" && <p className="text-xs text-muted" data-conditions>{t("En créant votre compte, vous acceptez les ", "By creating your account, you accept the ")}<Link href="/conditions" target="_blank" className="underline underline-offset-2">{t("conditions générales", "terms and conditions")}</Link>{t(". Vos données : ", ". Your data: ")}<Link href="/confidentialite" target="_blank" className="underline underline-offset-2">{t("politique de confidentialité", "privacy policy")}</Link>.</p>}
-          </form>}
+          </form>
           {!privateLogin && <p className="mt-6 text-sm text-muted">
             {mode === "login" ? (
               <>{t("Pas encore de compte ?", "No account yet?")} <Link href={switchAccount("/inscription")} className="font-medium text-ink underline underline-offset-4">{t("Créer un compte", "Create an account")}</Link></>

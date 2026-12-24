@@ -1,5 +1,4 @@
 "use client";
-import { studioFetch } from "@/lib/studio-fetch";
 /**
  * Mot de passe oublié (demande d'un lien par e-mail, ou renvoi vers le support si l'envoi d'e-mails n'est pas réglé),
  * nouveau mot de passe à partir d'un lien, et changement depuis Mon compte.
@@ -188,7 +187,7 @@ export function SecurityCard() {
 }
 
 export function LogoutButton({ className, iconOnly }: { className?: string; iconOnly?: boolean }) {
-  const t = useT();
+  const t = useT(), toast = useToast();
   const [busy, setBusy] = useState(false);
   return (
     <button
@@ -196,8 +195,8 @@ export function LogoutButton({ className, iconOnly }: { className?: string; icon
       disabled={busy}
       onClick={async () => {
         setBusy(true);
-        await studioFetch("/api/auth/logout", { method: "POST" }).catch(() => {});
-        window.location.href = "/";
+        // Une déconnexion qui échoue se dit : revenir à l'accueil faisait croire que c'était fait, sur un ordinateur partagé.
+        try { await api("/api/auth/logout", { method: "POST" }); window.location.href = "/"; } catch (e) { toast("bad", t("Vous êtes toujours connecté : ", "You are still signed in: ") + (e as Error).message); setBusy(false); }
       }}
       title={iconOnly ? t("Se déconnecter", "Sign out") : undefined}
       className={className ?? "inline-flex h-10 items-center gap-2 rounded-full border border-line bg-card px-4 text-sm font-medium hover:border-ink disabled:opacity-50"}

@@ -74,4 +74,5 @@ export async function confirmerDeclaration(d: Declaration, user: { id: string } 
 
 export type DeclarationLue = { id: string; genre: Genre; nom: string; email: string; contrat: string; created_at: number; fin_at: number | null; arrete: number; accuse_at: number | null; traite_at: number | null };
 export const declarationsDeContrat = () => all<DeclarationLue>("SELECT id,genre,nom,email,contrat,created_at,fin_at,arrete,accuse_at,traite_at FROM declarations_contrat ORDER BY traite_at IS NOT NULL, created_at DESC LIMIT 100");
-export const marquerTraitee = (rid: string) => run("UPDATE declarations_contrat SET traite_at=? WHERE id=? AND traite_at IS NULL", now(), rid);
+/** « C'est fait », et le retour en arrière : une déclaration notée par erreur se remet à traiter. */
+export const marquerTraitee = (rid: string, faite = true) => run(`UPDATE declarations_contrat SET traite_at=? WHERE id=? AND traite_at IS ${faite ? "" : "NOT "}NULL`, faite ? now() : null, rid);

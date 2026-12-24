@@ -220,19 +220,25 @@ export function AdEditorDemo({ cutout, logo, palette, brand }: { cutout: string;
 
 type Doc = { tab: string; kind: string; blocks: { k: "h1" | "p" | "li" | "faq"; text: string }[]; meta: string };
 
+/** Le texte de départ d'un bloc modifiable, écrit une fois : redessiné pendant la frappe, il perdait la première lettre et renvoyait le curseur au début. */
+function Texte({ text }: { text: string }) {
+  const [depart] = useState(text);
+  // Les manques restent visibles : « [À compléter : …] » est surligné.
+  const parts = depart.split(/(\[[^\]]+\])/g);
+  return <>{parts.map((p, k) => (p.startsWith("[") ? <mark key={k} className="rounded bg-[#FCEBD0] px-1 text-[#7A4500]">{p}</mark> : p))}</>;
+}
+
 export function SeoDocDemo({ docs }: { docs: Doc[] }) {
   const t = useT();
   const [i, setI] = useState(0);
   const [edited, setEdited] = useState<Record<string, boolean>>({});
+  // Ce que le visiteur a écrit : il le retrouve en revenant sur l'onglet (il lit « modifié par vous »).
+  const ecrits = useRef<Record<string, string>>({});
   const d = docs[i];
-  const mark = (key: string) => setEdited((e) => (e[key] ? e : { ...e, [key]: true }));
-  const anyEdited = Object.keys(edited).some((k) => k.startsWith(`${i}-`));
+  const mark = (key: string, text: string) => { ecrits.current[key] = text; setEdited((e) => (e[key] ? e : { ...e, [key]: true })); };
   if (!d) return null;
-  const Text = ({ text }: { text: string }) => {
-    // Les manques restent visibles : « [À compléter : …] » est surligné.
-    const parts = text.split(/(\[[^\]]+\])/g);
-    return <>{parts.map((p, k) => (p.startsWith("[") ? <mark key={k} className="rounded bg-[#FCEBD0] px-1 text-[#7A4500]">{p}</mark> : p))}</>;
-  };
+  const doc = `${i}-${d.meta}`; // l'onglet et sa langue : le texte change avec elle
+  const anyEdited = Object.keys(edited).some((k) => k.startsWith(`${doc}-`));
   return (
     <div className="hp-window">
       <div className="hp-window-bar !py-2">
@@ -243,15 +249,15 @@ export function SeoDocDemo({ docs }: { docs: Doc[] }) {
         </div>
       </div>
       <div className="grid gap-0 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <article key={i} className="p-5 sm:p-7 [animation:hp-rise_.4s_cubic-bezier(.16,1,.3,1)_both]">
+        <article key={doc} className="p-5 sm:p-7 [animation:hp-rise_.4s_cubic-bezier(.16,1,.3,1)_both]">
           <p className="text-xs font-semibold uppercase tracking-[.16em] text-muted">{d.kind}</p>
           {d.blocks.map((b, k) => {
-            const key = `${i}-${k}`;
-            const common = { contentEditable: true, suppressContentEditableWarning: true, spellCheck: false, onInput: () => mark(key), className: "rounded-md outline-none transition focus:bg-signal-soft/60 focus:ring-2 focus:ring-signal/40 hover:bg-paper-2" } as const;
-            if (b.k === "h1") return <h4 key={key} {...common} className={cx(common.className, "mt-2 font-display text-2xl font-semibold leading-tight text-ink sm:text-[1.7rem]")}><Text text={b.text} /></h4>;
-            if (b.k === "li") return <p key={key} {...common} className={cx(common.className, "mt-1.5 pl-4 text-[15px] text-ink-2 before:-ml-4 before:mr-2 before:content-['•']")}><Text text={b.text} /></p>;
-            if (b.k === "faq") return <p key={key} {...common} className={cx(common.className, "mt-4 border-t border-line pt-3 text-[15px] font-semibold text-ink")}><Text text={b.text} /></p>;
-            return <p key={key} {...common} className={cx(common.className, "mt-3 text-[15px] leading-relaxed text-ink-2")}><Text text={b.text} /></p>;
+            const key = `${doc}-${k}`, texte = <Texte text={ecrits.current[key] ?? b.text} />;
+            const common = { contentEditable: true, suppressContentEditableWarning: true, spellCheck: false, onInput: (e: React.FormEvent<HTMLElement>) => mark(key, e.currentTarget.textContent ?? ""), className: "rounded-md outline-none transition focus:bg-signal-soft/60 focus:ring-2 focus:ring-signal/40 hover:bg-paper-2" } as const;
+            if (b.k === "h1") return <h4 key={key} {...common} className={cx(common.className, "mt-2 font-display text-2xl font-semibold leading-tight text-ink sm:text-[1.7rem]")}>{texte}</h4>;
+            if (b.k === "li") return <p key={key} {...common} className={cx(common.className, "mt-1.5 pl-4 text-[15px] text-ink-2 before:-ml-4 before:mr-2 before:content-['•']")}>{texte}</p>;
+            if (b.k === "faq") return <p key={key} {...common} className={cx(common.className, "mt-4 border-t border-line pt-3 text-[15px] font-semibold text-ink")}>{texte}</p>;
+            return <p key={key} {...common} className={cx(common.className, "mt-3 text-[15px] leading-relaxed text-ink-2")}>{texte}</p>;
           })}
           <p className="mt-5 text-xs text-muted">{t("Cliquez sur un texte pour le modifier.", "Click any text to edit it.")}</p>
         </article>
@@ -357,8 +363,9 @@ export function ConnectedHub({ nodes, center }: { nodes: HubNode[]; center: stri
   const [auto, setAuto] = useState(true); // rotation automatique (arrêtée par un choix ou le bouton pause)
   const [hold, setHold] = useState(false); // focus clavier : rotation suspendue
   const root = useRef<HTMLDivElement>(null);
+  // Mouvements réduits : arrêtée au départ, mais « Reprendre » la relance.
+  useEffect(() => { if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) setAuto(false); }, []);
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return setAuto(false);
     if (!auto || hold) return;
     let visible = false;
     const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting), { threshold: 0.3 });
@@ -401,7 +408,8 @@ export function ConnectedHub({ nodes, center }: { nodes: HubNode[]; center: stri
       <div key={active} className="[animation:hp-rise_.4s_cubic-bezier(.16,1,.3,1)_both]" aria-live="polite">
         <p className="hp-eyebrow">{nodes[active].label}</p>
         <p className="mt-3 font-display text-2xl font-semibold leading-snug sm:text-3xl">{nodes[active].text}</p>
-        <button type="button" onClick={() => setAuto((a) => !a)} aria-pressed={!auto} className="hp-btn hp-btn-ghost mt-6 !min-h-11 !px-4 !text-sm">
+        {/* Le bouton qu'on vient de toucher a le focus, qui suspend la rotation : « Reprendre » le lève, sinon rien ne repartait. */}
+        <button type="button" onClick={() => (setAuto((a) => !a), setHold(false))} aria-pressed={!auto} className="hp-btn hp-btn-ghost mt-6 !min-h-11 !px-4 !text-sm">
           {auto ? <><Pause className="size-4" aria-hidden /> {t("Arrêter la rotation", "Stop rotating")}</> : <><Play className="size-4" aria-hidden /> {t("Reprendre la rotation", "Resume rotating")}</>}
         </button>
       </div>

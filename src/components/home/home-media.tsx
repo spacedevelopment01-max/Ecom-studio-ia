@@ -151,6 +151,7 @@ export function HowItWorks({ steps }: { steps: Step[] }) {
     if (paused) {
       setPaused(false);
       setAuto(true);
+      setHold(false); // le bouton touché garde le focus, qui suspend tout : « Reprendre » le lève
     } else setPaused(true);
   };
   const overlays = [

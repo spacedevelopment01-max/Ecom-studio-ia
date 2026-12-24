@@ -166,6 +166,8 @@ export const usageExplicit = (u: MediaUsage): boolean => {
   const s = usageSettings()[u];
   return (!!s && ((!!s.primary && !quitte(s.primary)) || !!s.mode)) || (!!USAGE_INFO[u].parent && usageExplicit(USAGE_INFO[u].parent!));
 };
+/** Les usages d'images en manuel qui appellent encore ce modèle, désactivé ou non : leur principal ou leur secours. Le modèle des logos, lui, s'arrête vraiment. */
+export const imagesQuiLAppellent = (key: string): MediaUsage[] => MEDIA_USAGES.filter((u) => u !== "logo" && USAGE_INFO[u].kind === "image" && !usageOff(u) && usageMode(u) === "manual" && [usagePrimary(u), usageBackup(u)].some((r) => !!r && `${r.provider}:${r.model}` === key));
 /** Usage coupé par l'administration (retouches produit seulement : les photos passent alors par décor + composition). */
 export const usageOff = (u: MediaUsage): boolean => !!USAGE_INFO[u].canBeOff && !!usageSettings()[u]?.off;
 /** Besoin complet d'une génération pour un usage. */
@@ -392,6 +394,8 @@ export function selectMedia(n0: MediaNeed, o: SelectOptions = {}): MediaChoice |
     const m = mediaModel(r.provider, r.model);
     if (!m || videoNonAccordee(m)) return null;
     const key = `${r.provider}:${r.model}`;
+    // « Désactiver » vaut aussi pour la vidéo choisie à la main ; une image est toujours faite par OpenAI, l'administration refuse donc de l'éteindre là.
+    if (m.kind === "video" && mediaAdmin()[key]?.enabled === false) return null;
     if (o.exclude?.includes(key)) return null;
     const st = status(m);
     if (!st.connected || shutDown(m) || !m.adapter) return null;

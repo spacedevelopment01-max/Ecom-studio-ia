@@ -37,6 +37,11 @@ export function motsDeLaPage(langue: Langue) {
     phrase: (code: string) => (ERREURS[code] ?? ["La réservation n'a pas pu se faire. Réessayez dans un instant.", "The booking didn't go through. Try again in a moment."])[en ? 1 : 0],
   };
 }
+/** Les minutes d'ici au rendez-vous, à l'heure de l'entreprise : le téléphone du client peut être réglé sur un autre fuseau. */
+export function minutesAvant(rdv: { date: string; time: string }, fuseau: string, maintenant = Date.now()) {
+  const [jour, heure] = new Intl.DateTimeFormat("sv-SE", { timeZone: fuseau, dateStyle: "short", timeStyle: "short" }).format(maintenant).split(" ");
+  return (Date.parse(`${rdv.date}T${rdv.time}:00Z`) - Date.parse(`${jour}T${heure}:00Z`)) / 60_000;
+}
 const champ = "h-12 w-full rounded-xl border border-black/20 bg-white px-4 text-base text-black";
 const bouton = "inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-black px-6 text-base font-medium text-white disabled:opacity-40";
 const discret = "inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-black/20 px-5 text-sm font-medium disabled:opacity-40";
@@ -98,9 +103,9 @@ export function Reserver(p: Props) {
   }
   const s = p.prestations.find((x) => x.id === (deplace ? mien?.service : prestation));
   const choix = !!s && (!mien || deplace);
-  const debut = mien ? new Date(`${mien.date}T${mien.time}:00`).getTime() : 0, passe = !!mien && debut < Date.now();
-  /** Trop près du rendez-vous : on le dit d'emblée au lieu de laisser essayer. */
-  const fige = !!mien && debut - p.delai * 3600_000 < Date.now();
+  const reste = mien ? minutesAvant(mien, p.fuseau) : 0, passe = !!mien && reste < 0;
+  /** Trop près du rendez-vous : on le dit d'emblée au lieu de laisser essayer (la même règle que le serveur). */
+  const fige = !!mien && reste <= p.delai * 60;
   return (
     <div lang={p.langue ?? "fr"} className="min-h-dvh bg-[#f7f6f3] text-black" style={{ colorScheme: "light" }}>
       <main className="mx-auto grid w-full max-w-2xl gap-6 px-4 py-8 sm:py-14 [overflow-wrap:anywhere]">
@@ -158,6 +163,7 @@ export function Reserver(p: Props) {
             <div className="flex flex-wrap gap-2">{[{ id: "any", nom: t("Peu importe", "No preference") }, ...p.equipe].map((x) => <button key={x.id} type="button" aria-pressed={qui === x.id} onClick={() => { setQui(x.id); setMoment(null); }} className={`${discret} bg-white aria-pressed:bg-black aria-pressed:text-white`}>{x.nom}</button>)}</div>
           </section>
         )}
+        {deplace && !s && <p className="rounded-2xl bg-white p-4 text-sm shadow-sm">{t(`« ${mien!.serviceName} » ne se réserve plus en ligne. Pour changer de moment, ${p.telephone ? `appelez le ${p.telephone}` : "contactez directement l'entreprise"}.`, `“${mien!.serviceName}” can no longer be booked online. To change the time, ${p.telephone ? `call ${p.telephone}` : "contact the business directly"}.`)}</p>}
         {choix && <Moments langue={p.langue ?? "fr"} key={`${s!.id}-${qui}-${essai}`} appeler={appeler} service={s!.id} qui={deplace ? mien!.staff : qui} sauf={deplace ? mien!.number : ""} jeton={jeton} fuseau={p.fuseau} horizon={p.horizon} moment={moment} choisir={(m) => { setMoment(m); setErreur(""); }} />}
 
         {choix && moment && (deplace ? (
@@ -188,9 +194,11 @@ function Moments({ langue, appeler, service, qui, sauf, jeton, fuseau, horizon, 
   const auj = new Intl.DateTimeFormat("en-CA", { timeZone: fuseau }).format(new Date());
   const [mois, setMois] = useState(auj.slice(0, 7));
   const [jours, setJours] = useState<Record<string, string> | null>(null);
-  const [date, setDate] = useState("");
-  const [heures, setHeures] = useState<string[] | null>(null);
+  // Chaque clic sur un jour relit ses heures : un jour qui n'a pas répondu se redemande d'un second clic.
+  const [{ date, clic }, setDate] = useState({ date: "", clic: 0 });
+  const [heures, setHeures] = useState<string[] | "ratees" | null>(null);
   const [rate, setRate] = useState(false);
+  const recule = useRef(false);
   const q = `service=${encodeURIComponent(service)}&staff=${encodeURIComponent(qui)}${sauf ? `&except=${encodeURIComponent(sauf)}` : ""}`;
   const dernier = new Date(Date.parse(`${auj}T12:00:00Z`) + horizon * 86400000).toISOString().slice(0, 7);
   const voisin = (n: number) => { const [a, m] = mois.split("-").map(Number); return new Date(Date.UTC(a, m - 1 + n, 1)).toISOString().slice(0, 7); };
@@ -199,36 +207,36 @@ function Moments({ langue, appeler, service, qui, sauf, jeton, fuseau, horizon, 
     appeler(`month?month=${mois}&${q}`, { jeton }).then((r) => {
       if (!vif) return;
       setJours(r.days);
-      // Un mois sans aucun moment libre : on avance tout seul au suivant, jusqu'au dernier mois ouvert.
-      if (!Object.values(r.days).includes("open") && mois < dernier) setMois(voisin(1));
+      // Un mois sans aucun moment libre : on avance tout seul au suivant, jusqu'au dernier mois ouvert. Jamais quand le client vient de revenir en arrière.
+      if (!recule.current && !Object.values(r.days).includes("open") && mois < dernier) setMois(voisin(1));
     }).catch(() => vif && setRate(true));
     return () => { vif = false; };
   }, [mois, q, jeton, appeler]);
   useEffect(() => {
     if (!date) return;
     let vif = true; setHeures(null);
-    appeler(`availability?date=${date}&${q}`, { jeton }).then((r) => vif && setHeures(r.slots.filter((x: { available: boolean }) => x.available).map((x: { time: string }) => x.time))).catch(() => vif && setRate(true));
+    appeler(`availability?date=${date}&${q}`, { jeton }).then((r) => vif && setHeures(r.slots.filter((x: { available: boolean }) => x.available).map((x: { time: string }) => x.time))).catch(() => vif && setHeures("ratees"));
     return () => { vif = false; };
-  }, [date, q, jeton, appeler]);
+  }, [date, clic, q, jeton, appeler]);
   const [a, m] = mois.split("-").map(Number), vides = (new Date(Date.UTC(a, m - 1, 1)).getUTCDay() + 6) % 7, nb = new Date(Date.UTC(a, m, 0)).getUTCDate();
   return (
     <section className="grid gap-4 rounded-3xl bg-white p-4 shadow-sm sm:p-6" data-moments>
       <div className="flex items-center justify-between">
-        <button type="button" className="grid size-11 place-items-center rounded-full disabled:opacity-25" aria-label={t("Mois précédent", "Previous month")} disabled={mois <= auj.slice(0, 7)} onClick={() => setMois(voisin(-1))}><ChevronLeft /></button>
+        <button type="button" className="grid size-11 place-items-center rounded-full disabled:opacity-25" aria-label={t("Mois précédent", "Previous month")} disabled={mois <= auj.slice(0, 7)} onClick={() => { recule.current = true; setMois(voisin(-1)); }}><ChevronLeft /></button>
         <h2 className="text-lg font-semibold first-letter:uppercase">{nomDuMois(mois)}</h2>
-        <button type="button" className="grid size-11 place-items-center rounded-full disabled:opacity-25" aria-label={t("Mois suivant", "Next month")} disabled={mois >= dernier} onClick={() => setMois(voisin(1))}><ChevronRight /></button>
+        <button type="button" className="grid size-11 place-items-center rounded-full disabled:opacity-25" aria-label={t("Mois suivant", "Next month")} disabled={mois >= dernier} onClick={() => { recule.current = false; setMois(voisin(1)); }}><ChevronRight /></button>
       </div>
       {rate && <p role="alert" className="text-sm text-[#8a1c0f]">{t("Le calendrier ne répond pas. Rechargez la page.", "The calendar isn't responding. Reload the page.")}</p>}
       <div className="grid grid-cols-7 gap-1 text-center" aria-busy={!jours}>
         {semaine.map((x) => <span key={x} className="py-1 text-xs text-black/60">{x}</span>)}
         {Array.from({ length: vides }, (_, i) => <span key={`v${i}`} />)}
-        {Array.from({ length: nb }, (_, i) => { const d = `${mois}-${String(i + 1).padStart(2, "0")}`, ouvert = jours?.[d] === "open"; return <button key={d} type="button" disabled={!ouvert} aria-pressed={date === d} aria-label={`${jour(d)}${ouvert ? "" : t(", indisponible", ", unavailable")}`} data-jour={d} onClick={() => { setDate(d); choisir(null); }} className="aspect-square min-h-10 rounded-full text-sm font-medium enabled:bg-[#f0eee8] enabled:hover:bg-black/15 disabled:font-normal disabled:text-black/30 aria-pressed:!bg-black aria-pressed:text-white">{i + 1}</button>; })}
+        {Array.from({ length: nb }, (_, i) => { const d = `${mois}-${String(i + 1).padStart(2, "0")}`, ouvert = jours?.[d] === "open"; return <button key={d} type="button" disabled={!ouvert} aria-pressed={date === d} aria-label={`${jour(d)}${ouvert ? "" : t(", indisponible", ", unavailable")}`} data-jour={d} onClick={() => { setDate((x) => ({ date: d, clic: x.clic + 1 })); choisir(null); }} className="aspect-square min-h-10 rounded-full text-sm font-medium enabled:bg-[#f0eee8] enabled:hover:bg-black/15 disabled:font-normal disabled:text-black/30 aria-pressed:!bg-black aria-pressed:text-white">{i + 1}</button>; })}
       </div>
       {jours && !Object.values(jours).includes("open") && <p className="text-sm text-black/70">{t("Aucun moment libre ce mois-ci.", "No free time this month.")}</p>}
       {date && (
         <div className="grid gap-3 border-t border-black/10 pt-4">
           <p className="font-medium first-letter:uppercase">{jour(date)}</p>
-          {!heures ? <p className="text-sm text-black/60">{t("Un instant…", "One moment…")}</p> : !heures.length ? <p className="text-sm">{t("Plus aucun moment libre ce jour-là.", "No free time left that day.")}</p> : (
+          {heures === "ratees" ? <p role="alert" className="text-sm text-[#8a1c0f]">{t("Les heures de ce jour n'ont pas répondu. Touchez le jour à nouveau.", "This day's times didn't load. Tap the day again.")}</p> : !heures ? <p className="text-sm text-black/60">{t("Un instant…", "One moment…")}</p> : !heures.length ? <p className="text-sm">{t("Plus aucun moment libre ce jour-là.", "No free time left that day.")}</p> : (
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">{heures.map((h) => <button key={h} type="button" data-heure={h} aria-pressed={moment?.date === date && moment.time === h} onClick={() => choisir({ date, time: h })} className="min-h-11 rounded-xl border border-black/20 text-sm font-medium tabular-nums hover:border-black aria-pressed:border-black aria-pressed:bg-black aria-pressed:text-white">{h}</button>)}</div>
           )}
         </div>

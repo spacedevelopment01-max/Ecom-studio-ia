@@ -6,7 +6,7 @@
  */
 import { useRef, useState } from "react";
 import { Music, Trash2, Upload } from "lucide-react";
-import { api, Badge, Button, Card, Field, Input, Select, Toggle, useApi, useToast } from "./ui";
+import { api, Attente, Badge, Button, Card, Field, Input, Select, Toggle, useApi, useToast } from "./ui";
 import { useT } from "./i18n";
 import { SONG_STYLES, SONG_STYLE_LABELS, type SongStyle } from "@/lib/media/song-styles";
 import type { LibraryTrack } from "@/lib/music-library";
@@ -23,7 +23,8 @@ const duration = (s: number) => `${Math.floor(s / 60)} min ${String(Math.round(s
 export function MusicLibraryAdmin() {
   const t = useT();
   const toast = useToast();
-  const { data, reload } = useApi<{ tracks: Track[] }>("/api/admin/music");
+  const { data, error, reload, setData } = useApi<{ tracks: Track[] }>("/api/admin/music");
+  const enregistrements = useRef<Promise<unknown>>(Promise.resolve());
   const fileRef = useRef<HTMLInputElement>(null);
   const [form, setForm] = useState({ title: "", artist: "", license: "", sourceUrl: "", mood: "pulse" });
   const [styles, setStyles] = useState<SongStyle[]>([]);
@@ -52,13 +53,12 @@ export function MusicLibraryAdmin() {
       setBusy(false);
     }
   };
-  const patch = async (id: string, b: Record<string, unknown>) => {
-    try {
-      await api("/api/admin/music", { method: "PATCH", body: { id, ...b } });
-      reload();
-    } catch (e) {
-      toast("bad", (e as Error).message);
-    }
+  // Le geste se voit tout de suite et le suivant part de lui : deux styles touchés de suite sont gardés tous les deux. Les envois se suivent, dans l'ordre.
+  const patch = (id: string, b: Partial<Track>) => {
+    setData((d) => d && { ...d, tracks: d.tracks.map((x) => (x.id === id ? { ...x, ...b } : x)) });
+    const envoi = enregistrements.current.then(() => api("/api/admin/music", { method: "PATCH", body: { id, ...b } })).catch((e) => toast("bad", (e as Error).message));
+    enregistrements.current = envoi;
+    void envoi.then(() => { if (enregistrements.current === envoi) void reload(); });
   };
   const remove = async (tr: Track) => {
     if (!confirm(t(`Retirer « ${tr.title} » de la bibliothèque ?`, `Remove "${tr.title}" from the library?`))) return;
@@ -114,7 +114,7 @@ export function MusicLibraryAdmin() {
 
       <Card className="p-5 sm:p-6">
         <h3 className="font-semibold">{t("Morceaux", "Tracks")} {data ? <span className="text-muted">({data.tracks.length})</span> : null}</h3>
-        {!data ? <div className="skeleton mt-3 h-24 rounded-2xl" /> : data.tracks.length === 0 ? (
+        {!data ? <Attente error={error} reload={reload} className="mt-3 h-24 rounded-2xl" /> : data.tracks.length === 0 ? (
           <p className="mt-3 text-sm text-muted">{t("Aucun morceau pour l'instant.", "No tracks yet.")}</p>
         ) : (
           <ul className="mt-3 grid gap-3">
@@ -141,7 +141,7 @@ export function MusicLibraryAdmin() {
                     <button key={s} type="button" onClick={() => patch(tr.id, { styles: toggleStyle(tr.styles, s) })} className={`rounded-full border px-2.5 py-1 text-xs ${tr.styles.includes(s) ? "border-ink bg-ink text-paper" : "border-line bg-card"}`} aria-pressed={tr.styles.includes(s)}>{label(s)}</button>
                   ))}
                   <div className="w-40">
-                    <Select className="h-8 py-0 text-xs" value={tr.mood} onChange={(e) => patch(tr.id, { mood: e.target.value })} aria-label={t("Ambiance", "Mood")}>
+                    <Select className="h-8 py-0 text-xs" value={tr.mood} onChange={(e) => patch(tr.id, { mood: e.target.value as Track["mood"] })} aria-label={t("Ambiance", "Mood")}>
                       {MOODS.map(([k, fr, en]) => <option key={k} value={k}>{t(fr, en)}</option>)}
                     </Select>
                   </div>

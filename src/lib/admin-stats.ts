@@ -3,7 +3,9 @@
  * Montants des paiements en centimes TTC (Stripe), coûts IA en micro-euros.
  */
 import { all, one } from "./db";
-import { balance, EUR, getSubscription, monthlyPriceEur } from "./billing";
+import { balance, EUR, getSubscription } from "./billing";
+import { monthlyTtc } from "./admin-billing";
+import type { ProjectSubscription } from "./project-billing";
 import { L, uiLang } from "./i18n-server";
 import { intlLocale } from "./i18n";
 
@@ -21,6 +23,9 @@ export type ClientRow = {
   createdAt: number;
   subscription: string;
   stores: number;
+  plan: string | null;
+  /** Au moins un abonnement propre à un projet : le statut et le forfait se règlent dans l'onglet Abonnements, projet par projet. */
+  parProjet: boolean;
   monthlyEur: number;
   projects: number;
   lastActive: number | null;
@@ -34,14 +39,20 @@ export type ClientRow = {
 
 const SEGMENT: Record<string, ClientRow["segment"]> = { active: "abonne", manual: "offert", trial: "essai", none: "sans", past_due: "impaye", canceled: "resilie" };
 
+/** D'un compte qui a plusieurs abonnements (un par projet), celui qui dit le mieux où il en est. */
+const RANG = ["active", "past_due", "manual", "trial", "canceled", "none"];
+const VIVANTS = ["active", "past_due", "manual", "trial"];
+
 export function clientRows(): ClientRow[] {
   const since = Date.now() - 30 * DAY;
   return all<{ id: string; email: string; name: string; role: string; created_at: number }>("SELECT id, email, name, role, created_at FROM users ORDER BY created_at DESC").map((u) => {
-    const s = getSubscription(u.id);
-    const b = balance(u.id);
+    // Un abonnement payé a sa propre ligne (une par projet) : ne lire que la ligne du compte montrait un client payant « Sans abonnement », à 0 €.
+    const siens = all<ProjectSubscription>("SELECT * FROM subscriptions WHERE COALESCE(owner_user_id, user_id) = ?", u.id).sort((x, y) => RANG.indexOf(x.status) - RANG.indexOf(y.status));
+    const payants = siens.filter((x) => x.status === "active" || x.status === "past_due"), vivants = siens.filter((x) => VIVANTS.includes(x.status));
+    const s = siens[0] ?? getSubscription(u.id), comptes = payants.length ? payants : vivants.length ? vivants : [s];
+    const soldes = (vivants.length ? vivants : [s]).map((x) => balance(x.user_id));
     const lastJob = one<{ t: number | null }>("SELECT MAX(created_at) t FROM jobs WHERE user_id = ?", u.id)?.t ?? null;
     const lastLogin = one<{ t: number | null }>("SELECT MAX(created_at) t FROM sessions WHERE user_id = ?", u.id)?.t ?? null;
-    const paying = s.status === "active" || s.status === "past_due";
     return {
       id: u.id,
       email: u.email,
@@ -49,15 +60,16 @@ export function clientRows(): ClientRow[] {
       role: u.role,
       createdAt: u.created_at,
       subscription: s.status,
-      stores: s.stores,
+      stores: comptes.reduce((n, x) => n + x.stores, 0),
       plan: s.plan ?? null,
-      monthlyEur: paying ? monthlyPriceEur(s) : 0,
+      parProjet: siens.some((x) => x.user_id !== u.id && x.status !== "none"),
+      monthlyEur: payants.reduce((n, x) => n + monthlyTtc(x), 0),
       projects: one<{ n: number }>("SELECT COUNT(*) n FROM projects WHERE user_id = ?", u.id)!.n,
       lastActive: Math.max(lastJob ?? 0, lastLogin ?? 0) || null,
       jobs30: one<{ n: number }>("SELECT COUNT(*) n FROM jobs WHERE user_id = ? AND created_at >= ?", u.id, since)!.n,
       aiCost30Eur: (one<{ c: number | null }>("SELECT SUM(cost) c FROM usage_events WHERE user_id = ? AND created_at >= ?", u.id, since)?.c ?? 0) / EUR,
-      usedPct: b.usedPct,
-      availableEur: b.available / EUR,
+      usedPct: Math.max(...soldes.map((b) => b.usedPct)),
+      availableEur: soldes.reduce((n, b) => n + b.available, 0) / EUR,
       paidEur: (one<{ c: number | null }>("SELECT SUM(amount_cents) c FROM payments WHERE user_id = ? AND status = 'paid'", u.id)?.c ?? 0) / 100,
       segment: SEGMENT[s.status] ?? "sans",
     };
