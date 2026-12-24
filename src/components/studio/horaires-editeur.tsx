@@ -6,11 +6,11 @@ import { Button, cx, Input, Select } from "../ui";
 import { useLang, useT } from "../i18n";
 import { creneaux, creneauxEntre, ecrireCreneaux, ecrireFermetures, ecrirePlages, fermetures, fermetureDite, heureDite, plages, type Fermeture, type Plage } from "@/lib/contenus/horaires-dits";
 
-/** Deux heures et la croix tiennent sur la même ligne d'un téléphone de 360 points : la croix sortait de l'écran. */
-const HEURE = "w-[6.6rem] !px-3 sm:w-[7.4rem] sm:!px-4";
+/** Au téléphone, les deux heures se partagent la ligne et la croix y tient : elle sortait de l'écran. Le dessin de l'horloge s'efface au doigt, toucher la case ouvre déjà le choix. */
+const HEURE = "min-w-0 flex-1 !px-3 sm:w-auto sm:flex-none sm:!px-4 pointer-coarse:[&::-webkit-calendar-picker-indicator]:hidden";
 const PASTILLE = "inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-card pl-3.5 pr-1 text-sm";
 function Croix({ nom, onClick }: { nom: string; onClick: () => void }) {
-  return <button type="button" onClick={onClick} aria-label={nom} className="grid size-7 place-items-center rounded-full text-muted transition hover:bg-paper-2 hover:text-ink"><X className="size-3.5" aria-hidden /></button>;
+  return <button type="button" onClick={onClick} aria-label={nom} className="grid size-7 shrink-0 place-items-center rounded-full text-muted transition hover:bg-paper-2 hover:text-ink"><X className="size-3.5" aria-hidden /></button>;
 }
 
 /** Une plage commencée qui ne peut pas s'enregistrer telle quelle : il manque une heure, ou elle est à l'envers. */
@@ -34,7 +34,7 @@ export function HorairesSemaine({ jours, valeur, onChange }: { jours: [string, n
           <li key={k} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3.5 py-2.5" data-jour={k}>
             <span className={cx("w-24 shrink-0 text-sm font-medium", !l.length && "text-muted")}>{nom}</span>
             {l.length ? <div className="flex min-w-0 flex-1 basis-72 flex-wrap items-center gap-x-4 gap-y-2">
-              {l.map((p, i) => <span key={i} className="inline-flex items-center gap-1.5 text-sm">
+              {l.map((p, i) => <span key={i} className="flex w-full items-center gap-1.5 text-sm sm:inline-flex sm:w-auto">
                 <Input type="time" step={300} className={HEURE} aria-label={t(`${nom}, ouvre à`, `${nom}, opens at`)} value={p.de} onChange={(e) => poser(k, l.map((x, j) => (j === i ? { ...x, de: e.target.value } : x)))} />
                 <span className="text-muted">{t("à", "to")}</span>
                 <Input type="time" step={300} className={HEURE} aria-label={t(`${nom}, ferme à`, `${nom}, closes at`)} value={p.a} onChange={(e) => poser(k, l.map((x, j) => (j === i ? { ...x, a: e.target.value } : x)))} />
@@ -69,7 +69,7 @@ export function ListeCreneaux({ nom, valeur, depart, onChange, attente }: { nom:
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span>{t("De", "From")}</span><Input type="time" step={300} className={HEURE} aria-label={t(`${nom} : première heure`, `${nom}: first time`)} value={de} onChange={(e) => { setDe(e.target.value); choisir(true); }} />
         <span>{t("à", "to")}</span><Input type="time" step={300} className={HEURE} aria-label={t(`${nom} : dernière heure`, `${nom}: last time`)} value={a} onChange={(e) => { setA(e.target.value); choisir(true); }} />
-        <Select className="w-auto" aria-label={t("Une table toutes les", "One table every")} value={pas} onChange={(e) => { setPas(Number(e.target.value)); choisir(true); }}>{[15, 30, 45, 60].map((n) => <option key={n} value={n}>{n === 60 ? t("toutes les heures", "every hour") : t(`toutes les ${n} minutes`, `every ${n} minutes`)}</option>)}</Select>
+        <Select className="sm:w-auto" aria-label={t("Une table toutes les", "One table every")} value={pas} onChange={(e) => { setPas(Number(e.target.value)); choisir(true); }}>{[15, 30, 45, 60].map((n) => <option key={n} value={n}>{n === 60 ? t("toutes les heures", "every hour") : t(`toutes les ${n} minutes`, `every ${n} minutes`)}</option>)}</Select>
         <Button size="sm" variant="secondary" disabled={!neuves.length} onClick={() => { onChange(ecrireCreneaux([...l, ...neuves])); choisir(false); }}>{t("Ajouter ces heures", "Add these times")}</Button>
       </div>
       {choisies && <p className="text-xs text-warn">{neuves.length ? t("Elles s'ajoutent quand vous enregistrez.", "They're added when you save.") : t("La dernière heure doit venir après la première.", "The last time must come after the first.")}</p>}

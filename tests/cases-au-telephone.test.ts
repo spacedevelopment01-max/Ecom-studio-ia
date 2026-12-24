@@ -136,3 +136,14 @@ it("l'exemple donné pour préparer ses publications est compris tel quel", () =
     expect(parseSocialAsk(exemple), mots).toMatchObject({ days: 30, perDay: 3, notes: [] });
   }
 });
+
+it("régler ses prestations et ses heures : chaque case garde sa place, avec ou sans rendez-vous déjà pris", () => {
+  // Sans corbeille (« 2 RDV à venir » est passé dessous), la durée montait à côté du nom et l'écrasait : une lettre par ligne.
+  const src = lire("src/components/studio/prestations-editor.tsx");
+  expect(src).toContain('s.upcoming ? "col-span-3" : "col-span-2")} aria-label={t("Nom", "Name")}');
+  expect(src).toContain('s.upcoming ? "order-8 col-span-3 justify-self-start" : "order-2 justify-self-end")');
+  // Une largeur donnée à une case passe après « toute la place » : elle ne comptait pas, et la croix sortait de l'écran.
+  const heures = lire("src/components/studio/horaires-editeur.tsx");
+  expect(heures).toMatch(/const HEURE = "min-w-0 flex-1 [^"]*sm:w-auto sm:flex-none/);
+  expect(heures.match(/type="time" step=\{300\} className=\{HEURE\}/g)).toHaveLength(4);
+});
