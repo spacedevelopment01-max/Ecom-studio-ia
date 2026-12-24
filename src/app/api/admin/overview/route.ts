@@ -39,7 +39,7 @@ export const GET = handle(async () => {
     return { ...u, subscription: s.status, stores: s.stores, projects: one<{ n: number }>("SELECT COUNT(*) n FROM projects WHERE user_id = ?", u.id)!.n, availableEur: b.available / EUR, usedPct: b.usedPct };
   });
   const usage = all<any>("SELECT provider, model, unit, COUNT(*) calls, SUM(input_units) inp, SUM(output_units) out, SUM(quantity) q, SUM(cost) cost, SUM(billed) billed, MAX(estimated) est FROM usage_events WHERE created_at >= ? GROUP BY provider, model, unit ORDER BY cost DESC", since).map((r) => ({ ...r, costEur: r.cost / EUR, billedEur: r.billed / EUR }));
-  const revenue = all<any>("SELECT kind, SUM(amount_cents) cents, COUNT(*) n FROM payments WHERE created_at >= ? GROUP BY kind", since);
+  const revenue = all<any>("SELECT kind, SUM(amount_cents - refunded_cents) cents, COUNT(*) n FROM payments WHERE created_at >= ? GROUP BY kind", since);
   // Les tâches ne suffisaient pas : la conversation, les angles, les logos ou la voix ont leur propre modèle (23 décembre 2026).
   const modelesSansTarif = sansTarif(await modelesDuStudio());
   const hb = one<{ beat_at: number; info: string }>("SELECT beat_at, info FROM worker_heartbeat ORDER BY beat_at DESC LIMIT 1");

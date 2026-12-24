@@ -135,23 +135,29 @@ export function entriesFor(r: Range, s: AccountingSettings = accountingSettings(
   const { fromMs, toMs } = bounds(r);
   const out: Entry[] = all<ExpenseRow>("SELECT * FROM expenses WHERE deleted_at IS NULL AND date >= ? AND date <= ? ORDER BY date", r.from, r.to).map(expenseToEntry);
 
-  // Recettes : paiements Stripe encaissés (TTC, TVA 20 %), remboursements éventuels.
-  const pays = all<{ id: string; kind: string; amount_cents: number; status: string; stripe_id: string | null; created_at: number; email: string | null }>(
-    "SELECT p.id, p.kind, p.amount_cents, p.status, p.stripe_id, p.created_at, u.email FROM payments p LEFT JOIN users u ON u.id = p.user_id WHERE p.status IN ('paid','refunded') AND p.created_at >= ? AND p.created_at < ?",
+  // Recettes : paiements Stripe encaissés (TTC, TVA 20 %).
+  const pays = all<{ id: string; kind: string; amount_cents: number; stripe_id: string | null; created_at: number; email: string | null }>(
+    "SELECT p.id, p.kind, p.amount_cents, p.stripe_id, p.created_at, u.email FROM payments p LEFT JOIN users u ON u.id = p.user_id WHERE p.status = 'paid' AND p.created_at >= ? AND p.created_at < ?",
     fromMs, toMs,
   );
+  const recette = (email: string | null) => ({ kind: "revenue" as const, auto: true, supplier: email ?? L("compte supprimé", "deleted account"), vatRate: SALES_VAT, status: "paid" as const, paymentMethod: "carte", receipt: null });
+  const numero = (p: { id: string; stripe_id: string | null }) => (p.stripe_id ?? p.id).slice(-8).toUpperCase();
   const feesByMonth = new Map<string, number>();
   for (const p of pays) {
     const date = ymd(new Date(p.created_at));
     const sub = p.kind === "subscription";
     const a = fromTtc(p.amount_cents, SALES_VAT);
-    const base = {
-      kind: "revenue" as const, auto: true, supplier: p.email ?? L("compte supprimé", "deleted account"), vatRate: SALES_VAT, status: "paid" as const, paymentMethod: "carte", receipt: null,
-    };
-    out.push({ ...base, id: `pay_${p.id}`, ref: `VTE-${(p.stripe_id ?? p.id).slice(-8).toUpperCase()}`, date, source: "stripe", category: sub ? "rev_subscription" : "rev_topup", label: sub ? L("Abonnement (Stripe)", "Subscription (Stripe)") : L("Recharge de crédits (Stripe)", "Credit top-up (Stripe)"), ...a });
-    if (p.status === "refunded") out.push({ ...base, id: `ref_${p.id}`, ref: `AVO-${(p.stripe_id ?? p.id).slice(-8).toUpperCase()}`, date, source: "refund", category: "rev_refund", label: L("Remboursement (Stripe)", "Refund (Stripe)"), ht: -a.ht, vat: -a.vat, ttc: -a.ttc });
+    out.push({ ...recette(p.email), id: `pay_${p.id}`, ref: `VTE-${numero(p)}`, date, source: "stripe", category: sub ? "rev_subscription" : "rev_topup", label: sub ? L("Abonnement (Stripe)", "Subscription (Stripe)") : p.kind === "call" ? L("Accompagnement téléphonique (Stripe)", "Phone coaching (Stripe)") : L("Recharge de crédits (Stripe)", "Credit top-up (Stripe)"), ...a });
     const m = date.slice(0, 7);
     feesByMonth.set(m, (feesByMonth.get(m) ?? 0) + stripeFeeCents(p.amount_cents, sub));
+  }
+  // Remboursements : la somme que Stripe a rendue, au jour où il l'a rendue. Elle était gardée, et jamais déduite des recettes.
+  for (const p of all<{ id: string; stripe_id: string | null; refunded_cents: number; rendu: number; email: string | null }>(
+    "SELECT p.id, p.stripe_id, p.refunded_cents, COALESCE(p.refunded_at, p.created_at) rendu, u.email FROM payments p LEFT JOIN users u ON u.id = p.user_id WHERE p.refunded_cents > 0 AND COALESCE(p.refunded_at, p.created_at) >= ? AND COALESCE(p.refunded_at, p.created_at) < ?",
+    fromMs, toMs,
+  )) {
+    const a = fromTtc(p.refunded_cents, SALES_VAT);
+    out.push({ ...recette(p.email), id: `ref_${p.id}`, ref: `AVO-${numero(p)}`, date: ymd(new Date(p.rendu)), source: "refund", category: "rev_refund", label: L("Remboursement (Stripe)", "Refund (Stripe)"), ht: -a.ht, vat: -a.vat, ttc: -a.ttc });
   }
   const monthEnd = (m: string) => minYmd(ymd(new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 0)), r.to, today());
 

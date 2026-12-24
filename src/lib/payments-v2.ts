@@ -168,7 +168,8 @@ export async function applyV2Event(evt: any): Promise<boolean> {
       const remote=await stripeGet(`subscriptions/${encodeURIComponent(sid!)}`);
       if(!remote)throw new Error('Invoice subscription state unavailable; retry later');
       await applySubscriptionState(row,{...evt,type:'customer.subscription.updated'},remote);
-      if(evt.type==='invoice.paid'){
+      // La première facture d'un abonnement est le paiement déjà noté par la page de paiement : la noter aussi ici le comptait deux fois.
+      if(evt.type==='invoice.paid'&&o.billing_reason!=='subscription_create'){
        const cents=Number(o.amount_paid);if(!Number.isSafeInteger(cents)||cents<0)throw new Error('Invalid invoice amount');
        run("INSERT OR IGNORE INTO payments(id,user_id,kind,amount_cents,status,stripe_id,label,project_id,account_key,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)",id(),row.owner_user_id??row.user_id,'subscription',cents,'paid',o.id,`${row.plan}:${row.billing}`,row.project_id,row.user_id,now());
       }
@@ -213,7 +214,7 @@ export async function applyV2Event(evt: any): Promise<boolean> {
        const refunded=Math.min(fresh.amount_cents,Math.max(0,Number(o.amount_refunded)||0));
        const delta=refunded-(fresh.refunded_cents??0);if(delta<=0)return;
        if(fresh.kind==='topup'&&fresh.account_key)revokeTopupBudget(fresh.account_key,delta/100,`refund:${o.id}:${refunded}`,L('Recharge IA remboursée','AI top-up refunded'));
-       run('UPDATE payments SET refunded_cents=? WHERE id=?',refunded,fresh.id);
+       run('UPDATE payments SET refunded_cents=?,refunded_at=? WHERE id=?',refunded,(Number(evt.created)||0)*1000||now(),fresh.id);
        if(fresh.kind==='call'&&refunded>=fresh.amount_cents)run('UPDATE call_bookings SET refunded=1,updated_at=? WHERE payment_intent=?',now(),pi);
       });
       return true;
