@@ -168,9 +168,14 @@ const btnVariants = {
 };
 const btnSizes = { sm: "h-8 px-3 text-[13px]", md: "h-10 px-4 text-sm", lg: "h-12 px-6 text-[15px]" };
 
+/**
+ * Éteint pour une raison (son `title`) : le bouton reste pâle, et la dit quand on appuie dessus. Un `title` ne se lit pas au doigt, ni sur un bouton éteint que
+ * la souris traverse : le client appuyait et rien ne se passait (24 décembre 2026).
+ */
 export function Button({ variant = "primary", size = "md", loading, icon, className, children, ...rest }: BtnProps) {
+  const dire = useToast(), raison = rest.disabled && !loading && rest.title && rest.title !== rest["aria-label"] ? rest.title : null;
   return (
-    <button {...rest} className={cx(btnBase, btnVariants[variant], btnSizes[size], className)} aria-busy={loading || undefined}>
+    <button {...rest} {...(raison ? { disabled: undefined, "aria-disabled": true, type: "button" as const, onClick: () => dire("info", raison) } : {})} className={cx(btnBase, btnVariants[variant], btnSizes[size], raison && "cursor-help opacity-50 hover:!translate-y-0 hover:!shadow-none", className)} aria-busy={loading || undefined}>
       {loading ? <Loader2 className="size-4 animate-spin" aria-hidden /> : icon}
       {children}
     </button>
