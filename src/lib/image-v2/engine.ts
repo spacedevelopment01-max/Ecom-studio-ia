@@ -30,6 +30,7 @@ import { gateSave, saveCheck } from "../quality/store";
 import type { GateDecision } from "../quality/gate";
 import { POLICIES } from "../quality/policies";
 import { loadProject, type Project } from "../projects";
+import { produitRepere } from "../products/produit-repere";
 import { orderReferences } from "../syna-agent/visual-memory";
 import { validCutouts } from "../engine/cutouts";
 import { EUR } from "../billing";
@@ -197,7 +198,7 @@ async function engine(ctx: JobContext | null, p: Project, req: ImageRequestV2, d
   if (jobId) result.costMicro = all<{ c: number }>("SELECT COALESCE(SUM(cost), 0) c FROM ai_calls WHERE job_id = ?", jobId)[0]?.c ?? 0;
   // Recherche du client sans aucune photo retenue : la raison est dite (nombre trouvé, pourquoi écartées, cases à cocher).
   if (req.bankSearch && result.bank && !result.stoppedByCostCap && !result.outcomes.some((o) => o.assetId)) {
-    const topic = req.bankSearch.typed?.trim() || [p.product.category, p.product.name].filter(Boolean)[0] || p.name;
+    const vendu = produitRepere(p), topic = req.bankSearch.typed?.trim() || [vendu.category, vendu.name].filter(Boolean)[0] || p.name;
     throw new UserFacingError(noPhotoMessage(result.bank, topic, !!req.bankSearch.broad, !!req.bankSearch.silhouettes));
   }
   return result;

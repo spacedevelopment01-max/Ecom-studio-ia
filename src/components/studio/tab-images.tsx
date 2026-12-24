@@ -1,5 +1,4 @@
 "use client";
-import { studioFetch } from "@/lib/studio-fetch";
 /**
  * Onglet Images : la BANQUE D'IMAGES du projet. Seulement des images neutres, sans texte (vos photos, détourages,
  * photos libres de droits choisies par le client, images créées par l'IA), réutilisées partout : site,
@@ -13,7 +12,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ImagePlus, Search, Upload, Wand2 } from "lucide-react";
 import { api, Badge, Button, Card, cx, Empty, Field, Input, Modal, Select, Toggle, useApi, useToast } from "../ui";
 import { IaEnPause } from "./ia-en-pause";
+import { useAdresse } from "./adresse";
+import { useGarde } from "./garde";
 import { useProject } from "./project-context";
+import { envoyerFichiers } from "./publications-commun";
 import { JobProgress, ROLE_LABEL, StatusBadge, useActive, type AssetView } from "./common";
 import { AssetViewer } from "./asset-viewer";
 import { useCostConfirm } from "./cost-confirm";
@@ -35,8 +37,8 @@ const STATUS_FILTERS = [
 function useImageList(projectId: string, roles: string) {
   const [status, setStatus] = useState("");
   const q = status === "trash" ? "&trash=1" : `&latest=1${status ? `&status=${status}` : ""}`;
-  const { data, reload } = useApi<{ assets: AssetView[] }>(`/api/projects/${projectId}/files?role=${roles}${q}`);
-  return { list: data, reload, status, setStatus };
+  const { data, loading, reload } = useApi<{ assets: AssetView[] }>(`/api/projects/${projectId}/files?role=${roles}${q}`);
+  return { list: data, loading, reload, status, setStatus };
 }
 
 function StatusChips({ value, onChange }: { value: string; onChange: (v: string) => void }) {
@@ -182,6 +184,8 @@ export function sourceOf(a: Pick<AssetView, "origin" | "role" | "meta">): Source
   if (a.origin === "upload" || a.origin === "site" || a.origin === "link") return a.role === "cutout" ? "studio" : "mine";
   // Une retouche gratuite d'une photo du client (recadrée, sans fond) reste sa photo.
   if (a.meta?.retouche?.deVous) return "mine";
+  // Une image payée à l'IA le dit, quel que soit son type : « Produit en situation » portait le badge « Studio » et manquait sous « Créées par l'IA ».
+  if (["generated", "edited"].includes(a.meta?.imageV2?.origin)) return "ai";
   if (a.role === "site") return "site";
   if (a.origin === "import" || a.meta?.stock) return "stock";
   if (a.meta?.aiGenerated || (a.origin === "generated" && a.role === "lifestyle")) return "ai";
@@ -242,13 +246,15 @@ export default function TabImages() {
   const [viewer, setViewer] = useState<AssetView | null>(null);
   const [dialog, setDialog] = useState<"search" | "create" | null>(null);
   const [themePreparation,setThemePreparation]=useState<ThemeImagePreparation|null>(null);
-  useEffect(()=>{const q=new URLSearchParams(window.location.search),slot=q.get("themeSlot"),version=q.get("themeVersion");if(!slot||!version)return;let active=true;api<ThemeImagePreparation>(`/api/projects/${id}/theme/adaptation?slot=${encodeURIComponent(slot)}&version=${encodeURIComponent(version)}`).then(p=>{if(active){setThemePreparation(p);setDialog("create");}}).catch(e=>{if(active)toast("bad",(e as Error).message);});return()=>{active=false;};},[id]);
+  // Le lien est lu une fois puis retiré : resté dans l'adresse, il rouvrait la fenêtre à chaque visite et collait sa demande aux images suivantes.
+  useAdresse((q)=>{const slot=q.get("themeSlot"),version=q.get("themeVersion");if(!slot||!version)return;api<ThemeImagePreparation>(`/api/projects/${id}/theme/adaptation?slot=${encodeURIComponent(slot)}&version=${encodeURIComponent(version)}`).then(p=>{setThemePreparation(p);setDialog("create");}).catch(e=>toast("bad",(e as Error).message));return["themeSlot","themeVersion"];});
+  const fermer=()=>{setDialog(null);setThemePreparation(null);};
   const locked = useCreationLocked();
   const active = useActive(["image.v2", "image.single", "images.generate"]);
-  const { list, reload, status, setStatus } = useImageList(id, BANK_IMAGE_ROLES.join(","));
+  const { list, loading, reload, status, setStatus } = useImageList(id, BANK_IMAGE_ROLES.join(","));
   const follow = useFollowJob(reload);
   // État de l'IA d'images du projet et prix d'une image (affiché avant toute création payante).
-  const { data: q } = useApi<ImagesQuote>(`/api/projects/${id}/images`);
+  const { data: q, error: prixRefuse, reload: redemander } = useApi<ImagesQuote>(`/api/projects/${id}/images`);
   useEffect(() => {
     if (!active.length) reload();
   }, [active.length, reload]);
@@ -258,15 +264,11 @@ export default function TabImages() {
     if (!files?.length) return;
     setUploading(true);
     try {
-      const fd = new FormData();
-      for (const f of Array.from(files).slice(0, 30)) fd.append("files", f);
-      fd.append("role", services ? "lifestyle" : "original");
-      const r = await studioFetch(`/api/projects/${id}/files`, { method: "POST", body: fd });
-      if (!r.ok) throw new Error((await r.json().catch(() => ({})))?.error ?? t("Import impossible.", "Upload failed."));
-      toast("ok", t("Photos ajoutées à votre banque.", "Photos added to your bank."));
+      // Une par une, comme dans Fichiers : au-delà de trente, les suivantes disparaissaient sans un mot, et un mauvais fichier faisait refuser les autres.
+      const r = await envoyerFichiers(id, Array.from(files), { role: services ? "lifestyle" : "original", medias: true, t }), rates = r.filter((x) => !x.ok), bons = r.length - rates.length;
+      if (bons) toast("ok", rates.length ? t(`${bons} sur ${r.length} ajoutées à votre banque.`, `${bons} of ${r.length} added to your bank.`) : t("Photos ajoutées à votre banque.", "Photos added to your bank."));
+      for (const x of rates.slice(0, 3)) toast("bad", `${x.nom} : ${x.raison}`);
       await reload();
-    } catch (e) {
-      toast("bad", (e as Error).message);
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = "";
@@ -306,7 +308,8 @@ export default function TabImages() {
         <div className="mt-4"><StatusChips value={status} onChange={setStatus} /></div>
         {ecartees > 0 && <p className="-mt-2 mb-4 text-xs text-muted" data-images-ecartees>{t(`${ecartees} ${ecartees > 1 ? "images écartées" : "image écartée"}`, `${ecartees} rejected image${ecartees > 1 ? "s" : ""}`)} · <button type="button" className="underline underline-offset-2" onClick={() => setStatus("rejected")}>{t("les revoir", "see them")}</button></p>}
         {status === "trash" ? (
-          <TrashGrid assets={all} onRestored={reload} />
+          // La liste d'avant reste le temps d'une lecture : ses images, bien vivantes, s'affichaient avec « Restaurer ».
+          loading ? <p className="py-8 text-center text-sm text-muted" role="status">{t("Vos images supprimées arrivent…", "Loading your deleted images…")}</p> : <TrashGrid assets={all} onRestored={reload} />
         ) : list && shown.length === 0 ? (
           <Empty title={t("Aucune image ici pour l'instant", "No images here yet")} icon={<ImagePlus className="size-5" />} action={!locked && <Button icon={<Search className="size-4" />} onClick={() => setDialog("search")}>{t("Chercher des photos libres", "Find royalty-free photos")}</Button>}>
             {t("Ajoutez vos photos, cherchez des photos libres de droits ou créez une image : elle arrive ici, sans texte.", "Upload your photos, search royalty-free photos or create an image: it lands here, with no text.")}
@@ -337,8 +340,8 @@ export default function TabImages() {
       <Modal open={dialog === "search"} onClose={() => setDialog(null)} title={t("Chercher des photos libres", "Find royalty-free photos")} wide>
         <SearchPhotos key={services ? "services" : "products"} services={services} peopleAllowed={(data?.settings as { peopleAllowed?: boolean } | undefined)?.peopleAllowed === true} onStarted={(jobId) => (setDialog(null), follow(jobId, t("Photos trouvées : elles sont dans votre banque.", "Photos found: they're in your bank."), t("Aucune photo libre ne convient à ce sujet : rien n'a été ajouté. Essayez un autre sujet ou ajoutez vos photos.", "No royalty-free photo fits this subject: nothing was added. Try another subject or upload your photos.")))} />
       </Modal>
-      <Modal open={dialog === "create"} onClose={() => setDialog(null)} title={t("Créer une image", "Create an image")} wide>
-        <CreateImage key={themePreparation?.themePlacement.slotKey??(services ? "services" : "products")} preparation={themePreparation} services={services} q={q} onStarted={(jobId) => (setDialog(null), follow(jobId, t("Image prête : elle est dans votre banque.", "Image ready: it's in your bank."), t("Aucune image n'a été retenue (contrôle de qualité ou IA indisponible) : rien n'a été mis à la place. Le détail est dans les tâches du projet.", "No image was kept (quality check or AI unavailable): nothing was put in its place. Details are in the project's tasks.")))} />
+      <Modal open={dialog === "create"} onClose={fermer} title={t("Créer une image", "Create an image")} wide>
+        <CreateImage key={themePreparation?.themePlacement.slotKey??(services ? "services" : "products")} preparation={themePreparation} services={services} q={q} prixRefuse={prixRefuse} redemander={redemander} onStarted={(jobId) => (fermer(), follow(jobId, t("Image prête : elle est dans votre banque.", "Image ready: it's in your bank."), t("Aucune image n'a été retenue (contrôle de qualité ou IA indisponible) : rien n'a été mis à la place. Le détail est dans les tâches du projet.", "No image was kept (quality check or AI unavailable): nothing was put in its place. Details are in the project's tasks.")))} />
       </Modal>
       <AssetViewer asset={viewer} onClose={() => setViewer(null)} onChanged={reload} />
     </div>
@@ -350,12 +353,15 @@ function SearchPhotos({ services, peopleAllowed, onStarted }: { services: boolea
   const { id } = useProject();
   const t = useT();
   const toast = useToast();
-  const [f, setF] = useState({ kind: services ? "trade_photo" : "ambiance", topic: "", aspect: "4:5", count: 2, broad: false, silhouettes: false });
+  // Le type et le format choisis la dernière fois se retrouvent ; le sujet, lui, repart vide.
+  const [kind, setKind] = useGarde(`images:chercher:type:${services ? "services" : "produits"}`, services ? "trade_photo" : "ambiance", services ? ["trade_photo", "ambiance", "stock_photo"] : ["ambiance", "stock_photo"]);
+  const [aspect, setAspect] = useGarde("images:chercher:format", "4:5", ASPECTS.map(([v]) => v));
+  const [f, setF] = useState({ topic: "", count: 2, broad: false, silhouettes: false });
   const [busy, setBusy] = useState(false);
   const go = async () => {
     setBusy(true);
     try {
-      const r = await api<{ jobId?: string }>(`/api/projects/${id}/images/v2`, { body: { action: "generate", request: { kind: f.kind, aspect: f.aspect, topic: f.topic.trim() || undefined, count: f.count, allowGenerate: false, broad: f.broad || undefined, silhouettes: (!peopleAllowed && f.silhouettes) || undefined } } });
+      const r = await api<{ jobId?: string }>(`/api/projects/${id}/images/v2`, { body: { action: "generate", request: { kind, aspect, topic: f.topic.trim() || undefined, count: f.count, allowGenerate: false, broad: f.broad || undefined, silhouettes: (!peopleAllowed && f.silhouettes) || undefined } } });
       onStarted(r.jobId);
     } catch (e) {
       toast("bad", (e as Error).message);
@@ -369,13 +375,13 @@ function SearchPhotos({ services, peopleAllowed, onStarted }: { services: boolea
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label={t("Sujet (facultatif)", "Subject (optional)")} htmlFor="bs-topic"><Input id="bs-topic" value={f.topic} maxLength={200} onChange={(e) => setF({ ...f, topic: e.target.value })} placeholder={services ? t("Ex. chantier terminé, outils", "E.g. finished job, tools") : t("Ex. salle de bain lumineuse", "E.g. bright bathroom")} /></Field>
         <Field label={t("Type", "Type")} htmlFor="bs-kind">
-          <Select id="bs-kind" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}>
+          <Select id="bs-kind" value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
             {services ? <option value="trade_photo">{t("Photo du métier", "Photo of the trade")}</option> : null}
             <option value="ambiance">{services ? t("Ambiance de l'activité", "Business mood") : t("Univers de la marque (sans produit)", "Brand world (no product)")}</option>
             <option value="stock_photo">{t("Photo libre, tout sujet", "Royalty-free photo, any subject")}</option>
           </Select>
         </Field>
-        <Field label="Format" htmlFor="bs-aspect"><Select id="bs-aspect" value={f.aspect} onChange={(e) => setF({ ...f, aspect: e.target.value })}>{ASPECTS.map(([v, fr, en]) => <option key={v} value={v}>{t(fr, en)}</option>)}</Select></Field>
+        <Field label="Format" htmlFor="bs-aspect"><Select id="bs-aspect" value={aspect} onChange={(e) => setAspect(e.target.value)}>{ASPECTS.map(([v, fr, en]) => <option key={v} value={v}>{t(fr, en)}</option>)}</Select></Field>
         <Field label={t("Nombre", "Count")} htmlFor="bs-count"><Select id="bs-count" value={f.count} onChange={(e) => setF({ ...f, count: Number(e.target.value) })}>{[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n}</option>)}</Select></Field>
       </div>
       <label className="flex items-start gap-2 text-sm">
@@ -401,13 +407,18 @@ function SearchPhotos({ services, peopleAllowed, onStarted }: { services: boolea
  * Créer une image pour la banque : toujours créée par l'IA (règle « images finales 100 % IA » : plus de mise en scène
  * composée par le studio), vrai produit en référence, prix affiché avant ; aucune personne sans accord.
  */
-function CreateImage({ services, q, onStarted,preparation }: { preparation?:ThemeImagePreparation|null;services: boolean; q: ImagesQuote | null | undefined; onStarted: (jobId?: string) => void }) {
+function CreateImage({ services, q, prixRefuse, redemander, onStarted,preparation }: { preparation?:ThemeImagePreparation|null;services: boolean; q: ImagesQuote | null | undefined; prixRefuse?: string | null; redemander: () => unknown; onStarted: (jobId?: string) => void }) {
   const { id } = useProject();
   const t = useT();
   const toast = useToast();
   const cost = useCostConfirm();
   const ai = !!q?.ai;
-  const [f, setF] = useState({ kind: preparation?.kind??(services ? "trade_photo" : "usage_scene"), topic: preparation?.topic??"", aspect: preparation?.aspect??"4:5", count: 1 });
+  // Une demande du site garde son type et son format ; sinon, ceux choisis la dernière fois. Le nombre, qui fait le prix, repart toujours d'une image.
+  const types = services ? SERVICE_AI_KINDS : PRODUCT_AI_KINDS;
+  const [typeGarde, garderType] = useGarde(`images:creer:type:${services ? "services" : "produits"}`, types[0][0], types.map(([v]) => v));
+  const [formatGarde, garderFormat] = useGarde("images:creer:format", "4:5", ASPECTS.map(([v]) => v));
+  const [f, setF] = useState({ kind: preparation?.kind ?? null, topic: preparation?.topic??"", aspect: preparation?.aspect ?? null, count: 1 });
+  const kind = f.kind ?? typeGarde, aspect = f.aspect ?? formatGarde;
   const [busy, setBusy] = useState(false);
   // Prix d'une image par l'IA : coût probable (un essai), en % du budget IA du mois (jamais en euros). Une reprise
   // n'est décomptée que si elle a lieu, et elle est annoncée.
@@ -416,13 +427,13 @@ function CreateImage({ services, q, onStarted,preparation }: { preparation?:Them
   const price = unit == null ? null : budget.label(Math.round(unit * 1e6 * f.count)), court = unit == null ? null : budget.short(Math.round(unit * 1e6 * f.count));
   const operation=useRef<string|null>(null);
   const sending=useRef(false);
-  useEffect(()=>{operation.current=null;},[f,id]);
+  useEffect(()=>{operation.current=null;},[f,kind,aspect,id]);
   const go = async () => {
     if(sending.current)return;
     sending.current=true;
     setBusy(true);
     try {
-      const demande={...(preparation?{themePlacement:preparation.themePlacement}:{}),kind:f.kind,aspect:f.aspect,topic:f.topic.trim()||undefined,count:f.count,allowGenerate:true,noStock:true};
+      const demande={...(preparation?{themePlacement:preparation.themePlacement}:{}),kind,aspect,topic:f.topic.trim()||undefined,count:f.count,allowGenerate:true,noStock:true};
       type Devis={jobId?:string;approvalToken:string;maximumMicro:number;estimatePct:number;maximumPct:number;maximumCalls:number};
       const devis=(operationId:string,request:typeof demande&{autre?:number})=>api<Devis>(`/api/projects/${id}/images/v2`,{body:{action:'quote',operationId,request}});
       let operationId=operation.current??(operation.current=crypto.randomUUID()),request:typeof demande&{autre?:number}=demande,quote=await devis(operationId,request);
@@ -452,14 +463,14 @@ function CreateImage({ services, q, onStarted,preparation }: { preparation?:Them
       {(
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label={t("Sujet (facultatif)", "Subject (optional)")} htmlFor="bc-topic"><Input id="bc-topic" value={f.topic} maxLength={200} onChange={(e) => setF({ ...f, topic: e.target.value })} placeholder={services ? t("Ex. atelier lumineux, matériaux posés", "E.g. bright workshop, materials laid out") : t("Ex. sur une table en bois, lumière du matin", "E.g. on a wooden table, morning light")} /></Field>
-          <Field label={t("Type", "Type")} htmlFor="bc-aikind"><Select id="bc-aikind" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}>{(services ? SERVICE_AI_KINDS : PRODUCT_AI_KINDS).map(([v, fr, en]) => <option key={v} value={v}>{t(fr, en)}</option>)}</Select></Field>
-          <Field label="Format" htmlFor="bc-aspect"><Select id="bc-aspect" value={f.aspect} onChange={(e) => setF({ ...f, aspect: e.target.value })}>{ASPECTS.map(([v, fr, en]) => <option key={v} value={v}>{t(fr, en)}</option>)}</Select></Field>
+          <Field label={t("Type", "Type")} htmlFor="bc-aikind"><Select id="bc-aikind" value={kind} onChange={(e) => (f.kind ? setF({ ...f, kind: e.target.value }) : garderType(e.target.value))}>{types.map(([v, fr, en]) => <option key={v} value={v}>{t(fr, en)}</option>)}</Select></Field>
+          <Field label="Format" htmlFor="bc-aspect"><Select id="bc-aspect" value={aspect} onChange={(e) => (f.aspect ? setF({ ...f, aspect: e.target.value }) : garderFormat(e.target.value))}>{ASPECTS.map(([v, fr, en]) => <option key={v} value={v}>{t(fr, en)}</option>)}</Select></Field>
           <Field label={t("Nombre", "Count")} htmlFor="bc-count"><Select id="bc-count" value={f.count} onChange={(e) => setF({ ...f, count: Number(e.target.value) })}>{[1, 2].map((n) => <option key={n} value={n}>{n}</option>)}</Select></Field>
           <div className="sm:col-span-2"><PeopleConsent /></div>
         </div>
       )}
       <div className="flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm">{price ? t(<>Coût probable : <strong>{price}</strong>. Si le contrôle demande une 2e image, elle est comptée et vous êtes prévenu. Rien n'est lancé sans votre clic.</>, <>Likely cost: <strong>{price}</strong>. If the check needs a 2nd image, it is counted and you are told. Nothing starts without your click.</>) : t("Calcul du prix…", "Calculating the price…")}</p>
+        <p className="text-sm">{price ? t(<>Coût probable : <strong>{price}</strong>. Si le contrôle demande une 2e image, elle est comptée et vous êtes prévenu. Rien n'est lancé sans votre clic.</>, <>Likely cost: <strong>{price}</strong>. If the check needs a 2nd image, it is counted and you are told. Nothing starts without your click.</>) : prixRefuse ? <>{prixRefuse} <button type="button" className="underline underline-offset-2" onClick={() => void redemander()}>{t("Redemander le prix", "Ask for the price again")}</button></> : t("Calcul du prix…", "Calculating the price…")}</p>
         <Button icon={<Wand2 className="size-4" />} loading={busy} disabled={busy || !ai || !price} onClick={go} data-bank-create-go>
           {t(`Créer · ${court ?? "…"}`, `Create · ${court ?? "…"}`)}
         </Button>

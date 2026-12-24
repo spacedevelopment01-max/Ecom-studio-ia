@@ -55,16 +55,25 @@ export function AiImageActions({
   }, [assetId, to, instruction]);
   const [busy, setBusy] = useState<string | null>(null);
   const [open, setOpen] = useState(!compact);
+  const [ko, setKo] = useState<string | null>(null);
   useEffect(() => {
     if (!open) return;
+    // Le prix montré est celui du format choisi : celui d'avant disparaît, et une réponse en retard ne le remet pas.
+    let live = true;
+    setQuote(null);
+    setKo(null);
     api<{
       ai: boolean;
       estimateMicro: number;
       mode?: string;
       reason?: string | null;
-    }>(base, { body: { action: "quote", aspect: to } }).then(setQuote, () =>
-      setQuote(null),
+    }>(base, { body: { action: "quote", aspect: to } }).then(
+      (q) => live && setQuote(q),
+      (e) => live && setKo((e as Error).message),
     );
+    return () => {
+      live = false;
+    };
   }, [base, to, open]);
   const run = async (action: "reformat" | "redo") => {
     setBusy(action);
@@ -141,6 +150,7 @@ export function AiImageActions({
         icon={<Copy className="size-3.5" />}
         loading={busy === "reformat"}
         disabled={to === aspect}
+        title={to === aspect ? t("L'image est déjà à ce format : choisissez-en un autre.", "The image already has this format: pick another one.") : undefined}
         onClick={() => run("reformat")}
         data-ai-image-reformat
       >
@@ -167,6 +177,7 @@ export function AiImageActions({
         icon={<Wand2 className="size-3.5" />}
         loading={busy === "redo"}
         disabled={!quote?.ai || (to === aspect && !instruction.trim())}
+        title={quote?.ai && to === aspect && !instruction.trim() ? t("Choisissez un autre format, ou écrivez ce qu'il faut changer.", "Pick another format, or write what should change.") : (ko ?? undefined)}
         onClick={() => run("redo")}
         data-ai-image-redo
       >
@@ -175,6 +186,7 @@ export function AiImageActions({
           {quote?.ai ? ` · ${budget.label(quote.estimateMicro)}` : ""}
         </span>
       </Button>
+      {ko && <p className="text-[11px] text-bad" role="alert">{ko}</p>}
       {quote?.reason && (
         <p className="text-[11px] text-muted">{quote.reason}</p>
       )}

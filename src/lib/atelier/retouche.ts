@@ -66,7 +66,7 @@ export async function toileAgrandie(image: Buffer, cible: "9:16" | "1:1"): Promi
 }
 
 /** Agrandit le cadre d'une photo du projet (outil de la route acceptée : OpenAI par masque, ou Flux Agrandir). */
-export async function agrandirCadre(ctx: JobContext, projectId: string, assetId: string, geste: "story" | "carre", route: { provider: string; model: string }): Promise<{ assetId: string; sourceAssetId: string }> {
+export async function agrandirCadre(ctx: JobContext, projectId: string, assetId: string, geste: "story" | "carre", route: { provider: string; model: string }, mode?: string): Promise<{ assetId: string; sourceAssetId: string }> {
   const src = getAsset(assetId);
   if (!src || src.project_id !== projectId || src.deleted_at || !/^image\//.test(src.mime)) throw new UserFacingError(L("Photo introuvable dans ce projet.", "Photo not found in this project."));
   const data = assetData(src), { cible, prompt, taille } = demandeDuCadre(geste, await dimensionsDroites(data));
@@ -78,7 +78,7 @@ export async function agrandirCadre(ctx: JobContext, projectId: string, assetId:
     const toile = await toileAgrandie(data, cible);
     out = await openaiScene(base, { composite: toile.composite, productMask: toile.masque, prompt, size: taille, usage: "ad_visual", consigneEntiere: true });
   }
-  return enregistrer(ctx, projectId, src, out, { geste, route, nom: geste === "story" ? "story" : "carre" });
+  return enregistrer(ctx, projectId, src, out, { geste, route, nom: geste === "story" ? "story" : "carre", mode });
 }
 
 /** Range l'image créée (versions liées à la photo d'origine), contrôle le produit, l'inscrit dans « Mes créations ». */
