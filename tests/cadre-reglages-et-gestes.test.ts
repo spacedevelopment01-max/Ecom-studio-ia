@@ -252,6 +252,13 @@ describe("le menu, la recherche et la sortie", () => {
     expect(menu).toContain("onMouseMove={() => i !== sel && setSel(i)}");
     expect(menu).not.toContain("onMouseEnter={() => setSel(i)}");
   });
+  it("Entrée ouvre l'endroit dont le nom porte le mot tapé, pas le premier qui en parle", async () => {
+    const { ligneDAvance } = await import("@/components/studio/shell"), noms = ["Atelier", "Images", "Vidéos", "Publications"];
+    expect(ligneDAvance(noms, "video")).toBe(2);
+    expect(ligneDAvance(noms, " Vidéo ")).toBe(2);
+    expect(ligneDAvance(noms, "affiche")).toBe(0);
+    expect(ligneDAvance(noms, "")).toBe(0);
+  });
   it("« Déconnexion » : l'échec se dit, au menu comme au téléphone ; réussie, la page se recharge entière", () => {
     const f = menu.slice(menu.indexOf("export function useDeconnexion"), menu.indexOf("export function ProjectSwitcher"));
     expect(f).toMatch(/window\.location\.href = "\/"; \}\s*catch \{ dire\("bad"/);
