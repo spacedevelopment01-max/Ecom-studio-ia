@@ -38,7 +38,7 @@ export function ProjectSubscriptionDialog({ projectId, name, open, onClose, onCh
   const t = useT();
   const { lang } = useLang();
   const toast = useToast();
-  const { data, error, reload } = useApi<{ subscription: ProjectSub | null }>(open ? `/api/projects/${projectId}/subscription` : null);
+  const { data, reload } = useApi<{ subscription: ProjectSub | null }>(open ? `/api/projects/${projectId}/subscription` : null);
   const s = data?.subscription ?? null;
   const { demander, fenetre } = useConfirmation();
   /** Sans service de paiement branché, chaque bouton qui paie est éteint et dit pourquoi. */
@@ -72,9 +72,8 @@ export function ProjectSubscriptionDialog({ projectId, name, open, onClose, onCh
   const st = SUB_STATUS[s?.status ?? "none"] ?? SUB_STATUS.none;
   return (
     <>{fenetre}<Modal open={open} onClose={onClose} title={t(`Abonnement de « ${name} »`, `Subscription for "${name}"`)} wide>
-      {!data ? (error
-        ? <div className="grid justify-items-start gap-3 text-sm"><p role="alert" className="text-bad">{error}</p><Button size="sm" variant="secondary" onClick={reload}>{t("Réessayer", "Try again")}</Button></div>
-        : <div className="skeleton h-40 rounded-2xl" aria-busy="true" />
+      {!data ? (
+        <div className="skeleton h-40 rounded-2xl" aria-busy="true" />
       ) : !s ? (
         <p className="text-sm text-ink-2">{t("Ce projet n'a pas d'abonnement.", "This project has no subscription.")}</p>
       ) : (
