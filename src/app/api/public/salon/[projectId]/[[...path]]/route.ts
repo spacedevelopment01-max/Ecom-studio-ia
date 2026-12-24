@@ -16,6 +16,7 @@
  * activé le service réel dans son thème ; débit limité par adresse IP.
  */
 import { prevenirLeProfessionnel } from "@/lib/rdv-messages";
+import { accordParLaPersonne } from "@/lib/suivi/carnet";
 import { BookingError, availability, cancelAppointment, createAppointment, liveSalon, login, logout, lookup, me, monthAvailability, moveAppointment, publicView, register, saveRequest, sendConfirmation, tokenOf, updateMe } from "@/lib/salon/booking";
 import { one } from "@/lib/db";
 import { clientIp, rateTake } from "@/lib/rate-limit";
@@ -107,7 +108,9 @@ export async function POST(req: Request, ctx: Ctx) {
     if (path.length === 1 && path[0] === "me") {
       liveSalon(projectId);
       if (limited(req, projectId, "me-update", 30)) return json({ error: "rate" }, 429);
-      return json({ client: updateMe(projectId, token(req), { firstName: b.firstName === undefined ? undefined : s("firstName"), lastName: b.lastName === undefined ? undefined : s("lastName"), phone: b.phone === undefined ? undefined : s("phone"), prefs: b.prefs && typeof b.prefs === "object" ? b.prefs as Record<string, unknown> : undefined }) });
+      const lui = updateMe(projectId, token(req), { firstName: b.firstName === undefined ? undefined : s("firstName"), lastName: b.lastName === undefined ? undefined : s("lastName"), phone: b.phone === undefined ? undefined : s("phone"), prefs: b.prefs && typeof b.prefs === "object" ? b.prefs as Record<string, unknown> : undefined });
+      if (typeof (b.prefs as { newsletter?: unknown } | undefined)?.newsletter === "boolean") accordParLaPersonne(projectId, { email: lui.email }, (b.prefs as { newsletter: boolean }).newsletter, "espace client du site");
+      return json({ client: lui });
     }
     if (path.length === 1 && path[0] === "logout") {
       logout(projectId, token(req));

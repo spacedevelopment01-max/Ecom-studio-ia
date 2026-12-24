@@ -153,6 +153,27 @@ describe("chacun est prévenu", () => {
   });
 });
 
+describe("« recevoir les nouvelles », coché en réservant", () => {
+  it("se lit dans le carnet du professionnel, se retire quand la personne le décoche, et ne touche pas ce qu'il a noté lui-même", async () => {
+    const { prevenirLeProfessionnel } = await import("@/lib/rdv-messages"), { accordParLaPersonne, noterAccord, refuse } = await import("@/lib/suivi/carnet");
+    const pid = await ouvert(), offres = () => lecture(pid).clients[0].valeur.offres;
+    prevenirLeProfessionnel(pid, createAppointment(pid, client()).appointment, "nouveau");
+    expect(offres()).toMatchObject({ courriel: false });
+    prevenirLeProfessionnel(pid, createAppointment(pid, client({ time: "11:00", newsletter: true })).appointment, "nouveau");
+    expect(offres()).toMatchObject({ courriel: true, sms: false, telephone: false, source: "case cochée en réservant sur le site" });
+    const qui = { email: "un@example.invalid" }, fid = lecture(pid).clients[0].id;
+    accordParLaPersonne(pid, qui, false, "espace client du site");
+    expect(offres()).toMatchObject({ courriel: false });
+    // Son accord écrit pour être appelé reste : elle n'a décoché que la lettre.
+    noterAccord(pid, fid, { le: Date.now() - 1000, source: "bon signé", moyens: ["courriel", "telephone"] });
+    accordParLaPersonne(pid, qui, false, "espace client du site");
+    expect(offres()).toMatchObject({ courriel: false, telephone: true, source: "bon signé" });
+    // « Ne plus me contacter » l'emporte sur une case cochée ensuite.
+    refuse(pid, fid); accordParLaPersonne(pid, qui, true, "espace client du site");
+    expect(offres()).toMatchObject({ courriel: false });
+  });
+});
+
 describe("le catalogue et les documents", () => {
   it("un prix changé au catalogue vaut pour les prochains devis, jamais pour une facture émise", async () => {
     const pid = await services();

@@ -5,10 +5,10 @@
  */
 import { one } from "./db";
 import { mailConfigured, sendMail } from "./mail";
-import { L } from "./i18n-server";
+import { L, runWithLang, userLang } from "./i18n-server";
 import { loadProject, notify } from "./projects";
 import { listBookings, rdvSource, type RdvKind } from "./rendez-vous";
-import { noter } from "./suivi/carnet";
+import { accordParLaPersonne, noter } from "./suivi/carnet";
 import { core } from "./salon/booking";
 
 const quand = (date: string, heure: string) => `${core.formatDate(date)} à ${core.formatTime(heure)}`;
@@ -32,7 +32,7 @@ export async function prevenirLeClient(pid: string, kind: RdvKind, number: strin
     return "envoye";
   } catch { return "echec"; }
 }
-type Vu = { number: string; first_name?: string; last_name?: string; email?: string; phone?: string | null; date: string; time?: string; start_min?: number; service_name?: string; serviceName?: string; /** Une table : le nombre de personnes. */ party?: number };
+type Vu = { number: string; first_name?: string; last_name?: string; email?: string; phone?: string | null; date: string; time?: string; start_min?: number; service_name?: string; serviceName?: string; /** Une table : le nombre de personnes. */ party?: number; /** Elle a coché « recevoir les nouvelles ». */ newsletter?: number };
 /** Le client déplace ou annule depuis son lien : la réponse publique ne porte pas son nom, le planning du professionnel le connaît. */
 const nomDe = (pid: string, a: Vu): string => {
   const dit = `${a.first_name ?? ""} ${a.last_name ?? ""}`.trim();
@@ -44,11 +44,17 @@ const nomDe = (pid: string, a: Vu): string => {
 export function prevenirLeProfessionnel(pid: string, a: Vu, quoi: "nouveau" | "deplace" | "annule") {
   try {
     const u = one<{ user_id: string }>("SELECT user_id FROM projects WHERE id=?", pid);
+    // Dans la langue du professionnel : celle du visiteur (un client anglais) écrivait la notification à sa place.
+    runWithLang({ ui: userLang(u?.user_id) }, () => {
     const table = a.party != null, heure = a.time ?? core.toTime(a.start_min ?? 0), nom = nomDe(pid, a), service = table ? L(`${a.party} personne(s)`, `${a.party} guest(s)`) : a.service_name ?? a.serviceName ?? "";
     const titre = (table
       ? { nouveau: L("Nouvelle réservation", "New booking"), deplace: L("Réservation changée par le client", "Booking changed by the customer"), annule: L("Réservation annulée par le client", "Booking canceled by the customer") }
       : { nouveau: L("Nouveau rendez-vous", "New appointment"), deplace: L("Rendez-vous déplacé par le client", "Appointment moved by the customer"), annule: L("Rendez-vous annulé par le client", "Appointment canceled by the customer") })[quoi];
     if (u) notify(u.user_id, pid, titre, [nom, service, quand(a.date, heure)].filter(Boolean).join(" · "), "info", "rendez-vous");
-    if (quoi === "nouveau" && nom && (a.email || a.phone)) noter(pid, { nom, email: a.email, telephone: a.phone ?? undefined, origine: "reservation" });
+    if (quoi === "nouveau" && nom && (a.email || a.phone)) {
+      noter(pid, { nom, email: a.email, telephone: a.phone ?? undefined, origine: "reservation" });
+      if (a.newsletter && a.email) accordParLaPersonne(pid, { email: a.email }, true, L("case cochée en réservant sur le site", "box ticked when booking on the site"));
+    }
+    });
   } catch { /* la réservation est faite : une notification manquée ne la défait pas */ }
 }

@@ -257,6 +257,16 @@ export function noterAccord(projectId: string, ficheId: string, a: { le: number;
   ensure();
   run("UPDATE carnet_clients SET accord_offre_at=?, accord_source=?, accord_moyens=? WHERE id=? AND project_id=? AND (refus_at IS NULL OR ? IS NULL)", a?.le ?? null, a?.source ?? null, a?.moyens.join(",") ?? null, ficheId, projectId, a?.le ?? null);
 }
+/**
+ * La personne coche ou décoche elle-même « recevoir les nouvelles », en réservant ou dans son espace : son accord par e-mail suit. Il était gardé avec le
+ * rendez-vous et le professionnel ne le voyait nulle part (24 décembre 2026). Ce qu'il a noté pour ses autres moyens ne bouge pas.
+ */
+export function accordParLaPersonne(projectId: string, p: { email?: string | null; telephone?: string | null }, oui: boolean, source: string, at = now()) {
+  const f = ficheDe(projectId, p), moyens = (f?.accord_offre_at ? (f.accord_moyens?.split(",") ?? ["courriel"]) : []) as Moyen[];
+  if (!f || f.refus_at || moyens.includes("courriel") === oui) return;
+  const reste = oui ? [...moyens, "courriel" as const] : moyens.filter((m) => m !== "courriel");
+  noterAccord(projectId, f.id, reste.length ? { le: oui ? at : f.accord_offre_at!, source: oui ? source : f.accord_source ?? source, moyens: reste } : null);
+}
 export function effacer(projectId: string, ficheId: string) {
   ensure();
   run("DELETE FROM carnet_clients WHERE id=? AND project_id=?", ficheId, projectId);
