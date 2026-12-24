@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
  * « Renoncer au contrat ici » (directive 2023/2673) : la déclaration en ligne de l'acheteur, puis « Confirmer la
  * rétractation » ; l'accusé daté part par e-mail. Page hébergée par le Studio pour toutes les boutiques qu'il monte.
  */
-export default async function Page({ params, searchParams }: { params: Promise<{ pid: string }>; searchParams: Promise<{ recu?: string; accuse?: string; erreur?: string }> }) {
+export default async function Page({ params, searchParams }: { params: Promise<{ pid: string }>; searchParams: Promise<{ recu?: string; accuse?: string; erreur?: string; nom?: string; commande?: string; email?: string }> }) {
   const { pid } = await params, q = await searchParams;
   const p = one<{ name: string }>("SELECT name FROM projects WHERE id=?", pid);
   if (!p) notFound();
@@ -34,9 +34,9 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       <p>Vous pouvez renoncer à votre achat chez {p.name} pendant le délai de rétractation de 14 jours. Remplissez ces trois informations, puis confirmez.</p>
       {q.erreur && <p role="alert" style={{ color: "#a00" }}>{q.erreur}</p>}
       <form method="post" action={`/api/renoncer/${encodeURIComponent(pid)}`}>
-        <label style={{ display: "block", marginTop: 16 }}>Votre nom<input name="nom" required maxLength={200} autoComplete="name" style={field} /></label>
-        <label style={{ display: "block", marginTop: 16 }}>Votre numéro de commande<input name="commande" required maxLength={200} style={field} /></label>
-        <label style={{ display: "block", marginTop: 16 }}>Votre adresse e-mail (pour l&apos;accusé de réception)<input name="email" type="email" required maxLength={200} autoComplete="email" style={field} /></label>
+        <label style={{ display: "block", marginTop: 16 }}>Votre nom<input name="nom" required maxLength={200} defaultValue={q.nom} autoComplete="name" style={field} /></label>
+        <label style={{ display: "block", marginTop: 16 }}>Votre numéro de commande<input name="commande" required maxLength={200} defaultValue={q.commande} style={field} /></label>
+        <label style={{ display: "block", marginTop: 16 }}>Votre adresse e-mail (pour l&apos;accusé de réception)<input name="email" type="email" required maxLength={200} defaultValue={q.email} autoComplete="email" style={field} /></label>
         <input name="site_web" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: "absolute", left: -9999 }} />
         <button type="submit" style={{ marginTop: 24, padding: "12px 20px", fontSize: 16, borderRadius: 999, border: 0, background: "#111", color: "#fff" }}>{BOUTON_CONFIRMER.fr}</button>
       </form>

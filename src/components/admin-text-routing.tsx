@@ -41,7 +41,7 @@ export type TextRoutingData = {
   }[];
 };
 
-type Post = (b: Record<string, unknown>, msg?: string) => Promise<void>;
+type Post = (b: Record<string, unknown>, msg?: string) => Promise<unknown>;
 
 const EFFORT_PARAM: Record<string, string> = { anthropic_effort: "output_config.effort", openai_reasoning: "reasoning.effort", gemini_thinking_level: "thinkingLevel" };
 const money = (n: number | null) => (n == null ? "—" : `${n.toLocaleString("fr-FR", { maximumFractionDigits: 4 })} €`);

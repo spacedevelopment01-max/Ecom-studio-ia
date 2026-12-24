@@ -10,7 +10,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ pid: string }>
   const form = await req.formData().catch(() => null);
   if (!form) return back(`erreur=${encodeURIComponent("Formulaire illisible.")}`);
   if (String(form.get("site_web") ?? "")) return back("recu=0");
-  if (!rateTake([{ key: `renoncer:${clientIp(req)}`, max: 10, windowMs: 3600_000 }, { key: `renoncer:p:${pid}`, max: 200, windowMs: 3600_000 }])) return back(`erreur=${encodeURIComponent("Trop d'envois : réessayez dans une heure.")}`);
-  const r = await confirmerRetractation(pid, { nom: String(form.get("nom") ?? ""), commande: String(form.get("commande") ?? ""), email: String(form.get("email") ?? "") });
-  return r.ok ? back(`recu=${r.at}&accuse=${r.accuse ? 1 : 0}`) : back(`erreur=${encodeURIComponent(r.erreur)}`);
+  const lu = (k: string) => String(form.get(k) ?? "").slice(0, 201), d = { nom: lu("nom"), commande: lu("commande"), email: lu("email") };
+  // Un refus rend ce que l'acheteur a écrit : sans cela, tout était à retaper.
+  const refus = (erreur: string) => back(String(new URLSearchParams({ erreur, ...d })));
+  if (!rateTake([{ key: `renoncer:${clientIp(req)}`, max: 10, windowMs: 3600_000 }, { key: `renoncer:p:${pid}`, max: 200, windowMs: 3600_000 }])) return refus("Trop d'envois : réessayez dans une heure.");
+  const r = await confirmerRetractation(pid, d);
+  return r.ok ? back(`recu=${r.at}&accuse=${r.accuse ? 1 : 0}`) : refus(r.erreur);
 }

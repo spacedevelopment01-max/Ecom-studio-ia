@@ -32,6 +32,7 @@ export function createSupportRequest(user:User,b:{subject:string;category:string
 export function replySupport(user:User,b:{id:string;text?:string;requestKey:string;status?:'open'|'in_progress'|'closed'}){
  return tx(()=>{const t=owned(user,b.id);if(b.status==='in_progress'&&user.role!=='admin')throw new HttpError(403,L('Statut réservé à l’équipe.','Team status only.'));
   if(b.text){const text=redact(b.text);const prior=one<{body:string}>('SELECT body FROM support_messages WHERE ticket_id=? AND user_id=? AND request_key=?',t.id,user.id,b.requestKey);if(prior&&prior.body!==text)throw new HttpError(409,L('Ce message a changé : actualisez avant de le renvoyer.','This message changed: refresh before resending.'));run('INSERT OR IGNORE INTO support_messages(id,ticket_id,user_id,staff,body,request_key,created_at) VALUES(?,?,?,?,?,?,?)',id(),t.id,user.id,user.role==='admin'?1:0,text,b.requestKey,now());}
-  run('UPDATE support_tickets SET status=?,updated_at=? WHERE id=?',b.status??(b.text?'open':t.status),now(),t.id);return view(owned(user,t.id));
+  // Un message du client rouvre sa demande ; une réponse de l'équipe ne remet pas « En attente de traitement » une demande déjà prise en charge.
+  run('UPDATE support_tickets SET status=?,updated_at=? WHERE id=?',b.status??(b.text&&user.role!=='admin'?'open':t.status),now(),t.id);return view(owned(user,t.id));
  });
 }

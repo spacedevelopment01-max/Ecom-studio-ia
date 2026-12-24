@@ -42,7 +42,7 @@ type MediaModelRow = {
 export type StudioDefault = { key: string; label: string; usable: boolean; reasons: string[]; replacedBy: string | null };
 export type MediaRoutingData = { kind: "image" | "video"; mode: "manual" | "auto"; primary: string; backup: string | null; autoPick: string | null; studioDefault?: StudioDefault | null; /** Une image choisie ailleurs que chez OpenAI n'est pas suivie. */ nonSuivi?: { choisi: string; appele: string | null } | null; models: MediaModelRow[] }[];
 
-type Post = (b: Record<string, unknown>, msg?: string) => Promise<void>;
+type Post = (b: Record<string, unknown>, msg?: string) => Promise<unknown>;
 
 const priceText = (p: MediaModelRow["price"]) =>
   !p ? null : p.unit === "image" && !p.outputPerM ? `${p.perImage} $ / image` : p.unit === "video_second" ? `${p.perSecond} $ / s` : `${p.inputPerM} / ${p.outputPerM} $ / M`;

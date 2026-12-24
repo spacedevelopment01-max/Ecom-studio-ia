@@ -179,6 +179,7 @@ export function AccueilCiel({ lang, essai = false }: { lang: Lang; essai?: boole
   const basculer = () => { setFixe((f) => !f); scrollTo(0, 0); };
   const [transfert, setTransfert] = useState(false);
   const [erreurIdee, setErreurIdee] = useState("");
+  const [lettre, setLettre] = useState(false);
   async function commencer(plan?: string) {
     if (transfert) return;
     setTransfert(true);
@@ -318,8 +319,11 @@ export function AccueilCiel({ lang, essai = false }: { lang: Lang; essai?: boole
 
         <section className="bloc">
           <div className="lettre">
-            <div><h3>{t("Les nouveautés de SINA", "What's new with SINA")}</h3><p>{t("Une lettre par mois : ce qu'elle a appris à faire, et des idées pour votre commerce.", "One letter a month: what she has learned to do, and ideas for your business.")}</p></div>
-            <form onSubmit={(e) => { e.preventDefault(); }}><label className="sr" htmlFor="mail">{t("Votre adresse e-mail", "Your e-mail address")}</label><input id="mail" type="email" placeholder={t("Votre adresse e-mail", "Your e-mail address")} /><button className="b-plein" type="submit">{t("Je m'inscris", "Sign me up")}</button></form>
+            <div><h3>{t("Les nouveautés de SINA", "What's new with SINA")}</h3><p>{t("Une lettre par mois : ce qu'elle a appris à faire, et des idées pour votre commerce.", "One letter a month: what she has learned to do, and ideas for your business.")}</p>
+              {/* Aucune lettre ne s'envoie encore : le bouton le dit, au lieu de se taire. */}
+              {lettre && <p role="status" style={{ marginTop: 10, color: "var(--texte)" }}>{t("Cette lettre n'est pas encore ouverte : votre adresse n'a pas été gardée.", "This letter isn't open yet: your address was not saved.")}</p>}
+            </div>
+            <form onSubmit={(e) => { e.preventDefault(); setLettre(true); }}><label className="sr" htmlFor="mail">{t("Votre adresse e-mail", "Your e-mail address")}</label><input id="mail" type="email" placeholder={t("Votre adresse e-mail", "Your e-mail address")} /><button className="b-plein" type="submit">{t("Je m'inscris", "Sign me up")}</button></form>
           </div>
         </section>
 

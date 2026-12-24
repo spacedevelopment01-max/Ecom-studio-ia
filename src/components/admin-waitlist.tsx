@@ -4,8 +4,9 @@
  * état de la notification interne avec reprise, raccordement signé du site, import sans e-mail.
  */
 import { useState } from "react";
-import { api, Badge, Button, Card, Field, Input, useApi, useToast } from "./ui";
+import { api, Attente, Badge, Button, Card, Field, Input, useApi, useToast } from "./ui";
 import { useLang, useT } from "./i18n";
+import { copier } from "./studio/publications-commun";
 import type { adminWaitlist } from "@/lib/waitlist";
 
 type Data = ReturnType<typeof adminWaitlist> & { newSecret?: string; import?: { created: number; duplicates: number; rejected: { index: number; reason: string }[] } };
@@ -14,7 +15,7 @@ export function WaitlistAdmin() {
   const t = useT();
   const { lang } = useLang();
   const toast = useToast();
-  const { data, setData } = useApi<Data>("/api/admin/waitlist");
+  const { data, error, reload, setData } = useApi<Data>("/api/admin/waitlist");
   const [busy, setBusy] = useState<string | null>(null);
   const [secret, setSecret] = useState<string | null>(null);
   const [to, setTo] = useState<string | null>(null);
@@ -35,7 +36,7 @@ export function WaitlistAdmin() {
     }
   };
   const when = (ms: number) => new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "fr-FR", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Paris" }).format(new Date(ms));
-  if (!data) return <div className="skeleton h-72 rounded-3xl" />;
+  if (!data) return <Attente error={error} reload={reload} />;
   const s = data.settings;
   const failed = data.counts.failed ?? 0;
   const consent = (c: string) => c === "given" ? <Badge tone="ok">{t("Consentement donné", "Consent given")}</Badge> : c === "refused" ? <Badge tone="bad">{t("Consentement refusé", "Consent refused")}</Badge> : <Badge tone="warn">{t("Consentement non enregistré", "Consent not recorded")}</Badge>;
@@ -93,7 +94,7 @@ export function WaitlistAdmin() {
         <Field label={t("Adresse interne prévenue à chaque inscription", "Internal address notified for each signup")} htmlFor="wl-to">
           <div className="flex flex-wrap gap-2">
             <Input id="wl-to" className="min-w-0 flex-1" type="email" value={to ?? s.notifyTo} onChange={(e) => setTo(e.target.value)} />
-            <Button variant="secondary" disabled={to === null || to === s.notifyTo} loading={busy === "to"} onClick={() => void post("to", { action: "notify-to", email: to }, t("Adresse enregistrée.", "Address saved.")).then(() => setTo(null))}>{t("Enregistrer", "Save")}</Button>
+            <Button variant="secondary" disabled={to === null || to === s.notifyTo} loading={busy === "to"} onClick={() => void post("to", { action: "notify-to", email: to }, t("Adresse enregistrée.", "Address saved.")).then((r) => { if (r) setTo(null); })}>{t("Enregistrer", "Save")}</Button>
           </div>
         </Field>
         <div className="grid gap-2 text-sm">
@@ -103,7 +104,7 @@ export function WaitlistAdmin() {
             <div className="grid gap-2 rounded-xl border border-line p-3" role="status">
               <p className="font-medium">{t("Nouveau secret — copiez-le maintenant dans les secrets du serveur du site (WAITLIST_STUDIO_SECRET). Il ne sera plus jamais affiché.", "New secret — copy it now into the site server's secrets (WAITLIST_STUDIO_SECRET). It will never be shown again.")}</p>
               <code className="block overflow-x-auto break-all rounded-lg bg-paper-2 p-2 text-xs">{secret}</code>
-              <div><Button size="sm" variant="ghost" onClick={() => { try { void navigator.clipboard.writeText(secret); toast("ok", t("Copié.", "Copied.")); } catch { /* copie manuelle */ } }}>{t("Copier", "Copy")}</Button> <Button size="sm" variant="ghost" onClick={() => setSecret(null)}>{t("Masquer", "Hide")}</Button></div>
+              <div><Button size="sm" variant="ghost" onClick={async () => { if (await copier(secret)) toast("ok", t("Copié.", "Copied.")); else toast("bad", t("La copie n'a pas marché : sélectionnez le secret et copiez-le.", "Copying didn't work: select the secret and copy it.")); }}>{t("Copier", "Copy")}</Button> <Button size="sm" variant="ghost" onClick={() => setSecret(null)}>{t("Masquer", "Hide")}</Button></div>
             </div>
           ) : confirmRotate ? (
             <div className="flex flex-wrap items-center gap-2">

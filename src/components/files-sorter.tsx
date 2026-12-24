@@ -80,7 +80,7 @@ export function FilesSorter() {
     if (!el) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setStep(FILES_COUNT * PER + 1);
-      return;
+      setPaused(true);
     }
     let timer: ReturnType<typeof setInterval> | undefined;
     const io = new IntersectionObserver(([e]) => {
@@ -128,7 +128,7 @@ export function FilesSorter() {
           <Sparkles className={cx("size-3", step > 0 && done < FILES.length && "animate-spin [animation-duration:2.4s]", paused && "[animation-play-state:paused]")} />
           {done < FILES.length ? t(`L'IA range… ${done}/${FILES.length}`, `AI is sorting… ${done}/${FILES.length}`) : t("Tout est rangé", "All sorted")}
         </span>
-        <button type="button" onClick={() => setPaused((x) => !x)} aria-pressed={paused} aria-label={paused ? t("Reprendre la démonstration", "Resume the demo") : t("Mettre la démonstration en pause", "Pause the demo")} className="-my-2 -mr-2 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-ink-2 transition hover:bg-paper-2 hover:text-ink">
+        <button type="button" onClick={() => { setPaused((x) => !x); hold.current = false; }} aria-pressed={paused} aria-label={paused ? t("Reprendre la démonstration", "Resume the demo") : t("Mettre la démonstration en pause", "Pause the demo")} className="-my-2 -mr-2 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-ink-2 transition hover:bg-paper-2 hover:text-ink">
           {paused ? <Play className="size-4" aria-hidden /> : <Pause className="size-4" aria-hidden />}
         </button>
       </div>

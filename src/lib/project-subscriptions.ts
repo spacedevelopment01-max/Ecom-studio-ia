@@ -51,6 +51,14 @@ export function createSubscription(ownerId: string, o: NewSubscription): string 
   return key;
 }
 
+/** Abonnement offert et pas encore rattaché à un projet : son forfait se change, ou il se retire (`null`). Faux s'il n'existe pas, ou s'il est payé par Stripe. */
+export function reglerEnAttente(cle: string, plan: PlanId | null): boolean {
+  const fait = run("UPDATE subscriptions SET plan = COALESCE(?, plan), status = ?, updated_at = ? WHERE user_id = ? AND project_id IS NULL AND status != 'none' AND (stripe_subscription_id IS NULL OR status = 'canceled')", plan, plan ? "manual" : "canceled", now(), cle);
+  if (fait.changes !== 1) return false;
+  syncAllowance(cle);
+  return true;
+}
+
 /**
  * Forfait d'un projet attribué par l'administration (ou par un test) : met à jour l'abonnement du projet s'il en a
  * un, sinon crée un abonnement offert rattaché à ce projet. Ne touche jamais aux autres projets du compte.

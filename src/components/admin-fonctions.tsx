@@ -10,7 +10,7 @@ const GROUPES: [Fonction["groupe"], string, string][] = [["suivi", "Le suivi du 
 
 export function FonctionsAdmin() {
   const t = useT(), { lang } = useLang(), toast = useToast();
-  const { data, error, reload } = useApi<{ fonctions: Fonction[] }>("/api/admin/fonctions");
+  const { data, error, reload, setData } = useApi<{ fonctions: Fonction[] }>("/api/admin/fonctions");
   const [busy, setBusy] = useState("");
   const regler = async (f: Fonction) => {
     const nom = f.nom[lang === "en" ? 1 : 0];
@@ -19,7 +19,7 @@ export function FonctionsAdmin() {
       : `${t(`Allumer « ${nom} » ?`, `Turn on “${nom}”?`)} ${t("Tous les clients l'ont tout de suite.", "All customers get it right away.")}${f.cout === "client" ? t(" Elle utilise l'IA, comptée sur le budget de chaque client.", " It uses AI, counted against each customer's budget.") : ""}`;
     if (!confirm(question)) return;
     setBusy(f.cle);
-    try { await api("/api/admin/fonctions", { body: { cle: f.cle, allumer: !f.allumee } }); toast("ok", t("Enregistré.", "Saved.")); reload(); } catch (e) { toast("bad", (e as Error).message); }
+    try { setData(await api<{ fonctions: Fonction[] }>("/api/admin/fonctions", { body: { cle: f.cle, allumer: !f.allumee } })); toast("ok", t("Enregistré.", "Saved.")); } catch (e) { toast("bad", (e as Error).message); }
     setBusy("");
   };
   if (error && !data) return <Card className="p-5 text-sm">{t("Les fonctions n'ont pas pu être lues.", "The features could not be read.")} <Button size="sm" variant="ghost" onClick={() => reload()}>{t("Réessayer", "Try again")}</Button></Card>;

@@ -3,10 +3,10 @@
  * Mon compte : un abonnement par projet (forfait, statut, échéance, IA en %, gestion), total mensuel, historique des
  * paiements, sécurité. Jamais de coût d'IA en euros. Données : GET /api/projects et GET /api/billing.
  */
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { Badge, Card, formatDate, Logo, ThemeToggle, useApi, useToast } from "./ui";
+import { Attente, Badge, Card, formatDate, Logo, ThemeToggle, useApi, useToast } from "./ui";
 import { LangSwitch, useLang, useT } from "./i18n";
 import { formatEur, useBilling } from "./billing-client";
 import { ProjectSubscriptionDialog, SUB_STATUS } from "./studio/project-subscription";
@@ -21,6 +21,9 @@ export function AccountPage() {
   const { lang } = useLang();
   const toast = useToast();
   const { billing: b, reload, error } = useBilling();
+  const { data: projets, error: projetsErreur, reload: relireProjets } = useApi<Abonnements>("/api/projects");
+  // Un paiement confirmé change le compte ET la liste des abonnements : les deux se relisent.
+  const relire = useCallback(() => { void reload(); void relireProjets(); }, [reload, relireProjets]);
   const { data: me } = useApi<{ user: { email: string; name: string; role: string } }>("/api/me");
   useEffect(() => {
     const u = new URL(window.location.href);
@@ -34,9 +37,9 @@ export function AccountPage() {
     if (!p) return;
     toast("info", p === "ok" ? t("Retour du paiement : sa confirmation doit encore être vérifiée côté serveur. Consultez l’état ci-dessous.", "Back from payment: server confirmation still needs to be checked. See the status below.") : t("Vous avez quitté le paiement. Vérifiez son état avant de recommencer.", "You left checkout. Check its status before trying again."));
     window.history.replaceState(null, "", "/studio/compte");
-    const timer = setTimeout(reload, 4000);
+    const timer = setTimeout(relire, 4000);
     return () => clearTimeout(timer);
-  }, [toast, reload, t]);
+  }, [toast, relire, t]);
 
   return (
     <div className="min-h-dvh">
@@ -59,8 +62,8 @@ export function AccountPage() {
         ) : (
           <>
             {/* Abonnements : un par projet */}
-            <Subscriptions paymentsOpen={b.paymentsLive} />
-            <PaymentStatus billing={b} onChecked={reload} />
+            <Subscriptions paymentsOpen={b.paymentsLive} data={projets} error={projetsErreur} reload={relireProjets} />
+            <PaymentStatus billing={b} onChecked={relire} />
 
             {/* Historique */}
             <Card className="p-6 sm:p-7">
@@ -95,22 +98,23 @@ export function AccountPage() {
 
 type SubRow = { id: string; name: string; brand: string | null; subscription: { plan: PlanId; status: string; billing: Billing | null; priceCents?: number | null; periodEnd: number | null; cancelAtPeriodEnd: boolean } | null; ai: { plan: { used: number }; credits: { used: number } | null; paused: boolean; pending?: boolean } | null };
 
-/** Les abonnements du compte : un par projet, plus ceux payés en attente de création de projet. */
-function Subscriptions({ paymentsOpen }: { paymentsOpen: boolean }) {
+type Abonnements = { projects: SubRow[]; pending: { id: string; plan: PlanId; billing: Billing | null; priceCents?: number | null; status: string }[] };
+
+/** Les abonnements du compte : un par projet, plus ceux payés en attente de création de projet. Les liens « voir les forfaits » du Studio arrivent ici. */
+function Subscriptions({ paymentsOpen, data, error, reload }: { paymentsOpen: boolean; data: Abonnements | null; error: string | null; reload: () => unknown }) {
   const t = useT();
   const { lang } = useLang();
-  const { data, reload } = useApi<{ projects: SubRow[]; pending: { id: string; plan: PlanId; billing: Billing | null; priceCents?: number | null; status: string }[] }>("/api/projects");
   const [manage, setManage] = useState<SubRow | null>(null);
-  if (!data) return <div className="skeleton h-40 rounded-3xl" />;
+  if (!data) return <div id="forfaits" className="scroll-mt-24"><Attente error={error} reload={reload} className="h-40 rounded-3xl" /></div>;
   const rows = data.projects.filter((p) => p.subscription);
   // Montant facturé : abonnements payés (ceux offerts par l'équipe ne sont pas facturés).
   const active = rows.filter((p) => p.subscription?.status === "active");
   const monthly = [...active.map((p) => p.subscription!), ...data.pending.filter((s) => s.status === "active")].reduce((sum, s) => sum + ((s.priceCents ?? Math.round(PLANS[s.plan].price[s.billing === "year" ? "year" : "month"] * 100)) / 100 / (s.billing === "year" ? 12 : 1)), 0);
   return (
-    <Card className="p-6 sm:p-7">
+    <Card id="forfaits" className="scroll-mt-24 p-6 sm:p-7">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="font-display text-2xl font-semibold">{t("Mes abonnements", "My subscriptions")}</h2>
+          <h2 id="ia" className="scroll-mt-24 font-display text-2xl font-semibold">{t("Mes abonnements", "My subscriptions")}</h2>
           <p className="mt-1 text-sm text-ink-2">{t("1 abonnement = 1 projet. Chaque projet a son forfait, son budget IA et ses recharges.", "1 subscription = 1 project. Each project has its own plan, AI budget and top-ups.")}</p>
         </div>
         {monthly > 0 && <p className="text-sm text-ink-2">{t("Total mensuel équivalent des abonnements actifs :", "Monthly equivalent of active subscriptions:")} <strong className="font-display text-xl text-ink">{formatEur(Math.round(monthly * 100) / 100, lang)}</strong> {t("TTC / mois", "incl. VAT / month")}</p>}

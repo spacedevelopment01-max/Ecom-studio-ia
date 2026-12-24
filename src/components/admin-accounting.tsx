@@ -9,7 +9,7 @@ import {
   AlertTriangle, ArrowDownRight, ArrowUpRight, CalendarClock, Check, ChevronLeft, ChevronRight, Copy, Download, FileArchive, Info, Minus, Paperclip,
   Pause, Pencil, Play, Plus, RotateCcw, Search, Settings2, Tags, Trash2, X,
 } from "lucide-react";
-import { api, Badge, Button, Card, cx, Field, Input, Modal, Select, Textarea, Toggle, useApi, useToast } from "./ui";
+import { api, Attente, Badge, Button, Card, cx, Field, Input, Modal, Select, Textarea, Toggle, useApi, useToast } from "./ui";
 import { useLang, useT } from "./i18n";
 import { intlLocale, type Lang } from "@/lib/i18n";
 import {
@@ -108,16 +108,12 @@ export function AccountingView() {
   const [preset, setPreset] = useState<Preset>("month");
   const [custom, setCustom] = useState({ from: "", to: "" });
   const qs = `preset=${preset}${preset === "custom" ? `&from=${custom.from}&to=${custom.to}` : ""}&l=${lang}`;
-  const { data, reload, loading } = useApi<Report>(`/api/admin/accounting?${qs}`);
+  const { data, error, reload, loading } = useApi<Report>(`/api/admin/accounting?${qs}`);
   const [expenseForm, setExpenseForm] = useState<{ entry?: Entry; duplicate?: boolean } | null>(null);
   const [recurringForm, setRecurringForm] = useState<{ charge?: Recurring } | null>(null);
   const [catsOpen, setCatsOpen] = useState(false);
   const [undo, setUndo] = useState<{ id: string; label: string } | null>(null);
   const undoTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-
-  useEffect(() => {
-    if (data && preset === "custom" && !custom.from) setCustom(data.range);
-  }, [data, preset, custom.from]);
 
   const catLabel = useMemo(() => {
     const m = new Map<string, Category>();
@@ -132,7 +128,7 @@ export function AccountingView() {
     try {
       await fn();
       if (msg) toast("ok", msg);
-      reload();
+      await reload();
       return true;
     } catch (e) {
       toast("bad", (e as Error).message);
@@ -178,7 +174,12 @@ export function AccountingView() {
         <div className="flex flex-wrap items-end gap-2">
           <div className="grid min-w-[12rem] flex-1 gap-1 sm:flex-none">
             <label htmlFor="acc-period" className="text-xs font-medium text-ink-2">{t("Période", "Period")}</label>
-            <Select id="acc-period" value={preset} onChange={(e) => setPreset(e.target.value as Preset)} className="h-10 text-sm">
+            <Select id="acc-period" value={preset} onChange={(e) => {
+              const p = e.target.value as Preset;
+              // Les dates partent de la période affichée, une seule fois : remises à chaque date vidée, elles empêchaient d'en écrire une autre.
+              if (p === "custom" && data && !custom.from && !custom.to) setCustom(data.range);
+              setPreset(p);
+            }} className="h-10 text-sm">
               {PRESETS.map((p) => <option key={p} value={p}>{t(...PRESET_LABELS[p])}</option>)}
             </Select>
           </div>
@@ -201,7 +202,7 @@ export function AccountingView() {
         </div>
       </Card>
 
-      {!data ? <div className="skeleton h-96 rounded-3xl" /> : (
+      {!data ? <Attente error={error} reload={reload} className="h-96 rounded-3xl" /> : (
         <div className={cx("grid grid-cols-[minmax(0,1fr)] gap-5 transition-opacity", loading && "opacity-60")}>
           <Kpis d={data} />
           <div className="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -232,7 +233,7 @@ export function AccountingView() {
         </div>
       )}
 
-      {expenseForm && data && <ExpenseModal init={expenseForm} d={data} onClose={() => setExpenseForm(null)} onSaved={() => { setExpenseForm(null); reload(); }} />}
+      {expenseForm && data && <ExpenseModal init={expenseForm} d={data} onClose={() => setExpenseForm(null)} onSaved={() => { setExpenseForm(null); reload(); }} relire={reload} />}
       {recurringForm && data && <RecurringModal charge={recurringForm.charge} d={data} onClose={() => setRecurringForm(null)} onSaved={() => { setRecurringForm(null); reload(); }} onDeleted={() => { setRecurringForm(null); reload(); }} />}
       {catsOpen && data && <CategoriesModal d={data} onClose={() => setCatsOpen(false)} reload={reload} />}
       {undo && (
@@ -855,7 +856,7 @@ function AmountFields({ basis, setBasis, amount, setAmount, rate, setRate, idp }
   );
 }
 
-function ExpenseModal({ init, d, onClose, onSaved }: { init: { entry?: Entry; duplicate?: boolean }; d: Report; onClose: () => void; onSaved: () => void }) {
+function ExpenseModal({ init, d, onClose, onSaved, relire }: { init: { entry?: Entry; duplicate?: boolean }; d: Report; onClose: () => void; onSaved: () => void; relire: () => unknown }) {
   const t = useT();
   const toast = useToast();
   const e = init.entry;
@@ -875,6 +876,8 @@ function ExpenseModal({ init, d, onClose, onSaved }: { init: { entry?: Entry; du
   const [file, setFile] = useState<File | null>(null);
   const [dropReceipt, setDropReceipt] = useState(false);
   const [busy, setBusy] = useState(false);
+  // La dépense existe dès son premier enregistrement : un justificatif refusé ensuite ne la crée pas une seconde fois.
+  const deja = useRef(editing ? e!.id : null);
   const suppliers = useMemo(() => [...new Set(d.entries.filter((x) => x.kind === "expense" && x.supplier).map((x) => x.supplier))].slice(0, 50), [d.entries]);
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
 
@@ -886,8 +889,9 @@ function ExpenseModal({ init, d, onClose, onSaved }: { init: { entry?: Entry; du
     setBusy(true);
     try {
       const payload = { ...f, basis, amount: cents, vatRate: rate };
-      const id = editing ? e!.id : (await api<{ id: string }>("/api/admin/accounting/expenses", { body: payload })).id;
-      if (editing) await api(`/api/admin/accounting/expenses/${id}`, { method: "PATCH", body: payload });
+      if (deja.current) await api(`/api/admin/accounting/expenses/${deja.current}`, { method: "PATCH", body: payload });
+      else deja.current = (await api<{ id: string }>("/api/admin/accounting/expenses", { body: payload })).id;
+      const id = deja.current;
       if (dropReceipt && !file) await api(`/api/admin/accounting/expenses/${id}/receipt`, { method: "DELETE" });
       if (file) {
         const form = new FormData();
@@ -897,7 +901,9 @@ function ExpenseModal({ init, d, onClose, onSaved }: { init: { entry?: Entry; du
       toast("ok", editing ? t("Dépense modifiée.", "Expense updated.") : t("Dépense ajoutée.", "Expense added."));
       onSaved();
     } catch (err) {
-      toast("bad", (err as Error).message);
+      const phrase = (err as Error).message;
+      if (deja.current && !editing) void relire();
+      toast("bad", deja.current && !editing ? t(`La dépense est enregistrée, mais pas son justificatif : ${phrase}`, `The expense is saved, but not its receipt: ${phrase}`) : phrase);
     }
     setBusy(false);
   };

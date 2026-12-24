@@ -6,7 +6,7 @@ import Link from "next/link";
 import { createPortal } from "react-dom";
 import { cloneElement, createContext, isValidElement, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Moon, Sun, X, Loader2, Check, AlertTriangle, Info } from "lucide-react";
-import { currentLang, useT } from "./i18n";
+import { currentLang, useLang, useT } from "./i18n";
 import { insecables } from "@/lib/typographie";
 import { celleDuDessus, hauteurDuRang, prendreRang } from "./fenetres";
 import { CONTENT_LANG_HEADER, intlLocale, premierDuMois, type Lang } from "@/lib/i18n";
@@ -116,7 +116,32 @@ export function useApi<T = any>(url: string | null, opts: { poll?: number } = {}
     };
   }, [url, opts.poll, load]);
   const reload = useCallback(() => load(true), [load]);
+  // Les mots écrits par le serveur (états, aides, noms des modèles) restaient dans l'autre langue après un changement de langue.
+  const { lang } = useLang(), langueLue = useRef(lang);
+  useEffect(() => {
+    if (langueLue.current === lang) return;
+    langueLue.current = lang;
+    void reload();
+  }, [lang, reload]);
   return { data, error, loading, reload, setData };
+}
+
+/**
+ * Un choix enregistré dès qu'il est fait (liste, case, bascule) : montré tout de suite, il tient pendant l'enregistrement et la relecture, et ne revient
+ * en arrière que si l'enregistrement a échoué. De deux choix faits de suite, le dernier reste. `enregistrer` finit après la relecture.
+ */
+export function tenirLeChoix<T>(montrer: (c: { v: T } | null) => void) {
+  let dernier: { v: T } | null = null;
+  return async (v: T, enregistrer: (v: T) => Promise<unknown>) => {
+    const c = { v };
+    montrer((dernier = c));
+    try { await enregistrer(v); } finally { if (dernier === c) montrer((dernier = null)); }
+  };
+}
+export function useChoix<T>(garde: T, enregistrer: (v: T) => Promise<unknown>): [T, (v: T) => void] {
+  const [choisi, setChoisi] = useState<{ v: T } | null>(null);
+  const [tenir] = useState(() => tenirLeChoix<T>(setChoisi));
+  return [choisi ? choisi.v : garde, (v) => void tenir(v, enregistrer)];
 }
 
 // ---------------------------------------------------------------- notifications
@@ -260,6 +285,24 @@ export function Select({ className, children, ...props }: React.SelectHTMLAttrib
       {children}
     </select>
   );
+}
+
+/** Une lecture en attente : le squelette, ou la phrase du refus et « Réessayer ». Sans elle, un écran dont la lecture échouait attendait sans fin. */
+export function Attente({ error, reload, className = "h-72 rounded-3xl" }: { error: string | null; reload: () => unknown; className?: string }) {
+  const t = useT();
+  if (!error) return <div className={cx("skeleton", className)} />;
+  return (
+    <Card className="flex flex-wrap items-center gap-3 p-5 text-sm">
+      <p role="alert" className="min-w-0 text-bad">{error}</p>
+      <Button size="sm" variant="secondary" onClick={() => void reload()}>{t("Réessayer", "Try again")}</Button>
+    </Card>
+  );
+}
+
+/** Une liste dont chaque choix s'enregistre aussitôt (voir `useChoix`). */
+export function ListeGardee({ value, onChoix, ...props }: Omit<React.SelectHTMLAttributes<HTMLSelectElement>, "value" | "onChange"> & { value: string; onChoix: (v: string) => Promise<unknown> }) {
+  const [v, choisir] = useChoix(value, onChoix);
+  return <Select {...props} value={v} onChange={(e) => choisir(e.target.value)} />;
 }
 
 export function Toggle({ checked, onChange, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {

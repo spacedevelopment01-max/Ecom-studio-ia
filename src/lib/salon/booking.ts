@@ -234,8 +234,8 @@ function upsertClient(projectId: string, c: { email: string; firstName?: string;
   const prev = one<Client>("SELECT * FROM salon_clients WHERE project_id = ? AND email = ?", projectId, email);
   if (prev) {
     // Une réservation sans connexion ne modifie jamais les informations d'un client existant (seulement les vides).
-    const patch = { first_name: prev.first_name || str(c.firstName).slice(0, 80), last_name: prev.last_name || str(c.lastName).slice(0, 80), phone: prev.phone || str(c.phone).slice(0, 24), newsletter: prev.newsletter || (c.newsletter ? 1 : 0) };
-    run("UPDATE salon_clients SET first_name = ?, last_name = ?, phone = ?, newsletter = ?, updated_at = ? WHERE id = ?", patch.first_name, patch.last_name, patch.phone, patch.newsletter, at, prev.id);
+    const patch = { first_name: prev.first_name || str(c.firstName).slice(0, 80), last_name: prev.last_name || str(c.lastName).slice(0, 80), phone: prev.phone || str(c.phone).slice(0, 24), newsletter: prev.newsletter || (c.newsletter ? 1 : 0), prefs: c.newsletter ? JSON.stringify({ ...safeJson(prev.prefs), newsletter: true }) : prev.prefs };
+    run("UPDATE salon_clients SET first_name = ?, last_name = ?, phone = ?, newsletter = ?, prefs = ?, updated_at = ? WHERE id = ?", patch.first_name, patch.last_name, patch.phone, patch.newsletter, patch.prefs, at, prev.id);
     return { ...prev, ...patch, updated_at: at };
   }
   const client: Client = { id: crypto.randomUUID(), project_id: projectId, email, first_name: str(c.firstName).slice(0, 80), last_name: str(c.lastName).slice(0, 80), phone: str(c.phone).slice(0, 24), prefs: "{}", newsletter: c.newsletter ? 1 : 0, created_at: at, updated_at: at };
@@ -318,11 +318,13 @@ export function me(projectId: string, token: string, at = now()) {
   const appt = list[0];
   // Jeton « rendez-vous » : seules les informations saisies pour CE rendez-vous (jamais la fiche du client).
   const client = t.scope === "client" && c
-    ? { firstName: c.first_name, lastName: c.last_name, email: c.email, phone: c.phone, prefs: safeJson(c.prefs) }
+    ? { firstName: c.first_name, lastName: c.last_name, email: c.email, phone: c.phone, prefs: preferences(c) }
     : { firstName: appt?.first_name ?? "", lastName: appt?.last_name ?? "", email: appt ? core.maskEmail(appt.email) : "", phone: "", prefs: {} };
   return { scope: t.scope, client, upcoming: list.filter((a) => a.status === "confirmed" && !isPast(a)).map(publicView), past: list.filter((a) => a.status !== "confirmed" || isPast(a)).map(publicView) };
 }
 const safeJson = (s: string) => { try { const v = JSON.parse(s); return v && typeof v === "object" ? v : {}; } catch { return {}; } };
+/** Les préférences telles que le Studio les suit : le rappel de la veille part tant qu'il n'est pas refusé, et la lettre cochée à la réservation compte. */
+const preferences = (c: Pick<Client, "prefs" | "newsletter">) => ({ reminders: true, newsletter: c.newsletter === 1, ...safeJson(c.prefs) });
 
 /** Mise à jour des informations et préférences : jeton client seulement (lien reçu par e-mail). */
 export function updateMe(projectId: string, token: string, patch: { firstName?: string; lastName?: string; phone?: string; prefs?: Record<string, unknown> }, at = now()) {
@@ -339,10 +341,11 @@ export function updateMe(projectId: string, token: string, patch: { firstName?: 
     if (p.reminders !== undefined) prefs.reminders = p.reminders === true;
     if (p.newsletter !== undefined) prefs.newsletter = p.newsletter === true;
   }
+  const lettre = patch.prefs?.newsletter === undefined ? c.newsletter : Number(patch.prefs.newsletter === true);
   const next = { first_name: patch.firstName === undefined ? c.first_name : str(patch.firstName).slice(0, 80), last_name: patch.lastName === undefined ? c.last_name : str(patch.lastName).slice(0, 80), phone: patch.phone === undefined ? c.phone : str(patch.phone).slice(0, 24) };
   if (!next.first_name || !next.last_name) throw new BookingError("invalid", 400, { fields: [!next.first_name ? "firstName" : "lastName"] });
-  run("UPDATE salon_clients SET first_name = ?, last_name = ?, phone = ?, prefs = ?, newsletter = ?, updated_at = ? WHERE id = ?", next.first_name, next.last_name, next.phone, JSON.stringify(prefs), prefs.newsletter === true ? 1 : c.newsletter, at, c.id);
-  return { firstName: next.first_name, lastName: next.last_name, email: c.email, phone: next.phone, prefs };
+  run("UPDATE salon_clients SET first_name = ?, last_name = ?, phone = ?, prefs = ?, newsletter = ?, updated_at = ? WHERE id = ?", next.first_name, next.last_name, next.phone, JSON.stringify(prefs), lettre, at, c.id);
+  return { firstName: next.first_name, lastName: next.last_name, email: c.email, phone: next.phone, prefs: preferences({ prefs: JSON.stringify(prefs), newsletter: lettre }) };
 }
 
 function ownedAppointment(projectId: string, t: Token, number: string): Appointment {

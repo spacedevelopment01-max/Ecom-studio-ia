@@ -4,7 +4,7 @@
  * produit, publicités, décors et ambiances, vidéos produit, vidéos UGC), un principal, un secours et un mode
  * choisis indépendamment. Sans choix propre, l'usage suit le réglage général de son type.
  */
-import { Badge, Button, Card, cx, Field, Select } from "./ui";
+import { Badge, Button, Card, cx, Field, ListeGardee, useChoix } from "./ui";
 import { useT } from "./i18n";
 
 export type MediaUsageData = {
@@ -21,6 +21,10 @@ export type MediaUsageData = {
   backupInherited: boolean;
   off: boolean;
   canBeOff: boolean;
+  /** Modèle imposé (logos) : ni choix, ni secours, ni mode automatique. */
+  impose: boolean;
+  /** Pas de choix automatique (logos, publications). */
+  sansAuto: boolean;
   current: { key: string; role: "primary" | "backup" | "auto" } | null;
   explicit: boolean;
   /** Une image choisie ailleurs que chez OpenAI : ce choix n'est pas suivi. */
@@ -28,10 +32,16 @@ export type MediaUsageData = {
   options: { key: string; label: string; incompatible: string | null; canBePrimary: boolean; canBeBackup: boolean }[];
 }[];
 
-type Post = (b: Record<string, unknown>, msg?: string) => Promise<void>;
+type Post = (b: Record<string, unknown>, msg?: string) => Promise<unknown>;
 
 const INHERIT = "__inherit__";
 const NONE = "__none__";
+
+/** Une case qui s'enregistre aussitôt cochée. */
+function Case({ coche, onChoix }: { coche: boolean; onChoix: (v: boolean) => Promise<unknown> }) {
+  const [v, choisir] = useChoix(coche, onChoix);
+  return <input type="checkbox" className="size-5" checked={v} onChange={(e) => choisir(e.target.checked)} />;
+}
 
 export function MediaUsagesPanel({ data, post }: { data: MediaUsageData; post: Post }) {
   const t = useT();
@@ -62,25 +72,25 @@ export function MediaUsagesPanel({ data, post }: { data: MediaUsageData; post: P
                 </div>
                 <div className="flex gap-1.5" role="radiogroup" aria-label={t(`Mode : ${u.label}`, `Mode: ${u.label}`)}>
                   {(["manual", "auto"] as const).map((m) => (
-                    <button key={m} role="radio" aria-checked={u.mode === m} onClick={() => u.mode !== m && send(u.usage, { mode: m }, m === "auto" ? t(`${u.label} : mode automatique.`, `${u.label}: automatic mode.`) : t(`${u.label} : mode manuel.`, `${u.label}: manual mode.`))} className={cx("min-h-11 rounded-full border px-4 text-sm", u.mode === m ? "border-ink bg-ink text-paper" : "border-line bg-card")}>
+                    <button key={m} role="radio" aria-checked={u.mode === m} disabled={m === "auto" && u.sansAuto} title={m === "auto" && u.sansAuto ? t("Cet usage n'a pas de choix automatique.", "This usage has no automatic choice.") : undefined} onClick={() => u.mode !== m && send(u.usage, { mode: m }, m === "auto" ? t(`${u.label} : mode automatique.`, `${u.label}: automatic mode.`) : t(`${u.label} : mode manuel.`, `${u.label}: manual mode.`))} className={cx("min-h-11 rounded-full border px-4 text-sm disabled:opacity-50", u.mode === m ? "border-ink bg-ink text-paper" : "border-line bg-card")}>
                       {m === "manual" ? t("Manuel", "Manual") : t("Automatique", "Automatic")}
                     </button>
                   ))}
                 </div>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
-                <Field label={t("Principal", "Primary")} htmlFor={`p-${u.usage}`} hint={u.primaryInherited ? t("suit le réglage général", "follows the general setting") : undefined}>
-                  <Select id={`p-${u.usage}`} value={u.primaryInherited ? INHERIT : u.primary} onChange={(e) => send(u.usage, { primary: e.target.value === INHERIT ? null : e.target.value }, t(`${u.label} : principal enregistré.`, `${u.label}: primary saved.`))}>
+                <Field label={t("Principal", "Primary")} htmlFor={`p-${u.usage}`} hint={u.impose ? t("modèle imposé : il ne se change pas ici", "required model: it can't be changed here") : u.primaryInherited ? t("suit le réglage général", "follows the general setting") : undefined}>
+                  <ListeGardee id={`p-${u.usage}`} disabled={u.impose} value={u.primaryInherited ? INHERIT : u.primary} onChoix={(v) => send(u.usage, { primary: v === INHERIT ? null : v }, t(`${u.label} : principal enregistré.`, `${u.label}: primary saved.`))}>
                     <option value={INHERIT}>{t("Réglage général", "General setting")}{u.primaryInherited ? ` (${label(u, u.primary)})` : ""}</option>
                     {u.options.map((o) => (
                       <option key={o.key} value={o.key} disabled={!o.canBePrimary || !!o.incompatible}>
                         {o.label}{o.incompatible ? ` — ${o.incompatible}` : !o.canBePrimary ? ` — ${t("à confirmer / tarif à saisir", "to confirm / price to enter")}` : ""}
                       </option>
                     ))}
-                  </Select>
+                  </ListeGardee>
                 </Field>
                 <Field label={t("Secours", "Backup")} htmlFor={`b-${u.usage}`} hint={u.backupInherited ? t("suit le réglage général", "follows the general setting") : undefined}>
-                  <Select id={`b-${u.usage}`} value={u.backupInherited ? INHERIT : u.backup ?? NONE} onChange={(e) => send(u.usage, e.target.value === INHERIT ? { inheritBackup: true } : { backup: e.target.value === NONE ? null : e.target.value }, t(`${u.label} : secours enregistré.`, `${u.label}: backup saved.`))}>
+                  <ListeGardee id={`b-${u.usage}`} disabled={u.impose} value={u.backupInherited ? INHERIT : u.backup ?? NONE} onChoix={(v) => send(u.usage, v === INHERIT ? { inheritBackup: true } : { backup: v === NONE ? null : v }, t(`${u.label} : secours enregistré.`, `${u.label}: backup saved.`))}>
                     <option value={INHERIT}>{t("Réglage général", "General setting")}{u.backupInherited ? ` (${label(u, u.backup)})` : ""}</option>
                     <option value={NONE}>{t("Aucun secours", "No backup")}</option>
                     {u.options.filter((o) => o.key !== u.primary).map((o) => (
@@ -88,12 +98,12 @@ export function MediaUsagesPanel({ data, post }: { data: MediaUsageData; post: P
                         {o.label}{o.incompatible ? ` — ${o.incompatible}` : !o.canBeBackup ? ` — ${t("non utilisable", "not usable")}` : ""}
                       </option>
                     ))}
-                  </Select>
+                  </ListeGardee>
                 </Field>
               </div>
               {u.canBeOff && (
                 <label className="flex min-h-11 items-center gap-2 text-sm">
-                  <input type="checkbox" className="size-5" checked={u.off} onChange={(e) => send(u.usage, { off: e.target.checked }, e.target.checked ? t("Réglage coupé : les photos du produit prennent le modèle de « Images produit ».", "Setting off: product photos use the \"Product images\" model.") : t("Réglage rétabli.", "Setting restored."))} />
+                  <Case coche={u.off} onChoix={(off) => send(u.usage, { off }, off ? t("Réglage coupé : les photos du produit prennent le modèle de « Images produit ».", "Setting off: product photos use the \"Product images\" model.") : t("Réglage rétabli.", "Setting restored."))} />
                   {t("Couper ce réglage : les photos du produit prennent le modèle de « Images produit »", "Turn this setting off: product photos use the \"Product images\" model")}
                 </label>
               )}
@@ -109,7 +119,7 @@ export function MediaUsagesPanel({ data, post }: { data: MediaUsageData; post: P
                     <Badge tone="warn">{u.explicit ? t("modèle choisi inutilisable (clé, tarif ou capacité) : génération bloquée, aucun autre modèle en silence", "chosen model unusable (key, price or capability): generation blocked, no other model silently") : t("aucun modèle utilisable pour l'instant", "no usable catalog model: historical Router V2 fallback")}</Badge>
                   )}
                 </span>
-                {own && <Button size="sm" variant="ghost" onClick={() => send(u.usage, { reset: true }, t(`${u.label} : réglage général rétabli.`, `${u.label}: general setting restored.`))}>{t("Revenir au réglage général", "Back to general setting")}</Button>}
+                {own && !u.impose && <Button size="sm" variant="ghost" onClick={() => send(u.usage, { reset: true }, t(`${u.label} : réglage général rétabli.`, `${u.label}: general setting restored.`))}>{t("Revenir au réglage général", "Back to general setting")}</Button>}
               </div>
               {u.nonSuivi && <p className="text-xs text-warn" data-usage-non-suivi={u.usage}>{t(`${label(u, u.primary)} est choisi, mais toutes les images de SINA sont faites par OpenAI : ce choix n'est pas suivi.`, `${label(u, u.primary)} is chosen, but all of SINA's images are made by OpenAI: this choice isn't followed.`)}</p>}
               {u.primaryProblem && !u.nonSuivi && <p className="text-xs text-warn">{t("Le principal ne convient pas à cet usage", "The primary doesn't fit this usage")} : {u.primaryProblem}. {u.explicit ? t("Le secours prend le relais s'il convient ; sinon rien n'est généré.", "The backup takes over if it fits; otherwise nothing is generated.") : t("Le secours, puis le réglage d'origine du Studio, prennent le relais.", "The backup, then the historical Router V2 fallback, take over.")}</p>}

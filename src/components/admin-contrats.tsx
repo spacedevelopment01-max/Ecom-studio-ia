@@ -1,18 +1,18 @@
 "use client";
 /** Administration › Abonnements : les résiliations et rétractations reçues en ligne, et ce qui reste à faire pour chacune. */
-import { api, Badge, Button, Card, formatDate, useApi, useToast } from "./ui";
+import { api, Attente, Badge, Button, Card, formatDate, useApi, useToast } from "./ui";
 import { useT } from "./i18n";
 import type { DeclarationLue } from "@/lib/contrat-studio";
 
 export function ContratsAdmin() {
   const t = useT(), toast = useToast();
-  const { data, reload } = useApi<{ declarations: DeclarationLue[] }>("/api/admin/contrats");
+  const { data, error, reload } = useApi<{ declarations: DeclarationLue[] }>("/api/admin/contrats");
   const jour = (x: number) => formatDate(x, { day: "numeric", month: "long", year: "numeric" });
-  const traiter = async (id: string) => { try { await api("/api/admin/contrats", { body: { id } }); reload(); } catch (e) { toast("bad", (e as Error).message); } };
+  const traiter = async (id: string) => { try { await api("/api/admin/contrats", { body: { id } }); await reload(); } catch (e) { toast("bad", (e as Error).message); } };
   return (
     <Card className="p-5" data-contrats>
       <h2 className="font-display text-lg font-semibold">{t("Résiliations et rétractations reçues en ligne", "Cancellations and withdrawals received online")}</h2>
-      {!data ? <div className="skeleton mt-3 h-12 rounded-xl" /> : !data.declarations.length ? <p className="mt-2 text-sm text-muted">{t("Aucune pour l'instant.", "None so far.")}</p> : (
+      {!data ? <Attente error={error} reload={reload} className="mt-3 h-12 rounded-xl" /> : !data.declarations.length ? <p className="mt-2 text-sm text-muted">{t("Aucune pour l'instant.", "None so far.")}</p> : (
         <ul className="mt-2 divide-y divide-line text-sm">
           {data.declarations.map((d) => {
             const reste = [

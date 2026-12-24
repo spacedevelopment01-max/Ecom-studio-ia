@@ -1,14 +1,14 @@
 "use client";
 /** Administration › Réglages de SINA : quel modèle fait quoi et avec quel niveau de réflexion, et le retour au réglage du Studio. */
 import { useState } from "react";
-import { api, Badge, Button, Card, Field, Select, useApi, useToast } from "./ui";
+import { api, Badge, Button, Card, Field, ListeGardee, useApi, useToast } from "./ui";
 import { useLang, useT } from "./i18n";
 import type { reglagesDeSina } from "@/lib/reglages-sina";
 
 type Reglage = ReturnType<typeof reglagesDeSina>[number];
 type Champ = Reglage["champs"][number];
 
-export function ReglagesDeSina({ reglages, busy, onChoisir, onRevenir }: { reglages: Reglage[]; busy: string; onChoisir: (r: Reglage, c: Champ, valeur: string) => void; onRevenir: (r: Reglage) => void }) {
+export function ReglagesDeSina({ reglages, busy, onChoisir, onRevenir }: { reglages: Reglage[]; busy: string; onChoisir: (r: Reglage, c: Champ, valeur: string) => unknown; onRevenir: (r: Reglage) => void }) {
   const t = useT(), { lang } = useLang(), dit = (x: readonly [string, string]) => x[lang === "en" ? 1 : 0];
   const NOM_DU_CHAMP = { modele: t("Modèle", "Model"), reflexion: t("Niveau de réflexion", "Reasoning level"), methode: t("Méthode", "Method") };
   return (
@@ -33,9 +33,9 @@ export function ReglagesDeSina({ reglages, busy, onChoisir, onRevenir }: { regla
                     return (
                     <div key={c.champ} className="min-w-0 flex-1 basis-60 sm:max-w-xs">
                       <Field label={NOM_DU_CHAMP[c.champ]} htmlFor={`reglage-${r.id}-${c.champ}`} hint={sous || undefined}>
-                        <Select id={`reglage-${r.id}-${c.champ}`} value={c.valeur} disabled={!!busy} onChange={(e) => onChoisir(r, c, e.target.value)}>
+                        <ListeGardee id={`reglage-${r.id}-${c.champ}`} value={c.valeur} disabled={!!busy} onChoix={async (v) => onChoisir(r, c, v)}>
                           {c.options.map((o) => <option key={o.valeur} value={o.valeur} disabled={!!o.ferme && o.valeur !== c.valeur}>{dit(o.nom)}{o.ferme && o.valeur !== c.valeur ? ` (${o.ferme})` : ""}</option>)}
-                        </Select>
+                        </ListeGardee>
                       </Field>
                     </div>
                     );
@@ -64,7 +64,7 @@ export function ReglagesSinaAdmin() {
   const choisir = (r: Reglage, c: Champ, valeur: string) => {
     const o = c.options.find((x) => x.valeur === valeur);
     if (!o || valeur === c.valeur || !confirm(t(`${mots(r.nom)} : passer à « ${mots(o.nom)} » pour tous les clients ?`, `${mots(r.nom)}: switch to "${mots(o.nom)}" for all customers?`))) return;
-    void envoyer(r, { champ: c.champ, valeur }, t("Enregistré.", "Saved."));
+    return envoyer(r, { champ: c.champ, valeur }, t("Enregistré.", "Saved."));
   };
   if (error && !data) return <Card className="p-5 text-sm">{t("Les réglages n'ont pas pu être lus.", "The settings could not be read.")} <Button size="sm" variant="ghost" onClick={() => reload()}>{t("Réessayer", "Try again")}</Button></Card>;
   if (!data) return <div className="skeleton h-72 rounded-3xl" />;

@@ -6,7 +6,7 @@
  */
 import { useState } from "react";
 import { CheckCircle2, XCircle } from "lucide-react";
-import { Badge, Button, Input, Select } from "./ui";
+import { Badge, Button, Input, ListeGardee } from "./ui";
 import { useT } from "./i18n";
 
 export type AlibabaData = {
@@ -22,7 +22,7 @@ export type AlibabaData = {
   models: { key: string; label: string; kind: string; confirmed: boolean; priced: boolean; usable: boolean; enabled: boolean; reasons: string[] }[];
   usedBy: string[];
 };
-type SetFn = (pairs: { key: string; value: string | null }[], msg?: string) => Promise<void>;
+type SetFn = (pairs: { key: string; value: string | null }[], msg?: string) => Promise<unknown>;
 
 export function AlibabaSettings({ data, set }: { data: AlibabaData; set: SetFn }) {
   const t = useT();
@@ -34,9 +34,9 @@ export function AlibabaSettings({ data, set }: { data: AlibabaData; set: SetFn }
         <Badge tone={data.ready ? "ok" : "warn"} dot>{data.status}</Badge>
       </div>
       <label className="grid gap-1 text-xs font-medium text-ink-2">{t("Région (la clé doit venir de cette région)", "Region (the key must come from this region)")}
-        <Select value={data.region} onChange={(e) => set([{ key: "provider.alibaba.region", value: e.target.value }], t("Région enregistrée : testez à nouveau la connexion.", "Region saved: test the connection again."))} data-alibaba-region>
+        <ListeGardee value={data.region} onChoix={(v) => set([{ key: "provider.alibaba.region", value: v }], t("Région enregistrée : testez à nouveau la connexion.", "Region saved: test the connection again."))} data-alibaba-region>
           {data.regions.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
-        </Select>
+        </ListeGardee>
       </label>
       <form className="grid gap-1 text-xs font-medium text-ink-2" onSubmit={(e) => { e.preventDefault(); set([{ key: "provider.alibaba.endpoint", value: endpoint.trim() || null }], t("Adresse enregistrée.", "Address saved.")); }}>
         <label htmlFor="ali-endpoint">{t("Adresse du service (facultatif, sinon celle de la région)", "Service address (optional, otherwise the region's)")} <span className="font-mono text-muted">· {data.base}</span></label>

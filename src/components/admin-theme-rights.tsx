@@ -5,7 +5,7 @@
  * (aucune répartition n'est décidée à la place de Thomas).
  */
 import { useEffect, useState } from "react";
-import { api, Badge, Button, Card, useApi, useToast } from "./ui";
+import { api, Attente, Badge, Button, Card, useApi, useToast } from "./ui";
 import { useLang, useT } from "./i18n";
 import { PLAN_IDS, PLANS, type PlanId } from "@/lib/plans";
 
@@ -15,11 +15,11 @@ export function ThemeRightsAdmin() {
   const t = useT();
   const { lang } = useLang();
   const toast = useToast();
-  const { data, setData } = useApi<View>("/api/admin/theme-rights");
+  const { data, error, reload, setData } = useApi<View>("/api/admin/theme-rights");
   const [draft, setDraft] = useState<Partial<Record<PlanId, string[] | null>>>({});
   const [busy, setBusy] = useState(false);
   useEffect(() => { if (data) setDraft(data.rights.plans); }, [data]);
-  if (!data) return <div className="skeleton h-72 rounded-3xl" />;
+  if (!data) return <Attente error={error} reload={reload} />;
   const all = data.themes.map((x) => x.id);
   const listOf = (p: PlanId) => draft[p];
   const decided = (p: PlanId) => Array.isArray(listOf(p));

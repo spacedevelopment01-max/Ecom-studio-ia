@@ -4,7 +4,7 @@
  * conversions, coûts IA, marge estimée) et « Rendez-vous » (créneaux, réservations, heures offertes, tarif DOMINER).
  */
 import { useState } from "react";
-import { api, Badge, Button, Card, Field, formatDate, Input, Select, useApi, useToast } from "./ui";
+import { api, Attente, Badge, Button, Card, Field, formatDate, Input, Select, useApi, useToast } from "./ui";
 import { formatEur } from "./billing-client";
 import { useLang, useT } from "./i18n";
 import { PLAN_IDS, PLANS, type PlanId } from "@/lib/plans";
@@ -21,6 +21,7 @@ const STATUS: Record<string, [string, string, "ok" | "warn" | "bad" | "neutral"]
   canceled: ["Résilié", "Canceled", "bad"],
 };
 
+const RDV: Record<string, [string, string]> = { confirmed: ["Confirmé", "Confirmed"], done: ["Fait", "Done"], canceled: ["Annulé", "Canceled"], pending_payment: ["Paiement en attente", "Awaiting payment"] };
 const GENRES: Record<string, [string, string]> = { subscription: ["abonnements", "subscriptions"], topup: ["recharges", "top-ups"], pack: ["packs", "packs"], call: ["rendez-vous", "calls"] };
 
 export function SubscriptionsAdmin() {
@@ -28,18 +29,18 @@ export function SubscriptionsAdmin() {
   const { lang } = useLang();
   const toast = useToast();
   const [days, setDays] = useState(30);
-  const { data, setData } = useApi<Overview>(`/api/admin/billing/overview?jours=${days}`);
+  const { data, error, reload, setData } = useApi<Overview>(`/api/admin/billing/overview?jours=${days}`);
   const [q, setQ] = useState("");
   const eur = (n: number) => formatEur(Math.round(n * 100) / 100, lang);
   const act = async (body: unknown) => {
     try {
-      setData(await api<Overview>("/api/admin/billing/overview", { body }));
+      setData(await api<Overview>(`/api/admin/billing/overview?jours=${days}`, { body }));
       toast("ok", t("Enregistré.", "Saved."));
     } catch (e) {
       toast("bad", (e as Error).message);
     }
   };
-  if (!data) return <div className="skeleton h-72 rounded-3xl" />;
+  if (!data) return <Attente error={error} reload={reload} />;
   const T = data.totals;
   const list = data.accounts.filter((a) => !q || a.email.toLowerCase().includes(q.toLowerCase()) || a.projects.some((p) => (p.project ?? "").toLowerCase().includes(q.toLowerCase())));
   const kpi = (label: string, value: string, note?: string) => (
@@ -103,8 +104,12 @@ export function SubscriptionsAdmin() {
                           <td className="px-3 py-2 tabular-nums">{p.topups.count ? `${p.topups.count} · ${eur(p.topups.eur)}` : "—"}</td>
                           <td className="px-3 py-2 tabular-nums">{p.calls || "—"}{p.freeCall && <span className="block text-xs text-muted">{t("heure offerte", "free hour")}</span>}</td>
                           <td className="px-3 py-2">
-                            {p.projectId && !(p.stripe && (p.status === "active" || p.status === "past_due")) && (
-                              <Select aria-label={t("Changer le forfait offert", "Change complimentary plan")} value="" onChange={(e) => e.target.value && act(e.target.value === "revoke" ? { action: "revoke", projectId: p.projectId } : { action: "grant", projectId: p.projectId, plan: e.target.value })}>
+                            {/* Un abonnement offert par erreur se reprend aussi avant que le client ait créé son projet. */}
+                            {!(p.stripe && (p.status === "active" || p.status === "past_due")) && (
+                              <Select aria-label={t("Changer le forfait offert", "Change complimentary plan")} value="" onChange={(e) => {
+                                const v = e.target.value; if (!v) return;
+                                void act(!p.projectId ? { action: "pending", key: p.key, plan: v === "revoke" ? null : v } : v === "revoke" ? { action: "revoke", projectId: p.projectId } : { action: "grant", projectId: p.projectId, plan: v });
+                              }}>
                                 <option value="">{t("Modifier…", "Change…")}</option>
                                 {PLAN_IDS.map((x) => <option key={x} value={x}>{t(`Offrir ${PLANS[x].name.fr}`, `Grant ${PLANS[x].name.en}`)}</option>)}
                                 {p.status !== "canceled" && <option value="revoke">{t("Retirer", "Revoke")}</option>}
@@ -130,8 +135,9 @@ export function CallsAdmin() {
   const t = useT();
   const { lang } = useLang();
   const toast = useToast();
-  const { data, setData } = useApi<Calls>("/api/admin/calls");
-  const today = new Date().toISOString().slice(0, 10);
+  const { data, error, reload, setData } = useApi<Calls>("/api/admin/calls");
+  // Les créneaux sont à l'heure de Paris : le jour proposé aussi.
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
   const [form, setForm] = useState({ from: today, to: today, weekdays: [1, 2, 3, 4, 5], hours: "10:00, 14:00, 16:00" });
   const [price, setPrice] = useState<string>("");
   const post = async (body: unknown, done?: string) => {
@@ -145,7 +151,7 @@ export function CallsAdmin() {
     }
   };
   const when = (ms: number) => new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" }).format(new Date(ms));
-  if (!data) return <div className="skeleton h-72 rounded-3xl" />;
+  if (!data) return <Attente error={error} reload={reload} />;
   const days = lang === "en" ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] : ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"];
   return (
     <div className="grid gap-5">
@@ -180,7 +186,7 @@ export function CallsAdmin() {
               <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                 <span><strong>{when(b.startsAt)}</strong> · {b.email} · {b.project} · {PLANS[b.plan as PlanId]?.name[lang] ?? b.plan} · {b.free ? t("offert", "free") : formatEur(b.priceEur, lang)}{b.refunded ? ` · ${t("remboursé", "refunded")}` : ""}{b.phone ? ` · ${b.phone}` : ""}{b.topic ? ` — ${b.topic}` : ""}</span>
                 <span className="flex items-center gap-2">
-                  <Badge tone={b.status === "confirmed" ? "ok" : b.status === "done" ? "neutral" : b.status === "canceled" ? "bad" : "warn"}>{b.status}</Badge>
+                  <Badge tone={b.status === "confirmed" ? "ok" : b.status === "done" ? "neutral" : b.status === "canceled" ? "bad" : "warn"}>{t(...(RDV[b.status] ?? [b.status, b.status]))}</Badge>
                   {b.status === "confirmed" && <Button size="sm" variant="ghost" onClick={() => post({ action: "done", bookingId: b.id })}>{t("Fait", "Done")}</Button>}
                 </span>
               </li>

@@ -4,7 +4,7 @@
  * l'accord entre le relecteur et lui se mesure ici.
  */
 import { useState } from "react";
-import { api, Badge, Button, Card, useApi, useToast } from "./ui";
+import { api, Attente, Badge, Button, Card, useApi, useToast } from "./ui";
 import { useT } from "./i18n";
 
 type Image = { assetId: string; travail: string; garde: boolean; raison: string; proprietaire: "oui" | "non" | null; at: number };
@@ -13,13 +13,13 @@ type Accord = { jugees: number; accords: number; part: number | null; mesure: bo
 export function JugesAdmin() {
   const t = useT();
   const toast = useToast();
-  const { data, reload } = useApi<{ images: Image[]; accord: Accord }>("/api/admin/verdicts");
+  const { data, error, reload } = useApi<{ images: Image[]; accord: Accord }>("/api/admin/verdicts");
   const [busy, setBusy] = useState<string | null>(null);
   const juger = async (assetId: string, verdict: "oui" | "non") => {
     setBusy(assetId);
-    try { await api("/api/admin/verdicts", { body: { assetId, verdict } }); reload(); } catch (e) { toast("bad", (e as Error).message); } finally { setBusy(null); }
+    try { await api("/api/admin/verdicts", { body: { assetId, verdict } }); await reload(); } catch (e) { toast("bad", (e as Error).message); } finally { setBusy(null); }
   };
-  if (!data) return <div className="skeleton h-72 rounded-3xl" />;
+  if (!data) return <Attente error={error} reload={reload} />;
   const a = data.accord, pct = (x: number | null) => (x == null ? "—" : `${Math.round(x * 100)} %`);
   return (
     <>

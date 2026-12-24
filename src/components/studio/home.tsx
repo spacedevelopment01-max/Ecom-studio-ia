@@ -34,14 +34,17 @@ const STATUS: Record<string, { label: string; labelEn: string; tone: any }> = {
 type Pending = { id: string; plan: PlanId; billing: Billing | null; createdAt: number | null };
 type Hidden = { id: string; name: string; updatedAt: number };
 
-/** Paramètres d'adresse : ?nouveau=1 (créer un projet), ?plan=&billing= (forfait présélectionné), ?abonnement= (abonnement payé à utiliser). */
+/** Paramètres d'adresse : ?nouveau=1 (créer un projet), ?plan=&billing= (forfait et durée présélectionnés), ?abonnement= (abonnement payé à utiliser). */
+export function demandeDeLAdresse(href: string) {
+  const q = new URL(href).searchParams, plan = q.get("plan");
+  return {
+    nouveau: q.has("nouveau") || q.has("abonnement"), plan: plan && plan in PLANS ? (plan as PlanId) : null, billing: (q.get("billing") === "year" ? "year" : undefined) as Billing | undefined,
+    abonnement: q.get("abonnement"), paiement: q.get("paiement"),
+  };
+}
 function useStudioParams() {
-  const [p, setP] = useState<{ nouveau: boolean; plan: PlanId | null; abonnement: string | null; paiement: string | null }>({ nouveau: false, plan: null, abonnement: null, paiement: null });
-  useEffect(() => {
-    const u = new URL(window.location.href);
-    const plan = u.searchParams.get("plan");
-    setP({ nouveau: u.searchParams.has("nouveau") || u.searchParams.has("abonnement"), plan: plan && plan in PLANS ? (plan as PlanId) : null, abonnement: u.searchParams.get("abonnement"), paiement: u.searchParams.get("paiement") });
-  }, []);
+  const [p, setP] = useState<ReturnType<typeof demandeDeLAdresse>>({ nouveau: false, plan: null, billing: undefined, abonnement: null, paiement: null });
+  useEffect(() => setP(demandeDeLAdresse(window.location.href)), []);
   return p;
 }
 
@@ -174,7 +177,7 @@ export function StudioHome({agentEnabled=false}:{agentEnabled?:boolean}) {
                 {projects.length > 0 && <Button variant="ghost" onClick={() => setCreating(false)}>{t("← Retour à mes projets", "← Back to my projects")}</Button>}
               </div>
             )}
-            <NewSubscription paymentsOpen={!!billing?.paymentsLive} initialPlan={params.plan} />
+            <NewSubscription paymentsOpen={!!billing?.paymentsLive} initialPlan={params.plan} initialBilling={params.billing} />
             {hidden.length > 0 && <p className="mt-6 text-center text-sm text-ink-2">{t(`Vos ${hidden.length} essai(s) gratuit(s) d'avant (est gardé|sont gardés) : après votre premier abonnement, vous pourrez (le reprendre|en reprendre un) comme projet.`, `Your ${hidden.length} previous free trial(s) (is|are) kept: after your first subscription, you can take (it|one of them) as your project.`)}</p>}
           </div>
         ) : (

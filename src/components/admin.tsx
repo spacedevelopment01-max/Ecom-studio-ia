@@ -10,7 +10,8 @@ import { useId, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Activity, ArrowLeft, CheckCircle2, Copy, KeyRound, Link2, Mail, RefreshCw, XCircle } from "lucide-react";
-import { api, Badge, Button, Card, cx, formatDate, Input, Logo, Modal, Select, ThemeToggle, useApi, useToast } from "./ui";
+import { api, Attente, Badge, Button, Card, cx, formatDate, Input, ListeGardee, Logo, Modal, Select, ThemeToggle, useApi, useToast } from "./ui";
+import { copier } from "./studio/publications-commun";
 import { formatEur } from "./billing-client";
 import { LangSwitch, useLang, useT } from "./i18n";
 import { intlLocale, type Lang } from "@/lib/i18n";
@@ -48,7 +49,7 @@ type Overview = {
   mediaUsages: MediaUsageData;
   alibaba: AlibabaData;
   vertexProject?: string;
-  oauth: { key: string; label: string; configured: boolean; clientIdMasked: string; redirectUri: string; needs: string; docs: string }[];
+  oauth: { key: string; label: string; configured: boolean; secretConfigured: boolean; clientIdMasked: string; redirectUri: string; needs: string; docs: string }[];
   stripe: { secretMasked: string; webhookConfigured: boolean; verifiedAt: string | null; live: boolean; webhookUrl: string };
   smtp: { configured: boolean; hostMasked: string; port: string; userMasked: string; passwordConfigured: boolean; fromMasked: string };
   users: { id: string; email: string; name: string; role: string; created_at: number; subscription: string; stores: number; projects: number; availableEur: number; usedPct: number }[];
@@ -95,7 +96,7 @@ const pctTxt = (lang: Lang, n: number) => (lang === "en" ? `${n}%` : `${n} %`);
 export function AdminConsole() {
   const t = useT();
   const toast = useToast();
-  const { data, reload } = useApi<Overview>("/api/admin/overview");
+  const { data, error, reload } = useApi<Overview>("/api/admin/overview");
   const requested = useSearchParams()?.get("onglet");
   const tab = SECTIONS.find(([id]) => id === requested)?.[0] ?? "bord";
   // Un lien direct ou un rechargement retrouve le même écran, sans relancer la page à chaque clic.
@@ -106,25 +107,20 @@ export function AdminConsole() {
     else url.searchParams.set("onglet", id);
     window.history.replaceState(null, "", url);
   }
-  const { data: dash, reload: reloadDash } = useApi<Dashboard>("/api/admin/dashboard");
-  const set = async (pairs: { key: string; value: string | null }[], msg = t("Enregistré.", "Saved.")) => {
-    try {
-      await api("/api/admin/settings", { body: { set: pairs } });
-      toast("ok", msg);
-      await reload();
-    } catch (e) {
-      toast("bad", (e as Error).message);
-    }
-  };
-  const post = async (b: Record<string, unknown>, msg = t("Enregistré.", "Saved.")) => {
+  const { data: dash, error: dashErreur, reload: reloadDash } = useApi<Dashboard>("/api/admin/dashboard");
+  // Vrai si c'est gardé, une fois l'écran relu : un choix ne se remontre pas à l'ancienne valeur, et une saisie refusée n'est pas effacée.
+  const post: PostFn = async (b, msg = t("Enregistré.", "Saved.")) => {
     try {
       await api("/api/admin/settings", { body: b });
       toast("ok", msg);
-      reload();
+      await reload();
+      return true;
     } catch (e) {
       toast("bad", (e as Error).message);
+      return false;
     }
   };
+  const set: SetFn = (pairs, msg) => post({ set: pairs }, msg);
   // « Voir les tarifs » : ouvre l'onglet ET amène la carte des tarifs à l'écran (elle est sous le tableau de routage,
   // hors de vue : l'onglet seul donnait l'impression que le bouton ne faisait rien).
   const openPrices = () => {
@@ -179,7 +175,7 @@ export function AdminConsole() {
             ))}
           </div>
         </nav>
-        {!data ? <div className="skeleton h-72 rounded-3xl" /> : (
+        {!data ? <Attente error={error} reload={reload} /> : (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
             {(tab === "bord" || tab === "ia") && data.sinaConversation && (
               <SinaDiagnostic data={data} onSwitch={sinaOpenAIAgents => post({ sinaOpenAIAgents })} onPlafond={plafondDeCreation => post({ plafondDeCreation })} dashboard={tab === "bord"} onProviders={() => setTab("ia")} onPrices={openPrices} />
@@ -194,8 +190,8 @@ export function AdminConsole() {
             {tab === "paiements" && <Payments data={data} set={set} />}
             {tab === "emails" && <SmtpSettings data={data} set={set} />}
             {tab === "bord" && <EntrepriseRappel ouvrir={() => setTab("entreprise")} />}
-            {tab === "bord" && (dash ? <DashboardView d={dash} onClients={() => setTab("clients")} /> : <div className="skeleton h-72 rounded-3xl" />)}
-            {tab === "clients" && (dash ? <Clients d={dash} reload={() => { reload(); reloadDash(); }} /> : <div className="skeleton h-72 rounded-3xl" />)}
+            {tab === "bord" && (dash ? <DashboardView d={dash} onClients={() => setTab("clients")} /> : <Attente error={dashErreur} reload={reloadDash} />)}
+            {tab === "clients" && (dash ? <Clients d={dash} reload={() => Promise.all([reload(), reloadDash()])} /> : <Attente error={dashErreur} reload={reloadDash} />)}
             {tab === "attente" && <WaitlistAdmin />}
             {tab === "fonctions" && <FonctionsAdmin />}
             {tab === "sina" && <ReglagesSinaAdmin />}
@@ -215,38 +211,42 @@ export function AdminConsole() {
   );
 }
 
-type SetFn = (pairs: { key: string; value: string | null }[], msg?: string) => Promise<void>;
+type SetFn = (pairs: { key: string; value: string | null }[], msg?: string) => Promise<boolean>;
+type PostFn = (b: Record<string, unknown>, msg?: string) => Promise<boolean>;
 
-function SecretRow({ label, masked, onSave, placeholder, type = "password", disabled, onEditing }: { onEditing?: (dirty: boolean) => void; disabled?: boolean; label: string; masked: string; onSave: (v: string) => void; placeholder?: string; type?: "password" | "text" }) {
+function SecretRow({ label, masked, onSave, placeholder, type = "password", disabled, onEditing }: { onEditing?: (dirty: boolean) => void; disabled?: boolean; label: string; masked: string; onSave: (v: string) => Promise<boolean>; placeholder?: string; type?: "password" | "text" }) {
   const t = useT();
-  const [v, setV] = useState("");
+  const [v, setV] = useState(""), [busy, setBusy] = useState(false);
   const fid = useId();
+  // Une valeur refusée (adresse mal écrite, connexion coupée) reste dans la case.
+  const envoyer = async () => { setBusy(true); if (await onSave(v.trim())) { setV(""); onEditing?.(false); } setBusy(false); };
   return (
-    <form onSubmit={(e) => { e.preventDefault(); if (!disabled && v.trim()) { onSave(v.trim()); setV(""); onEditing?.(false); } }} className="grid min-w-0 gap-1.5">
+    <form onSubmit={(e) => { e.preventDefault(); if (!disabled && !busy && v.trim()) void envoyer(); }} className="grid min-w-0 gap-1.5">
       <label htmlFor={fid} className="break-words text-xs font-medium text-ink-2">{label} {masked && <span className="font-mono text-muted">{t("· actuelle : ", "· current: ")}{masked}</span>}</label>
       <div className="flex gap-2">
         <Input id={fid} disabled={disabled} type={type} autoComplete="off" value={v} onChange={(e) => { setV(e.target.value); onEditing?.(!!e.target.value.trim()); }} placeholder={placeholder ?? (masked ? t("Remplacer…", "Replace…") : t("Coller la valeur", "Paste the value"))} />
-        <Button type="submit" variant="secondary" disabled={disabled || !v.trim()}>{t("Enregistrer", "Save")}</Button>
+        <Button type="submit" variant="secondary" loading={busy} disabled={disabled || busy || !v.trim()}>{t("Enregistrer", "Save")}</Button>
       </div>
     </form>
   );
 }
 
 /** Le plafond fixe d'une création, en euros : vide, la limite est le budget du forfait. */
-function PlafondDeCreation({ actuel, enregistrer }: { actuel: number | null; enregistrer: (euros: number | null) => Promise<void> }) {
+function PlafondDeCreation({ actuel, enregistrer }: { actuel: number | null; enregistrer: (euros: number | null) => Promise<unknown> }) {
   const t = useT(), [v, setV] = useState(actuel === null ? "" : String(actuel / 1e6)), [busy, setBusy] = useState(false);
   const euros = Number(v.replace(",", ".")), juste = !!v.trim() && Number.isFinite(euros) && euros >= 1 && euros <= 500;
-  const envoyer = async (x: number | null) => { setBusy(true); try { await enregistrer(x); if (x === null) setV(""); } finally { setBusy(false); } };
+  const envoyer = async (x: number | null) => { setBusy(true); try { if (await enregistrer(x) && x === null) setV(""); } finally { setBusy(false); } };
   return <div className="flex flex-wrap items-end gap-2">
     <label className="grid gap-1 text-xs">{t("Plafond fixe, en euros (facultatif)", "Fixed cap, in euros (optional)")}<Input className="w-40" inputMode="decimal" value={v} onChange={(e) => setV(e.target.value)} placeholder={t("aucun", "none")} /></label>
     <Button size="sm" variant="secondary" loading={busy} disabled={!juste} onClick={() => void envoyer(euros)}>{t("Enregistrer", "Save")}</Button>
     {actuel !== null && <Button size="sm" variant="ghost" disabled={busy} onClick={() => void envoyer(null)}>{t("Retirer le plafond", "Remove the cap")}</Button>}
+    {!!v.trim() && !juste && <p role="status" className="w-full text-xs text-warn">{t("Un nombre entre 1 et 500 euros.", "A number between 1 and 500 euros.")}</p>}
   </div>;
 }
 
 export function SinaDiagnostic({ data, dashboard, onProviders, onPrices, onSwitch, onPlafond }: {
-  onPlafond: (euros: number | null) => Promise<void>;
-  onSwitch: (agents: boolean) => Promise<void>;
+  onPlafond: (euros: number | null) => Promise<unknown>;
+  onSwitch: (agents: boolean) => Promise<unknown>;
   data: Overview; dashboard: boolean; onProviders: () => void; onPrices: () => void;
 }) {
   const t = useT();
@@ -324,7 +324,7 @@ function AiProviders({ data, set, refreshOverview }: { data: Overview; set: SetF
     setPending(x => ({ ...x, [id]: "save" }));
     clear(id);
     try {
-      await set(...args);
+      return await set(...args);
     } finally {
       setPending(x => ({ ...x, [id]: undefined }));
     }
@@ -426,7 +426,7 @@ function AiProviders({ data, set, refreshOverview }: { data: Overview; set: SetF
       <Card className="grid gap-3 p-5">
         <p className="font-display text-lg font-semibold">{t("Adresse publique du studio", "Studio public URL")}</p>
         <p className="text-sm text-ink-2">{t("Utilisée pour les retours de connexion, les médias publiés (Instagram, TikTok, Pinterest récupèrent les fichiers par URL) et l'installation du thème Shopify. Doit être en HTTPS et accessible depuis Internet. Actuelle : ", "Used for OAuth callbacks, published media (Instagram, TikTok and Pinterest fetch files by URL) and Shopify theme installation. Must use HTTPS and be reachable from the internet. Current: ")}<span className="font-mono">{data.appUrl}</span></p>
-        <UrlRow initial={data.appUrl} onSave={(v) => set([{ key: "app.url", value: v }], t("Adresse enregistrée.", "URL saved."))} />
+        <UrlRow key={data.appUrl} initial={data.appUrl} onSave={(v) => set([{ key: "app.url", value: v }], t("Adresse enregistrée.", "URL saved."))} />
       </Card>
     </>
   );
@@ -444,7 +444,7 @@ function UrlRow({ initial, onSave }: { initial: string; onSave: (v: string) => v
 }
 
 /** Rentabilité : tarif manquant, parmi tous les modèles dont le Studio se sert (génération refusée), et tarifs à revérifier. */
-function PricingAlert({ data, post, onOpen }: { data: Overview; post: (b: Record<string, unknown>, msg?: string) => Promise<void>; onOpen: () => void }) {
+function PricingAlert({ data, post, onOpen }: { data: Overview; post: PostFn; onOpen: () => void }) {
   const t = useT();
   const { checkedAt, reviewDays, missing } = data.pricing;
   const age = checkedAt ? Math.floor((Date.now() - checkedAt) / 86400_000) : null;
@@ -475,7 +475,7 @@ function PricingAlert({ data, post, onOpen }: { data: Overview; post: (b: Record
   );
 }
 
-function Routes({ data, post }: { data: Overview; post: (b: Record<string, unknown>, msg?: string) => Promise<void> }) {
+function Routes({ data, post }: { data: Overview; post: PostFn }) {
   const t = useT();
   const [edit, setEdit] = useState<Record<string, { provider: string; model: string; effort?: string }>>({});
   const { lang } = useLang();
@@ -500,11 +500,11 @@ function Routes({ data, post }: { data: Overview; post: (b: Record<string, unkno
               return (
                 <tr key={k.id}>
                   <td className="py-2 pr-2">{k.label}<span className="block text-[11px] text-muted">{k.kind}</span></td>
-                  <td className="pr-2"><Select value={r.provider} onChange={(e) => setEdit({ ...edit, [k.id]: { ...r, provider: e.target.value, effort: undefined } })} aria-label={t("Fournisseur", "Provider")}>{data.providers.filter((p) => k.kind !== "llm" || ["anthropic", "openai", "google"].includes(p.id)).map((p) => <option key={p.id} value={p.id}>{p.id}</option>)}</Select></td>
-                  <td className="pr-2"><Input value={r.model} onChange={(e) => setEdit({ ...edit, [k.id]: { ...r, model: e.target.value } })} aria-label={t("Modèle", "Model")} className="font-mono text-xs" /></td>
-                  <td className="pr-2">{k.kind === "llm" && effortsOf(r.provider, r.model).length ? <Select value={effortsOf(r.provider, r.model).includes(r.effort ?? "") ? r.effort : ""} onChange={(e) => setEdit({ ...edit, [k.id]: { ...r, effort: e.target.value || undefined } })} aria-label={t("Effort", "Effort")}><option value="">{t("défaut", "default")}</option>{effortsOf(r.provider, r.model).map((x) => <option key={x}>{x}</option>)}</Select> : <span className="text-muted">—</span>}</td>
+                  <td className="pr-2"><Select value={r.provider} onChange={(e) => setEdit((x) => ({ ...x, [k.id]: { ...r, provider: e.target.value, effort: undefined } }))} aria-label={t("Fournisseur", "Provider")}>{data.providers.filter((p) => k.kind !== "llm" || ["anthropic", "openai", "google"].includes(p.id)).map((p) => <option key={p.id} value={p.id}>{p.id}</option>)}</Select></td>
+                  <td className="pr-2"><Input value={r.model} onChange={(e) => setEdit((x) => ({ ...x, [k.id]: { ...r, model: e.target.value } }))} aria-label={t("Modèle", "Model")} className="font-mono text-xs" /></td>
+                  <td className="pr-2">{k.kind === "llm" && effortsOf(r.provider, r.model).length ? <Select value={effortsOf(r.provider, r.model).includes(r.effort ?? "") ? r.effort : ""} onChange={(e) => setEdit((x) => ({ ...x, [k.id]: { ...r, effort: e.target.value || undefined } }))} aria-label={t("Effort", "Effort")}><option value="">{t("défaut", "default")}</option>{effortsOf(r.provider, r.model).map((x) => <option key={x}>{x}</option>)}</Select> : <span className="text-muted">—</span>}</td>
                   <td className="pr-2 text-xs">{k.price ? <Badge tone="ok">{t("défini", "set")}</Badge> : <Badge tone="warn">{t("manquant", "missing")}</Badge>}</td>
-                  <td>{edit[k.id] && <Button size="sm" onClick={async () => { await post({ route: { task: k.id, ...edit[k.id] } }, t("Choix enregistré.", "Choice saved.")); const n = { ...edit }; delete n[k.id]; setEdit(n); }}>OK</Button>}</td>
+                  <td>{edit[k.id] && <Button size="sm" onClick={async () => { if (await post({ route: { task: k.id, ...edit[k.id] } }, t("Choix enregistré.", "Choice saved."))) setEdit(({ [k.id]: _, ...n }) => n); }}>OK</Button>}</td>
                 </tr>
               );
             })}
@@ -545,15 +545,14 @@ function Routes({ data, post }: { data: Overview; post: (b: Record<string, unkno
         </form>
         {data.pricing.custom?.includes(priceKey) && <Button variant="ghost" size="sm" onClick={async () => {
           if (!confirm(t("Supprimer le tarif personnalisé de ", "Remove custom price for ") + priceKey + " ?")) return;
-          await post({ price: { key: priceKey, value: null } }, t("Tarif personnalisé supprimé.", "Custom price removed."));
-          setPriceKey(""); setPriceJson("");
+          if (await post({ price: { key: priceKey, value: null } }, t("Tarif personnalisé supprimé.", "Custom price removed."))) { setPriceKey(""); setPriceJson(""); }
         }}>{t("Rétablir le tarif du catalogue", "Restore catalogue price")}</Button>}
         <div className="grid gap-3 sm:grid-cols-2">
-          <form onSubmit={(e) => { e.preventDefault(); post({ usdToEur: Number(fx) }, t("Taux enregistré.", "Rate saved.")); }} className="flex items-end gap-2">
+          <form onSubmit={(e) => { e.preventDefault(); post({ usdToEur: Number(fx.replace(",", ".")) }, t("Taux enregistré.", "Rate saved.")); }} className="flex items-end gap-2">
             <label className="grid flex-1 gap-1 text-xs font-medium text-ink-2">{t("Taux USD → EUR", "USD → EUR rate")}<Input value={fx} onChange={(e) => setFx(e.target.value)} inputMode="decimal" /></label>
             <Button type="submit" variant="secondary">OK</Button>
           </form>
-          <form onSubmit={(e) => { e.preventDefault(); post({ markup: Number(markup) }, t("Coefficient enregistré.", "Multiplier saved.")); }} className="flex items-end gap-2">
+          <form onSubmit={(e) => { e.preventDefault(); post({ markup: Number(markup.replace(",", ".")) }, t("Coefficient enregistré.", "Multiplier saved.")); }} className="flex items-end gap-2">
             <label className="grid flex-1 gap-1 text-xs font-medium text-ink-2">{t("Coefficient appliqué au coût (débit de l'enveloppe, 1 au minimum)", "Multiplier applied to cost (charged to the allowance, minimum 1)")}<Input value={markup} onChange={(e) => setMarkup(e.target.value)} inputMode="decimal" /></label>
             <Button type="submit" variant="secondary">OK</Button>
           </form>
@@ -567,7 +566,7 @@ function CopyLine({ value }: { value: string }) {
   const t = useT();
   const toast = useToast();
   return (
-    <button onClick={() => { navigator.clipboard.writeText(value); toast("ok", t("Copié.", "Copied.")); }} className="flex w-full items-center justify-between gap-2 rounded-xl bg-paper-2 px-3 py-2 text-left font-mono text-[11px]">
+    <button onClick={async () => { if (await copier(value)) toast("ok", t("Copié.", "Copied.")); else toast("bad", t("La copie n'a pas marché : sélectionnez le texte et copiez-le.", "Copying didn't work: select the text and copy it.")); }} className="flex w-full items-center justify-between gap-2 rounded-xl bg-paper-2 px-3 py-2 text-left font-mono text-[11px]">
       <span className="truncate">{value}</span><Copy className="size-3.5 shrink-0" />
     </button>
   );
@@ -586,7 +585,7 @@ function OAuthApps({ data, set }: { data: Overview; set: SetFn }) {
           <p className="text-xs text-muted">{o.needs}</p>
           <div className="grid gap-1"><span className="text-xs font-medium text-ink-2">{t("Adresse de retour à coller chez la plateforme", "Redirect URI to register with the provider")}</span><CopyLine value={o.redirectUri} /></div>
           <SecretRow label={t("Identifiant de l'application (Client ID, App ID ou Client key)", "Application ID (Client ID, App ID or Client key)")} masked={o.clientIdMasked} onSave={(v) => set([{ key: `oauth.${o.key}.clientId`, value: v }])} />
-          <SecretRow label={t("Code secret de l'application (Client secret)", "Application secret (Client secret)")} masked={o.configured ? "••••" : ""} onSave={(v) => set([{ key: `oauth.${o.key}.clientSecret`, value: v }], t("Secret enregistré (chiffré).", "Secret saved (encrypted)."))} />
+          <SecretRow label={t("Code secret de l'application (Client secret)", "Application secret (Client secret)")} masked={o.secretConfigured ? "••••" : ""} onSave={(v) => set([{ key: `oauth.${o.key}.clientSecret`, value: v }], t("Secret enregistré (chiffré).", "Secret saved (encrypted)."))} />
           <a href={o.docs} target="_blank" rel="noreferrer" className="text-xs underline">{t("Documentation officielle", "Official documentation")}</a>
         </Card>
       ))}
@@ -666,7 +665,8 @@ function SmtpSettings({ data, set }: { data: Overview; set: SetFn }) {
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" icon={<Mail className="size-4" />} disabled={!m.configured} loading={testing} onClick={test}>{t("Envoyer un e-mail de test (à votre adresse)", "Send a test email (to your address)")}</Button>
-        {m.configured && <Button size="sm" variant="ghost" onClick={() => confirm(t("Effacer tous les réglages d'envoi ?", "Clear all SMTP settings?")) && set(["smtp.host", "smtp.port", "smtp.user", "smtp.password", "smtp.from"].map((key) => ({ key, value: null })), t("Réglages d'envoi effacés.", "SMTP settings cleared."))}>{t("Tout effacer", "Clear all")}</Button>}
+        {/* Dès qu'une case est remplie : des réglages commencés puis abandonnés s'effacent aussi. */}
+        {(m.hostMasked || m.port || m.userMasked || m.passwordConfigured || m.fromMasked) && <Button size="sm" variant="ghost" onClick={() => confirm(t("Effacer tous les réglages d'envoi ?", "Clear all SMTP settings?")) && set(["smtp.host", "smtp.port", "smtp.user", "smtp.password", "smtp.from"].map((key) => ({ key, value: null })), t("Réglages d'envoi effacés.", "SMTP settings cleared."))}>{t("Tout effacer", "Clear all")}</Button>}
       </div>
       {result && (
         <p className={cx("flex gap-2 rounded-xl p-2.5 text-xs", result.ok ? "bg-ok-soft text-ok" : "bg-bad-soft text-bad")}>
@@ -677,7 +677,7 @@ function SmtpSettings({ data, set }: { data: Overview; set: SetFn }) {
   );
 }
 
-type ClientRow = { id: string; email: string; name: string; role: string; createdAt: number; subscription: string; stores: number; plan: string | null; monthlyEur: number; projects: number; lastActive: number | null; jobs30: number; aiCost30Eur: number; usedPct: number; availableEur: number; paidEur: number; segment: "abonne" | "offert" | "essai" | "sans" | "impaye" | "resilie" };
+type ClientRow = { id: string; email: string; name: string; role: string; createdAt: number; subscription: string; stores: number; plan: string | null; /** Abonnements par projet : ils se règlent dans l'onglet Abonnements. */ parProjet: boolean; monthlyEur: number; projects: number; lastActive: number | null; jobs30: number; aiCost30Eur: number; usedPct: number; availableEur: number; paidEur: number; segment: "abonne" | "offert" | "essai" | "sans" | "impaye" | "resilie" };
 type Dashboard = {
   accounts: { total: number; new7: number; new30: number; active30: number };
   plans: Record<ClientRow["segment"], number>;
@@ -814,7 +814,7 @@ function DashboardView({ d, onClients }: { d: Dashboard; onClients: () => void }
   );
 }
 
-function Clients({ d, reload }: { d: Dashboard; reload: () => void }) {
+function Clients({ d, reload }: { d: Dashboard; reload: () => Promise<unknown> }) {
   const t = useT();
   const { lang } = useLang();
   const eur2 = (n: number) => money2(lang, n);
@@ -828,7 +828,8 @@ function Clients({ d, reload }: { d: Dashboard; reload: () => void }) {
     setReset({ user: u, url: null, loading: true });
     try {
       const r = await api<{ url: string }>(`/api/admin/users/${u.id}/reset-link`, { body: {} });
-      setReset({ user: u, url: r.url, loading: false });
+      // Fenêtre fermée (ou ouverte pour un autre client) entre-temps : elle ne se rouvre pas toute seule.
+      setReset((x) => (x?.user.id === u.id ? { user: u, url: r.url, loading: false } : x));
     } catch (e) {
       setReset(null);
       toast("bad", (e as Error).message);
@@ -838,9 +839,11 @@ function Clients({ d, reload }: { d: Dashboard; reload: () => void }) {
     try {
       await api(`/api/admin/users/${uid}`, { body: b });
       toast("ok", t("Compte mis à jour.", "Account updated."));
-      reload();
+      await reload();
+      return true;
     } catch (e) {
       toast("bad", (e as Error).message);
+      return false;
     }
   };
   const subscribed = (c: ClientRow) => c.segment === "abonne" || c.segment === "offert";
@@ -877,14 +880,14 @@ function Clients({ d, reload }: { d: Dashboard; reload: () => void }) {
               <tr key={u.id}>
                 <td className="py-2.5 pr-2">{u.name || "—"}<span className="block text-xs text-muted">{u.email} {u.role === "admin" && "· admin"}</span><span className="block text-[11px] text-muted">{t(`inscrit ${ago(u.createdAt)} · ${u.projects} projet${u.projects > 1 ? "s" : ""}`, `signed up ${ago(u.createdAt)} · ${u.projects} project${u.projects > 1 ? "s" : ""}`)}</span></td>
                 <td className="pr-2"><Badge tone={segLabel(u.segment).tone}>{t(segLabel(u.segment).short, segLabel(u.segment).shortEn)}</Badge>{u.monthlyEur > 0 && <span className="mt-1 block text-xs text-muted">{eur2(u.monthlyEur)} {t("/ mois", "/ month")}</span>}</td>
-                <td className="pr-2"><Select className="min-w-[12.5rem]" value={u.subscription} onChange={(e) => act(u.id, { subscription: e.target.value })} aria-label={t(`Abonnement de ${u.email}`, `Subscription of ${u.email}`)}>{[["none", t("Sans abonnement", "No subscription")], ["manual", t("Offert (manuel)", "Complimentary (manual)")], ["active", t("Payant (Stripe)", "Paid (Stripe)")], ["past_due", t("Impayé (Stripe)", "Unpaid (Stripe)")], ["canceled", t("Résilié", "Canceled")], ...(u.subscription === "trial" ? [["trial", t("Essai (ancienne offre)", "Trial (former offer)")]] : [])].map(([v, l]) => <option key={v} value={v} disabled={v === "active" || v === "past_due" || v === "trial"}>{l}</option>)}</Select></td>
-                <td className="pr-2">{u.subscription === "none" || u.subscription === "trial" ? <span className="text-muted" title={t("Aucun forfait : choisissez d'abord un abonnement", "No plan: choose a subscription first")}>—</span> : <Select className="min-w-[8.5rem]" value={u.plan ?? "creer"} onChange={(e) => act(u.id, { plan: e.target.value })} aria-label={t(`Forfait de ${u.email}`, `Plan of ${u.email}`)}>{PLAN_IDS.map((id) => <option key={id} value={id}>{t(PLANS[id].name.fr, PLANS[id].name.en)}</option>)}</Select>}</td>
+                <td className="pr-2"><ListeGardee className="min-w-[12.5rem]" disabled={u.parProjet} value={u.subscription} onChoix={(v) => act(u.id, { subscription: v })} aria-label={t(`Abonnement de ${u.email}`, `Subscription of ${u.email}`)}>{[["none", t("Sans abonnement", "No subscription")], ["manual", t("Offert (manuel)", "Complimentary (manual)")], ["active", t("Payant (Stripe)", "Paid (Stripe)")], ["past_due", t("Impayé (Stripe)", "Unpaid (Stripe)")], ["canceled", t("Résilié", "Canceled")], ...(u.subscription === "trial" ? [["trial", t("Essai (ancienne offre)", "Trial (former offer)")]] : [])].map(([v, l]) => <option key={v} value={v} disabled={v === "active" || v === "past_due" || v === "trial"}>{l}</option>)}</ListeGardee>{u.parProjet && <span className="mt-1 block text-xs text-muted">{t("Un par projet : à régler dans l'onglet Abonnements", "One per project: set in the Subscriptions tab")}</span>}</td>
+                <td className="pr-2">{u.subscription === "none" || u.subscription === "trial" ? <span className="text-muted" title={t("Aucun forfait : choisissez d'abord un abonnement", "No plan: choose a subscription first")}>—</span> : <ListeGardee className="min-w-[8.5rem]" disabled={u.parProjet} value={u.plan ?? "creer"} onChoix={(v) => act(u.id, { plan: v })} aria-label={t(`Forfait de ${u.email}`, `Plan of ${u.email}`)}>{PLAN_IDS.map((id) => <option key={id} value={id}>{t(PLANS[id].name.fr, PLANS[id].name.en)}</option>)}</ListeGardee>}</td>
                 <td className="whitespace-nowrap pr-2 text-xs">{ago(u.lastActive)}<span className="block text-muted">{t(`${u.jobs30} création${u.jobs30 > 1 ? "s" : ""} en 30 j`, `${u.jobs30} creation${u.jobs30 > 1 ? "s" : ""} in 30 d`)}</span></td>
                 <td className="pr-2 tabular-nums">{pctTxt(lang, Math.round(u.usedPct * 100))}<span className="block text-xs text-muted">{t(`reste ${eur2(u.availableEur)} · IA ${eur2(u.aiCost30Eur)}`, `${eur2(u.availableEur)} left · AI ${eur2(u.aiCost30Eur)}`)}</span></td>
                 <td className="pr-2 tabular-nums">{eur2(u.paidEur)}</td>
                 <td>
                   <div className="flex flex-col items-start gap-1">
-                    <Button size="sm" variant="ghost" className="whitespace-nowrap" icon={<KeyRound className="size-3.5" />} onClick={() => setCredit({ user: u, value: "10" })}>{t("Budget IA", "AI budget")}</Button>
+                    <Button size="sm" variant="ghost" className="whitespace-nowrap" icon={<KeyRound className="size-3.5" />} onClick={() => setCredit({ user: u, value: "-10" })}>{t("Budget IA", "AI budget")}</Button>
                     <Button size="sm" variant="ghost" className="whitespace-nowrap" icon={<Link2 className="size-3.5" />} onClick={() => resetLink(u)}>{t("Lien mot de passe", "Password link")}</Button>
                   </div>
                 </td>
@@ -897,7 +900,13 @@ function Clients({ d, reload }: { d: Dashboard; reload: () => void }) {
       <p className="mt-3 text-xs text-muted">{t("« Offert (manuel) » active le forfait choisi sans paiement en ligne (quotas du forfait compris). « Payant » et « Impayé » sont pilotés par Stripe. « Payé » : total encaissé depuis l'inscription. « Budget IA » : garde-fou interne de dépense, jamais montré au client. « Lien mot de passe » : lien de réinitialisation valable 1 heure, à transmettre au client.", "\u201cComplimentary (manual)\u201d activates the chosen plan without online payment (plan quotas included). \u201cPaid\u201d and \u201cUnpaid\u201d are managed by Stripe. \u201cPaid\u201d column: total collected since sign-up. \u201cAI budget\u201d: internal spending safeguard, never shown to the customer. \u201cPassword link\u201d: reset link valid for 1 hour, to send to the customer.")}</p>
       <Modal open={!!credit} onClose={() => setCredit(null)} title={t("Ajuster le budget IA", "Adjust the AI budget")}>
         {credit && (
-          <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); const n = Number(credit.value.replace(",", ".")); if (!credit.value.trim() || isNaN(n) || n >= 0) return; act(credit.user.id, { creditEur: n, note: t("Ajustement du budget IA par l'administration", "AI budget adjusted by the admin") }); setCredit(null); }}>
+          <form className="grid gap-4" onSubmit={async (e) => {
+            e.preventDefault();
+            // Le budget ne peut que baisser : « 10 » veut dire la même chose que « -10 » (le clavier d'un téléphone n'a pas toujours le signe moins).
+            const n = -Math.abs(Number(credit.value.replace(",", ".")));
+            if (!credit.value.trim() || !n) return toast("bad", t("Écrivez le montant à retirer, par exemple -10.", "Enter the amount to remove, for example -10."));
+            if (await act(credit.user.id, { creditEur: n, note: t("Ajustement du budget IA par l'administration", "AI budget adjusted by the admin") })) setCredit(null);
+          }}>
             <p className="text-sm text-ink-2">{t(`Compte : ${credit.user.email}. Ce budget interne protège la marge ; le client ne le voit jamais (il voit ses quotas).`, `Account: ${credit.user.email}. This internal budget protects the margin; the customer never sees it (they see their quotas).`)}</p>
             <label className="grid gap-1.5 text-sm font-medium">{t("Montant à retirer, en euros (nombre négatif). Le budget ne peut pas être augmenté à la main : il vaut 40 % du prix HT du forfait, plus 50 % du HT des packs payés.", "Amount to remove, in euros (negative number). The budget can't be raised by hand: it is 40% of the plan's net price, plus 50% of the net price of paid packs.")}<Input value={credit.value} onChange={(e) => setCredit({ ...credit, value: e.target.value })} inputMode="decimal" autoFocus /></label>
             <div className="flex justify-end gap-2"><Button type="button" variant="ghost" onClick={() => setCredit(null)}>{t("Annuler", "Cancel")}</Button><Button type="submit">{t("Appliquer", "Apply")}</Button></div>
@@ -917,7 +926,7 @@ function Clients({ d, reload }: { d: Dashboard; reload: () => void }) {
   );
 }
 
-function Usage({ data, post }: { data: Overview; post: (b: Record<string, unknown>, msg?: string) => Promise<void> }) {
+function Usage({ data, post }: { data: Overview; post: PostFn }) {
   const t = useT();
   const { lang } = useLang();
   const cost = data.usage.reduce((s, u) => s + u.costEur, 0);
@@ -1021,7 +1030,7 @@ function TravauxCard({ lignes }: { lignes: LigneTravail[] }) {
 }
 
 /** Ce que le fournisseur a repris de mémoire au lieu de le relire (consignes, notices, cahiers, fil déjà lu). */
-function MemoireCard({ m, post }: { post: (b: Record<string, unknown>, msg?: string) => Promise<void>; m: { effortParMessage?: { allume: boolean; panne: { model: string; at: number; why: string } | null }; lignes: LigneMemoire[]; total: LigneMemoire; differe: boolean; etapes?: { etape: string; reflexions: number; plein: number; lu: number; ecrit: number; sortie: number; parReflexionMicro: number }[] } }) {
+function MemoireCard({ m, post }: { post: PostFn; m: { effortParMessage?: { allume: boolean; panne: { model: string; at: number; why: string } | null }; lignes: LigneMemoire[]; total: LigneMemoire; differe: boolean; etapes?: { etape: string; reflexions: number; plein: number; lu: number; ecrit: number; sortie: number; parReflexionMicro: number }[] } }) {
   const t = useT();
   const { lang } = useLang();
   const pct = (x: number | null) => x == null ? "—" : `${Math.round(x * 100)} %`;
