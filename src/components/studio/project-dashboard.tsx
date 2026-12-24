@@ -9,7 +9,7 @@ import { studioFetch } from "@/lib/studio-fetch";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
-import { cx } from "../ui";
+import { api, cx } from "../ui";
 import { useT } from "../i18n";
 import { DOMAINS, DOMAIN_LABELS, domainOf, type Domain } from "@/lib/syna-agent/memory-domains";
 import { ProjectConstellation, type VieVue } from "./project-constellation";
@@ -179,7 +179,7 @@ function Fiche({ data, open }: { data: DashboardData; open: boolean }) {
         {!!v?.mots.length && (
           <div className="py-2.5" data-dashboard-mots>
             <p className="text-xs font-medium text-ink-2">{t("Tes mots", "Your words")}</p>
-            <ul className="mt-1 space-y-0.5 text-sm">{v.mots.map((m) => <li key={m.avoid}>{t(`« ${m.use} », jamais « ${m.avoid} »`, `"${m.use}", never "${m.avoid}"`)}</li>)}</ul>
+            <ul className="mt-1 space-y-0.5 text-sm">{v.mots.map((m) => <MotRetenu key={m.avoid} projectId={data.projectId} mot={m} />)}</ul>
           </div>
         )}
         {data.mode === "refonte" && !!data.keep.length && (
@@ -187,6 +187,24 @@ function Fiche({ data, open }: { data: DashboardData; open: boolean }) {
         )}
       </dl>
     </details>
+  );
+}
+
+/** Un mot corrigé une fois vaut pour toujours, sauf s'il change d'avis : personne, pas même SINA, ne pouvait l'effacer (24 décembre 2026). */
+function MotRetenu({ projectId, mot }: { projectId: string; mot: { avoid: string; use: string } }) {
+  const t = useT(), router = useRouter(), [envoi, setEnvoi] = useState(false), [suite, relire] = useTransition(), [err, setErr] = useState("");
+  const effacer = async () => {
+    if (!window.confirm(t(`Effacer cette consigne ? « ${mot.avoid} » pourra de nouveau s'écrire.`, `Delete this rule? "${mot.avoid}" may be written again.`))) return;
+    setEnvoi(true); setErr("");
+    try { await api(`/api/projects/${projectId}/wording`, { body: { avoid: mot.avoid, remove: true } }); relire(() => router.refresh()); }
+    catch (e) { setErr((e as Error).message); } finally { setEnvoi(false); }
+  };
+  return (
+    <li className="flex flex-wrap items-start gap-x-3">
+      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{mot.use ? t(`« ${mot.use} », jamais « ${mot.avoid} »`, `"${mot.use}", never "${mot.avoid}"`) : t(`Jamais « ${mot.avoid} »`, `Never "${mot.avoid}"`)}</span>
+      <button type="button" disabled={envoi || suite} onClick={() => void effacer()} aria-label={t(`Effacer la consigne « ${mot.avoid} »`, `Delete the rule "${mot.avoid}"`)} className="shrink-0 text-xs text-muted underline underline-offset-2 disabled:opacity-50">{t("Effacer", "Delete")}</button>
+      {err && <span role="alert" className="basis-full text-xs text-bad">{err}</span>}
+    </li>
   );
 }
 
