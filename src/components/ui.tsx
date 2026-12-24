@@ -1,5 +1,5 @@
 "use client";
-import { studioFetch } from "@/lib/studio-fetch";
+import { enregistrementEnCours, finDesEnregistrements, nombreDEcritures, studioFetch } from "@/lib/studio-fetch";
 /** Composants d'interface du studio (accessibles, clair/sombre). */
 import { startPolling } from "@/lib/poll";
 import Link from "next/link";
@@ -49,17 +49,32 @@ export async function api<T = any>(url: string, opts: { method?: string; body?: 
 
 /**
  * Lectures identiques partagées : plusieurs composants qui demandent la même adresse au même moment (ex. le budget,
- * lu par l'en-tête, l'onglet et le panneau) n'envoient qu'UNE requête ; la réponse sert pendant 1,5 s.
+ * lu par l'en-tête, l'onglet et le panneau) n'envoient qu'UNE requête ; la réponse sert pendant 1,5 s, et plus du tout
+ * dès qu'un enregistrement est parti : une fenêtre refermée puis rouverte montrait encore le réglage d'avant.
  */
-const shared = new Map<string, { at: number; p: Promise<unknown> }>();
+const shared = new Map<string, { at: number; ecritures: number; p: Promise<unknown> }>();
 function sharedGet<T>(url: string): Promise<T> {
   const hit = shared.get(url);
-  if (hit && Date.now() - hit.at < 1500) return hit.p as Promise<T>;
-  const p = api<T>(url);
-  shared.set(url, { at: Date.now(), p });
-  p.catch(() => shared.delete(url));
+  if (hit && Date.now() - hit.at < 1500 && hit.ecritures === nombreDEcritures()) return hit.p as Promise<T>;
+  const p = api<T>(url), e = { at: Date.now(), ecritures: nombreDEcritures(), p };
+  shared.set(url, e);
+  p.catch(() => { if (shared.get(url) === e) shared.delete(url); });
   return p;
 }
+
+/**
+ * Lit une adresse sans jamais rapporter l'état d'avant un geste du client : une réponse qui a croisé un enregistrement est jetée, et la lecture refaite une
+ * fois l'enregistrement répondu. Au troisième essai, on garde ce qui vient (un écran qui enregistre sans arrêt reste à jour).
+ */
+export async function lireAJour<T>(url: string, voulue: () => boolean = () => true): Promise<T> {
+  for (let essai = 1; ; essai++) {
+    const avant = nombreDEcritures(), d = await sharedGet<T>(url);
+    if (essai === 3 || !voulue() || (avant === nombreDEcritures() && !enregistrementEnCours())) return d;
+    await finDesEnregistrements();
+  }
+}
+/** Deux lectures qui disent la même chose : l'écran garde celle qu'il a, et ce que le client est en train d'écrire n'est pas remis à zéro. */
+const memeContenu = (a: unknown, b: unknown) => a === b || (!!a && !!b && JSON.stringify(a) === JSON.stringify(b));
 
 /** Lecture avec rafraîchissement périodique facultatif. */
 export function useApi<T = any>(url: string | null, opts: { poll?: number } = {}) {
@@ -77,9 +92,9 @@ export function useApi<T = any>(url: string | null, opts: { poll?: number } = {}
     try {
       // Rechargement demandé (après une action) : toujours une nouvelle lecture ; sinon lecture partagée.
       if (force === true) shared.delete(url);
-      const d = await sharedGet<T>(url);
+      const d = await lireAJour<T>(url, fresh);
       if (fresh()) {
-        setData(d);
+        setData((vu) => (memeContenu(vu, d) ? vu : d));
         setError(null);
       }
     } catch (e) {
