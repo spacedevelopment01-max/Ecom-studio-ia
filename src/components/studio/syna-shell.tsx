@@ -577,7 +577,7 @@ function ShellInner({ projectId, children, building }: { projectId: string; chil
       {/* Plein cadre : barre de commande dans une zone réservée (au-dessus du clavier au téléphone) */}
       <SynaScope prefs={scopePrefs} lang={lang} className="ss-cmd-scope" style={{ ["--ss-side" as string]: `${wide ? sideW : 0}px`, ["--ss-kb" as string]: `${kb}px` } as CSSProperties}>
         {barreEnBas && (
-          <div className="ss-cmd-zone" data-mobile-nav={wide ? undefined : ""}>
+          <div className="ss-cmd-zone" data-mobile-nav={wide ? undefined : ""} data-sina-ouverte={agentUi && open ? "" : undefined}>
             {!wide && (
               <button type="button" className="ss-zone-btn" aria-expanded={sheet === "spaces"} aria-haspopup="dialog" aria-controls="ss-spaces" onClick={() => { setOpen(false); setSheet(sheet === "spaces" ? null : "spaces"); }} aria-label={t("Espaces", "Spaces")}>
                 <LayoutGrid className="size-5" aria-hidden />

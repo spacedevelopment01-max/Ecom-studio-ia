@@ -168,6 +168,8 @@ describe("rien ne se perd et rien n'échoue en silence, à l'écran", () => {
   });
   it("une commande dite dans la conversation se confirme, et s'annule, là où le client se retrouve", () => {
     expect(cadre).toContain("confirmation={{ mot: cmdFeedback, dire: setCmdFeedback }}");
+    // SINA ouverte au téléphone : une seule fois, dans la conversation.
+    expect(ecran("syna-shell.css")).toContain(".syna-ui .ss-cmd-zone[data-sina-ouverte] .ss-cmd-feedback { display: none; }");
   });
   it("au téléphone, la bulle « Première visite ? » ne recouvre plus les boutons de SINA", () => {
     expect(ecran("syna-shell.css")).toMatch(/body:has\(\.syna-ui \.ss-panel\.is-overlay:not\(\[hidden\]\)\) \[data-tuto-nudge\] \{ visibility: hidden; \}/);
