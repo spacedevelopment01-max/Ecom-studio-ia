@@ -34,9 +34,9 @@ describe("la question du Studio", () => {
     await geste(e.un("[data-question]"), "onSubmit"); expect(e.tous('[role="dialog"]')).toHaveLength(1);
     await ecrire(e.un("[data-question] input"), " /pages/atelier "); await cliquer(e.bouton("Poser le lien")); expect(e.texte()).toContain("réponse : /pages/atelier");
   });
-  it("aucun écran du client ne laisse le navigateur poser la question à sa place", () => {
+  it("aucun écran, ni du client ni de l'administration, ne laisse le navigateur poser la question à sa place", () => {
     const ecrans = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((x) => (x.isDirectory() ? ecrans(`${d}/${x.name}`) : /\.tsx?$/.test(x.name) ? [`${d}/${x.name}`] : []));
-    for (const f of [...ecrans("src/components/studio"), ...ecrans("src/app/studio")]) expect(fs.readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ""), f).not.toMatch(/window\.(?:confirm|alert|prompt)\(|(?:^|[^.\w])(?:confirm|alert|prompt)\(t\(/);
+    for (const f of [...ecrans("src/components"), ...ecrans("src/app/studio"), ...ecrans("src/app/admin")]) expect(fs.readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ""), f).not.toMatch(/window\.(?:confirm|alert|prompt)\(|(?:^|[^.\w])(?:confirm|alert|prompt)\(t\(/);
   });
 });
 

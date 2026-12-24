@@ -10,7 +10,7 @@ import { useId, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Activity, ArrowLeft, CheckCircle2, Copy, KeyRound, Link2, Mail, RefreshCw, XCircle } from "lucide-react";
-import { api, Attente, Badge, Button, Card, cx, formatDate, Input, ListeGardee, Logo, Modal, Select, ThemeToggle, useApi, useToast } from "./ui";
+import { api, Attente, Badge, Button, Card, cx, formatDate, Input, ListeGardee, Logo, Modal, Select, ThemeToggle, useApi, useQuestion, useToast } from "./ui";
 import { copier } from "./studio/publications-commun";
 import { formatEur } from "./billing-client";
 import { LangSwitch, useLang, useT } from "./i18n";
@@ -216,6 +216,7 @@ type SetFn = (pairs: { key: string; value: string | null }[], msg?: string) => P
 type PostFn = (b: Record<string, unknown>, msg?: string) => Promise<boolean>;
 
 function SecretRow({ label, masked, onSave, onRemove, removeNote, placeholder, type = "password", disabled, onEditing }: { /** Une valeur enregistrée par erreur se retire seule, sans toucher aux autres. */ onRemove?: () => Promise<boolean>; /** Ce qui s'arrête sans elle, dit avant. */ removeNote?: string; onEditing?: (dirty: boolean) => void; disabled?: boolean; label: string; masked: string; onSave: (v: string) => Promise<boolean>; placeholder?: string; type?: "password" | "text" }) {
+  const demander = useQuestion();
   const t = useT();
   const [v, setV] = useState(""), [busy, setBusy] = useState(false);
   const fid = useId();
@@ -226,7 +227,7 @@ function SecretRow({ label, masked, onSave, onRemove, removeNote, placeholder, t
       <div className="flex items-start justify-between gap-3">
         <label htmlFor={fid} className="min-w-0 break-words text-xs font-medium text-ink-2">{label} {masked && <span className="font-mono text-muted">{t("· actuelle : ", "· current: ")}{masked}</span>}</label>
         {masked && onRemove && <button type="button" data-reglage-retirer disabled={disabled || busy} aria-label={t(`Retirer : ${label}`, `Remove: ${label}`)} className="-my-2 shrink-0 px-1 py-2 text-xs underline underline-offset-4 disabled:opacity-50"
-          onClick={async () => { if (!confirm([t(`Retirer cette valeur (${label}) ?`, `Remove this value (${label})?`), removeNote].filter(Boolean).join(" "))) return; setBusy(true); await onRemove(); setBusy(false); }}>{t("Retirer", "Remove")}</button>}
+          onClick={async () => { if (!(await demander({ titre: t("Retirer cette valeur ?", "Remove this value?"), texte: <><p>{label}</p>{removeNote && <p>{removeNote}</p>}</>, bouton: t("Retirer", "Remove"), danger: true }))) return; setBusy(true); await onRemove(); setBusy(false); }}>{t("Retirer", "Remove")}</button>}
       </div>
       <div className="flex gap-2">
         <Input id={fid} disabled={disabled} type={type} autoComplete="off" value={v} onChange={(e) => { setV(e.target.value); onEditing?.(!!e.target.value.trim()); }} placeholder={placeholder ?? (masked ? t("Remplacer…", "Replace…") : t("Coller la valeur", "Paste the value"))} />
@@ -314,6 +315,7 @@ export function SinaDiagnostic({ data, dashboard, onProviders, onPrices, onSwitc
 }
 
 function AiProviders({ data, set, refreshOverview }: { data: Overview; set: SetFn; refreshOverview: () => void }) {
+  const demander = useQuestion();
   const t = useT();
   const [pending, setPending] = useState<Record<string, "save" | "test" | undefined>>({});
   const [result, setResult] = useState<Record<string, { ok: boolean; message: string } | undefined>>({});
@@ -399,7 +401,7 @@ function AiProviders({ data, set, refreshOverview }: { data: Overview; set: SetF
                     : t("Tester réellement", "Run a live test")}
                 </Button>
                 {p.configured && <Button size="sm" variant="ghost" disabled={busy} onClick={() => save(p.id, "disabled", p.disabled ? null : "1")}>{p.disabled ? t("Réactiver", "Re-enable") : t("Désactiver", "Disable")}</Button>}
-                {p.configured && <Button size="sm" variant="ghost" disabled={busy} onClick={() => confirm(t("Supprimer cette clé ?", "Delete this key?")) && save(p.id, "apiKey", null, t("Clé supprimée.", "Key deleted."))}>{t("Supprimer", "Delete")}</Button>}
+                {p.configured && <Button size="sm" variant="ghost" disabled={busy} onClick={async () => (await demander({ titre: t("Supprimer cette clé ?", "Delete this key?"), bouton: t("Supprimer", "Delete"), danger: true })) && save(p.id, "apiKey", null, t("Clé supprimée.", "Key deleted."))}>{t("Supprimer", "Delete")}</Button>}
                 <a href={p.docs} target="_blank" rel="noreferrer" className="text-xs underline">{t("Documentation", "Documentation")}</a>
               </div>
               {p.id === "alibaba" && data.alibaba && (
@@ -481,6 +483,7 @@ function PricingAlert({ data, post, onOpen }: { data: Overview; post: PostFn; on
 }
 
 function Routes({ data, post }: { data: Overview; post: PostFn }) {
+  const demander = useQuestion();
   const t = useT();
   const [edit, setEdit] = useState<Record<string, { provider: string; model: string; effort?: string }>>({});
   const { lang } = useLang();
@@ -543,13 +546,13 @@ function Routes({ data, post }: { data: Overview; post: PostFn }) {
           })}
           {!priceRows.length && <p className="py-2 text-muted">{t("Aucun tarif trouvé.", "No matching prices.")}</p>}
         </div>
-        <form onSubmit={(e) => { e.preventDefault(); try { post({ price: { key: priceKey, value: JSON.parse(priceJson) } }, t("Tarif enregistré.", "Price saved.")); } catch { alert(t("Ce texte n'est pas bien écrit (format JSON)", "This text isn't written correctly (JSON format)")); } }} className="grid gap-2 sm:grid-cols-[1fr_1.5fr_auto]">
+        <form onSubmit={(e) => { e.preventDefault(); try { post({ price: { key: priceKey, value: JSON.parse(priceJson) } }, t("Tarif enregistré.", "Price saved.")); } catch { toast("bad", t("Ce texte n'est pas bien écrit (format JSON)", "This text isn't written correctly (JSON format)")); } }} className="grid gap-2 sm:grid-cols-[1fr_1.5fr_auto]">
           <Input value={priceKey} onChange={(e) => setPriceKey(e.target.value)} placeholder={t("service:modèle", "service:model")} aria-label={t("Clé du tarif", "Price key")} className="font-mono text-xs" />
           <Input value={priceJson} onChange={(e) => setPriceJson(e.target.value)} placeholder='{"unit":"tokens","inputPerM":3,"outputPerM":15}' aria-label={t("Tarif JSON", "Price JSON")} className="font-mono text-xs" />
           <Button type="submit" variant="secondary">{t("Enregistrer", "Save")}</Button>
         </form>
         {data.pricing.custom?.includes(priceKey) && <Button variant="ghost" size="sm" onClick={async () => {
-          if (!confirm(t("Supprimer le tarif personnalisé de ", "Remove custom price for ") + priceKey + " ?")) return;
+          if (!(await demander({ titre: t("Rétablir le tarif du catalogue ?", "Restore the catalogue price?"), texte: t(`Le tarif personnalisé de ${priceKey} est supprimé.`, `The custom price for ${priceKey} is removed.`), bouton: t("Rétablir", "Restore"), danger: true }))) return;
           if (await post({ price: { key: priceKey, value: null } }, t("Tarif personnalisé supprimé.", "Custom price removed."))) { setPriceKey(""); setPriceJson(""); }
         }}>{t("Rétablir le tarif du catalogue", "Restore catalogue price")}</Button>}
         <div className="grid gap-3 sm:grid-cols-2">
@@ -641,6 +644,7 @@ function Payments({ data, set }: { data: Overview; set: SetFn }) {
 
 /** Envoi des e-mails : mot de passe oublié. Valeurs chiffrées, affichées masquées uniquement. */
 function SmtpSettings({ data, set }: { data: Overview; set: SetFn }) {
+  const demander = useQuestion();
   const t = useT();
   const toast = useToast();
   const m = data.smtp;
@@ -674,7 +678,7 @@ function SmtpSettings({ data, set }: { data: Overview; set: SetFn }) {
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" icon={<Mail className="size-4" />} disabled={!m.configured} loading={testing} onClick={test}>{t("Envoyer un e-mail de test (à votre adresse)", "Send a test email (to your address)")}</Button>
         {/* Dès qu'une case est remplie : des réglages commencés puis abandonnés s'effacent aussi. */}
-        {(m.hostMasked || m.port || m.userMasked || m.passwordConfigured || m.fromMasked) && <Button size="sm" variant="ghost" onClick={() => confirm(t("Effacer tous les réglages d'envoi ?", "Clear all SMTP settings?")) && set(["smtp.host", "smtp.port", "smtp.user", "smtp.password", "smtp.from"].map((key) => ({ key, value: null })), t("Réglages d'envoi effacés.", "SMTP settings cleared."))}>{t("Tout effacer", "Clear all")}</Button>}
+        {(m.hostMasked || m.port || m.userMasked || m.passwordConfigured || m.fromMasked) && <Button size="sm" variant="ghost" onClick={async () => (await demander({ titre: t("Effacer tous les réglages d'envoi ?", "Clear all SMTP settings?"), texte: t("Plus aucun e-mail ne partira du Studio.", "No email will leave the Studio."), bouton: t("Tout effacer", "Clear all"), danger: true })) && set(["smtp.host", "smtp.port", "smtp.user", "smtp.password", "smtp.from"].map((key) => ({ key, value: null })), t("Réglages d'envoi effacés.", "SMTP settings cleared."))}>{t("Tout effacer", "Clear all")}</Button>}
       </div>
       {result && (
         <p className={cx("flex gap-2 rounded-xl p-2.5 text-xs", result.ok ? "bg-ok-soft text-ok" : "bg-bad-soft text-bad")}>

@@ -1,7 +1,7 @@
 "use client";
 /** Administration › Fonctions : ce qui est allumé pour tous les clients, ce que chaque fonction fait et ce qu'elle coûte. */
 import { useState } from "react";
-import { api, Badge, Button, Card, useApi, useToast } from "./ui";
+import { api, Badge, Button, Card, useApi, useQuestion, useToast } from "./ui";
 import { useLang, useT } from "./i18n";
 import type { fonctionsDuStudio } from "@/lib/fonctions-studio";
 
@@ -9,15 +9,16 @@ type Fonction = ReturnType<typeof fonctionsDuStudio>[number];
 const GROUPES: [Fonction["groupe"], string, string][] = [["suivi", "Le suivi du client", "Customer follow-up"], ["etapes", "Les étapes de SINA", "SINA's steps"], ["methodes", "Les méthodes de création", "Creation methods"]];
 
 export function FonctionsAdmin() {
+  const demander = useQuestion();
   const t = useT(), { lang } = useLang(), toast = useToast();
   const { data, error, reload, setData } = useApi<{ fonctions: Fonction[] }>("/api/admin/fonctions");
   const [busy, setBusy] = useState("");
   const regler = async (f: Fonction) => {
     const nom = f.nom[lang === "en" ? 1 : 0];
     const question = f.allumee
-      ? `${t(`Éteindre « ${nom} » ?`, `Turn off “${nom}”?`)} ${t("Tous les clients la perdent tout de suite. Ce qui a déjà été créé est gardé.", "All customers lose it right away. What was already created is kept.")}`
-      : `${t(`Allumer « ${nom} » ?`, `Turn on “${nom}”?`)} ${t("Tous les clients l'ont tout de suite.", "All customers get it right away.")}${f.cout === "client" ? t(" Elle utilise l'IA, comptée sur le budget de chaque client.", " It uses AI, counted against each customer's budget.") : ""}`;
-    if (!confirm(question)) return;
+      ? { titre: t(`Éteindre « ${nom} » ?`, `Turn off “${nom}”?`), texte: t("Tous les clients la perdent tout de suite. Ce qui a déjà été créé est gardé.", "All customers lose it right away. What was already created is kept."), bouton: t("Éteindre", "Turn off"), danger: true }
+      : { titre: t(`Allumer « ${nom} » ?`, `Turn on “${nom}”?`), texte: `${t("Tous les clients l'ont tout de suite.", "All customers get it right away.")}${f.cout === "client" ? t(" Elle utilise l'IA, comptée sur le budget de chaque client.", " It uses AI, counted against each customer's budget.") : ""}`, bouton: t("Allumer", "Turn on") };
+    if (!(await demander(question))) return;
     setBusy(f.cle);
     try { setData(await api<{ fonctions: Fonction[] }>("/api/admin/fonctions", { body: { cle: f.cle, allumer: !f.allumee } })); toast("ok", t("Enregistré.", "Saved.")); } catch (e) { toast("bad", (e as Error).message); }
     setBusy("");

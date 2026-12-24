@@ -6,7 +6,7 @@
  */
 import { useRef, useState } from "react";
 import { Music, Trash2, Upload } from "lucide-react";
-import { api, Attente, Badge, Button, Card, Field, Input, Select, Toggle, useApi, useToast } from "./ui";
+import { api, Attente, Badge, Button, Card, Field, Input, Select, Toggle, useApi, useQuestion, useToast } from "./ui";
 import { useT } from "./i18n";
 import { SONG_STYLES, SONG_STYLE_LABELS, type SongStyle } from "@/lib/media/song-styles";
 import type { LibraryTrack } from "@/lib/music-library";
@@ -21,6 +21,7 @@ const MOODS = [
 const duration = (s: number) => `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, "0")} s`;
 
 export function MusicLibraryAdmin() {
+  const demander = useQuestion();
   const t = useT();
   const toast = useToast();
   const { data, error, reload, setData } = useApi<{ tracks: Track[] }>("/api/admin/music");
@@ -61,7 +62,7 @@ export function MusicLibraryAdmin() {
     void envoi.then(() => { if (enregistrements.current === envoi) void reload(); });
   };
   const remove = async (tr: Track) => {
-    if (!confirm(t(`Retirer « ${tr.title} » de la bibliothèque ?`, `Remove "${tr.title}" from the library?`))) return;
+    if (!(await demander({ titre: t(`Retirer « ${tr.title} » de la bibliothèque ?`, `Remove "${tr.title}" from the library?`), bouton: t("Retirer", "Remove"), danger: true }))) return;
     try {
       await api(`/api/admin/music?id=${encodeURIComponent(tr.id)}`, { method: "DELETE" });
       reload();

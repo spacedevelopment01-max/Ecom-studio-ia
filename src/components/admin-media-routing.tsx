@@ -3,7 +3,7 @@
  * Administration › Modèles Images & Vidéos : fournisseur, modèle, connexion, capacités, qualité et résolution,
  * durées, prix selon les paramètres, mode manuel ou automatique, principal, secours compatible, désactivation.
  */
-import { Badge, Button, Card, cx } from "./ui";
+import { Badge, Button, Card, cx, useQuestion } from "./ui";
 import { useT } from "./i18n";
 
 type MediaModelRow = {
@@ -48,6 +48,7 @@ const priceText = (p: MediaModelRow["price"]) =>
   !p ? null : p.unit === "image" && !p.outputPerM ? `${p.perImage} $ / image` : p.unit === "video_second" ? `${p.perSecond} $ / s` : `${p.inputPerM} / ${p.outputPerM} $ / M`;
 
 export function MediaRoutingPanel({ data, post }: { data: MediaRoutingData; post: Post }) {
+  const demander = useQuestion();
   const t = useT();
   const quality = (q: number) => (q === 3 ? t("haut de gamme", "premium") : q === 2 ? t("standard", "standard") : t("économique", "budget"));
   const status: Record<MediaModelRow["status"], { label: string; tone: "ok" | "warn" | "bad" | undefined }> = {
@@ -165,7 +166,7 @@ export function MediaRoutingPanel({ data, post }: { data: MediaRoutingData; post
                         {(!(m.verified.id && m.verified.price) || m.adminConfirm) && (m.confirmed ? (
                           <Button size="sm" variant="ghost" onClick={() => post({ mediaModel: { key: m.key, confirm: false } }, t("Confirmation retirée.", "Confirmation removed."))}>{t("Retirer la confirmation", "Remove confirmation")}</Button>
                         ) : (
-                          <Button size="sm" variant="ghost" onClick={() => confirm(t(`Avez-vous vérifié le nom exact et le tarif de ${m.label} sur la page officielle ?`, `Have you checked the exact name and price of ${m.label} on the official page?`)) && post({ mediaModel: { key: m.key, confirm: true } }, t("Modèle confirmé.", "Model confirmed."))}>{t("Confirmer", "Confirm")}</Button>
+                          <Button size="sm" variant="ghost" onClick={async () => (await demander({ titre: t(`Confirmer ${m.label} ?`, `Confirm ${m.label}?`), texte: t("Son nom exact et son tarif sont à vérifier sur la page officielle, avant.", "Check its exact name and price on the official page first."), bouton: t("C'est vérifié", "It's checked") })) && post({ mediaModel: { key: m.key, confirm: true } }, t("Modèle confirmé.", "Model confirmed."))}>{t("Confirmer", "Confirm")}</Button>
                         ))}
                         <Button size="sm" variant="ghost" onClick={() => post({ mediaModel: { key: m.key, enabled: !m.enabled } }, m.enabled ? t("Modèle désactivé.", "Model disabled.") : t("Modèle activé.", "Model enabled."))}>{m.enabled ? t("Désactiver", "Disable") : t("Activer", "Enable")}</Button>
                       </div>

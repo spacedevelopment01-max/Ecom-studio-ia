@@ -9,7 +9,7 @@ import {
   AlertTriangle, ArrowDownRight, ArrowUpRight, CalendarClock, Check, ChevronLeft, ChevronRight, Copy, Download, FileArchive, Info, Minus, Paperclip,
   Pause, Pencil, Play, Plus, RotateCcw, Search, Settings2, Tags, Trash2, X,
 } from "lucide-react";
-import { api, Attente, Badge, Button, Card, cx, Field, Input, Modal, Select, Textarea, Toggle, useApi, useToast } from "./ui";
+import { api, Attente, Badge, Button, Card, cx, Field, Input, Modal, Select, Textarea, Toggle, useApi, useQuestion, useToast } from "./ui";
 import { useLang, useT } from "./i18n";
 import { intlLocale, type Lang } from "@/lib/i18n";
 import {
@@ -102,6 +102,7 @@ function barPath(x: number, base: number, end: number, w: number) {
 // ---------------------------------------------------------------- vue principale
 
 export function AccountingView() {
+  const demander = useQuestion();
   const t = useT();
   const { lang } = useLang();
   const toast = useToast();
@@ -228,7 +229,7 @@ export function AccountingView() {
             <RecurringList d={data} catLabel={catLabel} onEdit={(c) => setRecurringForm({ charge: c })} onToggle={(c) => act(() => api(`/api/admin/accounting/recurring/${c.id}`, { method: "PATCH", body: { active: !c.active } }), c.active ? t("Charge suspendue.", "Charge paused.") : t("Charge réactivée.", "Charge resumed."))} />
             <SettingsCard d={data} onCategories={() => setCatsOpen(true)} onToggle={(k, v) => act(() => api("/api/admin/accounting", { body: { settings: { [k]: v } } }), t("Réglage enregistré.", "Setting saved."))} />
           </div>
-          <TrashCard d={data} catLabel={catLabel} onRestore={restore} onPurge={(e) => confirm(t("Supprimer définitivement cette dépense et son justificatif ?", "Permanently delete this expense and its receipt?")) && act(() => api(`/api/admin/accounting/expenses/${e.id}?purge=1`, { method: "DELETE" }), t("Supprimée définitivement.", "Permanently deleted."))} />
+          <TrashCard d={data} catLabel={catLabel} onRestore={restore} onPurge={async (e) => (await demander({ titre: t("Supprimer définitivement cette dépense ?", "Permanently delete this expense?"), texte: t("Son justificatif part avec elle.", "Its receipt goes with it."), bouton: t("Supprimer", "Delete"), danger: true })) && act(() => api(`/api/admin/accounting/expenses/${e.id}?purge=1`, { method: "DELETE" }), t("Supprimée définitivement.", "Permanently deleted."))} />
           <p className="flex gap-2 text-xs text-muted"><Info className="mt-0.5 size-3.5 shrink-0" />{t("Ce tableau est une aide au suivi, pas une comptabilité certifiée : faites valider vos déclarations (TVA, résultat) par votre expert-comptable. Les recettes viennent des paiements Stripe encaissés (TVA 20 % supposée) ; les frais Stripe sont estimés ; les coûts IA sont mesurés appel par appel.", "This dashboard is a tracking aid, not certified accounting: have your returns (VAT, profit) checked by your accountant. Revenue comes from collected Stripe payments (20% VAT assumed); Stripe fees are estimated; AI costs are measured call by call.")}</p>
         </div>
       )}
@@ -958,6 +959,7 @@ function ExpenseModal({ init, d, onClose, onSaved, relire }: { init: { entry?: E
 }
 
 function RecurringModal({ charge, d, onClose, onSaved, onDeleted }: { charge?: Recurring; d: Report; onClose: () => void; onSaved: () => void; onDeleted: () => void }) {
+  const demander = useQuestion();
   const t = useT();
   const { lang } = useLang();
   const toast = useToast();
@@ -1000,7 +1002,7 @@ function RecurringModal({ charge, d, onClose, onSaved, onDeleted }: { charge?: R
     setBusy(false);
   };
   const del = async () => {
-    if (!c || !confirm(t("Supprimer cette charge ? Les échéances déjà passées restent dans le journal.", "Delete this charge? Past instalments stay in the ledger."))) return;
+    if (!c || !(await demander({ titre: t("Supprimer cette charge ?", "Delete this charge?"), texte: t("Les échéances déjà passées restent dans le journal.", "Past instalments stay in the ledger."), bouton: t("Supprimer", "Delete"), danger: true }))) return;
     try {
       await api(`/api/admin/accounting/recurring/${c.id}`, { method: "DELETE" });
       toast("ok", t("Charge supprimée.", "Charge deleted."));
@@ -1062,6 +1064,7 @@ function RecurringModal({ charge, d, onClose, onSaved, onDeleted }: { charge?: R
 }
 
 function CategoriesModal({ d, onClose, reload }: { d: Report; onClose: () => void; reload: () => void }) {
+  const demander = useQuestion();
   const t = useT();
   const toast = useToast();
   const [edit, setEdit] = useState<{ id?: string; fr: string; en: string } | null>(null);
@@ -1084,7 +1087,7 @@ function CategoriesModal({ d, onClose, reload }: { d: Report; onClose: () => voi
             <span className="min-w-0 truncate text-sm">{t(c.fr, c.en)} {c.custom && <Badge className="ml-1">{t("perso", "custom")}</Badge>}</span>
             <span className="flex shrink-0">
               <IconBtn label={t("Renommer", "Rename")} onClick={() => setEdit({ id: c.id, fr: c.fr, en: c.en })}><Pencil className="size-4" /></IconBtn>
-              {c.custom && <IconBtn danger label={t("Supprimer", "Delete")} onClick={() => confirm(t("Supprimer cette catégorie ?", "Delete this category?")) && save({ deleteCategory: c.id }, t("Catégorie supprimée.", "Category deleted."))}><Trash2 className="size-4" /></IconBtn>}
+              {c.custom && <IconBtn danger label={t("Supprimer", "Delete")} onClick={async () => (await demander({ titre: t("Supprimer cette catégorie ?", "Delete this category?"), bouton: t("Supprimer", "Delete"), danger: true })) && save({ deleteCategory: c.id }, t("Catégorie supprimée.", "Category deleted."))}><Trash2 className="size-4" /></IconBtn>}
             </span>
           </li>
         ))}

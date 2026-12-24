@@ -1,7 +1,7 @@
 "use client";
 /** Administration › Réglages de SINA : quel modèle fait quoi et avec quel niveau de réflexion, et le retour au réglage du Studio. */
 import { useState } from "react";
-import { api, Badge, Button, Card, Field, ListeGardee, useApi, useToast } from "./ui";
+import { api, Badge, Button, Card, Field, ListeGardee, useApi, useQuestion, useToast } from "./ui";
 import { useLang, useT } from "./i18n";
 import type { reglagesDeSina } from "@/lib/reglages-sina";
 
@@ -52,6 +52,7 @@ export function ReglagesDeSina({ reglages, busy, onChoisir, onRevenir }: { regla
 }
 
 export function ReglagesSinaAdmin() {
+  const demander = useQuestion();
   const t = useT(), { lang } = useLang(), toast = useToast();
   const { data, error, reload } = useApi<{ reglages: Reglage[] }>("/api/admin/reglages-sina");
   const [busy, setBusy] = useState("");
@@ -61,9 +62,9 @@ export function ReglagesSinaAdmin() {
     setBusy("");
   };
   const mots = (x: readonly [string, string]) => x[lang === "en" ? 1 : 0];
-  const choisir = (r: Reglage, c: Champ, valeur: string) => {
+  const choisir = async (r: Reglage, c: Champ, valeur: string) => {
     const o = c.options.find((x) => x.valeur === valeur);
-    if (!o || valeur === c.valeur || !confirm(t(`${mots(r.nom)} : passer à « ${mots(o.nom)} » pour tous les clients ?`, `${mots(r.nom)}: switch to "${mots(o.nom)}" for all customers?`))) return;
+    if (!o || valeur === c.valeur || !(await demander({ titre: mots(r.nom), texte: t(`Passer à « ${mots(o.nom)} » pour tous les clients ?`, `Switch to "${mots(o.nom)}" for all customers?`), bouton: t("Changer pour tous", "Change for everyone") }))) return;
     return envoyer(r, { champ: c.champ, valeur }, t("Enregistré.", "Saved."));
   };
   if (error && !data) return <Card className="p-5 text-sm">{t("Les réglages n'ont pas pu être lus.", "The settings could not be read.")} <Button size="sm" variant="ghost" onClick={() => reload()}>{t("Réessayer", "Try again")}</Button></Card>;

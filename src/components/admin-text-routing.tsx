@@ -4,7 +4,7 @@
  * Fournisseurs disponibles, modèles compatibles (tarif, effort accepté, usage recommandé), confirmation et
  * activation, mode automatique ou manuel, principal et secours par tâche, coûts observés.
  */
-import { Badge, Button, Card, cx } from "./ui";
+import { Badge, Button, Card, cx, useQuestion } from "./ui";
 import { useT } from "./i18n";
 
 export type TextRoutingData = {
@@ -47,6 +47,7 @@ const EFFORT_PARAM: Record<string, string> = { anthropic_effort: "output_config.
 const money = (n: number | null) => (n == null ? "—" : `${n.toLocaleString("fr-FR", { maximumFractionDigits: 4 })} €`);
 
 export function TextRoutingPanel({ data, post }: { data: TextRoutingData; post: Post }) {
+  const demander = useQuestion();
   const t = useT();
   const tierLabel = (x: string) => (x === "strong" ? t("fort", "strong") : x === "standard" ? t("standard", "standard") : t("léger", "light"));
   return (
@@ -121,7 +122,7 @@ export function TextRoutingPanel({ data, post }: { data: TextRoutingData; post: 
                     {!m.verified && (m.confirmed ? (
                       <Button size="sm" variant="ghost" onClick={() => post({ textModel: { key: m.key, confirm: false } }, t("Confirmation retirée.", "Confirmation removed."))}>{t("Retirer la confirmation", "Remove confirmation")}</Button>
                     ) : (
-                      <Button size="sm" variant="secondary" onClick={() => confirm(t(`Avez-vous vérifié le nom exact, le tarif et les limites de ${m.label} sur la page officielle ?`, `Have you checked the exact name, price and limits of ${m.label} on the official page?`)) && post({ textModel: { key: m.key, confirm: true } }, t("Modèle confirmé.", "Model confirmed."))}>{t("Confirmer", "Confirm")}</Button>
+                      <Button size="sm" variant="secondary" onClick={async () => (await demander({ titre: t(`Confirmer ${m.label} ?`, `Confirm ${m.label}?`), texte: t("Son nom exact, son tarif et ses limites sont à vérifier sur la page officielle, avant.", "Check its exact name, price and limits on the official page first."), bouton: t("C'est vérifié", "It's checked") })) && post({ textModel: { key: m.key, confirm: true } }, t("Modèle confirmé.", "Model confirmed."))}>{t("Confirmer", "Confirm")}</Button>
                     ))}
                     <Button size="sm" variant="ghost" onClick={() => post({ textModel: { key: m.key, enabled: !m.enabled } }, m.enabled ? t("Le Studio ne choisira plus ce modèle.", "The Studio will no longer choose this model.") : t("Le Studio peut choisir ce modèle.", "The Studio can choose this model."))}>{m.enabled ? t("Désactiver", "Disable") : t("Activer", "Enable")}</Button>
                   </div>
