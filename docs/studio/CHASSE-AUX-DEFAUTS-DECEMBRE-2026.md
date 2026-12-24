@@ -29,10 +29,11 @@ Huit équipes, une par partie du Studio, sur dix clients inventés de métiers d
 `scripts/essai-client/tient.mjs` ouvre un onglet, change chaque réglage, recharge la page et vérifie que chaque choix est toujours là ; il relève aussi les boutons
 sans effet et les refus qui n'expliquent rien. L'IA y est remplacée par une doublure : aucune dépense, aucun e-mail réel, aucun paiement réel.
 
-Environ 330 défauts ont été trouvés et corrigés : 35 dans le cadre et SINA, 19 dans la constellation, 36 dans la marque, le produit et les fichiers, environ 45 dans le site et les
-métiers, 25 groupes dans les publications, 69 dans les images, les vidéos, l'atelier et les publicités, 54 dans la gestion et les rendez-vous, 48 dans le compte et l'administration.
+Environ 350 défauts ont été trouvés et corrigés : une quarantaine dans le cadre et SINA, 19 dans la constellation, 36 dans la marque, le produit et les fichiers, environ 45 dans le site et
+les métiers, 25 groupes dans les publications, environ 70 dans les images, les vidéos, l'atelier et les publicités, 54 dans la gestion et les rendez-vous, une cinquantaine dans le compte et
+l'administration, et une dizaine de fiches ou de demandes commencées qu'une page rechargée effaçait.
 
-Chaque défaut corrigé a son essai, en échec sur l'ancien code. `tests/ecran-sans-navigateur.ts` fait vivre un vrai écran du Studio dans un essai : il clique, il écrit, il
+Les défauts corrigés sont gardés par des essais, un même essai en gardant parfois plusieurs. `tests/ecran-sans-navigateur.ts` fait vivre un vrai écran du Studio dans un essai : il clique, il écrit, il
 attend la relecture, il regarde ce qui reste.
 
 ## Ce qui vaut maintenant dans tout le Studio
