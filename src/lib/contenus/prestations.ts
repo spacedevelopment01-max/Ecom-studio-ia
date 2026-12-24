@@ -13,7 +13,7 @@
  */
 import { z } from "zod";
 import { HttpError } from "../auth";
-import { all } from "../db";
+import { all, now, one, run } from "../db";
 import { L } from "../i18n-server";
 import { currentTheme, loadProject, previewThemeVersionSpec, saveServices, saveThemeVersion } from "../projects";
 import { enregistrerAgenda, minutes, net, prix, versionAgenda } from "../agenda";
@@ -73,6 +73,8 @@ export const prestationsInput = z.object({
     capacity: z.number().int().min(1).max(500),
     minParty: z.number().int().min(1).max(50),
     maxParty: z.number().int().min(1).max(50),
+    /** Faux : il a lu les valeurs proposées, et ce sont les siennes. */
+    defaults: z.boolean().optional(),
   }).optional(),
 }).refine((v) => !v.servicePatch || !v.services, "Ne mélangez pas remplacement et retouche ciblée des prestations.");
 export type PrestationsInput = z.infer<typeof prestationsInput>;
@@ -108,8 +110,8 @@ export function readPrestations(projectId: string) {
     openDays: String(st.open_days ?? "").split(",").map((x) => x.trim()).filter(Boolean).map(Number),
     lunchSlots: String(st.lunch_slots ?? ""), dinnerSlots: String(st.dinner_slots ?? ""),
     capacity: num(st.capacity) ?? 24, minParty: num(st.min_party) ?? 1, maxParty: num(st.max_party) ?? 8,
-    // Valeurs proposées par le studio et jamais modifiées : le restaurateur doit les vérifier.
-    defaults: String(st.lunch_slots ?? "") === "12:00, 12:30, 13:00" && String(st.dinner_slots ?? "").startsWith("19:00, 19:30, 20:00") && Number(st.capacity) === 24,
+    // Valeurs proposées par le studio, jamais modifiées ni confirmées : le restaurateur doit les vérifier.
+    defaults: !one("SELECT 1 FROM projects WHERE id=? AND creneaux_confirmes IS NOT NULL", projectId) && String(st.lunch_slots ?? "") === "12:00, 12:30, 13:00" && String(st.dinner_slots ?? "").startsWith("19:00, 19:30, 20:00") && Number(st.capacity) === 24,
   } : null;
   return { kind: sec.kind, live: st.booking_mode === "live", versionId: sec.versionId, origine: sec.origine, address: String(st.address ?? ""), services, staff, hours, closures: String(st.closures ?? ""), restaurant, open: sec.kind === "restaurant" ? !!restaurant!.openDays.length : Object.values(hours).some((h) => h.trim()) };
 }
@@ -230,7 +232,7 @@ function buildPrestations(projectId: string, raw: unknown) {
     if (r.minParty > r.maxParty) throw new HttpError(400, L("Le nombre minimum de couverts dépasse le maximum.", "The minimum party size exceeds the maximum."));
     Object.assign(st, { open_days: [...new Set(r.openDays)].sort().join(","), lunch_slots: r.lunchSlots.trim(), dinner_slots: r.dinnerSlots.trim(), capacity: r.capacity, min_party: r.minParty, max_party: r.maxParty });
   }
-  return { sourceVersionId: cur.version.id, spec, warnings, address: input.address };
+  return { sourceVersionId: cur.version.id, spec, warnings, address: input.address, confirmes: input.restaurant?.defaults === false };
 }
 
 /** Aperçu de la source qui sera effectivement enregistrée, vocabulaire et sécurité inclus. */
@@ -241,7 +243,8 @@ export function previewPrestations(projectId: string, raw: unknown) {
 
 /** Même moteur que l’aperçu ; seuls l’enregistrement et la synchronisation du profil écrivent. */
 export function savePrestations(projectId: string, raw: unknown) {
-  const { spec, warnings, address } = buildPrestations(projectId, raw);
+  const { spec, warnings, address, confirmes } = buildPrestations(projectId, raw);
+  if (confirmes) run("UPDATE projects SET creneaux_confirmes=? WHERE id=?", now(), projectId);
   const agenda = rdvSource(projectId)?.agenda;
   if (agenda) {
     const avant = readPrestations(projectId)!, a = enregistrerAgenda(projectId, rdvSection(spec)!.section, agenda.version), prestations = readPrestations(projectId);

@@ -1630,6 +1630,8 @@ const ADDED_COLUMNS: [table: string, column: string, ddl: string][] = [
   ["projects", "ciel_ouvert", "INTEGER NOT NULL DEFAULT 0"],
   // Le badge « Fait avec E-COM STUDIO IA » en bas de son site : éteint tant qu'il ne l'a pas allumé (sites/badge.ts).
   ["projects", "badge_studio", "INTEGER NOT NULL DEFAULT 0"],
+  // Un restaurant a confirmé les créneaux proposés par le Studio, tels quels (contenus/prestations.ts).
+  ["projects", "creneaux_confirmes", "INTEGER"],
   // « Exemple du Studio » dans le ciel, avec cette phrase : seulement un projet de l'administrateur (ciel/exemples.ts).
   ["projects", "ciel_exemple", "TEXT"],
   // Paiements V2 : projet et abonnement (compte de facturation) concernés, paiement Stripe, remboursement.

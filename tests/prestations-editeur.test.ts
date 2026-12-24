@@ -3,6 +3,7 @@
  * réservation, une version du site, les textes affichés remis d'accord ; rendez-vous confirmé intact ; suppression
  * refusée tant qu'il reste des rendez-vous ; formats validés ; cabinet et restaurant ; droits. Aucun réseau.
  */
+import fs from "node:fs";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 const jar = { token: "" };
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => (jar.token ? { value: jar.token } : undefined), set: () => {}, delete: () => {} }), headers: async () => new Headers() }));
@@ -133,6 +134,12 @@ describe("Cabinet et restaurant", () => {
     expect(r.restaurant!.defaults).toBe(true);
     expect(() => savePrestations(restaurant, { restaurant: { ...r.restaurant!, minParty: 9, maxParty: 4 } })).toThrow(/minimum/);
     expect(() => savePrestations(restaurant, { restaurant: { ...r.restaurant!, lunchSlots: "midi" } })).toThrow(/créneaux/);
+    // Ces valeurs peuvent être les siennes : l'avertissement restait alors pour toujours. Corriger son adresse ne les confirme pas ; « Ce sont les miens », si.
+    savePrestations(restaurant, { address: "3 rue de l'Essai, 69000 Lyon", restaurant: r.restaurant! }); expect(readPrestations(restaurant)!.restaurant!.defaults).toBe(true);
+    savePrestations(restaurant, { restaurant: { ...r.restaurant!, defaults: false } });
+    expect(readPrestations(restaurant)!.restaurant).toEqual({ ...r.restaurant!, defaults: false });
+    expect(fs.readFileSync("src/components/studio/prestations-editor.tsx", "utf8")).toMatch(/onClick=\{\(\) => setTables\(\{ defaults: false \}\)\}>\{t\("Ce sont les miens"/);
+    run("UPDATE projects SET creneaux_confirmes=NULL WHERE id=?", restaurant); // la suite part de valeurs jamais confirmées
     savePrestations(restaurant, { restaurant: { openDays: [2, 3, 4, 5, 6], lunchSlots: "12:00, 12:45", dinnerSlots: "19:30, 20:15, 21:00", capacity: 30, minParty: 1, maxParty: 10 } });
     const after = readPrestations(restaurant)!.restaurant!;
     expect(after).toMatchObject({ openDays: [2, 3, 4, 5, 6], lunchSlots: "12:00, 12:45", capacity: 30, defaults: false });
