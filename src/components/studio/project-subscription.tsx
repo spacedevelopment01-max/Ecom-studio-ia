@@ -96,7 +96,7 @@ export function ProjectSubscriptionDialog({ projectId, name, open, onClose, onCh
           {s.status === "past_due" && (
             <div className="grid gap-3 rounded-2xl bg-warn-soft p-4 text-sm" role="status" data-paiement-refuse>
               <p><strong>{t("Votre dernier paiement n'est pas passé.", "Your last payment didn't go through.")}</strong> {t("Votre projet et vos données sont gardés, mais les créations sont arrêtées. Changez votre carte : le paiement est présenté à nouveau.", "Your project and data are kept, but creations are stopped. Change your card: the payment is attempted again.")}</p>
-              <Button size="sm" className="justify-self-start" title={pourquoi} disabled={ferme || !!busy} loading={busy === "carte"} onClick={() => run("carte", async () => { window.location.href = (await api<{ url: string }>("/api/billing/portail", { body: {} })).url; })}>{t("Changer ma carte", "Change my card")}</Button>
+              <Button size="sm" className="justify-self-start" title={pourquoi} disabled={ferme || !!busy} loading={busy === "carte"} onClick={() => run("carte", async () => { window.location.href = (await api<{ url: string }>("/api/billing/portail", { body: { projectId } })).url; })}>{t("Changer ma carte", "Change my card")}</Button>
             </div>
           )}
           {ferme && !s.managedByAdmin && <p className="rounded-2xl bg-paper-2 p-4 text-sm text-ink-2" data-paiement-ferme>{t("Le paiement en ligne n'est pas encore ouvert sur ce Studio : la recharge et le changement de forfait seront possibles dès son ouverture.", "Online payment isn't open on this Studio yet: top-ups and plan changes will be possible as soon as it opens.")}</p>}

@@ -8,7 +8,7 @@ import { id, now, one, run } from "@/lib/db";
 import { grantProjectPlan } from "@/lib/project-subscriptions";
 import { subscriptionOfProject } from "@/lib/project-billing";
 import { DELETE } from "@/app/api/projects/[id]/route";
-import { POST as portail } from "@/app/api/billing/portail/route";
+import { GET as cartes, POST as portail } from "@/app/api/billing/portail/route";
 import { GET as abonnement } from "@/app/api/projects/[id]/subscription/route";
 import { stripeFixture } from "./mission169-stripe-fixture";
 
@@ -55,6 +55,18 @@ it("changer sa carte : la bonne personne, une adresse contrôlée, un refus clai
   expect((await demande()).status).toBe(502);
   cle = false;
   expect((await demande()).status).toBe(503);
+});
+it("deux projets abonnés : chacun change sa carte, celui en retard d'abord, un projet étranger jamais", async () => {
+  const a = await abonne(), moi = qui, b = id();
+  run("INSERT INTO projects(id,user_id,name,created_at,updated_at) VALUES(?,?,?,?,?)", b, moi.id, "Second projet", now(), now());
+  run("UPDATE subscriptions SET status='past_due',source='stripe',stripe_customer_id='cus_second' WHERE user_id=?", grantProjectPlan(b, "vendre"));
+  expect((await (await cartes()).json()).cartes).toEqual([{ projectId: b, nom: "Second projet", enRetard: true }, { projectId: a.pid, nom: "Projet fictif", enRetard: false }]);
+  const demande = async (projectId?: string) => { let corps = ""; vi.stubGlobal("fetch", async (_u: string, o: any) => { corps = String(o.body); return new Response(JSON.stringify({ url: "https://billing.stripe.com/p/session/x" }), { status: 200 }); }); const r = await portail(new Request("http://studio.test/api", { method: "POST", body: JSON.stringify(projectId ? { projectId } : {}) })); return { etat: r.status, client: new URLSearchParams(corps).get("customer") }; };
+  expect(await demande(a.pid)).toEqual({ etat: 200, client: `cus_${moi.id}` });
+  expect(await demande(b)).toEqual({ etat: 200, client: "cus_second" });
+  expect(await demande()).toEqual({ etat: 200, client: "cus_second" });
+  await abonne();
+  expect((await demande(b)).etat).toBe(404);
 });
 it("une ancienne écriture de la période se lit comme un mois, avec son prix", async () => {
   const { pid } = await abonne();
