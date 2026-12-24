@@ -9,7 +9,9 @@ import { servicesContext } from "@/lib/ai/context";
 import { run } from "@/lib/db";
 import { loadProject, saveServices } from "@/lib/projects";
 import { ficheLegale } from "@/lib/sites/fiche-legale";
-import { companyNone, companyOf, saveCompany } from "@/lib/syna-agent/activity";
+import { adresseMontree, companyNone, companyOf, saveCompany } from "@/lib/syna-agent/activity";
+import { tenueSite } from "@/lib/syna-agent/custom-theme/render";
+import { motsDeDepart } from "@/lib/imprimes/textes";
 import { contactLines } from "@/lib/video-v2/promo";
 
 describe("ce qu'il ne veut pas montrer", () => {
@@ -47,6 +49,17 @@ describe("ce qu'il ne veut pas montrer", () => {
     const pid = await services({ address: "4 place Bellecour, 69002 Lyon" }, { address: CHEZ_LUI });
     saveCompany(pid, { addressDiscreet: true });
     expect(loadProject(pid).services.address).toBe("4 place Bellecour, 69002 Lyon");
+  });
+
+  it("une seule règle : ce lieu se lit aussi sur son site et ses imprimés, l'adresse discrète jamais", async () => {
+    const vu = (pid: string) => { const p = loadProject(pid), s = tenueSite(p, { pages: [] } as never, [], []); return { site: s.address, cache: s.addressDiscreet, imprime: motsDeDepart(p, "carte", "sobre", { pret: false } as never).adresse }; };
+    const salon = await services({ address: "4 place Bellecour, 69002 Lyon" }, { address: CHEZ_LUI, addressDiscreet: true });
+    expect(vu(salon)).toEqual({ site: "4 place Bellecour, 69002 Lyon", cache: false, imprime: "4 place Bellecour, 69002 Lyon" });
+    // Écrite autrement, c'est toujours chez lui : une fiche d'avant, où elle n'était pas encore partie de ses informations d'activité, ne la montre pas.
+    const chezLui = await services({ address: "12 rue des lilas, Lyon" }, { address: CHEZ_LUI, addressDiscreet: true });
+    expect(vu(chezLui)).toEqual({ site: null, cache: true, imprime: "" });
+    expect(adresseMontree({ addressDiscreet: true }, "4 place Bellecour, 69002 Lyon")).toEqual({ adresse: null, discrete: true });
+    expect(adresseMontree({ address: CHEZ_LUI }, "")).toEqual({ adresse: CHEZ_LUI, discrete: false });
   });
 
   it("« pas de téléphone » le retire pour de vrai ; une coordonnée obligatoire ne part jamais ainsi", async () => {

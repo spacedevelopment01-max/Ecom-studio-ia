@@ -14,7 +14,7 @@ import { GET as lireConnexions } from "@/app/api/connections/route";
 import { PATCH as regler } from "@/app/api/connections/[cid]/route";
 
 let u: any, a = "", b = "", cid = "";
-const vues = async (pid: string) => (await (await lireConnexions(new Request(`https://studio.test/api/connections?project=${pid}`), {} as any)).json()) as { connections: { id: string; linked: boolean }[]; plusieursProjets: boolean };
+const vues = async (pid: string) => (await (await lireConnexions(new Request(`https://studio.test/api/connections?project=${pid}`))).json()) as { connections: { id: string; linked: boolean }[]; plusieursProjets: boolean };
 const dire = (projectId: string, linked: boolean) => regler(new Request("https://studio.test/", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ projectId, linked }) }), { params: Promise.resolve({ cid }) } as any);
 
 beforeEach(async () => {

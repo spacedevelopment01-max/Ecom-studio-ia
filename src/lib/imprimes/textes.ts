@@ -10,7 +10,7 @@ import { listProducts } from "../products/catalog";
 import { C } from "../i18n-server";
 import { contactModesOf } from "../project-types";
 import type { Project } from "../projects";
-import { companyOf } from "../syna-agent/activity";
+import { adresseMontree, companyOf } from "../syna-agent/activity";
 import type { EtatDuCode } from "./code";
 import type { Mots, SupportId } from "./modeles";
 
@@ -61,7 +61,7 @@ function pres(p: Project, code: EtatDuCode, o: { titre?: boolean } = {}): string
 /** Les mots de départ d'un support et de sa mise en page ; `code` dit si une adresse existe à montrer. */
 export function motsDeDepart(p: Project, s: SupportId, modele: string, code: EtatDuCode, photo?: string | null): Mots {
   const c = companyOf(p.id), sv = p.services, services = p.business === "services", nom = net(p.brand?.name) || p.name, phrase = net(p.brand?.tagline), pret = code.pret;
-  const telephone = net(c.phone) || (services ? net(sv.phone) : ""), email = net(c.email) || (services ? net(sv.email) : ""), adresse = c.addressDiscreet ? "" : net(c.address) || (services ? net(sv.address) : "");
+  const telephone = net(c.phone) || (services ? net(sv.phone) : ""), email = net(c.email) || (services ? net(sv.email) : ""), adresse = net(adresseMontree(c, services ? sv.address : null).adresse);
   const [premier] = lignesDePrix(p, 1), montre = modele === "produit" ? produitAMontrer(p, photo) : null, question = code.cible?.assistante ? C(s === "etiquette" ? "Une question ?\nLa réponse est ici" : "Une question ? La réponse est ici", s === "etiquette" ? "A question?\nThe answer is here" : "A question? The answer is here") : pres(p, code);
   switch (s) {
     case "carte": return { personne: tient(40, c.directeur), fonction: metierDit(p, 60), telephone: tient(26, telephone), email: tient(60, email), adresse: tient(90, adresse), phrase: tient(70, phrase), appel: pret ? pres(p, code) : "" };

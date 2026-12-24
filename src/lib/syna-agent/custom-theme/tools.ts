@@ -37,7 +37,7 @@ import { cutoutPhoto, FOND_A_DETOURER } from "./cutout-photo";
 import { authenticSection, isCutoutPhoto, familySections, libSection, onlyFor, sectionByRef, isCardSection } from "./library";
 import { allSections, applyStructure, BUY_OPTIONS, checkCustomTheme, findSection, loadConcepts, loadCustomTheme, replaceOnce, requiredPages, saveConcepts, saveCustomTheme, scopedCss, sectionHtml, THEME_KEY, titreDe, MAX_PRODUCT_PAGES, undoCustomTheme, type CtSection, type CustomTheme, type MenuItem, type SiteKind, type StructureOp } from "./theme";
 import { listProducts } from "../../products/catalog";
-import { activityPlan, companyOf } from "../activity";
+import { activityPlan, adresseMontree, companyOf } from "../activity";
 import { brandBrief, remplacerLePassage, siteCopyModel } from "./brand";
 import { type Ambiance, DESIGN_CALLS_MAX, DESIGN_CAP_MICRO, DESIGN_OUTPUT_TOKENS, DESIGN_REVIEW_SYSTEM, DESIGN_SYSTEM, DESIGN_TYPICAL_MICRO, DesignPatchSchema, DesignSchema, applyDesignPatch, designGaps, designPrompt, intentText, varietyGaps, type Design } from "./design";
 import { referencesBrief, sectorOf } from "./references";
@@ -282,8 +282,8 @@ export function dossierPreuves(ctx: ToolContext): Preuves {
   try {
     const co = companyOf(p.id);
     if (p.services?.hours?.trim()) extra.horaires = p.services.hours.trim().slice(0, 120);
-    const address = (p.services?.address || co.address || "").trim();
-    if (address && co.addressDiscreet !== true && p.business === "services") extra.adresse = address.slice(0, 120);
+    const { adresse } = adresseMontree(co, p.services?.address);
+    if (adresse && p.business === "services") extra.adresse = adresse.slice(0, 120);
   } catch { /* fiche absente */ }
   return preuvesDe(lines, extra);
 }
@@ -301,8 +301,8 @@ export function ordreContext(ctx: ToolContext, site: SiteKind, families = 0): { 
   const p = project(ctx);
   const sector = (() => { try { return sectorOf(offerWords(ctx), site.business); } catch { return null; } })();
   const co = (() => { try { return companyOf(p.id); } catch { return {} as ReturnType<typeof companyOf>; } })();
-  const area = (p.services?.area ?? "").trim(), address = (p.services?.address || co.address || "").trim(), hours = (p.services?.hours ?? "").trim();
-  const shown = !!address && co.addressDiscreet !== true;
+  const area = (p.services?.area ?? "").trim(), hours = (p.services?.hours ?? "").trim();
+  const shown = !!adresseMontree(co, p.services?.address).adresse;
   const mobile = site.business === "services" && !!area && !shown;
   const plats = (() => { try { return (tenueMetiers(p.id).carte ?? []).reduce((n, r) => n + r.items.length, 0); } catch { return 0; } })();
   const types = typesAccueilPermis({ business: site.business, products: site.products, families, secteur: sector?.key ?? null, mobile, lieu: plats > 0 || (shown && !!hours) });
@@ -316,7 +316,8 @@ function brandAssets(projectId: string): { has: string[]; lacks: string[] } {
   try { const n = listProducts(projectId).length; if (n) has.push(`${n} produit(s) avec leurs vraies photos`); } catch { /* catalogue absent */ }
   try { const c = companyOf(projectId); if (c.shipping) has.push(`livraison : ${c.shipping}`); if (c.returns) has.push(`retours : ${c.returns}`);
     // Adresse discrète (demande du client) : aucune pièce qui la mette en avant (accès, plan, itinéraire).
-    if (c.address && c.addressDiscreet === true) lacks.push("adresse à montrer (le client la veut seulement dans les informations légales : aucune pièce d'accès, de plan ni d'itinéraire ; sa zone desservie à la place)"); else if (c.address) has.push(`adresse : ${c.address}`); } catch { /* fiche absente */ }
+    const lieu = adresseMontree(c, loadProject(projectId).services?.address);
+    if (c.address && lieu.discrete) lacks.push("adresse à montrer (le client la veut seulement dans les informations légales : aucune pièce d'accès, de plan ni d'itinéraire ; sa zone desservie à la place)"); else if (lieu.adresse) has.push(`adresse : ${lieu.adresse}`); } catch { /* fiche absente */ }
   const o = loadShopOffers(projectId);
   // Seulement ce qu'une pièce du site sait montrer : annoncer un abonnement, des points ou des cadeaux par paliers ferait écrire une promesse vide.
   const offers = [o.quantity ? "offre sur la quantité (tn-lots)" : "", o.packs.length ? "packs (tn-packs)" : "", o.promo ? "promotion datée (tn-offre-moment)" : "", o.fenetreOffre ? "fenêtre d'offre (tn-fenetre-offre)" : ""].filter(Boolean);

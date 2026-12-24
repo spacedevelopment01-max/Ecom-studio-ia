@@ -12,7 +12,7 @@ import { now } from "../db";
 import { demandeRedite } from "../gestion/dire";
 import { L, runWithLang } from "../i18n-server";
 import { langueDesClients, loadProject } from "../projects";
-import { companyOf } from "../syna-agent/activity";
+import { adresseMontree, companyOf } from "../syna-agent/activity";
 import { FETES, jourDit, leBonMoment, raisonDe, type Occasion } from "./bon-moment";
 import { carnet, lienDAvis, type AEcarter, type FicheCarnet } from "./carnet";
 import { debutReponse, personneDeLaDemande, trierDemande } from "./demandes";
@@ -27,7 +27,7 @@ function leProfessionnel(projectId: string) {
   const p = loadProject(projectId), c = companyOf(projectId), s = p.services, langue = langueDesClients(projectId), lien = s.bookingUrl?.trim() ?? "";
   return {
     langue, dire: (fr: string, en: string) => (langue === "en" ? en : fr), nom: (p.brand?.name ?? c.legalName ?? "").trim(), telephone: (s.phone || c.phone || "").trim(),
-    horaires: (s.hours ?? "").trim(), zone: (s.area ?? "").trim(), adresse: c.addressDiscreet ? "" : (s.address || c.address || "").replace(/\s*\n\s*/g, ", ").trim(), prestations: s.services ?? [], reserver: /^https?:\/\/\S+$/i.test(lien) ? lien : "",
+    horaires: (s.hours ?? "").trim(), zone: (s.area ?? "").trim(), adresse: (adresseMontree(c, s.address).adresse ?? "").replace(/\s*\n\s*/g, ", ").trim(), prestations: s.services ?? [], reserver: /^https?:\/\/\S+$/i.test(lien) ? lien : "",
   };
 }
 type Pro = ReturnType<typeof leProfessionnel>;

@@ -23,9 +23,10 @@ const title = opt("--title") ?? fail("--title obligatoire");
 const description = opt("--description") ?? fail("--description obligatoire");
 
 const { one } = await import("../src/lib/db");
-const { shopifyConnection, pushProductSeo, readProductSeo, compareSeo } = await import("../src/lib/integrations/shopify");
+const { pushProductSeo, readProductSeo, compareSeo } = await import("../src/lib/integrations/shopify");
+const { boutiqueDuProjet } = await import("../src/lib/integrations/boutique-du-projet");
 const p = one<{ user_id: string }>("SELECT user_id FROM projects WHERE id = ?", projectId) ?? fail("Projet introuvable.");
-const c = shopifyConnection(p.user_id, projectId) ?? fail("Aucune boutique Shopify reliée à ce projet (onglet Connexions).");
+const c = boutiqueDuProjet(p.user_id, projectId) ?? fail("Aucune boutique Shopify reliée à ce projet (onglet Connexions).");
 
 const sent = await pushProductSeo(c, productId, { title, description });
 console.log(`Envoi : ${sent.status}${sent.detail ? ` (${sent.detail})` : ""}`);

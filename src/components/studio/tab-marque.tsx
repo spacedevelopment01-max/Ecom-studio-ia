@@ -316,6 +316,7 @@ function NomEtPhrase({ nom, phrase, apres }: { nom: string; phrase: string; apre
         <Field label={t("Votre phrase", "Your line")}><Input value={p} maxLength={140} onChange={(e) => setP(e.target.value)} /></Field>
       </div>
       {n.trim() !== nom.trim() && !!n.trim() && <p className="text-sm text-muted">{t("Votre logo et votre planche portent l'ancien nom : ce sont des images, SINA devra les refaire. Vérifiez aussi que l'adresse Internet du nouveau nom est libre.", "Your logo and board carry the old name: they are images SINA will need to redo. Also check the web address for the new name is free.")}</p>}
+      {!!phrase.trim() && !p.trim() && <p className="text-sm text-muted">{t("Votre marque n'aura plus de phrase. Si votre site la montre, elle y reste : demandez à SINA de l'enlever.", "Your brand will have no line. If your site shows it, it stays there: ask SINA to remove it.")}</p>}
       <div className="flex flex-wrap items-center gap-3"><Button loading={busy} disabled={!change} onClick={save}>{t("Enregistrer", "Save")}</Button></div>
     </Card>
   );

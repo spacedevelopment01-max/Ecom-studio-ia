@@ -63,6 +63,18 @@ function memeEndroit(a?: string | null, b?: string | null): boolean {
   return court.length > 2 && court.every((m) => long.includes(m));
 }
 
+/**
+ * L'ADRESSE QUE TOUT LE MONDE PEUT VOIR (une seule règle, 24 décembre 2026) : le lieu où il reçoit, sinon l'adresse de son entreprise. « Seulement dans les
+ * mentions légales » cache CETTE adresse ; un autre endroit écrit dans son activité (un salon, un atelier) se montre partout. Son site le cachait aussi, alors
+ * que ses publications le donnaient. `discrete` : il n'y a rien à montrer, et c'est son choix.
+ */
+export function adresseMontree(company: Pick<Company, "address" | "addressDiscreet">, lieu?: string | null): { adresse: string | null; discrete: boolean } {
+  const ici = (lieu ?? "").trim(), sienne = (company.address ?? "").trim();
+  if (company.addressDiscreet !== true) return { adresse: ici || sienne || null, discrete: false };
+  const autre = ici && sienne && !memeEndroit(ici, sienne) ? ici : null;
+  return { adresse: autre, discrete: !autre };
+}
+
 /** Enregistre les coordonnées dans les réglages du projet (jamais effacées : un champ absent reste tel quel). */
 export function saveCompany(projectId: string, fields: Company): Company {
   const p = loadProject(projectId);

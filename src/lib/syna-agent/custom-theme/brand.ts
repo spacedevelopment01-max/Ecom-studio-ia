@@ -27,7 +27,7 @@ import { loadWordingRules, wordingPromptLine } from "../../client-wording";
 import { listProducts } from "../../products/catalog";
 import { peopleAllowed } from "../../people-policy";
 import { loadFamilyChoice, siteArtUniverse, type FamilyUniverse } from "../section-families";
-import { activityPlan } from "../activity";
+import { activityPlan, adresseMontree } from "../activity";
 import { faitsPermisDuProjet, faitsPourLeControle, ligneDesFaitsPourLesTextes } from "../faits-a-montrer";
 import { asShown, clientNotes, clientNotesBrief, factFlags, fillKnownGaps, shownFacts, siteFacts } from "./site-facts";
 import { hoursLine, zoneCities } from "./tenue-data";
@@ -355,7 +355,7 @@ export function brandBrief(p: Project, j: Journey | null, usage: "site" | "publi
     plan?.company.mediateur ? `Médiateur de la consommation (à écrire dans les informations légales, tel quel) : ${plan.company.mediateur}.` : "",
     plan?.company.hebergeur ? `Hébergeur du site (à écrire dans les mentions légales, tel quel) : ${plan.company.hebergeur}.` : "",
     ((c) => (c.length ? `Coordonnées : ${c.join(" · ")}.` : ""))([plan?.company.legalName, plan?.company.email, plan?.company.address, plan?.company.phone].filter((x): x is string => !!x)),
-    plan?.company.addressDiscreet === true && plan.company.address ? "ADRESSE DISCRÈTE (demande du client) : son adresse ne s'écrit QUE dans les informations légales, jamais ailleurs sur le site (ni pied de page, ni contact, ni carte, ni itinéraire) ; ailleurs, on dit la zone où il se déplace." : "",
+    plan?.company.addressDiscreet === true && plan.company.address ? ((lieu) => `ADRESSE DISCRÈTE (demande du client) : ${lieu ? `« ${plan.company.address} »` : "son adresse"} ne s'écrit QUE dans les informations légales, jamais ailleurs sur le site (ni pied de page, ni contact, ni carte, ni itinéraire) ; ailleurs, on dit ${lieu ? `où il reçoit : « ${lieu} »` : "la zone où il se déplace"}.`)(adresseMontree(plan.company, p.services?.address).adresse) : "",
     // Entreprise de services : ce que le profil sait et que les pièces afficheront telles quelles (essai réel du 16
     // novembre 2026 : le rédacteur ne recevait ni les prestations, ni les horaires, ni la zone).
     ...(p.business === "services" ? ((sv) => [

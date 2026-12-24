@@ -39,6 +39,7 @@ import { isPublicAppUrl, publicMediaUrl } from "../public-url";
 import { createProduct, findByRemote, findLink, getProduct, linksOf, listProducts, productFileName, saveLink, setVariantStock, type StudioProduct } from "./catalog";
 import { descriptionComplete, sansBloc } from "./infos-obligatoires";
 import { avecPrixProuve, comparaison } from "./prix-prouve";
+import type { Connection } from "../social/publish";
 import { boutiqueDuProjet } from "../integrations/boutique-du-projet";
 import { wooConnector } from "./connectors/woocommerce";
 import { prestaConnector } from "./connectors/prestashop";

@@ -20,7 +20,7 @@ import { FONT_FILES } from "../../theme/render";
 import { assetUrl } from "../../library";
 import { fontOf, fontsCss } from "../mockup-code/code-mockup";
 import { decideBuyFeatures, deliveryFrom, freeShippingFrom, loadShopOffers, type BuyFeatures } from "../product-features";
-import { companyOf } from "../activity";
+import { adresseMontree, companyOf } from "../activity";
 import { buyBlockData, withRealBuyBlock, withTenueAchat } from "./buy-block";
 import { authenticSection, DEMO_BRANDS, LIBRARY_DIR, sectionLibrary, sectionTraits, withBrandName, withoutMissingPhotos } from "./library";
 import { allSections, drawerOf, hasCoque, loadCustomTheme, sansLesCachees, sectionHtml, type CtPage, type CtSection, type CustomTheme, type SiteSettings } from "./theme";
@@ -509,14 +509,14 @@ export function fichePhotos(t: CustomTheme): Map<string, string> {
  */
 export function tenueSite(p: Pick<Project, "id"> & { services?: Project["services"] }, t: CustomTheme, products: TenueProduct[], prestations: TenuePrestation[]): TenueSite {
   const co = (() => { try { return companyOf(p.id); } catch { return {}; } })() as { email?: string; phone?: string; address?: string; shipping?: string; returns?: string; addressDiscreet?: boolean };
-  const sv = p.services ?? (() => { try { return loadProject(p.id).services; } catch { return null; } })();
+  const sv = p.services ?? (() => { try { return loadProject(p.id).services; } catch { return null; } })(), lieu = adresseMontree(co, sv?.address);
   const shop = t.pages.find((x) => x.key === "shop")?.key ?? null;
   const names = [...new Set(products.flatMap((x) => x.families ?? []))];
   const families = shop ? names.map((name) => { const inside = products.filter((x) => (x.families ?? []).includes(name)); return { name, to: `${shop}:${name}`, image: inside.find((x) => x.image)?.image ?? null, products: inside.map((x) => x.title) }; }) : [];
   // Articles du journal : ceux qui sont prêts ou publiés (un brouillon n'est pas montré), nettoyés à la lecture.
   const articles = (() => { try { return all<{ title: string; excerpt: string; tags: string; cover_asset_id: string | null; body_html: string }>("SELECT title, excerpt, tags, cover_asset_id, body_html FROM blog_articles WHERE project_id = ? AND deleted_at IS NULL AND status != 'draft' ORDER BY updated_at DESC LIMIT 12", p.id).map((r) => ({ title: r.title, excerpt: r.excerpt, tag: ((() => { try { return (JSON.parse(r.tags || "[]") as string[])[0]; } catch { return null; } })()) ?? null, image: r.cover_asset_id ? assetUrl({ id: r.cover_asset_id }) : null, bodyHtml: sanitizeBlogHtml(r.body_html) })); } catch { return []; } })();
   const legal = (() => { try { return ficheLegale(p.id); } catch { return null; } })(), projet = (() => { try { return loadProject(p.id); } catch { return null; } })(), nom = projet ? projet.brand?.name || projet.name : null;
-  return { legal, nom, paiementShopify: projet?.business !== "services" && projet?.platform === "shopify", phone: sv?.phone || co.phone || null, email: co.email || null, address: co.addressDiscreet === true ? null : sv?.address || co.address || null, addressDiscreet: co.addressDiscreet === true, hours: sv?.hours || null, area: sv?.area || null, shipping: co.shipping ?? null, returns: co.returns ?? null, families, prestations, products, articles, freeFrom: freeShippingFrom(co.shipping), ...tenueMetiers(p.id), vitrine: tenueVitrine(p.id) };
+  return { legal, nom, paiementShopify: projet?.business !== "services" && projet?.platform === "shopify", phone: sv?.phone || co.phone || null, email: co.email || null, address: lieu.adresse, addressDiscreet: lieu.discrete, hours: sv?.hours || null, area: sv?.area || null, shipping: co.shipping ?? null, returns: co.returns ?? null, families, prestations, products, articles, freeFrom: freeShippingFrom(co.shipping), ...tenueMetiers(p.id), vitrine: tenueVitrine(p.id) };
 }
 /** Le catalogue vu par le menu : repère, nom et familles de chaque produit. */
 export const menuProducts = (projectId: string): MenuProduct[] => { try { return listProducts(projectId).map((p) => ({ handle: p.handle, title: p.data.title, categories: p.data.categories })); } catch { return []; } };
