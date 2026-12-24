@@ -60,13 +60,13 @@ export function refusDuFichier(f: { name: string; size: number; type: string }, 
   return null;
 }
 /** Envoie les fichiers un par un : un mauvais fichier ne fait jamais perdre les autres, et chacun a sa réponse. */
-export async function envoyerFichiers(projectId: string, fichiers: File[], o: { folderId?: string | null; medias?: boolean; t: Mots; avance?: (fait: number, total: number) => void }): Promise<Envoi[]> {
+export async function envoyerFichiers(projectId: string, fichiers: File[], o: { folderId?: string | null; /** Rangé comme une photo ou une vidéo du client (« original »). */ role?: string; medias?: boolean; t: Mots; avance?: (fait: number, total: number) => void }): Promise<Envoi[]> {
   const out: Envoi[] = [];
   for (const [i, f] of fichiers.entries()) {
     o.avance?.(i, fichiers.length);
     const refus = refusDuFichier(f, o.t, o.medias);
     if (refus) { out.push({ nom: f.name, ok: false, raison: refus }); continue; }
-    const form = new FormData(); form.append("files", f); if (o.folderId) form.append("folderId", o.folderId);
+    const form = new FormData(); form.append("files", f); if (o.folderId) form.append("folderId", o.folderId); if (o.role) form.append("role", o.role);
     try { const r = await api<{ assets: AssetView[] }>(`/api/projects/${projectId}/files`, { form }); out.push({ nom: f.name, ok: true, fichier: r.assets[0] }); }
     catch (e) { out.push({ nom: f.name, ok: false, raison: (e as Error).message }); }
   }

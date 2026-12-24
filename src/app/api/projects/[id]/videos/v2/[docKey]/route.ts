@@ -11,6 +11,7 @@ import { applyVideoOps, VideoOpError, type VideoOp } from "@/lib/video-v2/ops";
 import { localVideoEdit } from "@/lib/video-v2/local-edit";
 import { localVideoChecks } from "@/lib/video-v2/quality";
 import { timeline, toSrt, toVtt } from "@/lib/video-v2/doc";
+import { songStyleFor } from "@/lib/media/song";
 import type { VideoDocument } from "@/lib/video-v2/types";
 import {requiresClipRevisionQuote}from '@/lib/video-v2/clip-revision-contract';
 
@@ -23,10 +24,20 @@ function review(doc: VideoDocument) {
   return { problems: c.issues, codes: c.codes, durationS: timeline(doc).total };
 }
 
+/** Sa musique, même coupée : celle de la dernière version qui en avait une, sinon celle du métier. « Avec musique » remettait un autre morceau. */
+function saMusique(p: Project, docKey: string, doc: VideoDocument): VideoDocument["audio"]["music"] {
+  if (doc.audio.music) return doc.audio.music;
+  for (const v of listVideoVersions(p.id, docKey)) {
+    const m = videoVersionDoc(p.id, docKey, v.version)?.audio.music;
+    if (m) return m;
+  }
+  return { source: "synth", mood: "warm", gainDb: -14, style: songStyleFor(p), seed: p.id };
+}
+
 function view(p: Project, docKey: string) {
   const cur = latestVideo(p.id, docKey);
   if (!cur) throw new HttpError(404, L("Vidéo introuvable.", "Video not found."));
-  return { docKey, doc: cur.doc, version: cur.version, versions: listVideoVersions(p.id, docKey), ...review(cur.doc) };
+  return { docKey, doc: cur.doc, version: cur.version, versions: listVideoVersions(p.id, docKey), musique: saMusique(p, docKey, cur.doc), ...review(cur.doc) };
 }
 
 function save(p: Project, docKey: string, doc: VideoDocument, note: string) {
@@ -94,7 +105,7 @@ export const POST = handle(async (req: Request, ctx: DocCtx) => {
     }
     case "edit": {
       if (!b.instruction?.trim()) throw new HttpError(400, L("Demande manquante.", "Missing request."));
-      const r = localVideoEdit(cur.doc, b.instruction);
+      const r = localVideoEdit(cur.doc, b.instruction, saMusique(p, docKey, cur.doc));
       if (!r.local) return ok({ ...view(p, docKey), edit: { local: false, reason: r.reason, choice: r.choice ?? null, paid: r.paid ?? null } });
       save(p, docKey, applyVideoOps(cur.doc, r.ops), `retouche locale : ${r.summary}`);
       return ok({ ...view(p, docKey), edit: { local: true, summary: r.summary } });

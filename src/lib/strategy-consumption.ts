@@ -93,6 +93,8 @@ export function contentStrategy(projectId:string,module:string,contentId:string)
 
 /** Communication jobs pin their content's strategy, not the latest default. Website jobs stay general. */
 export function communicationJob(type:string,payload:any):boolean {
+ // La banque de plans et le montage de ses propres images ne parlent à personne en particulier : une entreprise de services sans angle y a droit aussi.
+ if(type==='video.montage'||type.startsWith('video.bank.'))return false;
  if(type.startsWith('video.')&&(payload?.request?.purpose==='site'||payload?.request?.siteAmbience||!payload?.request?.ask?.purpose&&['website','shop_page'].includes(payload?.request?.ask?.platform)))return false;
  return type==='image.ai_post'||/^(social\.|post\.|calendar\.|ads\.|campaign\.|ugc\.|video\.)/.test(type)||(type==='content.v2'&&payload?.request?.type==='ad_copy');
 }
@@ -106,6 +108,7 @@ export function jobStrategy(projectId:string,type:string,payload:any,executing=f
  const own=contentId?contentStrategy(projectId,'post',contentId):payload?.campaignId?contentStrategy(projectId,'campaign',payload.campaignId):docKey?(()=>{const r=one<{id:string}>('SELECT id FROM video_documents WHERE project_id=? AND doc_key=? ORDER BY version DESC LIMIT 1',projectId,docKey);return r?contentStrategy(projectId,'video',r.id):null;})():null;
  if(own)return own;
  if(type==='post.publish'&&contentId)return null; // Legacy approved publication: native send gates still apply.
+ if(type==='video.v2.render'&&docKey)return null; // Refaire le rendu d'une vidéo faite sans angle n'en demande pas un.
  const requested=payload?.angleId??payload?.request?.angleId;
  const inherited=strategySelection(projectId);
  if(!requested&&!executing&&inherited)return inherited;

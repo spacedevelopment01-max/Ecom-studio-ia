@@ -38,11 +38,15 @@ export async function imageDelivery(projectId: string, references: (string | nul
 
 /** Un fichier vidéo est attendu, pas seulement un scénario ou un document de montage. Aucun appel réseau. */
 export async function videoDelivery(projectId:string,assetId:string|null|undefined) {
-  function refuse():never {throw new UserFacingError(L("La vidéo ne peut pas être livrée : il manque sa photo de départ, son fichier ou sa vérification. Ce qui est fait est gardé ; rien ne se relance tout seul.","The video can't be delivered: its starting photo, its file or its check is missing. What's done is kept; nothing restarts on its own."));}
+  function refuse(raison=""):never {
+    if(raison)throw new UserFacingError(L(`La vidéo n'a pas passé son contrôle : ${raison}. Ce qui est fait est gardé ; rien ne se relance tout seul.`,`The video didn't pass its check: ${raison}. What's done is kept; nothing restarts on its own.`));
+    throw new UserFacingError(L("La vidéo ne peut pas être livrée : il manque sa photo de départ, son fichier ou sa vérification. Ce qui est fait est gardé ; rien ne se relance tout seul.","The video can't be delivered: its starting photo, its file or its check is missing. What's done is kept; nothing restarts on its own."));
+  }
   const a=assetId?getAsset(assetId):null;
   if(!a||a.project_id!==projectId||a.deleted_at||a.kind!=="video"||!/^video\//.test(a.mime))refuse();
   const meta=json<any>(a.meta,{});
-  if(a.status==="rejected"||meta.gate?.fatal||meta.gate?.verdict==="REJECTED")refuse();
+  // Refusée par son contrôle : la raison trouvée se dit ; « il manque sa photo de départ » envoyait le client chercher une photo qui était là.
+  if(a.status==="rejected"||meta.gate?.fatal||meta.gate?.verdict==="REJECTED")refuse(redact(String(meta.gate?.reason??"").replace(/^(?:à corriger|à ne pas garder|to fix|not to be kept)\s*:\s*/i,"").replace(/[.\s]+$/,"")).slice(0,300));
   try{
     const file=storagePath(a.storage_key);if(!fs.statSync(file).isFile()||fs.statSync(file).size===0)refuse();
     const {stdout}=await execTool("ffprobe",["-v","error","-protocol_whitelist","file,pipe","-show_entries","format=duration:stream=codec_type,width,height","-of","json",file],{timeout:15000});

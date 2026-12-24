@@ -34,7 +34,7 @@ import type { Project } from "@/lib/projects";
 import { confirmPhotoRights } from "@/lib/video-v2/journal";
 export const runtime = "nodejs";
 
-const Subject = z.discriminatedUnion("kind", [z.object({ kind: z.literal("product"), key: z.string().min(1).max(80) }), z.object({ kind: z.literal("service"), name: z.string().min(1).max(120) })]);
+const Subject = z.discriminatedUnion("kind", [z.object({ kind: z.literal("product"), key: z.string().min(1).max(80) }), z.object({ kind: z.literal("service"), name: z.string().min(1).max(160) })]);
 const Req = z.object({
   mode:z.enum(["ai","stock"]).optional(),
   generation:z.enum(["direct","reference","staged"]).default("direct"),

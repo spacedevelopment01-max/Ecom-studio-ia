@@ -6,6 +6,7 @@
  */
 import { assetData, getAsset, saveAsset } from "../library";
 import { loadProject } from "../projects";
+import { produitRepere } from "../products/produit-repere";
 import { aiClip, videoProviderAvailable } from "../ai/media-providers";
 import { NO_PEOPLE_EN, peopleAllowedFor } from "../people-policy";
 import { UserFacingError, type JobContext } from "../jobs";
@@ -39,7 +40,7 @@ export function noClipMessage(d: StockClipDiag, topic: string, broad: boolean, s
 
 /** Plans libres de droits sur un sujet (du métier ou de l'univers du produit) ; renvoie les plans ajoutés. */
 export async function findBankClips(ctx: JobContext, projectId: string, r: { topic?: string; aspect: BankAspect; count: number; broad?: boolean; silhouettes?: boolean }) {
-  const p = loadProject(projectId);
+  const lu = loadProject(projectId), p = { ...lu, product: produitRepere(lu) };
   // Le texte tapé par le client est cherché tel quel, en premier ; sans texte, le métier ou le produit.
   const typed = r.topic?.trim() || undefined;
   const topic = typed || [p.product.category, p.product.name].filter(Boolean).join(" — ") || p.name;
