@@ -18,3 +18,12 @@ export function adresseMontree(company: { address?: string | null; addressDiscre
   const autre = ici && sienne && !memeEndroit(ici, sienne) ? ici : null;
   return { adresse: autre, discrete: !autre };
 }
+
+/**
+ * Ce que fait la case « Adresse » de son activité quand il ne veut son adresse que dans ses mentions légales : `ecrite`, ce qu'il a sous les yeux ; `gardee`, ce qui
+ * est enregistré. Rien de réservé : null. La réécrire ici la montre de nouveau : il faut le lui dire avant.
+ */
+export function ceQueFaitLAdresse(company: { address?: string | null; addressDiscreet?: boolean }, ecrite: string, gardee: string): "vide" | "ailleurs" | "reservee" | "remontree" | null {
+  if (company.addressDiscreet !== true) return null;
+  return !ecrite.trim() ? "vide" : !memeEndroit(ecrite, company.address) ? "ailleurs" : gardee.trim() ? "reservee" : "remontree";
+}

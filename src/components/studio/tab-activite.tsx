@@ -6,6 +6,7 @@ import { AlertCircle, CheckCircle2, ImagePlus, Plus, Save, Store, Trash2 } from 
 import { api, Button, Card, Field, Input, Select, Spinner, Textarea, useApi, useToast, Ligne } from "../ui";
 import { useProject } from "./project-context";
 import { useSaisie } from "./saisie";
+import { ceQueFaitLAdresse } from "@/lib/adresse-montree";
 import { SiteAJour } from "./site-a-jour";
 import { AssetThumb, EngineNotice, JobProgress, SectionTitle, useActive, type AssetView } from "./common";
 import { FromSiteBadge } from "./existing-site";
@@ -36,8 +37,13 @@ export default function TabActivite() {
   const change = <K extends keyof ServiceProfile>(k: K, v: ServiceProfile[K]) => poser((x) => ({ offer: { ...x.offer, [k]: v } }));
   const editFact = (i: number, patch: Partial<Fact>) => poser((x) => ({ facts: x.facts.map((f, k) => (k === i ? { ...f, ...patch, source: "user" } : f)) }));
   const sansContact = offer.contactModes?.length === 0;
-  // Son adresse est réglée « seulement dans les mentions légales » : celle qu'il écrit ici ne se montrerait pas, et rien ne le disait.
-  const discrete = (data.settings as { company?: { addressDiscreet?: boolean } }).company?.addressDiscreet === true && !!offer.address.trim();
+  // Son adresse est réglée « seulement dans les mentions légales » : ce que cette case fait alors se dit, avant qu'il n'enregistre.
+  const societe = (data.settings as { company?: { address?: string; addressDiscreet?: boolean } }).company;
+  const cas = ceQueFaitLAdresse(societe ?? {}, offer.address, data.services.address), aideAdresse = !cas ? undefined
+    : cas === "vide" ? t("Vide : votre adresse ne se lit que dans vos mentions légales, comme vous l'avez demandé. Un lieu écrit ici se montre partout.", "Empty: your address appears only in your legal notice, as you asked. A place written here is shown everywhere.")
+    : cas === "ailleurs" ? t("Ce lieu se montre partout. L'adresse de votre entreprise, elle, reste dans vos mentions légales.", "This place is shown everywhere. Your business address stays in your legal notice.")
+    : cas === "reservee" ? t("Elle ne se lit que dans vos mentions légales, comme vous l'avez demandé dans « Votre entreprise » (onglet Site).", "It appears only in your legal notice, as you asked in “Your business” (Website tab).")
+    : t("C'est l'adresse que vous avez réservée à vos mentions légales : l'enregistrer ici la montre de nouveau partout.", "This is the address you kept for your legal notice: saving it here shows it everywhere again.");
   const missing = missingActivity(data.services);
   const MISSING: Record<string, string> = {
     services: t("Vos prestations", "Your services"),
@@ -138,7 +144,7 @@ export default function TabActivite() {
             <SectionTitle title={t("Zone, horaires et contact", "Area, hours and contact")}>{t("Écrits une seule fois ici ; votre site les reprend en haut, en bas et sur la page Contact.", "Written once here; your site uses them at the top, bottom and on the Contact page.")}</SectionTitle>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label={t("Zone d'intervention", "Service area")} htmlFor="act-area"><Input id="act-area" value={offer.area} maxLength={300} onChange={(e) => change("area", e.target.value)} placeholder={t("Ex. Lyon et 30 km autour", "E.g. Leeds and 20 miles around")} /></Field>
-              <Field label={t("Adresse (si vous recevez du public)", "Address (if customers visit you)")} htmlFor="act-address" hint={discrete ? t("Elle ne se montre pas sur votre site : dans « Votre entreprise » (onglet Site), votre adresse est réglée pour n'être écrite que dans vos mentions légales.", "It isn't shown on your site: in “Your business” (Website tab), your address is set to appear only in your legal notice.") : undefined}><Input id="act-address" value={offer.address} maxLength={300} autoComplete="street-address" onChange={(e) => change("address", e.target.value)} /></Field>
+              <Field label={t("Adresse (si vous recevez du public)", "Address (if customers visit you)")} htmlFor="act-address" hint={aideAdresse}><Input id="act-address" value={offer.address} maxLength={300} autoComplete="street-address" onChange={(e) => change("address", e.target.value)} /></Field>
               <Field label={t("Téléphone", "Phone")} htmlFor="act-phone"><Input id="act-phone" type="tel" value={offer.phone} maxLength={40} autoComplete="tel" onChange={(e) => change("phone", e.target.value)} /></Field>
               <Field label={t("Courriel", "Email")} htmlFor="act-email"><Input id="act-email" type="email" value={offer.email} maxLength={160} autoComplete="email" onChange={(e) => change("email", e.target.value)} /></Field>
               <div className="sm:col-span-2">

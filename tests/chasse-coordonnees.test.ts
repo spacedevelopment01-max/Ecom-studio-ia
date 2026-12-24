@@ -13,6 +13,7 @@ import { adresseMontree, companyNone, companyOf, saveCompany } from "@/lib/syna-
 import { tenueSite } from "@/lib/syna-agent/custom-theme/render";
 import { motsDeDepart } from "@/lib/imprimes/textes";
 import { contactLines } from "@/lib/video-v2/promo";
+import { ceQueFaitLAdresse } from "@/lib/adresse-montree";
 import { creerAgenda } from "@/lib/agenda";
 import { ficheAssistante } from "@/lib/suivi/assistante";
 import { morceaux } from "@/lib/suivi/ma-fiche-google";
@@ -74,6 +75,15 @@ describe("ce qu'il ne veut pas montrer", () => {
     // Rien de caché : la même adresse partout.
     const ouvert = await services({ address: CHEZ_LUI }, { address: CHEZ_LUI });
     expect(vu(ouvert)).toEqual({ rdv: CHEZ_LUI, assistante: CHEZ_LUI, google: CHEZ_LUI });
+  });
+
+  it("la case « Adresse » de son activité dit ce qu'elle fait, avant qu'il n'enregistre", () => {
+    const reserve = { address: CHEZ_LUI, addressDiscreet: true };
+    expect(ceQueFaitLAdresse({ address: CHEZ_LUI }, CHEZ_LUI, CHEZ_LUI)).toBeNull();
+    expect(ceQueFaitLAdresse(reserve, " ", "")).toBe("vide");
+    expect(ceQueFaitLAdresse(reserve, "4 place Bellecour, 69002 Lyon", "")).toBe("ailleurs");
+    expect(ceQueFaitLAdresse(reserve, "12 rue des lilas, Lyon", "")).toBe("remontree");
+    expect(ceQueFaitLAdresse(reserve, CHEZ_LUI, CHEZ_LUI)).toBe("reservee");
   });
 
   it("il déménage et garde sa nouvelle adresse discrète : l'ancienne ne se montre pas à la place", async () => {
