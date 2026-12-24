@@ -28,7 +28,9 @@ export function loadWordingRules(projectId: string): WordingRule[] {
 export function addWordingRule(projectId: string, rule: WordingRule): WordingRule[] {
   const avoid = rule.avoid.trim();
   if (!avoid) return loadWordingRules(projectId);
-  const next = [...loadWordingRules(projectId).filter((r) => r.avoid.toLowerCase() !== avoid.toLowerCase()), { avoid, use: rule.use.trim(), ...(rule.note ? { note: rule.note } : {}), ...(rule.avoidGender ? { avoidGender: rule.avoidGender } : {}), ...(rule.useGender ? { useGender: rule.useGender } : {}) }];
+  // Il change d'avis (« chronographe, plus montre ») : la consigne inverse s'en va, sinon les deux partaient ensemble à l'IA.
+  const inverse = (r: WordingRule) => r.avoid.toLowerCase() === rule.use.trim().toLowerCase() && r.use.toLowerCase() === avoid.toLowerCase();
+  const next = [...loadWordingRules(projectId).filter((r) => r.avoid.toLowerCase() !== avoid.toLowerCase() && !inverse(r)), { avoid, use: rule.use.trim(), ...(rule.note ? { note: rule.note } : {}), ...(rule.avoidGender ? { avoidGender: rule.avoidGender } : {}), ...(rule.useGender ? { useGender: rule.useGender } : {}) }];
   run("UPDATE memory SET status = 'rejected', updated_at = ? WHERE project_id = ? AND scope = ? AND key = ? AND status != 'rejected'", now(), projectId, SCOPE, KEY);
   run("INSERT INTO memory (id, project_id, kind, key, value, status, source, scope, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)", id(), projectId, "preference", KEY, JSON.stringify(next), "confirmed", "user", SCOPE, now(), now());
   return next;
@@ -116,9 +118,10 @@ function agreeBefore(word: string, to: Gender, next: string): string | null {
 /**
  * Accorde les mots autour du nom remplacé quand son genre change (« un chronographe posé » → « une montre posée ») :
  * déterminant et adjectif avant le nom, adjectifs et participes après lui (« et » entre deux adjectifs), attribut
- * après « est », « reste »… Seuls les mots connus sont touchés.
+ * après « est », « reste »… Seuls les mots connus sont touchés. `pris` : la longueur accordée dans `after` ; la suite n'est pas touchée, le même mot
+ * peut s'y trouver encore.
  */
-function agreeAround(before: string, noun: string, after: string, to: Gender): { before: string; after: string } {
+function agreeAround(before: string, noun: string, after: string, to: Gender): { before: string; after: string; pris: number } {
   // Avant : jusqu'à deux mots (« le petit chronographe »), du plus proche au plus éloigné.
   let head = before;
   let done = "";
@@ -157,7 +160,7 @@ function agreeAround(before: string, noun: string, after: string, to: Gender): {
     pos += m[0].length;
     agreed++;
   }
-  return { before: b, after: out + a.slice(pos) };
+  return { before: b, after: out, pris: pos };
 }
 
 /** Applique les consignes à un texte (mots entiers, accents, pluriels simples et accord en genre compris). */
@@ -175,14 +178,16 @@ export function applyWording(text: string, rules: WordingRule[]): string {
       const w = m[1], plural = m[2];
       const noun = r.use ? matchCase(w, r.use) + (plural && !/s$/i.test(r.use) ? plural : "") : "";
       let before = out.slice(last, at);
+      // Un mot retiré sans remplaçant n'emporte pas que lui : « un joli , noir ».
+      if (!noun && /^[,.]/.test(out.slice(at + m[0].length))) before = before.trimEnd();
       if (change || (r.use && vowel(r.use) !== vowel(r.avoid))) {
         // Genre ou élision changés : déterminant et adjectifs voisins accordés au nouveau nom.
         const end = at + m[0].length;
         const sentenceEnd = out.slice(end).search(/[.;:!?\n<]/);
         const tail = out.slice(end, sentenceEnd < 0 ? undefined : end + sentenceEnd);
         const g = agreeAround(before, noun, change ? tail : "", (change ? to : from ?? to ?? "m") as Gender);
-        res += g.before + noun + (change ? g.after : tail);
-        last = end + tail.length;
+        res += g.before + noun + g.after;
+        last = end + g.pris;
         continue;
       }
       res += before + noun;

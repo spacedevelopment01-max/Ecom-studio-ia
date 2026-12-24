@@ -261,19 +261,20 @@ export function nameKindsFor(j: Journey): "produits" | "services" {
   return j.start.business?.status === "answered" && j.start.business.value === "services" ? "services" : "produits";
 }
 
+/** La poignée « clé_nN » d'une police du catalogue, donnée par sa poignée, sa clé ou son nom (« Playfair Display ») ; null : le Studio ne l'a pas. */
+export function poigneeDePolice(v: string, role: "heading" | "body"): string | null {
+  if (FONT_HANDLES.includes(v)) return v;
+  const key = Object.keys(FONT_FILES).find((k) => norm(k) === norm(v) || norm(FONT_FILES[k].family) === norm(v.replace(/_?[ni]\d$/, "")));
+  if (!key) return null;
+  const want = role === "body" ? 400 : 700, w = Object.keys(FONT_FILES[key].files).map(Number).sort((a, b) => Math.abs(a - want) - Math.abs(b - want))[0];
+  return `${key}_n${String(w)[0]}`;
+}
+
 /** Remise en forme tolérante (police donnée par son nom de famille, style de logo avec accent…). */
 export function prepareIdentities(raw: any): any {
   const list = Array.isArray(raw) ? raw : raw?.identities;
   if (!Array.isArray(list)) return raw;
-  const byFamily = (v: string, role: "heading" | "body") => {
-    if (typeof v !== "string" || FONT_HANDLES.includes(v)) return v;
-    const key = Object.keys(FONT_FILES).find((k) => norm(k) === norm(v) || norm(FONT_FILES[k].family) === norm(v.replace(/_?[ni]\d$/, "")));
-    if (!key) return v;
-    const ws = Object.keys(FONT_FILES[key].files).map(Number);
-    const want = role === "body" ? 400 : 700;
-    const w = ws.sort((a, b) => Math.abs(a - want) - Math.abs(b - want))[0];
-    return `${key}_n${String(w)[0]}`;
-  };
+  const byFamily = (v: string, role: "heading" | "body") => (typeof v === "string" ? poigneeDePolice(v, role) ?? v : v);
   return {
     ...(Array.isArray(raw) ? {} : raw),
     identities: list.map((x: any, i: number) => ({

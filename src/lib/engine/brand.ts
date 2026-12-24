@@ -1,7 +1,9 @@
 /** Marque : direction (IA ou locale), logo vectoriel et charte. */
 import { isDetailedSolidMark } from "../media/identity-board";
 import { isLocked } from "../brain/brand-locks";
-import { all, one } from "../db";
+import { stableHash } from "../brain/hash";
+import { brandAt, brandFingerprint, snapshotOf } from "../brand-versions";
+import { all, json, one } from "../db";
 import { saveAsset, type Asset } from "../library";
 import { loadProject, saveBrand, saveStrategy, remember } from "../projects";
 import type { LogoSpec } from "../media/logo";
@@ -161,9 +163,25 @@ export async function saveBrandBook(projectId: string, brandOverride?: NonNullab
   });
   const batch = Date.now().toString(36);
   const prev = latest("brand-book");
-  const book = await saveAsset({ projectId, userId: p.userId, data: pdf, name: `${C("charte", "brand-guidelines")}-${b.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.pdf`, mime: "application/pdf", kind: "document", role: "brand-book", folderKey: "brand.guide", origin: "generated", sourceAssetId: main?.id, versionOf: prev ? prev.version_of ?? prev.id : null, meta: { pages: pages.length, batch } });
+  const book = await saveAsset({ projectId, userId: p.userId, data: pdf, name: `${C("charte", "brand-guidelines")}-${b.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.pdf`, mime: "application/pdf", kind: "document", role: "brand-book", folderKey: "brand.guide", origin: "generated", sourceAssetId: main?.id, versionOf: prev ? prev.version_of ?? prev.id : null, meta: { pages: pages.length, batch, marque: ditDansLaCharte(b) } });
   for (const [i, jpg] of pages.entries()) await saveAsset({ projectId, userId: p.userId, data: jpg, name: `${C("charte-planche", "brand-guidelines-page")}-${i + 1}.jpg`, mime: "image/jpeg", role: "brand-book-page", folderKey: "brand.guide", origin: "generated", sourceAssetId: book.id, meta: { page: i + 1, batch } });
   return book;
+}
+
+/** Ce que la charte dit de la marque : elle est à refaire quand l'un de ces points a changé. */
+const ditDansLaCharte = (b: Brand) => stableHash("charte", [brandFingerprint(snapshotOf(b)), effectivePalette(b), b.tagline, b.positioning, b.audience, b.personality, b.tone]);
+/**
+ * La charte à ouvrir : la dernière si elle dit encore sa marque, refaite sinon (sur place, sans IA). Un nom, une phrase, une couleur ou une police
+ * changés après elle, à la main ou avec SINA, la laissaient telle quelle.
+ */
+export async function charteAJour(projectId: string): Promise<Asset | null> {
+  const b = loadProject(projectId).brand, derniere = one<Asset>("SELECT * FROM assets WHERE project_id=? AND role='brand-book' AND deleted_at IS NULL ORDER BY created_at DESC, rowid DESC LIMIT 1", projectId) ?? null;
+  if (!b) return derniere;
+  const dit = json<{ marque?: string }>(derniere?.meta, {}).marque;
+  // Faite avant cette règle, elle ne dit pas de quelle marque : les changements datés du projet répondent.
+  const aJour = !!derniere && (dit ? dit === ditDansLaCharte(b) : brandAt(projectId, derniere.created_at)?.fingerprint === brandFingerprint(snapshotOf(b)) && !one("SELECT 1 FROM faits_changes WHERE project_id=? AND quoi='phrase' AND changed_at>?", projectId, derniere.created_at));
+  if (aJour) return derniere;
+  return (await saveBrandBook(projectId).catch((e) => (console.error(`[charte] ${projectId} : ${(e as Error).message}`), null))) ?? derniere;
 }
 
 /** Charte de marque au format Markdown (rangée dans « Charte & palette »). */

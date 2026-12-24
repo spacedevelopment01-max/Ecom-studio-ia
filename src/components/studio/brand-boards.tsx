@@ -13,7 +13,7 @@
  * qu'avec les balises et les attributs de la liste ci-dessous ; la feuille de style est fixe (les couleurs y entrent
  * par des variables posées par React, jamais par du texte collé dans la feuille).
  */
-import { createElement, useId, useState, type CSSProperties, type ReactNode } from "react";
+import { createElement, useEffect, useId, useState, type CSSProperties, type ReactNode } from "react";
 import { Button, cx, Portail } from "../ui";
 import { useT } from "../i18n";
 import { sontLesPublicationsDeLaMethode } from "@/lib/media/bande-publications";
@@ -602,6 +602,13 @@ function Planche({ x, label, chosen, faded, canChoose, busy, onChoose }: { x: Bo
 function PlancheDeMarque({ x, pl, canChoose, busy, onChoose }: { x: BoardCard; pl: PlancheVue; canChoose: boolean; busy: boolean; onChoose: (key: string) => void }) {
   const t = useT();
   const [grand, setGrand] = useState(false);
+  // Échap ferme l'image, comme les autres fenêtres du Studio (et elle seule, pas la conversation derrière).
+  useEffect(() => {
+    if (!grand) return;
+    const touche = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); setGrand(false); } };
+    document.addEventListener("keydown", touche, true);
+    return () => document.removeEventListener("keydown", touche, true);
+  }, [grand]);
   return (
     <section className="overflow-hidden rounded-2xl border border-line bg-card" data-planche-de-marque={x.key}>
       <button type="button" className="block w-full cursor-zoom-in" onClick={() => setGrand(true)} aria-label={t(`Agrandir la planche ${x.name}`, `Enlarge the ${x.name} board`)}>
