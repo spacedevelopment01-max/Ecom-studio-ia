@@ -19,7 +19,7 @@ import { EtreTrouve } from "./etre-trouve";
 import { toHtml } from "@/lib/seo-v2/doc-html";
 import { enMotsSimples } from "@/lib/seo-v2/mots-simples";
 import { Rate } from "./contenus-commun";
-import { useAvantDeFermer } from "./publications-commun";
+import { useAvantDeFermer, useEnCours } from "./publications-commun";
 
 type Lang = "fr" | "en" | "es";
 type PageRef = { key: string; title: string; url: string | null; kind: string; status: "existing" | "planned" };
@@ -70,9 +70,8 @@ export function ContentPanel({ types, title }: { types: string[]; title?: string
   // La langue de son projet d'abord ; il peut en choisir une autre pour ce texte.
   const [choisie, setLang] = useState<Lang | null>(null), lang: Lang = choisie ?? (projectData?.settings.language === "en" ? "en" : "fr");
   const { data, reload, error } = useApi<Overview>(`/api/projects/${id}/content/v2?lang=${lang}`);
-  const [type, setType] = useState(types[0]);
-  const [pageKey, setPageKey] = useState("");
-  const [ask, setAsk] = useState("");
+  // La page choisie et la demande commencée l'attendent quand il va voir ailleurs et qu'il revient.
+  const [{ type = types[0], pageKey = "", ask = "" }, noter] = useEnCours<{ type: string; pageKey: string; ask: string }>(`${id}:textes:${types.join(",")}`);
   const [busy, setBusy] = useState(false);
   const [job, setJob] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null), nonEnregistre = useRef(false);
@@ -157,26 +156,26 @@ export function ContentPanel({ types, title }: { types: string[]; title?: string
       {generateur && (
       <div className="mt-5 grid gap-3 rounded-2xl border border-line p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <Field label={t("Texte à écrire", "Copy to write")} htmlFor="cnt-type">
-          <Select id="cnt-type" value={type} onChange={(e) => (setType(e.target.value), setPageKey(""))}>
+          <Select id="cnt-type" value={type} onChange={(e) => noter({ type: e.target.value, pageKey: "" })}>
             {types.map((x) => <option key={x} value={x}>{t(TYPE_LABEL[x]?.[0] ?? x, TYPE_LABEL[x]?.[1] ?? x)}</option>)}
           </Select>
         </Field>
         {type === "blog_article" ? (
           <Field label={t("Sujet", "Topic")} htmlFor="cnt-topic">
-            <Select id="cnt-topic" value={pageKey} onChange={(e) => setPageKey(e.target.value)}>
+            <Select id="cnt-topic" value={pageKey} onChange={(e) => noter({ pageKey: e.target.value })}>
               <option value="">{t("Premier sujet proposé", "First suggested topic")}</option>
               {data.topics.map((x) => <option key={x.keyword} value={x.keyword}>{x.title}{x.covered ? t(" (déjà traité)", " (already covered)") : ""}</option>)}
             </Select>
           </Field>
         ) : pages.length > 1 ? (
           <Field label={t("Page", "Page")} htmlFor="cnt-page">
-            <Select id="cnt-page" value={pageKey} onChange={(e) => setPageKey(e.target.value)}>
+            <Select id="cnt-page" value={pageKey} onChange={(e) => noter({ pageKey: e.target.value })}>
               {pages.map((p) => <option key={p.key} value={p.key}>{p.title}{p.status === "planned" ? t(" (prévue)", " (planned)") : ""}</option>)}
             </Select>
           </Field>
         ) : <div />}
         <Field label={t("Demande particulière (facultatif)", "Specific request (optional)")} htmlFor="cnt-ask">
-          <Input id="cnt-ask" value={ask} maxLength={600} onChange={(e) => setAsk(e.target.value)} placeholder={t("Ex. rassurer sur l'entretien", "E.g. reassure about care")} />
+          <Input id="cnt-ask" value={ask} maxLength={600} onChange={(e) => noter({ ask: e.target.value })} placeholder={t("Ex. rassurer sur l'entretien", "E.g. reassure about care")} />
         </Field>
         <div className="flex items-end">
           {parSina

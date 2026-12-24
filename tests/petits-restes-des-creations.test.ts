@@ -30,3 +30,7 @@ it("chaque champ d'une vidéo réglée scène par scène a un nom quand il est r
 
 it("le texte à corriger d'une image ne montre plus le code interne du défaut", () => { expect(lire("src/components/studio/copy-correction.tsx")).not.toContain("{issue.code}</code>"); });
 it("« scène par scène », ouverte par lui, l'est encore à la visite d'après", () => { expect(lire("src/components/studio/social-studio.tsx")).toMatch(/useGarde\("publications:scene-par-scene", "non", \["non", "oui"\]\)/); });
+it("une demande commencée dans Marque ou dans les textes des pages l'attend quand il change d'onglet", () => {
+  expect(lire("src/components/studio/tab-marque.tsx")).toContain("useEnCours<{ ask: string }>(`${id}:marque:demande`)");
+  expect(lire("src/components/studio/content-panel.tsx")).toContain('useEnCours<{ type: string; pageKey: string; ask: string }>(`${id}:textes:${types.join(",")}`)');
+});

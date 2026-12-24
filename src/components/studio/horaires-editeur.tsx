@@ -1,6 +1,6 @@
 "use client";
 /** Horaires, créneaux et fermetures : de vrais champs d'heure et de date. Rien ne s'écrit sous forme de code. */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Plus, X } from "lucide-react";
 import { Button, cx, Input, Select } from "../ui";
 import { useLang, useT } from "../i18n";
@@ -52,9 +52,14 @@ export function HorairesSemaine({ jours, valeur, onChange }: { jours: [string, n
 }
 
 /** Les heures où l'on peut réserver une table : une pastille par heure, ou tout un service d'un coup. */
-export function ListeCreneaux({ nom, valeur, depart, onChange }: { nom: string; valeur: string; depart: [string, string]; onChange: (v: string) => void }) {
+/** Des heures choisies sans avoir touché « Ajouter ces heures » : elles s'enregistrent avec le reste, ou l'on dit ce qui ne va pas. */
+export type CreneauxEnAttente = { liste: string } | "a-finir" | null;
+export function ListeCreneaux({ nom, valeur, depart, onChange, attente }: { nom: string; valeur: string; depart: [string, string]; onChange: (v: string) => void; attente?: (c: CreneauxEnAttente) => void }) {
   const t = useT(), { lang } = useLang(), l = creneaux(valeur);
   const [de, setDe] = useState(depart[0]), [a, setA] = useState(depart[1]), [pas, setPas] = useState(30), [choisies, choisir] = useState(false);
+  const neuves = creneauxEntre(de, a, pas), dire = useRef(attente); dire.current = attente;
+  const enAttente = !choisies ? "" : neuves.length ? ecrireCreneaux([...creneaux(valeur), ...neuves]) : "a-finir";
+  useEffect(() => { dire.current?.(!enAttente ? null : enAttente === "a-finir" ? "a-finir" : { liste: enAttente }); }, [enAttente]);
   return (
     <fieldset className="grid gap-2 rounded-2xl border border-line p-3.5" data-creneaux>
       <legend className="px-1 text-sm font-medium">{nom}</legend>
@@ -63,9 +68,9 @@ export function ListeCreneaux({ nom, valeur, depart, onChange }: { nom: string; 
         <span>{t("De", "From")}</span><Input type="time" step={300} className="w-[7.4rem]" aria-label={t(`${nom} : première heure`, `${nom}: first time`)} value={de} onChange={(e) => { setDe(e.target.value); choisir(true); }} />
         <span>{t("à", "to")}</span><Input type="time" step={300} className="w-[7.4rem]" aria-label={t(`${nom} : dernière heure`, `${nom}: last time`)} value={a} onChange={(e) => { setA(e.target.value); choisir(true); }} />
         <Select className="w-auto" aria-label={t("Une table toutes les", "One table every")} value={pas} onChange={(e) => { setPas(Number(e.target.value)); choisir(true); }}>{[15, 30, 45, 60].map((n) => <option key={n} value={n}>{n === 60 ? t("toutes les heures", "every hour") : t(`toutes les ${n} minutes`, `every ${n} minutes`)}</option>)}</Select>
-        <Button size="sm" variant="secondary" disabled={!creneauxEntre(de, a, pas).length} onClick={() => { onChange(ecrireCreneaux([...l, ...creneauxEntre(de, a, pas)])); choisir(false); }}>{t("Ajouter ces heures", "Add these times")}</Button>
+        <Button size="sm" variant="secondary" disabled={!neuves.length} onClick={() => { onChange(ecrireCreneaux([...l, ...neuves])); choisir(false); }}>{t("Ajouter ces heures", "Add these times")}</Button>
       </div>
-      {choisies && <p className="text-xs text-warn">{creneauxEntre(de, a, pas).length ? t("Touchez « Ajouter ces heures » pour les garder.", "Tap “Add these times” to keep them.") : t("La dernière heure doit venir après la première.", "The last time must come after the first.")}</p>}
+      {choisies && <p className="text-xs text-warn">{neuves.length ? t("Elles s'ajoutent quand vous enregistrez.", "They're added when you save.") : t("La dernière heure doit venir après la première.", "The last time must come after the first.")}</p>}
     </fieldset>
   );
 }

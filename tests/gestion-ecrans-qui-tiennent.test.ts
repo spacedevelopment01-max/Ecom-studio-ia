@@ -127,7 +127,7 @@ describe("une fiche ouverte à l'écran", () => {
       "gestion/edition.tsx": ["(nette ? 0 : l.tva))), offert: undefined } : {})"],
       "prestations-en-plus.tsx": ['if (error && !data) return <p role="alert"', "Il reste à remplir : "],
       "prestations-editor.tsx": ['if (!f) return error ? <div className="grid gap-3"><p role="alert"'],
-      "horaires-editeur.tsx": ["Touchez « Ajouter ces heures » pour les garder."],
+      "horaires-editeur.tsx": ["Elles s'ajoutent quand vous enregistrez."],
       "tab-rendez-vous.tsx": ["if (!data) return error ? <Empty", 'montrer(body.action === "move" || body.action === "create" ? body.date : "");', "Aucune confirmation ne part par e-mail quand vous l'ajoutez vous-même"],
       "tab-activite.tsx": ["const manque = sansNom();", "Cochez au moins une façon de vous contacter pour enregistrer.", "hint={aideAdresse}"],
       "site-publication.tsx": ['window.dispatchEvent(new CustomEvent("studio:ecrit", { detail: url }));'],

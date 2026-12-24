@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { api, Badge, Button, Input, Select, useApi, useToast } from "../ui";
 import { useT } from "../i18n";
-import { HorairesSemaine, ListeCreneaux, ListeFermetures, type FermetureEnAttente } from "./horaires-editeur";
+import { HorairesSemaine, ListeCreneaux, ListeFermetures, type CreneauxEnAttente, type FermetureEnAttente } from "./horaires-editeur";
 import { useSaisie } from "./saisie";
 import { ecrireFermetures, fermetures } from "@/lib/contenus/horaires-dits";
 import { minutesEcrites, nombreEcrit, prixEcrit } from "@/lib/nombre-ecrit";
@@ -55,7 +55,7 @@ export function PrestationsEditor({ projectId, onSaved }: { projectId: string; o
   const { saisie: f, changer, envoi } = useSaisie<Data | null>(data, projectId);
   const [busy, setBusy] = useState(false);
   // Ce qui est commencé dans les horaires et les fermetures, pas encore dans la fiche. `tour` : enregistrée, ces deux listes repartent à neuf.
-  const [souci, setSouci] = useState(""), [attente, setAttente] = useState<FermetureEnAttente>(null), [tour, suivant] = useState(0);
+  const [souci, setSouci] = useState(""), [attente, setAttente] = useState<FermetureEnAttente>(null), [heures, setHeures] = useState<Partial<Record<"lunchSlots" | "dinnerSlots", CreneauxEnAttente>>>({}), [tour, suivant] = useState(0);
   if (!f) return error ? <div className="grid gap-3"><p role="alert" className="text-sm text-bad">{error}</p><Button className="justify-self-start" size="sm" variant="secondary" onClick={() => void reload()}>{t("Réessayer", "Try again")}</Button></div> : <p className="text-sm text-muted">{t("Chargement…", "Loading…")}</p>;
   const poser = (v: Partial<Data> | ((x: Data) => Partial<Data>)) => changer((x) => x && { ...x, ...(typeof v === "function" ? v(x) : v) });
   const setService = (i: number, patch: Partial<Service>) => poser((x) => ({ services: x.services.map((s, j) => (j === i ? { ...s, ...patch } : s)) }));
@@ -66,11 +66,13 @@ export function PrestationsEditor({ projectId, onSaved }: { projectId: string; o
     // Ce qui est commencé et pas fini se dit : « Enregistré » alors qu'une heure manquait, et ce jour-là restait fermé sans un mot.
     if (souci) return toast("bad", t(`${souci} : donnez l'heure d'ouverture, puis l'heure de fermeture, ou retirez cette plage.`, `${souci}: give the opening time, then the closing time, or remove this range.`));
     if (attente === "a-finir") return toast("bad", t("La fermeture commencée n'est pas complète : donnez son premier jour, puis le dernier s'il y en a plusieurs.", "The closure you started isn't complete: give its first day, then the last one if there are several."));
+    if (Object.values(heures).includes("a-finir")) return toast("bad", t("Pour les heures choisies, la dernière doit venir après la première.", "For the times you chose, the last one must come after the first."));
     setBusy(true);
     try {
+      const enAttente = Object.fromEntries(Object.entries(heures).flatMap(([k, v]) => (v && v !== "a-finir" ? [[k, v.liste]] : [])));
       const garde = envoi(), closures = attente ? ecrireFermetures([...fermetures(f!.closures), attente]) : f!.closures;
       const body = f!.kind === "restaurant"
-        ? { address: f!.address, restaurant: { ...f!.restaurant!, capacity: Number(f!.restaurant!.capacity), minParty: Number(f!.restaurant!.minParty), maxParty: Number(f!.restaurant!.maxParty) }, closures }
+        ? { address: f!.address, restaurant: { ...f!.restaurant!, ...enAttente, capacity: Number(f!.restaurant!.capacity), minParty: Number(f!.restaurant!.minParty), maxParty: Number(f!.restaurant!.maxParty) }, closures }
         : { address: f!.address, services: f!.services.map(({ upcoming: _u, ...s }) => ({ ...s, duration: Number(s.duration), price: s.price })), ...(f!.kind === "salon" ? { staff: f!.staff } : {}), hours: f!.hours, closures };
       const r = await api<{ number: number; warnings: string[] }>(`/api/projects/${projectId}/prestations`, { method: "PUT", body: { ...body, ifVersion: f!.versionId } });
       if (f!.origine === "studio") toast("ok", t("Enregistré. Votre page de réservation est à jour.", "Saved. Your booking page is up to date."));
@@ -78,7 +80,7 @@ export function PrestationsEditor({ projectId, onSaved }: { projectId: string; o
       for (const w of r.warnings) toast("info", w);
       garde();
       await reload();
-      setSouci(""); setAttente(null); suivant((n) => n + 1);
+      setSouci(""); setAttente(null); setHeures({}); suivant((n) => n + 1);
       onSaved();
     } catch (e) {
       const change = (e as { code?: string }).code === "version_conflict";
@@ -157,8 +159,8 @@ export function PrestationsEditor({ projectId, onSaved }: { projectId: string; o
           <h3 className="font-semibold">{t("Services et capacité", "Services and capacity")}</h3>
           {f.restaurant!.defaults && <div className="flex flex-wrap items-center gap-3 rounded-xl bg-warn-soft p-3 text-xs text-warn" data-defaults><p className="min-w-0 flex-1 basis-56">{t("Ces créneaux et cette capacité sont des valeurs proposées par le studio : vérifiez-les avant d'ouvrir les réservations.", "These slots and capacity are values suggested by the studio: check them before opening bookings.")}</p><Button size="sm" variant="secondary" onClick={() => setTables({ defaults: false })}>{t("Ce sont les miens", "These are mine")}</Button></div>}
           <div className="flex flex-wrap gap-3 text-sm">{DAYS.map(([k, n, fr, en]) => <label key={k} className="flex items-center gap-1"><input type="checkbox" checked={f.restaurant!.openDays.includes(n)} onChange={(e) => setTables({ openDays: e.target.checked ? [...f.restaurant!.openDays, n] : f.restaurant!.openDays.filter((d) => d !== n) })} />{t(fr, en)}</label>)}</div>
-          <ListeCreneaux nom={t("Les heures du déjeuner", "Lunch times")} depart={["12:00", "13:30"]} valeur={f.restaurant!.lunchSlots} onChange={(lunchSlots) => setTables({ lunchSlots })} />
-          <ListeCreneaux nom={t("Les heures du dîner", "Dinner times")} depart={["19:00", "21:00"]} valeur={f.restaurant!.dinnerSlots} onChange={(dinnerSlots) => setTables({ dinnerSlots })} />
+          <ListeCreneaux key={`midi-${tour}`} nom={t("Les heures du déjeuner", "Lunch times")} depart={["12:00", "13:30"]} valeur={f.restaurant!.lunchSlots} onChange={(lunchSlots) => setTables({ lunchSlots })} attente={(c) => setHeures((h) => ({ ...h, lunchSlots: c }))} />
+          <ListeCreneaux key={`soir-${tour}`} nom={t("Les heures du dîner", "Dinner times")} depart={["19:00", "21:00"]} valeur={f.restaurant!.dinnerSlots} onChange={(dinnerSlots) => setTables({ dinnerSlots })} attente={(c) => setHeures((h) => ({ ...h, dinnerSlots: c }))} />
           <div className="grid gap-2 sm:grid-cols-3">
             <label className="grid gap-1 text-sm">{t("Couverts par créneau", "Covers per slot")}<Nombre lire={entier} v={f.restaurant!.capacity} set={(capacity) => setTables({ capacity })} /></label>
             <label className="grid gap-1 text-sm">{t("Table : minimum", "Party: minimum")}<Nombre lire={entier} v={f.restaurant!.minParty} set={(minParty) => setTables({ minParty })} /></label>

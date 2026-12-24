@@ -14,7 +14,7 @@ import type { BrandSheet, VueEnVrai } from "@/lib/syna-agent/brand-sheet";
 import { EsquissesCards } from "./syna-thread";
 import { Rate } from "./contenus-commun";
 import { BrandPropagationCard } from "./brand-propagation-card";
-import { copier } from "./publications-commun";
+import { copier, useEnCours } from "./publications-commun";
 
 const ROLE: Record<string, { fr: string; en: string }> = {
   light: { fr: "Fond", en: "Background" }, dark: { fr: "Texte", en: "Text" }, primary: { fr: "Bouton", en: "Button" },
@@ -110,7 +110,9 @@ export default function TabMarque() {
   const t = useT();
   const { setOpen: openSina } = useAgentPanel();
   const { data: s, reload, error: lecture } = useApi<BrandSheet>(`/api/projects/${id}/brand/sheet`);
-  const [ask, setAsk] = useState(""), [sending, setSending] = useState(false), [sent, setSent] = useState(""), [error, setError] = useState("");
+  // Sa demande commencée l'attend quand il va voir un autre onglet et qu'il revient.
+  const [{ ask = "" }, noter] = useEnCours<{ ask: string }>(`${id}:marque:demande`), setAsk = (v: string) => noter({ ask: v });
+  const [sending, setSending] = useState(false), [sent, setSent] = useState(""), [error, setError] = useState("");
   // Tant que SINA travaille sur la marque, l'écran se relit seul.
   const moving = s?.stage === "proposed" || s?.stage === "chosen" || s?.stage === "finished";
   useEffect(() => { if (!moving) return; const h = setInterval(() => reload(), 6000); return () => clearInterval(h); }, [moving, reload]);
@@ -263,7 +265,7 @@ export default function TabMarque() {
             [t("Changer une couleur", "Change a colour"), t("Je voudrais changer une couleur de ma marque : ", "I'd like to change one of my brand's colours: ")],
             s.logo ? [t("Changer le logo", "Change the logo"), t("Je voudrais un autre logo : ", "I'd like another logo: ")] : [t("Créer mon logo", "Create my logo"), t("Je voudrais un logo pour ma marque. Dis-moi d'abord ce que ça coûte. ", "I'd like a logo for my brand. Tell me the cost first. ")],
             [t("Changer la police", "Change the font"), t("Je voudrais une autre police pour mes titres : ", "I'd like another font for my headings: ")],
-          ].map(([l, x], _, toutes) => <button key={l} type="button" className="min-h-9 rounded-full border border-line px-3.5 text-sm hover:border-ink" onClick={() => { setAsk((ecrit) => ajouterLaPhrase(ecrit, x, toutes.map((y) => y[1]))); document.getElementById("marque-demande")?.focus(); }}>{l}</button>)}</div>
+          ].map(([l, x], _, toutes) => <button key={l} type="button" className="min-h-9 rounded-full border border-line px-3.5 text-sm hover:border-ink" onClick={() => { setAsk(ajouterLaPhrase(ask, x, toutes.map((y) => y[1]))); document.getElementById("marque-demande")?.focus(); }}>{l}</button>)}</div>
           <Textarea id="marque-demande" rows={3} value={ask} onChange={(e) => setAsk(e.target.value)} placeholder={t("Par exemple : « Je voudrais un logo plus simple », « Refais la troisième publication avec plus de couleur »…", "For example: \"I'd like a simpler logo\", \"Redo the third post with more colour\"…")} />
           <div className="flex flex-wrap items-center gap-3">
             <Button onClick={send} loading={sending} disabled={!ask.trim()} icon={<MessageCircle className="size-4" />}>{t("Demander à SINA", "Ask SINA")}</Button>
