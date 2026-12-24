@@ -109,7 +109,8 @@ export function SynaCommandBar({ projectId, agentUi, onOpenSyna, working, workin
           className="ss-cmd-input"
           value={value}
           onChange={(e) => { setValue(e.target.value); if (feedback && !feedback.options) setFeedback(null); }}
-          onKeyDown={(e) => { if (e.key === "Escape") { if (value || feedback) { e.stopPropagation(); setValue(""); setFeedback(null); } } }}
+          // Échap range la réponse affichée, puis quitte la barre : la demande qu'il était en train d'écrire reste là.
+          onKeyDown={(e) => { if (e.key !== "Escape" || (!value && !feedback)) return; e.stopPropagation(); if (feedback) setFeedback(null); else e.currentTarget.blur(); }}
           placeholder={working && workingText ? workingText : placeholder}
           autoComplete="off"
           enterKeyHint="send"

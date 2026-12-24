@@ -188,6 +188,9 @@ describe("un réglage sans effet ici le dit", () => {
 });
 
 describe("Échap ne ferme qu'une chose à la fois", () => {
+  it("dans la barre du bas, Échap garde la demande commencée", () => {
+    const b = ecran("syna-command.tsx"); expect(b).toMatch(/if \(feedback\) setFeedback\(null\); else e\.currentTarget\.blur\(\);/); expect(b).not.toMatch(/key [!=]== "Escape"[^\n]*setValue\(""\)/);
+  });
   const cadre = ecran("syna-shell.tsx"), menu = ecran("shell.tsx");
   it("la cloche, le suivi, le choix du projet et le menu du téléphone gardent la touche pour eux", () => {
     const f = menu.slice(menu.indexOf("function useFermeture"), menu.indexOf("export function useDeconnexion"));
