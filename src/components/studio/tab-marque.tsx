@@ -3,7 +3,7 @@
  * Écran « Marque » (lot 2) : la marque du client telle que SINA l'a créée. Un écran pour VOIR, télécharger et demander
  * un changement ; aucune création n'y est lancée ni payée (tout passe par SINA, qui annonce le prix avant).
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Copy, Download, MessageCircle } from "lucide-react";
 import { api, Button, Card, cx, Empty, Field, Input, Spinner, Textarea, useApi, useToast } from "../ui";
 import { useProject } from "./project-context";
@@ -14,6 +14,7 @@ import type { BrandSheet, VueEnVrai } from "@/lib/syna-agent/brand-sheet";
 import { EsquissesCards } from "./syna-thread";
 import { Rate } from "./contenus-commun";
 import { BrandPropagationCard } from "./brand-propagation-card";
+import { copier } from "./publications-commun";
 
 const ROLE: Record<string, { fr: string; en: string }> = {
   light: { fr: "Fond", en: "Background" }, dark: { fr: "Texte", en: "Text" }, primary: { fr: "Bouton", en: "Button" },
@@ -29,10 +30,10 @@ export const caseDeCouleur = (i: number, n: number) => cx("overflow-hidden round
 const POLICES = "grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr))]";
 /** Le bouton « Copier » d'un code (couleur, nom de police) : le texte part dans le presse-papiers, tel quel. */
 export function BoutonCopier({ texte }: { texte: string }) {
-  const t = useT();
+  const t = useT(), toast = useToast();
   const [fait, setFait] = useState(false);
   return <button type="button" className="inline-flex h-auto min-h-7 items-center gap-1 whitespace-normal rounded-full border border-line px-2.5 py-1 text-xs" data-copier={texte}
-    onClick={() => { void navigator.clipboard?.writeText(texte).then(() => { setFait(true); setTimeout(() => setFait(false), 1500); }).catch(() => undefined); }}>
+    onClick={async () => { if (!(await copier(texte))) return toast("bad", t(`Copie impossible ici : sélectionnez « ${texte} » et copiez-le.`, `Couldn't copy here: select “${texte}” and copy it.`)); setFait(true); setTimeout(() => setFait(false), 1500); }}>
     <Copy className="size-3.5" />{fait ? t("Copié", "Copied") : t("Copier", "Copy")}
   </button>;
 }
@@ -64,7 +65,7 @@ export function PlancheEnVrai({ v, charte }: { v: VueEnVrai; charte?: { book: st
       </div>
     </div>
     {!!v.couleurs.length && <div>
-      <SectionTitle title={t("Vos couleurs", "Your colours")}>{t("Mesurées sur votre planche choisie : copiez chaque code tel quel.", "Measured on your chosen board: copy each code as is.")}</SectionTitle>
+      <SectionTitle title={t("Vos couleurs", "Your colours")}>{v.changee ? t("Celles de votre marque aujourd'hui : copiez chaque code tel quel.", "Your brand's colours today: copy each code as is.") : t("Mesurées sur votre planche choisie : copiez chaque code tel quel.", "Measured on your chosen board: copy each code as is.")}</SectionTitle>
       <div className="@container"><div className={grilleDesCouleurs(v.couleurs.length)} data-brand-envrai-couleurs>
         {v.couleurs.map((c, i) => <div key={c.hex} className={caseDeCouleur(i, v.couleurs.length)}>
           <div className="h-20" style={{ background: c.hex }} />
@@ -195,6 +196,7 @@ export default function TabMarque() {
       {s.vieuxLogo && <Card className="flex flex-wrap items-center justify-between gap-3 p-5 text-sm" data-brand-vieux-nom>
         <p className="min-w-0 flex-1 basis-64">{t(`Votre logo et votre planche portent encore « ${s.vieuxLogo.ecrit} » : ce sont des images. SINA peut les refaire avec « ${s.vieuxLogo.nom} », en gardant la même idée ; elle annonce le prix avant.`, `Your logo and board still carry “${s.vieuxLogo.ecrit}”: they are images. SINA can redo them with “${s.vieuxLogo.nom}”, keeping the same idea; she tells you the price first.`)}</p>
         <Button variant="secondary" loading={sending} onClick={() => choisir(t(`Ma marque s'appelle maintenant « ${s.vieuxLogo!.nom} ». Refais mon logo avec ce nom, en gardant la même idée. Dis-moi d'abord ce que ça coûte.`, `My brand is now called “${s.vieuxLogo!.nom}”. Redo my logo with this name, keeping the same idea. Tell me the cost first.`))}>{t("Demander à SINA", "Ask SINA")}</Button>
+        {error && <p role="alert" className="basis-full text-xs text-bad">{error}</p>}
       </Card>}
 
       {s.enVrai ? <PlancheEnVrai v={s.enVrai} charte={s.kit?.book ? { book: s.kit.book, pages: s.kit.pages } : null} /> : planches}
@@ -261,7 +263,7 @@ export default function TabMarque() {
             [t("Changer une couleur", "Change a colour"), t("Je voudrais changer une couleur de ma marque : ", "I'd like to change one of my brand's colours: ")],
             s.logo ? [t("Changer le logo", "Change the logo"), t("Je voudrais un autre logo : ", "I'd like another logo: ")] : [t("Créer mon logo", "Create my logo"), t("Je voudrais un logo pour ma marque. Dis-moi d'abord ce que ça coûte. ", "I'd like a logo for my brand. Tell me the cost first. ")],
             [t("Changer la police", "Change the font"), t("Je voudrais une autre police pour mes titres : ", "I'd like another font for my headings: ")],
-          ].map(([l, x]) => <button key={l} type="button" className="min-h-9 rounded-full border border-line px-3.5 text-sm hover:border-ink" onClick={() => { setAsk(x); document.getElementById("marque-demande")?.focus(); }}>{l}</button>)}</div>
+          ].map(([l, x], _, toutes) => <button key={l} type="button" className="min-h-9 rounded-full border border-line px-3.5 text-sm hover:border-ink" onClick={() => { setAsk((ecrit) => ajouterLaPhrase(ecrit, x, toutes.map((y) => y[1]))); document.getElementById("marque-demande")?.focus(); }}>{l}</button>)}</div>
           <Textarea id="marque-demande" rows={3} value={ask} onChange={(e) => setAsk(e.target.value)} placeholder={t("Par exemple : « Je voudrais un logo plus simple », « Refais la troisième publication avec plus de couleur »…", "For example: \"I'd like a simpler logo\", \"Redo the third post with more colour\"…")} />
           <div className="flex flex-wrap items-center gap-3">
             <Button onClick={send} loading={sending} disabled={!ask.trim()} icon={<MessageCircle className="size-4" />}>{t("Demander à SINA", "Ask SINA")}</Button>
@@ -272,6 +274,12 @@ export default function TabMarque() {
       </section>
     </div>
   );
+}
+
+/** Une phrase toute prête n'efface jamais ce qu'il a déjà écrit : elle remplace une autre phrase toute prête, sinon elle se pose à la suite. */
+export function ajouterLaPhrase(ecrit: string, phrase: string, toutes: string[]): string {
+  if (!ecrit.trim() || toutes.some((x) => x.trim() === ecrit.trim())) return phrase;
+  return ecrit.includes(phrase.trim()) ? ecrit : `${ecrit.trimEnd()}\n${phrase}`;
 }
 
 function LigneDePolice({ f }: { f: { family: string; file: string } }) {
@@ -285,7 +293,12 @@ function NomEtPhrase({ nom, phrase, apres }: { nom: string; phrase: string; apre
   const t = useT();
   const toast = useToast();
   const [n, setN] = useState(nom), [p, setP] = useState(phrase), [busy, setBusy] = useState(false);
-  useEffect(() => { setN(nom); setP(phrase); }, [nom, phrase]);
+  // Un champ qu'il n'a pas touché suit la marque ; un champ qu'il est en train d'écrire reste le sien (l'autre vient d'être enregistré, ou SINA l'a changé).
+  const lu = useRef({ nom, phrase });
+  useEffect(() => {
+    const avant = lu.current; lu.current = { nom, phrase };
+    setN((x) => (x.trim() === avant.nom.trim() ? nom : x)); setP((x) => (x.trim() === avant.phrase.trim() ? phrase : x));
+  }, [nom, phrase]);
   const change = !!n.trim() && (n.trim() !== nom.trim() || p.trim() !== phrase.trim());
   async function save() {
     if (busy) return;
@@ -299,7 +312,7 @@ function NomEtPhrase({ nom, phrase, apres }: { nom: string; phrase: string; apre
   return (
     <Card className="mb-3 grid gap-3 p-5" data-brand-nom>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label={t("Le nom de votre marque", "Your brand's name")}><Input value={n} maxLength={80} onChange={(e) => setN(e.target.value)} /></Field>
+        <Field label={t("Le nom de votre marque", "Your brand's name")} error={n.trim() ? null : t("Écrivez un nom : votre marque en garde toujours un.", "Write a name: your brand always keeps one.")}><Input value={n} maxLength={80} onChange={(e) => setN(e.target.value)} /></Field>
         <Field label={t("Votre phrase", "Your line")}><Input value={p} maxLength={140} onChange={(e) => setP(e.target.value)} /></Field>
       </div>
       {n.trim() !== nom.trim() && !!n.trim() && <p className="text-sm text-muted">{t("Votre logo et votre planche portent l'ancien nom : ce sont des images, SINA devra les refaire. Vérifiez aussi que l'adresse Internet du nouveau nom est libre.", "Your logo and board carry the old name: they are images SINA will need to redo. Also check the web address for the new name is free.")}</p>}

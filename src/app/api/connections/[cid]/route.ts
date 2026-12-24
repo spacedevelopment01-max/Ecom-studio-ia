@@ -22,7 +22,8 @@ export const PATCH = handle(async (req: Request, ctx: { params: Promise<{ cid: s
     else run("DELETE FROM project_connections WHERE project_id = ? AND connection_id = ?", b.projectId, c.id);
   }
   const meta = json<any>(c.meta, {});
-  if (b.boardId) meta.boardId = b.boardId;
+  // Le choix vidé se vide vraiment : l'ancien tableau revenait à la lecture suivante.
+  if (b.boardId !== undefined) meta.boardId = b.boardId || null;
   if (b.privacy) meta.privacy = b.privacy;
   run("UPDATE connections SET meta = ?, updated_at = ? WHERE id = ?", JSON.stringify(meta), now(), c.id);
   return ok();

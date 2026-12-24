@@ -66,7 +66,8 @@ export function KeptSiteCard({ site, onChanged }: { site: ExistingSiteSummary; o
     setBusy(true);
     try {
       await api(`/api/projects/${id}`, { method: "PATCH", body: { existingSite: { newSiteRequested: true } } });
-      await api(`/api/projects/${id}/theme/build`, { body: {} });
+      // Refusée (forfait, budget) : son site d'aujourd'hui revient à l'écran, il n'en attend plus un autre.
+      await api(`/api/projects/${id}/theme/build`, { body: {} }).catch(async (e) => { await api(`/api/projects/${id}`, { method: "PATCH", body: { existingSite: { newSiteRequested: false } } }).catch(() => undefined); throw e; });
       toast("ok", services ? t("Le studio compose un nouveau site : il apparaîtra ici dans un instant. Votre site actuel n'est pas touché.", "The studio is building a new website: it will appear here shortly. Your current website is not touched.") : t("Le studio compose une nouvelle boutique : elle apparaîtra ici dans un instant. Votre site actuel n'est pas touché.", "The studio is building a new store: it will appear here shortly. Your current website is not touched."));
       setConfirmNew(false);
       reload();

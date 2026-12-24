@@ -26,6 +26,8 @@ import { L } from "../../i18n-server";
 import type { AgentTool, Change, ToolContext } from "../types";
 import { project, same, short } from "./common";
 import { journeyOf } from "../journey";
+import { fontFamily, poigneeDePolice } from "../identities";
+import { FONT_FILES } from "../../theme/render";
 import { DIRE_LE_VIEUX_LOGO, logoAuVieuxNom, suivreLeNom } from "../planche-qui-suit";
 import { gestesQuiSuivent } from "../cerveau/gestes";
 
@@ -57,7 +59,7 @@ const brandSave: AgentTool<Marque> = {
       a.name && `${labels.name} — ${devient(avant?.name, a.name)}`,
       a.tagline !== undefined && `${labels.tagline} — ${a.tagline || L("effacer", "clear")}`,
       a.palette && `${labels.palette} — ${Object.entries(a.palette).map(([k, v]) => k + " " + v).join(", ")}`,
-      a.fonts && `${labels.fonts} — ${a.fonts.heading} / ${a.fonts.body}`,
+      a.fonts && `${labels.fonts} — ${fontFamily(poigneeDePolice(a.fonts.heading, "heading") ?? a.fonts.heading)} / ${fontFamily(poigneeDePolice(a.fonts.body, "body") ?? a.fonts.body)}`,
       a.validate?.length && L("Verrouiller ", "Lock ") + a.validate.map((k) => labels[k]).join(", "),
       a.applyToSite && a.palette && L("Appliquer aussi ces couleurs au site.", "Also apply these colours to the site."),
     ].filter(Boolean).join("\n");
@@ -72,7 +74,12 @@ const brandSave: AgentTool<Marque> = {
     if (a.name) { base.name = a.name; base.nameStatus = "provided"; }
     if (a.tagline !== undefined) base.tagline = a.tagline;
     if (a.palette) { for (const k of Object.keys(a.palette)) if (!(k in base.palette)) return { ok: false, summary: L(`Rôle de couleur inconnu « ${k} ». Rôles : ${Object.keys(base.palette).join(", ")}`, `Unknown colour role ${k}.`) }; base.palette = { ...base.palette, ...a.palette } as any; base.paletteMode = "client"; base.clientPalette = { ...base.palette } as any; }
-    if (a.fonts) base.fonts = a.fonts;
+    if (a.fonts) {
+      // Une police que le Studio n'a pas se gardait sans un mot, et son site, ses imprimés et sa charte prenaient la police de secours.
+      const [heading, body] = (["heading", "body"] as const).map((r) => poigneeDePolice(a.fonts![r], r) ?? (a.fonts![r] === base.fonts?.[r] ? a.fonts![r] : null));
+      if (!heading || !body) return { ok: false, summary: L(`La police « ${heading ? a.fonts.body : a.fonts.heading} » n'est pas dans le catalogue du Studio : rien n'a changé.`, `The font “${heading ? a.fonts.body : a.fonts.heading}” is not in the Studio's catalogue: nothing changed.`), hint: `Propose-lui la plus proche parmi : ${Object.values(FONT_FILES).map((f) => f.family).join(", ")}.` };
+      base.fonts = { heading, body };
+    }
     if (a.validate) base.validated = [...new Set([...(base.validated ?? []), ...a.validate])];
     saveBrand(p.id, base);
     // Le nouveau nom suit jusqu'à son identité : un logo ou une planche refaits ensuite porteront celui-là.

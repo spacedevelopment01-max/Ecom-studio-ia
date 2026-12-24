@@ -5,8 +5,9 @@
  */
 import { ensureProductTables } from "@/lib/products/catalog";
 import { all, one } from "./db";
-import { L } from "./i18n-server";
-import type { Project } from "./projects";
+import { L, uiLang } from "./i18n-server";
+import { currentTheme, type Project } from "./projects";
+import { sectionSchema } from "./theme/spec";
 
 export type OuIlSert = { type: "publication" | "produit" | "site" | "marque" | "article" | "publicite"; label: string; /** Page du projet où l'on va le changer. */ page: string; /** Publication déjà partie : son histoire se garde. */ parti?: boolean };
 /** L'identifiant d'un fichier est unique : le trouver dans ce qui est enregistré suffit. */
@@ -30,4 +31,16 @@ export function ouSertLeFichier(p: Pick<Project, "id">, assetId: string): OuIlSe
   for (const r of all<{ title: string }>("SELECT title FROM blog_articles WHERE project_id=? AND deleted_at IS NULL AND (cover_asset_id=? OR body_html LIKE ? ESCAPE '\\') LIMIT 10", p.id, assetId, motif)) out.push({ type: "article", label: r.title || L("Article", "Article"), page: "blog" });
   for (const r of all<{ name: string }>("SELECT name FROM campaigns WHERE project_id=? AND (brief LIKE ? ESCAPE '\\' OR plan LIKE ? ESCAPE '\\') LIMIT 10", p.id, motif, motif)) out.push({ type: "publicite", label: r.name || L("Publicité", "Ad"), page: "publicites" });
   return out;
+}
+
+/** Les parties de son site où ce fichier peut se poser : visibles, pas verrouillées, avec une place pour une image (ou une vidéo). Les autres refusaient. */
+export function ouPoserLeFichier(p: Pick<Project, "id">, genre: string): { template: string; section: string; name: string }[] {
+  const spec = genre === "image" || genre === "video" ? currentTheme(p.id)?.spec : null;
+  if (!spec || spec.imported) return [];
+  return ["index", "product", "page.about"].flatMap((template) => (spec.templates[template]?.order ?? []).flatMap((section) => {
+    const s = spec.templates[template].sections[section];
+    if (!s || s.disabled || spec.locks.includes(`${template}:${section}`)) return [];
+    const schema = sectionSchema(spec, s.type, uiLang());
+    return schema?.settings.some((x) => x.id === `${genre}_asset`) ? [{ template, section, name: schema.name }] : [];
+  }));
 }

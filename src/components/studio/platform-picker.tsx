@@ -92,7 +92,8 @@ export function PlatformPill({ projectId, platform, business, onChanged }: { pro
   const rec = recommendedPlatform(business);
   async function choose(p: PlatformId) {
     setOpen(false);
-    if (p === cur) return;
+    // Comparé à ce qui est enregistré : une plateforme que le Studio ne livre pas s'affiche « Shopify », et choisir Shopify ne faisait rien.
+    if (p === platform) return;
     setBusy(true);
     try {
       await api(`/api/projects/${projectId}`, { method: "PATCH", body: { platform: p } });

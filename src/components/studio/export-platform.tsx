@@ -50,7 +50,7 @@ export function useStatusLabels() {
 }
 
 /** Télécharge l'export après contrôle ; affiche le verdict (ou le refus) au lieu d'ouvrir une page d'erreur. */
-export function ExportDownload({ url, label, onDone, className, children }: { url: string; label: string; onDone?: (message: string | null) => void; className?: string; children?: ReactNode }) {
+export function ExportDownload({ url, label, onDone, className, children }: { url: string; label: string; /** `pret` : le fichier est parti chez lui ; faux après un refus. */ onDone?: (message: string | null, pret: boolean) => void; className?: string; children?: ReactNode }) {
   const t = useT();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -72,10 +72,11 @@ export function ExportDownload({ url, label, onDone, className, children }: { ur
           a.download = name;
           a.click();
           setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-          onDone?.(r.headers.get("X-ES-Verdict"));
+          onDone?.(r.headers.get("X-ES-Verdict"), true);
         } catch (e) {
-          toast("bad", (e as Error).message);
-          onDone?.(null);
+          // Connexion coupée : le navigateur le dit en anglais.
+          toast("bad", e instanceof TypeError ? t("La connexion a coupé. Il faut réessayer dans un instant.", "The connection dropped. Check your network, then try again.") : (e as Error).message);
+          onDone?.(null, false);
         } finally {
           setBusy(false);
         }
@@ -92,8 +93,9 @@ export function ExportDownload({ url, label, onDone, className, children }: { ur
 export function PlatformExportDetails({ projectId, platform, reloadKey }: { projectId: string; platform: string; reloadKey: number }) {
   const t = useT();
   const L = useStatusLabels();
-  const { data } = useApi<ExportStatus>(`/api/projects/${projectId}/theme/export/status?platform=${platform}&k=${reloadKey}`);
+  const { data, error, reload } = useApi<ExportStatus>(`/api/projects/${projectId}/theme/export/status?platform=${platform}&k=${reloadKey}`);
   const [open, setOpen] = useState<"caps" | "missing" | null>(null);
+  if (error && !data) return <p role="alert" className="mt-3 text-xs text-bad">{error} <button type="button" className="underline underline-offset-2" onClick={() => void reload()}>{t("Réessayer", "Try again")}</button></p>;
   if (!data) return <p className="mt-3 text-xs text-muted">{t("Un instant…", "One moment…")}</p>;
   const last = data.exports[0];
   return (

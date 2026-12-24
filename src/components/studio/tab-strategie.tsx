@@ -49,11 +49,13 @@ export default function StrategyTab() {
   );
   return (
     <div className="mx-auto max-w-6xl space-y-4" data-angles-screen>
+      {/* Il a dit « sans angle » : l'écran le retient, au lieu de reproposer les trois comme si de rien n'était. */}
+      {data.sansAngle && <p className="rounded-xl bg-paper-2 px-4 py-3 text-sm" data-angles-sans>{t("Vous avancez sans angle : SINA s'appuie sur votre marque seule. Choisissez l'un de ceux-ci quand vous voulez.", "You're going without an angle: SINA relies on your brand alone. Pick one of these whenever you like.")}</p>}
       <AngleCards angles={data.angles} busy={busy} onChoose={(titre) => demander(t(`Je choisis l'angle « ${titre} ».`, `I choose the angle "${titre}".`))} onChange={(titre) => setAutre(titre)} />
       {suite}
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" variant="secondary" loading={busy} onClick={() => demander(t("Aucun de ces angles ne me convient, propose-m'en trois autres. Dis-moi d'abord ce que ça coûte.", "None of these angles suits me, offer three others. Tell me the cost first."))}>{t("En demander trois autres", "Ask for three others")}</Button>
-        <Button size="sm" variant="ghost" loading={busy} onClick={() => demander(t("Je ne veux plus d'angle marketing, continue avec ma marque seule.", "I no longer want a marketing angle, continue with my brand alone."))}>{t("Continuer sans angle", "Continue without an angle")}</Button>
+        {!data.sansAngle && <Button size="sm" variant="ghost" loading={busy} onClick={() => demander(t("Je ne veux plus d'angle marketing, continue avec ma marque seule.", "I no longer want a marketing angle, continue with my brand alone."))}>{t("Continuer sans angle", "Continue without an angle")}</Button>}
       </div>
       {autre && <Modal open onClose={() => setAutre(null)} title={t(`Suivre « ${autre} » ?`, `Follow “${autre}”?`)}>
         <p className="text-sm leading-relaxed">{t("Tout ce que SINA fera à partir de maintenant parlera à cette clientèle. Ce qui existe déjà ne change pas tout seul : vous verrez ce qui suit encore l'ancien angle, et vous déciderez.", "Everything SINA does from now on will speak to these customers. What already exists doesn't change by itself: you'll see what still follows the old angle, and decide.")}</p>

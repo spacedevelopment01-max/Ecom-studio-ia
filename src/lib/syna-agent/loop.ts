@@ -49,6 +49,7 @@ import { loadWordingRules, wordingPromptLine } from "../client-wording";
 import type { AgentTool, ToolContext, ToolResult } from "./types";
 import { planOfProject } from "../plan-gates";
 import { routeCountFor } from "./brand-routes";
+import { adresseDeLaCharte } from "./brand-sheet";
 import { authorizedBudget, addMessage, createRun, debutDuFil, FIL_MAX, filDeConversation, messagesDepuis, messagesDuClientAvant, getRun, lastMessages, pendingOf, recordChanges, runByRequest, activeRun, updateRun, type PendingAction, type SynaRun, type SynaMessage } from "./store";
 import { budgetState, draftSubscriptionKey, jobSpentMicro, prolongerLesReponses, replyAllowanceMicro, reprendLe, trackJob, authorizeBudgetPct, DEFAULT_BUDGET_PCT } from "./budget";
 import { attachmentsOf, attachmentImages, describeAttachment, journeyImages } from "./attachments";
@@ -1690,7 +1691,7 @@ export function threadView(user: User, cid: string) {
           validated: j.steps[3]?.status === "done", notes: j.brandKit.notes,
           items: j.brandKit.items.map((x) => ({ ...x, href: assetUrl({ id: x.assetId }), ...(x.download ? { downloadHref: assetUrl({ id: x.assetId }, { download: true }) } : {}) })),
           board: j.brandKit.boardId ? assetUrl({ id: j.brandKit.boardId }) : null,
-          book: j.brandKit.bookId ? assetUrl({ id: j.brandKit.bookId }) : null,
+          book: j.brandKit.bookId && c.project_id ? adresseDeLaCharte(c.project_id) : null,
           pages: j.brandKit.pageIds.map((id) => assetUrl({ id }, { thumb: true })),
         } : null,
       };

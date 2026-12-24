@@ -24,7 +24,7 @@ export function PhotoPreteCarte({ projectId, d }: { projectId: string; d: Dossie
   useEffect(() => { setVue(d); }, [d]);
   const f = vue.fiche, pubs = vue.publications.filter((x) => x.etat !== "enlevee"), prets = pubs.filter((x) => x.etat === "prete"), partis = pubs.filter((x) => x.etat !== "prete");
   const saisi = prixEcrit(prix), attendPrix = !!f?.demandePrix && !f.enLigne, texte = pubs.find((x) => x.copyText)?.copyText ?? "", reste = !!prets.length || (!!f && !f.enLigne);
-  const manque = (f?.manque ?? []).filter((x) => !(attendPrix && /prix|price|loyer|rent/.test(x)));
+  const manque = (f?.manque ?? []).filter((x) => !(attendPrix && /prix|price|loyer|rent/.test(x))), sansPrix = attendPrix && !manque.length && saisi == null && !prets.length;
   async function enLigne() {
     setBusy(true);
     try {
@@ -96,7 +96,7 @@ export function PhotoPreteCarte({ projectId, d }: { projectId: string; d: Dossie
       {reste && (
         <footer className="border-t border-line px-4 py-3">
           <div className="flex flex-wrap items-center gap-2">
-            <Button loading={busy} disabled={attendPrix && !manque.length && saisi == null && !prets.length} onClick={enLigne} data-photo-en-ligne>{suite ? t("Finir ce qui reste", "Finish what's left") : !chezLui || !f ? t("Tout valider", "Approve everything") : manque.length ? t("Mettre en ligne ce qui est prêt", "Publish what's ready") : t("Tout mettre en ligne", "Put everything online")}</Button>
+            <Button loading={busy} disabled={sansPrix} title={sansPrix ? t("Écris d'abord son prix.", "Write its price first.") : undefined} onClick={enLigne} data-photo-en-ligne>{suite ? t("Finir ce qui reste", "Finish what's left") : !chezLui || !f ? t("Tout valider", "Approve everything") : manque.length ? t("Mettre en ligne ce qui est prêt", "Publish what's ready") : t("Tout mettre en ligne", "Put everything online")}</Button>
             {agentUi && <Button variant="ghost" icon={<Sparkles className="size-4" />} onClick={() => offer({ projectId, text: t(`Fais de ma photo de « ${vue.nom} » une vraie photo de campagne, pour la publication et la story.`, `Turn my photo of “${vue.nom}” into a real campaign photo, for the post and the story.`) })}>{t("En faire une photo de campagne", "Make it a campaign photo")}</Button>}
           </div>
           {va && <p className="mt-2 text-xs text-muted">{t("En un geste : ", "In one tap: ")}{va}.{vue.site.enLigne && vue.site.retouches && f && !f.enLigne && !vue.site.boutiques.length ? t(" Tes autres retouches du site partiront avec.", " Your other site edits go live with it.") : ""}</p>}

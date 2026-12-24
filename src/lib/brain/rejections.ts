@@ -3,6 +3,7 @@
  * concernées. Les refus du contrôle qualité, eux, ne sont jamais écrits ici : ce sont des constats sur le générateur,
  * calculés à la lecture (indications faibles). Une panne technique n'est jamais une préférence.
  */
+import { json, now, one, run } from "../db";
 import { remember } from "../projects";
 import { norm } from "./trade";
 
@@ -44,6 +45,15 @@ export function recordMediaRejection(projectId: string, a: { role: string | null
   const concept = norm(subject).replace(/\s+/g, " ").trim() || a.role;
   // Portée « images » : visuels générés ET photos libres (vues image et recherche de photos).
   return remember(projectId, { kind: "rejection", key: `images:${concept}`, value: `Visuels « ${subject} » (ex. « ${a.name.slice(0, 60)} »)`, scope: "images", source: "user", origin: "user", normKey: `images:neg:${concept}` });
+}
+
+/** Le client remet un média qu'il avait écarté : ce refus-là ne compte plus. D'autres médias écartés pour le même sujet comptent toujours. */
+export function oublierLeRefus(memoryId: string | undefined) {
+  const m = memoryId ? one<{ evidence_json: string }>("SELECT evidence_json FROM memory WHERE id = ? AND kind = 'rejection' AND state = 'active'", memoryId) : null;
+  if (!m) return;
+  const vu = json<{ count?: number }>(m.evidence_json, {}), reste = (vu.count ?? 1) - 1;
+  if (reste > 0) run("UPDATE memory SET evidence_json = ?, updated_at = ? WHERE id = ?", JSON.stringify({ ...vu, count: reste }), now(), memoryId);
+  else run("UPDATE memory SET state = 'superseded', updated_at = ? WHERE id = ?", now(), memoryId);
 }
 
 /** Piste de logo supprimée par le client : la forme est mémorisée comme refus (scope logo). */
