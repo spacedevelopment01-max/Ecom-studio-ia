@@ -102,11 +102,16 @@ describe("une saisie de l'administration", () => {
     expect(c).toMatch(/if \(deja\.current\) await api\(`\/api\/admin\/accounting\/expenses\/\$\{deja\.current\}`, \{ method: "PATCH"[^\n]*\n\s+else deja\.current = \(await api/);
     expect(c).not.toMatch(/useEffect\(\(\) => \{\s+if \(data && preset === "custom"/);
   });
+  it("marquer une dépense payée ne renvoie pas à la première page du journal", () => {
+    const c = lire("src/components/admin-accounting.tsx");
+    expect(c).toContain("useEffect(() => setPage(0), [type, cat, status, q, d.range.from, d.range.to]);");
+    expect(c).toContain("page = Math.min(voulue, pages - 1);");
+  });
   it("le code secret d'une plateforme se montre enregistré même sans son identifiant", async () => {
     setSetting("oauth.canva.clientSecret", "secret-inventé", true);
     try {
       const { GET } = await import("@/app/api/admin/overview/route");
-      const canva = (await (await GET(new Request("http://localhost/api/admin/overview"))).json()).oauth.find((o: { key: string }) => o.key === "canva");
+      const canva = (await (await GET()).json()).oauth.find((o: { key: string }) => o.key === "canva");
       expect(canva).toMatchObject({ configured: false, secretConfigured: true });
       expect(JSON.stringify(canva)).not.toContain("secret-inventé");
     } finally { setSetting("oauth.canva.clientSecret", null); }
@@ -166,6 +171,15 @@ describe("les abonnements vus par l'administration", () => {
     expect(pendingSubscriptions(u.id)).toMatchObject([{ user_id: paye, status: "active" }]);
   });
 
+  it("une déclaration notée « C'est fait » par erreur se remet à traiter", async () => {
+    const { POST } = await import("@/app/api/admin/contrats/route"), id = `d-${uniq()}`;
+    run("INSERT INTO declarations_contrat(id,genre,nom,email,contrat,created_at) VALUES(?,?,?,?,?,?)", id, "resiliation", "Léa Martin", "lea@test.fr", "Forfait Créer", now());
+    const lue = async (corps: object) => (await (await POST(envoi("/api/admin/contrats", { id, ...corps }))).json()).declarations.find((d: { id: string }) => d.id === id).traite_at;
+    expect(await lue({})).toBeGreaterThan(0);
+    expect(await lue({ faite: false })).toBeNull();
+    expect(lire("src/components/admin-contrats.tsx")).toContain("traiter(d.id, !d.traite_at)");
+  });
+
   it("les rendez-vous de l'équipe disent leur état en français", () => {
     const s = lire("src/components/admin-plans.tsx");
     expect(s).not.toContain("{b.status}</Badge>");
@@ -209,12 +223,12 @@ describe("une lecture qui échoue", () => {
     expect(html).toContain("Réessayer");
     expect(ecran(h(Attente, { error: "x", reload: () => {} }), "en")).toContain("Try again");
   });
-  it("aucun écran de l'administration n'attend sans fin", () => {
-    for (const f of fs.readdirSync("src/components").filter((x) => /^admin.*\.tsx$/.test(x))) {
+  it("aucun écran de l'administration, ni « Gérer » un abonnement, n'attend sans fin", () => {
+    for (const f of [...fs.readdirSync("src/components").filter((x) => /^admin.*\.tsx$/.test(x)), "studio/project-subscription.tsx", "account.tsx"]) {
       const s = lire(`src/components/${f}`);
       // Un squelette nu n'est permis que si l'écran dit déjà le refus de sa lecture.
       if (/if \(!data\b[^)]*\) return <div className="skeleton/.test(s)) expect(s, f).toMatch(/if \(error && !data\) return/);
-      expect(s, f).not.toMatch(/\{!data \? <div className="skeleton/);
+      expect(s, f).not.toMatch(/\{!data \? \(?\s*<div className="skeleton/);
     }
   });
 });

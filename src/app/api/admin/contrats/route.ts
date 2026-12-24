@@ -7,6 +7,7 @@ import { declarationsDeContrat, marquerTraitee } from "@/lib/contrat-studio";
 export const GET = handle(async () => { await requireAdmin(); return ok({ declarations: declarationsDeContrat() }); });
 export const POST = handle(async (req: Request) => {
   await requireAdmin();
-  marquerTraitee((await body(req, z.object({ id: z.string().max(80) }))).id);
+  const b = await body(req, z.object({ id: z.string().max(80), faite: z.boolean().default(true) }));
+  marquerTraitee(b.id, b.faite);
   return ok({ declarations: declarationsDeContrat() });
 });

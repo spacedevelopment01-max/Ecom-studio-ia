@@ -57,9 +57,9 @@ describe("Mon compte", () => {
   it("la demande d'effacement se retrouve en rouvrant la page, et son suivi s'affiche dans l'assistance", async () => {
     const { GET, POST } = await import("@/app/api/me/privacy/route"), support = await import("@/app/api/support/route");
     entrer((await compte()).id);
-    expect((await (await GET(new Request("http://localhost/api/me/privacy"))).json()).requests).toEqual([]);
+    expect((await (await GET()).json()).requests).toEqual([]);
     expect((await POST(envoi("/api/me/privacy", { action: "request_erasure", confirmed: true }))).status).toBe(200);
-    expect((await (await GET(new Request("http://localhost/api/me/privacy"))).json()).requests).toMatchObject([{ status: "pending_policy" }]);
+    expect((await (await GET()).json()).requests).toMatchObject([{ status: "pending_policy" }]);
     expect((await (await support.GET(new Request("http://localhost/api/support"))).json()).tickets).toHaveLength(1);
     expect(lire("src/components/privacy-panel.tsx")).toMatch(/useApi<\{requests:.*\("\/api\/me\/privacy"\),faite=data\?\.requests\.find/);
     expect(lire("src/components/support-panel.tsx")).toContain("useRelecture(reload,/^\\/api\\/me\\/privacy$/)");
@@ -114,6 +114,14 @@ describe("connexion, inscription et langue", () => {
 
   it("changer de langue relit ce que le serveur a écrit", () => {
     expect(lire("src/components/ui.tsx")).toMatch(/if \(langueLue\.current === lang\) return;\s+langueLue\.current = lang;\s+void reload\(\);\s+\}, \[lang, reload\]\);/);
+  });
+});
+
+describe("se déconnecter", () => {
+  it("une déconnexion qui échoue se dit, au lieu de revenir à l'accueil comme si c'était fait", () => {
+    const s = lire("src/components/password-forms.tsx");
+    expect(s).not.toMatch(/auth\/logout"[^\n]*\.catch\(\(\) => \{\}\)/);
+    expect(s).toMatch(/try \{ await api\("\/api\/auth\/logout", \{ method: "POST" \}\); window\.location\.href = "\/"; \} catch \(e\) \{ toast\("bad"/);
   });
 });
 

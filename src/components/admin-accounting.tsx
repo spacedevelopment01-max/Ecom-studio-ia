@@ -581,8 +581,9 @@ function Journal({ d, catLabel, onEdit, onDuplicate, onPaid, onDelete }: { d: Re
   const [status, setStatus] = useState<"" | "paid" | "to_pay" | "late">("");
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "date", dir: -1 });
-  const [page, setPage] = useState(0);
-  useEffect(() => setPage(0), [type, cat, status, q, d]);
+  const [voulue, setPage] = useState(0);
+  // Une dépense marquée payée relit le journal : on reste sur sa page. Seuls un filtre ou une autre période ramènent à la première.
+  useEffect(() => setPage(0), [type, cat, status, q, d.range.from, d.range.to]);
 
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -604,7 +605,7 @@ function Journal({ d, catLabel, onEdit, onDuplicate, onPaid, onDelete }: { d: Re
       return (typeof va === "number" && typeof vb === "number" ? va - vb : String(va).localeCompare(String(vb), intlLocale(lang))) * sort.dir || b.date.localeCompare(a.date);
     });
   }, [d, type, cat, status, q, sort, catLabel, lang]);
-  const pages = Math.max(1, Math.ceil(rows.length / PAGE));
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE)), page = Math.min(voulue, pages - 1);
   const shown = rows.slice(page * PAGE, page * PAGE + PAGE);
   const totals = rows.reduce((s, e) => ({ ht: s.ht + (e.kind === "revenue" ? e.ht : -e.ht), n: s.n + 1 }), { ht: 0, n: 0 });
   const usedCats = useMemo(() => [...new Set(d.entries.map((e) => e.category))], [d.entries]);
@@ -726,9 +727,9 @@ function Journal({ d, catLabel, onEdit, onDuplicate, onPaid, onDelete }: { d: Re
             <div className="mt-3 flex items-center justify-between gap-2 text-sm">
               <span className="text-muted tabular-nums">{page * PAGE + 1}–{Math.min(rows.length, (page + 1) * PAGE)} / {rows.length}</span>
               <div className="flex gap-1">
-                <Button size="sm" variant="secondary" disabled={page === 0} onClick={() => setPage((p) => p - 1)} aria-label={t("Page précédente", "Previous page")} icon={<ChevronLeft className="size-4" />} />
+                <Button size="sm" variant="secondary" disabled={page === 0} onClick={() => setPage(page - 1)} aria-label={t("Page précédente", "Previous page")} icon={<ChevronLeft className="size-4" />} />
                 <span className="grid place-items-center px-2 tabular-nums">{page + 1} / {pages}</span>
-                <Button size="sm" variant="secondary" disabled={page >= pages - 1} onClick={() => setPage((p) => p + 1)} aria-label={t("Page suivante", "Next page")} icon={<ChevronRight className="size-4" />} />
+                <Button size="sm" variant="secondary" disabled={page >= pages - 1} onClick={() => setPage(page + 1)} aria-label={t("Page suivante", "Next page")} icon={<ChevronRight className="size-4" />} />
               </div>
             </div>
           )}
@@ -887,11 +888,13 @@ function ExpenseModal({ init, d, onClose, onSaved, relire }: { init: { entry?: E
     if (cents === null) return toast("bad", t("Indiquez un montant valide.", "Enter a valid amount."));
     if (file && file.size > 10 * 1024 * 1024) return toast("bad", t("Le justificatif dépasse 10 Mo.", "The receipt exceeds 10 MB."));
     setBusy(true);
+    let justificatif = false;
     try {
       const payload = { ...f, basis, amount: cents, vatRate: rate };
       if (deja.current) await api(`/api/admin/accounting/expenses/${deja.current}`, { method: "PATCH", body: payload });
       else deja.current = (await api<{ id: string }>("/api/admin/accounting/expenses", { body: payload })).id;
       const id = deja.current;
+      justificatif = true;
       if (dropReceipt && !file) await api(`/api/admin/accounting/expenses/${id}/receipt`, { method: "DELETE" });
       if (file) {
         const form = new FormData();
@@ -902,8 +905,8 @@ function ExpenseModal({ init, d, onClose, onSaved, relire }: { init: { entry?: E
       onSaved();
     } catch (err) {
       const phrase = (err as Error).message;
-      if (deja.current && !editing) void relire();
-      toast("bad", deja.current && !editing ? t(`La dépense est enregistrée, mais pas son justificatif : ${phrase}`, `The expense is saved, but not its receipt: ${phrase}`) : phrase);
+      if (justificatif) void relire();
+      toast("bad", justificatif ? t(`La dépense est enregistrée, mais pas son justificatif : ${phrase}`, `The expense is saved, but not its receipt: ${phrase}`) : phrase);
     }
     setBusy(false);
   };

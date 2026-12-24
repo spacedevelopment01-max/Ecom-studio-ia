@@ -121,6 +121,7 @@ export function AdminConsole() {
     }
   };
   const set: SetFn = (pairs, msg) => post({ set: pairs }, msg);
+  const toutRelire = () => Promise.all([reload(), reloadDash()]);
   // « Voir les tarifs » : ouvre l'onglet ET amène la carte des tarifs à l'écran (elle est sous le tableau de routage,
   // hors de vue : l'onglet seul donnait l'impression que le bouton ne faisait rien).
   const openPrices = () => {
@@ -143,7 +144,7 @@ export function AdminConsole() {
             <span className="hidden font-medium sm:inline">{t("Administration", "Admin")}</span>
           </Link>
           <div className="flex items-center gap-2">
-            <Button size="sm" variant="ghost" icon={<RefreshCw className="size-4" />} onClick={() => { reload(); reloadDash(); }} aria-label={t("Actualiser", "Refresh")}><span className="hidden sm:inline">{t("Actualiser", "Refresh")}</span></Button>
+            <Button size="sm" variant="ghost" icon={<RefreshCw className="size-4" />} onClick={() => void toutRelire()} aria-label={t("Actualiser", "Refresh")}><span className="hidden sm:inline">{t("Actualiser", "Refresh")}</span></Button>
             <LangSwitch />
             <ThemeToggle />
           </div>
@@ -175,7 +176,7 @@ export function AdminConsole() {
             ))}
           </div>
         </nav>
-        {!data ? <Attente error={error} reload={reload} /> : (
+        {!data ? <Attente error={error} reload={toutRelire} /> : (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
             {(tab === "bord" || tab === "ia") && data.sinaConversation && (
               <SinaDiagnostic data={data} onSwitch={sinaOpenAIAgents => post({ sinaOpenAIAgents })} onPlafond={plafondDeCreation => post({ plafondDeCreation })} dashboard={tab === "bord"} onProviders={() => setTab("ia")} onPrices={openPrices} />
@@ -190,8 +191,8 @@ export function AdminConsole() {
             {tab === "paiements" && <Payments data={data} set={set} />}
             {tab === "emails" && <SmtpSettings data={data} set={set} />}
             {tab === "bord" && <EntrepriseRappel ouvrir={() => setTab("entreprise")} />}
-            {tab === "bord" && (dash ? <DashboardView d={dash} onClients={() => setTab("clients")} /> : <Attente error={dashErreur} reload={reloadDash} />)}
-            {tab === "clients" && (dash ? <Clients d={dash} reload={() => Promise.all([reload(), reloadDash()])} /> : <Attente error={dashErreur} reload={reloadDash} />)}
+            {tab === "bord" && (dash ? <DashboardView d={dash} onClients={() => setTab("clients")} /> : <Attente error={dashErreur} reload={toutRelire} />)}
+            {tab === "clients" && (dash ? <Clients d={dash} reload={toutRelire} /> : <Attente error={dashErreur} reload={toutRelire} />)}
             {tab === "attente" && <WaitlistAdmin />}
             {tab === "fonctions" && <FonctionsAdmin />}
             {tab === "sina" && <ReglagesSinaAdmin />}
