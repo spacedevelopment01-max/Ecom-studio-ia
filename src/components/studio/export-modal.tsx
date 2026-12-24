@@ -1,7 +1,6 @@
 "use client";
 /** « Installer votre site » : la même fenêtre pour un thème du Studio et pour le site monté par SINA. */
 import { useState } from "react";
-import { Download } from "lucide-react";
 import { api, Badge, Button, Modal, useApi, useToast } from "../ui";
 import { useT } from "../i18n";
 import type { BusinessType } from "@/lib/project-types";
@@ -14,7 +13,7 @@ export function ExportModal({ open, onClose, projectId, versionId, fingerprint, 
   const t = useT();
   const { reload } = useProject();
   const [others, setOthers] = useState(false);
-  const [checked, setChecked] = useState(0);
+  const [checked, setChecked] = useState(0), [telecharge, setTelecharge] = useState(false);
   const { data: conns } = useApi<{ connections: { id: string; provider: string; name: string; linked: boolean; status: string }[]; publicUrl: boolean }>(open && platform === "shopify" ? `/api/connections?project=${projectId}` : null);
   // Seule une connexion active compte (comme côté serveur, shopifyConnection) : sinon « Export », jamais « Connecté ».
   const shop = conns?.connections.find((c) => c.provider === "shopify" && c.status === "active");
@@ -33,21 +32,20 @@ export function ExportModal({ open, onClose, projectId, versionId, fingerprint, 
   const rest = PLATFORM_IDS.filter((x) => x !== platform);
   return (
     <Modal open={open} onClose={onClose} title={t("Installer votre site", "Install your site")}>
-      <ExportSteps step={checked ? 5 : 2} />
+      <ExportSteps step={telecharge ? 5 : 2} />
       <p className="mt-3 text-sm text-muted">{svc ? t("Le fichier contient exactement ce que montre l'aperçu. Une copie est rangée dans vos Fichiers.", "The file contains exactly what the preview shows. A copy is saved in your Files.") : t("Le fichier contient exactement ce que montre l'aperçu. Une copie est rangée dans vos Fichiers, dossier Boutique.", "The file contains exactly what the preview shows. A copy is saved in your Files, Store folder.")}</p>
       <div className="mt-4 rounded-2xl border-2 border-signal/50 bg-signal-soft/40 p-4">
         <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">{main.name} <Badge tone="signal">{t("Votre plateforme", "Your platform")}</Badge> <Badge tone={deliveryTone(main.delivery)}>{deliveryLabel(main.delivery, t)}</Badge></p>
         <p className="mt-1 text-xs text-ink-2">{main.text}</p>
-        <ExportDownload url={`/api/projects/${projectId}/theme/export?platform=${platform}${q}`} label={main.kind === "theme" ? t(`Télécharger mon site pour ${main.short}`, `Download my site for ${main.short}`) : t(`Télécharger le dossier pour ${main.short}`, `Download the ${main.short} folder`)} onDone={() => setChecked((n) => n + 1)} />
+        <ExportDownload url={`/api/projects/${projectId}/theme/export?platform=${platform}${q}`} label={main.kind === "theme" ? t(`Télécharger mon site pour ${main.short}`, `Download my site for ${main.short}`) : t(`Télécharger le dossier pour ${main.short}`, `Download the ${main.short} folder`)} onDone={(_, pret) => { setChecked((n) => n + 1); if (pret) setTelecharge(true); }} />
         <p className="mt-2 text-xs text-muted">{howTo[platform]}</p>
         {deSina && main.kind === "theme" && <p className="mt-2 text-xs text-muted">{t(`Vos textes et vos photos se changent ici, dans votre Studio : cliquez dessus dans l'aperçu ou demandez à SINA, puis installez le nouveau fichier. ${main.short} affiche le site, il ne permet pas de les modifier un par un.`, `Your text and photos are changed here, in your Studio: click them in the preview or ask SINA, then install the new file. ${main.short} displays the site; it doesn't let you edit them one by one.`)}</p>}
         {platform === "shopify" && !svc && hasProductTemplates && <p className="mt-2 text-xs text-muted">{t("Une fois le site et les produits importés, ouvrez chaque produit dans Shopify et choisissez son « Modèle de thème » : il porte le nom du produit.", "Once the site and products are imported, open each product in Shopify and choose its “Theme template”: it carries the product's name.")}</p>}
         <PlatformExportDetails projectId={projectId} platform={platform} reloadKey={checked} />
         {csv && (
-          <a href={`/api/projects/${projectId}/theme/export?platform=${csv[0]}${q}`} className="mt-3 flex items-center gap-3 rounded-2xl border border-line bg-card p-3 hover:border-ink">
-            <Download className="size-4 shrink-0" aria-hidden />
+          <ExportDownload url={`/api/projects/${projectId}/theme/export?platform=${csv[0]}${q}`} label={csv[1]} className="mt-3 flex w-full items-center gap-3 rounded-2xl border border-line bg-card p-3 text-left hover:border-ink disabled:opacity-60">
             <span className="min-w-0"><span className="block text-sm font-medium">{csv[1]}</span><span className="block text-xs text-muted">{csv[2]}</span></span>
-          </a>
+          </ExportDownload>
         )}
       </div>
       {platform === "shopify" && (
@@ -84,7 +82,7 @@ export function ExportModal({ open, onClose, projectId, versionId, fingerprint, 
             {!svc && !csv && (
               <li className="grid gap-2 sm:grid-cols-2">
                 {[["shopify-csv", t("Liste de produits pour Shopify", "Product list for Shopify")], ["woocommerce-csv", t("Liste de produits pour WooCommerce", "Product list for WooCommerce")]].map(([k, l]) => (
-                  <a key={k} href={`/api/projects/${projectId}/theme/export?platform=${k}${q}`} className="flex items-center gap-2 rounded-2xl border border-line p-3 text-sm hover:border-ink"><Download className="size-4 shrink-0" aria-hidden /> {l}</a>
+                  <ExportDownload key={k} url={`/api/projects/${projectId}/theme/export?platform=${k}${q}`} label={l} className="flex w-full items-center gap-2 rounded-2xl border border-line p-3 text-left text-sm hover:border-ink disabled:opacity-60" />
                 ))}
               </li>
             )}

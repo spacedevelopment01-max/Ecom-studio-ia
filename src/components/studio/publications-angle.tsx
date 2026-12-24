@@ -1,6 +1,6 @@
 "use client";
 /** « Elle convient toujours » : les publications validées avant l'angle ou les informations d'aujourd'hui (22 décembre 2026). */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { formatInTimeZone } from "date-fns-tz";
 import { enUS, fr } from "date-fns/locale";
 import { Check, Eye } from "lucide-react";
@@ -49,6 +49,8 @@ export function AngleAConfirmer({ data, reload, onOpen }: { data: Data; reload: 
   const { convient, occupe } = useConvient(reload);
   const tz = data.timezone || "Europe/Paris";
   const liste = data.posts.filter((p) => p.horsAngle).sort((a, b) => (a.scheduledAt ?? 9e15) - (b.scheduledAt ?? 9e15)), n = liste.length;
+  // Toutes confirmées, la fenêtre se ferme pour de bon : elle se rouvrait seule au prochain changement d'angle.
+  useEffect(() => { if (!n) setOuvert(false); }, [n]);
   if (!n) return null;
   const angleARevoir = liste.some((p) => p.horsAngle!.angleARevoir);
   return (

@@ -23,7 +23,7 @@ export function PromptIdeas({ subjectKey, surface, onPick }: { subjectKey: strin
   const { id } = useProject();
   const t = useT();
   const [open, setOpen] = useState(false);
-  const { data } = useApi<Ideas>(open ? `/api/projects/${id}/prompt-ideas` : null);
+  const { data, error, reload } = useApi<Ideas>(open ? `/api/projects/${id}/prompt-ideas` : null);
   const list = data?.subjects.find((s) => s.key === subjectKey)?.ideas[surface] ?? data?.subjects[0]?.ideas[surface] ?? [];
   return (
     <div className="grid gap-2" data-prompt-ideas>
@@ -32,7 +32,9 @@ export function PromptIdeas({ subjectKey, surface, onPick }: { subjectKey: strin
       </button>
       {open && (
         <div className="grid gap-2 rounded-2xl border border-line bg-paper-2 p-3">
-          {!data ? (
+          {error && !data ? (
+            <p role="alert" className="text-xs text-bad">{error} <button type="button" className="underline underline-offset-2" onClick={() => void reload()}>{t("Réessayer", "Try again")}</button></p>
+          ) : !data ? (
             <p className="text-xs text-muted">{t("Chargement…", "Loading…")}</p>
           ) : (
             <>

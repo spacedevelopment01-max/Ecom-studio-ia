@@ -32,7 +32,8 @@ const f = () => shopifyAppDeps.fetch ?? fetch;
 /** L'échange des deux identifiants contre un jeton de 24 heures. */
 export async function echangerJeton(shop: string, clientId: string, clientSecret: string): Promise<{ token: string; scopes: string[]; expiresAt: number }> {
   const body = new URLSearchParams({ grant_type: "client_credentials", client_id: clientId, client_secret: clientSecret });
-  const r = await f()(`https://${shop}/admin/oauth/access_token`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body });
+  const r = await f()(`https://${shop}/admin/oauth/access_token`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body })
+    .catch(() => { throw new UserFacingError(L("Shopify ne répond pas à cette adresse. Vérifiez l'adresse de votre boutique, puis réessayez dans un instant.", "Shopify isn't answering at this address. Check your store's address, then try again in a moment.")); });
   const j: any = await r.json().catch(() => ({}));
   if (!r.ok || !j?.access_token) {
     const why = String(j?.error ?? j?.errors ?? r.status);
