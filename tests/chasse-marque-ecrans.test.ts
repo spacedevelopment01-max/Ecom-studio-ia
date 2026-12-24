@@ -558,3 +558,22 @@ describe("le site, l'export et ce qui part ailleurs", () => {
     expect(e.un("[data-photo-en-ligne]").getAttribute("title")).toBeNull();
   });
 });
+
+describe("les dessins de son site", () => {
+  it("« C'est envoyé à SINA » ne lui prend pas ses deux réponses : elles reviennent d'un geste, ou quand il regarde une autre page", async () => {
+    const images = [{ href: "/d/1", label: "Accueil", page: "Accueil" }, { href: "/d/2", label: "Contact", page: "Contact" }], dits: string[] = [];
+    repondre = (d) => { if (/\/dessins$/.test(d.url)) return { temps: "pages", at: 1, images, changements: [] }; if (/syna\/open/.test(d.url)) return { conversationId: "c1" }; if (d.methode === "POST") dits.push(String(d.corps.text).replace(/[\u00a0\u202f]/g, " ")); return {}; };
+    const { SiteEnDessins } = await import("@/components/studio/dessins-du-site"), e = await afficher(h(SiteEnDessins, {}));
+    await pause(20);
+    const changer = async (mots: string) => { await cliquer(e.un("[data-dessins-changer]")); await ecrire(e.un('[id="dessins-mots"]'), mots); await cliquer(e.bouton("Envoyer à SINA")); await pause(20); };
+    await changer("Un titre plus court");
+    expect(e.texte()).toContain("C'est envoyé à SINA"); expect(e.tous("[data-dessins-valider]")).toHaveLength(0);
+    await cliquer(e.un("[data-dessins-encore]"));
+    expect(e.tous("[data-dessins-valider]")).toHaveLength(1);
+    await changer("Une photo plus claire");
+    await cliquer(e.un('[data-dessins-page="Contact"]')); await pause(10);
+    expect(e.texte()).not.toContain("C'est envoyé à SINA");
+    await changer("Le plan plus grand");
+    expect(dits).toEqual(["Sur les dessins, page « Accueil » : Un titre plus court", "Sur les dessins, page « Accueil » : Une photo plus claire", "Sur les dessins, page « Contact » : Le plan plus grand"]);
+  });
+});

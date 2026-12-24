@@ -215,7 +215,7 @@ export function AdminConsole() {
 type SetFn = (pairs: { key: string; value: string | null }[], msg?: string) => Promise<boolean>;
 type PostFn = (b: Record<string, unknown>, msg?: string) => Promise<boolean>;
 
-function SecretRow({ label, masked, onSave, placeholder, type = "password", disabled, onEditing }: { onEditing?: (dirty: boolean) => void; disabled?: boolean; label: string; masked: string; onSave: (v: string) => Promise<boolean>; placeholder?: string; type?: "password" | "text" }) {
+function SecretRow({ label, masked, onSave, onRemove, removeNote, placeholder, type = "password", disabled, onEditing }: { /** Une valeur enregistrée par erreur se retire seule, sans toucher aux autres. */ onRemove?: () => Promise<boolean>; /** Ce qui s'arrête sans elle, dit avant. */ removeNote?: string; onEditing?: (dirty: boolean) => void; disabled?: boolean; label: string; masked: string; onSave: (v: string) => Promise<boolean>; placeholder?: string; type?: "password" | "text" }) {
   const t = useT();
   const [v, setV] = useState(""), [busy, setBusy] = useState(false);
   const fid = useId();
@@ -223,7 +223,11 @@ function SecretRow({ label, masked, onSave, placeholder, type = "password", disa
   const envoyer = async () => { setBusy(true); if (await onSave(v.trim())) { setV(""); onEditing?.(false); } setBusy(false); };
   return (
     <form onSubmit={(e) => { e.preventDefault(); if (!disabled && !busy && v.trim()) void envoyer(); }} className="grid min-w-0 gap-1.5">
-      <label htmlFor={fid} className="break-words text-xs font-medium text-ink-2">{label} {masked && <span className="font-mono text-muted">{t("· actuelle : ", "· current: ")}{masked}</span>}</label>
+      <div className="flex items-start justify-between gap-3">
+        <label htmlFor={fid} className="min-w-0 break-words text-xs font-medium text-ink-2">{label} {masked && <span className="font-mono text-muted">{t("· actuelle : ", "· current: ")}{masked}</span>}</label>
+        {masked && onRemove && <button type="button" data-reglage-retirer disabled={disabled || busy} aria-label={t(`Retirer : ${label}`, `Remove: ${label}`)} className="-my-2 shrink-0 px-1 py-2 text-xs underline underline-offset-4 disabled:opacity-50"
+          onClick={async () => { if (!confirm([t(`Retirer cette valeur (${label}) ?`, `Remove this value (${label})?`), removeNote].filter(Boolean).join(" "))) return; setBusy(true); await onRemove(); setBusy(false); }}>{t("Retirer", "Remove")}</button>}
+      </div>
       <div className="flex gap-2">
         <Input id={fid} disabled={disabled} type={type} autoComplete="off" value={v} onChange={(e) => { setV(e.target.value); onEditing?.(!!e.target.value.trim()); }} placeholder={placeholder ?? (masked ? t("Remplacer…", "Replace…") : t("Coller la valeur", "Paste the value"))} />
         <Button type="submit" variant="secondary" loading={busy} disabled={disabled || busy || !v.trim()}>{t("Enregistrer", "Save")}</Button>
@@ -575,6 +579,7 @@ function CopyLine({ value }: { value: string }) {
 
 function OAuthApps({ data, set }: { data: Overview; set: SetFn }) {
   const t = useT();
+  const coupe = (nom: string) => t(`Plus personne ne pourra relier ${nom} tant qu'une autre n'est pas enregistrée.`, `Nobody will be able to connect ${nom} until another one is saved.`);
   return (
     <div className="grid gap-4 md:grid-cols-2">
       {data.oauth.map((o) => (
@@ -585,8 +590,8 @@ function OAuthApps({ data, set }: { data: Overview; set: SetFn }) {
           </div>
           <p className="text-xs text-muted">{o.needs}</p>
           <div className="grid gap-1"><span className="text-xs font-medium text-ink-2">{t("Adresse de retour à coller chez la plateforme", "Redirect URI to register with the provider")}</span><CopyLine value={o.redirectUri} /></div>
-          <SecretRow label={t("Identifiant de l'application (Client ID, App ID ou Client key)", "Application ID (Client ID, App ID or Client key)")} masked={o.clientIdMasked} onSave={(v) => set([{ key: `oauth.${o.key}.clientId`, value: v }])} />
-          <SecretRow label={t("Code secret de l'application (Client secret)", "Application secret (Client secret)")} masked={o.secretConfigured ? "••••" : ""} onSave={(v) => set([{ key: `oauth.${o.key}.clientSecret`, value: v }], t("Secret enregistré (chiffré).", "Secret saved (encrypted)."))} />
+          <SecretRow label={t("Identifiant de l'application (Client ID, App ID ou Client key)", "Application ID (Client ID, App ID or Client key)")} masked={o.clientIdMasked} onSave={(v) => set([{ key: `oauth.${o.key}.clientId`, value: v }])} onRemove={() => set([{ key: `oauth.${o.key}.clientId`, value: null }], t("Identifiant retiré.", "Application ID removed."))} removeNote={coupe(o.label)} />
+          <SecretRow label={t("Code secret de l'application (Client secret)", "Application secret (Client secret)")} masked={o.secretConfigured ? "••••" : ""} onSave={(v) => set([{ key: `oauth.${o.key}.clientSecret`, value: v }], t("Secret enregistré (chiffré).", "Secret saved (encrypted)."))} onRemove={() => set([{ key: `oauth.${o.key}.clientSecret`, value: null }], t("Code secret retiré.", "Secret removed."))} removeNote={coupe(o.label)} />
           <a href={o.docs} target="_blank" rel="noreferrer" className="text-xs underline">{t("Documentation officielle", "Official documentation")}</a>
         </Card>
       ))}
@@ -616,6 +621,7 @@ function OfferSummary() {
 
 function Payments({ data, set }: { data: Overview; set: SetFn }) {
   const t = useT();
+  const arret = t("Vos clients ne pourront plus payer tant qu'une autre n'est pas enregistrée.", "Your customers won't be able to pay until another one is saved.");
   const s = data.stripe;
   return (
     <Card className="grid gap-4 p-5">
@@ -626,8 +632,8 @@ function Payments({ data, set }: { data: Overview; set: SetFn }) {
       <p className="text-sm text-ink-2">{t(<>Les paiements ne sont annoncés comme actifs aux clients qu'une fois la clé secrète et le code de signature enregistrés <strong>et</strong> un premier message signé reçu de Stripe (preuve que la chaîne fonctionne).</>, <>Payments are shown to customers as active only once the secret key and the webhook secret are saved <strong>and</strong> a first signed event has been received from Stripe (proof that the whole chain works).</>)}</p>
       <OfferSummary />
       <div className="grid gap-1"><span className="text-xs font-medium text-ink-2">{t("Adresse à coller dans Stripe, rubrique « Webhooks » (événements : checkout.session.completed, checkout.session.async_payment_succeeded, checkout.session.expired, customer.subscription.updated, customer.subscription.deleted, invoice.paid, invoice.payment_failed, charge.refunded)", "Webhook URL (events: checkout.session.completed, checkout.session.async_payment_succeeded, checkout.session.expired, customer.subscription.updated, customer.subscription.deleted, invoice.paid, invoice.payment_failed, charge.refunded)")}</span><CopyLine value={s.webhookUrl} /></div>
-      <SecretRow label={t("Clé secrète (sk_live_… ou sk_test_…)", "Secret key (sk_live_… or sk_test_…)")} masked={s.secretMasked} onSave={(v) => set([{ key: "stripe.secretKey", value: v }], t("Clé Stripe enregistrée (chiffrée).", "Stripe key saved (encrypted)."))} />
-      <SecretRow label={t("Code de signature de Stripe (whsec_…)", "Webhook signing secret (whsec_…)")} masked={s.webhookConfigured ? "••••" : ""} onSave={(v) => set([{ key: "stripe.webhookSecret", value: v }], t("Secret enregistré.", "Secret saved."))} />
+      <SecretRow label={t("Clé secrète (sk_live_… ou sk_test_…)", "Secret key (sk_live_… or sk_test_…)")} masked={s.secretMasked} onSave={(v) => set([{ key: "stripe.secretKey", value: v }], t("Clé Stripe enregistrée (chiffrée).", "Stripe key saved (encrypted)."))} onRemove={() => set([{ key: "stripe.secretKey", value: null }], t("Clé Stripe retirée.", "Stripe key removed."))} removeNote={arret} />
+      <SecretRow label={t("Code de signature de Stripe (whsec_…)", "Webhook signing secret (whsec_…)")} masked={s.webhookConfigured ? "••••" : ""} onSave={(v) => set([{ key: "stripe.webhookSecret", value: v }], t("Secret enregistré.", "Secret saved."))} onRemove={() => set([{ key: "stripe.webhookSecret", value: null }], t("Code de signature retiré.", "Webhook secret removed."))} removeNote={arret} />
       <p className="text-xs text-muted">{s.verifiedAt ? t(`Dernier message signé reçu de Stripe : ${formatDate(Number(s.verifiedAt))}`, `Last verified signed event: ${formatDate(Number(s.verifiedAt))}`) : t("Aucun message de Stripe vérifié pour l'instant. Envoyez-en un de test depuis le tableau de bord Stripe.", "No Stripe event verified yet. Send a test event from the Stripe dashboard.")}</p>
     </Card>
   );
@@ -650,6 +656,7 @@ function SmtpSettings({ data, set }: { data: Overview; set: SetFn }) {
     setTesting(false);
   };
   const save = (key: string, msg?: string) => (v: string) => set([{ key, value: v }], msg ?? t("Enregistré (chiffré).", "Saved (encrypted)."));
+  const retirer = (key: string) => () => set([{ key, value: null }], t("Réglage retiré.", "Setting removed."));
   return (
     <Card className="grid gap-4 p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -658,11 +665,11 @@ function SmtpSettings({ data, set }: { data: Overview; set: SetFn }) {
       </div>
       <p className="text-sm text-ink-2">{t("Sert à confirmer chaque inscription, à envoyer les liens « Mot de passe oublié », les demandes reçues par les sites et les avis de la liste d'attente. Tant que ce n'est pas configuré, personne ne peut créer de compte par e-mail, et la page « Mot de passe oublié » invite à vous écrire (page Contact) ; vous pouvez alors donner un lien depuis l'onglet Clients. Utilisez les réglages d'envoi (SMTP) de votre fournisseur d'e-mails (OVH, Brevo, Gmail avec mot de passe d'application…). Les valeurs sont chiffrées et ne sont jamais réaffichées en clair.", "Used to confirm each sign-up, to send “Forgot password” links, requests received by sites and waitlist notices. Until it's configured, nobody can create an account by email, and the “Forgot password” page asks people to write to you (Contact page); you can then give a link from the Customers tab. Use your email provider's SMTP settings (OVH, Brevo, Gmail with an app password…). Values are encrypted and never shown again in clear text.")}</p>
       <div className="grid gap-4 md:grid-cols-2">
-        <SecretRow type="text" label={t("Serveur d'envoi (ex. smtp.exemple.fr)", "SMTP server (e.g. smtp.example.com)")} masked={m.hostMasked} onSave={save("smtp.host")} />
-        <SecretRow type="text" label={t("Port (587 ou 465)", "Port (587 or 465)")} masked={m.port} onSave={save("smtp.port", t("Port enregistré.", "Port saved."))} placeholder="587" />
-        <SecretRow type="text" label={t("Identifiant", "Username")} masked={m.userMasked} onSave={save("smtp.user")} />
-        <SecretRow label={t("Mot de passe d'envoi", "SMTP password")} masked={m.passwordConfigured ? "••••" : ""} onSave={save("smtp.password")} />
-        <SecretRow type="text" label={t("Adresse d'expédition (ex. Studio <studio@exemple.fr>)", "Sender address (e.g. Studio <studio@example.com>)")} masked={m.fromMasked} onSave={save("smtp.from")} />
+        <SecretRow type="text" label={t("Serveur d'envoi (ex. smtp.exemple.fr)", "SMTP server (e.g. smtp.example.com)")} masked={m.hostMasked} onRemove={retirer("smtp.host")} onSave={save("smtp.host")} />
+        <SecretRow type="text" label={t("Port (587 ou 465)", "Port (587 or 465)")} masked={m.port} onRemove={retirer("smtp.port")} onSave={save("smtp.port", t("Port enregistré.", "Port saved."))} placeholder="587" />
+        <SecretRow type="text" label={t("Identifiant", "Username")} masked={m.userMasked} onRemove={retirer("smtp.user")} onSave={save("smtp.user")} />
+        <SecretRow label={t("Mot de passe d'envoi", "SMTP password")} masked={m.passwordConfigured ? "••••" : ""} onRemove={retirer("smtp.password")} onSave={save("smtp.password")} />
+        <SecretRow type="text" label={t("Adresse d'expédition (ex. Studio <studio@exemple.fr>)", "Sender address (e.g. Studio <studio@example.com>)")} masked={m.fromMasked} onRemove={retirer("smtp.from")} onSave={save("smtp.from")} />
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" icon={<Mail className="size-4" />} disabled={!m.configured} loading={testing} onClick={test}>{t("Envoyer un e-mail de test (à votre adresse)", "Send a test email (to your address)")}</Button>

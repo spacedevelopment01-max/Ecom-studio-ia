@@ -14,7 +14,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }), us
 import { createUser } from "@/lib/auth";
 import { all, now, run } from "@/lib/db";
 import { sha256 } from "@/lib/secrets";
-import { getJsonSetting, setJsonSetting, setSetting } from "@/lib/settings";
+import { getJsonSetting, getSetting, setJsonSetting, setSetting } from "@/lib/settings";
 import { balance, EUR, getSubscription } from "@/lib/billing";
 import { runWithLang } from "@/lib/i18n-server";
 import { createSubscription } from "@/lib/project-subscriptions";
@@ -106,6 +106,17 @@ describe("une saisie de l'administration", () => {
     const c = lire("src/components/admin-accounting.tsx");
     expect(c).toContain("useEffect(() => setPage(0), [type, cat, status, q, d.range.from, d.range.to]);");
     expect(c).toContain("page = Math.min(voulue, pages - 1);");
+  });
+  it("une clé enregistrée par erreur se retire seule : les autres restent, et les paiements s'arrêtent sans la leur", async () => {
+    const { POST } = await import("@/app/api/admin/settings/route"), { paymentsLive } = await import("@/lib/payments"), poser = (set: { key: string; value: string | null }[]) => fr(() => (POST as (r: Request) => Promise<Response>)(envoi("/api/admin/settings", { set })));
+    await poser([{ key: "oauth.pinterest.clientId", value: "identifiant" }, { key: "oauth.pinterest.clientSecret", value: "secret" }, { key: "smtp.host", value: "smtp.exemple.test" }, { key: "smtp.user", value: "studio" }, { key: "stripe.secretKey", value: "sk_test_essai" }, { key: "stripe.webhookSecret", value: "whsec_essai" }]);
+    setSetting("stripe.verifiedAt", String(now())); expect(paymentsLive()).toBe(true);
+    for (const key of ["oauth.pinterest.clientSecret", "smtp.host", "stripe.secretKey"]) expect((await poser([{ key, value: null }])).status).toBe(200);
+    expect([getSetting("oauth.pinterest.clientId"), getSetting("oauth.pinterest.clientSecret"), getSetting("smtp.host"), getSetting("smtp.user"), getSetting("stripe.secretKey"), getSetting("stripe.webhookSecret")]).toEqual(["identifiant", null, null, "studio", null, "whsec_essai"]);
+    expect(paymentsLive()).toBe(false);
+    await poser([{ key: "oauth.pinterest.clientId", value: null }, { key: "smtp.user", value: null }, { key: "stripe.webhookSecret", value: null }]);
+    // Chaque ligne de clé des plateformes, des paiements et des e-mails a son « Retirer ».
+    const lignes = s.split("\n").filter((l) => /<SecretRow /.test(l) && /oauth\.|stripe\.|smtp\./.test(l)); expect(lignes).toHaveLength(9); for (const l of lignes) expect(l).toContain("onRemove=");
   });
   it("une adresse du Studio incomplète se refuse, au lieu de casser les liens des e-mails", async () => {
     const { POST } = await import("@/app/api/admin/settings/route"), { appUrl } = await import("@/lib/settings"), avant = appUrl();

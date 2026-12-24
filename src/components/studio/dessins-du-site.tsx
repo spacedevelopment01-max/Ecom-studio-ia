@@ -4,7 +4,7 @@
  * validé, les coder »). Une page à la fois, comme un visiteur la verra : ses dessins l'un sous l'autre, sans coupure, et le premier écran
  * du téléphone à côté pour l'accueil. Le même composant dans la conversation et dans l'onglet Boutique.
  */
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, Maximize2, MessageCircle, PencilLine } from "lucide-react";
 import { Button, cx, Modal, Textarea, useApi } from "../ui";
 import { useT } from "../i18n";
@@ -81,6 +81,8 @@ export function SiteEnDessins({ onFermer }: { /** Ouvert à côté d'un site dé
   // Un temps vient de finir : ses dessins arrivent sans recharger la page.
   const encours = !!job, avant = useRef(encours);
   useEffect(() => { if (avant.current && !encours) { reload(); setEnvoye(false); } avant.current = encours; }, [encours, reload]);
+  // Il passe à une autre page : ce qu'il a envoyé sur la précédente ne lui cache pas ses réponses pour celle-ci.
+  const regarder = useCallback((p: string) => { setPage(p); setEnvoye(false); }, []);
   if (!data && !job) return null;
   const services = projet?.business === "services", temps = data?.temps ?? "accueil", rang = temps === "fini" ? 3 : ETAPES.indexOf(temps);
   const noms = [t("Les dessins de votre accueil", "Your home page drawings"), t("Les dessins de toutes vos pages", "The drawings of all your pages"), services ? t("Votre vrai site", "Your real website") : t("Votre vraie boutique", "Your real store")];
@@ -102,10 +104,10 @@ export function SiteEnDessins({ onFermer }: { /** Ouvert à côté d'un site dé
           </li>); })}
       </ol>}
       {job && <JobProgress job={job} />}
-      {!!data?.images.length && <DessinsDuSite images={data.images} onPage={setPage} />}
+      {!!data?.images.length && <DessinsDuSite images={data.images} onPage={regarder} />}
       {!!data && !job && temps !== "fini" && (
         <div className="sticky bottom-3 z-10 rounded-2xl border border-line bg-card/95 p-3 shadow-soft backdrop-blur" data-dessins-reponse>
-          {envoye ? <p className="flex flex-wrap items-center justify-between gap-2 text-sm"><span>✓ {t("C'est envoyé à SINA. Elle vous répond dans la conversation.", "Sent to SINA. She replies in the conversation.")}</span><Button size="sm" variant="secondary" icon={<MessageCircle className="size-4" />} onClick={() => setOpen(true)}>{t("Ouvrir la conversation", "Open the conversation")}</Button></p>
+          {envoye ? <p className="flex flex-wrap items-center justify-between gap-2 text-sm"><span>✓ {t("C'est envoyé à SINA. Elle vous répond dans la conversation.", "Sent to SINA. She replies in the conversation.")}</span><span className="flex flex-wrap gap-2"><Button size="sm" variant="secondary" icon={<MessageCircle className="size-4" />} onClick={() => setOpen(true)}>{t("Ouvrir la conversation", "Open the conversation")}</Button><Button size="sm" variant="ghost" onClick={() => setEnvoye(false)} data-dessins-encore>{t("Répondre autre chose", "Send another answer")}</Button></span></p>
           : mots === null ? <div className="flex flex-wrap items-center gap-2">
             <Button loading={busy} icon={<Check className="size-4" />} onClick={() => void valider()} data-dessins-valider>{plus ? plus.genre === "page" ? t("L'ajouter à mon site", "Add it to my site") : t("L'ajouter à ma page", "Add it to my page") : temps === "pages" ? t("L'accueil me va, on continue", "The home page works, let's continue") : services ? t("Construire mon vrai site", "Build my real site") : t("Construire ma vraie boutique", "Build my real store")}</Button>
             <Button variant="secondary" icon={<PencilLine className="size-4" />} onClick={() => setMots("")} data-dessins-changer>{t("Changer quelque chose", "Change something")}</Button>

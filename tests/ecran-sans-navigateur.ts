@@ -86,6 +86,7 @@ const g = globalThis as unknown as Record<string, unknown>;
 Object.assign(g, {
   IS_REACT_ACT_ENVIRONMENT: true, window: globalThis, document: page, location: new URL("https://studio.test/studio/p1/marque"), history: { replaceState() { /* l'adresse ne bouge pas */ }, pushState() { /* idem */ } },
   localStorage: { getItem: (k: string) => memoire.get(k) ?? null, setItem: (k: string, v: string) => void memoire.set(k, v), removeItem: (k: string) => void memoire.delete(k) },
+  CSS: { escape: (x: string) => x.replace(/["\\\]]/g, "\\$&") },
   requestAnimationFrame: (f: () => void) => setTimeout(f, 0), cancelAnimationFrame: clearTimeout, ResizeObserver: Observateur, IntersectionObserver: Observateur, HTMLElement: Element_, HTMLIFrameElement: class {},
   getComputedStyle: () => ({ zIndex: "0" }), matchMedia: () => ({ matches: false, addEventListener() { /* jamais */ }, removeEventListener() { /* jamais */ } }),
   addEventListener: fenetre.addEventListener.bind(fenetre), removeEventListener: fenetre.removeEventListener.bind(fenetre), dispatchEvent: fenetre.dispatchEvent.bind(fenetre),
