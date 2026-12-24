@@ -77,6 +77,7 @@ export function AccountPage() {
                       <span className="min-w-0 break-words">{h.label}</span>
                       <span className="flex shrink-0 items-baseline gap-4">
                         <strong className="tabular-nums">{formatEur(h.amountEur, lang)}</strong>
+                        {h.refundedEur > 0 && <span className="tabular-nums">{t("remboursé", "refunded")} {formatEur(h.refundedEur, lang)}</span>}
                         <span className="text-muted">{formatDate(h.at, { day: "numeric", month: "short", year: "numeric" })}</span>
                       </span>
                     </li>

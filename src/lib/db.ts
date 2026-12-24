@@ -1635,6 +1635,7 @@ const ADDED_COLUMNS: [table: string, column: string, ddl: string][] = [
   ["payments", "account_key", "TEXT"],
   ["payments", "payment_intent", "TEXT"],
   ["payments", "refunded_cents", "INTEGER NOT NULL DEFAULT 0"],
+  ["payments", "refunded_at", "INTEGER"],
   // Budget des réponses de SINA, au mois : fixé par le client lui-même, et ses « oui, continue » du mois en cours.
   ["syna_budgets", "choisi", "INTEGER NOT NULL DEFAULT 0"],
   ["syna_budgets", "plus_micro", "INTEGER NOT NULL DEFAULT 0"],

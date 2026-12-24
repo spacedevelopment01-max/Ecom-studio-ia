@@ -70,7 +70,7 @@ export function clientRows(): ClientRow[] {
       aiCost30Eur: (one<{ c: number | null }>("SELECT SUM(cost) c FROM usage_events WHERE user_id = ? AND created_at >= ?", u.id, since)?.c ?? 0) / EUR,
       usedPct: Math.max(...soldes.map((b) => b.usedPct)),
       availableEur: soldes.reduce((n, b) => n + b.available, 0) / EUR,
-      paidEur: (one<{ c: number | null }>("SELECT SUM(amount_cents) c FROM payments WHERE user_id = ? AND status = 'paid'", u.id)?.c ?? 0) / 100,
+      paidEur: (one<{ c: number | null }>("SELECT SUM(amount_cents - refunded_cents) c FROM payments WHERE user_id = ? AND status = 'paid'", u.id)?.c ?? 0) / 100,
       segment: SEGMENT[s.status] ?? "sans",
     };
   });
@@ -84,7 +84,8 @@ export function dashboard() {
   const subscribers = rows.filter((r) => r.segment === "abonne" || r.segment === "offert");
   const using = subscribers.filter((r) => r.jobs30 > 0);
 
-  const pay30 = all<{ kind: string; cents: number; n: number }>("SELECT kind, SUM(amount_cents) cents, COUNT(*) n FROM payments WHERE status = 'paid' AND created_at >= ? GROUP BY kind", d30);
+  // Ce qui a été remboursé n'est plus encaissé (les frais de Stripe, eux, restent dus).
+  const pay30 = all<{ kind: string; cents: number; n: number }>("SELECT kind, SUM(amount_cents - refunded_cents) cents, COUNT(*) n FROM payments WHERE status = 'paid' AND created_at >= ? GROUP BY kind", d30);
   const sub30 = pay30.find((p) => p.kind === "subscription");
   // Packs (et anciennes recharges) : tout ce qui n'est pas un abonnement.
   const extra = (r: { kind: string; cents: number; n: number }[]) => r.filter((p) => p.kind !== "subscription").reduce((a, p) => ({ cents: a.cents + p.cents, n: a.n + p.n }), { cents: 0, n: 0 });
@@ -100,7 +101,7 @@ export function dashboard() {
   for (let k = 5; k >= 0; k--) {
     const start = new Date(ref.getFullYear(), ref.getMonth() - k, 1).getTime();
     const end = new Date(ref.getFullYear(), ref.getMonth() - k + 1, 1).getTime();
-    const r = all<{ kind: string; cents: number; n: number }>("SELECT kind, SUM(amount_cents) cents, COUNT(*) n FROM payments WHERE status = 'paid' AND created_at >= ? AND created_at < ? GROUP BY kind", start, end);
+    const r = all<{ kind: string; cents: number; n: number }>("SELECT kind, SUM(amount_cents - refunded_cents) cents, COUNT(*) n FROM payments WHERE status = 'paid' AND created_at >= ? AND created_at < ? GROUP BY kind", start, end);
     months.push({
       label: new Date(start).toLocaleDateString(intlLocale(uiLang()), { month: "long", year: "numeric" }),
       subscriptionEur: (r.find((x) => x.kind === "subscription")?.cents ?? 0) / 100,

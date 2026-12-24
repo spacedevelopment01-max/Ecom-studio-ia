@@ -54,6 +54,19 @@ describe("Mon compte", () => {
     expect(s).toContain("setTimeout(relire, 4000)");
   });
 
+  it("l'heure payée avec l'équipe porte son nom dans l'historique : elle se lisait « Recharge »", async () => {
+    const { GET } = await import("@/app/api/billing/route"), u = await compte();
+    entrer(u.id);
+    for (const [kind, label, at] of [["topup", null, 1], ["call", "call", 2]] as const) run("INSERT INTO payments (id, user_id, kind, amount_cents, status, label, created_at) VALUES (?,?,?,?,?,?,?)", `p-${uniq()}`, u.id, kind, 1000, "paid", label, at);
+    run("UPDATE payments SET refunded_cents=400 WHERE user_id=? AND kind='call'", u.id);
+    expect((await (await GET()).json()).history).toMatchObject([{ label: "Accompagnement téléphonique", amountEur: 10, refundedEur: 4 }, { label: "Recharge", refundedEur: 0 }]);
+    expect(lire("src/components/account.tsx")).toContain("{h.refundedEur > 0 && <span");
+  });
+
+  it("des factures qui ne se lisent pas le disent, au lieu d'un cadre vide", () => {
+    expect(lire("src/components/payment-status.tsx")).toContain("{(data?.available===false||(!data&&error))&&<p");
+  });
+
   it("la demande d'effacement se retrouve en rouvrant la page, et son suivi s'affiche dans l'assistance", async () => {
     const { GET, POST } = await import("@/app/api/me/privacy/route"), support = await import("@/app/api/support/route");
     entrer((await compte()).id);
@@ -95,6 +108,13 @@ describe("connexion, inscription et langue", () => {
     await expect(confirmRegistration(jeton, "un-autre-mot")).rejects.toThrow(/pas celui choisi à l'inscription/);
     await expect(confirmRegistration(randomToken(32), "un-autre-mot")).rejects.toThrow(/expiré ou a déjà été utilisé/);
     expect((await confirmRegistration(jeton, "le-bon-mot-de-passe")).user.email).toBe(email);
+  });
+
+  it("« Vérifier l'autorisation » répond aussi quand le navigateur n'est pas encore autorisé", () => {
+    const s = lire("src/components/private-access.tsx");
+    expect(s).toContain("setPasEncore(!!demandee && !a.approved);");
+    expect(s).toContain("onClick={() => check(true)}");
+    expect(s).toMatch(/\{pasEncore && <p role="status"/);
   });
 
   it("un appareil neuf prend la langue du compte ; un appareil où elle est choisie la donne au compte", async () => {

@@ -12,11 +12,16 @@ export function PrivateAccess({ idea, next, proof }: { proof: string; idea?: str
   const [access, setAccess] = useState<Access>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(true);
-  const check = useCallback(async () => {
+  // Vérifié à la demande, et toujours pas autorisé : le bouton le dit au lieu de sembler ne rien faire.
+  const [pasEncore, setPasEncore] = useState(false);
+  const check = useCallback(async (demandee?: boolean) => {
     setBusy(true);
     setError("");
+    setPasEncore(false);
     try {
-      setAccess(await api<Access>(route, { body: { action: "prepare", proof } }));
+      const a = await api<Access>(route, { body: { action: "prepare", proof } });
+      setAccess(a);
+      setPasEncore(!!demandee && !a.approved);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -65,7 +70,8 @@ export function PrivateAccess({ idea, next, proof }: { proof: string; idea?: str
         </details>
       </>}
       {alert}
-      <Button type="button" size="lg" loading={busy} disabled={busy} onClick={check}>
+      {pasEncore && <p role="status" className="rounded-2xl bg-paper-2 px-4 py-3 text-sm">{t("Ce navigateur n’est pas encore autorisé. Ouvrez « Autoriser ce navigateur », suivez l’étape, puis vérifiez de nouveau.", "This browser isn’t approved yet. Open “Authorize this browser”, follow the step, then check again.")}</p>}
+      <Button type="button" size="lg" loading={busy} disabled={busy} onClick={() => check(true)}>
         {busy ? t("Vérification en cours", "Checking access") : t("Vérifier l’autorisation", "Check approval")}
       </Button>
       <button type="button" className="text-sm underline underline-offset-4" onClick={() => window.location.reload()}>

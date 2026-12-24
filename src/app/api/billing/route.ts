@@ -15,7 +15,7 @@ export const GET = handle(async () => {
   const plan = planOf(sub);
   const period = currentPeriod(user.id);
   const discoveryUsed = !!all("SELECT 1 FROM projects WHERE user_id = ? LIMIT 1", user.id).length;
-  const payments = all<{ kind: string; amount_cents: number; label: string | null; created_at: number }>("SELECT kind, amount_cents, label, created_at FROM payments WHERE user_id = ? AND status = 'paid' ORDER BY created_at DESC LIMIT 20", user.id);
+  const payments = all<{ kind: string; amount_cents: number; refunded_cents: number; label: string | null; created_at: number }>("SELECT kind, amount_cents, refunded_cents, label, created_at FROM payments WHERE user_id = ? AND status = 'paid' ORDER BY created_at DESC LIMIT 20", user.id);
   const label = (p: (typeof payments)[number]) => {
     if (p.kind === "pack" && p.label && p.label in PACKS) return L(PACKS[p.label as PackId].name.fr, PACKS[p.label as PackId].name.en);
     if (p.kind === "subscription") {
@@ -23,7 +23,7 @@ export const GET = handle(async () => {
       const pl = PLANS[(id in PLANS ? id : "creer") as PlanId];
       return L(`Forfait ${pl.name.fr} (${billing === "year" ? "annuel" : "mensuel"})`, `${pl.name.en} plan (${billing === "year" ? "yearly" : "monthly"})`);
     }
-    return L("Recharge", "Top-up");
+    return p.kind === "call" ? L("Accompagnement téléphonique", "Phone coaching") : L("Recharge", "Top-up");
   };
   const view: BillingView = {
     plan,
@@ -41,7 +41,7 @@ export const GET = handle(async () => {
     paymentsLive: paymentsLive(),
     paymentMode: paymentMode(),
     ai: aiUsage(user.id),
-    history: payments.map((p) => ({ kind: p.kind as BillingView["history"][number]["kind"], label: label(p), amountEur: p.amount_cents / 100, at: p.created_at })),
+    history: payments.map((p) => ({ kind: p.kind as BillingView["history"][number]["kind"], label: label(p), amountEur: p.amount_cents / 100, refundedEur: p.refunded_cents / 100, at: p.created_at })),
   };
   return ok(view);
 });

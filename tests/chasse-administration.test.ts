@@ -12,7 +12,7 @@ vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => (jar.token ?
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }), useSearchParams: () => null }));
 
 import { createUser } from "@/lib/auth";
-import { now, run } from "@/lib/db";
+import { all, now, run } from "@/lib/db";
 import { sha256 } from "@/lib/secrets";
 import { getJsonSetting, setJsonSetting, setSetting } from "@/lib/settings";
 import { balance, EUR, getSubscription } from "@/lib/billing";
@@ -286,6 +286,34 @@ describe("les paiements", () => {
       prouver(); await regler("stripe.secretKey", "sk_live_essai_deux"); expect(paymentsLive()).toBe(true); // une clé réelle remplacée par une autre : la preuve tient
     } finally { for (const k of ["stripe.secretKey", "stripe.webhookSecret", "stripe.verifiedAt"]) setSetting(k, null); }
     expect(lire("src/components/admin.tsx")).not.toContain("Stripe : ${s.verifiedAt}");
+  });
+  it("l'écran fait cocher dans Stripe tous les messages que le Studio sait lire", () => {
+    const lus = [...new Set(["payments", "payments-v2"].flatMap((f) => [...lire(`src/lib/${f}.ts`).matchAll(/case\s+["']((?:checkout|customer|invoice|charge)\.[\w.]+)["']/g)].map((m) => m[1])))].sort();
+    expect(lus).toHaveLength(8);
+    expect([...lire("src/components/admin.tsx").matchAll(/\((?:événements : |events: )([^)]+)\)/g)].map((m) => m[1].split(", ").sort())).toEqual([lus, lus]);
+  });
+  it("un remboursement se déduit des recettes, au jour où il est rendu, et du tableau de bord", async () => {
+    const { applyV2Event } = await import("@/lib/payments-v2"), { entriesFor } = await import("@/lib/accounting-store"), { summarize, ymd } = await import("@/lib/accounting"), { clientRows, dashboard } = await import("@/lib/admin-stats");
+    const client = await compte(), p = `pay-${uniq()}`, pi = `pi_${uniq()}`, avant = now() - 20 * 86400_000, recu = () => fr(() => dashboard()).money30.paidEur, depart = recu();
+    run("INSERT INTO payments (id, user_id, kind, amount_cents, status, stripe_id, payment_intent, created_at) VALUES (?,?,?,?,?,?,?,?)", p, client.id, "call", 6000, "paid", `cs_${uniq()}`, pi, avant);
+    expect(await applyV2Event({ type: "charge.refunded", created: Math.floor(now() / 1000), data: { object: { id: "ch_essai", payment_intent: pi, amount_refunded: 2400 } } })).toBe(true);
+    const lignes = (ms: number) => { const jour = ymd(new Date(ms)); return fr(() => entriesFor({ from: jour, to: jour })).filter((e) => e.id.endsWith(p)); };
+    expect(lignes(avant).map((e) => [e.label, e.ttc])).toEqual([["Accompagnement téléphonique (Stripe)", 6000]]);
+    expect(lignes(now()).map((e) => [e.source, e.ttc, e.vat])).toEqual([["refund", -2400, -400]]);
+    expect(summarize(lignes(now())).refundsTtc).toBe(2400);
+    expect(Math.round((recu() - depart) * 100)).toBe(3600);
+    expect(fr(() => clientRows()).find((r) => r.id === client.id)!.paidEur).toBe(36);
+  });
+  it("le premier paiement d'un abonnement se compte une fois, les suivants aussi", async () => {
+    const { stripeFixture } = await import("./mission169-stripe-fixture"), { applyV2Event } = await import("@/lib/payments-v2"), banque = stripeFixture(), client = await compte();
+    const message = (type: string, object: unknown) => applyV2Event({ id: `evt_${uniq()}`, type, created: Math.floor(now() / 1000), data: { object } }), payes = () => all("SELECT id FROM payments WHERE user_id=?", client.id).length;
+    vi.stubGlobal("fetch", banque.fetch); setSetting("stripe.secretKey", "sk_test_essai");
+    try {
+      const sid = banque.subscription("creer", client.id), facture = (billing_reason: string) => message("invoice.paid", { id: `in_${uniq()}`, subscription: sid, amount_paid: 6900, billing_reason });
+      await message("checkout.session.completed", { id: `cs_${uniq()}`, client_reference_id: client.id, payment_status: "paid", amount_total: 6900, currency: "eur", customer: "cus_essai", subscription: sid, metadata: { kind: "subscription_v2", user_id: client.id, plan: "creer", billing: "month" } });
+      await facture("subscription_create"); expect(payes()).toBe(1);
+      await facture("subscription_cycle"); expect(payes()).toBe(2);
+    } finally { vi.unstubAllGlobals(); setSetting("stripe.secretKey", null); }
   });
 });
 

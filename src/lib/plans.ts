@@ -315,7 +315,7 @@ export type BillingView = {
   /** Utilisation de l'IA en % seulement : forfait du mois et crédits achetés (null s'il n'y en a pas) ; null sans forfait. */
   ai: { plan: { used: number }; credits: { used: number } | null; paused: boolean; pending?: boolean; /** Base des % de coût (jamais affichée). */ baseMicro?: number } | null;
   /** Derniers paiements (abonnement, packs). */
-  history: { kind: "subscription" | "pack" | "topup"; label: string; amountEur: number; at: number }[];
+  history: { kind: "subscription" | "pack" | "topup" | "call"; label: string; amountEur: number; refundedEur: number; at: number }[];
 };
 
 /** Corps de POST /api/billing/checkout. Réponse : { url } (page de paiement Stripe). */
