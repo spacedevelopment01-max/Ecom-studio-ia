@@ -201,20 +201,21 @@ export default function TabRendezVous() {
         {data.mode !== "live" && <p className="mt-3 text-sm text-muted">{t("En démonstration, les réservations faites sur le site restent dans le navigateur du visiteur : aucune n'arrive ici.", "In demonstration, bookings made on the site stay in the visitor's browser: none arrive here.")}</p>}
         <div className="mt-3 grid gap-5">
           {parJour.map(({ d, liste }) => (
-            <section key={d} className="grid gap-2">
+            <section key={d} className="@container grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2">
               <h4 className="text-sm font-semibold first-letter:uppercase">{jourLong(d, lang)}</h4>
               <ul className="grid divide-y divide-line rounded-2xl border border-line px-4">
                 {liste.map((b) => {
                   const rappel = data.rappels.find((x) => x.rdv.endsWith(`:${b.number}`) && x.date === b.date && x.etat === "envoye");
                   return (
-                    <li key={b.number} className="grid gap-2 py-3 sm:grid-cols-[7rem_1fr_auto] sm:items-center" data-rdv-booking={b.number}>
+                    <li key={b.number} className="grid gap-2 py-3 @md:grid-cols-[7rem_minmax(0,1fr)] @md:items-baseline @3xl:grid-cols-[7rem_minmax(0,1fr)_auto] @3xl:items-center" data-rdv-booking={b.number}>
                       <p className="font-semibold tabular-nums">{b.start}{b.end ? ` – ${b.end}` : ""}</p>
                       <div className="min-w-0 text-sm [overflow-wrap:anywhere]">
                         <p><strong>{b.client.name}</strong> · {data.kind === "restaurant" ? t(`${b.party} couvert(s)`, `${b.party} cover(s)`) : b.service}{b.staff && r.staff.length > 1 ? ` · ${b.staff}` : ""}{b.modality ? ` · ${b.modality}` : ""} {b.status === "canceled" && <Badge tone="bad">{t("Annulé", "Canceled")}</Badge>} {rappel && <Badge tone="ok">{t("Rappel envoyé", "Reminder sent")}</Badge>}</p>
                         <p className="text-xs text-muted">{[b.client.phone, b.client.email, b.number].filter(Boolean).join(" · ")}</p>
                         {b.note && <p className="mt-1 text-xs">« {b.note} »</p>}
                       </div>
-                      <div className="flex flex-wrap gap-1 sm:justify-end">
+                      {/* SINA ouverte à côté, les gestes passent dessous : à droite, ils écrasaient le nom et la prestation. */}
+                      <div className="-ml-3 flex flex-wrap gap-1 @md:col-start-2 @3xl:col-start-auto @3xl:ml-0 @3xl:justify-end">
                         {b.status === "confirmed" && <>
                           <Button size="sm" variant="ghost" icon={<MoveRight className="size-4" />} onClick={() => setMoving(b)}>{t("Déplacer", "Move")}</Button>
                           <Button size="sm" variant="ghost" icon={<XCircle className="size-4" />} loading={busy === `cancel-${b.number}`} onClick={async () => {

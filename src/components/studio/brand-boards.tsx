@@ -518,7 +518,7 @@ function Planche({ x, label, chosen, faded, canChoose, busy, onChoose }: { x: Bo
           {shotOk(shots.object) ? (
             <figure className="bb-wide" data-object={b.object.kind} data-object-shot>
               <div className="bb-shot"><Photo shot={shots.object} alt={b.object.label} /></div>
-              <figcaption>{b.object.label}{b.object.back.length > 0 ? <> · {t("au dos", "on the back")} : {b.object.back[0]}</> : null}</figcaption>
+              <figcaption>{b.object.label}{b.object.back.length > 0 ? <> · {t("au dos\u00a0:", "on the back:")} {b.object.back[0]}</> : null}</figcaption>
             </figure>
           ) : null /* jamais un dessin de secours à la place d'une photo : l'objet est créé pour l'identité choisie */}
           {/* La maquette du haut de l'accueil, créée par OpenAI pour cette identité, dans le cadre du téléphone. Refusée à
@@ -558,12 +558,12 @@ function Planche({ x, label, chosen, faded, canChoose, busy, onChoose }: { x: Bo
           <div className="bb-tile" data-voice-is>
             <small>{t("Elle est", "It is")}</small>
             <p className="bb-is" style={{ fontWeight: headWeight }}>{b.voice.is?.length ? b.voice.is.join(" ") : x.tone.adjectives.map((a, i) => (i === 0 ? a.charAt(0).toUpperCase() + a.slice(1) : a)).join(", ") + "."}</p>
-            <span className="bb-note"><b>{t("Ses mots", "Its words")} :</b> {b.voice.houseWords.join(", ")}. <b>{t("Jamais", "Never")} :</b> {b.voice.bannedWords.join(", ")}.</span>
+            <span className="bb-note"><b>{t("Ses mots\u00a0:", "Its words:")}</b> {b.voice.houseWords.join(", ")}. <b>{t("Jamais\u00a0:", "Never:")}</b> {b.voice.bannedWords.join(", ")}.</span>
           </div>
           <div className="bb-tile" data-voice-micro>
             <ul className="bb-micro">
               {b.voice.micro?.length ? b.voice.micro.map((m, i) => <li key={i}><small>{m.where}</small>{m.text}</li>)
-                : b.voice.thisNotThat.map((q, i) => <li key={i}><small>{t("Elle dit", "It says")}</small>{q.yes}<span className="bb-note">{t("Jamais", "Never")} : {q.no}</span></li>)}
+                : b.voice.thisNotThat.map((q, i) => <li key={i}><small>{t("Elle dit", "It says")}</small>{q.yes}<span className="bb-note">{t("Jamais\u00a0:", "Never:")} {q.no}</span></li>)}
             </ul>
           </div>
         </div>
@@ -571,7 +571,7 @@ function Planche({ x, label, chosen, faded, canChoose, busy, onChoose }: { x: Bo
           <div className="bb-tile grid gap-2">
             {b.voice.sliders.map((s, i) => <div key={i} className="bb-slider" data-slider={Math.round(s.value)}><span>{s.left}</span><i style={{ "--p": `${Math.min(100, Math.max(0, s.value))}%` } as CSSProperties} /><span>{s.right}</span></div>)}
           </div>
-          {!!b.voice.micro?.length && <div className="bb-tile"><ul className="bb-micro">{b.voice.thisNotThat.map((q, i) => <li key={i}><small>{t("Elle dit", "It says")}</small>{q.yes}<span className="bb-note">{t("Jamais", "Never")} : {q.no}</span></li>)}</ul></div>}
+          {!!b.voice.micro?.length && <div className="bb-tile"><ul className="bb-micro">{b.voice.thisNotThat.map((q, i) => <li key={i}><small>{t("Elle dit", "It says")}</small>{q.yes}<span className="bb-note">{t("Jamais\u00a0:", "Never:")} {q.no}</span></li>)}</ul></div>}
         </div>
         <div className="bb-lines">{b.lines.map((l, i) => <span key={i} className="bb-line" style={{ fontWeight: headWeight }} data-line>{l}</span>)}</div>
 
@@ -584,8 +584,8 @@ function Planche({ x, label, chosen, faded, canChoose, busy, onChoose }: { x: Bo
         {(["light", "dark", "primary", "secondary", "accent"] as const).map((r) => <span key={r} className="flex-1" style={{ background: p[r] }} />)}
       </div>
       <div className="space-y-1 bg-card px-4 py-3 text-xs">
-        <p><b>{t("Couleurs", "Colours")} :</b> {x.paletteFamily ? `${x.paletteFamily}, ` : ""}{groundLabel}. <b>{t("Polices", "Fonts")} :</b> {x.faces.heading?.family ?? "?"} / {x.faces.body?.family ?? "?"}. <b>{t("Ton", "Tone")} :</b> {x.tone.adjectives.join(", ")}.</p>
-        {!!x.why && <p><b>{t("Pourquoi pour toi", "Why it fits you")} :</b> {x.why}</p>}
+        <p><b>{t("Couleurs\u00a0:", "Colours:")}</b> {x.paletteFamily ? `${x.paletteFamily}, ` : ""}{groundLabel}. <b>{t("Polices\u00a0:", "Fonts:")}</b> {x.faces.heading?.family ?? "?"} / {x.faces.body?.family ?? "?"}. <b>{t("Ton\u00a0:", "Tone:")}</b> {x.tone.adjectives.join(", ")}.</p>
+        {!!x.why && <p><b>{t("Pourquoi pour toi\u00a0:", "Why it fits you:")}</b> {x.why}</p>}
         <div className="pt-1">
           {chosen ? <p className="font-semibold">✓ {t("Ton identité, enregistrée comme marque du projet", "Your identity, saved as the project's brand")}</p>
             : canChoose && <Button size="sm" variant="secondary" disabled={busy} onClick={() => onChoose(x.key)}>{t(`Je choisis ${x.key}`, `I choose ${x.key}`)}</Button>}
@@ -689,10 +689,10 @@ function Study({ s }: { s: StudyCard }) {
       <h3 className="text-sm font-semibold">{t("Ce que j'ai compris de ton marché", "What I understood about your market")}</h3>
       <p className="mt-1 text-xs text-muted">{s.sources > 0 ? t(`J'ai lu ${s.sources} page${s.sources > 1 ? "s" : ""} et gardé ${s.quoteCount} parole${s.quoteCount > 1 ? "s" : ""} de clients, mot pour mot.`, `I read ${s.sources} page(s) and kept ${s.quoteCount} customer quote(s), word for word.`) : t("Ma recherche sur le web n'a rien donné : je n'ai lu aucune parole réelle de clients.", "My web research returned nothing: I read no real customer quotes.")}</p>
       {s.quotes.length > 0 && <ul className="mt-2 grid grid-cols-1 gap-2 @2xl:grid-cols-2">{s.quotes.map((q, i) => <li key={i} className="min-w-0 overflow-hidden rounded-lg border-l-4 border-ink bg-paper px-3 py-2 text-xs"><span className="block break-words">« {q.text} »</span>{/^https?:\/\//i.test(q.url) && <a className="mt-0.5 block truncate text-[11px] text-muted underline" href={q.url} target="_blank" rel="noreferrer noopener">{q.url.replace(/^https?:\/\/(www\.)?/, "").slice(0, 60)}</a>}</li>)}</ul>}
-      {!!s.mould && <p className="mt-2 text-xs"><b>{t("Ce que font tous tes concurrents", "What all your competitors do")} :</b> {s.mould}</p>}
-      {s.competitors.length > 0 && <p className="mt-1 text-xs"><b>{t("Concurrents regardés", "Competitors looked at")} :</b> {s.competitors.join(", ")}</p>}
-      {s.substitutes.length > 0 && <p className="mt-1 text-xs"><b>{t("Ce que font les gens à la place", "What people do instead")} :</b> {s.substitutes.join(" ; ")}</p>}
-      {s.notFound.length > 0 && <p className="mt-1 text-xs text-muted"><b>{t("Cherché, pas trouvé", "Searched, not found")} :</b> {s.notFound.join(" ; ")}</p>}
+      {!!s.mould && <p className="mt-2 text-xs"><b>{t("Ce que font tous tes concurrents\u00a0:", "What all your competitors do:")}</b> {s.mould}</p>}
+      {s.competitors.length > 0 && <p className="mt-1 text-xs"><b>{t("Concurrents regardés\u00a0:", "Competitors looked at:")}</b> {s.competitors.join(", ")}</p>}
+      {s.substitutes.length > 0 && <p className="mt-1 text-xs"><b>{t("Ce que font les gens à la place\u00a0:", "What people do instead:")}</b> {s.substitutes.join(" ; ")}</p>}
+      {s.notFound.length > 0 && <p className="mt-1 text-xs text-muted"><b>{t("Cherché, pas trouvé\u00a0:", "Searched, not found:")}</b> {s.notFound.join(" ; ")}</p>}
     </section>
   );
 }
@@ -715,7 +715,7 @@ export function BrandBoards({ ids, busy, onChoose }: { ids: BoardSet; busy: bool
           <Planche x={ids.final} label={ids.final.finished ? t("Ta marque", "Your brand") : t("Ton identité", "Your identity")} chosen canChoose={false} busy={busy} onChoose={onChoose} />
           {!!ids.final.finishIssues?.length && <div className="rounded-lg border border-amber-400 bg-amber-50 px-3 py-2 text-xs text-ink dark:bg-amber-950/30" data-brand-finish-issues><p className="font-semibold">{t("Ce que je n'ai pas pu réussir", "What I could not get right")}</p><ul className="mt-1 list-disc pl-4">{ids.final.finishIssues.map((l, i) => <li key={i}>{l}</li>)}</ul></div>}
           {/* Une seule marque : aucune autre à citer, donc aucune phrase vide. */}
-          {ids.list.some((x) => x.key !== ids.chosen?.key) && <p className="text-xs text-muted">{t("Les autres propositions", "The other proposals")} : {ids.list.filter((x) => x.key !== ids.chosen?.key).map((x) => `${x.key} « ${x.name} »`).join(", ")}.</p>}
+          {ids.list.some((x) => x.key !== ids.chosen?.key) && <p className="text-xs text-muted">{t("Les autres propositions\u00a0:", "The other proposals:")} {ids.list.filter((x) => x.key !== ids.chosen?.key).map((x) => `${x.key} « ${x.name} »`).join(", ")}.</p>}
         </>
       ) : <>
         {/* Planches de marque : une présentation ; la marque finie et le site gardent les vraies données. Moins de deux montrées : le choix attend. */}

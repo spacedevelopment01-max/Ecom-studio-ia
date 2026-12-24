@@ -895,7 +895,7 @@ function Clients({ d, reload }: { d: Dashboard; reload: () => Promise<unknown> }
                 <td className="py-2.5 pr-2">{u.name || "—"}<span className="block text-xs text-muted">{u.email} {u.role === "admin" && "· admin"}</span><span className="block text-[11px] text-muted">{t(`inscrit ${ago(u.createdAt)} · ${u.projects} projet${u.projects > 1 ? "s" : ""}`, `signed up ${ago(u.createdAt)} · ${u.projects} project${u.projects > 1 ? "s" : ""}`)}</span></td>
                 <td className="pr-2"><Badge tone={segLabel(u.segment).tone}>{t(segLabel(u.segment).short, segLabel(u.segment).shortEn)}</Badge>{u.monthlyEur > 0 && <span className="mt-1 block text-xs text-muted">{eur2(u.monthlyEur)} {t("/ mois", "/ month")}</span>}</td>
                 <td className="pr-2"><ListeGardee className="min-w-[12.5rem]" disabled={u.parProjet} value={u.subscription} onChoix={(v) => act(u.id, { subscription: v })} aria-label={t(`Abonnement de ${u.email}`, `Subscription of ${u.email}`)}>{[["none", t("Sans abonnement", "No subscription")], ["manual", t("Offert (manuel)", "Complimentary (manual)")], ["active", t("Payant (Stripe)", "Paid (Stripe)")], ["past_due", t("Impayé (Stripe)", "Unpaid (Stripe)")], ["canceled", t("Résilié", "Canceled")], ...(u.subscription === "trial" ? [["trial", t("Essai (ancienne offre)", "Trial (former offer)")]] : [])].map(([v, l]) => <option key={v} value={v} disabled={v === "active" || v === "past_due" || v === "trial"}>{l}</option>)}</ListeGardee>{u.parProjet && <span className="mt-1 block text-xs text-muted">{t("Un par projet : à régler dans l'onglet Abonnements", "One per project: set in the Subscriptions tab")}</span>}</td>
-                <td className="pr-2">{u.subscription === "none" || u.subscription === "trial" ? <span className="text-muted" title={t("Aucun forfait : choisissez d'abord un abonnement", "No plan: choose a subscription first")}>—</span> : <ListeGardee className="min-w-[8.5rem]" disabled={u.parProjet} value={u.plan ?? "creer"} onChoix={(v) => act(u.id, { plan: v })} aria-label={t(`Forfait de ${u.email}`, `Plan of ${u.email}`)}>{PLAN_IDS.map((id) => <option key={id} value={id}>{t(PLANS[id].name.fr, PLANS[id].name.en)}</option>)}</ListeGardee>}</td>
+                <td className="pr-2">{u.subscription === "none" || u.subscription === "trial" ? <span className="text-muted" title={t("Aucun forfait : choisissez d'abord un abonnement", "No plan: choose a subscription first")}>—</span> : <ListeGardee className="min-w-[9.5rem]" disabled={u.parProjet} value={u.plan ?? "creer"} onChoix={(v) => act(u.id, { plan: v })} aria-label={t(`Forfait de ${u.email}`, `Plan of ${u.email}`)}>{PLAN_IDS.map((id) => <option key={id} value={id}>{t(PLANS[id].name.fr, PLANS[id].name.en)}</option>)}</ListeGardee>}</td>
                 <td className="whitespace-nowrap pr-2 text-xs">{ago(u.lastActive)}<span className="block text-muted">{t(`${u.jobs30} création${u.jobs30 > 1 ? "s" : ""} en 30 j`, `${u.jobs30} creation${u.jobs30 > 1 ? "s" : ""} in 30 d`)}</span></td>
                 <td className="pr-2 tabular-nums">{pctTxt(lang, Math.round(u.usedPct * 100))}<span className="block text-xs text-muted">{t(`reste ${eur2(u.availableEur)} · IA ${eur2(u.aiCost30Eur)}`, `${eur2(u.availableEur)} left · AI ${eur2(u.aiCost30Eur)}`)}</span></td>
                 <td className="pr-2 tabular-nums">{eur2(u.paidEur)}</td>
@@ -942,6 +942,8 @@ function Clients({ d, reload }: { d: Dashboard; reload: () => Promise<unknown> }
   );
 }
 
+/** Ce que compte chaque ligne de la consommation, en mots. */
+const UNITES: Record<string, [fr: string, en: string]> = { tokens: ["mots comptés (jetons)", "tokens"], image: ["images", "images"], video_second: ["secondes de vidéo", "seconds of video"], request: ["demandes", "requests"], call: ["appels", "calls"], cpu_second: ["secondes de calcul", "seconds of computing"] };
 function Usage({ data, post }: { data: Overview; post: PostFn }) {
   const t = useT();
   const { lang } = useLang();
@@ -966,7 +968,7 @@ function Usage({ data, post }: { data: Overview; post: PostFn }) {
             {data.usage.map((u, i) => (
               <tr key={i}>
                 <td className="py-2 font-mono text-xs">{u.provider}:{u.model}</td>
-                <td>{u.unit}{u.est ? <Badge tone="warn" className="ml-1">{t("estimé", "estimated")}</Badge> : null}</td>
+                <td>{UNITES[u.unit] ? t(...UNITES[u.unit]) : u.unit}{u.est ? <Badge tone="warn" className="ml-1">{t("estimé", "estimated")}</Badge> : null}</td>
                 <td>{num(lang, u.calls)}</td>
                 <td className="tabular-nums">{num(lang, u.inp) ?? "—"}</td>
                 <td className="tabular-nums">{num(lang, u.unit === "tokens" ? u.out : u.q) ?? "—"}</td>

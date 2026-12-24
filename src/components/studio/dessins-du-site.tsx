@@ -52,7 +52,7 @@ export function DessinsDuSite({ images, onPage }: { images: readonly DessinVu[];
             <span className="min-w-0 flex-1 truncate pl-1.5">{page}</span>
             <button type="button" onClick={() => setGrand(true)} className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-ink hover:bg-paper-2" data-dessins-agrandir><Maximize2 className="size-3.5" aria-hidden /> {t("Agrandir", "Enlarge")}</button>
           </figcaption>
-          <button type="button" className="block w-full cursor-zoom-in" onClick={() => setGrand(true)} aria-label={`${t("Agrandir", "Enlarge")} : ${page}`}>{suite(false)}</button>
+          <button type="button" className="block w-full cursor-zoom-in" onClick={() => setGrand(true)} aria-label={`${t("Agrandir :", "Enlarge:")} ${page}`}>{suite(false)}</button>
         </figure>
         {tel.length > 0 && <div className="space-y-2 text-center @2xl:sticky @2xl:top-4">{ecran}<p className="text-xs text-muted">{t("Le premier écran sur téléphone. Le reste se vérifie sur le vrai site, une fois construit.", "The first screen on a phone. The rest is checked on the real site, once it is built.")}</p></div>}
       </div>

@@ -114,11 +114,11 @@ export default function TabActivite() {
               <p className="mt-0.5 text-xs text-muted">{t("Ex. devis gratuit, disponibilité, années d'expérience, qualifications réelles.", "E.g. free quotes, availability, years of experience, actual qualifications.")}</p>
               <ul className="mt-2 grid">
                 {facts.map((f, i) => (
-                  <li key={i} className="grid grid-cols-[minmax(0,1fr)_40px] gap-2 border-t border-line py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_132px_40px] sm:items-start">
-                    <Input value={f.label} onChange={(e) => editFact(i, { label: e.target.value })} className="h-10 text-sm font-medium" aria-label={t("Information", "Information")} placeholder={t("Information", "Information")} />
+                  <li key={i} className="grid grid-cols-[minmax(0,1fr)_40px] gap-2 border-t border-line py-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_132px_40px] sm:items-start">
+                    <Ligne value={f.label} onChange={(e) => editFact(i, { label: e.target.value })} petite className="font-medium" aria-label={t("Information", "Information")} placeholder={t("Information", "Information")} />
                     <button type="button" onClick={() => poser((x) => ({ facts: x.facts.filter((_, k) => k !== i) }))} className="grid size-10 place-items-center rounded-full hover:bg-paper-2 sm:order-last" aria-label={t("Supprimer", "Delete")}><Trash2 className="size-4 text-muted" /></button>
                     <div className="col-span-2 min-w-0 sm:col-span-1">
-                      <Input value={f.value} onChange={(e) => editFact(i, { value: e.target.value, status: e.target.value ? "confirmed" : "unknown" })} placeholder={t("À compléter", "To complete")} className="h-10 text-sm" aria-label={t("Valeur", "Value")} />
+                      <Ligne value={f.value} onChange={(e) => editFact(i, { value: e.target.value, status: e.target.value ? "confirmed" : "unknown" })} placeholder={t("À compléter", "To complete")} petite aria-label={t("Valeur", "Value")} />
                       <span className="mt-1 block text-[11px] text-muted">{t("vient de :", "from:")} {SOURCE[f.source] ? t(SOURCE[f.source].fr, SOURCE[f.source].en) : f.source}</span>
                     </div>
                     <Select value={f.status} onChange={(e) => editFact(i, { status: e.target.value as Fact["status"] })} className="col-span-2 h-10 text-sm sm:col-span-1" aria-label={t("Fiabilité", "Reliability")}>
@@ -143,12 +143,12 @@ export default function TabActivite() {
           <Card className="min-w-0 p-5 sm:p-7">
             <SectionTitle title={t("Zone, horaires et contact", "Area, hours and contact")}>{t("Écrits une seule fois ici ; votre site les reprend en haut, en bas et sur la page Contact.", "Written once here; your site uses them at the top, bottom and on the Contact page.")}</SectionTitle>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label={t("Zone d'intervention", "Service area")} htmlFor="act-area"><Input id="act-area" value={offer.area} maxLength={300} onChange={(e) => change("area", e.target.value)} placeholder={t("Ex. Lyon et 30 km autour", "E.g. Leeds and 20 miles around")} /></Field>
-              <Field label={t("Adresse (si vous recevez du public)", "Address (if customers visit you)")} htmlFor="act-address" hint={aideAdresse}><Input id="act-address" value={offer.address} maxLength={300} autoComplete="street-address" onChange={(e) => change("address", e.target.value)} /></Field>
+              <Field label={t("Zone d'intervention", "Service area")} htmlFor="act-area"><Ligne id="act-area" value={offer.area} maxLength={300} onChange={(e) => change("area", e.target.value)} placeholder={t("Ex. Lyon et 30 km autour", "E.g. Leeds and 20 miles around")} /></Field>
+              <Field label={t("Adresse (si vous recevez du public)", "Address (if customers visit you)")} htmlFor="act-address" hint={aideAdresse}><Ligne id="act-address" value={offer.address} maxLength={300} autoComplete="street-address" onChange={(e) => change("address", e.target.value)} /></Field>
               <Field label={t("Téléphone", "Phone")} htmlFor="act-phone"><Input id="act-phone" type="tel" value={offer.phone} maxLength={40} autoComplete="tel" onChange={(e) => change("phone", e.target.value)} /></Field>
               <Field label={t("Courriel", "Email")} htmlFor="act-email"><Input id="act-email" type="email" value={offer.email} maxLength={160} autoComplete="email" onChange={(e) => change("email", e.target.value)} /></Field>
               <div className="sm:col-span-2">
-                <Field label={t("Horaires", "Opening hours")} htmlFor="act-hours"><Input id="act-hours" value={offer.hours} maxLength={400} onChange={(e) => change("hours", e.target.value)} placeholder={t("Ex. Lun–Ven 8 h–19 h, samedi sur rendez-vous", "E.g. Mon–Fri 8am–7pm, Saturday by appointment")} /></Field>
+                <Field label={t("Horaires", "Opening hours")} htmlFor="act-hours"><Ligne id="act-hours" value={offer.hours} maxLength={400} onChange={(e) => change("hours", e.target.value)} placeholder={t("Ex. Lun–Ven 8 h–19 h, samedi sur rendez-vous", "E.g. Mon–Fri 8am–7pm, Saturday by appointment")} /></Field>
               </div>
             </div>
             <div className="mt-5 grid gap-2">

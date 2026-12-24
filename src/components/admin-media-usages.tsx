@@ -109,7 +109,7 @@ export function MediaUsagesPanel({ data, post }: { data: MediaUsageData; post: P
               )}
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span>
-                  {t("Appelé maintenant", "Called now")} :{" "}
+                  {t("Appelé maintenant\u00a0:", "Called now:")}{" "}
                   {u.off ? <Badge>{t("coupé", "off")}</Badge> : u.current ? (
                     <>
                       <span className="font-mono">{u.current.key}</span>{" "}
@@ -122,7 +122,7 @@ export function MediaUsagesPanel({ data, post }: { data: MediaUsageData; post: P
                 {own && !u.impose && <Button size="sm" variant="ghost" onClick={() => send(u.usage, { reset: true }, t(`${u.label} : réglage général rétabli.`, `${u.label}: general setting restored.`))}>{t("Revenir au réglage général", "Back to general setting")}</Button>}
               </div>
               {u.nonSuivi && <p className="text-xs text-warn" data-usage-non-suivi={u.usage}>{t(`${label(u, u.primary)} est choisi, mais toutes les images de SINA sont faites par OpenAI : ce choix n'est pas suivi.`, `${label(u, u.primary)} is chosen, but all of SINA's images are made by OpenAI: this choice isn't followed.`)}</p>}
-              {u.primaryProblem && !u.nonSuivi && <p className="text-xs text-warn">{t("Le principal ne convient pas à cet usage", "The primary doesn't fit this usage")} : {u.primaryProblem}. {u.explicit ? t("Le secours prend le relais s'il convient ; sinon rien n'est généré.", "The backup takes over if it fits; otherwise nothing is generated.") : t("Le secours, puis le réglage d'origine du Studio, prennent le relais.", "The backup, then the historical Router V2 fallback, take over.")}</p>}
+              {u.primaryProblem && !u.nonSuivi && <p className="text-xs text-warn">{t("Le principal ne convient pas à cet usage\u00a0:", "The primary doesn't fit this usage:")} {u.primaryProblem}. {u.explicit ? t("Le secours prend le relais s'il convient ; sinon rien n'est généré.", "The backup takes over if it fits; otherwise nothing is generated.") : t("Le secours, puis le réglage d'origine du Studio, prennent le relais.", "The backup, then the historical Router V2 fallback, take over.")}</p>}
             </section>
           );
         })}

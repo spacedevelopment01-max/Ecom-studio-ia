@@ -412,7 +412,7 @@ export function Scene({ etat, mode, setMode, type, setType, decor, setDecor, ajo
           <>
             <ChoixProduit produits={etat.produits} produit={produit} onChange={onProduit} className="basis-full border-b border-line pb-2.5 @xl:-ml-2.5 @xl:basis-[calc(100%+0.625rem)]" />
             <label htmlFor="atelier-decor" className="sr-only">{t("Que voulez-vous créer ?", "What do you want to create?")}</label>
-            <input id="atelier-decor" ref={decorRef} value={decor} maxLength={200} onChange={(e) => setDecor(e.target.value)} placeholder={t("Que voulez-vous créer ?", "What do you want to create?")} title={geste.demande ? `${t("Par exemple", "For example")} : ${pick(geste.demande.exemple, lang)}` : undefined} className="min-h-11 min-w-0 grow basis-full rounded-xl bg-transparent px-3 text-[15px] placeholder:text-muted focus-visible:outline-2 focus-visible:outline-[var(--or-2)] @xl:px-0 @6xl:basis-0" data-atelier-decor />
+            <input id="atelier-decor" ref={decorRef} value={decor} maxLength={200} onChange={(e) => setDecor(e.target.value)} placeholder={t("Que voulez-vous créer ?", "What do you want to create?")} title={geste.demande ? `${t("Par exemple :", "For example:")} ${pick(geste.demande.exemple, lang)}` : undefined} className="min-h-11 min-w-0 grow basis-full rounded-xl bg-transparent px-3 text-[15px] placeholder:text-muted focus-visible:outline-2 focus-visible:outline-[var(--or-2)] @xl:px-0 @6xl:basis-0" data-atelier-decor />
             <div className="flex grow flex-nowrap gap-2 @6xl:grow-0">
               <label className="relative inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-line bg-card px-3 text-[13px]">
                 <Square className="size-3.5" aria-hidden /><span className="sr-only">{t("Format", "Format")}</span>
@@ -420,7 +420,7 @@ export function Scene({ etat, mode, setMode, type, setType, decor, setDecor, ajo
               </label>
               {mode !== "moi" && <Button variant="secondary" className={cx(BOUTON_BARRE, "flex-1 @xl:flex-none")} icon={<Wand2 className="size-4" aria-hidden />} onClick={ameliorer} disabled={disabled} data-atelier-ameliorer>{t("Améliorer avec SINA (gratuit)", "Improve with SINA (free)")}</Button>}
             </div>
-            <button type="button" className={cx("atelier-or inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-5 py-2.5 text-[15px] font-semibold leading-tight shadow-[0_6px_18px_rgba(196,154,90,.35)] transition hover:brightness-105 disabled:opacity-55", "w-full @xl:w-auto")} disabled={disabled || busy || !outilScene || !!etat.photoManquante} onClick={() => go()} data-atelier-scene-go aria-label={outilScene?.prix ? `${t("Créer", "Create")} : ${outilScene.prix}` : undefined} title={outilScene?.prix ?? undefined} aria-busy={busy || undefined}>
+            <button type="button" className={cx("atelier-or inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-5 py-2.5 text-[15px] font-semibold leading-tight shadow-[0_6px_18px_rgba(196,154,90,.35)] transition hover:brightness-105 disabled:opacity-55", "w-full @xl:w-auto")} disabled={disabled || busy || !outilScene || !!etat.photoManquante} onClick={() => go()} data-atelier-scene-go aria-label={outilScene?.prix ? `${t("Créer :", "Create:")} ${outilScene.prix}` : undefined} title={outilScene?.prix ?? undefined} aria-busy={busy || undefined}>
               <Sparkles className={cx("size-4", busy && "animate-pulse")} aria-hidden />
               {outilScene && prixScene ? <span>{t("Créer", "Create")} <span className="font-medium opacity-80">· {prixScene}</span></span> : t("Pas encore ouvert", "Not open yet")}
             </button>
@@ -444,7 +444,7 @@ export function Scene({ etat, mode, setMode, type, setType, decor, setDecor, ajo
       {type === "image" && ajouts.length > 0 && (
         <div className="mt-3 flex flex-wrap items-center gap-1.5" data-atelier-ajouts>
           <span className="text-xs text-white/70">{t("Ce que SINA ajoute :", "What SINA adds:")}</span>
-          {ajouts.map((a) => <button key={a} type="button" onClick={() => setAjouts(ajouts.filter((x) => x !== a))} className="rounded-full border border-white/25 px-2.5 py-1 text-xs text-white/90 hover:border-white/60" title={t("Retirer", "Remove")} aria-label={`${t("Retirer", "Remove")} : ${a}`}>{a} ×</button>)}
+          {ajouts.map((a) => <button key={a} type="button" onClick={() => setAjouts(ajouts.filter((x) => x !== a))} className="rounded-full border border-white/25 px-2.5 py-1 text-xs text-white/90 hover:border-white/60" title={t("Retirer", "Remove")} aria-label={`${t("Retirer :", "Remove:")} ${a}`}>{a} ×</button>)}
         </div>
       )}
 
@@ -516,7 +516,7 @@ export function VideosSection({ etat, onChoisir }: { etat: Etat; onChoisir: (m: 
                 {m.raison && <p className="mt-2 flex items-start gap-1.5 text-xs text-muted" data-atelier-verrou={m.id}><Lock className="mt-0.5 size-3 shrink-0" aria-label={t("Réservé", "Locked")} />{m.photoManque && etat.photoManquante ? t("Il manque une photo de votre produit.", "A photo of your product is missing.") : m.raison}</p>}
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
                   {prix ? <span className={cx("rounded-full px-2.5 py-1 text-xs font-semibold", m.gratuit ? "bg-ok-soft text-ok" : "bg-[var(--or-soft)] text-[var(--or-texte)]")} data-atelier-video-prix={m.id} title={m.prix ?? undefined}>{prix}</span> : <span className="text-xs text-muted" data-atelier-video-prix={m.id}>{m.raison ? t("Fermée pour l'instant", "Closed for now") : t("Pas encore ouvert", "Not open yet")}</span>}
-                  <button type="button" onClick={() => onChoisir(m)} className="inline-flex min-h-9 items-center gap-1 rounded-full px-2 py-1.5 text-[13.5px] font-semibold leading-tight hover:bg-paper-2" data-atelier-video-choisir={m.id} aria-label={`${t("Choisir", "Choose")} : ${pick(m.nom, lang)}`}>{t("Choisir", "Choose")}<ArrowRight className="size-3.5" aria-hidden /></button>
+                  <button type="button" onClick={() => onChoisir(m)} className="inline-flex min-h-9 items-center gap-1 rounded-full px-2 py-1.5 text-[13.5px] font-semibold leading-tight hover:bg-paper-2" data-atelier-video-choisir={m.id} aria-label={`${t("Choisir :", "Choose:")} ${pick(m.nom, lang)}`}>{t("Choisir", "Choose")}<ArrowRight className="size-3.5" aria-hidden /></button>
                 </div>
               </div>
             </article>
@@ -561,7 +561,7 @@ export function ModeleDialog({ etat, modele: m, onClose, projectId, onAvantApres
           {m.offre && <p className="text-sm">{t("Vous écrivez votre offre à l'étape suivante, avec vos mots : elle n'est jamais inventée.", "You write your offer in the next step, in your own words: it is never made up.")}</p>}
           {etat.produit.services && <p className="text-xs text-muted">{t("Pour une entreprise de services, les vidéos montrent votre métier et vos réalisations, jamais une personne inventée.", "For a service business, videos show your trade and your work, never an invented person.")}</p>}
           {m.photoManque && etat.photoManquante ? <PhotoManquante manque={etat.photoManquante} projectId={projectId} onPhoto={onPhoto ?? (() => {})} className="bg-warn-soft text-warn" /> : <div className="grid gap-1 rounded-2xl border border-line p-3 text-sm">
-            {m.prix ? <span className="font-medium" data-atelier-modele-prix>{m.gratuit ? m.prix : `${t("Prix probable", "Likely price")} : ${m.prix}`}</span> : m.raison ? <span className="text-warn" data-atelier-raison>{m.raison}</span> : <span className="text-muted">{t("Pas encore ouvert", "Not open yet")}</span>}
+            {m.prix ? <span className="font-medium" data-atelier-modele-prix>{m.gratuit ? m.prix : `${t("Prix probable :", "Likely price:")} ${m.prix}`}</span> : m.raison ? <span className="text-warn" data-atelier-raison>{m.raison}</span> : <span className="text-muted">{t("Pas encore ouvert", "Not open yet")}</span>}
             {m.planSur && <span className="text-muted" data-atelier-plan-sur={m.id}>{m.planSur}</span>}
             {!m.gratuit && <span className="text-xs text-muted">{pick(etat.sousLePrix, lang)} {t("Le prix exact vous est redonné sur la carte d'accord, avant toute création.", "The exact price is given again on the approval card, before anything is created.")}</span>}
           </div>}

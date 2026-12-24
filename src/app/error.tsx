@@ -17,7 +17,7 @@ export default function PageEnPanne({ error, reset }: { error: Error & { digest?
           <Link href="/studio" className="inline-flex h-11 items-center rounded-full border border-line bg-card px-5 text-sm font-medium hover:border-ink">{t("Mes projets", "My projects")}</Link>
           <Link href="/contact" className="inline-flex h-11 items-center rounded-full border border-line bg-card px-5 text-sm font-medium hover:border-ink">{t("Nous écrire", "Write to us")}</Link>
         </div>
-        {error.digest && <p className="mt-6 text-xs text-muted">{t("Repère à nous donner", "Reference to give us")} : {error.digest}</p>}
+        {error.digest && <p className="mt-6 text-xs text-muted">{t("Repère à nous donner\u00a0:", "Reference to give us:")} {error.digest}</p>}
       </div>
     </main>
   );

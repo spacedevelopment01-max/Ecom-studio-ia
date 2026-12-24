@@ -103,7 +103,7 @@ describe("les réglages de SINA", () => {
     expect(fr.match(/data-reglage-revenir="[^"]+"/g)).toEqual(['data-reglage-revenir="marque-fort"']);
     expect(texte(fr)).toContain("Réglage du Studio : Moyen");
     for (const x of ["Claude Opus 5.6", "GPT-6.2 Sol", "OpenAI GPT Image 2.6 Flare", "La méthode retenue", "Niveau de réflexion", "vaut pour tous les clients"]) expect(texte(fr)).toContain(x);
-    for (const x of ["SINA's conversation", "Reasoning level", "Back to the Studio setting", "Studio setting : Medium"]) expect(en).toContain(x);
+    for (const x of ["SINA's conversation", "Reasoning level", "Back to the Studio setting", "Studio setting: Medium"]) expect(en).toContain(x);
     expect(en).not.toMatch(/Réglage|réflexion|clients/);
     // Sans clé, le réglage du Studio n'est pas « écrit » par quelqu'un : il attend sa clé. Le nom du modèle se lit en entier dans son champ, la raison dessous.
     await envoyer({ id: "marque-fort", revenir: true }); session.cle = false;

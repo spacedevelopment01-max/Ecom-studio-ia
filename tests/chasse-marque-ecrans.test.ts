@@ -255,7 +255,7 @@ describe("la fiche du produit", () => {
   }
 
   it("après « Enregistrer », la nouvelle valeur ne laisse jamais revenir l'ancienne, et ce qu'il retape reste", async () => {
-    const e = await ecran({ relecture: 60 }), valeur = () => e.tous('input[aria-label="Valeur"]')[0];
+    const e = await ecran({ relecture: 60 }), valeur = () => e.tous('[aria-label="Valeur"]')[0];
     await ecrire(valeur(), "300 g");
     await cliquer(e.bouton("Enregistrer"));
     for (let i = 0; i < 12; i++) { expect(valeur().value).toBe("300 g"); await pause(10); }
@@ -272,11 +272,11 @@ describe("la fiche du produit", () => {
   it("une information écrite sans son nom n'est pas jetée derrière un « Enregistré »", async () => {
     const e = await ecran();
     await cliquer(e.bouton("Ajouter une information"));
-    await ecrire(e.tous('input[aria-label="Valeur"]')[1], "Cuir pleine fleur");
+    await ecrire(e.tous('[aria-label="Valeur"]')[1], "Cuir pleine fleur");
     await cliquer(e.bouton("Enregistrer"));
     expect(envois(/product$/)).toHaveLength(0);
     expect(e.texte()).toContain("Donnez un nom à l'information « Cuir pleine fleur »");
-    expect(e.tous('input[aria-label="Valeur"]')[1].value).toBe("Cuir pleine fleur");
+    expect(e.tous('[aria-label="Valeur"]')[1].value).toBe("Cuir pleine fleur");
   });
 
   it("les tailles à virgule restent entières, et une ligne à moitié remplie le dit au lieu de disparaître", async () => {
@@ -361,7 +361,7 @@ describe("la marque", () => {
     await pause(10);
     return e;
   }
-  const champs = (e: Awaited<ReturnType<typeof ecran>>) => e.tous("[data-brand-nom] input");
+  const champs = (e: Awaited<ReturnType<typeof ecran>>) => [...e.tous("[data-brand-nom] input"), ...e.tous("[data-brand-nom] textarea")];
 
   it("la phrase écrite pendant que le nom s'enregistre reste écrite", async () => {
     const e = await ecran();

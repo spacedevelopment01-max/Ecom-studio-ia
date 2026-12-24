@@ -36,6 +36,21 @@ l'administration, et une dizaine de fiches ou de demandes commencées qu'une pag
 Les défauts corrigés sont gardés par des essais, un même essai en gardant parfois plusieurs. `tests/ecran-sans-navigateur.ts` fait vivre un vrai écran du Studio dans un essai : il clique, il écrit, il
 attend la relecture, il regarde ce qui reste.
 
+### Puis un second tour, à l'œil
+
+Les contrôles automatiques ne voient ni deux textes l'un sur l'autre, ni un bouton qui paraît éteint. Le soir du 24 décembre, chaque onglet a donc été regardé en image, sur huit clients : SINA à côté,
+en grand écran, au téléphone, en sombre et en anglais, administration comprise. Une quarantaine de défauts de plus, tous corrigés :
+
+- **La constellation** : en « Grand écran », le nom d'une étoile passait sous le titre « Ton projet » ou sous un bouton. Les noms et la lune les évitent, à toutes les tailles.
+- **La visite** : en « Grand écran », l'onglet « Fichiers » montrait encore le Blog (le vrai Studio n'avait pas ce défaut). Écrire à SINA y répond maintenant qu'elle ne parle que dans le vrai Studio.
+- **Des boutons et des cases** : « Prendre plutôt celui-ci » paraissait éteint ; la flèche des listes collait à leur bord ; une longue réponse, une adresse ou la phrase de la marque se lisaient coupées dans
+  leur case, qui s'agrandit maintenant avec le texte ; « Référence de tâche », que personne ne pouvait remplir, est devenue la liste de ses dernières créations.
+- **Des vides et des décalages** : la phrase qui ouvre chaque onglet s'aligne sur ce qu'il montre ; plus de grande carte vide dans Produit ; SINA ouverte à côté n'écrase plus le nom d'un client dans
+  Rendez-vous ; au téléphone, les gestes ne s'empilent plus un par ligne.
+- **Des mots** : « à nantes », un titre coupé au milieu, « #frequente », « Dans 1 jours », un contrat d'entretien proposé à un restaurant.
+
+`tests/noms-du-ciel-libres.test.ts` et `tests/vus-a-l-oeil.test.ts` les gardent.
+
 ## Ce qui vaut maintenant dans tout le Studio
 
 - Un choix se voit tout de suite, tient pendant qu'il s'enregistre, et ne revient en arrière que si l'enregistrement a échoué, avec la raison.

@@ -31,7 +31,7 @@ export function SiteDansLePoint({ r }: { r: RelectureEnBref }) {
   const t = useT();
   return (
     <div className="mt-3 border-t border-line pt-3 text-sm" data-site-dans-le-point={r.aCorriger}>
-      <p><b className="font-medium">{t("Ton site, relu", "Your site, read through")}</b> : {insecables(r.dit)} {(r.aCorriger > 0 || r.idee) && <a href="#relecture" className="font-medium underline underline-offset-4">{r.aCorriger > 0 ? t("Voir lesquelles", "See which") : t("Voir l'amélioration que je te propose", "See the improvement I suggest")}</a>}</p>
+      <p><b className="font-medium">{t("Ton site, relu\u00a0:", "Your site, read through:")}</b> {insecables(r.dit)} {(r.aCorriger > 0 || r.idee) && <a href="#relecture" className="font-medium underline underline-offset-4">{r.aCorriger > 0 ? t("Voir lesquelles", "See which") : t("Voir l'amélioration que je te propose", "See the improvement I suggest")}</a>}</p>
     </div>
   );
 }

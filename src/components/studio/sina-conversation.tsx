@@ -119,7 +119,7 @@ export function SinaEtapes({ journey }: { journey: { /** Projet d'avant SINA : e
   if (journey.libre || !cur || !steps.some((s) => s.status === "todo" || s.status === "doing" || s.status === "review")) return null;
   const total = steps.length;
   return (
-    <div className="flex items-center justify-between gap-4 border-b border-line px-4 py-2.5 text-xs" data-syna-journey title={journey.mode === "refonte" && journey.keep.length ? `${t("Gardé tel quel", "Kept as is")} : ${journey.keep.join(", ")}` : undefined}>
+    <div className="flex items-center justify-between gap-4 border-b border-line px-4 py-2.5 text-xs" data-syna-journey title={journey.mode === "refonte" && journey.keep.length ? `${t("Gardé tel quel :", "Kept as is:")} ${journey.keep.join(", ")}` : undefined}>
       <p className="min-w-0 truncate"><span className="text-muted">{t(`Étape ${cur.n} sur ${total}`, `Step ${cur.n} of ${total}`)}</span> <span className="font-medium">{t(cur.fr, cur.en)}</span></p>
       <ol className="flex shrink-0 items-center gap-1" aria-label={t("Étapes de la création", "Creation steps")}>
         {steps.map((s) => (

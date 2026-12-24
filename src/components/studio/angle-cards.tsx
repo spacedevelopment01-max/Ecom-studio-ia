@@ -176,13 +176,13 @@ function AngleCardsAvant({ angles, busy, onChoose, onChange }: { angles: Angles;
           {angles.list.map((a) => { const role = angles.roles?.[a.id] ?? "sur", band = ROLE_BAND[role]; return (
             <div key={a.id} className="rounded-xl px-3 py-2 text-xs" style={{ background: `${band}12` }} data-angle-client-summary={a.id}>
               <p className="text-sm font-bold leading-tight" style={{ color: band }}>{a.client!.name}</p>
-              <p className="mt-1 text-ink/85"><span className="font-semibold">{t("Son envie", "Wants")} : </span>{a.client!.wants}</p>
-              {!!a.featured && <p className="mt-1 text-ink/85"><span className="font-semibold">{t("On lui montre d'abord", "Shown first")} : </span>{a.featured}</p>}
-              {!!a.argument && <p className="mt-1 text-ink/85"><span className="font-semibold">{t("L'argument", "The argument")} : </span>{a.argument}</p>}
+              <p className="mt-1 text-ink/85"><span className="font-semibold">{t("Son envie\u00a0:", "Wants:")} </span>{a.client!.wants}</p>
+              {!!a.featured && <p className="mt-1 text-ink/85"><span className="font-semibold">{t("On lui montre d'abord\u00a0:", "Shown first:")} </span>{a.featured}</p>}
+              {!!a.argument && <p className="mt-1 text-ink/85"><span className="font-semibold">{t("L'argument\u00a0:", "The argument:")} </span>{a.argument}</p>}
             </div>); })}
         </div>
         {!!angles.clients?.why && <p className="mt-2 text-[11px] text-muted">{angles.clients.why}</p>}
-        {!!angles.clients?.others.length && <p className="mt-1 text-[11px] text-muted">{t("Autres clientèles repérées, pas visées cette fois", "Other customers spotted, not targeted this time")} : {angles.clients.others.join(" · ")}.</p>}
+        {!!angles.clients?.others.length && <p className="mt-1 text-[11px] text-muted">{t("Autres clientèles repérées, pas visées cette fois\u00a0:", "Other customers spotted, not targeted this time:")} {angles.clients.others.join(" · ")}.</p>}
       </section>}
       <div className="grid grid-cols-1 gap-3 @4xl:grid-cols-3">
         {angles.list.map((a) => {
@@ -195,7 +195,7 @@ function AngleCardsAvant({ angles, busy, onChoose, onChange }: { angles: Angles;
                   <p className="text-[10px] font-semibold uppercase tracking-wide opacity-90" data-angle-role={role}>{t(ROLE_LABEL[role][0], ROLE_LABEL[role][1])}</p>
                   {recommended && <span className="shrink-0 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-semibold" style={{ color: band }} data-angle-recommended>{t("Celui que je te recommande", "My recommendation")}</span>}
                 </div>
-                {!!a.client && <p className="mt-2 text-lg font-bold leading-tight" data-angle-client>{t("Pour", "For")} : {a.client.name}</p>}
+                {!!a.client && <p className="mt-2 text-lg font-bold leading-tight" data-angle-client>{t("Pour\u00a0:", "For:")} {a.client.name}</p>}
                 <h4 className="mt-1 text-sm font-semibold leading-tight opacity-95">{a.title}</h4>
                 <p className="mt-3 text-xl font-bold leading-snug" data-angle-hook>« {a.message} »</p>
               </header>
@@ -239,7 +239,7 @@ function AngleCardsAvant({ angles, busy, onChoose, onChange }: { angles: Angles;
                   <ul className="mt-1 list-disc space-y-0.5 pl-4 text-ink/90">{a.proofsToConfirm.map((x) => <li key={x}>{x}</li>)}</ul>
                 </section>}
                 {/* Angle montré avec le doute de SINA (sa relecture ne l'a pas gardé) : dit franchement, jamais caché. */}
-                {!!a.doubt && <p className="rounded-md border border-line bg-card px-3 py-2 text-[11px] text-muted" data-angle-doubt={a.id}><strong>{t("Mon doute sur cet angle", "My doubt about this angle")} : </strong>{a.doubt}</p>}
+                {!!a.doubt && <p className="rounded-md border border-line bg-card px-3 py-2 text-[11px] text-muted" data-angle-doubt={a.id}><strong>{t("Mon doute sur cet angle\u00a0:", "My doubt about this angle:")} </strong>{a.doubt}</p>}
                 <div className="mt-auto pt-1">
                   {angles.chosen
                     ? (mine && <p className="font-semibold" style={{ color: band }}>✓ {t("Ton angle", "Your angle")}</p>)

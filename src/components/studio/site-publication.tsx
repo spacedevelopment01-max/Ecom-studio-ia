@@ -209,7 +209,7 @@ export function SitePublication({ open, onClose, projectId, focusRequest, reques
               </button>
               {openRequest === r.id && (
                 <div className="mt-2 grid gap-2" data-request-detail>
-                  <p className="text-xs text-muted">{r.hostname}{r.page}{r.notification_error && <> · {t("motif", "reason")} : <code>{r.notification_error}</code></>}</p>
+                  <p className="text-xs text-muted">{r.hostname}{r.page}{r.notification_error && <> · {t("motif\u00a0:", "reason:")} <code>{r.notification_error}</code></>}</p>
                   <DemandeTriee key={r.message?.id ?? "prete"} r={r} projectId={projectId} envoiGeste={!!data.envoiGeste} onChange={() => { garder([...repondues, r.id]); void reload(); }} />
                   {/* Résumée au-dessus, elle ne se lit pas deux fois : le message tel qu'il est arrivé s'ouvre d'un geste. */}
                   <details open={!r.tri} data-demande-recue>
@@ -384,8 +384,8 @@ export function SitePublication({ open, onClose, projectId, focusRequest, reques
                 <ul className="grid gap-2" data-assistante-echanges>
                   {data.assistante.aujourdhui.map((e, i) => (
                     <li key={i} className="rounded-xl border border-line p-3 text-sm">
-                      <p><span className="text-muted">{t("Visiteur", "Visitor")} :</span> {e.question}</p>
-                      <p><span className="text-muted">{t("Assistante", "Assistant")} :</span> {e.reponse} {e.transmis ? <Badge tone="warn">{t("À vous de répondre", "Passed on to you")}</Badge> : null}</p>
+                      <p><span className="text-muted">{t("Visiteur\u00a0:", "Visitor:")}</span> {e.question}</p>
+                      <p><span className="text-muted">{t("Assistante\u00a0:", "Assistant:")}</span> {e.reponse} {e.transmis ? <Badge tone="warn">{t("À vous de répondre", "Passed on to you")}</Badge> : null}</p>
                     </li>
                   ))}
                 </ul>

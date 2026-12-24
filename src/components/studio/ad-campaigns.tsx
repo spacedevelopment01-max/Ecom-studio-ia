@@ -318,7 +318,7 @@ function PackDeLancement({ campagne, contenu, onClose, onCsv, onEdit }: { campag
           <ul className="grid gap-3">
             {regies.map((r) => (
               <li key={r} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line p-4">
-                <div><p className="font-medium">{REGIES[r].nom}</p><p className="text-xs text-muted">{t("Formats conseillés", "Recommended formats")} : {t(...REGIES[r].formats)}</p></div>
+                <div><p className="font-medium">{REGIES[r].nom}</p><p className="text-xs text-muted">{t("Formats conseillés\u00a0:", "Recommended formats:")} {t(...REGIES[r].formats)}</p></div>
                 <a href={`/api/projects/${id}/campaigns/${campagne.id}/pack?regie=${r}`} download data-pack-regie={r} className="inline-flex min-h-10 items-center gap-2 rounded-full bg-ink px-4 text-sm font-medium text-paper"><Download className="size-4" aria-hidden />{t("Télécharger le pack", "Download the pack")}</a>
               </li>
             ))}

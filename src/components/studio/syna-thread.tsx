@@ -103,11 +103,11 @@ function IdentityCards({ ids, busy, onChoose }: { ids: Identities; busy: boolean
           {(["light", "dark", "primary", "secondary", "accent"] as const).map((r) => <span key={r} className={cx("flex-1", r === "light" && "border-r border-black/10")} style={{ background: x.palette[r] }} title={`${r} ${x.palette[r]}`} />)}
         </div>
         <dl className="space-y-1 bg-card px-4 py-3 text-xs">
-          {!!x.nameWhy && <div><dt className="inline font-semibold">{t("Pourquoi ce nom", "Why this name")} : </dt><dd className="inline">{x.nameWhy}</dd></div>}
-          <div><dt className="inline font-semibold">{t("Couleurs", "Colours")} : </dt><dd className="inline">{x.paletteFamily} — {x.ground === "degrade" && x.gradient ? `${t("dégradé", "gradient")} ${x.gradient.from} → ${x.gradient.to}` : `${t("fond", "background")} ${x.ground === "sombre" ? x.palette.dark : x.palette.light}`}, {t("texte", "text")} {x.ground === "sombre" ? x.palette.light : x.palette.dark}, {t("bouton", "button")} {x.palette.primary}, {t("surface", "surface")} {x.palette.secondary}, {t("accent", "accent")} {x.palette.accent}</dd></div>
-          <div><dt className="inline font-semibold">{t("Polices", "Fonts")} : </dt><dd className="inline">{x.faces.heading?.family ?? "?"} / {x.faces.body?.family ?? "?"}{x.fontStyle ? ` — ${x.fontStyle}` : ""}</dd></div>
-          <div><dt className="inline font-semibold">{t("Ton", "Tone")} : </dt><dd className="inline">{x.tone.adjectives.join(", ")} · {t("jamais", "never")} : {x.tone.avoid.join(", ")}</dd></div>
-          {!!x.why && <div><dt className="inline font-semibold">{t("Pourquoi pour toi", "Why it fits you")} : </dt><dd className="inline">{x.why}</dd></div>}
+          {!!x.nameWhy && <div><dt className="inline font-semibold">{t("Pourquoi ce nom\u00a0:", "Why this name:")} </dt><dd className="inline">{x.nameWhy}</dd></div>}
+          <div><dt className="inline font-semibold">{t("Couleurs\u00a0:", "Colours:")} </dt><dd className="inline">{x.paletteFamily} — {x.ground === "degrade" && x.gradient ? `${t("dégradé", "gradient")} ${x.gradient.from} → ${x.gradient.to}` : `${t("fond", "background")} ${x.ground === "sombre" ? x.palette.dark : x.palette.light}`}, {t("texte", "text")} {x.ground === "sombre" ? x.palette.light : x.palette.dark}, {t("bouton", "button")} {x.palette.primary}, {t("surface", "surface")} {x.palette.secondary}, {t("accent", "accent")} {x.palette.accent}</dd></div>
+          <div><dt className="inline font-semibold">{t("Polices\u00a0:", "Fonts:")} </dt><dd className="inline">{x.faces.heading?.family ?? "?"} / {x.faces.body?.family ?? "?"}{x.fontStyle ? ` — ${x.fontStyle}` : ""}</dd></div>
+          <div><dt className="inline font-semibold">{t("Ton\u00a0:", "Tone:")} </dt><dd className="inline">{x.tone.adjectives.join(", ")} · {t("jamais\u00a0:", "never:")} {x.tone.avoid.join(", ")}</dd></div>
+          {!!x.why && <div><dt className="inline font-semibold">{t("Pourquoi pour toi\u00a0:", "Why it fits you:")} </dt><dd className="inline">{x.why}</dd></div>}
         </dl>
         <div className="border-t border-line bg-card px-4 py-2">
           {chosen
@@ -130,7 +130,7 @@ function IdentityCards({ ids, busy, onChoose }: { ids: Identities; busy: boolean
         {ids.list.map((x) => card(x, { key: x.key, faded: !!ids.final }))}
       </div>
       {!ids.chosen && <p className="text-xs text-muted">{t("Tu peux aussi mélanger (par exemple le nom de A avec les couleurs de C), retoucher un nom ou un slogan, ou demander une nouvelle proposition : écris-le simplement.", "You can also mix (e.g. A's name with C's colours), tweak a name or tagline, or ask for a new proposal.")}</p>}
-      {!!ids.issues.length && <p className="rounded-lg border border-amber-400 bg-amber-50 px-3 py-2 text-xs text-ink dark:bg-amber-950/30" data-syna-identity-issues>{t("Points que le contrôle du Studio n'a pas pu valider", "Points the Studio check could not validate")} : {ids.issues.join(" ; ")}</p>}
+      {!!ids.issues.length && <p className="rounded-lg border border-amber-400 bg-amber-50 px-3 py-2 text-xs text-ink dark:bg-amber-950/30" data-syna-identity-issues>{t("Points que le contrôle du Studio n'a pas pu valider\u00a0:", "Points the Studio check could not validate:")} {ids.issues.join(" ; ")}</p>}
     </div>
   );
 }
@@ -224,10 +224,10 @@ function PostsPlanCard({ plan }: { plan: PostsPlan }) {
                 <p><span className="inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold text-white" style={{ background: band }}>{g.cta}</span></p>
                 <p className="whitespace-pre-line text-ink/90">{g.caption}</p>
                 <p className="break-words text-[11px] text-muted">{g.hashtags.join(" ")}</p>
-                <p className="text-[11px] text-muted"><strong>{t("La photo prévue", "The planned photo")} : </strong>{g.visual}</p>
-                {!!g.product && <p className="text-[11px] text-muted" data-post-product={i + 1}><strong>{t("Ton produit", "Your product")} : </strong>{g.product}{t(", à partir de ta photo (sans elle, « Ta photo ici » tient sa place)", ", from your photo (until then, “Your photo here” holds its place)")}</p>}
+                <p className="text-[11px] text-muted"><strong>{t("La photo prévue\u00a0:", "The planned photo:")} </strong>{g.visual}</p>
+                {!!g.product && <p className="text-[11px] text-muted" data-post-product={i + 1}><strong>{t("Ton produit\u00a0:", "Your product:")} </strong>{g.product}{t(", à partir de ta photo (sans elle, « Ta photo ici » tient sa place)", ", from your photo (until then, “Your photo here” holds its place)")}</p>}
                 {!!plan.nonRelu?.includes(i) && <p className="rounded-md border border-line bg-card px-3 py-2 text-[11px] text-muted" data-post-non-relu={i + 1}>{t("Pas encore relu.", "Not reviewed yet.")}</p>}
-                {!!g.doubt && <p className="rounded-md border border-line bg-card px-3 py-2 text-[11px] text-muted" data-post-doubt={i + 1}><strong>{t("Mon doute sur celle-ci", "My doubt about this one")} : </strong>{g.doubt}</p>}
+                {!!g.doubt && <p className="rounded-md border border-line bg-card px-3 py-2 text-[11px] text-muted" data-post-doubt={i + 1}><strong>{t("Mon doute sur celle-ci\u00a0:", "My doubt about this one:")} </strong>{g.doubt}</p>}
               </div>
             </article>
           );
@@ -519,7 +519,7 @@ function CopyCard({ pages }: { pages: Record<string, CopyPage> }) {
       {Object.entries(pages).map(([key, c]) => (
         <section key={key} className="space-y-2">
           <h4 className="text-sm font-bold">{t("Textes de la page", "Page copy")} « {COPY_PAGE_LABELS[key] ?? key} »</h4>
-          <p className="text-muted">{t("Référencement", "SEO")} : <b className="text-ink">{c.seo.title}</b> — {c.seo.description}</p>
+          <p className="text-muted">{t("Référencement\u00a0:", "SEO:")} <b className="text-ink">{c.seo.title}</b> — {c.seo.description}</p>
           {c.sections.map((s, i) => (
             <div key={i} className="border-t border-line pt-2">
               <p className="text-[10px] uppercase tracking-wide text-muted">{s.section}</p>
@@ -552,12 +552,12 @@ function ActivityCard({ a, busy, onValidate }: { a: Activity; busy: boolean; onV
     <div className="mt-2 space-y-3 rounded-xl border border-line bg-card p-4 text-xs" data-syna-activity>
       <h4 className="text-base font-semibold">{t("Ton activité", "Your business")}</h4>
       {block(t("L'entreprise", "The company"), <dl className="grid grid-cols-1 gap-x-4 gap-y-0.5 sm:grid-cols-2">{COMPANY_LABELS.map(([k, label]) => <div key={k}><dt className="inline font-semibold">{label} : </dt><dd className={cx("inline", !a.company[k] && a.missing.some((m) => m.key === k) && "text-warn", !a.company[k] && !a.missing.some((m) => m.key === k) && "text-muted")}>{a.company[k] || (a.missing.some((m) => m.key === k) ? t("à compléter", "to complete") : (a.none ?? []).includes(k) ? t("pas sur le site", "not on the site") : t("plus tard", "later"))}</dd></div>)}</dl>)}
-      {a.angle && block(t("Angle principal", "Main angle"), <div><p className="text-sm font-semibold">{a.angle.title}{a.angle.goal ? <span className="font-normal text-muted"> — {a.angle.goal}</span> : null}</p>{!!a.angle.message && <p className="italic">« {a.angle.message} »</p>}{!!a.angle.cta && <p>{t("Appel à l'action", "Call to action")} : {a.angle.cta}</p>}{!!a.angle.others.length && <p className="text-muted">{t("Aussi retenus", "Also selected")} : {a.angle.others.join(", ")}</p>}</div>)}
+      {a.angle && block(t("Angle principal", "Main angle"), <div><p className="text-sm font-semibold">{a.angle.title}{a.angle.goal ? <span className="font-normal text-muted"> — {a.angle.goal}</span> : null}</p>{!!a.angle.message && <p className="italic">« {a.angle.message} »</p>}{!!a.angle.cta && <p>{t("Appel à l'action\u00a0:", "Call to action:")} {a.angle.cta}</p>}{!!a.angle.others.length && <p className="text-muted">{t("Aussi retenus\u00a0:", "Also selected:")} {a.angle.others.join(", ")}</p>}</div>)}
       {!!a.keyMessages.length && block(t("Messages clés", "Key messages"), <ul className="list-disc pl-4">{a.keyMessages.map((m) => <li key={m}>{m}</li>)}</ul>)}
       {!!a.objections.length && block(t("Objections et réponses", "Objections and answers"), <ul className="space-y-1">{a.objections.map((o) => <li key={o.objection}><span className="font-semibold">« {o.objection} »</span> — {o.answer}</li>)}</ul>)}
-      {block(t("L'offre", "The offer"), <div>{a.offer.price && <p>{t("Prix confirmé", "Confirmed price")} : {a.offer.price}</p>}{!!a.offer.facts.length && <ul className="list-disc pl-4">{a.offer.facts.map((f) => <li key={f}>{f}</li>)}</ul>}</div>)}
+      {block(t("L'offre", "The offer"), <div>{a.offer.price && <p>{t("Prix confirmé\u00a0:", "Confirmed price:")} {a.offer.price}</p>}{!!a.offer.facts.length && <ul className="list-disc pl-4">{a.offer.facts.map((f) => <li key={f}>{f}</li>)}</ul>}</div>)}
       {a.services ? block(t("Prestations", "Services"), a.services.length ? <ul className="space-y-0.5">{a.services.map((x, i) => <li key={i} className="flex justify-between gap-2"><span>{x.name}{x.duration ? ` · ${x.duration}` : ""}</span><span className={x.price ? "" : "text-warn"}>{x.price ?? t("prix à compléter", "price missing")}</span></li>)}</ul> : <p className="text-warn">{t("Aucune prestation pour l'instant.", "No service yet.")}</p>) : block(t("Produits (onglet Produits)", "Products"), a.products.length ? <ul className="space-y-0.5">{a.products.map((x) => <li key={x.id} className="flex justify-between gap-2"><span>{x.title}</span><span className={x.price == null ? "text-warn" : ""}>{x.price == null ? t("prix à compléter", "price missing") : `${String(x.price.toFixed(2)).replace(".", ",")} €`}</span></li>)}</ul> : <p className="text-warn">{t("Aucun produit pour l'instant.", "No product yet.")}</p>)}
-      {a.validated ? <p className="font-semibold">✓ {t("Activité validée", "Business validated")}</p> : a.gaps.length ? <p className="text-warn" data-activity-gaps>{t("Encore à compléter", "Still to complete")} : {a.gaps.join(" ; ")}</p> : <Button size="sm" disabled={busy} onClick={onValidate}>{t("Je valide mon activité", "I validate my business")}</Button>}
+      {a.validated ? <p className="font-semibold">✓ {t("Activité validée", "Business validated")}</p> : a.gaps.length ? <p className="text-warn" data-activity-gaps>{t("Encore à compléter\u00a0:", "Still to complete:")} {a.gaps.join(" ; ")}</p> : <Button size="sm" disabled={busy} onClick={onValidate}>{t("Je valide mon activité", "I validate my business")}</Button>}
     </div>
   );
 }
@@ -585,7 +585,7 @@ function BrandKitCard({ kit, darkBg, busy, onValidate }: { kit: Kit; darkBg: str
       </div>
       <div className="flex flex-wrap gap-2 text-xs">
         {kit.book && <a className="underline" href={kit.book} target="_blank" rel="noreferrer" data-kit-book>{t(`Ouvrir la charte de marque (PDF, ${kit.pages.length} pages)`, `Open the brand book (PDF, ${kit.pages.length} pages)`)}</a>}
-        {kit.items.filter((x) => x.downloadHref).map((x) => <a key={x.key} className="underline" href={x.downloadHref} data-kit-download={x.key}>{t("Télécharger", "Download")} : {x.label}</a>)}
+        {kit.items.filter((x) => x.downloadHref).map((x) => <a key={x.key} className="underline" href={x.downloadHref} data-kit-download={x.key}>{t("Télécharger\u00a0:", "Download:")} {x.label}</a>)}
       </div>
       {!!kit.notes.length && <ul className="list-disc pl-4 text-xs text-warn" data-kit-notes>{kit.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
       {kit.validated ? <p className="text-xs font-semibold">✓ {t("Marque validée", "Brand validated")}</p> : <Button size="sm" disabled={busy} onClick={onValidate}>{t("Je valide ma marque", "I validate my brand")}</Button>}
@@ -619,7 +619,7 @@ function JourneyBar({ journey, compact }: { journey: NonNullable<View["journey"]
     <div className="border-b border-line px-3 py-2" data-syna-journey>
       <div className="flex items-center justify-between gap-2 text-xs">
         <span className="font-medium">{started ? `${t("Étape", "Step")} ${journey.current} ${t("sur", "of")} ${journey.steps.length}` : t("Prochaine étape", "Next step")} · {cur ? t(cur.fr, cur.en) : ""}{cur && !started && cur.ready === false ? ` · ${t("bientôt disponible", "coming soon")}` : ""}</span>
-        {journey.mode === "refonte" && <span className="text-muted">{t("Refonte · gardé tel quel", "Redesign · kept as is")} : {journey.keep.join(", ")}</span>}
+        {journey.mode === "refonte" && <span className="text-muted">{t("Refonte · gardé tel quel\u00a0:", "Redesign · kept as is:")} {journey.keep.join(", ")}</span>}
       </div>
       <ol className={cx("mt-1.5 flex gap-1", compact ? "" : "sm:gap-1.5")} aria-label={t("Étapes du parcours", "Journey steps")}>
         {journey.steps.map((s) => (

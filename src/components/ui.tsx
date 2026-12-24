@@ -320,9 +320,15 @@ export function Textarea({ autoGrow, ...props }: React.TextareaHTMLAttributes<HT
   }, [autoGrow, props.value]);
   return <textarea ref={ref} {...props} className={cx(inputCls, "h-auto py-3 leading-relaxed", autoGrow ? "min-h-0 resize-none overflow-hidden" : "min-h-24", props.className)} />;
 }
-/** Une seule phrase, lue en entier : la case s'agrandit au lieu de couper la fin (sur téléphone, un nom de prestation ne tenait pas). Entrée ne va pas à la ligne. */
-export function Ligne({ className, onKeyDown, ...props }: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <Textarea autoGrow rows={1} {...props} onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); onKeyDown?.(e); }} className={cx("!py-2.5 !leading-snug", className)} />;
+/**
+ * Une seule phrase, lue en entier : la case s'agrandit au lieu de couper la fin (sur téléphone, un nom de prestation ne tenait pas). Comme dans une case ordinaire, Entrée
+ * envoie le formulaire au lieu d'aller à la ligne, et une adresse collée sur trois lignes n'en fait qu'une. `petite` : dans une liste de cases serrées.
+ */
+export function Ligne({ className, onKeyDown, onChange, petite, ...props }: React.TextareaHTMLAttributes<HTMLTextAreaElement> & { petite?: boolean }) {
+  return <Textarea autoGrow rows={1} {...props}
+    onChange={(e) => { const une = e.target.value.replace(/\s*[\r\n]+\s*/g, " "); if (une !== e.target.value) e.target.value = une; onChange?.(e); }}
+    onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } onKeyDown?.(e); }}
+    className={cx(petite ? "!min-h-10 !py-2 !text-sm !leading-snug" : "!min-h-11 !py-2.5 !leading-snug", className)} />;
 }
 /**
  * Ce que le client vient de choisir se voit tout de suite, pendant que le Studio l'enregistre. Un interrupteur ne bougeait qu'une fois la réponse revenue : sur un

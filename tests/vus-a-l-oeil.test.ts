@@ -3,10 +3,12 @@
  * automatiques ne voyaient pas : une phrase d'ouverture décalée du contenu, une grande carte vide, un vrai bouton qui paraissait éteint, « Dans 1 jours ».
  */
 import fs from "node:fs";
-import { createElement as h } from "react";
+import { createElement as h, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push() {}, refresh() {} }), usePathname: () => "/", useSearchParams: () => new URLSearchParams() }));
+import { afficher, ecrire, proprietes } from "./ecran-sans-navigateur";
+import { Ligne } from "@/components/ui";
 import { angleDeLaStrategie } from "@/lib/syna-agent/angles-v2/chaine";
 import { SPACES } from "@/lib/studio-nav";
 import { AngleCards } from "@/components/studio/angle-cards";
@@ -52,6 +54,32 @@ describe("chaque onglet s'ouvre bien aligné", () => {
       expect(rangees.length, f).toBeGreaterThan(0);
       expect(rangees.flatMap((r) => r.match(/<span[^>]*>\s*·[^<]*/g) ?? []), f).toEqual([]);
     }
+  });
+
+  it("un long texte se lit en entier dans sa case : une adresse collée sur trois lignes n'en fait qu'une, Entrée envoie le formulaire", async () => {
+    const e = await afficher(h(function Cadre() { const [v, setV] = useState("5 chemin du Moulin"); return h(Ligne, { "aria-label": "Adresse", value: v, onChange: (x) => setV(x.target.value) }); }));
+    const laCase = () => e.un('textarea[aria-label="Adresse"]');
+    await ecrire(laCase(), "5 chemin du Moulin\n13100 Aix-en-Provence\r\nFrance");
+    expect(laCase().value).toBe("5 chemin du Moulin 13100 Aix-en-Provence France");
+    const envoyer = vi.fn(), retenir = vi.fn(), touche = (key: string) => (proprietes(laCase()).onKeyDown as (x: unknown) => void)({ key, nativeEvent: { isComposing: false }, preventDefault: retenir, currentTarget: { form: { requestSubmit: envoyer } } });
+    touche("a"); expect(envoyer).not.toHaveBeenCalled(); touche("Enter"); expect(envoyer).toHaveBeenCalledTimes(1); expect(retenir).toHaveBeenCalledTimes(1);
+    await e.fermer();
+    // Une phrase, une adresse, un horaire, le détail d'un produit : aucune de ces cases ne coupe plus ce qu'on y a écrit.
+    const activite = lire("src/components/studio/tab-activite.tsx");
+    for (const x of ["act-name", "act-area", "act-address", "act-hours"]) expect(activite, x).toContain(`<Ligne id="${x}"`);
+    for (const f of ["tab-activite", "tab-produit"]) expect(lire(`src/components/studio/${f}.tsx`), f).toMatch(/<Ligne value=\{f\.label\}[\s\S]*<Ligne value=\{f\.value\}/);
+    expect(lire("src/components/studio/tab-marque.tsx")).toMatch(/"Votre phrase", "Your line"\)\}><Ligne /);
+    expect(lire("src/components/studio/gestion/champs.tsx")).toContain('type === "text" ? <Ligne {...props} />');
+  });
+
+  it("SINA ouverte à côté, les gestes d'un rendez-vous passent sous le nom du client au lieu de l'écraser", () => {
+    const src = lire("src/components/studio/tab-rendez-vous.tsx");
+    expect(src).toMatch(/className="@container grid[^"]*">\s*<h4/); expect(src).toMatch(/@3xl:grid-cols-\[7rem_minmax\(0,1fr\)_auto\][^"]*" data-rdv-booking/); expect(src).not.toMatch(/sm:grid-cols-\[7rem_1fr_auto\]/);
+  });
+
+  it("en anglais, aucun espace devant les deux-points ; en français, ils ne passent pas à la ligne", () => {
+    const fautes = fs.globSync("src/{components,app}/**/*.tsx").flatMap((f) => [...lire(f).matchAll(/\{t\("(?:[^"\\]|\\.)*[^"!?:.… ]", "(?:[^"\\]|\\.)*"\)\}(?:<\/(?:b|strong)>)? :(?= ?(?:<\/|\{|<code|<span|<strong))/g)].map((m) => `${f} : ${m[0].slice(0, 90)}`));
+    expect(fautes).toEqual([]);
   });
 
   it("la flèche des listes est dans la case", () => {

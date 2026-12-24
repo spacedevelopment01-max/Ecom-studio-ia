@@ -127,40 +127,44 @@ function GestionProjet({ id }: { id: string }) {
   return (
     <div className="@container mx-auto grid w-full min-w-0 max-w-6xl gap-5 pb-12 text-ink [overflow-wrap:anywhere]">
       <nav aria-label={t("Gestion", "Business")} className="flex flex-wrap items-center gap-1.5">
-        {tabs.map(({ id, nom, icone: Icon }) => (
-          <button
-            type="button"
-            key={id}
-            disabled={busy}
-            onClick={() => voir(id)}
-            aria-pressed={onglet === id}
-            className={cx(
-              "inline-flex min-h-10 items-center gap-2 rounded-full border px-3 py-2 text-[13px] font-medium",
-              onglet === id ? "border-ink bg-ink text-paper" : "border-line bg-card hover:border-ink",
+        {/* « Actualiser » suit la dernière rubrique : seul sur sa ligne, il paraissait perdu. */}
+        {tabs.map(({ id, nom, icone: Icon }, i) => (
+          <span key={id} className="inline-flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => voir(id)}
+              aria-pressed={onglet === id}
+              className={cx(
+                "inline-flex min-h-10 items-center gap-2 rounded-full border px-3 py-2 text-[13px] font-medium",
+                onglet === id ? "border-ink bg-ink text-paper" : "border-line bg-card hover:border-ink",
+              )}
+            >
+              <Icon size={16} />
+              {nom}
+            </button>
+            {i === tabs.length - 1 && (
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={busy}
+                aria-label={t("Actualiser", "Refresh")}
+                title={t("Actualiser", "Refresh")}
+                onClick={async () => {
+                  alerte("");
+                  try {
+                    await api(url);
+                    await reload();
+                    toast("ok", t("Tout est à jour.", "Everything is up to date."));
+                  } catch (e) {
+                    alerte((e as Error).message);
+                  }
+                }}
+                icon={<RefreshCw size={15} />}
+              />
             )}
-          >
-            <Icon size={16} />
-            {nom}
-          </button>
+          </span>
         ))}
-        <Button
-          variant="ghost"
-          size="sm"
-          disabled={busy}
-          aria-label={t("Actualiser", "Refresh")}
-          title={t("Actualiser", "Refresh")}
-          onClick={async () => {
-            alerte("");
-            try {
-              await api(url);
-              await reload();
-              toast("ok", t("Tout est à jour.", "Everything is up to date."));
-            } catch (e) {
-              alerte((e as Error).message);
-            }
-          }}
-          icon={<RefreshCw size={15} />}
-        />
       </nav>
       {(error || erreur) && (
         <div role="alert" className="rounded-2xl bg-bad-soft p-3 text-sm text-bad">

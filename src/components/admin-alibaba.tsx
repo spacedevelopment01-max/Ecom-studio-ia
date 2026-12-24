@@ -66,7 +66,7 @@ export function AlibabaSettings({ data, set }: { data: AlibabaData; set: SetFn }
         </ul>
         <p className="mt-1 text-muted">{t("Confirmez un modèle et saisissez son tarif dans l'onglet « Modèles Images & Vidéos », puis choisissez-le pour un usage (logos, images produit, vidéos…).", "Confirm a model and enter its price in the \"Image & video models\" tab, then pick it for a usage (logos, product images, videos…).")}</p>
       </details>
-      {data.usedBy.length > 0 && <p className="text-xs text-muted">{t("Utilisé pour", "Used for")} : {data.usedBy.join(", ")}</p>}
+      {data.usedBy.length > 0 && <p className="text-xs text-muted">{t("Utilisé pour\u00a0:", "Used for:")} {data.usedBy.join(", ")}</p>}
     </div>
   );
 }

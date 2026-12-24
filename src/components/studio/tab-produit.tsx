@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Ban, ImagePlus, Plus, Trash2, RefreshCw } from "lucide-react";
-import { api, Badge, Button, Card, cx, Field, Input, Select, useApi, useToast } from "../ui";
+import { api, Badge, Button, Card, cx, Field, Input, Ligne, Select, useApi, useToast } from "../ui";
 import { useProject } from "./project-context";
 import { AssetThumb, EngineNotice, JobProgress, SectionTitle, useActive, type AssetView } from "./common";
 import { FromSiteBadge } from "./existing-site";
@@ -81,7 +81,7 @@ function TabProduit() {
           {fiche ? (
             <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-paper-2 p-3" data-produit-au-catalogue>
               {fiche.images[0] && <img src={fiche.images[0].url} alt="" className="size-14 rounded-xl object-cover" />}
-              <div className="min-w-0 flex-1 basis-40 text-sm"><p className="font-medium [overflow-wrap:anywhere]">{fiche.data.title}</p><p className="text-muted">{[fiche.data.price == null ? t("prix à indiquer", "price needed") : `${(fiche.data.price / 100).toFixed(2).replace(".", ",")} €`, fiche.variants.length > 1 ? t(`${fiche.variants.length} versions`, `${fiche.variants.length} versions`) : ""].filter(Boolean).join(" · ")}</p></div>
+              <div className="min-w-0 flex-1 basis-40 text-sm"><p className="font-medium [overflow-wrap:anywhere]">{fiche.data.title}</p><p className="text-muted">{[fiche.data.price == null ? t("prix à indiquer", "price needed") : t(`${(fiche.data.price / 100).toFixed(2).replace(".", ",")} €`, `€${(fiche.data.price / 100).toFixed(2)}`), fiche.variants.length > 1 ? t(`${fiche.variants.length} versions`, `${fiche.variants.length} versions`) : ""].filter(Boolean).join(" · ")}</p></div>
               <a className="text-sm font-medium underline underline-offset-4" href={`/studio/${id}/catalogue?produit=${fiche.id}`}>{t("Changer le nom, le prix ou le stock", "Change name, price or stock")}</a>
             </div>
           ) : (
@@ -92,21 +92,21 @@ function TabProduit() {
           )}
           {p.summary && <p className="mt-5 rounded-2xl bg-paper-2 p-4 text-sm leading-relaxed text-ink-2">{p.summary}</p>}
           <div className="mt-6">
-            {facts.length > 0 ? <div className="hidden grid-cols-[minmax(0,1fr)_minmax(0,1fr)_132px_36px] gap-2 pb-2 text-left text-xs font-medium text-muted sm:grid">
+            {facts.length > 0 ? <div className="hidden grid-cols-[minmax(0,2fr)_minmax(0,3fr)_132px_40px] gap-2 pb-2 text-left text-xs font-medium text-muted sm:grid">
               <span>{t("Information", "Information")}</span>
               <span>{t("Valeur", "Value")}</span>
               <span>{t("Fiabilité", "Reliability")}</span>
             </div> : <p className="text-sm text-muted" data-produit-sans-detail>{t("Aucun détail pour l'instant : dimensions, matière, entretien… Ajoutez-les ici, ou dites-les à SINA.", "No details yet: dimensions, material, care… Add them here, or tell SINA.")}</p>}
             <ul className="grid">
               {facts.map((f, i) => (
-                <li key={i} className="grid grid-cols-[minmax(0,1fr)_36px] gap-2 border-t border-line py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_132px_36px] sm:items-start">
-                  <Input value={f.label} onChange={(e) => edit(i, { label: e.target.value })} className="h-9 text-sm font-medium" aria-label={t("Information", "Information")} placeholder={t("Information", "Information")} />
-                  <button onClick={() => (setFacts(facts.filter((_, k) => k !== i)), setDirty(true))} className="grid size-9 place-items-center rounded-full hover:bg-paper-2 sm:order-last" aria-label={t("Supprimer", "Delete")}><Trash2 className="size-4 text-muted" /></button>
+                <li key={i} className="grid grid-cols-[minmax(0,1fr)_40px] gap-2 border-t border-line py-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_132px_40px] sm:items-start">
+                  <Ligne value={f.label} onChange={(e) => edit(i, { label: e.target.value })} petite className="font-medium" aria-label={t("Information", "Information")} placeholder={t("Information", "Information")} />
+                  <button onClick={() => (setFacts(facts.filter((_, k) => k !== i)), setDirty(true))} className="grid size-10 place-items-center rounded-full hover:bg-paper-2 sm:order-last" aria-label={t("Supprimer", "Delete")}><Trash2 className="size-4 text-muted" /></button>
                   <div className="col-span-2 min-w-0 sm:col-span-1">
-                    <Input value={f.value} onChange={(e) => edit(i, { value: e.target.value, status: e.target.value ? "confirmed" : "unknown" })} placeholder={t("À compléter", "To complete")} className="h-9 text-sm" aria-label={t("Valeur", "Value")} />
+                    <Ligne value={f.value} onChange={(e) => edit(i, { value: e.target.value, status: e.target.value ? "confirmed" : "unknown" })} placeholder={t("À compléter", "To complete")} petite aria-label={t("Valeur", "Value")} />
                     <span className="mt-1 block text-[11px] text-muted">{t("vient de :", "from:")} {SOURCE[f.source] ? t(SOURCE[f.source].fr, SOURCE[f.source].en) : f.source}</span>
                   </div>
-                  <Select value={f.status} onChange={(e) => edit(i, { status: e.target.value as Fact["status"] })} className="col-span-2 h-9 text-sm sm:col-span-1" aria-label={t("Statut", "Status")}>
+                  <Select value={f.status} onChange={(e) => edit(i, { status: e.target.value as Fact["status"] })} className="col-span-2 h-10 text-sm sm:col-span-1" aria-label={t("Statut", "Status")}>
                     <option value="confirmed">{t("C'est sûr", "Certain")}</option>
                     <option value="inferred">{t("À vérifier", "To check")}</option>
                     <option value="unknown">{t("À compléter", "To complete")}</option>

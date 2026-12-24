@@ -29,7 +29,7 @@ export function ReglagesDeSina({ reglages, busy, onChoisir, onRevenir }: { regla
                   {r.champs.map((c) => {
                     // Le nom du modèle se lit en entier dans son champ ; pourquoi il ne servirait pas aujourd'hui se lit dessous.
                     const ferme = c.options.find((o) => o.valeur === c.valeur)?.ferme;
-                    const sous = [ferme && `${ferme.charAt(0).toUpperCase()}${ferme.slice(1)}.`, c.valeur !== c.depart && `${t("Réglage du Studio", "Studio setting")} : ${dit(c.nomDuDepart)}`].filter(Boolean).join(" ");
+                    const sous = [ferme && `${ferme.charAt(0).toUpperCase()}${ferme.slice(1)}.`, c.valeur !== c.depart && `${t("Réglage du Studio :", "Studio setting:")} ${dit(c.nomDuDepart)}`].filter(Boolean).join(" ");
                     return (
                     <div key={c.champ} className="min-w-0 flex-1 basis-60 sm:max-w-xs">
                       <Field label={NOM_DU_CHAMP[c.champ]} htmlFor={`reglage-${r.id}-${c.champ}`} hint={sous || undefined}>

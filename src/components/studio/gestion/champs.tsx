@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
-import { Input, Textarea, useQuestion } from "../../ui";
+import { Input, Ligne, Textarea, useQuestion } from "../../ui";
 import { useT, useLang } from "../../i18n";
 import { euros } from "@/lib/gestion/marges";
 import { nombreEcrit, valeurEcrite } from "@/lib/nombre-ecrit";
@@ -46,7 +46,7 @@ export function Texte({
   return (
     <label className={classe}>
       {nom}
-      {large ? <Textarea rows={2} {...props} /> : <Input type={type} {...props} />}
+      {large ? <Textarea rows={2} {...props} /> : type === "text" ? <Ligne {...props} /> : <Input type={type} {...props} />}
     </label>
   );
 }

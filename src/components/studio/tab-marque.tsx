@@ -5,7 +5,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { Copy, Download, MessageCircle } from "lucide-react";
-import { api, Button, Card, cx, Empty, Field, Input, Spinner, Textarea, useApi, useToast } from "../ui";
+import { api, Button, Card, cx, Empty, Field, Input, Ligne, Spinner, Textarea, useApi, useToast } from "../ui";
 import { useProject } from "./project-context";
 import { SectionTitle } from "./common";
 import { useT } from "../i18n";
@@ -60,7 +60,7 @@ export function PlancheEnVrai({ v, charte }: { v: VueEnVrai; charte?: { book: st
       <div className="grid grid-cols-2 gap-3 @lg:grid-cols-4" data-brand-envrai-logos>
         {v.logos.map((l) => <figure key={l.version} className="overflow-hidden rounded-2xl border border-line">
           <div className="flex h-28 items-center justify-center bg-[repeating-conic-gradient(#f1f1f1_0%_25%,#ffffff_0%_50%)] bg-[length:16px_16px] p-3"><img src={l.url} alt={l.label} className="max-h-full max-w-full object-contain" loading="lazy" /></div>
-          <figcaption className="flex items-center justify-between gap-2 border-t border-line bg-card px-3 py-2 text-xs"><span>{l.label}</span><a href={l.download} className="underline" aria-label={`${t("Télécharger", "Download")} : ${l.label}`}><Download className="size-3.5" /></a></figcaption>
+          <figcaption className="flex items-center justify-between gap-2 border-t border-line bg-card px-3 py-2 text-xs"><span>{l.label}</span><a href={l.download} className="underline" aria-label={`${t("Télécharger :", "Download:")} ${l.label}`}><Download className="size-3.5" /></a></figcaption>
         </figure>)}
       </div>
     </div>
@@ -92,7 +92,7 @@ export function PlancheEnVrai({ v, charte }: { v: VueEnVrai; charte?: { book: st
       <div className="columns-2 gap-3 md:columns-3 lg:columns-4" data-brand-envrai-images>
         {v.images.map((x) => <figure key={x.element} className="mb-3 break-inside-avoid overflow-hidden rounded-2xl border border-line" data-image-entiere={x.element}>
           <a href={x.url} target="_blank" rel="noreferrer" className="block"><img src={x.url} alt={x.label} {...(x.w && x.h ? { width: x.w, height: x.h } : {})} className="block h-auto w-full object-contain" loading="lazy" /></a>
-          <figcaption className="flex items-center justify-between gap-2 border-t border-line bg-card px-3 py-2 text-xs"><span>{x.label}</span><a href={x.download} className="underline" aria-label={`${t("Télécharger", "Download")} : ${x.label}`}><Download className="size-3.5" /></a></figcaption>
+          <figcaption className="flex items-center justify-between gap-2 border-t border-line bg-card px-3 py-2 text-xs"><span>{x.label}</span><a href={x.download} className="underline" aria-label={`${t("Télécharger :", "Download:")} ${x.label}`}><Download className="size-3.5" /></a></figcaption>
         </figure>)}
       </div>
     </div>}
@@ -228,9 +228,9 @@ export default function TabMarque() {
       {(!!s.tone.length || !!s.lines.length) && <section>
         <SectionTitle title={t("Votre voix", "Your voice")} />
         <Card className="space-y-3 p-5 text-sm" data-brand-voice>
-          {!!s.tone.length && <p><b>{t("Son ton", "Its tone")} :</b> {s.tone.join(", ")}.</p>}
-          {!!s.houseWords.length && <p><b>{t("Ses mots", "Its words")} :</b> {s.houseWords.join(", ")}.</p>}
-          {!!s.bannedWords.length && <p><b>{t("Jamais", "Never")} :</b> {s.bannedWords.join(", ")}.</p>}
+          {!!s.tone.length && <p><b>{t("Son ton\u00a0:", "Its tone:")}</b> {s.tone.join(", ")}.</p>}
+          {!!s.houseWords.length && <p><b>{t("Ses mots\u00a0:", "Its words:")}</b> {s.houseWords.join(", ")}.</p>}
+          {!!s.bannedWords.length && <p><b>{t("Jamais\u00a0:", "Never:")}</b> {s.bannedWords.join(", ")}.</p>}
           {!!s.lines.length && <div className="flex flex-wrap gap-2 pt-1">{s.lines.map((l, i) => <span key={i} className="rounded-full border border-line px-3 py-1.5" style={{ fontFamily: head }}>{l}</span>)}</div>}
         </Card>
       </section>}
@@ -247,7 +247,7 @@ export default function TabMarque() {
         <div className="grid grid-cols-2 gap-3 @xl:grid-cols-4" data-brand-kit>
           {s.kit.items.map((x) => <figure key={x.key} className="overflow-hidden rounded-2xl border border-line">
             <div className="flex h-28 items-center justify-center p-3" style={{ background: x.dark ? dark : "#FFFFFF" }}>{x.downloadHref && x.key !== "svg" && !/\.(png|jpe?g|webp|svg)/i.test(x.href) ? <Download className="size-6 opacity-50" /> : <img src={x.href} alt={x.label} className="max-h-full max-w-full object-contain" loading="lazy" />}</div>
-            <figcaption className="flex items-center justify-between gap-2 border-t border-line bg-card px-3 py-2 text-xs"><span>{x.label}</span><a href={x.downloadHref ?? x.href} target="_blank" rel="noreferrer" className="underline" aria-label={`${t("Télécharger", "Download")} : ${x.label}`}><Download className="size-3.5" /></a></figcaption>
+            <figcaption className="flex items-center justify-between gap-2 border-t border-line bg-card px-3 py-2 text-xs"><span>{x.label}</span><a href={x.downloadHref ?? x.href} target="_blank" rel="noreferrer" className="underline" aria-label={`${t("Télécharger :", "Download:")} ${x.label}`}><Download className="size-3.5" /></a></figcaption>
           </figure>)}
         </div>
       </section>}
@@ -317,7 +317,7 @@ function NomEtPhrase({ nom, phrase, apres }: { nom: string; phrase: string; apre
     <Card className="mb-3 grid gap-3 p-5" data-brand-nom>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label={t("Le nom de votre marque", "Your brand's name")} error={n.trim() ? null : t("Écrivez un nom : votre marque en garde toujours un.", "Write a name: your brand always keeps one.")}><Input value={n} maxLength={80} onChange={(e) => setN(e.target.value)} /></Field>
-        <Field label={t("Votre phrase", "Your line")}><Input value={p} maxLength={140} onChange={(e) => setP(e.target.value)} /></Field>
+        <Field label={t("Votre phrase", "Your line")}><Ligne value={p} maxLength={140} onChange={(e) => setP(e.target.value)} /></Field>
       </div>
       {n.trim() !== nom.trim() && !!n.trim() && <p className="text-sm text-muted">{t("Votre logo et votre planche portent l'ancien nom : ce sont des images, SINA devra les refaire. Vérifiez aussi que l'adresse Internet du nouveau nom est libre.", "Your logo and board carry the old name: they are images SINA will need to redo. Also check the web address for the new name is free.")}</p>}
       {!!phrase.trim() && !p.trim() && <p className="text-sm text-muted">{t("Votre marque n'aura plus de phrase. Si votre site la montre, elle y reste : demandez à SINA de l'enlever.", "Your brand will have no line. If your site shows it, it stays there: ask SINA to remove it.")}</p>}

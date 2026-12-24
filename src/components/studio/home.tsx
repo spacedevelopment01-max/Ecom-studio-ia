@@ -151,7 +151,7 @@ export function StudioHome({agentEnabled=false}:{agentEnabled?:boolean}) {
         ) : showNew && freeSub ? (
           <div className="mx-auto grid max-w-3xl gap-4">
             <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
-              <span>{t("Abonnement sélectionné", "Selected subscription")} : {PLANS[freeSub.plan].name[lang]}</span>
+              <span>{t("Abonnement sélectionné\u00a0:", "Selected subscription:")} {PLANS[freeSub.plan].name[lang]}</span>
               {pending.length > 1 && (
                 <Select aria-label={t("Abonnement à utiliser", "Subscription to use")} value={freeSub.id} onChange={(e) => setUseSub(e.target.value)}>
                   {pending.map((s) => <option key={s.id} value={s.id}>{PLANS[s.plan].name[lang]}</option>)}

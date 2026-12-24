@@ -34,6 +34,8 @@ type View = { services: boolean; apercu: boolean; /** Son site, monté par SINA 
 const currencyLabel=(currency:string)=>currency==='EUR'?'€':currency;
 const PLATFORM = { shopify: "Shopify", woocommerce: "WooCommerce", prestashop: "PrestaShop" } as const;
 const euros = (c: number | null) => (c === null ? "" : (c / 100).toFixed(2).replace(".", ","));
+/** Un prix montré, dans la langue de l'écran : « 12,50 € », « €12.50 ». Les cases, elles, gardent la virgule. */
+const prixDit = (t: (fr: string, en: string) => string, c: number | null, currency = "EUR") => { const s = ((c ?? 0) / 100).toFixed(2), signe = currencyLabel(currency); return t(`${s.replace(".", ",")} ${signe}`, signe === "€" ? `€${s}` : `${s} ${signe}`); };
 const list = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
 
 const PAR_PAGE = 30;
@@ -114,12 +116,12 @@ export default function TabCatalogue() {
               </>}>
                 <div data-catalogue-product-details>
                   <p className="font-medium">{p.data.title}</p>
-                  <p className="text-muted">{[p.data.price !== null ? `${euros(p.data.price)} ${currencyLabel(p.data.currency)}` : "", n > 1 ? t(nb(n, "version"), nb(n, "version")) : "", stock === null ? "" : stock > 0 ? t(`${stock} en stock`, `${stock} in stock`) : "", p.data.categories.join(", ")].filter(Boolean).join(" · ")}</p>
+                  <p className="text-muted">{[p.data.price !== null ? prixDit(t, p.data.price, p.data.currency) : "", n > 1 ? t(nb(n, "version"), nb(n, "version")) : "", stock === null ? "" : stock > 0 ? t(`${stock} en stock`, `${stock} in stock`) : "", p.data.categories.join(", ")].filter(Boolean).join(" · ")}</p>
                   <p className="mt-1 flex flex-wrap gap-1">
                     {p.status === "draft" && <Badge tone="warn">{t("Brouillon", "Draft")}</Badge>}
                     {p.data.price === null && <Badge tone="warn">{t("Prix à indiquer", "Price needed")}</Badge>}
                     {stock !== null && stock <= 0 && <Badge tone="bad">{t("Épuisé", "Sold out")}</Badge>}
-                    {(p.data.compareAt != null || p.variants.some((v) => v.compareAt != null)) && <Badge tone={p.barre.prouve ? "ok" : "warn"}>{p.barre.prouve ? t(`Au lieu de ${euros(p.barre.plusBas)} €`, `Was €${euros(p.barre.plusBas)}`) : t("Prix barré à confirmer", "Crossed-out price to confirm")}</Badge>}
+                    {(p.data.compareAt != null || p.variants.some((v) => v.compareAt != null)) && <Badge tone={p.barre.prouve ? "ok" : "warn"}>{p.barre.prouve ? t(`Au lieu de ${prixDit(t, p.barre.plusBas)}`, `Was ${prixDit(t, p.barre.plusBas)}`) : t("Prix barré à confirmer", "Crossed-out price to confirm")}</Badge>}
                     {p.links.map((l) => <Badge key={l.platform + l.store} tone="ok">{PLATFORM[l.platform as keyof typeof PLATFORM]}</Badge>)}
                   </p>
                 </div>
@@ -228,7 +230,7 @@ function PlusieursPrix({ produits, onClose, onPerime, onSaved }: { produits: Pro
           {lignes.map((l) => { const n = lu(l), nom = l.v ? `${l.p.data.title}, ${l.v.options.join(" / ")}` : l.p.data.title; return (
             <li key={l.cle} className="flex items-center gap-3 border-t border-line py-2 text-sm first:border-t-0">
               <input type="checkbox" aria-label={t(`Choisir ${nom}`, `Select ${nom}`)} checked={coches.has(l.cle)} onChange={() => setCoches((s) => { const x = new Set(s); if (x.has(l.cle)) x.delete(l.cle); else x.add(l.cle); return x; })} />
-              <span className={cx("min-w-0 flex-1 [overflow-wrap:anywhere]", l.v && "text-muted")}>{nom}{n != null && n !== l.avant && l.avant != null && <span className="block text-xs text-muted">{t(`avant : ${euros(l.avant)} €`, `was €${euros(l.avant)}`)}</span>}</span>
+              <span className={cx("min-w-0 flex-1 [overflow-wrap:anywhere]", l.v && "text-muted")}>{nom}{n != null && n !== l.avant && l.avant != null && <span className="block text-xs text-muted">{t(`avant : ${prixDit(t, l.avant)}`, `was ${prixDit(t, l.avant)}`)}</span>}</span>
               <div className="w-28 shrink-0"><Input className={cx("text-right", n === undefined && "border-bad")} inputMode="decimal" aria-label={t(`Prix de ${nom}`, `Price of ${nom}`)} value={valeur(l)} onChange={(e) => setEcrits((x) => ({ ...x, [l.cle]: e.target.value }))} /></div><span aria-hidden>€</span>
             </li>); })}
         </ul>
@@ -455,7 +457,7 @@ function ProductEditor({ product, autres, templates, onClose, onPerime, onSaved 
           </div>
           {barre != null && <div className="grid gap-2" data-plus-bas-30>
             <Field label={t("Votre prix le plus bas des 30 jours avant cette promotion (€)", "Your lowest price in the 30 days before this promotion (€)")}>{champ("plusBas")}</Field>
-            <p className="text-sm text-muted">{t("C'est ce prix-là que la loi demande de barrer. Sans lui, votre site affiche le prix sans rien barrer.", "The law requires crossing out that price. Without it, your site shows the price with nothing crossed out.")}{product?.barre.vu != null && product.barre.vu < (centimes("plusBas") ?? barre) ? t(` Le Studio a noté ${euros(product.barre.vu)} € ce mois-ci.`, ` The Studio recorded €${euros(product.barre.vu)} this month.`) : ""}</p>
+            <p className="text-sm text-muted">{t("C'est ce prix-là que la loi demande de barrer. Sans lui, votre site affiche le prix sans rien barrer.", "The law requires crossing out that price. Without it, your site shows the price with nothing crossed out.")}{product?.barre.vu != null && product.barre.vu < (centimes("plusBas") ?? barre) ? t(` Le Studio a noté ${prixDit(t, product.barre.vu)} ce mois-ci.`, ` The Studio recorded ${prixDit(t, product.barre.vu)} this month.`) : ""}</p>
           </div>}
         </div>
         <div className={bloc}>

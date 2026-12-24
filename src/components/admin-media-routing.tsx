@@ -82,8 +82,8 @@ export function MediaRoutingPanel({ data, post }: { data: MediaRoutingData; post
             <div>
               <p className="font-display text-lg font-semibold">{k.kind === "image" ? t("Images — réglage général et catalogue", "Images — general setting and catalog") : t("Vidéos — réglage général et catalogue", "Videos — general setting and catalog")}</p>
               <p className="text-xs text-muted">
-                {t("Suivi par les usages sans réglage propre", "Followed by usages without their own setting")} · {t("Principal", "Primary")} : <span className="font-mono">{k.primary}</span> · {t("Secours", "Backup")} : <span className="font-mono">{k.backup ?? t("aucun", "none")}</span>
-                {k.mode === "auto" && <> · {t("Choix automatique actuel", "Current automatic pick")} : <span className="font-mono">{k.autoPick ?? t("aucun modèle utilisable", "no usable model")}</span></>}
+                {t("Suivi par les usages sans réglage propre", "Followed by usages without their own setting")} · {t("Principal\u00a0:", "Primary:")} <span className="font-mono">{k.primary}</span> · {t("Secours\u00a0:", "Backup:")} <span className="font-mono">{k.backup ?? t("aucun", "none")}</span>
+                {k.mode === "auto" && <> · {t("Choix automatique actuel\u00a0:", "Current automatic pick:")} <span className="font-mono">{k.autoPick ?? t("aucun modèle utilisable", "no usable model")}</span></>}
               </p>
             </div>
             <div className="flex gap-1.5" role="radiogroup" aria-label={t("Mode", "Mode")}>
@@ -135,7 +135,7 @@ export function MediaRoutingPanel({ data, post }: { data: MediaRoutingData; post
                         {isBackup && <Badge>{t("secours", "backup")}</Badge>}
                         <Badge tone={status[m.status].tone}>{status[m.status].label}</Badge>
                       </span>
-                      {m.replacement && <span className="mt-1 block text-xs text-muted">{t("Remplaçant conseillé", "Suggested replacement")} : <span className="font-mono">{m.replacement}</span></span>}
+                      {m.replacement && <span className="mt-1 block text-xs text-muted">{t("Remplaçant conseillé\u00a0:", "Suggested replacement:")} <span className="font-mono">{m.replacement}</span></span>}
                       <a href={m.source} target="_blank" rel="noreferrer" className="text-xs underline">{t("Source", "Source")}</a>
                     </td>
                     <td className="pr-2 text-xs"><Badge tone={m.connection === "connected" ? "ok" : "warn"} dot={m.connection === "connected"}>{conn[m.connection]}</Badge></td>
@@ -143,13 +143,13 @@ export function MediaRoutingPanel({ data, post }: { data: MediaRoutingData; post
                     <td className="pr-2 text-xs">
                       {quality(m.quality)}
                       <span className="block text-muted">{m.resolution}</span>
-                      {m.durations && <span className="block text-muted">{t("Durées", "Lengths")} : {m.durations.length > 3 ? `${m.durations[0]}–${m.durations[m.durations.length - 1]} s` : m.durations.map((d) => `${d} s`).join(", ")}</span>}
+                      {m.durations && <span className="block text-muted">{t("Durées\u00a0:", "Lengths:")} {m.durations.length > 3 ? `${m.durations[0]}–${m.durations[m.durations.length - 1]} s` : m.durations.map((d) => `${d} s`).join(", ")}</span>}
                     </td>
                     <td className="max-w-[200px] pr-2 text-xs">
                       {priceText(m.price) ? <span className="font-mono">{priceText(m.price)}</span> : <Badge tone="warn">{t("à renseigner", "to enter")}</Badge>}
                       {m.typicalEur != null && <span className="block text-muted">≈ {m.typicalEur.toLocaleString("fr-FR")} € · {m.typicalLabel}</span>}
                       <span className="block text-muted">{m.priceNote}</span>
-                      {m.observed && <span className="block text-muted">{t("Observé", "Observed")} : {m.observed.calls} · {m.observed.failures} {t("échecs", "failures")}{m.observed.avgScore != null ? ` · ${t("note", "score")} ${m.observed.avgScore}` : ""}</span>}
+                      {m.observed && <span className="block text-muted">{t("Observé\u00a0:", "Observed:")} {m.observed.calls} · {m.observed.failures} {t("échecs", "failures")}{m.observed.avgScore != null ? ` · ${t("note", "score")} ${m.observed.avgScore}` : ""}</span>}
                     </td>
                     <td className="pr-2 text-xs">
                       {m.usable ? (m.enabled ? <Badge tone="ok" dot>{t("utilisable", "usable")}</Badge> : <Badge>{t("désactivé", "disabled")}</Badge>) : <Badge tone="warn">{t("verrouillé", "locked")}</Badge>}
