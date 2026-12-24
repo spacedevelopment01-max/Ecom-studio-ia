@@ -258,6 +258,8 @@ export type ProjectSettings = {
   storeKind?: "services" | "catalog" | "specialty";
   /** L'assistante IA de son site : il l'a voulue (`suivi/assistante.ts`). Absent ou faux : aucune bulle sur son site. */
   assistante?: boolean;
+  /** Il veut une aurore dans sa constellation la semaine de sa première vente (`ciel-outils.tsx`). Absent : il n'a rien choisi. */
+  feteVente?: boolean;
 };
 
 /** Vente en ligne, prestations sur rendez-vous, artisan sur devis, commerce de proximité, ou activité mixte. */

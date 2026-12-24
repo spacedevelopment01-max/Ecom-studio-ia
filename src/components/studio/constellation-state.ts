@@ -147,6 +147,12 @@ export function branchLabel(branch: Branch, t: (fr: string, en: string) => strin
   return t(signals[state][0], signals[state][1]);
 }
 
+/** Ce que « Ce que SINA sait de toi » a à montrer : ses réponses, ses notes, ses choix, ses mots, ses faits. */
+export function lignesDeSaFiche(d: Pick<DashboardData, "fiche" | "notes" | "savoir">): number {
+  const v = d.savoir;
+  return d.fiche.length + (v ? v.notes.length + v.choix.length + v.mots.length + (v.faits?.length ?? 0) : d.notes.length);
+}
+
 export function sectionFor(step: DashboardStep, services: boolean) {
   return [
     null,

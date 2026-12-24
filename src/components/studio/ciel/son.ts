@@ -4,7 +4,11 @@
  * - le ciel qui chante : une note douce par constellation (tirée de son nom, toujours la même), quand on choisit une
  *   étoile ou qu'une étoile s'allume, seulement si le client a allumé le son.
  * Le son ne démarre jamais tout seul : même allumé la dernière fois, il attend un geste du client.
+ *
+ * La musique continue quand il change de page : chaque bouton suit donc la musique elle-même (`useMusique`), jamais ce qu'il
+ * a fait lui. Il disait « Musique du ciel » sur la page suivante alors qu'elle jouait, et le premier appui ne faisait rien.
  */
+import { useSyncExternalStore } from "react";
 import { graine } from "@/lib/ciel/forme";
 
 // Une gamme pentatonique : deux notes ne sonnent jamais faux ensemble.
@@ -13,6 +17,8 @@ const frequence = (demiTons: number, base = 220) => base * Math.pow(2, demiTons 
 
 type Etat = { ctx: AudioContext; sortie: GainNode; nappe: { stop(): void } | null };
 let etat: Etat | null = null;
+const suiveurs = new Set<() => void>();
+const dire = () => suiveurs.forEach((f) => f());
 
 function contexte(): Etat | null {
   if (typeof window === "undefined") return null;
@@ -22,6 +28,8 @@ function contexte(): Etat | null {
   const ctx = new AC(), sortie = ctx.createGain();
   sortie.gain.value = 0.5; sortie.connect(ctx.destination);
   etat = { ctx, sortie, nappe: null };
+  // Le navigateur peut couper le son de lui-même (un appel, un casque retiré) : le bouton le dit aussi.
+  ctx.onstatechange = dire;
   return etat;
 }
 
@@ -73,11 +81,17 @@ export async function musique(allumer: boolean): Promise<boolean> {
   if (allumer) {
     if (e.ctx.state !== "running") await e.ctx.resume();
     if (!e.nappe) e.nappe = nappe(e);
+    dire();
     return true;
   }
   e.nappe?.stop(); e.nappe = null;
+  dire();
   return false;
 }
+/** La musique joue-t-elle en ce moment, d'où qu'on l'ait allumée ? */
+export const musiqueAllumee = () => !!etat?.nappe && etat.ctx.state === "running";
+export const suivreLaMusique = (f: () => void) => { suiveurs.add(f); return () => void suiveurs.delete(f); };
+export const useMusique = () => useSyncExternalStore(suivreLaMusique, musiqueAllumee, () => false);
 
 /** Le son est-il allumé pour les notes du ciel (contexte réveillé par un geste) ? */
 export const sonActif = () => !!etat && etat.ctx.state === "running";
@@ -89,5 +103,5 @@ export async function reveiller(): Promise<boolean> {
   return e.ctx.state === "running";
 }
 export async function endormir() {
-  if (etat) { etat.nappe?.stop(); etat.nappe = null; await etat.ctx.suspend(); }
+  if (etat) { etat.nappe?.stop(); etat.nappe = null; dire(); await etat.ctx.suspend(); }
 }

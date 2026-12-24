@@ -6,14 +6,14 @@ import { Maximize2, X, Pause, Play, Info, ChevronDown, Radio } from "lucide-reac
 import type { DashboardData } from "@/lib/syna-agent/dashboard";
 import { CompanyPanel } from "./company-memory";
 import { useT } from "../i18n";
-import { Logo } from "../ui";
+import { api, Logo, useToast } from "../ui";
 import { useOptionalProject } from "./project-context";
 import { useAgentPanel } from "./agent-ui-context";
 import { branches, liveBranches, defaultBranch, signals } from "./constellation-state";
 import { ConstellationDetail } from "./constellation-detail";
 import { short } from "./constellation-state";
 import { CielDuProjet, type Satellite } from "./ciel/ciel-du-projet";
-import { CielOutils, CLE_VENTE } from "./ciel/ciel-outils";
+import { CielOutils } from "./ciel/ciel-outils";
 import { useAmbiance } from "./ciel/ambiance";
 import { chanter, sonActif } from "./ciel/son";
 import { formeDe } from "@/lib/ciel/forme";
@@ -29,16 +29,28 @@ export type VieVue = VieDuProjet & { eclat: number; annees: number; anniversaire
 type Props = { data: DashboardData; vie?: VieVue | null; saison?: SaisonDuProjet | null; journeePrete?: boolean; nouveautes?: string[]; /** La lune de l'objectif du mois ; null : pas d'objectif, pas de lune. */ lune?: { part: number; atteinte: boolean; dit: string } | null };
 
 const SEPT_JOURS = 7 * 86_400_000;
+/** « Suspendre les animations » se garde sur l'appareil. */
+const CLE_CALME = "ecs-ciel-calme";
+/** Avant d'être un réglage du projet, « Fêter ma première vente » restait sur l'appareil où il l'avait choisi. */
+const ANCIENNE_VENTE = "ecs-ciel-vente:";
 
 export function ProjectConstellation({ data, vie = null, saison = null, journeePrete = false, nouveautes, lune = null }: Props) {
   const router = useRouter(),
     t = useT(),
-    id = useId();
+    id = useId(),
+    toast = useToast();
   const project = useOptionalProject(),
     panel = useAgentPanel();
   const [picked, pick] = useState<number | null>(null);
   const [expanded, expand] = useState(false);
-  const [paused, pause] = useState(false);
+  // Un appareil réglé sur « moins de mouvements » reste au calme (le bouton n'y est pas) ; ailleurs, son choix se retrouve. `null` : pas encore lu.
+  const [paused, pause] = useState<boolean | null>(null);
+  useEffect(() => {
+    let garde: string | null = null;
+    try { garde = localStorage.getItem(CLE_CALME); } catch {}
+    pause(garde === "1" || matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }, []);
+  const suspendre = (oui: boolean) => { pause(oui); try { localStorage.setItem(CLE_CALME, oui ? "1" : "0"); } catch {} };
   const [legend, toggle] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const tasks = project?.id === data.projectId && !project.error ? (project.data?.active ?? []) : [];
@@ -79,13 +91,18 @@ export function ProjectConstellation({ data, vie = null, saison = null, journeeP
   const forme = useMemo(() => vie?.forme ?? formeDe(data.projectId), [vie, data.projectId]);
   const couleurs = useMemo(() => soleilDe(data.brand?.colors), [data.brand]);
   const [rejoue, setRejoue] = useState<number | null>(null);
-  const [feteVente, setFeteVente] = useState(false);
-  const [son, setSon] = useState(false);
+  const [fete, setFete] = useState<boolean | null>(null), [ancienneFete, setAncienneFete] = useState(false);
+  const feteVente = fete ?? vie?.feteVente ?? ancienneFete;
+  const feterMaVente = async (oui: boolean) => {
+    setFete(oui);
+    try { await api("/api/projects/" + data.projectId, { method: "PATCH", body: { settings: { feteVente: oui } } }); router.refresh(); }
+    catch (e) { setFete(null); toast("bad", (e as Error).message); }
+  };
   const [nouveaute, setNouveaute] = useState<Nouveaute | null>(null);
   const [vusDemandes, setVusDemandes] = useState<number | null>(null);
   useEffect(() => {
     try { setVusDemandes(Number(localStorage.getItem("ecs-ciel-demandes:" + data.projectId)) || 0); } catch { setVusDemandes(0); }
-    try { setFeteVente(localStorage.getItem(CLE_VENTE + ":" + data.projectId) === "1"); } catch {}
+    try { setAncienneFete(localStorage.getItem(ANCIENNE_VENTE + data.projectId) === "1"); } catch {}
   }, [data.projectId]);
   // Une nouveauté se montre une seule fois par compte, et seulement quand il y a un ciel à regarder : au moins une étape
   // validée, et plus de construction en cours. La montrer suffit à la retenir ; la croix la ferme tout de suite.
@@ -202,7 +219,7 @@ export function ProjectConstellation({ data, vie = null, saison = null, journeeP
       <button
         type="button"
         className="cs-motion"
-        onClick={() => pause(!paused)}
+        onClick={() => suspendre(!paused)}
         title={paused ? t("Relancer les animations", "Resume motion") : t("Suspendre les animations", "Pause motion")}
         aria-label={paused ? t("Relancer les animations", "Resume motion") : t("Suspendre les animations", "Pause motion")}
       >
@@ -303,7 +320,7 @@ export function ProjectConstellation({ data, vie = null, saison = null, journeeP
             ouvrirLune={ouvrirLune}
             allumees={allumees}
             interieur={interieur}
-            paused={paused || (!big && expanded)}
+            paused={(!big && expanded) || paused}
           />
           {fresh > 0 && <span className="ciel-filantes" aria-hidden>{Array.from({ length: Math.min(3, fresh) }, (_, k) => <i key={k} style={{ animationDelay: k * 0.9 + "s" }} />)}</span>}
           <div className="cs-bottom">
@@ -375,6 +392,9 @@ export function ProjectConstellation({ data, vie = null, saison = null, journeeP
       <dialog
         ref={dialog}
         className="cs-theatre"
+        // Dit au reste de l'écran qu'une fenêtre est ouverte par-dessus : sans cela, Échap fermait SINA, posée derrière, au lieu du ciel.
+        role={expanded ? "dialog" : undefined}
+        aria-modal={expanded || undefined}
         onCancel={(e) => {
           if (legend) {
             e.preventDefault();
@@ -419,13 +439,11 @@ export function ProjectConstellation({ data, vie = null, saison = null, journeeP
           creeLe={vie.creeLe}
           premiereVente={vie.premiereVente}
           feteVente={feteVente}
-          onFeteVente={(oui) => { setFeteVente(oui); try { localStorage.setItem(CLE_VENTE + ":" + data.projectId, oui ? "1" : "0"); } catch {} }}
-          son={son}
-          onSon={setSon}
+          onFeteVente={feterMaVente}
         />
       )}
       <div className="mx-auto w-full max-w-3xl">
-        <CompanyPanel key={selected.step.n} phase={selected.step.n} data={data} />
+        <CompanyPanel phase={selected.step.n} choisie={picked} data={data} />
       </div>
     </>
   );
