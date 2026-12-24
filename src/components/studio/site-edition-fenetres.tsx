@@ -70,12 +70,16 @@ export function FenetrePages({ open, onClose, etat, agir, occupe, aller }: { ope
 
 export function FenetreMenu({ open, onClose, etat, agir, occupe }: { open: boolean; onClose: () => void; etat: EtatDuSite; agir: Agir; occupe: boolean }) {
   const t = useT();
-  const [menu, setMenu] = useState<LienMenu[]>(etat.menu);
-  const change = JSON.stringify(menu) !== JSON.stringify(etat.menu);
+  // Ce qu'il a changé sans l'enregistrer encore : gardé si le site change ailleurs pendant ce temps, oublié quand la fenêtre se ferme (elle le remontrait
+  // en se rouvrant, comme si c'était enregistré).
+  const [brouillon, setBrouillon] = useState<LienMenu[] | null>(null), menu = brouillon ?? etat.menu;
+  const setMenu = (f: (m: LienMenu[]) => LienMenu[]) => setBrouillon((b) => f(b ?? etat.menu));
+  const fermer = () => { setBrouillon(null); onClose(); };
+  const change = JSON.stringify(menu) !== JSON.stringify(etat.menu), sansTexte = menu.some((m) => !m.label.trim());
   const bouger = (i: number, s: number) => setMenu((m) => { const n = [...m]; const [x] = n.splice(i, 1); n.splice(i + s, 0, x); return n; });
   const mettre = (i: number, v: Partial<LienMenu>) => setMenu((m) => m.map((x, j) => (j === i ? { ...x, ...v } : x)));
   return (
-    <Modal open={open} onClose={onClose} title={t("Le menu de votre site", "Your site's menu")} wide>
+    <Modal open={open} onClose={fermer} title={t("Le menu de votre site", "Your site's menu")} wide>
       <div className="grid gap-4">
         <p className="text-sm text-muted">{t("Les liens en haut de toutes vos pages, dans l'ordre où vos visiteurs les lisent.", "The links at the top of every page, in the order visitors read them.")}</p>
         {!menu.length && <p className="rounded-xl bg-paper-2 p-4 text-sm">{t("Le menu est vide. Ajoutez un lien, ou laissez le Studio le remplir d'après vos pages.", "The menu is empty. Add a link, or let the Studio fill it from your pages.")}</p>}
@@ -87,16 +91,16 @@ export function FenetreMenu({ open, onClose, etat, agir, occupe }: { open: boole
               {!!m.children?.length && <span className="mr-1 text-xs text-muted">{t(`+ ${m.children.length} sous-liens`, `+ ${m.children.length} sub-links`)}</span>}
               <button type="button" className={petit} disabled={!i} onClick={() => bouger(i, -1)} aria-label={t("Monter", "Move up")}><ArrowUp className="size-4" /></button>
               <button type="button" className={petit} disabled={i === menu.length - 1} onClick={() => bouger(i, 1)} aria-label={t("Descendre", "Move down")}><ArrowDown className="size-4" /></button>
-              <button type="button" className={petit} onClick={() => setMenu(menu.filter((_, j) => j !== i))} aria-label={t(`Retirer « ${m.label} »`, `Remove “${m.label}”`)}><Trash2 className="size-4" /></button>
+              <button type="button" className={petit} onClick={() => setMenu((x) => x.filter((_, j) => j !== i))} aria-label={t(`Retirer « ${m.label} »`, `Remove “${m.label}”`)}><Trash2 className="size-4" /></button>
             </div>
           </li>)}
         </ul>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" variant="secondary" icon={<Plus className="size-3.5" />} disabled={menu.length >= 12} onClick={() => { const d = etat.destinations.find((x) => !menu.some((m) => m.to === x.vers)) ?? etat.destinations[0]; if (d) setMenu([...menu, { label: d.label, to: d.vers }]); }}>{t("Ajouter un lien", "Add a link")}</Button>
-            <Button size="sm" variant="ghost" icon={<Wand2 className="size-3.5" />} disabled={occupe} onClick={() => void agir("menu-calcule")}>{t("Refaire d'après mes pages", "Rebuild from my pages")}</Button>
+            <Button size="sm" variant="secondary" icon={<Plus className="size-3.5" />} disabled={menu.length >= 12} title={menu.length >= 12 ? t("12 liens au plus dans le menu : retirez-en un pour en ajouter un autre.", "12 links at most in the menu: remove one to add another.") : undefined} onClick={() => { const d = etat.destinations.find((x) => !menu.some((m) => m.to === x.vers)) ?? etat.destinations[0]; if (d) setMenu((x) => [...x, { label: d.label, to: d.vers }]); }}>{t("Ajouter un lien", "Add a link")}</Button>
+            <Button size="sm" variant="ghost" icon={<Wand2 className="size-3.5" />} disabled={occupe} onClick={async () => { if (await agir("menu-calcule")) setBrouillon(null); }}>{t("Refaire d'après mes pages", "Rebuild from my pages")}</Button>
           </div>
-          <Button size="sm" loading={occupe} disabled={!change || !menu.length || menu.some((m) => !m.label.trim())} onClick={async () => { if (await agir("menu", { menu })) onClose(); }} data-ct-enregistrer-menu>{t("Enregistrer le menu", "Save menu")}</Button>
+          <Button size="sm" loading={occupe} disabled={!change || !menu.length || sansTexte} title={!menu.length ? t("Gardez au moins un lien dans le menu.", "Keep at least one link in the menu.") : sansTexte ? t("Un lien n'a pas de texte : écrivez-le, ou retirez-le.", "A link has no text: write it, or remove it.") : undefined} onClick={async () => { if (await agir("menu", { menu })) fermer(); }} data-ct-enregistrer-menu>{t("Enregistrer le menu", "Save menu")}</Button>
         </div>
       </div>
     </Modal>
@@ -163,6 +167,8 @@ export function FenetreEnLigne({ open, onClose, projectId, etat, relire, aller }
   /** Tout ce qui manque part à SINA : elle pose les questions une par une et écrit les réponses au bon endroit. */
   const avecSina = attendus.length > 0 && <div className="grid gap-1"><Button size="sm" variant="secondary" className="justify-self-start" loading={sina.busy} onClick={() => void sina.dire(t(`Voici ce qui manque encore sur mon site : ${attendus.join(" ; ")}. Pose-moi les questions une par une, puis écris mes réponses au bon endroit.`, `Here is what's still missing on my site: ${attendus.join("; ")}. Ask me the questions one at a time, then write my answers in the right place.`)).then(onClose)} data-ct-avec-sina>{t("Répondre à SINA", "Answer SINA")}</Button>{sina.error && <p role="alert" className="text-xs text-bad">{sina.error}</p>}</div>;
   const pret = etat.prepare?.aJour ? etat.prepare : null;
+  // Le site a changé pendant qu'il choisissait comment l'installer : la première fenêtre revient le dire, sinon plus aucune ne s'ouvrait.
+  useEffect(() => { if (suite === "exporter" && !pret) setSuite(null); }, [suite, pret]);
   async function preparer() {
     if (occupe) return;
     setOccupe(true);

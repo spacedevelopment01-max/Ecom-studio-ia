@@ -12,6 +12,7 @@ import { api, Button, Card, cx, Empty, Field, formatDate, Input, Modal, Spinner,
 import { useT } from "../i18n";
 import { useAgentPanel, useAgentUi } from "./agent-ui-context";
 import { Rate } from "./contenus-commun";
+import { useGestes } from "./gestes";
 import { copier, useRelecture } from "./publications-commun";
 import { useProject } from "./project-context";
 
@@ -28,18 +29,24 @@ function Copier({ texte, nom, petit }: { texte: string; nom: string; petit?: boo
   return <button type="button" onClick={go} data-copier-google={nom} aria-label={`${t("Copier", "Copy")} : ${nom}`} className={cx("inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-card font-medium transition hover:border-ink", petit ? "min-h-8 px-2.5 text-xs" : "min-h-10 px-4 text-sm")}>{fait ? <Check className="size-4 text-ok" aria-hidden /> : <Copy className="size-4" aria-hidden />}{fait ? t("Copié", "Copied") : petit ? nom : t("Copier", "Copy")}</button>;
 }
 
+/** Le prix seul, tel que Google le demande : « De 45 à 60 € » donne 45, « 1 h 30 : 60 € » donne 60. Sans nombre à prendre, ses mots tels quels (« Sur devis »). */
+export function prixACopier(prix: string): string {
+  const x = prix.replace(/(\d)[\s.](?=\d{3}(?!\d))/g, "$1"), nombres = x.match(/\d+(?:[.,]\d{1,2})?/g) ?? [];
+  return /\d+(?:[.,]\d{1,2})?(?=\s*(?:€|eur|(?:à|et|to|-|–)\s*\d))/i.exec(x)?.[0] ?? (nombres.length === 1 ? nombres[0]! : prix);
+}
+
 export function FicheGoogle() {
   const t = useT(), { id } = useProject(), toast = useToast();
-  const { data: v, reload, error } = useApi<VueFicheGoogle>(`/api/projects/${id}/fiche-google`);
-  const [vue, setVue] = useState<Ouverte | null>(null), [occupe, setOccupe] = useState(false);
-  useRelecture(() => void reload().then(() => setVue(null)), /entreprise|prestations|\/products|brand|\/posts|social|partout|tache-finie/);
+  const { data: v, reload, error, setData } = useApi<VueFicheGoogle>(`/api/projects/${id}/fiche-google`);
+  // Chaque réponse porte tout l'écran : les gestes passent l'un après l'autre, et le dernier fait est celui qui se voit.
+  const { busy, faire: aSonTour } = useGestes(() => {}), occupe = busy !== null;
+  useRelecture(() => void reload(), /entreprise|prestations|\/products|brand|\/posts|social|partout|tache-finie/);
   if (!v) return error ? <Rate message={error} reessayer={reload} /> : <div className="grid place-items-center py-24 text-muted"><Spinner className="size-6" /></div>;
   if (!v.ouvert) return <Empty title={t("La fiche Google est fermée pour l'instant", "The Google profile is closed for now")}>{t("Cette partie est éteinte dans les réglages du Studio.", "This part is turned off in the Studio settings.")}</Empty>;
-  const f = vue ?? v;
+  const f = v;
   const faire: Faire = async (corps) => {
-    setOccupe(true);
-    try { setVue(await api<Ouverte>(`/api/projects/${id}/fiche-google`, { body: corps })); return true; }
-    catch (e) { toast("bad", (e as Error).message); return false; } finally { setOccupe(false); }
+    try { setData(await aSonTour("geste", () => api<Ouverte>(`/api/projects/${id}/fiche-google`, { body: corps }))); return true; }
+    catch (e) { toast("bad", (e as Error).message); return false; }
   };
   const changes = f.morceaux.filter((m) => m.etat === "change"), aColler = f.morceaux.filter((m) => m.texte);
   return (
@@ -81,7 +88,7 @@ function UnMorceau({ m, projet, faire, occupe }: { m: Morceau; projet: string; f
         {m.etat === "change" && <span className="rounded-full bg-warn-soft px-2.5 py-0.5 text-xs text-warn">{t("A changé", "Changed")}</span>}
         {m.etat === "a-jour" && <span className="inline-flex items-center gap-1 rounded-full bg-ok-soft px-2.5 py-0.5 text-xs text-ok"><Check className="size-3" aria-hidden />{t("Sur Google", "On Google")}{m.colleLe ? ` · ${formatDate(m.colleLe, { day: "numeric", month: "long" })}` : ""}</span>}
       </div>
-      {m.texte && !ecrire && <div className="flex flex-wrap gap-2"><Copier texte={m.texte} nom={m.nom} />{m.etat !== "a-jour" && <button type="button" disabled={occupe} onClick={() => void faire({ action: "colle", cles: [m.cle] })} className="min-h-10 rounded-full px-3 text-sm text-muted underline underline-offset-4" data-colle={m.cle}>{t("C'est collé", "It's pasted")}</button>}</div>}
+      {m.texte && !ecrire && <div className="flex flex-wrap gap-2"><Copier texte={m.texte} nom={m.nom} />{m.etat !== "a-jour" && <button type="button" onClick={() => void faire({ action: "colle", cles: [m.cle] })} className="min-h-10 rounded-full px-3 text-sm text-muted underline underline-offset-4" data-colle={m.cle}>{t("C'est collé", "It's pasted")}</button>}</div>}
     </div>
     {m.manque ? <p className="mt-2 text-sm text-muted">{m.manque.dit} <Link href={`/studio/${projet}/${m.manque.onglet}`} className="font-medium text-ink underline underline-offset-4">{m.cle === "site" ? t("Voir mon site", "See my site") : t("Compléter", "Fill it in")}</Link></p>
       : ecrire ? <form className="mt-3 grid gap-2" onSubmit={(e) => { e.preventDefault(); void faire({ action: "description", texte }).then((ok) => ok && setEcrire(false)); }}>
@@ -91,7 +98,7 @@ function UnMorceau({ m, projet, faire, occupe }: { m: Morceau; projet: string; f
       </form>
       : lignes.length ? <><ul className="mt-3 divide-y divide-line">{vues.map((l, i) => <li key={i} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0">
           <div className="min-w-0 flex-1 basis-56 text-sm"><p className="font-medium">{l.nom}{l.prix && <span className="font-normal text-muted"> · {l.prix}</span>}</p>{l.texte && <p className="mt-0.5 line-clamp-2 text-muted">{l.texte}</p>}</div>
-          <div className="flex flex-wrap gap-1.5"><Copier petit texte={l.nom} nom={t("Nom", "Name")} />{l.prix && <Copier petit texte={l.prix.replace(/[^\d,.]/g, "")} nom={t("Prix", "Price")} />}{l.texte && <Copier petit texte={l.texte} nom={t("Texte", "Text")} />}</div>
+          <div className="flex flex-wrap gap-1.5"><Copier petit texte={l.nom} nom={t("Nom", "Name")} />{l.prix && <Copier petit texte={prixACopier(l.prix)} nom={t("Prix", "Price")} />}{l.texte && <Copier petit texte={l.texte} nom={t("Texte", "Text")} />}</div>
         </li>)}</ul>{lignes.length > court && <button type="button" className="mt-2 inline-flex min-h-9 items-center gap-1 text-sm font-medium" aria-expanded={long} onClick={() => setLong((x) => !x)}>{long ? t("Montrer moins", "Show less") : t(`Voir les ${lignes.length - court} autres`, `See the other ${lignes.length - court}`)}<ChevronDown className={cx("size-4 transition", long && "rotate-180")} aria-hidden /></button>}</>
         : <p className="mt-2 whitespace-pre-line text-[15px] leading-relaxed [overflow-wrap:anywhere]" data-texte-google>{m.texte}</p>}
     {m.avant && <details className="mt-2 text-sm text-muted"><summary className="cursor-pointer">{t("Ce qui est encore sur Google", "What's still on Google")}</summary><p className="mt-1 whitespace-pre-line line-through decoration-1">{m.avant}</p></details>}
@@ -104,7 +111,7 @@ function Photos({ f }: { f: Ouverte }) {
   return <section>
     <h3 className="font-display text-xl font-semibold">{t("Les photos à y mettre", "Photos to add")}</h3>
     <p className="mt-1 max-w-2xl text-sm text-muted">{t("Vos vraies photos seulement : vos clients doivent reconnaître l'endroit et ce que vous vendez. Une image créée n'y a pas sa place.", "Your real photos only: customers should recognise the place and what you sell. A generated image doesn't belong there.")}</p>
-    {f.photos.length > 1 ? <div className="mt-3 grid grid-cols-2 gap-3 @xl:grid-cols-4" data-photos-google={f.photos.length}>{f.photos.map((p) => <figure key={p.id} className="overflow-hidden rounded-2xl border border-line bg-card"><img src={p.url} alt={p.dit} className="aspect-square w-full bg-paper-2 object-cover" loading="lazy" /><figcaption className="flex items-center justify-between gap-2 px-3 py-2 text-xs"><span>{p.dit}</span><a href={p.download} className="grid size-9 shrink-0 place-items-center rounded-full hover:bg-paper-2" aria-label={`${t("Télécharger", "Download")} : ${p.dit}`}><Download className="size-4" /></a></figcaption></figure>)}</div>
+    {f.photos.some((p) => !p.logo) ? <div className="mt-3 grid grid-cols-2 gap-3 @xl:grid-cols-4" data-photos-google={f.photos.length}>{f.photos.map((p) => <figure key={p.id} className="overflow-hidden rounded-2xl border border-line bg-card"><img src={p.url} alt={p.dit} className="aspect-square w-full bg-paper-2 object-cover" loading="lazy" /><figcaption className="flex items-center justify-between gap-2 px-3 py-2 text-xs"><span>{p.dit}</span><a href={p.download} className="grid size-9 shrink-0 place-items-center rounded-full hover:bg-paper-2" aria-label={`${t("Télécharger", "Download")} : ${p.dit}`}><Download className="size-4" /></a></figcaption></figure>)}</div>
       : <div className="mt-3 rounded-2xl bg-paper-2 p-4 text-sm"><p>{t("Aucune vraie photo dans vos fichiers pour l'instant. Avec votre téléphone, en plein jour, il en faut quatre :", "No real photo in your files yet. With your phone, in daylight, four are enough:")}</p><ul className="mt-2 list-disc space-y-1 pl-5"><li>{t("votre devanture, vue de la rue ;", "your front, seen from the street;")}</li><li>{t("l'intérieur, comme un client le découvre ;", "the inside, as a customer discovers it;")}</li><li>{t("ce que vous vendez, ou un travail fini ;", "what you sell, or a finished job;")}</li><li>{t("vous au travail, si vous êtes d'accord.", "you at work, if you're happy with that.")}</li></ul></div>}
   </section>;
 }

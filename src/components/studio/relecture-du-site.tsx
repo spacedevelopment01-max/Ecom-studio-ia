@@ -38,15 +38,14 @@ export function SiteDansLePoint({ r }: { r: RelectureEnBref }) {
 
 export function RelectureDuSite({ projectId }: { projectId: string }) {
   const t = useT(), toast = useToast(), url = `/api/projects/${projectId}/relecture`;
-  const { data, reload } = useApi<VueRelecture>(url);
-  const [neuve, setNeuve] = useState<VueRelecture | null>(null), [lit, setLit] = useState(false), [erreur, setErreur] = useState(""), [google, setGoogle] = useState(false), [tout, setTout] = useState(false);
+  const { data: v, reload, setData } = useApi<VueRelecture>(url);
+  const [lit, setLit] = useState(false), [erreur, setErreur] = useState(""), [google, setGoogle] = useState(false), [tout, setTout] = useState(false);
   // SINA ou un autre écran a touché au site : la carte le dit, sans se relire toute seule.
-  useRelecture(() => void reload().then(() => setNeuve(null)), /custom-theme|site-publication|theme|\/fiche|entreprise|tache-finie/);
-  const v = neuve ?? data;
+  useRelecture(() => void reload(), /custom-theme|site-publication|theme|\/fiche|entreprise|tache-finie/);
   if (!v || v.etat === "rien") return null;
   const envoyer = async (corps: Record<string, unknown>): Promise<boolean> => {
     setLit(true); setErreur("");
-    try { setNeuve(await api<VueRelecture>(url, { body: corps })); return true; } catch (e) { setErreur((e as Error).message); return false; } finally { setLit(false); }
+    try { setData(await api<VueRelecture>(url, { body: corps })); return true; } catch (e) { setErreur((e as Error).message); return false; } finally { setLit(false); }
   };
   const relire = <Button size="sm" variant={v.etat === "a-lire" ? "primary" : "secondary"} disabled={lit} onClick={() => void envoyer({ action: "relire" })} icon={lit ? <Spinner className="size-3.5" /> : <RotateCw className="size-3.5" />} data-relire>{lit ? t("Je relis ton site…", "Reading your site…") : v.etat === "a-lire" ? t("Relire mon site", "Read through my site") : t("Relire maintenant", "Read it again")}</Button>;
   return (
@@ -111,14 +110,14 @@ function Visites({ v }: { v: Lue }) {
 }
 
 const TITRE = 60, PHRASE = 155;
-/** Ce que Google montre de ses pages : d'aujourd'hui à demain, page par page, repris de ses propres phrases. Il corrige, il enregistre ce qu'il a sous les yeux, jamais une page qu'il n'a pas vue ; rien ne part. */
+/** Ce que Google montre de ses pages : d'aujourd'hui à demain, page par page, repris de ses propres phrases. Il corrige, il enregistre ce qu'il a sous les yeux, jamais une page qu'il n'a pas vue ; rien ne part. La liste ne change pas sous ses doigts si le site se relit entre-temps. */
 function TextesGoogle({ v, fermer, enregistrer, occupe, erreur }: { v: Lue; fermer: () => void; enregistrer: (textes: { cle: string; titre: string; description: string }[]) => Promise<boolean>; occupe: boolean; erreur: string }) {
-  const t = useT(), PAR = v.google.length > 7 ? 6 : 7, [textes, setTextes] = useState(() => v.google.map((x) => ({ cle: x.cle, titre: x.propose.titre, description: x.propose.description }))), [nb, setNb] = useState(PAR);
+  const t = useT(), [pages] = useState(v.google), PAR = pages.length > 7 ? 6 : 7, [textes, setTextes] = useState(() => pages.map((x) => ({ cle: x.cle, titre: x.propose.titre, description: x.propose.description }))), [nb, setNb] = useState(PAR);
   const pret = (x: { titre: string; description: string }) => x.titre.trim().length >= 3 && x.titre.trim().length <= 70 && x.description.trim().length >= 20 && x.description.trim().length <= 170, vus = textes.slice(0, nb), prets = vus.filter(pret), change = (i: number, y: Partial<{ titre: string; description: string }>) => setTextes((l) => l.map((x, k) => (k === i ? { ...x, ...y } : x)));
   return <Modal open onClose={fermer} wide title={t("Ce que Google montre de tes pages", "What Google shows of your pages")}>
     <p className="text-sm text-muted">{t("Un titre, une phrase : c'est tout ce qu'on lit avant de cliquer. J'ai repris tes propres phrases, page par page. Corrige ce que tu veux.", "One title, one sentence: that's all people read before clicking. I used your own sentences, page by page. Change whatever you like.")}{v.vue === "boutique" && ` ${t("Ta plateforme garde ces textes chez elle : enregistre-les ici, puis copie-les dans les réglages de référencement de chaque page.", "Your platform keeps these texts on its side: save them here, then copy them into each page's search engine settings.")}`}</p>
-    <ul className="mt-4 grid grid-cols-1 gap-4">{v.google.slice(0, nb).map((x, i) => <UneGoogle key={x.cle} x={x} y={textes[i]} change={(z) => change(i, z)} boutique={v.vue === "boutique"} />)}</ul>
-    {v.google.length > nb && <button type="button" onClick={() => setNb(v.google.length)} className="mt-3 inline-flex min-h-10 items-center text-sm font-medium underline underline-offset-4">{t(`Voir les ${v.google.length - nb} autres pages`, `See the ${v.google.length - nb} other pages`)}</button>}
+    <ul className="mt-4 grid grid-cols-1 gap-4">{pages.slice(0, nb).map((x, i) => <UneGoogle key={x.cle} x={x} y={textes[i]} change={(z) => change(i, z)} boutique={v.vue === "boutique"} />)}</ul>
+    {pages.length > nb && <button type="button" onClick={() => setNb(pages.length)} className="mt-3 inline-flex min-h-10 items-center text-sm font-medium underline underline-offset-4">{t(`Voir les ${pages.length - nb} autres pages`, `See the ${pages.length - nb} other pages`)}</button>}
     {erreur && <p role="alert" className="mt-3 text-sm text-bad">{erreur}</p>}
     <div className="mt-5 flex flex-wrap items-center gap-3">
       <Button loading={occupe} disabled={occupe || !prets.length} onClick={() => void enregistrer(prets.map((x) => ({ cle: x.cle, titre: x.titre.trim(), description: x.description.trim() })))} data-enregistrer-google>{prets.length > 1 ? t(`Enregistrer ces ${prets.length} pages`, `Save these ${prets.length} pages`) : t("Enregistrer cette page", "Save this page")}</Button>

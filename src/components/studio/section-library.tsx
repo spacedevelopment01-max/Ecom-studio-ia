@@ -80,12 +80,15 @@ export function SectionLibrary({
   const catLabel = (c: string) => t(c, CATEGORY_EN[c] ?? c);
   const [q, setQ] = useState("");
   const [sel, setSel] = useState<string>(GENERATE);
+  // Sa description reste là quand la souris passe sur une section de la liste, dont l'aperçu prend la place.
+  const [idee, setIdee] = useState("");
   const [hoverable, setHoverable] = useState(true);
   useEffect(() => setHoverable(window.matchMedia("(hover: hover) and (pointer: fine)").matches), []);
   useEffect(() => {
     if (open) {
       setQ("");
       setSel(GENERATE);
+      setIdee("");
     }
   }, [open]);
   const groups = useMemo(() => {
@@ -148,7 +151,7 @@ export function SectionLibrary({
         </div>
         <div className={cx("min-h-0 overflow-hidden rounded-2xl border border-line bg-paper-2", sel !== GENERATE && "order-first lg:order-none")}>
           {sel === GENERATE || !current ? (
-            <GeneratePane aiAvailable={aiAvailable} onGenerate={onGenerate} locked={!!generateLocked} />
+            <GeneratePane text={idee} setText={setIdee} aiAvailable={aiAvailable} onGenerate={onGenerate} locked={!!generateLocked} />
           ) : (
             <PreviewPane key={current.type} item={current} projectId={projectId} versionId={versionId} template={template} onAdd={(id) => (current.addable === false ? onOpenExisting?.(current.type) : onPick(id ?? current.type))} adding={busy === current.type || !!current.dispositions?.some((d) => d.id === busy)} disabled={!!busy || (current.addable === false && !onOpenExisting)} sameOrigin={sameOrigin} />
           )}
@@ -242,9 +245,8 @@ function PreviewPane({ item, projectId, versionId, template, onAdd, adding, disa
 }
 
 /** « Générer » : décrire la section voulue, l'IA l'écrit (code, réglages modifiables) et l'ajoute à la page. */
-function GeneratePane({ aiAvailable, onGenerate, locked }: { aiAvailable: boolean; onGenerate: (description: string) => Promise<void>; locked: boolean }) {
+function GeneratePane({ text, setText, aiAvailable, onGenerate, locked }: { text: string; setText: (texte: string) => void; aiAvailable: boolean; onGenerate: (description: string) => Promise<void>; locked: boolean }) {
   const t = useT();
-  const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const examples = [
     t("Un curseur avant / après sur une photo du produit", "A before/after slider on a product photo"),
@@ -253,7 +255,7 @@ function GeneratePane({ aiAvailable, onGenerate, locked }: { aiAvailable: boolea
     t("Une bannière vidéo plein écran avec un texte qui apparaît au défilement", "A full-screen video banner with text that appears on scroll"),
   ];
   const go = async () => {
-    if (text.trim().length < 8) return;
+    if (busy || text.trim().length < 8) return;
     setBusy(true);
     try {
       await onGenerate(text.trim());

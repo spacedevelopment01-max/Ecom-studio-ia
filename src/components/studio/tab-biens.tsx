@@ -7,7 +7,7 @@
  * vendu / loué) sont faits par le serveur (src/lib/biens.ts) ; ici, on affiche ses messages tels quels.
  */
 import { useALEcran } from "./a-l-ecran";
-import { cloneElement, useEffect, useId, useState, type ReactElement, type ReactNode } from "react";
+import { cloneElement, useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { Archive, ArrowDown, ArrowUp, Eye, ImagePlus, KeyRound, Map as MapIcon, Plus, Save, Send, Trash2 } from "lucide-react";
 import { api, Badge, Button, Card, cx, Empty, Field, Input, Modal, Select, Spinner, Textarea, useApi, useToast } from "../ui";
 import { useT } from "../i18n";
@@ -15,7 +15,8 @@ import { SiteAJour } from "./site-a-jour";
 import { useProject } from "./project-context";
 import { MediaPicker, type AssetView } from "./common";
 import { lignesMentions, ligneHonoraires, mentionsManquantes, type MentionsBien } from "@/lib/biens-mentions";
-import { LigneContenu, OuCaParait, Rate, Vignette } from "./contenus-commun";
+import { LigneContenu, lireNombre, OuCaParait, Rate, Vignette } from "./contenus-commun";
+import { dansLOrdre, deplace, useGestes } from "./gestes";
 import { contient } from "@/lib/recherche";
 
 type Photo = { assetId: string; alt: string };
@@ -45,7 +46,13 @@ function Fld({ label, hint, children }: { label: string; hint?: ReactNode; child
   return <Field label={label} hint={hint} htmlFor={id}>{cloneElement(children, { id })}</Field>;
 }
 const thumb = (assetId: string) => `/api/files/${assetId}?thumb=1`;
-const num = (v: string) => { const n = Number(v.replace(/[\s\u202f\u00a0€]/g, "").replace(",", ".")); return v.trim() === "" || !Number.isFinite(n) ? null : n; };
+/** « Équipements » : une ligne chacun. Le texte reste tel qu'il est écrit pendant la saisie (espaces, retours à la ligne) et ne se découpe qu'à l'enregistrement. */
+export const lesLignes = (texte: string) => texte.split("\n").map((x) => x.trim()).filter(Boolean);
+/** « Lieux proches » : une ligne par lieu, « lieu | précision ». */
+export const lesLieux = (texte: string) => texte.split("\n").map((l) => l.split("|").map((x) => x.trim())).filter((x) => x[0]).map(([label, ...detail]) => ({ label, detail: detail.join(" | ") }));
+const LIEUX_AU_PLUS = 6, EQUIPEMENTS_AU_PLUS = 40, PHOTOS_DU_QUARTIER = 4;
+/** Sans les centimes (un prix, un nombre de pièces) : undefined quand ce n'est pas un nombre qu'on peut garder tel quel. */
+export const lireEntier = (v: string) => { const n = lireNombre(v); return typeof n === "number" && !Number.isInteger(n) ? undefined : n; };
 const euros = (n: number | null) => (n == null ? "" : `${n.toLocaleString("fr-FR")} €`);
 
 /** Longues listes : une vingtaine de biens à la fois. */
@@ -56,35 +63,30 @@ export default function TabBiens() {
   const toast = useToast();
   const { id, data: project } = useProject();
   const [archives, setArchives] = useState(false);
-  const { data, error, reload } = useApi<{ biens: Bien[] }>(`/api/projects/${id}/biens${archives ? "?archives=1" : ""}`);
+  const { data, error, loading, reload, setData } = useApi<{ biens: Bien[] }>(`/api/projects/${id}/biens${archives ? "?archives=1" : ""}`);
   const [editing, setEditing] = useState<Bien | null>(null);
   const [adding, setAdding] = useState(false);
-  const [q, setQ] = useState(""), [vue, setVue] = useState("tous"), [limite, setLimite] = useState(PAR_PAGE), [busy, setBusy] = useState<string | null>(null);
+  const [q, setQ] = useState(""), [vue, setVue] = useState("tous"), [limite, setLimite] = useState(PAR_PAGE);
+  const { busy, faire } = useGestes(reload);
   const biens = data?.biens ?? [];
   const versionId = project?.theme?.versionId ?? null;
   const preview = (b: Bien) => (versionId ? `/preview/${id}/v/${versionId}/pages/bien/${b.handle}${["published", "sold", "rented"].includes(b.status) ? "" : `?es_bien=${b.id}`}` : null);
 
-  const move = async (b: Bien, dir: -1 | 1) => {
-    const ids = biens.filter((x) => x.status !== "archived").map((x) => x.id); const i = ids.indexOf(b.id), j = i + dir;
-    if (j < 0 || j >= ids.length) return;
-    [ids[i], ids[j]] = [ids[j], ids[i]];
-    try { await api(`/api/projects/${id}/biens/ordre`, { body: { ids } }); reload(); } catch (e) { toast("bad", (e as Error).message); }
+  // La fiche change de place tout de suite : un second appui repart de l'ordre qu'il voit, pas de celui d'avant.
+  const move = (b: Bien, dir: -1 | 1) => {
+    const ids = biens.filter((x) => x.status !== "archived").map((x) => x.id), ordre = deplace(ids, ids.indexOf(b.id), dir);
+    if (!ordre) return;
+    setData((v) => v && { ...v, biens: dansLOrdre(v.biens, ordre) });
+    faire("ordre", () => api(`/api/projects/${id}/biens/ordre`, { body: { ids: ordre } })).catch((e) => toast("bad", (e as Error).message));
   };
-  const setStatus = async (b: Bien, status: Status) => {
-    if (busy) return;
-    setBusy(b.id);
-    try { await api(`/api/projects/${id}/biens/${b.id}`, { method: "PATCH", body: { status } }); toast("ok", t(`« ${b.data.title || b.ref} » : ${STATUS[status].fr.toLowerCase()}.`, `“${b.data.title || b.ref}”: ${STATUS[status].en.toLowerCase()}.`)); reload(); }
-    catch (e) { toast("bad", (e as Error).message); } finally { setBusy(null); }
+  const setStatus = (b: Bien, status: Status) => {
+    faire(b.id, () => api(`/api/projects/${id}/biens/${b.id}`, { method: "PATCH", body: { status } })).then(() => toast("ok", t(`« ${b.data.title || b.ref} » : ${STATUS[status].fr.toLowerCase()}.`, `“${b.data.title || b.ref}”: ${STATUS[status].en.toLowerCase()}.`)), (e) => toast("bad", (e as Error).message));
   };
 
   /** Les biens d'exemple partent aux archives d'un geste ; rien n'est supprimé. */
-  const rangerLesExemples = async (l: Bien[]) => {
-    if (busy) return;
-    setBusy("exemples");
-    try {
-      for (const b of l) await api(`/api/projects/${id}/biens/${b.id}`, { method: "PATCH", body: { status: "archived" } });
-      toast("ok", l.length > 1 ? t(`${l.length} exemples archivés : il ne reste que vos biens.`, `${l.length} examples archived: only your own properties remain.`) : t("Exemple archivé : il ne reste que vos biens.", "Example archived: only your own properties remain."));
-    } catch (e) { toast("bad", (e as Error).message); } finally { setBusy(null); reload(); }
+  const rangerLesExemples = (l: Bien[]) => {
+    faire("exemples", async () => { for (const b of l) await api(`/api/projects/${id}/biens/${b.id}`, { method: "PATCH", body: { status: "archived" } }); })
+      .then(() => toast("ok", l.length > 1 ? t(`${l.length} exemples archivés : il ne reste que vos biens.`, `${l.length} examples archived: only your own properties remain.`) : t("Exemple archivé : il ne reste que vos biens.", "Example archived: only your own properties remain.")), (e) => toast("bad", (e as Error).message));
   };
 
   if (!data) return error ? <Rate message={error} reessayer={reload} /> : <div className="grid place-items-center py-20"><Spinner /></div>;
@@ -99,7 +101,7 @@ export default function TabBiens() {
   const filtre = VUES.find((x) => x[0] === vue)?.[2] ?? VUES[0][2];
   const list = biens.filter((b) => filtre(b) && contient([b.ref, b.data.title, b.data.headline, b.data.city, b.data.sector], q));
   const lesExemples = vivants.filter((b) => b.data.demo), exemples = lesExemples.length;
-  const publier = (b: Bien) => (b.missing.length ? setEditing(b) : void setStatus(b, "published"));
+  const publier = (b: Bien) => (b.missing.length ? setEditing(b) : setStatus(b, "published"));
 
   return (
     <div className="mx-auto max-w-6xl" data-tab-biens>
@@ -115,7 +117,7 @@ export default function TabBiens() {
         <OuCaParait genre="biens" theme={project?.theme?.direction === "maison-horizon"} apercu={versionId ? `/preview/${id}/v/${versionId}` : null} demande={t("Ajoute une page avec mes biens sur mon site.", "Add a page with my properties to my site.")} />
         {exemples > 0 && <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl bg-warn-soft px-3 py-2 text-sm" data-biens-exemples>
           <p className="min-w-0 flex-1 basis-64">{exemples > 1 ? t(`${exemples} biens sont des exemples, pour vous montrer le résultat. À retirer avant de mettre votre site en ligne.`, `${exemples} properties are examples, to show you the result. Remove them before your site goes live.`) : t("Un bien est un exemple, pour vous montrer le résultat. À retirer avant de mettre votre site en ligne.", "One property is an example, to show you the result. Remove it before your site goes live.")}</p>
-          <Button size="sm" variant="secondary" loading={busy === "exemples"} disabled={!!busy} onClick={() => void rangerLesExemples(lesExemples)}>{exemples > 1 ? t("Archiver les exemples", "Archive the examples") : t("Archiver l'exemple", "Archive the example")}</Button>
+          <Button size="sm" variant="secondary" loading={busy === "exemples"} disabled={busy === "exemples"} onClick={() => rangerLesExemples(lesExemples)}>{exemples > 1 ? t("Archiver les exemples", "Archive the examples") : t("Archiver l'exemple", "Archive the example")}</Button>
         </div>}
       </Card>
 
@@ -158,7 +160,7 @@ export default function TabBiens() {
             );
           })}
         </ul>
-        {!list.length && <p className="rounded-2xl border border-dashed border-line px-4 py-8 text-center text-sm text-muted">{q.trim() ? t("Aucun bien ne correspond.", "No property matches.") : t("Rien ici.", "Nothing here.")}</p>}
+        {!list.length && loading ? <div className="grid place-items-center py-8"><Spinner /></div> : !list.length && <p className="rounded-2xl border border-dashed border-line px-4 py-8 text-center text-sm text-muted">{q.trim() ? t("Aucun bien ne correspond.", "No property matches.") : t("Rien ici.", "Nothing here.")}</p>}
         {list.length > limite && <div className="mt-3 text-center"><Button variant="secondary" onClick={() => setLimite((n) => n + PAR_PAGE)}>{t(`Voir la suite (${list.length - limite})`, `See more (${list.length - limite})`)}</Button></div>}
       </>)}
       <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -167,7 +169,7 @@ export default function TabBiens() {
       </div>
 
       <AddBien open={adding} onClose={() => setAdding(false)} onCreated={(b) => { setAdding(false); reload(); setEditing(b); }} />
-      {editing && <EditBien key={editing.id} bien={editing} onClose={() => setEditing(null)} onSaved={(b) => { reload(); setEditing(b); }} preview={preview(editing)} />}
+      {editing && <EditBien key={editing.id} bien={editing} onClose={() => setEditing(null)} onSaved={(b) => { setData((v) => v && { ...v, biens: v.biens.map((x) => (x.id === b.id ? b : x)) }); reload(); setEditing(b); }} preview={preview(editing)} />}
     </div>
   );
 }
@@ -177,6 +179,7 @@ function AddBien({ open, onClose, onCreated }: { open: boolean; onClose: () => v
   const [transaction, setTransaction] = useState<"vente" | "location">("vente");
   const [title, setTitle] = useState(""); const [busy, setBusy] = useState(false);
   const create = async () => {
+    if (busy) return;
     setBusy(true);
     try { const r = await api<{ bien: Bien }>(`/api/projects/${id}/biens`, { body: { transaction, data: { title } } }); setTitle(""); onCreated(r.bien); }
     catch (e) { toast("bad", (e as Error).message); } finally { setBusy(false); }
@@ -201,15 +204,27 @@ function EditBien({ bien, onClose, onSaved, preview }: { bien: Bien; onClose: ()
   const [picker, setPicker] = useState<null | "photos" | "plan" | "hood">(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => { setD(bien.data); setTransaction(bien.transaction); }, [bien]);
+  // Ce qui s'écrit librement (une liste, un nombre) reste tel qu'il l'écrit : redessiné à chaque touche, « 85,5 » devenait 855 et la touche Entrée ne faisait rien.
+  const [equipements, setEquipements] = useState(() => bien.data.features.join("\n"));
+  const [lieux, setLieux] = useState(() => bien.data.neighborhood.places.map((x) => (x.detail ? `${x.label} | ${x.detail}` : x.label)).join("\n"));
+  const [carte, setCarte] = useState<{ x: number | null; y: number | null }>(() => bien.data.map ?? { x: null, y: null });
+  const fautes = useRef<Fautes>(new Map());
   const set = <K extends keyof Data>(k: K, v: Data[K]) => setD((x) => ({ ...x, [k]: v }));
   const setM: SetM = (k, v) => setD((x) => ({ ...x, mentions: { ...x.mentions, [k]: { ...x.mentions[k], ...v } } }));
   const live = ["published", "sold", "rented"].includes(bien.status);
   useALEcran("bien", bien.ref, d.headline || d.title);
   const save = async (publish?: boolean) => {
+    if (busy) return;
+    const features = lesLignes(equipements), places = lesLieux(lieux);
+    const refus = [...fautes.current.values()][0]
+      ?? (features.length > EQUIPEMENTS_AU_PLUS ? t(`Équipements : ${EQUIPEMENTS_AU_PLUS} lignes au plus, il y en a ${features.length}.`, `Features: ${EQUIPEMENTS_AU_PLUS} lines at most, there are ${features.length}.`) : null)
+      ?? (places.length > LIEUX_AU_PLUS ? t(`Lieux proches : ${LIEUX_AU_PLUS} lignes au plus, il y en a ${places.length}.`, `Nearby places: ${LIEUX_AU_PLUS} lines at most, there are ${places.length}.`) : null)
+      ?? ((carte.x === null) !== (carte.y === null) ? t("Position sur la carte : donnez les deux nombres, ou aucun.", "Map position: give both numbers, or neither.") : null);
+    if (refus) { setError(refus); return; }
+    const data: Data = { ...d, features, neighborhood: { ...d.neighborhood, places }, map: carte.x === null || carte.y === null ? null : { x: carte.x, y: carte.y } };
     setBusy(true); setError(null);
     try {
-      const r = await api<{ bien: Bien }>(`/api/projects/${id}/biens/${bien.id}`, { method: "PATCH", body: { transaction, data: d, ...(publish ? { status: "published" } : {}) } });
+      const r = await api<{ bien: Bien }>(`/api/projects/${id}/biens/${bien.id}`, { method: "PATCH", body: { transaction, data, ...(publish ? { status: "published" } : {}) } });
       toast("ok", publish ? t("Bien publié : le site l'affiche.", "Property published: the site shows it.") : t("Fiche enregistrée.", "Listing saved."));
       onSaved(r.bien);
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
@@ -221,15 +236,15 @@ function EditBien({ bien, onClose, onSaved, preview }: { bien: Bien; onClose: ()
     if (fresh.length < list.length) toast("info", t("Une photo déjà présente n'a pas été ajoutée une seconde fois.", "A photo already in the listing wasn't added twice."));
     set("photos", [...d.photos, ...fresh]);
   };
-  const numField = (k: "price" | "rent" | "charges" | "deposit" | "surface" | "land" | "rooms" | "bedrooms", label: string, hint?: string) => (
-    <Fld label={label} hint={hint}><Input inputMode="decimal" value={d[k] ?? ""} onChange={(e) => set(k, num(e.target.value) as never)} /></Fld>
+  const numField = (k: "price" | "rent" | "charges" | "deposit" | "surface" | "land" | "rooms" | "bedrooms", label: string) => (
+    <ChampNombre key={k} label={label} value={d[k]} onValue={(n) => set(k, n)} fautes={fautes.current} virgule={k === "surface" || k === "land"} />
   );
   return (
     <Modal open onClose={onClose} title={`${bien.ref} — ${d.headline || d.title || t("Nouveau bien", "New property")}`} xl>
       <div className="grid gap-6">
         {live && <p className="rounded-xl bg-info-soft px-3 py-2 text-sm text-info">{t("Ce bien est en ligne : ses champs essentiels doivent rester remplis pour enregistrer. Son adresse sur le site ne change pas.", "This property is live: its essential fields must stay filled to save. Its address on the site doesn't change.")}</p>}
         <section className="grid gap-4 sm:grid-cols-2">
-          <Fld label={t("Transaction", "Transaction")}><Select value={transaction} onChange={(e) => setTransaction(e.target.value as never)} disabled={live}><option value="vente">{t("À vendre", "For sale")}</option><option value="location">{t("À louer", "For rent")}</option></Select></Fld>
+          <Fld label={t("Transaction", "Transaction")} hint={live ? t("Pour en changer, retirez d'abord ce bien de l'affichage.", "To change it, hide this property first.") : undefined}><Select value={transaction} onChange={(e) => setTransaction(e.target.value as never)} disabled={live}><option value="vente">{t("À vendre", "For sale")}</option><option value="location">{t("À louer", "For rent")}</option></Select></Fld>
           <Fld label={t("Type de bien", "Property type")}><Select value={d.type} onChange={(e) => set("type", e.target.value)}>{TYPES.map(([v, fr, en]) => <option key={v} value={v}>{t(fr, en)}</option>)}</Select></Fld>
           <Fld label={t("Titre (cartes et listes) *", "Title (cards and lists) *")}><Input value={d.title} maxLength={120} onChange={(e) => set("title", e.target.value)} /></Fld>
           <Fld label={t("Titre de la fiche (facultatif)", "Listing headline (optional)")} hint={t("Ex. « Une maison ouverte sur le jardin ».", "E.g. “A house open onto the garden”.")}><Input value={d.headline} maxLength={140} onChange={(e) => set("headline", e.target.value)} /></Fld>
@@ -252,14 +267,14 @@ function EditBien({ bien, onClose, onSaved, preview }: { bien: Bien; onClose: ()
           <Fld label={t("Disponibilité", "Availability")}><Input value={d.availability} maxLength={60} onChange={(e) => set("availability", e.target.value)} /></Fld>
           <Fld label={t("Taxe foncière", "Property tax")}><Input value={d.propertyTax} maxLength={60} onChange={(e) => set("propertyTax", e.target.value)} /></Fld>
         </section>
-        <MentionsForm d={d} transaction={transaction} set={set} setM={setM} />
+        <MentionsForm d={d} transaction={transaction} set={set} setM={setM} fautes={fautes.current} />
         <section className="grid gap-3">
           <p className="text-sm font-medium">{t("Extérieurs et piscine (filtres du site)", "Outdoor space and pool (site filters)")}</p>
           <div className="flex flex-wrap gap-2">
             {EXTERIORS.map(([v, fr, en]) => { const on = d.exteriors.includes(v); return <button key={v} type="button" aria-pressed={on} onClick={() => set("exteriors", on ? d.exteriors.filter((x) => x !== v) : [...d.exteriors, v])} className={cx("rounded-full border px-3 py-1 text-sm", on ? "border-signal bg-signal-soft" : "border-line")}>{t(fr, en)}</button>; })}
             <button type="button" aria-pressed={d.pool} onClick={() => set("pool", !d.pool)} className={cx("rounded-full border px-3 py-1 text-sm", d.pool ? "border-signal bg-signal-soft" : "border-line")}>{t("Piscine", "Pool")}</button>
           </div>
-          <Fld label={t("Équipements (un par ligne)", "Features (one per line)")}><Textarea autoGrow value={d.features.join("\n")} onChange={(e) => set("features", e.target.value.split("\n").map((x) => x.trim()).filter(Boolean).slice(0, 40))} /></Fld>
+          <Fld label={t("Équipements (un par ligne)", "Features (one per line)")}><Textarea autoGrow value={equipements} onChange={(e) => setEquipements(e.target.value)} /></Fld>
           <Fld label={t("Description (paragraphes séparés par une ligne vide)", "Description (paragraphs separated by a blank line)")}><Textarea autoGrow value={d.description} maxLength={6000} onChange={(e) => set("description", e.target.value)} /></Fld>
         </section>
         <section className="grid gap-3">
@@ -286,7 +301,7 @@ function EditBien({ bien, onClose, onSaved, preview }: { bien: Bien; onClose: ()
           <Fld label={t("Le quartier (texte)", "The neighbourhood (text)")}><Textarea autoGrow value={d.neighborhood.text} maxLength={1200} onChange={(e) => set("neighborhood", { ...d.neighborhood, text: e.target.value })} /></Fld>
           <div className="grid gap-2">
             <p className="text-sm font-medium">{t("Lieux proches (un par ligne : lieu | précision)", "Nearby places (one per line: place | detail)")}</p>
-            <Textarea autoGrow value={d.neighborhood.places.map((x) => (x.detail ? `${x.label} | ${x.detail}` : x.label)).join("\n")} onChange={(e) => set("neighborhood", { ...d.neighborhood, places: e.target.value.split("\n").map((l) => l.split("|").map((x) => x.trim())).filter((x) => x[0]).slice(0, 6).map(([label, detail]) => ({ label, detail: detail ?? "" })) })} />
+            <Textarea autoGrow value={lieux} onChange={(e) => setLieux(e.target.value)} />
             <div className="flex flex-wrap items-center gap-2">
               {d.neighborhood.photos.map((p, i) => <span key={p.assetId} className="relative"><img src={thumb(p.assetId)} alt="" className="h-12 w-16 rounded-lg object-cover" /><button type="button" className="absolute -right-1 -top-1 rounded-full bg-card px-1 text-xs" aria-label={t("Retirer", "Remove")} onClick={() => set("neighborhood", { ...d.neighborhood, photos: d.neighborhood.photos.filter((_, j) => j !== i) })}>×</button></span>)}
               {d.neighborhood.photos.length < 4 && <Button size="sm" variant="secondary" onClick={() => setPicker("hood")}>{t("Photos du quartier", "Neighbourhood photos")}</Button>}
@@ -295,8 +310,8 @@ function EditBien({ bien, onClose, onSaved, preview }: { bien: Bien; onClose: ()
         </section>
         <section className="grid gap-3 sm:grid-cols-3">
           <div className="sm:col-span-3 flex items-center gap-2 text-sm font-medium"><MapIcon className="size-4" />{t("Position sur la carte illustrative (0 à 100) — ce n'est pas une géolocalisation", "Position on the illustrative map (0 to 100) — not a geolocation")}</div>
-          <Fld label={t("Horizontal (%)", "Horizontal (%)")}><Input inputMode="numeric" value={d.map?.x ?? ""} onChange={(e) => { const x = num(e.target.value); set("map", x == null ? null : { x: Math.max(0, Math.min(100, x)), y: d.map?.y ?? 50 }); }} /></Fld>
-          <Fld label={t("Vertical (%)", "Vertical (%)")}><Input inputMode="numeric" value={d.map?.y ?? ""} onChange={(e) => { const y = num(e.target.value); set("map", y == null ? null : { x: d.map?.x ?? 50, y: Math.max(0, Math.min(100, y)) }); }} /></Fld>
+          <ChampNombre label={t("Horizontal (%)", "Horizontal (%)")} value={carte.x} onValue={(x) => setCarte((c) => ({ ...c, x }))} fautes={fautes.current} virgule max={100} />
+          <ChampNombre label={t("Vertical (%)", "Vertical (%)")} value={carte.y} onValue={(y) => setCarte((c) => ({ ...c, y }))} fautes={fautes.current} virgule max={100} />
           <div className="flex flex-wrap items-end gap-2">
             {([["featured", t("À la une (accueil)", "Featured (home)")], ["exceptional", t("Bien d'exception", "Exceptional property")], ["demo", t("Exemple de démonstration", "Demo example")]] as const).map(([k, label]) => <button key={k} type="button" aria-pressed={d[k]} onClick={() => set(k, !d[k])} className={cx("rounded-full border px-3 py-1 text-sm", d[k] ? "border-signal bg-signal-soft" : "border-line")}>{label}</button>)}
           </div>
@@ -311,22 +326,43 @@ function EditBien({ bien, onClose, onSaved, preview }: { bien: Bien; onClose: ()
       <MediaPicker open={picker !== null} onClose={() => setPicker(null)} multiple={picker !== "plan"} kinds={["image"]} title={picker === "plan" ? t("Choisir le plan", "Choose the plan") : t("Choisir des photos du projet", "Choose project photos")} onPick={(list) => {
         if (picker === "photos") addPhotos(list);
         else if (picker === "plan" && list[0]) set("plan", { assetId: list[0].id, alt: "" });
-        else if (picker === "hood") set("neighborhood", { ...d.neighborhood, photos: [...d.neighborhood.photos, ...list.filter((a) => !d.neighborhood.photos.some((p) => p.assetId === a.id)).map((a) => ({ assetId: a.id, alt: "" }))].slice(0, 4) });
+        else if (picker === "hood") {
+          const toutes = [...d.neighborhood.photos, ...list.filter((a) => !d.neighborhood.photos.some((p) => p.assetId === a.id)).map((a) => ({ assetId: a.id, alt: "" }))];
+          if (toutes.length > PHOTOS_DU_QUARTIER) toast("info", t(`${PHOTOS_DU_QUARTIER} photos du quartier au plus : les dernières choisies n'ont pas été ajoutées.`, `${PHOTOS_DU_QUARTIER} neighbourhood photos at most: the last ones chosen were not added.`));
+          set("neighborhood", { ...d.neighborhood, photos: toutes.slice(0, PHOTOS_DU_QUARTIER) });
+        }
         setPicker(null);
       }} />
     </Modal>
   );
 }
 
+/** Les nombres mal écrits de la fiche, par champ : l'enregistrement les dit au lieu d'envoyer autre chose. */
+type Fautes = Map<string, string>;
+/** Un nombre écrit à la main (« 85,5 », « 485 000 ») : il reste tel qu'il est écrit, et une faute se dit sous le champ. */
+function ChampNombre({ label, hint, value, onValue, fautes, virgule, max }: { label: string; hint?: string; value: number | null; onValue: (n: number | null) => void; fautes: Fautes; virgule?: boolean; max?: number }) {
+  const t = useT(), id = useId(), [ecrit, setEcrit] = useState<string | null>(null), nom = label.replace(/\s*\*$/, "");
+  const lu = ecrit === null ? value : virgule ? lireNombre(ecrit) : lireEntier(ecrit);
+  const faute = lu === undefined ? (virgule ? t(`${nom} : écrivez un nombre, par exemple 85,5.`, `${nom}: write a number, e.g. 85.5.`) : t(`${nom} : écrivez un nombre entier, sans virgule.`, `${nom}: write a whole number.`)) : max !== undefined && lu !== null && lu > max ? t(`${nom} : ${max} au plus.`, `${nom}: ${max} at most.`) : null;
+  useEffect(() => { if (faute) fautes.set(id, faute); else fautes.delete(id); return () => void fautes.delete(id); }, [faute, fautes, id]);
+  return (
+    <Field label={label} hint={hint} error={faute} htmlFor={id}><Input id={id} inputMode="decimal" aria-invalid={faute ? true : undefined} value={ecrit ?? (value == null ? "" : String(value).replace(".", ","))} onChange={(e) => {
+      const v = e.target.value, n = virgule ? lireNombre(v) : lireEntier(v);
+      setEcrit(v);
+      if (n !== undefined) onValue(n);
+    }} /></Field>
+  );
+}
+
 type SetM = <K extends keyof MentionsBien>(k: K, v: Partial<MentionsBien[K]>) => void;
 /** Ce que la loi demande d'écrire dans une annonce : chaque question dit pourquoi, et les phrases du site se voient tout de suite. */
-function MentionsForm({ d, transaction, set, setM }: { d: Data; transaction: "vente" | "location"; set: <K extends keyof Data>(k: K, v: Data[K]) => void; setM: SetM }) {
+function MentionsForm({ d, transaction, set, setM, fautes }: { d: Data; transaction: "vente" | "location"; set: <K extends keyof Data>(k: K, v: Data[K]) => void; setM: SetM; fautes: Fautes }) {
   const t = useT();
   const { honoraires: h, energie: e, copropriete: c } = d.mentions;
-  const nombre = (label: string, value: number | null, on: (n: number | null) => void, hint?: string) => <Fld label={label} hint={hint}><Input inputMode="numeric" value={value ?? ""} onChange={(ev) => { const n = num(ev.target.value); on(n == null ? null : Math.round(n)); }} /></Fld>;
+  const nombre = (label: string, value: number | null, on: (n: number | null) => void, hint?: string) => <ChampNombre key={label} label={label} hint={hint} value={value} onValue={on} fautes={fautes} />;
   const choix = (label: string, value: string, options: [string, string][], on: (v: string) => void) => <div className="grid gap-1.5"><p className="text-sm font-medium">{label}</p><div className="flex flex-wrap gap-2" role="radiogroup" aria-label={label}>{options.map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={value === v} onClick={() => on(v)} className={cx("min-h-9 rounded-full border px-3 text-sm", value === v ? "border-ink bg-ink text-paper" : "border-line hover:border-ink")}>{l}</button>)}</div></div>;
   const classe = (k: "dpe" | "ges", label: string) => <div className="grid gap-1.5"><p className="text-sm font-medium">{label}</p><div className="flex flex-wrap gap-1" role="radiogroup" aria-label={label}>{CLASSES.map((x) => <button key={x} type="button" role="radio" aria-checked={d[k] === x} onClick={() => set(k, d[k] === x ? null : x)} className={cx("size-9 rounded-lg border text-sm font-medium", d[k] === x ? "border-ink bg-ink text-paper" : "border-line hover:border-ink")}>{x}</button>)}</div></div>;
-  const manque = mentionsManquantes(transaction, d), phrases = [...(transaction === "vente" && h.charge ? [ligneHonoraires(transaction, d)] : []), ...lignesMentions(transaction, d)].filter(Boolean);
+  const manque = mentionsManquantes(transaction, d, t), phrases = [...(transaction === "vente" && h.charge ? [ligneHonoraires(transaction, d)] : []), ...lignesMentions(transaction, d)].filter(Boolean);
   return (
     <section className="grid gap-5 rounded-2xl border border-line p-4" data-biens-mentions>
       <div><p className="font-medium">{t("Ce que l'annonce doit dire", "What the listing must say")}</p><p className="text-sm text-muted">{t("La loi demande ces informations dans toute annonce. Le site écrit les phrases à votre place.", "The law requires these in every listing. The site writes the sentences for you.")}</p></div>

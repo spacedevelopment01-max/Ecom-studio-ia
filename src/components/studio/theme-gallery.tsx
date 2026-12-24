@@ -101,9 +101,10 @@ export function ThemeGallery({ open, onClose, projectId, directions, current, ca
   const picking = useRef(false);
   const [viewing, setViewing] = useState<DirectionCard | null>(null);
   const [demoPoll, setDemoPoll] = useState(0);
-  const { data: demoData } = useApi<{ demos: ThemeDemoStatus[] }>(open ? "/api/theme-demos" : null, { poll: demoPoll });
+  const { data: demoData, error: demosEnEchec } = useApi<{ demos: ThemeDemoStatus[] }>(open ? "/api/theme-demos" : null, { poll: demoPoll });
   const demos = demoData ? Object.fromEntries(demoData.demos.map((x) => [x.id, x])) : null;
-  const waiting = !!demoData?.demos.some((x) => x.preparing && !x.ready);
+  // Une lecture ratée se refait : « en préparation » ne reste pas affiché pour toujours.
+  const waiting = !!demosEnEchec || !!demoData?.demos.some((x) => x.preparing && !x.ready);
   useEffect(() => setDemoPoll(waiting ? 15000 : 0), [waiting]);
   const [kindBusy, setKindBusy] = useState(false);
   const category = recommendation?.category ?? null;

@@ -10,6 +10,10 @@ import { ArrowDown, ArrowUp, Copy, Globe, SlidersHorizontal, FileStack, Crosshai
 import { api, Badge, Button, Card, cx, Empty, formatDate, LinkButton, Modal, Select, Spinner, useApi, useToast } from "../ui";
 import { useProject } from "./project-context";
 import { useAgentPanel, useAgentUi } from "./agent-ui-context";
+import { useAdresse } from "./adresse";
+import { garder, lireGarde, useGarde } from "./garde";
+import { useGestes } from "./gestes";
+import { apresLesGestes, cheminSeul, pageToujoursLa, type GesteDuSite } from "./structure-du-site";
 import { useCostConfirm } from "./cost-confirm";
 import dynamic from "next/dynamic";
 // Fenêtres ouvertes à la demande (import, bibliothèque de sections, galerie) : chargées à leur première ouverture.
@@ -38,6 +42,7 @@ import { FenetreEntreprise } from "./fenetre-entreprise";
 import { CustomThemeBoutique, type CustomThemeInfo } from "./custom-theme-boutique";
 import { ExportModal } from "./export-modal";
 import { SitePasEncore } from "./site-pas-encore";
+import { Rate } from "./contenus-commun";
 import { SiteEnDessins, type EtatDesDessins } from "./dessins-du-site";
 
 import { ThemeAdaptationPanel } from "./theme-adaptation";
@@ -113,6 +118,7 @@ const describeSelection = (s: NonNullable<Selection>, t: TFn, theme?: ThemeData 
 
 const DESKTOP_W = 1280;
 const DEVICES = { desktop: { w: "100%", icon: Monitor, label: "Ordinateur", en: "Desktop" }, tablet: { w: "820px", icon: Tablet, label: "Tablette", en: "Tablet" }, mobile: { w: "390px", icon: Smartphone, label: "Téléphone", en: "Phone" } } as const;
+const APPAREILS = Object.keys(DEVICES) as (keyof typeof DEVICES)[];
 
 const SUGGESTIONS: [string, string][] = [
   ["Crée une ambiance plus haut de gamme pour cette boutique.", "Give this store a more premium feel."],
@@ -169,7 +175,7 @@ function Boutique() {
   const isServices = data?.business === "services";
   const toast = useToast();
   const t = useT();
-  const { data: theme, reload } = useApi<ThemeData>(`/api/projects/${id}/theme`);
+  const { data: theme, reload, setData: setTheme, error: erreurTheme } = useApi<ThemeData>(`/api/projects/${id}/theme`);
   // Les textes écrits dans la boutique suivent la langue du thème (sinon celle du projet), sauf choix contraire.
   const cl = useContentLang(undefined, theme?.current?.language);
   const cost = useCostConfirm();
@@ -181,15 +187,20 @@ function Boutique() {
   // Thème entièrement sur mesure (Dominer) et sections sur mesure (Développer, Dominer) : accès selon le forfait.
   const custom = useCustomThemeStatus(id);
   const agentUi=useAgentUi();
-  const [view, setView] = useState<"chat" | "preview" | "structure">(agentUi?'preview':'chat');
-  const [device, setDevice] = useState<keyof typeof DEVICES>("desktop");
+  const [view, setVue] = useState<"chat" | "preview" | "structure">(agentUi?'preview':'chat');
+  // « Parties de la page » se garde dans l'adresse, comme les rubriques des autres onglets : recharger la page y ramène.
+  const setView = useCallback((v: "chat" | "preview" | "structure") => {
+    setVue(v);
+    try { if (v === "structure") history.replaceState(null, "", "#parties"); else if (window.location.hash === "#parties") history.replaceState(null, "", window.location.pathname + window.location.search); } catch { /* adresse inchangée */ }
+  }, []);
+  // Sur téléphone, l'aperçu s'ouvre au format téléphone (lisible et désignable au doigt) ; ailleurs, il garde la taille choisie à la visite d'avant.
+  const [petit, setPetit] = useState(false), [appareil, setDevice] = useGarde("boutique:appareil", "desktop", APPAREILS), device = petit ? "mobile" : appareil;
   // Plein écran : l'aperçu couvre tout l'écran (même aperçu, sans rechargement), pour juger la mise en page.
   const [full, setFull] = useState(false);
   // Panneau « Disposition » (en-tête et pied de page), flottant au-dessus de l'aperçu.
   const [layoutOpen, setLayoutOpen] = useState(false);
   // Panneau « Réglages » d'une section (édition manuelle, mêmes opérations que l'IA).
   const [settingsFor, setSettingsFor] = useState<{ template: string; section: string; block?: string; text?: string } | null>(null);
-  const [layoutBusy, setLayoutBusy] = useState(false);
   const [initialDirection,setInitialDirection]=useState<string|null>(null);
   useEffect(() => {
     if (!full) return;
@@ -202,14 +213,22 @@ function Boutique() {
       window.removeEventListener("keydown", onKey);
     };
   }, [full]);
-  // Sur téléphone, l'aperçu s'ouvre au format téléphone (lisible et désignable au doigt).
-  useEffect(() => {
-    if (window.innerWidth < 640) setDevice("mobile");
-  }, []);
+  useEffect(() => { const mesurer = () => setPetit(window.innerWidth < 640); mesurer(); window.addEventListener("resize", mesurer); return () => window.removeEventListener("resize", mesurer); }, []);
   const [maj, setMaj] = useState(0);
   useEffect(() => { const on = () => { setMaj((n) => n + 1); reload(); }; addEventListener("studio:entreprise-a-jour", on); return () => removeEventListener("studio:entreprise-a-jour", on); }, []);
   const [page, setPage] = useState("/");
   useALEcran("page", page);
+  // La page regardée se retrouve à la visite d'après, si elle existe toujours.
+  const clePage = `boutique:page:${id}`, pageRetrouvee = useRef(false);
+  useEffect(() => {
+    if (!theme?.current) return;
+    if (!pageRetrouvee.current) {
+      pageRetrouvee.current = true;
+      const g = lireGarde(clePage);
+      if (g && page === "/" && pageToujoursLa(g, theme.current)) return setPage(g);
+    }
+    garder(clePage, page === "/" ? null : page);
+  }, [theme, page, clePage]);
   const [pagesOpen, setPagesOpen] = useState(false);
   const [picking, setPicking] = useState(false);
   const pickingRef = useRef(false);
@@ -231,10 +250,12 @@ function Boutique() {
   const [adding, setAdding] = useState<string | null>(null);
   // Lien direct « …/boutique?themes » : ouvre la galerie. Seulement pour un site déjà monté avec un thème du Studio, qui continue ainsi ; un nouveau
   // site se dessine puis se construit pour lui (23 décembre 2026 : « tous les nouveaux thèmes des clients seront montés grâce aux images et au codage »).
-  useEffect(() => {
-    const q = new URLSearchParams(window.location.search);
-    if (q.has("themes")) setGalleryOpen(true);
-  }, []);
+  useAdresse((q, rubrique) => {
+    if (rubrique === "parties") setVue("structure");
+    if (!q.has("themes")) return;
+    setGalleryOpen(true);
+    return ["themes"];
+  });
   const [viewVersion, setViewVersion] = useState<string | null>(null);
   // L'aperçu s'arrête au bas de l'écran, quoi qu'il y ait au-dessus (guide, bandeaux) : la carte de l'élément choisi se voit toujours.
   const grille = useRef<HTMLDivElement>(null);
@@ -251,7 +272,7 @@ function Boutique() {
     window.addEventListener("resize", mesurer);
     return () => { ro.disconnect(); window.removeEventListener("resize", mesurer); };
   }, [agentUi, monte]);
-  const iframe = useRef<HTMLIFrameElement>(null);
+  const iframe = useRef<HTMLIFrameElement>(null), outils = useRef<HTMLDetailsElement>(null);
   // Mode « Ordinateur » : la page est rendue à 1280 px puis réduite, pour voir la vraie mise en page bureau.
   const frameBox = useRef<HTMLDivElement>(null);
   const [boxW, setBoxW] = useState(0);
@@ -287,6 +308,8 @@ function Boutique() {
         setView(agentUi ? "preview" : "chat");
       }
       if (d.type === "pick-cancel") setPicking(false);
+      // Échap tapé dans le site : c'est là qu'est le clavier dès qu'on y a cliqué, et le plein écran ne se quittait plus.
+      if (d.type === "echap") setFull(false);
       if (d.type === "ready" && pickingRef.current) iframe.current?.contentWindow?.postMessage({ source: "es-studio", type: "pick", on: true }, "*");
       if (d.type === "scroll") scrollY.current = d.y;
       if (d.type === "loaded") {
@@ -298,7 +321,7 @@ function Boutique() {
         if (samePage && !hash) iframe.current?.contentWindow?.postMessage({ source: "es-studio", type: "scroll", y: scrollY.current }, "*");
         else scrollY.current = 0;
         if (pickingRef.current) iframe.current?.contentWindow?.postMessage({ source: "es-studio", type: "pick", on: true }, "*");
-        if (path !== page) setPage(path);
+        if (path !== cheminSeul(page)) setPage(path);
       }
     };
     window.addEventListener("message", onMsg);
@@ -344,7 +367,7 @@ function Boutique() {
   const send = useCallback(
     async (text?: string) => {
       const msg = (text ?? message).trim();
-      if (!msg) return;
+      if (!msg || sending) return;
       setSending(true);
       try {
         // Une seule porte : la demande part à SINA, avec l'élément désigné et les images jointes ; son fil s'ouvre.
@@ -370,7 +393,7 @@ function Boutique() {
         setSending(false);
       }
     },
-    [message, selection, attachments, id, page, theme, reload, reloadProject, toast, cl.lang, sinaPresente, ouvrirSina, t],
+    [message, sending, selection, attachments, id, page, theme, reload, reloadProject, toast, cl.lang, sinaPresente, ouvrirSina, t],
   );
 
   /** Revenir à une version d'avant : une nouvelle version est créée, rien n'est effacé ; un raté se dit. */
@@ -380,33 +403,26 @@ function Boutique() {
     setRestaure(true);
     try {
       await api(`/api/projects/${id}/theme/restore`, { body: { versionId } });
-      setViewVersion(null); setHistoryOpen(false); reload(); reloadProject();
+      await reload(); // d'abord la version rendue, puis on quitte celle qu'il consultait : l'aperçu ne repasse pas par l'état d'avant
+      setViewVersion(null); setHistoryOpen(false); reloadProject();
       toast("ok", numero ? t(`Version ${numero} restaurée.`, `Version ${numero} restored.`) : t("Version restaurée. Celle d'avant reste dans l'historique.", "Version restored. The previous one stays in the history."));
     } catch (e) { toast("bad", (e as Error).message); } finally { setRestaure(false); }
   }
 
-  async function ops(list: any[], summary: string) {
-    try {
-      await api(`/api/projects/${id}/theme/ops`, { body: { ops: list, summary } });
-      reload();
-      reloadProject();
-    } catch (e) {
-      toast("bad", (e as Error).message);
-    }
+  /** Un geste sur le site : il se voit tout de suite, part à son tour, et le site se relit après le dernier. */
+  const { faire } = useGestes(async () => { await reload(); reloadProject(); });
+  function ops(list: GesteDuSite[], summary: string) {
+    setTheme((v) => (v?.current ? { ...v, current: apresLesGestes(v.current, list) } : v));
+    // Il consultait une version d'avant : son changement se fait sur celle d'aujourd'hui, et c'est elle qu'il doit voir.
+    setViewVersion(null);
+    faire("site", () => api(`/api/projects/${id}/theme/ops`, { body: { ops: list, summary } })).catch((e) => toast("bad", (e as Error).message));
   }
 
   // Sections de l'en-tête et du pied de page avec leurs choix de disposition (panneau « Disposition »).
   const layoutSections: LayoutSection[] = (theme?.current?.structure ?? [])
     .filter((tp) => tp.template === "group:header" || tp.template === "group:footer" || (!!theme?.v2 && tp.template === pageTemplate(page, theme)))
     .flatMap((tp) => tp.sections.filter((x) => x.layout?.length).map((x) => ({ template: tp.template, id: x.id, type: x.type, name: x.name, locked: x.locked, layout: x.layout })));
-  async function applyLayout(sec: LayoutSection, key: string, value: string | boolean, label: string) {
-    setLayoutBusy(true);
-    try {
-      await ops([{ op: "set_setting", template: sec.template, section: sec.id, key, value }], label);
-    } finally {
-      setLayoutBusy(false);
-    }
-  }
+  const applyLayout = (sec: LayoutSection, key: string, value: string | boolean, label: string) => ops([{ op: "set_setting", template: sec.template, section: sec.id, key, value }], label);
 
   /** « Générer » : l'IA crée une section sur mesure à l'endroit choisi ; le résultat arrive dans l'aperçu. */
   async function generateSection(description: string) {
@@ -469,12 +485,13 @@ function Boutique() {
   }
 
   async function addSection(type: string) {
-    if (!libTarget) return;
+    if (!libTarget || adding) return;
     setAdding(type);
     try {
       await api(`/api/projects/${id}/theme/sections`, { body: { type, template: libTarget.template, index: libTarget.index, replace: libTarget.replace }, lang: cl.lang });
       toast("ok", libTarget.replace ? t("Section remplacée : ses titres, textes et images ont été repris.", "Section replaced: its headings, text and images were kept.") : t("Section ajoutée : cliquez dessus dans l'aperçu pour la modifier.", "Section added: click it in the preview to edit it."));
       setLibTarget(null);
+      setViewVersion(null);
       reload();
       reloadProject();
     } catch (e) {
@@ -504,6 +521,7 @@ function Boutique() {
   }, [dessins, attendu, auxDessins]);
   if (ctInfo && !storeView && !auxDessins) return <CustomThemeBoutique projectId={id} pageVoulue={pageVoulue} onShowStore={theme?.current ? () => setStoreView(true) : undefined} dessins={dessins || dessinEnCours ? { ouvrir: () => setAuxDessins(true), neufs: !!dessins && dessins.temps !== "fini" } : null} />;
   if ((ctInfo && auxDessins) || (!ctInfo && !theme?.current && (dessins || dessinEnCours))) return <SiteEnDessins onFermer={ctInfo ? () => setAuxDessins(false) : undefined} />;
+  if (!theme && erreurTheme) return <Rate message={erreurTheme} reessayer={reload} />;
   if (!theme || (!theme.current && chargeDessins)) return <div className="grid place-items-center py-24"><Spinner /></div>;
   // « J'ai déjà mon site et mon logo » : site en cours de lecture, conservé tel quel, ou reproduit.
   const site = data?.settings.existingSite;
@@ -545,6 +563,11 @@ function Boutique() {
     ...cur.pages.map((p) => ({ path: `/pages/${p.handle}`, label: p.title })),
     { path: "/404", label: t("Page 404", "404 page") },
   ];
+
+  // Un lien suivi dans l'aperçu mène parfois à une page hors de cette liste (la fiche d'un autre produit) : la liste le dit. Elle montrait « Accueil », et
+  // choisir « Accueil » n'y ramenait pas.
+  const produitVu = cur.products?.find((p) => `/products/${p.handle}` === cheminSeul(page));
+  const affichee = pages.find((p) => cheminSeul(p.path) === cheminSeul(page)) ?? { path: page, label: produitVu ? t(`Fiche — ${produitVu.title}`, `Product — ${produitVu.title}`) : t("Une autre page de votre site", "Another page of your site") };
 
   const Chat = (
     <div className="flex h-full min-h-0 flex-col">
@@ -647,18 +670,18 @@ function Boutique() {
   );
 
   const Structure = settingsFor ? (
-    <SectionSettingsPanel key={`${settingsFor.template}:${settingsFor.section}:${settingsFor.block ?? ""}:${settingsFor.text ?? ""}`} version={theme.current?.versionId ?? ""} projectId={id} target={settingsFor} onClose={() => setSettingsFor(null)} onChanged={() => { reload(); reloadProject(); }} />
+    <SectionSettingsPanel key={`${settingsFor.template}:${settingsFor.section}:${settingsFor.block ?? ""}:${settingsFor.text ?? ""}`} version={theme.current?.versionId ?? ""} projectId={id} target={settingsFor} onClose={() => setSettingsFor(null)} onChanged={() => { setViewVersion(null); reload(); reloadProject(); }} />
   ) : layoutOpen && layoutSections.length > 0 ? (
     <div className="h-full overflow-y-auto p-4">
       <div className="mb-4 flex items-center justify-between gap-2">
         <p className="font-display text-lg font-semibold">{t("Disposition", "Layout")}</p>
         <button onClick={() => setLayoutOpen(false)} className="inline-flex h-8 items-center gap-1 rounded-full border border-line px-3 text-xs hover:border-ink">{t("← Parties de la page", "← Parts of the page")}</button>
       </div>
-      <LayoutPanel sections={layoutSections} onApply={applyLayout} busy={layoutBusy} />
+      <LayoutPanel sections={layoutSections} onApply={applyLayout} />
     </div>
   ) : (
     <div className="h-full overflow-y-auto p-4">
-      {theme.v2 && <V2Panel v2={theme.v2} busy={!!chatJobs.some((j) => j.type === "shop.build")} onPage={(url) => { setPage(url); setView("preview"); }} onRebuild={async (language) => { if (!confirm(t("Recomposer le site dans ce langage visuel ? Une nouvelle version est créée (gratuite, sans IA) ; l'actuelle reste restaurable.", "Recompose the website in this visual language? A new version is created (free, no AI); the current one stays restorable."))) return; try { await api(`/api/projects/${id}/theme/build`, { body: { engine: "v2", language }, lang: cl.lang }); toast("ok", t("La nouvelle mise en page est lancée.", "The new layout has started.")); reloadProject(); } catch (e) { toast("bad", (e as Error).message); } }} />}
+      {theme.v2 && <V2Panel key={theme.v2.language} v2={theme.v2} busy={!!chatJobs.some((j) => j.type === "shop.build")} onPage={(url) => { setPage(url); setView("preview"); }} onRebuild={async (language) => { if (!confirm(t("Recomposer le site dans ce langage visuel ? Une nouvelle version est créée (gratuite, sans IA) ; l'actuelle reste restaurable.", "Recompose the website in this visual language? A new version is created (free, no AI); the current one stays restorable."))) return; try { await api(`/api/projects/${id}/theme/build`, { body: { engine: "v2", language }, lang: cl.lang }); toast("ok", t("La nouvelle mise en page est lancée.", "The new layout has started.")); reloadProject(); } catch (e) { toast("bad", (e as Error).message); } }} />}
       {theme.adaptation && <ThemeAdaptationPanel plan={theme.adaptation} projectId={id} versionId={cur.versionId} busy={!!chatJobs.length} onSection={(template,section)=>{setSettingsFor({template,section});}} onRefresh={async()=>{try{await api(`/api/projects/${id}/theme/build`,{body:{direction:cur.direction,useAi:false}});reloadProject();toast("info",t("Reprise locale demandée ; aucune génération payante automatique.","Local resume requested; no automatic paid generation."));}catch(e){toast("bad",(e as Error).message);}}} />}
       {!theme.adaptation && chosenTheme && cur.direction === chosenTheme && !chatJobs.some((j) => j.type === "shop.direction") && <ThemeChosenGuide hidden={cur.structure.filter((tp) => !tp.template.startsWith("group:")).flatMap((tp) => tp.sections.filter((s) => s.disabled).map((s) => ({ page: pages.find((p) => pageTemplate(p.path, theme) === tp.template)?.label ?? tp.template, name: theme.library.find((l) => l.type === s.type)?.name ?? s.name })))} onClose={() => setChosenTheme(null)} />}
       <p className="mb-4 text-xs leading-relaxed text-muted">{t("Glissez les sections par la poignée pour les réordonner. Le « + » entre deux sections en ajoute une à cet endroit.", "Drag sections by their handle to reorder them. The “+” between two sections adds one at that spot.")}</p>
@@ -738,7 +761,7 @@ function Boutique() {
   );
   const SecondaryTools = (<>
         {!agentUi && Designer}
-        {cur.motion && <AnimationsMenu motion={cur.motion} onReplay={() => iframe.current?.contentWindow?.postMessage({ source: "es-studio", type: "replay" }, "*")} onSet={(key, value, label) => ops([{ op: "set_global", key, value }], label)} />}
+        {cur.motion && <AnimationsMenu motion={cur.motion} dansLesOutils={agentUi} onReplay={() => { outils.current?.removeAttribute("open"); iframe.current?.contentWindow?.postMessage({ source: "es-studio", type: "replay" }, "*"); }} onSet={(key, value, label) => ops([{ op: "set_global", key, value }], label)} />}
 {!full && (
           <>
 {layoutSections.length > 0 && (
@@ -763,13 +786,13 @@ function Boutique() {
             <p className="font-display text-lg font-semibold">{t("Disposition", "Layout")}</p>
             <button onClick={() => setLayoutOpen(false)} className="grid size-8 place-items-center rounded-full border border-line hover:border-ink" aria-label={t("Fermer", "Close")}><X className="size-4" /></button>
           </div>
-          <LayoutPanel sections={layoutSections} onApply={applyLayout} busy={layoutBusy} />
+          <LayoutPanel sections={layoutSections} onApply={applyLayout} />
         </div>
       )}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-line px-2.5 py-1 sm:gap-y-2 sm:p-2.5" data-preview-toolbar>
         <div className="w-36 shrink-0 sm:w-44">
-          <Select value={pages.some((p) => p.path === page) ? page : "/"} onChange={(e) => setPage(e.target.value)} className="h-9 text-sm" aria-label={t("Page affichée", "Page shown")}>
-            {pages.map((p) => <option key={p.path} value={p.path}>{p.label}</option>)}
+          <Select value={affichee.path} onChange={(e) => setPage(e.target.value)} className="h-9 text-sm" aria-label={t("Page affichée", "Page shown")}>
+            {(pages.includes(affichee) ? pages : [...pages, affichee]).map((p) => <option key={p.path} value={p.path}>{p.label}</option>)}
           </Select>
         </div>
         {ctInfo && <button onClick={() => setStoreView(false)} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-ink bg-ink px-3 text-xs text-paper" data-show-custom-theme><Sparkles className="size-3.5" /> {t("Thème sur mesure", "Custom theme")}</button>}
@@ -785,7 +808,7 @@ function Boutique() {
           {full ? <Minimize2 className="size-3.5" /> : <Maximize2 className="size-3.5" />} <span className={cx(!full && "max-sm:sr-only")}>{full ? t("Quitter", "Exit") : t("Plein écran", "Full screen")}</span>
         </button>
         {agentUi && !full && Designer}
-        {agentUi?<details className="relative" data-site-tools><summary className="inline-flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-full border border-line bg-card px-3 text-xs"><SlidersHorizontal className="size-3.5"/>{t("Outils du site", "Website tools")}</summary><div className="fixed inset-x-3 top-24 z-[45] flex max-h-[calc(100dvh-8rem)] flex-wrap gap-2 overflow-y-auto rounded-2xl border border-line bg-card p-3 shadow-soft xl:absolute xl:inset-x-auto xl:left-0 xl:top-full xl:mt-2 xl:w-[440px]" onClick={(event) => { if ((event.target as HTMLElement).closest("button")) event.currentTarget.closest("details")?.removeAttribute("open"); }}>{SecondaryTools}<button type="button" className="min-h-9 rounded-full border border-line px-3 text-xs" onClick={event=>event.currentTarget.closest("details")?.removeAttribute("open")}>{t("Fermer les outils", "Close tools")}</button></div></details>:SecondaryTools}
+        {agentUi?<details ref={outils} className="relative" data-site-tools><summary className="inline-flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-full border border-line bg-card px-3 text-xs"><SlidersHorizontal className="size-3.5"/>{t("Outils du site", "Website tools")}</summary><div className="fixed inset-x-3 top-24 z-[45] flex max-h-[calc(100dvh-8rem)] flex-wrap gap-2 overflow-y-auto rounded-2xl border border-line bg-card p-3 shadow-soft xl:absolute xl:inset-x-auto xl:left-0 xl:top-full xl:mt-2 xl:w-[440px]" onClick={(event) => { const x = event.target as HTMLElement; if (x.closest("button") && !x.closest("[data-animations]")) event.currentTarget.closest("details")?.removeAttribute("open"); }}>{SecondaryTools}<button type="button" className="min-h-9 rounded-full border border-line px-3 text-xs" onClick={event=>event.currentTarget.closest("details")?.removeAttribute("open")}>{t("Fermer les outils", "Close tools")}</button></div></details>:SecondaryTools}
         <div className={cx("ml-auto flex items-center gap-1.5", full && "hidden")}>
           <Badge tone={viewVersion ? "warn" : "neutral"}>v{theme.versions.find((v) => v.id === versionId)?.number ?? cur.number}{viewVersion ? t(" (consultation)", " (viewing)") : ""}</Badge>
           <button onClick={() => setHistoryOpen(true)} className="grid size-9 place-items-center rounded-full border border-line bg-card" title={t("Versions", "Versions")}><History className="size-4" /></button>
@@ -844,7 +867,7 @@ function Boutique() {
       {theme.quality && theme.quality.verdict !== "FINAL" && <div className="m-3 rounded-xl border border-line bg-paper-2 p-3 text-sm"><p className="font-medium">{t("Votre site est prêt à être relu", "Your site is ready to review")}</p><p className="mt-1 text-muted">{theme.quality.reason}</p></div>}
       {chatJobs.filter((j) => agentUi || j.type !== "shop.chat").map((j) => <JobProgress key={j.id} job={j} className="m-4" />)}
       {/* Photos libres de droits sur le site : toujours visibles (ordinateur et téléphone), jamais en silence. */}
-      {!!theme.stock?.photos.length && <StockStrip stock={theme.stock} projectId={id} onReplaced={() => (reload(), reloadProject())} onHeight={setStockH} />}
+      {!!theme.stock?.photos.length && <StockStrip stock={theme.stock} projectId={id} onReplaced={() => (setViewVersion(null), reload(), reloadProject())} onHeight={setStockH} />}
       {/* L'aperçu ou les parties de la page. La conversation est celle de SINA : l'ancienne discussion n'existe que sans elle. */}
       <div className={cx('flex gap-1 border-b border-line bg-paper p-2',!agentUi&&'lg:hidden')} role="tablist" aria-label={t('Outils et aperçu du site','Website tools and preview')}>
         {[...(agentUi ? [] : [["chat", MessageSquare, t("Discussion", "Chat")]]), ["preview", Laptop, t("Aperçu", "Preview")], ["structure", Layers, t("Parties de la page", "Page parts")]].map(([k, I, l]: any) => (
@@ -1057,7 +1080,7 @@ function pageTemplate(path: string, theme: ThemeData | null): string {
 
 
 /** Menu « Animations » : rejouer l'aperçu, activer ou non, intensité, parallaxe (réglages du thème, nouvelle version). */
-function AnimationsMenu({ motion, onReplay, onSet }: { motion?: { enabled: boolean; intensity: string; parallax: boolean }; onReplay: () => void; onSet: (key: string, value: unknown, label: string) => void }) {
+function AnimationsMenu({ motion, dansLesOutils, onReplay, onSet }: { motion?: { enabled: boolean; intensity: string; parallax: boolean }; /** Dans « Outils du site » : il se déplie sur place, le volet couperait un menu flottant. */ dansLesOutils?: boolean; onReplay: () => void; onSet: (key: string, value: unknown, label: string) => void }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -1070,10 +1093,10 @@ function AnimationsMenu({ motion, onReplay, onSet }: { motion?: { enabled: boole
   const m = motion ?? { enabled: true, intensity: "normal", parallax: true };
   const chip = (on: boolean) => cx("rounded-full border px-2.5 py-1 text-xs", on ? "border-ink bg-ink text-paper" : "border-line bg-card hover:border-ink");
   return (
-    <div ref={box} className="relative">
+    <div ref={box} className={cx("relative", dansLesOutils && open && "w-full")} data-animations>
       <button onClick={() => setOpen(!open)} aria-expanded={open} className={cx("inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs", open ? "border-ink bg-ink text-paper" : "border-line bg-card hover:border-ink")}><Sparkles className="size-3.5" /> {t("Animations", "Animations")}</button>
       {open && (
-        <div className="absolute left-0 top-11 z-30 grid w-72 gap-3 rounded-2xl border border-line bg-card p-4 text-sm shadow-soft">
+        <div className={cx("grid gap-3 rounded-2xl border border-line bg-card p-4 text-sm", dansLesOutils ? "mt-2 w-full" : "absolute left-0 top-11 z-30 w-72 shadow-soft")}>
           <Button size="sm" onClick={() => { onReplay(); setOpen(false); }} icon={<Sparkles className="size-3.5" />}>{t("Rejouer les animations", "Replay animations")}</Button>
           <p className="-mt-1 text-[11px] text-muted">{t("L'aperçu remonte et défile seul pour montrer chaque apparition.", "The preview scrolls back up and plays through on its own to show each reveal.")}</p>
           <div className="grid gap-1.5">

@@ -14,6 +14,7 @@ import { useRelecture } from "./publications-commun";
 import { SiteAJour } from "./site-a-jour";
 import { useT } from "../i18n";
 import { MediaPicker } from "./common";
+import { dansLOrdre, deplace, useGestes } from "./gestes";
 import { LigneContenu, nb, OuCaParait, Rate, Vignette } from "./contenus-commun";
 
 type Status = "draft" | "published" | "withdrawn" | "archived";
@@ -23,6 +24,7 @@ const STATUS: Record<Status, { fr: string; en: string; tone: "neutral" | "ok" | 
   draft: { fr: "Brouillon", en: "Draft", tone: "neutral" }, published: { fr: "En ligne", en: "Live", tone: "ok" },
   withdrawn: { fr: "Retirée", en: "Withdrawn", tone: "warn" }, archived: { fr: "Archivée", en: "Archived", tone: "bad" },
 };
+const PHOTOS_AU_PLUS = 12;
 const EMPTY: Omit<Real, "id" | "handle" | "status"> = { title: "", summary: "", need: "", work: "", category: "", location: "", period: "", photos: [], before: null };
 
 export default function TabRealisations() {
@@ -30,21 +32,23 @@ export default function TabRealisations() {
   const toast = useToast();
   const { id, data: project } = useProject();
   const [archives, setArchives] = useState(false);
-  const { data, reload, error } = useApi<{ realisations: Real[] }>(`/api/projects/${id}/realisations${archives ? "?archives=1" : ""}`);
+  const { data, reload, error, loading, setData } = useApi<{ realisations: Real[] }>(`/api/projects/${id}/realisations${archives ? "?archives=1" : ""}`);
   useRelecture(() => void reload(), /tache-finie/);
   const [editing, setEditing] = useState<Partial<Real> | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
+  const { busy, faire } = useGestes(reload);
   const versionId = project?.theme?.versionId ?? null, direction = project?.theme?.direction ?? "";
-  const post = async (payload: Record<string, unknown>, done?: string) => {
-    if (busy) return false;
-    setBusy(String(payload.id ?? payload.action));
-    try { await api(`/api/projects/${id}/realisations`, { body: payload }); if (done) toast("ok", done); await reload(); return true; }
-    catch (e) { toast("bad", (e as Error).message); return false; }
-    finally { setBusy(null); }
+  const post = (payload: Record<string, unknown>, done?: string) => {
+    faire(String(payload.id ?? payload.action), () => api(`/api/projects/${id}/realisations`, { body: payload })).then(() => { if (done) toast("ok", done); }, (e) => toast("bad", (e as Error).message));
   };
   if (!data) return error ? <Rate message={error} reessayer={reload} /> : <div className="grid place-items-center py-20"><Spinner /></div>;
   const list = data.realisations.filter((r) => r.status !== "archived"), archived = data.realisations.filter((r) => r.status === "archived");
-  const move = (i: number, dir: -1 | 1) => { const j = i + dir; if (j < 0 || j >= list.length) return; const n = list.map((x) => x.id); [n[i], n[j]] = [n[j], n[i]]; post({ action: "order", ids: n }); };
+  // La fiche change de place tout de suite : un second appui repart de l'ordre qu'il voit.
+  const move = (i: number, dir: -1 | 1) => {
+    const ids = deplace(list.map((x) => x.id), i, dir);
+    if (!ids) return;
+    setData((v) => v && { ...v, realisations: dansLOrdre(v.realisations, ids) });
+    post({ action: "order", ids });
+  };
   // L'aperçu par fiche n'existe que dans les présentations du Studio qui ont une page « Réalisations ».
   const montre = !!versionId && ["rive", "aplat", "phase"].includes(direction);
   const preview = (r?: Real) => montre ? `/preview/${id}/v/${versionId}/pages/${r && r.status === "published" ? r.handle : "realisations"}${r && r.status !== "published" ? `?es_realisation=${r.id}` : ""}` : null;
@@ -72,7 +76,7 @@ export default function TabRealisations() {
                 <Button size="sm" variant="ghost" aria-label={t(`Descendre ${r.title}`, `Move ${r.title} down`)} disabled={i === list.length - 1} icon={<ArrowDown className="size-4" />} onClick={() => move(i, 1)} />
                 {preview(r) && <a className="inline-flex h-8 items-center gap-1 px-2 text-[13px] underline" href={preview(r)!} target="_blank" rel="noreferrer">{t("Aperçu", "Preview")}</a>}
                 <Button size="sm" variant="secondary" onClick={() => setEditing(r)}>{t("Modifier", "Edit")}</Button>
-                {r.status !== "published" && <Button size="sm" loading={busy === r.id} onClick={() => (r.photos.length ? void post({ action: "status", id: r.id, status: "published" }, t(`« ${r.title} » est en ligne.`, `“${r.title}” is live.`)) : setEditing(r))}>{t("Publier", "Publish")}</Button>}
+                {r.status !== "published" && <Button size="sm" loading={busy === r.id} onClick={() => (r.photos.length ? post({ action: "status", id: r.id, status: "published" }, t(`« ${r.title} » est en ligne.`, `“${r.title}” is live.`)) : setEditing(r))}>{t("Publier", "Publish")}</Button>}
                 {r.status === "published" && <Button size="sm" variant="ghost" loading={busy === r.id} onClick={() => post({ action: "status", id: r.id, status: "withdrawn" }, t("Retirée du site. Elle reste ici.", "Withdrawn from the site. It stays here."))}>{t("Retirer", "Withdraw")}</Button>}
                 {r.status !== "published" && <Button size="sm" variant="ghost" aria-label={t(`Archiver ${r.title}`, `Archive ${r.title}`)} icon={<Archive className="size-4" />} onClick={() => post({ action: "status", id: r.id, status: "archived" }, t("Archivée. Vous la retrouvez dans les archives.", "Archived. You'll find it in the archives."))} />}
               </>}>
@@ -87,9 +91,10 @@ export default function TabRealisations() {
       <Button className="mt-4" size="sm" variant="ghost" icon={<Archive className="size-4" />} aria-pressed={archives} onClick={() => setArchives((v) => !v)}>{archives ? t("Fermer les archives", "Close archives") : t("Voir les archives", "See archives")}</Button>
       {archives && <ul className="mt-2 grid gap-2" data-realisations-archives>
         {archived.map((r) => <li key={r.id}><LigneContenu image={<Vignette id={r.photos[0]?.assetId} vide={t("Sans photo", "No photo")} />} gestes={<Button size="sm" variant="secondary" loading={busy === r.id} onClick={() => post({ action: "status", id: r.id, status: "draft" }, t(`« ${r.title} » est revenue, en brouillon.`, `“${r.title}” is back as a draft.`))}>{t("Sortir des archives", "Unarchive")}</Button>}><p className="font-medium">{r.title}</p></LigneContenu></li>)}
-        {!archived.length && <li className="text-sm text-muted">{t("Rien dans les archives.", "Nothing in the archives.")}</li>}
+        {!archived.length && <li className="text-sm text-muted">{loading ? <Spinner /> : t("Rien dans les archives.", "Nothing in the archives.")}</li>}
       </ul>}
-      {editing && <RealModal key={editing.id ?? "nouvelle"} real={editing} onClose={() => setEditing(null)} onSave={async (realisation, publish) => {
+      {/* Sans clé : la même fenêtre reste ouverte quand une fiche créée n'a pas pu être publiée, et la raison s'y lit. */}
+      {editing && <RealModal real={editing} onClose={() => setEditing(null)} onSave={async (realisation, publish) => {
         let rid = editing.id;
         try {
           if (rid) await api(`/api/projects/${id}/realisations`, { body: { action: "update", id: rid, realisation } });
@@ -108,15 +113,17 @@ export default function TabRealisations() {
 }
 
 function RealModal({ real, onClose, onSave }: { real: Partial<Real>; onClose: () => void; onSave: (r: Record<string, unknown>, publish: boolean) => Promise<string | null> }) {
-  const t = useT();
+  const t = useT(), toast = useToast();
   const [f, setF] = useState<Omit<Real, "id" | "handle" | "status">>({ ...EMPTY, ...real });
   const [picker, setPicker] = useState<"photos" | "before" | null>(null);
   const [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null);
   const live = real.status === "published";
   useALEcran("realisation", real.id, real.title);
   const save = async (publish: boolean) => {
+    if (busy) return; // un double clic ne crée pas deux fiches
     if (!f.title.trim()) return setError(t("Donnez un titre à cette réalisation.", "Give this project a title."));
     if (publish && !f.photos.length) return setError(t("Pour la publier, ajoutez au moins une photo.", "To publish it, add at least one photo."));
+    if (publish && !f.summary.trim() && !f.work.trim()) return setError(t("Pour la publier, écrivez une phrase, ou ce que vous avez fait.", "To publish it, write one sentence, or the work done."));
     setBusy(true); setError(null);
     const echec = await onSave(f, publish);
     if (echec) { setError(echec); setBusy(false); }
@@ -146,7 +153,7 @@ function RealModal({ real, onClose, onSave }: { real: Partial<Real>; onClose: ()
           <ul className="flex flex-wrap gap-2">
             {f.photos.map((p, i) => thumb(p, () => setF({ ...f, photos: f.photos.filter((_, j) => j !== i) }), (alt) => setF({ ...f, photos: f.photos.map((x, j) => (j === i ? { ...x, alt } : x)) }), t(`la photo ${i + 1}`, `photo ${i + 1}`)))}
           </ul>
-          <span><Button size="sm" variant="secondary" disabled={f.photos.length >= 12} onClick={() => setPicker("photos")}>{t("Ajouter des photos", "Add photos")}</Button></span>
+          <span><Button size="sm" variant="secondary" disabled={f.photos.length >= PHOTOS_AU_PLUS} title={f.photos.length >= PHOTOS_AU_PLUS ? t(`${PHOTOS_AU_PLUS} photos au plus par réalisation : retirez-en une pour en ajouter une autre.`, `${PHOTOS_AU_PLUS} photos at most per project: remove one to add another.`) : undefined} onClick={() => setPicker("photos")}>{t("Ajouter des photos", "Add photos")}</Button></span>
         </div>
         <div className="grid gap-2 text-sm">
           <span>{t("Photo d'avant (si vous en avez une : le site montre l'avant et l'après)", "Before photo (if you have one: the site shows before and after)")}</span>
@@ -162,7 +169,11 @@ function RealModal({ real, onClose, onSave }: { real: Partial<Real>; onClose: ()
       </div>
       <MediaPicker open={!!picker} onClose={() => setPicker(null)} multiple={picker === "photos"} kinds={["image"]} title={picker === "before" ? t("Choisir la photo « avant »", "Choose the “before” photo") : t("Choisir des photos du projet", "Choose project photos")} onPick={(list) => {
         if (picker === "before" && list[0]) setF({ ...f, before: { assetId: list[0].id, alt: "" } });
-        if (picker === "photos") setF({ ...f, photos: [...f.photos, ...list.filter((a) => !f.photos.some((p) => p.assetId === a.id)).map((a) => ({ assetId: a.id, alt: "" }))].slice(0, 12) });
+        if (picker === "photos") {
+          const toutes = [...f.photos, ...list.filter((a) => !f.photos.some((p) => p.assetId === a.id)).map((a) => ({ assetId: a.id, alt: "" }))];
+          if (toutes.length > PHOTOS_AU_PLUS) toast("info", t(`${PHOTOS_AU_PLUS} photos au plus par réalisation : les dernières choisies n'ont pas été ajoutées.`, `${PHOTOS_AU_PLUS} photos at most per project: the last ones chosen were not added.`));
+          setF({ ...f, photos: toutes.slice(0, PHOTOS_AU_PLUS) });
+        }
         setPicker(null);
       }} />
     </Modal>

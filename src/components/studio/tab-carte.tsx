@@ -13,6 +13,7 @@ import { useProject } from "./project-context";
 import { SiteAJour } from "./site-a-jour";
 import { useT } from "../i18n";
 import { MediaPicker } from "./common";
+import { dansLOrdre, deplace, useGestes } from "./gestes";
 import { LigneContenu, lireNombre, OuCaParait, Rate, Vignette } from "./contenus-commun";
 
 type Status = "draft" | "published" | "withdrawn" | "archived";
@@ -31,23 +32,27 @@ export default function TabCarte() {
   const toast = useToast();
   const { id, data: project } = useProject();
   const [archives, setArchives] = useState(false);
-  const { data, reload, error } = useApi<Carte>(`/api/projects/${id}/carte${archives ? "?archives=1" : ""}`);
+  const { data, reload, error, loading, setData } = useApi<Carte>(`/api/projects/${id}/carte${archives ? "?archives=1" : ""}`);
   const [editing, setEditing] = useState<Partial<Item> & { categoryId: string } | null>(null);
   const [newCat, setNewCat] = useState(""), [renaming, setRenaming] = useState<{ id: string; title: string } | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
+  const { busy, faire } = useGestes(reload);
   const versionId = project?.theme?.versionId ?? null;
-  const post = async (payload: Record<string, unknown>, done?: string) => {
-    if (busy) return false;
-    setBusy(String(payload.id ?? payload.action));
-    try { await api(`/api/projects/${id}/carte`, { body: payload }); if (done) toast("ok", done); await reload(); return true; }
+  /** `aLEcran` : ce que le geste change se voit tout de suite, et le geste suivant repart de là. Un geste refusé se dit, et la carte se relit. */
+  const post = async (payload: Record<string, unknown>, done?: string, aLEcran?: (c: Carte) => Carte) => {
+    const cle = String(payload.id ?? payload.title ?? payload.action);
+    if (payload.action === "category-add" && busy === cle) return false; // un double clic n'ajoute qu'une rubrique
+    if (aLEcran) setData((c) => c && aLEcran(c));
+    try { await faire(cle, () => api(`/api/projects/${id}/carte`, { body: payload })); if (done) toast("ok", done); return true; }
     catch (e) { toast("bad", (e as Error).message); return false; }
-    finally { setBusy(null); }
   };
   if (!data) return error ? <Rate message={error} reessayer={reload} /> : <div className="grid place-items-center py-20"><Spinner /></div>;
   const items = (c: string) => data.items.filter((i) => i.categoryId === c && i.status !== "archived");
   const archived = data.items.filter((i) => i.status === "archived");
   const vivants = data.items.filter((i) => i.status !== "archived"), aCocher = vivants.filter((i) => !allergenesRemplis(i.allergens));
-  const move = (list: string[], i: number, dir: -1 | 1) => { const j = i + dir; if (j < 0 || j >= list.length) return null; const n = [...list]; [n[i], n[j]] = [n[j], n[i]]; return n; };
+  const ranger = (quoi: "categories" | "items", list: { id: string }[], i: number, dir: -1 | 1) => {
+    const ids = deplace(list.map((x) => x.id), i, dir);
+    if (ids) void post({ action: quoi === "items" ? "item-order" : "category-order", ids }, undefined, (c) => (quoi === "items" ? { ...c, items: dansLOrdre(c.items, ids) } : { ...c, categories: dansLOrdre(c.categories, ids) }));
+  };
   const nouveau = (categoryId: string) => setEditing({ categoryId, name: "", description: "", price: null, priceText: "", vegetarian: false, allergens: "", available: true, featured: false, photo: null });
   // Publier sans la réponse sur les allergènes : la fiche s'ouvre au bon endroit, avec la raison.
   const publier = (i: Item) => { if (!allergenesRemplis(i.allergens) || !price(i)) setEditing(i); else void post({ action: "item-status", id: i.id, status: "published" }, t(`« ${i.name} » est en ligne.`, `“${i.name}” is live.`)); };
@@ -62,9 +67,9 @@ export default function TabCarte() {
         </div>
         <OuCaParait genre="carte" theme={project?.theme?.direction === "table-saison"} apercu={versionId ? `/preview/${id}/v/${versionId}/pages/la-carte` : null} demande={t("Ajoute une page avec ma carte sur mon site, avec mes plats publiés.", "Add a menu page to my site, with my published dishes.")} />
         {!!aCocher.length && <p className="rounded-xl bg-warn-soft px-3 py-2 text-sm" data-carte-a-cocher>{aCocher.length > 1 ? t(`${aCocher.length} plats n'ont pas leurs allergènes. La loi demande de les annoncer : en attendant, le site invite vos clients à vous les demander.`, `${aCocher.length} dishes have no allergens. The law requires them: until then, the site invites customers to ask you.`) : t(`« ${aCocher[0].name} » n'a pas ses allergènes. La loi demande de les annoncer : en attendant, le site invite vos clients à vous les demander.`, `“${aCocher[0].name}” has no allergens. The law requires them: until then, the site invites customers to ask you.`)}</p>}
-        <form className="flex flex-wrap gap-2" onSubmit={async (e) => { e.preventDefault(); if (newCat.trim() && await post({ action: "category-add", title: newCat }, t("Rubrique ajoutée.", "Category added."))) setNewCat(""); }}>
+        <form className="flex flex-wrap gap-2" onSubmit={async (e) => { e.preventDefault(); if (newCat.trim() && await post({ action: "category-add", title: newCat }, t("Rubrique ajoutée.", "Category added."))) setNewCat((v) => (v === newCat ? "" : v)); }}>
           <Input className="min-w-40 flex-1" maxLength={60} placeholder={t("Nouvelle rubrique, par exemple « Entrées »", "New category, e.g. “Starters”")} value={newCat} onChange={(e) => setNewCat(e.target.value)} aria-label={t("Nouvelle rubrique", "New category")} />
-          <Button type="submit" variant="secondary" icon={<Plus className="size-4" />} disabled={!newCat.trim()} loading={busy === "category-add"}>{t("Ajouter la rubrique", "Add category")}</Button>
+          <Button type="submit" variant="secondary" icon={<Plus className="size-4" />} disabled={!newCat.trim()} loading={!!newCat.trim() && busy === newCat}>{t("Ajouter la rubrique", "Add category")}</Button>
         </form>
       </Card>
 
@@ -72,15 +77,15 @@ export default function TabCarte() {
         <section key={c.id} className="mb-6" data-carte-category={c.title}>
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1">
             {renaming?.id === c.id ? (
-              <form className="flex min-w-0 flex-1 gap-2" onSubmit={async (e) => { e.preventDefault(); if (renaming.title.trim() && await post({ action: "category-rename", id: c.id, title: renaming.title })) setRenaming(null); }}>
+              <form className="flex min-w-0 flex-1 gap-2" onSubmit={async (e) => { e.preventDefault(); const title = renaming.title.trim(); if (title && await post({ action: "category-rename", id: c.id, title }, undefined, (x) => ({ ...x, categories: x.categories.map((y) => (y.id === c.id ? { ...y, title } : y)) }))) setRenaming((r) => (r?.id === c.id ? null : r)); }}>
                 <Input autoFocus maxLength={60} value={renaming.title} onChange={(e) => setRenaming({ id: c.id, title: e.target.value })} aria-label={t("Nom de la rubrique", "Category name")} />
                 <Button size="sm" type="submit" icon={<Check className="size-4" />}>{t("Garder", "Keep")}</Button>
                 <Button size="sm" type="button" variant="ghost" onClick={() => setRenaming(null)}>{t("Annuler", "Cancel")}</Button>
               </form>
             ) : <h2 className="font-display text-xl [overflow-wrap:anywhere]">{c.title}</h2>}
             <div className="flex flex-wrap items-center gap-1">
-              <Button size="sm" variant="ghost" aria-label={t(`Monter ${c.title}`, `Move ${c.title} up`)} disabled={ci === 0} icon={<ArrowUp className="size-4" />} onClick={() => { const n = move(data.categories.map((x) => x.id), ci, -1); if (n) post({ action: "category-order", ids: n }); }} />
-              <Button size="sm" variant="ghost" aria-label={t(`Descendre ${c.title}`, `Move ${c.title} down`)} disabled={ci === data.categories.length - 1} icon={<ArrowDown className="size-4" />} onClick={() => { const n = move(data.categories.map((x) => x.id), ci, 1); if (n) post({ action: "category-order", ids: n }); }} />
+              <Button size="sm" variant="ghost" aria-label={t(`Monter ${c.title}`, `Move ${c.title} up`)} disabled={ci === 0} icon={<ArrowUp className="size-4" />} onClick={() => ranger("categories", data.categories, ci, -1)} />
+              <Button size="sm" variant="ghost" aria-label={t(`Descendre ${c.title}`, `Move ${c.title} down`)} disabled={ci === data.categories.length - 1} icon={<ArrowDown className="size-4" />} onClick={() => ranger("categories", data.categories, ci, 1)} />
               <Button size="sm" variant="ghost" icon={<Pencil className="size-3.5" />} onClick={() => setRenaming({ id: c.id, title: c.title })}>{t("Renommer", "Rename")}</Button>
               {!items(c.id).length && <Button size="sm" variant="ghost" onClick={() => post({ action: "category-delete", id: c.id }, t("Rubrique supprimée.", "Category deleted."))}>{t("Supprimer", "Delete")}</Button>}
               <Button size="sm" variant="secondary" icon={<Plus className="size-4" />} onClick={() => nouveau(c.id)}>{t("Ajouter un plat", "Add a dish")}</Button>
@@ -90,8 +95,8 @@ export default function TabCarte() {
             {items(c.id).map((i, ii) => (
               <li key={i.id}>
                 <LigneContenu data-carte-item={i.name} image={<Vignette id={i.photo} vide={t("Sans photo", "No photo")} />} gestes={<>
-                  <Button size="sm" variant="ghost" aria-label={t(`Monter ${i.name}`, `Move ${i.name} up`)} disabled={ii === 0} icon={<ArrowUp className="size-4" />} onClick={() => { const n = move(items(c.id).map((x) => x.id), ii, -1); if (n) post({ action: "item-order", ids: n }); }} />
-                  <Button size="sm" variant="ghost" aria-label={t(`Descendre ${i.name}`, `Move ${i.name} down`)} disabled={ii === items(c.id).length - 1} icon={<ArrowDown className="size-4" />} onClick={() => { const n = move(items(c.id).map((x) => x.id), ii, 1); if (n) post({ action: "item-order", ids: n }); }} />
+                  <Button size="sm" variant="ghost" aria-label={t(`Monter ${i.name}`, `Move ${i.name} up`)} disabled={ii === 0} icon={<ArrowUp className="size-4" />} onClick={() => ranger("items", items(c.id), ii, -1)} />
+                  <Button size="sm" variant="ghost" aria-label={t(`Descendre ${i.name}`, `Move ${i.name} down`)} disabled={ii === items(c.id).length - 1} icon={<ArrowDown className="size-4" />} onClick={() => ranger("items", items(c.id), ii, 1)} />
                   <Button size="sm" variant="secondary" onClick={() => setEditing(i)}>{t("Modifier", "Edit")}</Button>
                   {i.status !== "published" && <Button size="sm" loading={busy === i.id} onClick={() => publier(i)}>{t("Publier", "Publish")}</Button>}
                   {i.status === "published" && <Button size="sm" variant="ghost" loading={busy === i.id} onClick={() => post({ action: "item-update", id: i.id, item: { available: !i.available } })}>{i.available ? t("C'est épuisé", "Sold out") : t("De nouveau disponible", "Available again")}</Button>}
@@ -118,10 +123,11 @@ export default function TabCarte() {
       <Button size="sm" variant="ghost" icon={<Archive className="size-4" />} aria-pressed={archives} onClick={() => setArchives((v) => !v)}>{archives ? t("Fermer les archives", "Close archives") : t("Voir les plats archivés", "See archived dishes")}</Button>
       {archives && <ul className="mt-2 grid gap-2" data-carte-archives>
         {archived.map((i) => <li key={i.id}><LigneContenu gestes={<Button size="sm" variant="secondary" loading={busy === i.id} onClick={() => post({ action: "item-status", id: i.id, status: "draft" }, t(`« ${i.name} » est revenu, en brouillon.`, `“${i.name}” is back as a draft.`))}>{t("Remettre dans la carte", "Put back on the menu")}</Button>}><p className="font-medium">{i.name} <span className="font-normal text-muted">{price(i)}</span></p></LigneContenu></li>)}
-        {!archived.length && <li className="text-sm text-muted">{t("Aucun plat archivé.", "No archived dish.")}</li>}
+        {!archived.length && <li className="text-sm text-muted">{loading ? <Spinner /> : t("Aucun plat archivé.", "No archived dish.")}</li>}
       </ul>}
 
-      {editing && <ItemModal key={editing.id ?? "nouveau"} item={editing} categories={data.categories} onClose={() => setEditing(null)} onSave={async (item, publish) => {
+      {/* Sans clé : la même fenêtre reste ouverte quand un plat créé n'a pas pu être publié, et la raison s'y lit. */}
+      {editing && <ItemModal item={editing} categories={data.categories} onClose={() => setEditing(null)} onSave={async (item, publish) => {
         let itemId = editing.id;
         try {
           if (itemId) await api(`/api/projects/${id}/carte`, { body: { action: "item-update", id: itemId, item } });
@@ -149,6 +155,7 @@ function ItemModal({ item, categories, onClose, onSave }: { item: Partial<Item> 
   const texte = ecrireAllergenes(al), repondu = allergenesRemplis(texte);
   const cocher = (cle: Allergene) => setAl((a) => ({ ...a, aucun: false, coches: a.coches.includes(cle) ? a.coches.filter((x) => x !== cle) : [...a.coches, cle] }));
   const save = async (publish: boolean) => {
+    if (busy) return; // un double clic ne crée pas deux plats
     const prix = lireNombre(f.priceStr);
     if (!(f.name ?? "").trim()) return setError(t("Donnez un nom au plat.", "Give the dish a name."));
     if (prix === undefined) return setError(t(`« ${f.priceStr} » n'est pas un prix : écrivez par exemple 14,50.`, `“${f.priceStr}” is not a price: write e.g. 14.50.`));

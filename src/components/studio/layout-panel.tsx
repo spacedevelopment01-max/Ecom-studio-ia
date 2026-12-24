@@ -11,7 +11,7 @@ import { useT } from "../i18n";
 export type LayoutChoice = { key: string; label: string; value: string | boolean; options?: { value: string; label: string }[] };
 export type LayoutSection = { template: string; id: string; type: string; name: string; locked: boolean; layout?: LayoutChoice[] };
 
-export function LayoutPanel({ sections, onApply, busy }: { sections: LayoutSection[]; onApply: (s: LayoutSection, key: string, value: string | boolean, label: string) => void; busy?: boolean }) {
+export function LayoutPanel({ sections, onApply }: { sections: LayoutSection[]; onApply: (s: LayoutSection, key: string, value: string | boolean, label: string) => void }) {
   const t = useT();
   const usable = sections.filter((s) => s.layout?.length);
   if (!usable.length) return <p className="text-sm text-muted">{t("Ce thème ne propose pas de choix de disposition ici : réglez l'en-tête et le pied de page dans l'éditeur de thème Shopify.", "This theme offers no layout choices here: set the header and footer in the Shopify theme editor.")}</p>;
@@ -22,7 +22,7 @@ export function LayoutPanel({ sections, onApply, busy }: { sections: LayoutSecti
         return (
           <section key={`${s.template}:${s.id}`} aria-label={s.name} data-layout-section={s.type}>
             <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold"><Icon className="size-4 text-signal" aria-hidden /> {s.name}</h3>
-            {s.locked && <p className="mb-2 rounded-xl bg-warn-soft px-3 py-2 text-xs text-warn">{t("Section validée (verrouillée) : déverrouillez-la dans Structure pour la modifier.", "Approved (locked) section: unlock it in Structure to change it.")}</p>}
+            {s.locked && <p className="mb-2 rounded-xl bg-warn-soft px-3 py-2 text-xs text-warn">{t("Section validée (verrouillée) : déverrouillez-la dans « Parties de la page », menu « … », pour la modifier.", "Approved (locked) section: unlock it in “Page parts”, “…” menu, to change it.")}</p>}
             <div className="grid gap-3">
               {s.layout!.map((c) => (
                 <div key={c.key}>
@@ -37,7 +37,7 @@ export function LayoutPanel({ sections, onApply, busy }: { sections: LayoutSecti
                             type="button"
                             role="radio"
                             aria-checked={on}
-                            disabled={busy || s.locked || on}
+                            disabled={s.locked || on}
                             onClick={() => onApply(s, c.key, o.value, `${s.name} · ${c.label} : ${o.label}`)}
                             className={cx("inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-left text-xs transition-colors", on ? "border-signal bg-signal text-signal-ink" : "border-line bg-card hover:border-ink disabled:opacity-50")}
                           >
@@ -51,7 +51,7 @@ export function LayoutPanel({ sections, onApply, busy }: { sections: LayoutSecti
                       type="button"
                       role="switch"
                       aria-checked={c.value === true}
-                      disabled={busy || s.locked}
+                      disabled={s.locked}
                       onClick={() => onApply(s, c.key, c.value !== true, `${s.name} · ${c.label} : ${c.value === true ? t("non", "no") : t("oui", "yes")}`)}
                       className={cx("inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs", c.value === true ? "border-signal bg-signal-soft text-signal" : "border-line bg-card")}
                     >

@@ -16,6 +16,7 @@ import { useRelecture } from "./publications-commun";
 import { MediaPicker } from "./common";
 import { useT } from "../i18n";
 import { LigneContenu, lireNombre, nb, Rate, Vignette } from "./contenus-commun";
+import { dansLOrdre, deplace, useGestes } from "./gestes";
 import { estAlimentaire, lignePrixUnite, manquePourVendre, REMISE_MAX_ALIMENT, UNITES } from "@/lib/products/infos-obligatoires";
 import { enHtml, enTexte } from "@/lib/products/texte-description";
 import { contient } from "@/lib/recherche";
@@ -40,13 +41,15 @@ export default function TabCatalogue() {
   const t = useT();
   const toast = useToast();
   const [archives, setArchives] = useState(false);
-  const { data, reload, error } = useApi<View>(`/api/projects/${id}/products${archives ? "?archives=1" : ""}`);
+  const { data, reload, error, loading, setData } = useApi<View>(`/api/projects/${id}/products${archives ? "?archives=1" : ""}`);
   useRelecture(() => void reload(), /tache-finie/);
   const [editing, setEditing] = useState<Product | "new" | null>(null);
   const [fenetre, setFenetre] = useState<"liste" | "prix" | "boutique" | null>(null);
   const [couper, setCouper] = useState<Store | null>(null);
   const [q, setQ] = useState(""), [limite, setLimite] = useState(PAR_PAGE);
-  const [busy, setBusy] = useState<string | null>(null);
+  const { busy, faire } = useGestes(reload);
+  // Un échange avec une boutique peut durer : il n'attend pas les autres gestes, et ne les fait pas attendre.
+  const [envoi, setEnvoi] = useState<string | null>(null);
   const [report, setReport] = useState<Report | null>(null);
   // Une étoile-produit du ciel (« …/catalogue?produit=… ») ouvre directement sa fiche, une seule fois.
   useAdresse((u) => {
@@ -58,14 +61,23 @@ export default function TabCatalogue() {
   }, !!data);
   if (!data) return error ? <Rate message={error} reessayer={reload} /> : <div className="grid place-items-center py-20"><Spinner /></div>;
   if (data.services) return <Card className="p-6"><Empty icon={<Boxes className="size-6" />} title={t("Vous vendez des prestations", "You sell services")}>{t("Elles s'écrivent dans « Activité », avec leur prix et leur durée.", "They are written in “Business”, with their price and duration.")}</Empty></Card>;
-  const patch = async (b: Record<string, unknown>, done?: string) => { if (busy) return; setBusy(String(b.id)); try { await api(`/api/projects/${id}/products`, { method: "PATCH", body: b }); if (done) toast("ok", done); await reload(); } catch (e) { toast("bad", (e as Error).message); } finally { setBusy(null); } };
+  const patch = (b: Record<string, unknown>, done?: string) => {
+    if (b.version !== undefined && busy === b.id) return; // le même geste appuyé deux fois : le second porterait une fiche déjà dépassée
+    faire(b.move ? "ordre" : String(b.id), () => api(`/api/projects/${id}/products`, { method: "PATCH", body: b })).then(() => { if (done) toast("ok", done); }, (e) => toast("bad", (e as Error).message));
+  };
   const sync = async (store: Store, action: "push" | "import") => {
-    setBusy(`${action}:${store.id}`);
+    setEnvoi(`${action}:${store.id}`);
     try { const r = await api<{ report: Report }>(`/api/projects/${id}/products/sync`, { method: "POST", body: { store: store.id, action } }); setReport(r.report); reload(); }
     catch (e) { toast("bad", (e as Error).message); }
-    setBusy(null);
+    setEnvoi(null);
   };
   const stockOf = (p: Product) => (p.variants.every((v) => v.stock === null) ? null : p.variants.reduce((n, v) => n + (v.stock ?? 0), 0));
+  const ranger = (p: Product, i: number, dir: -1 | 1) => {
+    const ids = deplace(vivants.map((x) => x.id), i, dir);
+    if (!ids) return;
+    setData((v) => v && { ...v, products: dansLOrdre(v.products, ids) });
+    patch({ id: p.id, move: dir < 0 ? "up" : "down" });
+  };
   const vivants = data.products.filter((p) => p.status !== "archived"), archived = data.products.filter((p) => p.status === "archived");
   const list = vivants.filter((p) => contient([p.data.title, ...p.data.categories, ...p.variants.map((v) => v.sku)], q));
   const sansFabricant = vivants.filter((p) => p.manque.length).length;
@@ -91,8 +103,8 @@ export default function TabCatalogue() {
             const stock = stockOf(p), i = vivants.indexOf(p), n = p.variants.length;
             return (
               <LigneContenu key={p.id} data-catalogue-product={p.id} image={p.images[0] ? <img src={p.images[0].url} alt={p.images[0].alt} loading="lazy" className="size-20 shrink-0 rounded-xl object-cover" /> : <Vignette id={null} vide={t("Sans photo", "No photo")} />} gestes={<>
-                {!q.trim() && <><Button size="sm" variant="ghost" aria-label={t(`Monter ${p.data.title}`, `Move ${p.data.title} up`)} disabled={i === 0} onClick={() => patch({ id: p.id, move: "up" })} icon={<ArrowUp className="size-4" />} />
-                <Button size="sm" variant="ghost" aria-label={t(`Descendre ${p.data.title}`, `Move ${p.data.title} down`)} disabled={i === vivants.length - 1} onClick={() => patch({ id: p.id, move: "down" })} icon={<ArrowDown className="size-4" />} /></>}
+                {!q.trim() && <><Button size="sm" variant="ghost" aria-label={t(`Monter ${p.data.title}`, `Move ${p.data.title} up`)} disabled={i === 0} onClick={() => ranger(p, i, -1)} icon={<ArrowUp className="size-4" />} />
+                <Button size="sm" variant="ghost" aria-label={t(`Descendre ${p.data.title}`, `Move ${p.data.title} down`)} disabled={i === vivants.length - 1} onClick={() => ranger(p, i, 1)} icon={<ArrowDown className="size-4" />} /></>}
                 {p.status === "active" && data.fiches?.[p.handle] ? <Link className="inline-flex h-8 items-center gap-1 px-2 text-[13px] underline" href={`/studio/${id}/boutique?page=${encodeURIComponent(data.fiches[p.handle])}`} data-catalogue-fiche>{t("Voir sa fiche", "View its page")}</Link> : p.status === "active" && data.apercu && <a className="inline-flex h-8 items-center gap-1 px-2 text-[13px] underline" href={`/preview/${id}/v/current/products/${p.handle}`} target="_blank" rel="noreferrer">{t("Aperçu", "Preview")}</a>}
                 <Button size="sm" variant="secondary" onClick={() => setEditing(p)}>{t("Modifier", "Edit")}</Button>
                 {p.status === "draft" && <Button size="sm" loading={busy === p.id} onClick={() => patch({ id: p.id, version: p.version, product: { status: "active" } }, t(`« ${p.data.title} » est en vente.`, `“${p.data.title}” is on sale.`))}>{t("Mettre en vente", "Put on sale")}</Button>}
@@ -118,7 +130,7 @@ export default function TabCatalogue() {
         <div><Button size="sm" variant="ghost" icon={<Archive className="size-4" />} aria-pressed={archives} onClick={() => setArchives((v) => !v)}>{archives ? t("Fermer les archives", "Close archives") : t("Voir les produits archivés", "See archived products")}</Button></div>
         {archives && <div className="grid gap-2" data-catalogue-archives>
           {archived.map((p) => <LigneContenu key={p.id} gestes={<Button size="sm" variant="secondary" loading={busy === p.id} onClick={() => patch({ id: p.id, archive: false }, t(`« ${p.data.title} » est revenu, en brouillon.`, `“${p.data.title}” is back as a draft.`))}>{t("Sortir des archives", "Unarchive")}</Button>}><p className="font-medium">{p.data.title}</p></LigneContenu>)}
-          {!archived.length && <p className="text-sm text-muted">{t("Aucun produit archivé.", "No archived product.")}</p>}
+          {!archived.length && <p className="text-sm text-muted">{loading ? <Spinner /> : t("Aucun produit archivé.", "No archived product.")}</p>}
         </div>}
       </Card>
 
@@ -145,8 +157,8 @@ export default function TabCatalogue() {
           {!data.stores.length && <p className="text-sm text-muted">{t("Aucune boutique reliée.", "No store linked.")}</p>}
           {data.stores.map((s) => (
             <LigneContenu key={s.id} data-catalogue-boutique={s.platform} gestes={<>
-              <Button size="sm" icon={<RefreshCw className="size-4" />} loading={busy === `push:${s.id}`} disabled={!!busy} onClick={() => sync(s, "push")}>{t("Envoyer mes produits", "Send my products")}</Button>
-              <Button size="sm" variant="secondary" icon={<Download className="size-4" />} loading={busy === `import:${s.id}`} disabled={!!busy} onClick={() => sync(s, "import")}>{t("Reprendre les siens", "Bring its own in")}</Button>
+              <Button size="sm" icon={<RefreshCw className="size-4" />} loading={envoi === `push:${s.id}`} disabled={!!envoi} onClick={() => sync(s, "push")}>{t("Envoyer mes produits", "Send my products")}</Button>
+              <Button size="sm" variant="secondary" icon={<Download className="size-4" />} loading={envoi === `import:${s.id}`} disabled={!!envoi} onClick={() => sync(s, "import")}>{t("Reprendre les siens", "Bring its own in")}</Button>
               {s.lastReport && <Button size="sm" variant="ghost" onClick={() => setReport(s.lastReport)}>{t("Dernier envoi", "Last send")}</Button>}
               {s.parConnexion ? <Link href={`/studio/${id}/connexions`} className="inline-flex min-h-8 items-center px-3 text-[13px] font-medium underline-offset-4 hover:underline">{t("Sa liaison", "Its link")}</Link> : <Button size="sm" variant="ghost" onClick={() => setCouper(s)}>{t("Ne plus relier", "Unlink")}</Button>}
             </>}>
@@ -157,13 +169,13 @@ export default function TabCatalogue() {
         </div>
       </Card>
 
-      {editing && <ProductEditor product={editing === "new" ? null : editing} autres={vivants.length} templates={data.templates} onClose={() => setEditing(null)} onSaved={async () => { setEditing(null); toast("ok", t("Fiche enregistrée. Votre site s'en sert tout de suite.", "Listing saved. Your site uses it right away.")); await reload(); }} />}
+      {editing && <ProductEditor product={editing === "new" ? null : editing} autres={vivants.length} templates={data.templates} onClose={() => setEditing(null)} onPerime={reload} onSaved={async () => { setEditing(null); toast("ok", t("Fiche enregistrée. Votre site s'en sert tout de suite.", "Listing saved. Your site uses it right away.")); await reload(); }} />}
       {fenetre === "boutique" && <ConnectStore onClose={() => setFenetre(null)} onDone={() => { setFenetre(null); reload(); }} />}
-      {fenetre === "prix" && <PlusieursPrix produits={vivants} onClose={() => setFenetre(null)} onSaved={async (changes) => { setFenetre(null); toast("ok", t(nb(changes.length, "prix changé", "prix changés"), nb(changes.length, "price changed", "prices changed"))); await reload(); }} />}
+      {fenetre === "prix" && <PlusieursPrix produits={vivants} onClose={() => setFenetre(null)} onPerime={reload} onSaved={async (combien) => { setFenetre(null); toast("ok", t(nb(combien, "prix changé", "prix changés"), nb(combien, "price changed", "prices changed"))); await reload(); }} />}
       {fenetre === "liste" && <ListeProduits nombre={vivants.length} onClose={() => setFenetre(null)} onDone={async () => { await reload(); }} />}
       {couper && <Modal open onClose={() => setCouper(null)} title={t(`Ne plus relier ${couper.store} ?`, `Unlink ${couper.store}?`)}>
         <p className="text-sm">{t("Vos produits restent ici et dans la boutique. Vos changements n'y partiront plus, et il faudra redonner l'accès pour la relier.", "Your products stay here and in the store. Changes will no longer be sent, and you'll need to give access again to link it.")}</p>
-        <div className="mt-5 flex justify-end gap-2"><Button variant="ghost" onClick={() => setCouper(null)}>{t("Garder", "Keep")}</Button><Button loading={busy === "couper"} onClick={async () => { setBusy("couper"); try { await api(`/api/projects/${id}/products/stores?id=${couper.id}`, { method: "DELETE" }); setCouper(null); await reload(); } catch (e) { toast("bad", (e as Error).message); } finally { setBusy(null); } }}>{t("Ne plus relier", "Unlink")}</Button></div>
+        <div className="mt-5 flex justify-end gap-2"><Button variant="ghost" onClick={() => setCouper(null)}>{t("Garder", "Keep")}</Button><Button loading={envoi === "couper"} onClick={async () => { setEnvoi("couper"); try { await api(`/api/projects/${id}/products/stores?id=${couper.id}`, { method: "DELETE" }); setCouper(null); await reload(); } catch (e) { toast("bad", (e as Error).message); } finally { setEnvoi(null); } }}>{t("Ne plus relier", "Unlink")}</Button></div>
       </Modal>}
       <Modal open={!!report} onClose={() => setReport(null)} title={t("Ce qui a été échangé", "What was exchanged")} wide>
         {report && <ReportView report={report} />}
@@ -173,7 +185,7 @@ export default function TabCatalogue() {
 }
 
 /** Plusieurs prix d'un coup : on écrit les nouveaux, ou on applique une hausse ou une baisse à ceux qui sont cochés. */
-function PlusieursPrix({ produits, onClose, onSaved }: { produits: Product[]; onClose: () => void; onSaved: (c: { productId: string; avant: number; apres: number; titre: string }[]) => void }) {
+function PlusieursPrix({ produits, onClose, onPerime, onSaved }: { produits: Product[]; onClose: () => void; /** Un produit a changé entre-temps : la liste se relit, ce qu'il a écrit reste. */ onPerime: () => unknown; /** Combien de prix ont changé, ceux des versions compris. */ onSaved: (n: number) => void }) {
   const { id } = useProject();
   const t = useT();
   const lignes = useMemo(() => produits.flatMap((p) => [{ cle: p.id, p, v: null as Variant | null, avant: p.data.price }, ...p.variants.filter((v) => v.price != null && v.price !== p.data.price).map((v) => ({ cle: `${p.id}:${v.id}`, p, v, avant: v.price }))]), [produits]);
@@ -189,15 +201,16 @@ function PlusieursPrix({ produits, onClose, onSaved }: { produits: Product[]; on
     setEcrits((e) => ({ ...e, ...Object.fromEntries(lignes.filter((l) => coches.has(l.cle) && l.avant != null).map((l) => { const x = l.avant! * (1 + (sens * n) / 100); return [l.cle, euros(arrondi === "non" ? Math.round(x) : arrondi === "00" ? Math.max(100, Math.round(x / 100) * 100) : Math.max(90, Math.round((x - 90) / 100) * 100 + 90))]; })) }));
   };
   const save = async () => {
+    if (busy) return;
     const faux = lignes.find((l) => lu(l) === undefined || (lu(l) === null && l.avant != null));
     if (faux) return setError(t(`Le prix de « ${faux.p.data.title} » n'est pas lisible.`, `The price of “${faux.p.data.title}” is unreadable.`));
     setBusy(true); setError(null);
     try {
       const par = new Map<string, { id: string; version: number; prix: number; variantes: { id: string; prix: number }[] }>();
       for (const l of changes) { const x = par.get(l.p.id) ?? { id: l.p.id, version: l.p.version, prix: l.p.data.price ?? lu(l)!, variantes: [] }; if (l.v) x.variantes.push({ id: l.v.id, prix: lu(l)! }); else x.prix = lu(l)!; par.set(l.p.id, x); }
-      const r = await api<{ changes: { productId: string; avant: number; apres: number; titre: string }[] }>(`/api/projects/${id}/products/liste`, { body: { action: "prix", liste: [...par.values()] } });
-      onSaved(r.changes);
-    } catch (e) { setError((e as Error).message); setBusy(false); }
+      await api(`/api/projects/${id}/products/liste`, { body: { action: "prix", liste: [...par.values()] } });
+      onSaved(changes.length);
+    } catch (e) { if ((e as { code?: string }).code === "stale_product") void onPerime(); setError((e as Error).message); setBusy(false); }
   };
   return (
     <Modal open onClose={onClose} title={t("Changer plusieurs prix", "Change several prices")} wide>
@@ -251,6 +264,7 @@ function ListeProduits({ nombre, onClose, onDone }: { nombre: number; onClose: (
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   };
   const rentrer = async () => {
+    if (busy) return;
     setBusy(true); setError(null);
     try {
       const r = await api<{ crees: number; modifies: number }>(`/api/projects/${id}/products/liste`, { body: { action: "rentrer", texte } });
@@ -307,7 +321,7 @@ export function ConnectStore({ onClose, onDone, initiale }: { onClose: () => voi
   const [busy, setBusy] = useState(false);
   return (
     <Modal open onClose={onClose} title={initiale ? t(`Relier votre boutique ${PLATFORM[initiale]}`, `Link your ${PLATFORM[initiale]} store`) : t("Relier une boutique", "Link a store")}>
-      <form className="grid gap-3" onSubmit={async (e) => { e.preventDefault(); setBusy(true); try { await api(`/api/projects/${id}/products/stores`, { method: "POST", body: f }); toast("ok", t("Boutique reliée : l'accès fonctionne.", "Store linked: access works.")); onDone(); } catch (err) { toast("bad", (err as Error).message); } setBusy(false); }}>
+      <form className="grid gap-3" onSubmit={async (e) => { e.preventDefault(); if (busy) return; setBusy(true); try { await api(`/api/projects/${id}/products/stores`, { method: "POST", body: f }); toast("ok", t("Boutique reliée : l'accès fonctionne.", "Store linked: access works.")); onDone(); } catch (err) { toast("bad", (err as Error).message); } setBusy(false); }}>
         {!initiale && <Field label={t("Votre boutique est sur", "Your store runs on")}><Select value={f.platform} onChange={(e) => setF({ ...f, platform: e.target.value as Store["platform"] })}>{Object.entries(PLATFORM).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>}
         <Field label={f.platform === "shopify" ? t("Adresse Shopify (nom.myshopify.com)", "Shopify address (name.myshopify.com)") : t("Adresse de la boutique (https://…)", "Store address (https://…)")}><Input value={f.url} onChange={(e) => setF({ ...f, url: e.target.value })} required /></Field>
         {f.platform === "shopify" ? (
@@ -330,7 +344,7 @@ const VIDE: Data = { title: "", description_html: "", vendor: "", productType: "
 const SECURITE = { fabricant: "", adresse: "", courriel: "", responsableUE: "", reference: "", avertissements: "" };
 const keyOf = (o: string[]) => o.map((x) => x.toLowerCase()).join("\u0000");
 
-function ProductEditor({ product, autres, templates, onClose, onSaved }: { product: Product | null; autres: number; templates: string[]; onClose: () => void; onSaved: (avant: Product | null, apres: Data) => Promise<void> }) {
+function ProductEditor({ product, autres, templates, onClose, onPerime, onSaved }: { product: Product | null; autres: number; templates: string[]; onClose: () => void; /** La fiche a changé entre-temps : la liste se relit, pour que la rouvrir la montre à jour. */ onPerime: () => unknown; onSaved: (avant: Product | null, apres: Data) => Promise<void> }) {
   useALEcran("produit", product?.id);
   const { id } = useProject();
   const t = useT();
@@ -339,7 +353,7 @@ function ProductEditor({ product, autres, templates, onClose, onSaved }: { produ
   const [status, setStatus] = useState(product?.status === "draft" ? "draft" : "active");
   const [description, setDescription] = useState(() => enTexte(product?.data.description_html ?? ""));
   // Les nombres s'écrivent librement ; ils sont relus au moment d'enregistrer, et une faute est dite.
-  const [n, setN] = useState<Record<string, string>>({ prix: euros(product?.data.price ?? null), barre: euros(product?.data.compareAt ?? null), plusBas: euros(product?.barre.plusBas ?? null), contenance: product?.data.contenance ? String(product.data.contenance.quantite).replace(".", ",") : "" });
+  const [n, setN] = useState<Record<string, string>>({ prix: euros(product?.data.price ?? null), barre: euros(product?.data.compareAt ?? null), plusBas: euros(product?.barre.plusBas ?? null), contenance: product?.data.contenance ? String(product.data.contenance.quantite).replace(".", ",") : "", poids: product?.data.weightGrams == null ? "" : String(product.data.weightGrams) });
   const [unite, setUnite] = useState(product?.data.contenance?.unite ?? "g");
   const [optionsTexte, setOptionsTexte] = useState<string[]>((product?.data.options ?? []).map((o) => o.values.join(", ")));
   const [partout, setPartout] = useState(false);
@@ -378,11 +392,13 @@ function ProductEditor({ product, autres, templates, onClose, onSaved }: { produ
   const barre = centimes("barre");
   const champ = (cle: string, props: Record<string, unknown> = {}) => <Input inputMode="decimal" value={n[cle] ?? ""} onChange={(e) => setN((x) => ({ ...x, [cle]: e.target.value }))} {...props} />;
   const save = async () => {
-    const prix = centimes("prix"), plusBas = centimes("plusBas"), quantite = lireNombre(n.contenance ?? "");
+    if (busy) return; // un double clic ne crée pas deux produits
+    const prix = centimes("prix"), plusBas = centimes("plusBas"), quantite = lireNombre(n.contenance ?? ""), poids = lireNombre(n.poids ?? "");
     const dire = (m: string) => setError(m);
     if (!d.title.trim()) return dire(t("Donnez un nom au produit.", "Give the product a name."));
     if (prix === undefined || barre === undefined || plusBas === undefined) return dire(t("Un prix n'est pas lisible : écrivez par exemple 24,90.", "A price is unreadable: write e.g. 24.90."));
     if (quantite === undefined || (quantite != null && quantite <= 0)) return dire(t("La quantité vendue n'est pas lisible : écrivez par exemple 250.", "The quantity is unreadable: write e.g. 250."));
+    if (poids === undefined) return dire(t("Le poids du colis n'est pas lisible : écrivez par exemple 250.", "The parcel weight is unreadable: write e.g. 250."));
     if (barre != null && prix != null && barre <= prix) return dire(t("Le prix barré doit être plus haut que le prix de vente.", "The crossed-out price must be higher than the selling price."));
     if (aliment && plusBas != null && prix != null && (1 - prix / plusBas) * 100 > REMISE_MAX_ALIMENT + 0.05) return dire(t(`Pour un produit qui se mange ou se boit, la loi limite la remise à ${REMISE_MAX_ALIMENT} %.`, `For food and drink, the law limits discounts to ${REMISE_MAX_ALIMENT}%.`));
     const incomplete = d.options.find((o) => !o.name.trim() || !o.values.length);
@@ -390,15 +406,25 @@ function ProductEditor({ product, autres, templates, onClose, onSaved }: { produ
     for (const [i, v] of rows.entries()) for (const c of ["prix", "stock"]) { const x = lireNombre(n[`${c}:${keyOf(v.options)}`] ?? ""); if (x === undefined || (c === "stock" && x != null && !Number.isInteger(x))) return dire(t(`« ${v.options.join(" / ") || d.title} » : ${c === "stock" ? "la quantité" : "le prix"} n'est pas lisible.`, `“${v.options.join(" / ") || d.title}”: ${c === "stock" ? "quantity" : "price"} unreadable (row ${i + 1}).`)); }
     setBusy(true); setError(null);
     try {
-      const apres: Data = { ...d, title: d.title.trim(), price: prix, compareAt: barre, contenance: quantite ? { quantite, unite } : null, securite: Object.values(sec).some((x) => x.trim()) ? sec : null, description_html: description === enTexte(product?.data.description_html ?? "") ? d.description_html : enHtml(description) };
+      const apres: Data = { ...d, title: d.title.trim(), price: prix, compareAt: barre, contenance: quantite ? { quantite, unite } : null, weightGrams: poids == null ? null : Math.round(poids), securite: Object.values(sec).some((x) => x.trim()) ? sec : null, description_html: description === enTexte(product?.data.description_html ?? "") ? d.description_html : enHtml(description) };
       const version = (v: Variant) => { const k = keyOf(v.options), p = n[`prix:${k}`], s = n[`stock:${k}`]; const pv = p === undefined ? v.price : p.trim() ? Math.round(lireNombre(p)! * 100) : null; return { options: v.options, sku: v.sku, price: d.options.length ? pv : null, compareAt: v.compareAt != null ? barre : null, stock: s === undefined ? v.stock : s.trim() ? lireNombre(s)! : null, stockPolicy: v.stockPolicy, image: v.image, barcode: v.barcode, weightGrams: v.weightGrams }; };
       const body = { ...apres, status, variants: rows.map(version) };
       const plusBas30 = barre != null ? plusBas : null;
       if (product) await api(`/api/projects/${id}/products`, { method: "PATCH", body: { id: product.id, version: product.version, product: body, plusBas30, ...(partout ? { securitePartout: true } : {}) } });
       else await api(`/api/projects/${id}/products`, { method: "POST", body: { ...body, plusBas30 } });
       await onSaved(product, apres);
-    } catch (e) { setError((e as Error).message); setBusy(false); }
+    } catch (e) {
+      const perime = (e as { code?: string }).code === "stale_product";
+      if (perime) void onPerime();
+      setError(perime ? t("Ce produit a changé entre-temps, par SINA, une vente ou un autre écran. Fermez cette fiche et rouvrez-la : elle sera à jour.", "This product changed in the meantime, by SINA, a sale or another screen. Close this listing and open it again: it will be up to date.") : (e as Error).message);
+      setBusy(false);
+    }
   };
+  // Les valeurs d'un choix (« Petite, Grande ») se rangent quand on quitte leur case : la page grandissait alors sous le doigt, et le clic sur
+  // « Enregistrer » se perdait. Le bouton ne prend plus la main avant le clic ; il range d'abord ce qui vient d'être écrit, puis enregistre.
+  const dernier = useRef(save);
+  dernier.current = save;
+  const enregistrer = () => { (document.activeElement as HTMLElement | null)?.blur(); setTimeout(() => void dernier.current()); };
   const bloc = "grid gap-3 rounded-2xl border border-line p-4";
   const manque = manquePourVendre(d);
   return (
@@ -475,14 +501,14 @@ function ProductEditor({ product, autres, templates, onClose, onSaved }: { produ
             <Field label={t("Marque du produit", "Product brand")}><Input value={d.vendor} maxLength={120} onChange={(e) => set("vendor", e.target.value)} /></Field>
             <Field label={t("Genre de produit", "Product type")}><Input value={d.productType} maxLength={120} onChange={(e) => set("productType", e.target.value)} /></Field>
             <Field label={t("Code-barres", "Barcode")}><Input value={d.barcode} maxLength={40} onChange={(e) => set("barcode", e.target.value)} /></Field>
-            <Field label={t("Poids du colis, en grammes", "Parcel weight, in grams")}><Input inputMode="numeric" value={d.weightGrams ?? ""} onChange={(e) => set("weightGrams", e.target.value === "" ? null : Math.max(0, Math.trunc(Number(e.target.value)) || 0))} /></Field>
+            <Field label={t("Poids du colis, en grammes", "Parcel weight, in grams")}>{champ("poids")}</Field>
             <Field label={t("Titre dans Google", "Title in Google")}><Input value={d.seo.title} maxLength={70} onChange={(e) => set("seo", { ...d.seo, title: e.target.value })} /></Field>
             <Field label={t("Phrase dans Google", "Sentence in Google")}><Input value={d.seo.description} maxLength={320} onChange={(e) => set("seo", { ...d.seo, description: e.target.value })} /></Field>
             {(templates.length > 1 || d.templateSuffix) && <Field label={t("Présentation de la page", "Page layout")}><Select value={d.templateSuffix} onChange={(e) => set("templateSuffix", e.target.value)}>{templates.map((s) => <option key={s} value={s}>{s || t("La même pour tous mes produits", "The same for all my products")}</option>)}{d.templateSuffix && !templates.includes(d.templateSuffix) && <option value={d.templateSuffix}>{d.templateSuffix}</option>}</Select></Field>}
           </div>
         </details>
         {error && <p role="alert" className="rounded-xl bg-bad-soft px-3 py-2 text-sm text-bad">{error}</p>}
-        <div className="flex justify-end gap-2"><Button variant="ghost" onClick={onClose}>{t("Annuler", "Cancel")}</Button><Button loading={busy} onClick={save}>{t("Enregistrer", "Save")}</Button></div>
+        <div className="flex justify-end gap-2"><Button variant="ghost" onClick={onClose}>{t("Annuler", "Cancel")}</Button><Button loading={busy} onMouseDown={(e) => e.preventDefault()} onClick={enregistrer}>{t("Enregistrer", "Save")}</Button></div>
       </div>
       <MediaPicker open={picker} onClose={() => setPicker(false)} multiple kinds={["image"]} title={t("Les photos du produit", "Product photos")} onPick={(sel) => { set("images", [...d.images, ...sel.filter((a) => !d.images.some((x) => x.assetId === a.id)).map((a) => ({ assetId: a.id, alt: "" }))]); setPicker(false); }} />
     </Modal>

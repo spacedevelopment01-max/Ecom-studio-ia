@@ -18,11 +18,16 @@ import { useAgentPanel } from "./agent-ui-context";
 import { PanneauElement, PanneauSections } from "./site-edition-panneaux";
 import { FenetreAjouter, FenetreEnLigne, FenetreMenu, FenetrePages, FenetreVersions } from "./site-edition-fenetres";
 import type { Agir, Designe, EtatDuSite } from "./site-edition-types";
+import { garder, lireGarde, useGarde } from "./garde";
+import { useGestes } from "./gestes";
 
 export type CustomThemeInfo = { rev: number; family: string; style: string; chosen: boolean; pages: { key: string; label: string; /** La fiche d'un produit de son catalogue. */ produit?: boolean }[]; sampleTexts: boolean; /** Repère des photos du catalogue : l'aperçu se recharge dès qu'un produit reçoit sa photo. */ photos?: string } | null;
 
 const LARGEURS = { ordinateur: 1280, tablette: 820, telephone: 390 } as const;
 type Appareil = keyof typeof LARGEURS;
+const APPAREILS = Object.keys(LARGEURS) as Appareil[];
+/** Ces gestes se répètent exprès (« Monter » deux fois) ; pour les autres, un double clic ne compte qu'une fois : une seule copie, une seule page de plus. */
+const SE_REPETE = new Set(["deplacer", "annuler", "retablir"]);
 
 /** Message envoyé à SINA pour un élément désigné (format lu par SINA, voir la consigne de l'étape 6). */
 export function designationMessage(p: Pick<Designe, "uid" | "page" | "kind" | "path" | "text" | "src" | "role">, pageLabel: string, ask: string): string {
@@ -37,15 +42,20 @@ export function CustomThemeBoutique({ projectId, onShowStore, dessins, pageVoulu
   const { setOpen: openSina } = useAgentPanel();
   const cadre = useRef<HTMLIFrameElement>(null), boite = useRef<HTMLDivElement>(null), zone = useRef<HTMLDivElement>(null), defile = useRef(0), aRevoir = useRef<string | null>(null);
   // Lot 4 : le clic désigne tout de suite (« le client clique sur n'importe quel élément ») ; « Naviguer » rend les liens.
-  const [page, setPage] = useState<string | null>(pageVoulue ?? null), [appareil, setAppareil] = useState<Appareil>("ordinateur"), [picking, setPicking] = useState(true);
+  const [page, setPage] = useState<string | null>(pageVoulue ?? null), [picking, setPicking] = useState(true);
+  // L'ordinateur d'un site ne se lit pas sur un téléphone : l'aperçu y commence en vue téléphone. Son choix, lui, se retrouve à la visite d'après.
+  const [petit, setPetit] = useState(false), [appareil, setAppareil] = useGarde<Appareil>("site:appareil", petit ? "telephone" : "ordinateur", APPAREILS);
+  useEffect(() => setPetit(window.matchMedia("(max-width: 640px)").matches), []);
+  // La page qu'il regardait aussi (celle qui n'existe plus laisse la place à l'accueil).
+  const clePage = `site:page:${projectId}`;
+  useEffect(() => { const g = pageVoulue ? null : lireGarde(clePage); if (g) setPage((p) => p ?? g); }, [clePage]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (page) garder(clePage, page); }, [clePage, page]);
   useALEcran("page", page ?? "accueil");
-  const [designe, setDesigne] = useState<Designe | null>(null), [sent, setSent] = useState(""), [occupe, setOccupe] = useState<string | null>(null);
+  const [designe, setDesigne] = useState<Designe | null>(null), [sent, setSent] = useState(""), [pose, setPose] = useState(false);
   const [volet, setVolet] = useState<"sections" | null>(null), [fenetre, setFenetre] = useState<"pages" | "menu" | "versions" | "ligne" | null>(null);
   const [ajout, setAjout] = useState<{ apres: string | null } | null>(null), [choisie, setChoisie] = useState<string | null>(null);
   const [boiteL, setBoiteL] = useState(0), [zoneL, setZoneL] = useState(0);
   const [poser, setPoser] = useState<string | null>(null), [posee, setPosee] = useState(false);
-  // L'ordinateur d'un site ne se lit pas sur un téléphone : l'aperçu y commence en vue téléphone.
-  useEffect(() => { if (window.matchMedia("(max-width: 640px)").matches) setAppareil("telephone"); }, []);
   // Nouvelle version (SINA a modifié le thème) : relecture régulière, l'aperçu se recharge sur la page en cours.
   useEffect(() => { const h = setInterval(() => relireInfo(), 5000); return () => clearInterval(h); }, [relireInfo]);
   // Coordonnées corrigées dans « Votre entreprise » : l'aperçu se recharge tout de suite.
@@ -82,23 +92,32 @@ export function CustomThemeBoutique({ projectId, onShowStore, dessins, pageVoulu
     return () => removeEventListener("message", on);
   }, [current, picking, post]);
 
-  /** Un geste du client : enregistré tout de suite, l'aperçu se recharge au même endroit. */
+  /**
+   * Un geste du client : enregistré tout de suite, l'aperçu se recharge au même endroit. Chacun attend le précédent et part de la version qu'il a laissée :
+   * aucun n'est avalé, et un élément désigné entre-temps reste désigné.
+   */
+  const { busy, faire } = useGestes(() => {}), occupe = busy ?? (pose ? "poser" : null), version = useRef(0), enCours = useRef(new Set<string>());
+  useEffect(() => { if (etat) version.current = etat.rev; }, [etat]);
   const agir: Agir = async (action, extra = {}) => {
-    if (occupe || !etat) return null;
-    setOccupe(action);
+    const vise = designe, cle = JSON.stringify([action, extra]);
+    if (!etat || (!SE_REPETE.has(action) && enCours.current.has(cle))) return null;
+    enCours.current.add(cle);
     try {
-      const r = await api<{ rev: number; dit: string; uid?: string; page?: string }>(`/api/projects/${projectId}/custom-theme/edit`, { body: { ...extra, action, rev: etat.rev } });
-      toast("ok", r.dit);
-      if (r.uid) { aRevoir.current = r.uid; setChoisie(r.uid); }
-      if (r.page) { setPage(r.page); if (!r.uid) defile.current = 0; }
-      setDesigne(null);
-      await Promise.all([relireInfo(), relireEtat()]);
-      return r;
+      return await faire(action, async () => {
+        const r = await api<{ rev: number; dit: string; uid?: string; page?: string }>(`/api/projects/${projectId}/custom-theme/edit`, { body: { ...extra, action, rev: version.current } });
+        version.current = r.rev;
+        toast("ok", r.dit);
+        if (r.uid) { aRevoir.current = r.uid; setChoisie(r.uid); }
+        if (r.page) { setPage(r.page); if (!r.uid) defile.current = 0; }
+        setDesigne((x) => (x === vise ? null : x));
+        await Promise.all([relireInfo(), relireEtat()]);
+        return r;
+      });
     } catch (e) {
       toast("bad", (e as Error).message);
       await Promise.all([relireInfo(), relireEtat()]);
       return null;
-    } finally { setOccupe(null); }
+    } finally { enCours.current.delete(cle); }
   };
   const lire = useCallback((d: Designe) => api(`/api/projects/${projectId}/custom-theme/edit`, { body: { action: "lire", uid: d.uid, path: d.path, tag: d.tag, text: d.text, src: d.src } }), [projectId]);
 
@@ -122,13 +141,13 @@ export function CustomThemeBoutique({ projectId, onShowStore, dessins, pageVoulu
     } catch (e) { toast("bad", (e as Error).message); return false; }
   }
   async function poserIci() {
-    if (!poser || !designe?.src) return;
-    setOccupe("poser");
+    if (!poser || !designe?.src || occupe) return;
+    setPose(true);
     try {
       await api(`/api/projects/${projectId}/atelier`, { body: { action: "poser", creationId: poser, cible: "site", uid: designe.uid, src: designe.src } });
       setPosee(true); setPoser(null); setDesigne(null); post({ type: "unpick" }); relireInfo();
       try { const u = new URL(window.location.href); u.searchParams.delete("poser"); window.history.replaceState(null, "", u.toString()); } catch { /* adresse inchangée */ }
-    } catch (e) { toast("bad", (e as Error).message); } finally { setOccupe(null); }
+    } catch (e) { toast("bad", (e as Error).message); } finally { setPose(false); }
   }
   // En ligne : c'est ce qui compte d'abord. Le reste (préparation, changements qui attendent) vient après.
   const live = etat?.enLigne ?? null;
@@ -157,8 +176,8 @@ export function CustomThemeBoutique({ projectId, onShowStore, dessins, pageVoulu
           {live?.adresse && <p className="mt-1 text-sm"><a href={live.adresse} target="_blank" rel="noreferrer" className="break-all font-medium underline underline-offset-4" data-ct-adresse>{live.adresse.replace(/^https?:\/\/|\/$/g, "")}</a></p>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" className={rond} disabled={!!occupe || !etat?.annuler} onClick={() => void agir("annuler")} aria-label={t("Annuler le dernier changement", "Undo last change")} title={t("Annuler", "Undo")} data-ct-annuler><Undo2 className="size-4" /></button>
-          <button type="button" className={rond} disabled={!!occupe || !etat?.retablir} onClick={() => void agir("retablir")} aria-label={t("Rétablir", "Redo")} title={t("Rétablir", "Redo")} data-ct-retablir><Redo2 className="size-4" /></button>
+          <button type="button" className={rond} disabled={!etat?.annuler} onClick={() => void agir("annuler")} aria-label={t("Annuler le dernier changement", "Undo last change")} title={t("Annuler", "Undo")} data-ct-annuler><Undo2 className="size-4" /></button>
+          <button type="button" className={rond} disabled={!etat?.retablir} onClick={() => void agir("retablir")} aria-label={t("Rétablir", "Redo")} title={t("Rétablir", "Redo")} data-ct-retablir><Redo2 className="size-4" /></button>
           <button type="button" className={rond} disabled={!etat} onClick={() => setFenetre("versions")} aria-label={t("Vos versions", "Your versions")} title={t("Vos versions", "Your versions")} data-ct-versions><History className="size-4" /></button>
           <a className={rond} href={`/api/projects/${projectId}/custom-theme?rev=${info.rev}`} target="_blank" rel="noreferrer" aria-label={t("Ouvrir en grand", "Open full size")} title={t("Ouvrir en grand", "Open full size")}><ExternalLink className="size-4" /></a>
           <Button size="sm" disabled={!etat} icon={<Rocket className="size-3.5" />} variant={live?.aJour ? "secondary" : "primary"} onClick={() => setFenetre("ligne")} data-ct-en-ligne>{live ? live.aJour ? t("Mise en ligne", "Publishing") : t("Mettre à jour", "Update") : etat?.services ? t("Mettre en ligne", "Go live") : t("Mettre en boutique", "Send to store")}</Button>
@@ -198,7 +217,7 @@ export function CustomThemeBoutique({ projectId, onShowStore, dessins, pageVoulu
       </div>
       {etat && <>
         <FenetrePages open={fenetre === "pages"} onClose={() => setFenetre(null)} etat={etat} agir={agir} occupe={!!occupe} aller={allerA} />
-        <FenetreMenu key={`menu-${etat.rev}`} open={fenetre === "menu"} onClose={() => setFenetre(null)} etat={etat} agir={agir} occupe={!!occupe} />
+        <FenetreMenu open={fenetre === "menu"} onClose={() => setFenetre(null)} etat={etat} agir={agir} occupe={!!occupe} />
         <FenetreVersions open={fenetre === "versions"} onClose={() => setFenetre(null)} etat={etat} agir={agir} occupe={!!occupe} />
         <FenetreAjouter open={!!ajout} onClose={() => setAjout(null)} projectId={projectId} rev={etat.rev} ou={label(current)} dessine={etat.dessine} apres={etat.pages.find((p) => p.key === current)?.sections.find((x) => x.uid === ajout?.apres)?.titre ?? null} occupe={!!occupe} ajouter={async (section) => { const r = await agir("ajouter", { page: current, section, apres: ajout?.apres ?? null }); if (r) { setAjout(null); setVolet("sections"); } }} />
         <FenetreEnLigne open={fenetre === "ligne"} onClose={() => setFenetre(null)} projectId={projectId} etat={etat} aller={allerA} relire={() => { relireEtat(); relireInfo(); }} />
