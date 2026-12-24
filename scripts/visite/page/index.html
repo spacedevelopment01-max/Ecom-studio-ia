@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>L'accueil et le Studio d'un client</title>
+<meta name="claude:search" content="Visite à essayer d'un studio de création de boutiques : l'accueil public avec sa voie lactée qui se parcourt au défilement, puis le Studio d'un client d'exemple, une marque de fauteuils inventée. Le menu, la constellation du projet, la marque, le site, les publications, la gestion et la conversation avec l'assistante s'ouvrent comme en vrai ; ce qu'on y change est gardé sur l'appareil.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@font-face { font-family: Inter; src: url("accueil/fonts/inter.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: #04060F; color: #EDF0FF; font: 500 15px/1.4 Inter, system-ui, sans-serif; }
+body { display: flex; flex-direction: column; height: 100dvh; }
+nav { flex: none; display: flex; justify-content: center; gap: 4px; padding: 6px; }
+nav button { min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px; background: none; color: #A9B3DA; font: inherit; cursor: pointer; }
+nav button[aria-selected="true"] { background: #EDF0FF; color: #0A0F24; }
+button:focus-visible { outline: 2px solid #8FA6FF; outline-offset: 2px; }
+#mot { flex: none; display: flex; margin: 0; align-items: center; justify-content: center; gap: 8px; padding: 2px 6px 6px 16px; color: #A9B3DA; font-weight: 400; font-size: 14px; }
+#mot[hidden] { display: none; }
+#mot #remettre { display: inline; width: auto; height: auto; padding: 6px 2px; border: 0; background: none; color: #EDF0FF; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+#mot button { flex: none; width: 44px; height: 44px; border: 0; background: none; color: inherit; font: 400 22px/1 Inter, system-ui, sans-serif; cursor: pointer; }
+main { position: relative; flex: 1; min-height: 0; }
+iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #04060F; }
+#v-studio { color-scheme: light dark; background: Canvas; }
+iframe[hidden] { display: none; }
+</style>
+</head>
+<body>
+<nav role="tablist" aria-label="La visite">
+  <button type="button" role="tab" id="t-accueil" aria-controls="v-accueil" data-vue="accueil">L'accueil</button>
+  <button type="button" role="tab" id="t-studio" aria-controls="v-studio" data-vue="studio">Le Studio d'un client</button>
+</nav>
+<p id="mot" hidden><span>Alcôve est un client inventé. Ce que vous changez ici est gardé sur cet appareil. <button type="button" id="remettre">Tout remettre comme au début</button></span><button type="button" id="fermer" aria-label="Fermer ce mot">×</button></p>
+<main></main>
+<script>
+{
+  const VUES = { accueil: ["accueil/index.html", "L'accueil"], studio: ["studio.html", "Le Studio d'un client"] };
+  const place = document.querySelector("main"), mot = document.getElementById("mot");
+  let motLu = false;
+  const voir = (vue, garder) => {
+    for (const b of document.querySelectorAll("[data-vue]")) b.setAttribute("aria-selected", String(b.dataset.vue === vue));
+    if (!document.getElementById(`v-${vue}`)) {
+      const f = document.createElement("iframe");
+      f.id = `v-${vue}`; f.title = VUES[vue][1]; f.src = VUES[vue][0]; f.setAttribute("role", "tabpanel"); f.allow = "clipboard-write; fullscreen";
+      place.append(f);
+    }
+    for (const f of place.children) f.hidden = f.id !== `v-${vue}`;
+    mot.hidden = vue !== "studio" || motLu;
+    if (!garder) try { history.replaceState(null, "", `#${vue}`); } catch { /* l'adresse ne change pas */ }
+  };
+  const lue = () => { const v = location.hash.slice(1); return VUES[v] ? v : null; };
+  document.querySelector("nav").addEventListener("click", (e) => { const b = e.target.closest("[data-vue]"); if (b) voir(b.dataset.vue); });
+  document.querySelector("nav").addEventListener("keydown", (e) => { if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return; const v = document.querySelector('[aria-selected="true"]').dataset.vue === "accueil" ? "studio" : "accueil"; voir(v); document.getElementById(`t-${v}`).focus(); });
+  document.getElementById("fermer").addEventListener("click", () => { motLu = true; mot.hidden = true; });
+  document.getElementById("remettre").addEventListener("click", (e) => { e.target.textContent = "Un instant…"; document.getElementById("v-studio")?.contentWindow.postMessage({ visite: "remettre" }, "*"); });
+  addEventListener("hashchange", () => { const v = lue(); if (v) voir(v, true); });
+  addEventListener("message", (e) => {
+    const f = document.getElementById("v-studio");
+    if (e.data?.visite !== "remise" || !f || e.source !== f.contentWindow) return;
+    f.remove(); voir("studio"); document.getElementById("remettre").textContent = "C'est fait : tout est comme au début";
+    setTimeout(() => { document.getElementById("remettre").textContent = "Tout remettre comme au début"; }, 4000);
+  });
+  addEventListener("message", (e) => { if (VUES[e.data?.visite] && [...place.children].some((f) => f.contentWindow === e.source)) voir(e.data.visite); });
+  voir(lue() ?? "accueil", true);
+}
+</script>
+</body>
+</html>

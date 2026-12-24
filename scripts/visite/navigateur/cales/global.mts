@@ -1,0 +1,3 @@
+import { Buffer as B } from "./buffer.cts";
+const g = globalThis as any; g.Buffer ??= B; g.global ??= g; g.process ??= { env: {}, cwd: () => "/studio", platform: "linux", type: "renderer", version: "v22.0.0", versions: { node: "22.0.0" }, argv: [], pid: 1, nextTick: (f: any, ...a: any[]) => queueMicrotask(() => f(...a)), on() {}, once() {}, emitWarning() {}, exit() {}, memoryUsage: () => ({ rss: 0, heapUsed: 0 }), hrtime: Object.assign(() => [0, 0], { bigint: () => 0n }), stdout: { write() {} }, stderr: { write() {} }, uptime: () => 1 };
+export const Buffer = g.Buffer; export const process = g.process; export const setImmediate = g.setImmediate ?? ((f: any, ...a: any[]) => g.setTimeout(f, 0, ...a));

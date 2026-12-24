@@ -42,3 +42,6 @@ clients/*/**/*.png
 clients/*/**/*.webp
 
 __pycache__/
+
+# La liste des routes, refaite à chaque fabrication de la visite (scripts/visite)
+scripts/visite/navigateur/routes.gen.mts

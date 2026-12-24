@@ -1,0 +1,3 @@
+const m = require("next/dist/compiled/crypto-browserify"); const g: any = globalThis;
+const o = { ...m, randomUUID: () => g.crypto.randomUUID?.() ?? [8, 4, 4, 4, 12].map((n) => m.randomBytes(16).toString("hex").slice(0, n)).join("-"), randomInt: (a: number, b?: number) => { const [x, y] = b === undefined ? [0, a] : [a, b]; return x + Math.floor(Math.random() * (y - x)); }, timingSafeEqual: (a: Uint8Array, b: Uint8Array) => a.length === b.length && a.every((v, i) => v === b[i]), webcrypto: g.crypto, hash: (al: string, d: any, f = "hex") => m.createHash(al).update(d).digest(f) };
+module.exports = { ...o, default: o, __esModule: true };

@@ -1,0 +1,1 @@
+const u = require("next/dist/compiled/native-url"); const g: any = globalThis; const o = { URL: g.URL, URLSearchParams: g.URLSearchParams, fileURLToPath: (x: any) => new g.URL(String(x)).pathname, pathToFileURL: (p: string) => new g.URL("file://" + p), parse: u.parse, format: u.format }; module.exports = { ...o, default: o, __esModule: true };
