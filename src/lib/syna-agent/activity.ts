@@ -56,6 +56,13 @@ export function addressDiscreet(projectId: string): boolean {
   try { return companyOf(projectId).addressDiscreet === true; } catch { return false; }
 }
 
+const motsDe = (x?: string | null): string[] => (x ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().match(/[a-z0-9]+/g) ?? [];
+/** « 12 rue des Lilas, 69003 Lyon » et « 12 rue des lilas, Lyon » : le même endroit. Une ville seule n'est pas une adresse. */
+function memeEndroit(a?: string | null, b?: string | null): boolean {
+  const [court, long] = [motsDe(a), motsDe(b)].sort((x, y) => x.length - y.length);
+  return court.length > 2 && court.every((m) => long.includes(m));
+}
+
 /** Enregistre les coordonnées dans les réglages du projet (jamais effacées : un champ absent reste tel quel). */
 export function saveCompany(projectId: string, fields: Company): Company {
   const p = loadProject(projectId);
@@ -63,6 +70,9 @@ export function saveCompany(projectId: string, fields: Company): Company {
   const before = companyOf(projectId);
   // Le réglage « adresse discrète » est un oui ou un non : il ne change que si l'appelant le donne.
   const company: Company = { ...before, ...clean, ...(typeof fields.addressDiscreet === "boolean" ? { addressDiscreet: fields.addressDiscreet } : {}) };
+  // Discrète, elle ne vit plus que dans cette fiche, pour ses mentions légales : donnée seulement dans ses informations d'activité, elle entre d'abord ici.
+  const discrete = p.business === "services" && company.addressDiscreet === true;
+  if (discrete && !company.address && p.services.address?.trim()) company.address = p.services.address.trim();
   run("UPDATE projects SET settings_json=?, updated_at=? WHERE id=?", JSON.stringify({ ...json<Record<string, unknown>>(p.row.settings_json, {}), company }), Date.now(), projectId);
   // Site déjà écrit : l'ancien e-mail, téléphone ou adresse y est remplacé par le nouveau (jamais deux coordonnées).
   const changed = (["email", "phone", "address"] as const).filter((k) => before[k] && company[k] && before[k] !== company[k]).map((k) => [before[k]!, company[k]!] as [string, string]);
@@ -74,6 +84,9 @@ export function saveCompany(projectId: string, fields: Company): Company {
   // Une entreprise de services les redit dans ses informations (son site, ses rendez-vous) : elles suivent, sauf une adresse discrète.
   if (p.business === "services") {
     const s = p.services, suit = Object.fromEntries((["phone", "email", "address"] as const).filter((k) => company[k] && company[k] !== s[k] && (!s[k]?.trim() || s[k] === before[k]) && !(k === "address" && company.addressDiscreet)).map((k) => [k, company[k]!]));
+    // Et elle quitte ses informations d'activité : ses publications, ses publicités, ses vidéos et ses textes pour Google l'y lisaient, et la donnaient toujours.
+    // Remontrée, elle y revient. Un autre endroit, celui où il reçoit, y reste.
+    if (discrete && memeEndroit(s.address, company.address)) suit.address = "";
     if (Object.keys(suit).length) try { saveServices(projectId, { ...s, ...suit }, undefined, { coordonneesDejaNotees: true }); } catch { /* fiche modifiée ailleurs au même instant : la bande « l'ancien se lit encore » le proposera */ }
   }
   noterUnFait(projectId, "email", "email", before.email, company.email); noterUnFait(projectId, "telephone", "telephone", before.phone, company.phone); noterUnFait(projectId, "adresse", "adresse", before.address, company.address);
@@ -184,6 +197,10 @@ export function companyNone(projectId: string, keys: CompanyField[]) {
   const s = json<Record<string, unknown>>(p.row.settings_json, {});
   const allowed = keys.filter((k) => !COMPANY_FIELDS.find((f) => f.key === k)?.required);
   run("UPDATE projects SET settings_json=?, updated_at=? WHERE id=?", JSON.stringify({ ...s, companyNone: [...new Set([...((s.companyNone as string[]) ?? []), ...allowed])] }), Date.now(), projectId);
+  // Déjà donnée, elle part pour de vrai : SINA répondait « pas sur le site (ton choix) », et le site la montrait toujours.
+  const donnees = allowed.filter((k) => companyOf(projectId)[k]), sv = p.services;
+  if (donnees.length) corrigerCompany(projectId, Object.fromEntries(donnees.map((k) => [k, ""])));
+  if (p.business === "services" && allowed.includes("phone") && sv.phone?.trim()) saveServices(projectId, { ...sv, phone: "" });
   return allowed;
 }
 
