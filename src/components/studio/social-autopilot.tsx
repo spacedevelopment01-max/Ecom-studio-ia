@@ -10,6 +10,7 @@ import { Bot, CalendarDays, Check, History, Pause, Play, Power, Save, ShieldChec
 import { api, Badge, Button, Card, cx, Input, Select, Spinner, useApi, useToast } from "../ui";
 import { useLang, useT } from "../i18n";
 import { useBudgetPct } from "../billing-client";
+import { useNombreLibre } from "./nombre-libre";
 import { useProject } from "./project-context";
 import { CommunicationAngleSelector, useAngleAbsent } from "./communication-angle";
 import { Rate } from "./contenus-commun";
@@ -64,11 +65,9 @@ function ListeDeNoms({ valeur, onChange, ...reste }: { valeur: string[]; onChang
   useEffect(() => { if (enListe(texte).join("\n") !== valeur.join("\n")) setTexte(valeur.join(", ")); }, [valeur.join("\n")]);
   return <Input {...reste} value={texte} onChange={(e) => { setTexte(e.target.value); onChange(enListe(e.target.value)); }} />;
 }
-/** Un nombre écrit à la main : la case peut rester vide le temps d'écrire ; ce qui sort des limites y revient en quittant la case. */
+/** Un nombre écrit à la main : la case peut rester vide le temps d'écrire ; ce qui sort des limites y revient en quittant la case (`nombre-libre.ts`). */
 function Nombre({ valeur, min, max, onChange, ...reste }: { valeur: number; min: number; max: number; onChange: (n: number) => void; disabled?: boolean; "data-paid-cap"?: boolean }) {
-  const [texte, setTexte] = useState(String(valeur)), borne = (x: string) => Math.max(min, Math.min(max, Math.round(Number(x)) || min));
-  useEffect(() => { if (texte.trim() && borne(texte) !== valeur) setTexte(String(valeur)); }, [valeur]);
-  return <Input {...reste} type="number" min={min} max={max} step={1} value={texte} onChange={(e) => { setTexte(e.target.value); if (e.target.value.trim()) onChange(borne(e.target.value)); }} onBlur={() => { const n = borne(texte); setTexte(String(n)); if (n !== valeur) onChange(n); }} />;
+  return <Input {...reste} type="number" min={min} max={max} step={1} {...useNombreLibre(valeur, (n) => onChange(Math.round(n)), min, max)} />;
 }
 
 function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {

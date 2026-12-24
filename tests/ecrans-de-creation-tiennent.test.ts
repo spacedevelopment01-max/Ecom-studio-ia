@@ -282,6 +282,11 @@ describe("Publicités", () => {
     expect(code("src/app/api/projects/[id]/campaigns/v2/route.ts")).toMatch(/audience:z\.string\(\)\.max\(600\).*offer:z\.string\(\)\.max\(200\)/);
   });
 
+  it("aucune case de nombre du Studio ne reprend l'ancienne valeur pendant qu'il la retape", () => {
+    const ecrans = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((x) => (x.isDirectory() ? ecrans(`${d}/${x.name}`) : x.name.endsWith(".tsx") ? [`${d}/${x.name}`] : []));
+    for (const f of ecrans("src/components")) for (const [c] of brut(f).matchAll(/<(?:Input|input)\b[^\n]*?type="number"[^\n]*/g)) expect(c.split("/>")[0], f).not.toMatch(/onChange=\{\(e\) => \w+\((?:\{[^}]*)?(?:Number|parseInt|parseFloat)\(/);
+    for (const f of ["social-autopilot.tsx", "social-create.tsx", "ad-editor/ad-creatives.tsx", "ad-editor/panels.tsx"]) expect(brut(f), f).toMatch(/useNombreLibre\(/);
+  });
   it("le nombre d'images se vide et se retape", () => {
     expect(N).toContain("<NombreDImages");
     expect(N).toContain("{...useNombreLibre(valeur,(n)=>poser(Math.round(n)),1,6)}");

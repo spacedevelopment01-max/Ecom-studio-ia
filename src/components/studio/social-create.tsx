@@ -10,6 +10,7 @@ import { prochainJourLibre } from "@/lib/social-v2/jour-libre";
 import { Clapperboard, ImageIcon, Sparkles, Wand2 } from "lucide-react";
 import { api, Badge, Button, Card, cx, Field, Input, Select, Textarea, useApi, useToast } from "../ui";
 import { useLang, useT } from "../i18n";
+import { useNombreLibre } from "./nombre-libre";
 import { useProject } from "./project-context";
 import { JobProgress, useActive } from "./common";
 import { AiWait } from "../wait-time";
@@ -207,7 +208,7 @@ export function BatchVisuals({ data, kind, reload }: { data: Data; kind: Kind; r
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [est, setEst] = useState<{ posts: number; free: number; paid: number; estimateMicro: number; pct?: number | null; capPct?: number | null; notes: string[] } | null>(null);
   // Plafond en % du budget IA du mois (proposé : le coût probable avec la place des reprises).
-  const [cap, setCap] = useState(5);
+  const [cap, setCap] = useState(5), plafond = useNombreLibre(cap, (n) => setCap(Math.round(n)), 0, 100);
   const budget = useBudgetPct();
   const todo = useMemo(
     () => data.posts.filter((p) => p.media.length === 0 && ["planned", "draft", "failed"].includes(p.status) && (p.scheduledAt ?? 0) >= Date.now() - 3_600_000 && VIDEO_FORMATS.has(p.format) === (kind === "video")).sort((a, b) => (a.scheduledAt ?? 0) - (b.scheduledAt ?? 0)).slice(0, 30).map((p) => p.id),
@@ -278,7 +279,7 @@ export function BatchVisuals({ data, kind, reload }: { data: Data; kind: Kind; r
               <p>{t(`${est.posts} publications : ${est.free} gratuites, ${est.paid} payantes — coût probable ${budget.label(est.estimateMicro)}.`, `${est.posts} posts: ${est.free} free, ${est.paid} paid — likely cost ${budget.label(est.estimateMicro)}.`)}</p>
               {est.notes.map((n) => <p key={n} className="text-warn">{n}</p>)}
               <div className="mt-2 flex flex-wrap items-center gap-2">
-                <span>{t("Plafond", "Cap")}</span><Input type="number" min={0} max={100} value={cap} onChange={(e) => setCap(Number(e.target.value))} className="h-9 w-24" aria-label={t("Plafond en % du budget IA du mois", "Cap as % of the monthly AI budget")} /><span>{t("% du budget IA", "% of AI budget")}</span>
+                <span>{t("Plafond", "Cap")}</span><Input type="number" min={0} max={100} {...plafond} className="h-9 w-24" aria-label={t("Plafond en % du budget IA du mois", "Cap as % of the monthly AI budget")} /><span>{t("% du budget IA", "% of AI budget")}</span>
                 <Button size="sm" variant="signal" loading={busy} disabled={cap < Math.ceil(est.capPct ?? 0)} onClick={producePaid}>{t("J'accepte et je lance", "I accept, start")}</Button>
               </div>
               {cap < Math.ceil(est.capPct ?? 0) && <p className="mt-2 text-warn" data-plafond-trop-bas>{est.capPct! > 100 ? t("Ces visuels coûtent plus que votre budget d'IA du mois : créez-les en plusieurs fois, une publication à la fois.", "These visuals cost more than your monthly AI budget: create them in several goes, one post at a time.") : t(`Il faut au moins ${Math.ceil(est.capPct!)} % : le coût probable, avec la place d'une reprise.`, `At least ${Math.ceil(est.capPct!)}% is needed: the likely cost, with room for a redo.`)}</p>}
