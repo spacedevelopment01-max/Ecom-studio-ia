@@ -5,8 +5,9 @@
 attendent l'accord écrit du propriétaire. La page qui le lui montre en images : https://claude.ai/artifact/L1QxS2SsmfhL8fk1bBpPTB
 
 La visite à essayer (24 décembre) : https://claude.ai/artifact/KdNKnQz1qgnsFJRJGaXD1n. L'accueil avec le ciel, puis le Studio d'un client
-inventé, « Alcôve ». C'est le vrai écran du Studio, avec des réponses enregistrées une fois : tout s'ouvre, rien ne s'enregistre, SINA n'y
-répond pas. Les photos viennent d'un essai passé ; la planche, le logo, les publications et les paroles de SINA ont été composés pour
+inventé, « Alcôve ». Le vrai Studio y tourne, dans la page elle-même : ce qu'on y change s'enregistre et se retrouve, sur cet appareil ; seules les
+créations payantes et SINA y sont arrêtées, et le disent (`scripts/visite/`). Les réglages qui ne tenaient pas, dans la visite et dans le vrai Studio :
+`CHASSE-AUX-DEFAUTS-DECEMBRE-2026.md`. Les photos viennent d'un essai passé ; la planche, le logo, les publications et les paroles de SINA ont été composés pour
 l'exemple, sans IA : ils ne montrent pas encore ce que fera la vraie SINA.
 
 ## Ce qui a changé pour un client
