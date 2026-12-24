@@ -4,7 +4,8 @@ import { REQUIRED_LOGO_MODEL, REQUIRED_LOGO_PROVIDER } from "@/lib/ai/logo-polic
 import { z } from "zod";
 import { body, handle, ok } from "@/lib/http";
 import { HttpError, requireAdmin } from "@/lib/auth";
-import { setSetting, setJsonSetting, getJsonSetting } from "@/lib/settings";
+import { getSetting, setSetting, setJsonSetting, getJsonSetting } from "@/lib/settings";
+import { paymentMode } from "@/lib/payments";
 import { PROVIDER_IDS, DEFAULT_ROUTES, TASKS, priceFor, priceValid, type TaskId } from "@/lib/ai/config";
 import { SINA_AGENT_SETTING } from "@/lib/syna-agent/models";
 import { effortValues, modelStatus, textModel } from "@/lib/ai/text-models";
@@ -75,6 +76,8 @@ export const POST = handle(async (req: Request) => {
     if (!credential && !ALLOWED.test(s.key)) throw new HttpError(400, L(`Réglage non autorisé : ${s.key}`, `Setting not allowed: ${s.key}`));
     if (s.key === "smtp.port" && s.value && !/^\d{2,5}$/.test(s.value.trim())) throw new HttpError(400, L("Le numéro de port de l'envoi d'e-mails n'est pas correct (en général 587 ou 465).", "The e-mail sending port isn't correct (usually 587 or 465)."));
     if (s.key === "smtp.from" && s.value && !/^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$|^[^<>]*<[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+>$/.test(s.value.trim())) throw new HttpError(400, L("L'adresse d'expédition n'est pas correcte (exemple : studio@exemple.fr ou Studio <studio@exemple.fr>).", "The sender address isn't correct (example: studio@example.com or Studio <studio@example.com>)."));
+    // Sans « https:// », les liens des e-mails et les retours de connexion partaient vers une adresse qui ne s'ouvre pas.
+    if (s.key === "app.url" && s.value?.trim() && !(/^https?:\/\//i.test(s.value.trim()) && URL.canParse(s.value.trim()))) throw new HttpError(400, L("L'adresse du Studio doit être complète, par exemple https://studio.exemple.fr.", "The Studio address must be complete, for example https://studio.example.com."));
     if (s.key === "provider.alibaba.region" && s.value && !["intl", "us", "cn", "eu"].includes(s.value)) throw new HttpError(400, L("Région inconnue.", "Unknown region."));
     // Adresse personnalisée : HTTPS vers un domaine Alibaba Cloud seulement (jamais une autre destination).
     if (s.key === "provider.alibaba.endpoint" && s.value && !ALIBABA_ENDPOINT_RE.test(s.value.trim())) throw new HttpError(400, L("L'adresse n'est pas correcte : elle doit être de la forme https://…aliyuncs.com (exemple : https://dashscope-intl.aliyuncs.com/api/v1).", "The address isn't correct: it must look like https://…aliyuncs.com (example: https://dashscope-intl.aliyuncs.com/api/v1)."));
@@ -82,7 +85,10 @@ export const POST = handle(async (req: Request) => {
     if (s.key === "provider.alibaba.workspace" && s.value && !/^[\w-]{1,80}$/.test(s.value.trim())) throw new HttpError(400, L("Le nom de l'espace de travail n'est pas correct.", "The workspace name isn't correct."));
     // Région ou adresse changée : la connexion doit être testée à nouveau.
     if (/^provider\.alibaba\.(region|endpoint|apiKey|workspace)$/.test(s.key)) setSetting("provider.alibaba.lastTest", null);
+    const avant = getSetting(s.key), mode = paymentMode();
     setSetting(s.key, s.value?.trim() ?? null, SECRET_KEYS.test(s.key));
+    // « Actif et vérifié » vaut pour ce code de signature et ce mode (essai ou réel). Avec un autre, les paiements restaient ouverts sans preuve que Stripe sait prévenir le Studio.
+    if ((s.key === "stripe.webhookSecret" && getSetting(s.key) !== avant) || paymentMode() !== mode) setSetting("stripe.verifiedAt", null);
   }
   if (b.route) {
     if (!(b.route.task in DEFAULT_ROUTES)) throw new HttpError(400, L("Tâche inconnue.", "Unknown task."));

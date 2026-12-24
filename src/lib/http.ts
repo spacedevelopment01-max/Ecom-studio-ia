@@ -63,9 +63,10 @@ export function assertMutationOrigin(req: Request) {
   // Même source de vérité que les liens du studio, y compris derrière un proxy privé.
   // Ne jamais déduire une origine autorisée d'un en-tête Forwarded fourni par l'appelant.
   const privateUrl = studioCodespaceUrl();
-  const configuredUrl = privateUrl || getSetting("app.url") || process.env.APP_URL;
-  if (configuredUrl) {
-    try { allowed.add(new URL(configuredUrl).origin); } catch { /* configuration invalide : aucun droit ajouté */ }
+  // L'adresse du serveur (APP_URL) reste permise à côté de celle saisie dans l'administration : une adresse mal écrite là-bas faisait refuser tous les
+  // enregistrements, y compris celui qui l'aurait corrigée.
+  for (const url of privateUrl ? [privateUrl] : [getSetting("app.url"), process.env.APP_URL]) {
+    if (url) try { allowed.add(new URL(url).origin); } catch { /* configuration invalide : aucun droit ajouté */ }
   }
   const site = req.headers.get("sec-fetch-site");
   const intersite = site === "cross-site" || site === "same-site";

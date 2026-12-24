@@ -107,6 +107,18 @@ describe("une saisie de l'administration", () => {
     expect(c).toContain("useEffect(() => setPage(0), [type, cat, status, q, d.range.from, d.range.to]);");
     expect(c).toContain("page = Math.min(voulue, pages - 1);");
   });
+  it("une adresse du Studio incomplète se refuse, au lieu de casser les liens des e-mails", async () => {
+    const { POST } = await import("@/app/api/admin/settings/route"), { appUrl } = await import("@/lib/settings"), avant = appUrl();
+    const r = await POST(envoi("/api/admin/settings", { set: [{ key: "app.url", value: "studio.exemple.fr" }] }));
+    expect([r.status, (await r.json()).error, appUrl()]).toEqual([400, expect.stringContaining("https://studio.exemple.fr"), avant]);
+    // Une adresse complète mais fausse ne ferme pas le Studio : depuis l'adresse du serveur, elle se corrige encore.
+    const { assertMutationOrigin } = await import("@/lib/http"), de = (origin: string) => () => assertMutationOrigin(new Request("http://localhost:3000/api/admin/settings", { method: "POST", headers: { origin } })), env = process.env.APP_URL;
+    try {
+      process.env.APP_URL = "https://studio.exemple.fr"; setSetting("app.url", "https://studio.exmple.fr");
+      expect(de("https://studio.exemple.fr")).not.toThrow();
+      expect(de("https://ailleurs.exemple")).toThrow(/Origine/);
+    } finally { if (env === undefined) delete process.env.APP_URL; else process.env.APP_URL = env; setSetting("app.url", null); }
+  });
   it("le code secret d'une plateforme se montre enregistré même sans son identifiant", async () => {
     setSetting("oauth.canva.clientSecret", "secret-inventé", true);
     try {
@@ -212,6 +224,68 @@ describe("les modèles d'images et de vidéos", () => {
       expect(await regler({ mediaModel: { key: cleImage, enabled: false } })).toMatchObject({ status: 409, error: expect.stringContaining("Rien n'a changé") });
       expect(getJsonSetting<Record<string, { enabled?: boolean }>>("ai.media.models", {})[cleImage]?.enabled).not.toBe(false);
     } finally { setJsonSetting("ai.media.models", avant); }
+  });
+});
+
+describe("chaque réglage de l'administration", () => {
+  it("se garde, se relit, et se remet comme avant", async () => {
+    const { POST } = await import("@/app/api/admin/settings/route"), { GET } = await import("@/app/api/admin/overview/route");
+    const lireTout = async () => (await GET()).json();
+    const regler = async (corps: unknown) => { const r = await POST(envoi("/api/admin/settings", corps)); expect(r.status, `${JSON.stringify(corps)} → ${JSON.stringify(await r.clone().json())}`).toBe(200); };
+    const avant = await lireTout();
+    const tache = avant.tasks.find((k: { id: string }) => k.id === "copywriting"), texte = avant.textRouting.models.find((m: { usable: boolean; key: string }) => m.usable && m.key !== `${tache.route.provider}:${tache.route.model}`) ?? avant.textRouting.models[0];
+    const videos = avant.mediaRouting.find((k: { kind: string }) => k.kind === "video"), prets = videos.models.filter((m: { confirmed: boolean; price: unknown; adapter: boolean; key: string }) => m.confirmed && m.price && m.adapter && m.key !== videos.primary);
+    expect(prets.length).toBeGreaterThan(0);
+    const video = (o: Awaited<ReturnType<typeof lireTout>>) => o.mediaRouting.find((k: { kind: string }) => k.kind === "video"), usage = (o: Awaited<ReturnType<typeof lireTout>>, u: string) => o.mediaUsages.find((x: { usage: string }) => x.usage === u);
+    type Tout = Awaited<ReturnType<typeof lireTout>>;
+    /** [ce qu'on règle, où ça se relit, la valeur attendue, le retour en arrière, la valeur d'avant] */
+    const CAS: [unknown, (o: Tout) => unknown, unknown, unknown, unknown][] = [
+      [{ routingMode: "auto" }, (o) => o.textRouting.mode, "auto", { routingMode: "manual" }, "manual"],
+      [{ pinTask: { task: "copywriting", pinned: true } }, (o) => o.textRouting.tasks.find((k: { task: string }) => k.task === "copywriting").pinned, true, { pinTask: { task: "copywriting", pinned: false } }, false],
+      [{ textModel: { key: texte.key, enabled: !texte.enabled } }, (o) => o.textRouting.models.find((m: { key: string }) => m.key === texte.key).enabled, !texte.enabled, { textModel: { key: texte.key, enabled: texte.enabled } }, texte.enabled],
+      [{ effortParMessage: !avant.memoire.effortParMessage.allume }, (o) => o.memoire.effortParMessage.allume, !avant.memoire.effortParMessage.allume, { effortParMessage: avant.memoire.effortParMessage.allume }, avant.memoire.effortParMessage.allume],
+      [{ sinaOpenAIAgents: true }, (o) => o.sinaConversation.agents, true, { sinaOpenAIAgents: false }, false],
+      [{ plafondDeCreation: 12.5 }, (o) => o.siteBudget.cap, 12_500_000, { plafondDeCreation: null }, null],
+      [{ mediaMode: { kind: "video", mode: "auto" } }, (o) => video(o).mode, "auto", { mediaMode: { kind: "video", mode: "manual" } }, "manual"],
+      [{ mediaBackup: { kind: "video", key: prets[0].key } }, (o) => video(o).backup, prets[0].key, { mediaBackup: { kind: "video", key: null } }, null],
+      [{ mediaUsage: { usage: "ugc_video", mode: "auto" } }, (o) => [usage(o, "ugc_video").mode, usage(o, "ugc_video").modeInherited], ["auto", false], { mediaUsage: { usage: "ugc_video", reset: true } }, ["manual", true]],
+      [{ mediaUsage: { usage: "product_edit", off: true } }, (o) => usage(o, "product_edit").off, true, { mediaUsage: { usage: "product_edit", off: false } }, false],
+      [{ mediaUsage: { usage: "scene", backup: null } }, (o) => usage(o, "scene").backupInherited, false, { mediaUsage: { usage: "scene", inheritBackup: true } }, true],
+      [{ price: { key: "openai:modele-invente", value: { unit: "tokens", inputPerM: 1, outputPerM: 2 } } }, (o) => [o.prices["openai:modele-invente"]?.outputPerM, o.pricing.custom.includes("openai:modele-invente")], [2, true], { price: { key: "openai:modele-invente", value: null } }, [undefined, false]],
+      [{ usdToEur: 0.93 }, (o) => o.usdToEur, 0.93, { usdToEur: avant.usdToEur }, avant.usdToEur],
+      [{ markup: 1.2 }, (o) => o.markup, 1.2, { markup: 1 }, 1],
+      [{ set: [{ key: "provider.kling.apiKey", value: "clé-inventée-pour-l-essai" }] }, (o) => o.providers.find((x: { id: string }) => x.id === "kling").configured, true, { set: [{ key: "provider.kling.apiKey", value: null }] }, false],
+      [{ set: [{ key: "provider.anthropic.disabled", value: "1" }] }, (o) => o.providers.find((x: { id: string }) => x.id === "anthropic").disabled, true, { set: [{ key: "provider.anthropic.disabled", value: null }] }, false],
+      [{ set: [{ key: "provider.alibaba.region", value: "us" }] }, (o) => o.alibaba.region, "us", { set: [{ key: "provider.alibaba.region", value: null }] }, avant.alibaba.region],
+      [{ set: [{ key: "provider.alibaba.workspace", value: "ws-essai" }] }, (o) => o.alibaba.workspace, "ws-essai", { set: [{ key: "provider.alibaba.workspace", value: null }] }, ""],
+      [{ set: [{ key: "provider.vertex.project", value: "projet-essai" }] }, (o) => o.vertexProject, "projet-essai", { set: [{ key: "provider.vertex.project", value: null }] }, ""],
+      [{ set: [{ key: "oauth.meta.clientId", value: "123456789012" }] }, (o) => o.oauth.find((x: { key: string }) => x.key === "meta").clientIdMasked, "1234••••9012", { set: [{ key: "oauth.meta.clientId", value: null }] }, ""],
+      [{ set: [{ key: "smtp.host", value: "smtp.essai.invalid" }, { key: "smtp.port", value: "465" }, { key: "smtp.from", value: "studio@essai.invalid" }] }, (o) => [o.smtp.configured, o.smtp.port], [true, "465"], { set: ["smtp.host", "smtp.port", "smtp.from"].map((key) => ({ key, value: null })) }, [false, ""]],
+      [{ set: [{ key: "app.url", value: "https://studio.essai.invalid" }] }, (o) => o.appUrl, "https://studio.essai.invalid", { set: [{ key: "app.url", value: null }] }, avant.appUrl],
+    ];
+    for (const [corps, ou, attendu, retour, depart] of CAS) {
+      await regler(corps); expect(ou(await lireTout()), JSON.stringify(corps)).toEqual(attendu);
+      await regler(retour); expect(ou(await lireTout()), `retour ${JSON.stringify(retour)}`).toEqual(depart);
+    }
+    // Le modèle d'une tâche n'a pas de « par défaut » : on remet celui d'avant.
+    const route = { task: "copywriting", provider: texte.provider, model: texte.model };
+    if (texte.usable) { await regler({ route }); expect((await lireTout()).tasks.find((k: { id: string }) => k.id === "copywriting").route).toMatchObject({ provider: texte.provider, model: texte.model }); setJsonSetting("ai.routes", {}); }
+  });
+});
+
+describe("les paiements", () => {
+  it("« Actif et vérifié » ne survit pas à un autre code de signature ni au passage de l'essai au réel", async () => {
+    const { POST } = await import("@/app/api/admin/settings/route"), { paymentsLive } = await import("@/lib/payments");
+    const regler = (key: string, value: string | null) => POST(envoi("/api/admin/settings", { set: [{ key, value }] })), prouver = () => setSetting("stripe.verifiedAt", String(now()));
+    try {
+      await regler("stripe.secretKey", "sk_test_essai_un"); await regler("stripe.webhookSecret", "whsec_un"); prouver();
+      expect(paymentsLive()).toBe(true);
+      await regler("stripe.webhookSecret", "whsec_un"); expect(paymentsLive()).toBe(true); // la même valeur : rien ne change
+      await regler("stripe.webhookSecret", "whsec_deux"); expect(paymentsLive()).toBe(false);
+      prouver(); await regler("stripe.secretKey", "sk_live_essai_un"); expect(paymentsLive()).toBe(false);
+      prouver(); await regler("stripe.secretKey", "sk_live_essai_deux"); expect(paymentsLive()).toBe(true); // une clé réelle remplacée par une autre : la preuve tient
+    } finally { for (const k of ["stripe.secretKey", "stripe.webhookSecret", "stripe.verifiedAt"]) setSetting(k, null); }
+    expect(lire("src/components/admin.tsx")).not.toContain("Stripe : ${s.verifiedAt}");
   });
 });
 
