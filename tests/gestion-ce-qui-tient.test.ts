@@ -43,6 +43,17 @@ const activite = (s: object) => fr(async () => PATCH(new Request("http://studio.
 const jourOuvert = () => { const d = new Date(Date.now() + 14 * 86_400_000); while ([0, 6].includes(d.getUTCDay())) d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); };
 const COMPLETE = { legalName: "Atelier Fictif", address: "7 rue de Test, 69002 Lyon", phone: "04 72 00 00 01", email: "bonjour@essai.test", siret: "123 456 789 00000", forme: "EI", tva: "FR00123456789" };
 
+describe("ce que Gestion sait déjà", () => {
+  it("SINA ne redemande ni son nom officiel, ni son SIRET, ni sa forme ; son téléphone et son adresse, elle ne les reprend pas dans son dos", async () => {
+    const { activityPlan } = await import("@/lib/syna-agent/activity"), manque = () => activityPlan(pid, {} as never).missing.map((m) => m.key);
+    expect(manque()).toEqual(expect.arrayContaining(["legalName", "siret", "address"]));
+    ecrire({ nom: "Atelier Fictif", siret: "12345678900000", forme: "EI", adresse: "1 place du Siège, 75002 Paris" });
+    expect(manque()).not.toEqual(expect.arrayContaining(["legalName"])); expect(manque()).not.toContain("siret"); expect(manque()).not.toContain("forme");
+    expect(manque()).toContain("address");
+    expect(activityPlan(pid, {} as never).company).toMatchObject({ legalName: "Atelier Fictif", siret: "12345678900000" });
+  });
+});
+
 describe("Gestion › Documents : une réponse notée par erreur", () => {
   const emis = () => {
     ecrire({ nom: "Pro fictif", siret: "12345678900000", forme: "EI", adresse: "7 rue de Test, 64000 Pau", factureTva: false, conditions: "Virement" });

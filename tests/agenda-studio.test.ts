@@ -153,6 +153,24 @@ describe("chacun est prévenu", () => {
   });
 });
 
+describe("une prestation ajoutée dans son activité", () => {
+  it("se réserve aussi quand sa durée est écrite ; sinon l'écran propose de l'ajouter ; retirée de l'agenda, elle n'y revient pas toute seule", async () => {
+    const { pasReservables } = await import("@/lib/agenda"), pid = await ouvert(), ajouter = (x: object) => { const s = loadProject(pid).services; saveServices(pid, { ...s, services: [...s.services, x as never] }); };
+    const noms = () => readPrestations(pid)!.services.map((s) => s.name);
+    ajouter({ name: "Pose d'une borne", description: "Borne de recharge", price: "890 €", duration: "3 h" });
+    expect(readPrestations(pid)!.services.find((s) => s.name === "Pose d'une borne")).toMatchObject({ duration: 180, price: 890, short: "Borne de recharge" });
+    ajouter({ name: "Devis sur place", description: "", price: "", duration: "" });
+    expect(noms()).not.toContain("Devis sur place");
+    expect(pasReservables(pid)).toEqual([{ name: "Devis sur place", short: "", duration: null, price: null, priceFrom: false }]);
+    // Il ne veut plus qu'on la réserve : elle reste dans son activité, et ne revient pas ici au prochain enregistrement.
+    const p = readPrestations(pid)!;
+    savePrestations(pid, { services: p.services.filter((s) => s.name !== "Pose d'une borne").map((s) => ({ id: s.id, name: s.name, short: s.short, duration: s.duration ?? 30, price: s.price, priceFrom: s.priceFrom })), hours: p.hours, closures: p.closures });
+    const s = loadProject(pid).services; saveServices(pid, { ...s, phone: "05 59 00 00 01" });
+    expect(noms()).not.toContain("Pose d'une borne");
+    expect(pasReservables(pid).map((x) => x.name)).toEqual(["Pose d'une borne", "Devis sur place"]);
+  });
+});
+
 describe("les réservations fermées", () => {
   it("un rendez-vous déjà pris se retrouve et s'annule ; rien de nouveau ne se prend, et la page le dit", async () => {
     const { renderToStaticMarkup } = await import("react-dom/server"), Page = (await import("@/app/rdv/[projectId]/page")).default, { GET, POST } = await import("@/app/api/public/salon/[projectId]/[[...path]]/route");

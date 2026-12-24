@@ -62,7 +62,31 @@ export function suivreDansLAgenda(pid: string, avant: Suivi, apres: Suivi) {
     // Une durée effacée là-bas reste ici : sans elle, plus personne ne pourrait réserver.
     if (duree && (r.duration === "" ? null : r.duration) === minutes(v.duration)) r.duration = duree;
   }
+  // Une prestation qu'il vient d'ajouter, avec sa durée, se réserve aussi. Sans durée, l'agenda la propose (`pasReservables`) ; retirée d'ici, elle n'y revient pas.
+  if (avant.services && apres.services) {
+    const blocs = (section.blocks ??= {}), noms = new Set(Object.values(blocs).filter((b) => b.type === "service").map((b) => net(b.settings?.name))), vus = new Set(Object.values(blocs).map((b) => String(b.settings?.service_id ?? "")));
+    for (const x of apres.services) {
+      if (!x.key || !net(x.name) || !minutes(x.duration) || avant.services.some((y) => y.key === x.key || net(y.name) === net(x.name)) || noms.has(net(x.name).slice(0, 80))) continue;
+      const [cle, bloc] = blocDePrestation(x, vus);
+      blocs[cle] = bloc as never; (section.block_order ??= Object.keys(blocs).filter((k) => k !== cle)).push(cle);
+    }
+  }
   if (JSON.stringify(section) !== JSON.stringify(a.section)) enregistrerAgenda(pid, section, a.version);
+}
+/** Une prestation de son activité, dite comme l'agenda la garde. `vus` : les identifiants déjà pris. */
+function blocDePrestation(x: ServiceItem, vus: Set<string>) {
+  let id = x.name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 34) || `prestation-${vus.size + 1}`;
+  while (vus.has(id)) id += `-${vus.size + 1}`;
+  vus.add(id);
+  const c = prix(x.price);
+  return [`service-${id}`, { type: "service", settings: { service_id: id, name: x.name.trim().slice(0, 80), category: "coupe", short: (x.description ?? "").slice(0, 160), duration: minutes(x.duration) ?? "", price: c?.price ?? "", price_from: !!c?.from } }] as const;
+}
+/** Ce qu'il propose dans son activité et qui ne se réserve pas sur la page du Studio : l'écran des prestations offre de l'ajouter. */
+export function pasReservables(pid: string): { name: string; short: string; duration: number | null; price: number | null; priceFrom: boolean }[] {
+  const a = agendaOf(pid);
+  if (!a) return [];
+  const noms = new Set(Object.values(a.section.blocks ?? {}).filter((b) => b.type === "service").map((b) => net(b.settings?.name)));
+  return loadProject(pid).services.services.filter((x) => net(x.name) && !noms.has(net(x.name).slice(0, 80))).map((x) => { const c = prix(x.price); return { name: net(x.name).slice(0, 80), short: net(x.description).slice(0, 160), duration: minutes(x.duration), price: c?.price ?? null, priceFrom: !!c?.from }; });
 }
 export const pageRdv = (pid: string) => `${appUrl().replace(/\/$/, "")}/rdv/${encodeURIComponent(pid)}`;
 
@@ -89,13 +113,7 @@ export function creerAgenda(pid: string): Agenda {
     const p = loadProject(pid);
     if (p.business !== "services") throw new HttpError(409, L("La prise de rendez-vous sert aux entreprises de services.", "Bookings are for service businesses."));
     const s = p.services, vus = new Set<string>(), chezLui = (p.settings as { company?: { address?: string; addressDiscreet?: boolean } }).company ?? {};
-    const blocs = s.services.filter((x) => x.name.trim()).slice(0, 60).map((x, i) => {
-      let id = x.name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 34) || `prestation-${i + 1}`;
-      while (vus.has(id)) id += `-${i + 1}`;
-      vus.add(id);
-      const c = prix(x.price);
-      return [`service-${id}`, { type: "service", settings: { service_id: id, name: x.name.trim().slice(0, 80), category: "coupe", short: (x.description ?? "").slice(0, 160), duration: minutes(x.duration) ?? "", price: c?.price ?? "", price_from: !!c?.from } }] as const;
-    });
+    const blocs = s.services.filter((x) => x.name.trim()).slice(0, 60).map((x) => blocDePrestation(x, vus));
     const nom = (p.brand?.name || p.name || L("Mon entreprise", "My business")).slice(0, 60);
     const membre = ["member-equipe", { type: "member", settings: { member_id: "equipe", name: nom, initial: nom.charAt(0).toUpperCase(), title: "", skills: "", days: "" } }] as const;
     const tous = [...blocs, membre];

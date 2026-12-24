@@ -15,6 +15,7 @@ import { listProducts } from "../products/catalog";
 import { stateOf } from "../preparation/store";
 import type { Journey } from "./journey";
 import { noterUnFait } from "../faits-changes";
+import { ficheLegale } from "../sites/fiche-legale";
 import { hebergeurADemander, hebergeurDuSite } from "../sites/hebergeur";
 import { suivreDansLAgenda } from "../agenda";
 import { suivreDansGestion } from "../gestion/meme-entreprise";
@@ -153,7 +154,11 @@ export function factItems(line: string): string[] {
 export function activityPlan(projectId: string, j: Journey): ActivityPlan {
   const p = loadProject(projectId);
   // L'hébergeur se remplit seul quand c'est le Studio ou Shopify (hebergeur.ts) : le client n'en sait rien.
-  const dite = companyOf(projectId), heberge = hebergeurDuSite(projectId, dite.hebergeur)?.texte, company: Company = heberge ? { ...dite, hebergeur: heberge } : dite;
+  const dite = companyOf(projectId), heberge = hebergeurDuSite(projectId, dite.hebergeur)?.texte;
+  // Son nom officiel, son SIRET, sa forme, déjà écrits dans Gestion pour ses factures : ses mentions légales les lisent, SINA ne les redemande pas.
+  const gestion = (() => { try { return ficheLegale(projectId) as Partial<Record<CompanyField, string | null>>; } catch { return {}; } })();
+  const connus = Object.fromEntries((["legalName", "siret", "forme", "tva", "mediateur"] as const).filter((k) => !dite[k] && gestion[k]?.trim()).map((k) => [k, gestion[k]!]));
+  const company: Company = { ...connus, ...dite, ...(heberge ? { hebergeur: heberge } : {}) };
   const later = new Set<string>(((p.settings as any).companyLater ?? []) as string[]);
   const none = (((p.settings as any).companyNone ?? []) as CompanyField[]).filter((k) => !company[k]);
   const services = p.business === "services";

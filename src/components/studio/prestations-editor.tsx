@@ -18,6 +18,7 @@ type Staff = { id?: string; name: string; title: string; skills: string[]; days:
 type Data = {
   versionId: string;
   /** « studio » : l'agenda tenu par le Studio, pour un site sans réservation intégrée. */ origine: "site" | "studio";
+  /** Dans son activité, mais pas ici : personne ne peut les réserver. */ ajoutables?: { name: string; short: string; duration: number | null; price: number | null; priceFrom: boolean }[];
   kind: "salon" | "cabinet" | "restaurant"; live: boolean; address: string; services: Service[]; staff: Staff[]; hours: Record<string, string>; closures: string;
   restaurant: { openDays: number[]; lunchSlots: string; dinnerSlots: string; capacity: number | null; minParty: number | null; maxParty: number | null; defaults: boolean } | null;
 };
@@ -111,6 +112,12 @@ export function PrestationsEditor({ projectId, onSaved }: { projectId: string; o
             </div>
           ))}
           <Button size="sm" variant="secondary" icon={<Plus className="size-4" />} onClick={() => poser((x) => ({ services: [...x.services, { name: "", short: "", duration: 60, price: null, priceFrom: false, ...(x.kind === "salon" ? { category: "coupe" } : { modes: "cabinet" }) }] }))}>{f.kind === "salon" ? t("Ajouter une prestation", "Add a service") : t("Ajouter une séance", "Add a session")}</Button>
+          {!!f.ajoutables?.length && (
+            <div className="grid gap-2 rounded-xl bg-paper-2 p-3 text-sm" data-prestations-ajoutables>
+              <p>{t("Dans votre activité, mais personne ne peut encore les réserver :", "In your business, but nobody can book them yet:")}</p>
+              <div className="flex flex-wrap gap-2">{f.ajoutables.map((a) => <Button key={a.name} size="sm" variant="secondary" icon={<Plus className="size-4" />} onClick={() => poser((x) => ({ services: [...x.services, { ...a, category: "coupe" }], ajoutables: x.ajoutables?.filter((y) => y.name !== a.name) }))}>{a.name}</Button>)}</div>
+            </div>
+          )}
           <p className="text-xs text-muted">{t("Un rendez-vous déjà pris garde le nom, le prix et la durée enregistrés au moment de la réservation.", "A booked appointment keeps the name, price and length recorded when it was booked.")}</p>
         </section>
       )}
