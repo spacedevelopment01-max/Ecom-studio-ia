@@ -116,7 +116,7 @@
   function montrerLeSite(u, el) { el.__site = u; lireLeSite(u).then(function (t) { if (el.__site !== u) return; if (t) el.srcdoc = t; else poser.call(el, "src", base + "site.html"); }); }
 
   /* ---- Ce que le Studio demande. */
-  var MOTS = { sina: "Dans cette visite, SINA ne répond pas. Tout le reste s'enregistre.", dehors: "Rien ne part de cette visite : cette action se fait dans le vrai Studio.", ecrire: "La visite n'arrive pas à enregistrer ici. Recharger la page peut suffire." };
+  var MOTS = { sina: "SINA ne répond pas dans cette visite, seulement dans le vrai Studio. Tout le reste s'enregistre ici.", dehors: "Rien ne part de cette visite : cette action se fait dans le vrai Studio.", ecrire: "La visite n'arrive pas à enregistrer ici. Recharger la page peut suffire." };
   var HORS = "Cette page n'est pas dans la visite.", FICHIER = "Le téléchargement n'est pas dans la visite.", ENTETES = [["cookie", "ecs-lang=fr"], ["accept-language", "fr"]];
   var reel = window.fetch.bind(window), donnees = reel(base + "donnees.json").then(function (r) { return r.json(); }), par = null;
   var rendre = function (corps, type, url, statut) { var r = new Response(corps, { status: statut || 200, headers: { "content-type": type } }); try { Object.defineProperty(r, "url", { value: url }); } catch (e) { /* sans adresse */ } return r; };

@@ -21,7 +21,7 @@ const table = ROUTES.map(([motif, r]) => { const cles: string[] = []; const re =
 
 export const MOTS = {
   creation: "Cette création se fait dans le vrai Studio. Ici, tout le reste s'enregistre.",
-  sina: "Dans cette visite, SINA ne répond pas. Tout le reste s'enregistre.",
+  sina: "SINA ne répond pas dans cette visite, seulement dans le vrai Studio. Tout le reste s'enregistre ici.",
 };
 const json = (v: unknown, status: number, h: Record<string, string> = {}) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json", ...h } });
 
@@ -38,7 +38,7 @@ async function demande(url: string, o: { method?: string; headers?: [string, str
   const lances = db().prepare("SELECT id FROM jobs WHERE rowid > ?").all(avant) as { id: string }[];
   if (lances.length) {
     const texte = await r.clone().text().catch(() => "");
-    if (r.status === 202 || /"job(?:s|Id|Ids)?":/.test(texte) || lances.some((j) => texte.includes(j.id))) { base.fin(false); return json({ error: MOTS.creation }, 409); }
+    if (r.status === 202 || /"job(?:s|Id|Ids)?":/.test(texte) || lances.some((j) => texte.includes(j.id))) { base.fin(false); return json({ error: /^\/api\/syna\//.test(u.pathname) ? MOTS.sina : MOTS.creation }, 409); }
     db().prepare("DELETE FROM jobs WHERE rowid > ?").run(avant);
   }
   base.fin(r.status < 500); return r;
