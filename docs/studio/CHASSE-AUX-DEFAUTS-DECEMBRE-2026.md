@@ -12,8 +12,11 @@ studio d'affichage », puis : « Tu dois impérativement corriger tout ce genre 
   routes, ses tâches), et garde ce qu'on y change. Seules les créations payantes y sont arrêtées, et le disent.
 - **Le vrai Studio** avait le même genre de défaut, plus discret : une page se relit toute seule, et une lecture partie avant un geste du client, arrivée après lui,
   remettait l'ancien choix à l'écran. Chaque enregistrement se compte maintenant au centre ; une lecture qui en a croisé un est jetée et refaite.
-- **Dans « Personnaliser l'interface »**, la densité et la taille du texte n'avaient aucun effet, « Par défaut » et « Annuler » ne rendaient pas tout, et SINA à côté
-  ou en grand écran ne tenait pas partout.
+- **Dans « Personnaliser l'interface »** : le clair demandé hors d'un projet revenait sombre dedans ; « Ce projet seulement » gagnait tout le Studio ; « Réglages par défaut »
+  ne changeait rien à l'écran ; de deux réglages faits de suite, l'un effaçait l'autre ; la densité ne faisait rien, et la taille du texte presque rien. La taille du texte vaut
+  maintenant dans tout le Studio, fenêtres comprises.
+- **Une vingtaine de boutons** (« Supprimer », « Retirer », « Fermer ») attendaient une question du navigateur. Dans la visite et dans l'application de certains téléphones, elle
+  répond « non » toute seule, sans rien afficher : le bouton ne faisait rien. La question est maintenant une fenêtre du Studio.
 
 ## Comment les défauts ont été cherchés
 
@@ -21,6 +24,9 @@ Huit équipes, une par partie du Studio, sur dix clients inventés de métiers d
 électricien, architecte), dans un vrai Studio construit comme en ligne, avec un vrai navigateur, sur ordinateur et sur téléphone, connexion rapide puis lente.
 `scripts/essai-client/tient.mjs` ouvre un onglet, change chaque réglage, recharge la page et vérifie que chaque choix est toujours là ; il relève aussi les boutons
 sans effet et les refus qui n'expliquent rien. L'IA y est remplacée par une doublure : aucune dépense, aucun e-mail réel, aucun paiement réel.
+
+Environ 330 défauts ont été trouvés et corrigés : 35 dans le cadre et SINA, 19 dans la constellation, 36 dans la marque, le produit et les fichiers, environ 45 dans le site et les
+métiers, 25 groupes dans les publications, 69 dans les images, les vidéos, l'atelier et les publicités, 54 dans la gestion et les rendez-vous, 48 dans le compte et l'administration.
 
 Chaque défaut corrigé a son essai, en échec sur l'ancien code. `tests/ecran-sans-navigateur.ts` fait vivre un vrai écran du Studio dans un essai : il clique, il écrit, il
 attend la relecture, il regarde ce qui reste.
@@ -54,7 +60,8 @@ dont tout est épuisé ne remontre plus les plats d'exemple. L'ordre du catalogu
 matin. Le rythme automatique suit ses réglages. « Publiées » montre toutes celles qui le sont.
 
 **Les images, les vidéos, l'atelier, les publicités.** Le format, le modèle et la façon de faire se retrouvent. L'éditeur de publicité applique la taille, la graisse et la couleur choisies, et garde les
-retouches quand on change de format. Une vidéo courte n'est plus refusée par son propre contrôle. « Proposer les annonces » réfléchit à chaque demande.
+retouches quand on change de format. Une vidéo courte n'est plus refusée par son propre contrôle. « Proposer les annonces » réfléchit à chaque demande. Le prix écrit sur un bouton est
+celui de la carte d'accord. Les versions d'une création se disent en clair.
 
 **La gestion, les rendez-vous, le suivi.** Un nom, une adresse, un SIRET écrits à un endroit suivent dans les trois autres. Une case vidée reste vide. « 45,50 » n'est plus 4 550. Un rendez-vous déjà pris
 s'annule même réservations fermées. L'heure de l'entreprise se change, et ce qui est prévu garde son heure écrite. Une réponse notée par erreur sur un devis se retire.
@@ -76,4 +83,5 @@ Le détail de chaque correction est dans l'histoire du dépôt, entre `1ab6e5548
   texte du thème ne remonte pas dans Activité.
 - **La page de signature d'un devis** est en français, comme le devis lui-même (document français).
 - **Un seul nouveau devis non enregistré** se retrouve à la fois.
+- **Une vidéo réglée scène par scène** : une phrase dite trop longue pour sa scène n'est refusée qu'après l'accord, avant toute création et sans rien dépenser.
 - L'accueil public n'a pas changé.
