@@ -707,7 +707,8 @@ export function BrandBoards({ ids, busy, onChoose }: { ids: BoardSet; busy: bool
           <p className="text-xs font-semibold">{ids.final.finished ? t("Ta marque", "Your brand") : t("Ton identité", "Your identity")}{ids.final.mixLabel ? ` · ${ids.final.mixLabel}` : ""}</p>
           <Planche x={ids.final} label={ids.final.finished ? t("Ta marque", "Your brand") : t("Ton identité", "Your identity")} chosen canChoose={false} busy={busy} onChoose={onChoose} />
           {!!ids.final.finishIssues?.length && <div className="rounded-lg border border-amber-400 bg-amber-50 px-3 py-2 text-xs text-ink dark:bg-amber-950/30" data-brand-finish-issues><p className="font-semibold">{t("Ce que je n'ai pas pu réussir", "What I could not get right")}</p><ul className="mt-1 list-disc pl-4">{ids.final.finishIssues.map((l, i) => <li key={i}>{l}</li>)}</ul></div>}
-          <p className="text-xs text-muted">{t("Les autres propositions", "The other proposals")} : {ids.list.filter((x) => x.key !== ids.chosen?.key).map((x) => `${x.key} « ${x.name} »`).join(", ")}.</p>
+          {/* Une seule marque : aucune autre à citer, donc aucune phrase vide. */}
+          {ids.list.some((x) => x.key !== ids.chosen?.key) && <p className="text-xs text-muted">{t("Les autres propositions", "The other proposals")} : {ids.list.filter((x) => x.key !== ids.chosen?.key).map((x) => `${x.key} « ${x.name} »`).join(", ")}.</p>}
         </>
       ) : <>
         {/* Planches de marque : une présentation ; la marque finie et le site gardent les vraies données. Moins de deux montrées : le choix attend. */}

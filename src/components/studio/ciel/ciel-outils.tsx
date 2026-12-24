@@ -56,7 +56,7 @@ export function CielOutils(p: Props) {
   const [bilan, setBilan] = useState(false);
   // Refermé, il quitte aussi l'adresse : l'annonce de l'anniversaire peut le rouvrir.
   const fermerLeBilan = () => { setBilan(false); if (new URLSearchParams(window.location.search).has("bilan")) window.history.replaceState(null, "", window.location.pathname); };
-  const date = (at: number) => new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "long", year: "numeric" }).format(at);
+  const date = (at: number) => new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" }).format(at);
   const image = async (c: HTMLCanvasElement, quoi: string) => telecharger(await enImage(c), nomDeFichier(p.dessin.nom, quoi, "png"));
   const filmer = async () => {
     setVideo(true);

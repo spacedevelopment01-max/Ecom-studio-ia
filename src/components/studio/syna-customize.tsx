@@ -10,6 +10,7 @@ import { useLang } from "../i18n";
 import { SYNA_ACCENT_SETS, type SynaAccent } from "@/lib/syna-ui/tokens";
 import { SYNA_CONVO_WIDTH } from "@/lib/syna-ui/preferences";
 import { useSynaPrefs } from "./syna-prefs";
+import { useClavierMac } from "../appareil";
 
 function Seg<T extends string>({ label, value, options, onChange, overridden }: { label: string; value: T; options: { id: T; label: ReactNode; aria?: string }[]; onChange: (v: T) => void; overridden?: boolean }) {
   const { lang } = useLang();
@@ -33,7 +34,7 @@ export function SynaCustomize({ onClose, docked }: { onClose: () => void; docked
   const own = (k: keyof typeof r) => !!p.stored.project && k in p.stored.project;
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
-  const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+  const isMac = useClavierMac();
   const accents: { id: SynaAccent; name: string }[] = [
     { id: "encre", name: T("Bleu d'encre", "Ink blue") },
     { id: "cobalt", name: "Cobalt" },

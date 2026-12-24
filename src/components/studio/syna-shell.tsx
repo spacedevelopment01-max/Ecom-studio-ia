@@ -32,6 +32,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { ChevronDown, LayoutGrid, ListChecks, LogOut, Maximize2, Moon, PanelLeftClose, PanelLeftOpen, PanelRight, Settings, Shield, SlidersHorizontal, Store, Sun, X } from "lucide-react";
 import { api, Badge, cx, Logo, useApi } from "../ui";
+import { useAppareilSombre, useClavierMac } from "../appareil";
 import { LangSwitch, useLang, useT } from "../i18n";
 import { useProject } from "./project-context";
 import { TutorialButton, TutorialsMenuLink } from "./tutorial";
@@ -142,7 +143,8 @@ function useKeyboardInset(): number {
 function AppearanceToggle({ className }: { className?: string }) {
   const t = useT();
   const p = useSynaPrefs();
-  const dark = p.appearance === "dark" || (p.appearance === "auto" && typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: dark)").matches);
+  const appareil = useAppareilSombre();
+  const dark = p.appearance === "dark" || (p.appearance === "auto" && appareil);
   return (
     <button type="button" className={cx("ss-icon-btn ss-outline", className)} onClick={() => p.update({ appearance: dark ? "light" : "dark" })} aria-label={dark ? t("Passer en clair", "Switch to light") : t("Passer en sombre", "Switch to dark")} title={dark ? t("Passer en clair", "Switch to light") : t("Passer en sombre", "Switch to dark")}>
       {dark ? <Sun className="size-4" aria-hidden /> : <Moon className="size-4" aria-hidden />}
@@ -154,7 +156,7 @@ function AppearanceToggle({ className }: { className?: string }) {
 function ModeSwitch() {
   const t = useT();
   const p = useSynaPrefs();
-  const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+  const isMac = useClavierMac();
   const key = isMac ? "⌘ Maj M" : "Ctrl Maj M";
   return (
     <div className="ss-modeswitch" role="group" aria-label={t(`Mode d'affichage (${key})`, `Display mode (${key.replace("Maj", "Shift")})`)}>

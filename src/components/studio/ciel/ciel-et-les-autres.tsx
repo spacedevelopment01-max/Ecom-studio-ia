@@ -27,7 +27,7 @@ function Region({ titre, children }: { titre: string; children: ReactNode }) {
 /** Ses partenaires : ceux qui sont reliés, son invitation, et la place du code qu'on lui a donné. */
 function Partenaires({ p, regler, occupe }: { p: ProjetEtLesAutres["partenaires"]; regler: Regler; occupe: boolean }) {
   const t = useT(), { lang } = useLang(), toast = useToast(), [code, setCode] = useState(""), [sur, setSur] = useState<string | null>(null);
-  const date = (at: number, heure = false) => new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "long", ...(heure ? { hour: "2-digit", minute: "2-digit" } : {}) }).format(at).replace(":", lang === "en" ? ":" : " h ");
+  const date = (at: number, heure = false) => new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris", ...(heure ? { hour: "2-digit", minute: "2-digit" } : {}) }).format(at).replace(":", lang === "en" ? ":" : " h ");
   const copier = async (c: string) => { try { await navigator.clipboard.writeText(c); toast("ok", t("Code copié : envoie-le à ton partenaire.", "Code copied: send it to your partner.")); } catch { toast("info", t("Ton navigateur n'a pas permis la copie : recopie les huit signes.", "Your browser blocked copying: copy the eight characters by hand.")); } };
   const pont = (corps: object, dit?: string) => regler("/api/ciel/ponts", corps, dit);
   return (
