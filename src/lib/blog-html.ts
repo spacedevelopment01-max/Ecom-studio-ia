@@ -71,12 +71,25 @@ function dropBareLinks(s: string): string {
   });
 }
 
+/** Le texte nu posé entre deux blocs devient un paragraphe (la première ligne tapée dans l'éditeur n'a pas de balise). */
+function habiller(s: string): string {
+  const nu = (x: string) => (x.replace(/<br>/g, "").trim() ? `<p>${x.trim()}</p>` : "");
+  let out = "", dernier = 0, ouverts = 0;
+  for (const m of s.matchAll(/<(\/?)(?:p|h2|h3|ul|ol|li|blockquote)>/g)) {
+    const avant = s.slice(dernier, m.index);
+    out += (ouverts ? avant : nu(avant)) + m[0];
+    ouverts += m[1] ? -1 : 1; dernier = m.index + m[0].length;
+  }
+  return out + (ouverts ? s.slice(dernier) : nu(s.slice(dernier)));
+}
+
 /**
  * HTML simple et sûr : h2/h3/p/ul/ol/li/strong/em/a/br/blockquote, sans attributs (sauf href des liens).
  * Analyseur HTML éprouvé (sanitize-html, liste blanche) : une balise ouverte et jamais fermée, un « < » isolé
  * ou un commentaire sans fin restent du texte échappé, jamais du code.
  * `links` : « known » garde seulement les liens internes connus (sortie de l'IA : aucune adresse inventée) ;
  * « any » garde les liens internes et http(s) (saisie du client).
+ * Un navigateur range chaque ligne tapée dans une « div » : c'est un paragraphe. Retirée telle quelle, elle collait les lignes entre elles.
  */
 export function sanitizeBlogHtml(html: string, opts: { links: "any" | { known: Set<string> } } = { links: "any" }): string {
   const okHref = (href: string) => {
@@ -84,7 +97,8 @@ export function sanitizeBlogHtml(html: string, opts: { links: "any" | { known: S
     const internal = INTERNAL_HREF.test(h);
     return opts.links === "any" ? internal || EXTERNAL_HREF.test(h) : internal && opts.links.known.has(h.split(/[?#]/)[0].replace(/\/$/, ""));
   };
-  const s = sanitizeHtml(String(html ?? ""), {
+  const brut = String(html ?? ""), enDiv = /<div\b/i.test(brut);
+  const s = sanitizeHtml(enDiv ? brut.replace(/<(\/?)div\b(?:"[^"]*"|'[^']*'|[^>"'])*>/gi, "<$1p>") : brut, {
     allowedTags: ALLOWED,
     allowedAttributes: { a: ["href"] },
     allowedSchemes: ["http", "https"],
@@ -106,9 +120,10 @@ export function sanitizeBlogHtml(html: string, opts: { links: "any" | { known: S
     // Balises vides retirées.
     exclusiveFilter: (frame) => EMPTY_DROPPED.has(frame.tag) && !frame.text.trim() && !frame.mediaChildren.length,
   });
-  return dropBareLinks(s)
+  const propre = dropBareLinks(s)
     .replace(/<br \/>/g, "<br>")
     .replace(/<(p|h2|h3|li|strong|em)>\s*<\/\1>/g, "")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
+  return enDiv ? habiller(propre) : propre;
 }

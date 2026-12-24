@@ -6,6 +6,7 @@ import { reviewServiceCommunication } from '../marketing-strategy';
  * Le visuel se fait ensuite avec la production habituelle (gratuite, ou payante après le prix accepté).
  */
 import { run } from "../db";
+import { L } from "../i18n-server";
 import type { Project } from "../projects";
 import { createPlanV2 } from "./planner";
 import { postsOfPlan } from "./production";
@@ -35,6 +36,8 @@ export type OneRequest = {
   lang?: "fr" | "en";
   /** Produit (principal ou du catalogue) ou service choisi par le client pour ce visuel. */
   subject?: CreativeSubject | null;
+  /** Création gratuite : le sujet n'est pas demandé à l'écran, c'est le premier de la liste. Le thème choisi passe donc avant lui. */
+  sujetParDefaut?: boolean;
   /** Demande du client écrite librement (« comme en conversation ») : l'idée du visuel. */
   request?: string | null;
   caption?: string;
@@ -81,7 +84,7 @@ export function createOnePost(p: Project, r: OneRequest): { planId: string; ids:
   return withCommunicationStrategy(p.id,()=>createOneInScope(p,r),{angleId:r.angleId});
 }
 function createOneInScope(p:Project,r:OneRequest):ReturnType<typeof createOnePost>{
-  if(r.kind==="carousel" && r.platforms.some(x=>!platformSpec(x.platform).formats.includes("carousel")))throw new Error("Choisissez un réseau compatible avec les carrousels.");
+  if(r.kind==="carousel" && r.platforms.some(x=>!platformSpec(x.platform).formats.includes("carousel")))throw new Error(L("Choisissez un réseau compatible avec les carrousels.", "Choose a network that accepts carousels."));
   if(r.editorial)EditorialSchema.parse(r.editorial);
   const res = createPlanV2(p, {
     startDate: r.date,
@@ -92,9 +95,9 @@ function createOneInScope(p:Project,r:OneRequest):ReturnType<typeof createOnePos
     platforms: r.platforms,
     distribution: "all",
     formatMix: r.kind === "video" ? { video: 100 } : r.kind==="carousel"?{carousel:100}:{ image: 100 },
-    priority: r.pillar ? [r.pillar] : undefined,
+    theme: r.pillar,
     lang: r.lang,
-    ...(r.caption == null && r.subject ? { matiere: matiereDuSujet(p, r.subject) } : {}),
+    ...(r.caption == null && r.subject ? { [r.sujetParDefaut && r.pillar ? "repli" : "matiere"]: matiereDuSujet(p, r.subject) } : {}),
   });
   const ids = postsOfPlan(res.planId);
   if (r.legendeParIA && r.caption == null && ids.length) run(`UPDATE posts SET brief = json_set(COALESCE(brief, '{}'), '$.legendeAEcrire', json('true')) WHERE plan_id = ?`, res.planId);

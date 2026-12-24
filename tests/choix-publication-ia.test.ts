@@ -14,7 +14,7 @@ describe("Choix du visuel d'une publication (100 % IA)", async () => {
     for (const s of ["Image gratuite, mise en page du studio", "Image par l'IA, le studio fait le reste", "Free image, studio layout"]) expect(src).not.toContain(s);
     // Lot des publications planifiées et publication seule (Publications › Publication image).
     expect(src).toContain('name="batch-image"');
-    expect(src).toContain("<VisualChoice value={imageMode} onChange={setImageMode}");
+    expect(src).toContain("<VisualChoice value={imageMode} onChange={(x) => changer({ imageMode: x })}");
     expect(src).toContain("<PostVisualMaker postId={p.id}");
     expect(src).toMatch(/action: "estimate", ids: \[postId\], replace: true, \.\.\.visualParams\(mode\)/);
   });

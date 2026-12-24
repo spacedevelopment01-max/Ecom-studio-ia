@@ -9,6 +9,7 @@
 import { json, one, run } from "../db";
 import { addUsage, assetData, assetMeta, getAsset, saveAsset } from "../library";
 import type { Project } from "../projects";
+import { L } from "../i18n-server";
 import { duplicatePostV2 } from "./engine";
 import { extendToAspect, IMAGE_SIZES, isAiImage, reformatAiImage, type ImageAspect } from "../media/ai-image-variants";
 
@@ -50,9 +51,9 @@ export async function mediaInFormat(p: Project, assetId: string, aspect: ImageAs
 
 export async function duplicatePostInFormat(p: Project, postId: string, aspect: ImageAspect): Promise<{ id: string; assetId: string | null }> {
   const r = one<{ project_id: string; media: string | null }>("SELECT project_id, media FROM posts WHERE id = ?", postId);
-  if (!r || r.project_id !== p.id) throw new Error("publication introuvable");
+  if (!r || r.project_id !== p.id) throw new Error(L("publication introuvable", "post not found"));
   const originals=json<string[]>(r.media,[]),media:string[]=[];
-  for(const aid of originals){const converted=await mediaInFormat(p,aid,aspect);if(!converted)throw new Error("Adaptation incomplète : les originaux sont conservés, aucune séquence tronquée.");media.push(converted);}
+  for(const aid of originals){const converted=await mediaInFormat(p,aid,aspect);if(!converted)throw new Error(L("Adaptation incomplète : les originaux sont conservés, aucune séquence tronquée.", "Not every image could be adapted: the originals are kept, no series is cut short."));media.push(converted);}
   const assetId=media[0]??null;
   const nid = duplicatePostV2(p, postId);
   if (assetId) {

@@ -87,6 +87,6 @@ export async function publicationRendition(native: Buffer, aspect: AspectId) {
 }
 export function formatPlan(aspect: AspectId) {
   const f = FORMATS[aspect];
-  if (!f) throw new Error("Format inconnu");
+  if (!f) throw new Error(L("Format inconnu", "Unknown format"));
   return `DELIVERY ${f.width}×${f.height}, ratio ${aspect}. Compose for this ratio, never stretch. If the model returns a wider/taller native canvas, keep ALL essential text/logo/product inside the centered ${aspect} rectangle (only expendable outer background may be trimmed). Keep 8% outer safe margins; for 9:16 reserve top 14% and bottom 20% for platform UI. Full native and final crop will be checked side by side, including text at 360px phone width. Avoid excessive compression, oversharpening and fine illegible lettering.`;
 }

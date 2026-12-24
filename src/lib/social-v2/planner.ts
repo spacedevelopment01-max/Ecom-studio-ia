@@ -56,6 +56,12 @@ export type PlanRequest = {
   focus?: string[];
   /** Une seule publication sur UN sujet choisi : le texte ne parle que de lui (posé par le serveur, `single.ts`). */
   matiere?: Atom[];
+  /** Le sujet qui sert quand le thème choisi n'a pas de matière : mieux qu'un texte à compléter. */
+  repli?: Atom[];
+  /** Une seule publication dont le client a choisi le thème : c'est le sien, pas celui qui pèse le plus (posé par le serveur, `single.ts`). */
+  theme?: string;
+  /** Le ton voulu (« chaleureux, direct ») : gardé avec chaque publication, pour tout ce que l'IA écrira dessus. */
+  ton?: string;
 };
 
 export const DEFAULT_SLOTS = ["11:30", "18:30", "08:30", "13:00", "21:00"];
@@ -70,8 +76,8 @@ export function publishingDates(r: Pick<PlanRequest, "startDate" | "endDate" | "
     const [y2, m2, d2] = r.endDate.split("-").map(Number);
     end = Date.UTC(y2, m2 - 1, d2);
   } else end = start + (Math.max(1, r.days ?? 30) - 1) * DAY;
-  if (end < start) throw new Error("la date de fin précède la date de début");
-  if ((end - start) / DAY > 366) throw new Error("période limitée à un an");
+  if (end < start) throw new Error(L("la date de fin précède la date de début", "the end date is before the start date"));
+  if ((end - start) / DAY > 366) throw new Error(L("période limitée à un an", "the period is limited to one year"));
   const week = new Set(r.weekdays?.length ? r.weekdays : [0, 1, 2, 3, 4, 5, 6]);
   const excluded = new Set(r.exclude ?? []);
   const out: string[] = [];
@@ -113,8 +119,8 @@ export function planSlots(req: PlanRequest, strategy: SocialStrategy): { slots: 
   const platforms = req.platforms.length ? req.platforms : [{ platform: "instagram" as Platform, connectionId: null }];
   const all = req.distribution === "all";
   const count = dates.length * perDay;
-  const prio = new Set(req.priority ?? []);
-  const pillars = weightedSequence(strategy.pillars.map((p) => ({ item: p, weight: p.share * (prio.has(p.id) ? 1.6 : 1) })), count);
+  const prio = new Set(req.priority ?? []), choisi = strategy.pillars.filter((p) => p.id === req.theme);
+  const pillars = weightedSequence((choisi.length ? choisi : strategy.pillars).map((p) => ({ item: p, weight: p.share * (prio.has(p.id) ? 1.6 : 1) })), count);
   const mix = req.formatMix && Object.values(req.formatMix).some((v) => (v ?? 0) > 0) ? weightedSequence(Object.entries(req.formatMix).filter(([, v]) => (v ?? 0) > 0).map(([k, v]) => ({ item: k as FormatKind, weight: v! })), count, false) : null;
   const slots: PlannedSlot[] = [];
   let k = 0;
@@ -144,14 +150,15 @@ export type PlanResult = { planId: string; created: number; existing: number; da
  * Crée (ou complète) un calendrier V2 : une ligne `posts` par publication, statut « planned », texte local proposé
  * (gratuit), aucun média. Relancer avec le même plan ne crée aucun doublon.
  * `completer` (demandes du client) : on ne remplit que ce qui est libre. Un second clic, ou une seconde demande sur les mêmes
- * jours, ne double rien et ne dépasse jamais le nombre de publications par jour du forfait (22 décembre 2026).
+ * jours, ne double rien et ne dépasse jamais le nombre de publications par jour du forfait (22 décembre 2026). `parJour` : un jour
+ * qui en a déjà autant reste comme il est.
  */
-export function createPlanV2(p: Project, req: PlanRequest, o: { planId?: string; appendFuture?:boolean; completer?:boolean } = {}): PlanResult {
+export function createPlanV2(p: Project, req: PlanRequest, o: { planId?: string; appendFuture?:boolean; completer?:boolean; parJour?:number } = {}): PlanResult {
   const original=p.business==='services'&&o.planId&&one('SELECT 1 FROM content_plans WHERE project_id=? AND id=?',p.id,o.planId)?contentStrategy(p.id,"calendar",o.planId):null;
   if(original&&req.angleId&&original.angleId!==req.angleId)throw new HttpError(409,L("Ce calendrier a été fait pour un autre angle. Il en faut un nouveau ; les publications déjà faites restent comme elles sont.", "This calendar was made for another angle. A new one is needed; the posts already made stay as they are."),"strategy_calendar_old_angle");
   return withCommunicationStrategy(p.id,()=>createPlanInScope(p,req,o),original?{strategyId:original.id}:{angleId:req.angleId});
 }
-function createPlanInScope(p:Project,req:PlanRequest,o:{planId?:string;appendFuture?:boolean;completer?:boolean}):PlanResult {
+function createPlanInScope(p:Project,req:PlanRequest,o:{planId?:string;appendFuture?:boolean;completer?:boolean;parJour?:number}):PlanResult {
   const lang = req.lang ?? "fr";
   // Dernier rempart : quel que soit le chemin (route, demande écrite, automatisation), jamais plus de publications par
   // jour que le forfait du projet (Découverte : brouillons de démonstration, rien ne peut être programmé).
@@ -160,15 +167,15 @@ function createPlanInScope(p:Project,req:PlanRequest,o:{planId?:string;appendFut
   if (capped) req = { ...req, perDay: capped };
   if(forfait){
     const span=publishingDates(req).length;
-    if(span>PLANS[forfait].calendarDays)throw new Error(`Votre forfait permet ${PLANS[forfait].calendarDays} jours de programmation IA. Réduisez la période.`);
+    if(span>PLANS[forfait].calendarDays)throw new Error(L(`Votre forfait permet ${PLANS[forfait].calendarDays} jours de programmation IA. Réduisez la période.`, `Your plan prepares ${PLANS[forfait].calendarDays} days at most. Choose a shorter period.`));
   }
   const facts = verifiedFacts(p);
   const days = publishingDates(req).length;
   const strategy = socialStrategy(p, { lang, platforms: req.platforms.map((x) => x.platform), startDate: req.startDate, days, perDay: req.perDay, facts });
   const { slots, warnings } = planSlots(req, strategy);
-  if(forfait&&slots.some(s=>s.at>now()+PLANS[forfait].calendarDays*86400000+3600000))throw new Error(`Votre forfait programme jusqu’à ${PLANS[forfait].calendarDays} jours à l’avance.`);
-  if (capped) warnings.unshift(lang === "en" ? `limited to ${capped} post(s) per day by your plan` : `limité à ${capped} publication(s) par jour par votre forfait`);
-  if (slots.length > 1000) throw new Error("plus de 1000 publications : raccourcissez la période");
+  if(forfait&&slots.some(s=>s.at>now()+PLANS[forfait].calendarDays*86400000+3600000))throw new Error(L(`Votre forfait programme jusqu’à ${PLANS[forfait].calendarDays} jours à l’avance.`, `Your plan prepares up to ${PLANS[forfait].calendarDays} days ahead.`));
+  if (capped) warnings.unshift(L(`limité à ${capped} publication(s) par jour par votre forfait`, `limited to ${capped} post(s) per day by your plan`));
+  if (slots.length > 1000) throw new Error(L("plus de 1000 publications : raccourcissez la période", "more than 1000 posts: choose a shorter period"));
   // Questions des clients (recherche SEO V2, hypothèses) : matière des piliers « questions » et « pédagogie ».
   const questions = researchKeywords(p, lang, sitePages(p)).clusters.flatMap((c) => c.questions);
   const planId = o.planId ?? id();
@@ -217,12 +224,23 @@ function createPlanInScope(p:Project,req:PlanRequest,o:{planId?:string;appendFut
       parJour.set(jourDe(x.scheduled_at), (parJour.get(jourDe(x.scheduled_at)) ?? new Set()).add(x.scheduled_at));
     }
   }
+  // Le rythme automatique repasse sur les mêmes jours : un jour déjà préparé garde ses publications, même si ses heures ont changé depuis.
+  const prepares = new Map<string, Set<string>>();
+  if (o.appendFuture) for (const x of all<{ publish_key: string }>("SELECT publish_key FROM posts WHERE plan_id = ? AND publish_key LIKE 'v2:%'", planId)) {
+    const [ymd, h, m] = x.publish_key.slice(`v2:${planId}:`.length).split(":");
+    prepares.set(ymd, (prepares.get(ymd) ?? new Set()).add(`${h}:${m}`));
+  }
   tx(() => {
     for (const [i, s] of slots.entries()) {
       if (o.completer) {
         const heures = parJour.get(s.ymd) ?? new Set<number>();
-        if (prises.has(`${s.at}:${s.platform}`) || (!heures.has(s.at) && heures.size >= (forfait ? PLANS[forfait].postsPerDay : req.perDay))) { existing++; continue; }
+        if (prises.has(`${s.at}:${s.platform}`) || (!heures.has(s.at) && heures.size >= (o.parJour ?? (forfait ? PLANS[forfait].postsPerDay : req.perDay)))) { existing++; continue; }
         parJour.set(s.ymd, heures.add(s.at));
+      }
+      if (o.appendFuture) {
+        const heures = prepares.get(s.ymd) ?? new Set<string>();
+        if (!heures.has(s.time) && heures.size >= req.perDay) { existing++; continue; }
+        prepares.set(s.ymd, heures.add(s.time));
       }
       const key = `v2:${planId}:${s.ymd}:${s.time}:${s.platform}`;
       if (one("SELECT 1 FROM posts WHERE publish_key = ?", key)) {
@@ -266,17 +284,19 @@ function createPlanInScope(p:Project,req:PlanRequest,o:{planId?:string;appendFut
           const n = nth.get(s.pillar.id) ?? 0;
           nth.set(s.pillar.id, n + 1);
           const mots = { pillar: s.pillar, archetype: strategy.archetype, f: facts, questions, n, lang, cta: cta(s.pillar, n) };
-          if (req.matiere?.length) {
-            d = writeLocal({ ...mots, used, atoms: req.matiere, tpls: DU_SUJET });
-            // Déjà plusieurs publications sur ce sujet : la tournure revient, le texte ne se vide jamais.
-            if (d.material === "missing") d = writeLocal({ ...mots, used: new Set(), atoms: req.matiere, tpls: DU_SUJET });
-          } else d = writeLocal({ ...mots, used });
+          const duSujet = (atoms: Atom[], deja: Set<string>) => writeLocal({ ...mots, used: deja, atoms, tpls: DU_SUJET }), sien = req.matiere?.length ? req.matiere : null;
+          d = sien ? duSujet(sien, used) : writeLocal({ ...mots, used });
+          // Le thème choisi n'a pas de matière : le sujet le sert.
+          const atoms = sien ?? (d.material === "missing" && req.repli?.length ? req.repli : null);
+          if (atoms && !sien) d = duSujet(atoms, used);
+          // Déjà plusieurs publications sur ce sujet : la tournure revient, le texte ne se vide jamais.
+          if (atoms && d.material === "missing") d = duSujet(atoms, new Set());
         }
         if (s.groupId) groupDraft.set(s.groupId, d);
       }
       const a = adaptForPlatform(s.platform, { caption: d.caption, title: d.title, hashtags: d.hashtags, link: req.link ?? null, format: s.format, mediaCount: 0 }, lang);
       const pid = id();
-      const brief = { kind: d.visual, headline: d.headline, subline: "", layout: "editorial", material: d.material, fullCaption:d.caption, verifiedFacts:itemFacts(null), editorialObjective:s.pillar.objective, adapt: a.notes, ...(aboutOf.get(s.groupId ?? key)?.length ? { items: aboutOf.get(s.groupId ?? key) } : {}), ...(s.role ? { role: s.role.id, roleKind: s.role.kind, roleTitle: s.role.title[lang],roleIdea:s.role.idea[lang] } : {}) };
+      const brief = { kind: d.visual, headline: d.headline, subline: "", layout: "editorial", material: d.material, fullCaption:d.caption, verifiedFacts:itemFacts(null), editorialObjective:s.pillar.objective, adapt: a.notes, ...(aboutOf.get(s.groupId ?? key)?.length ? { items: aboutOf.get(s.groupId ?? key) } : {}), ...(req.ton ? { request: lang === "en" ? `Tone of voice wanted: ${req.ton}.` : `Ton voulu : ${req.ton}.` } : {}), ...(s.role ? { role: s.role.id, roleKind: s.role.kind, roleTitle: s.role.title[lang],roleIdea:s.role.idea[lang] } : {}) };
       const row = { network: s.platform, format: a.format, title: a.title, caption: a.caption, hashtags: a.hashtags.join(" "), link: a.link, media: "[]" };
       run(
         `INSERT INTO posts (id, project_id, plan_id, connection_id, network, format, status, scheduled_at, timezone, title, caption, hashtags, link, angle, media, brief, publish_key, created_at, updated_at, engine, pillar, objective, content_hash, group_id)

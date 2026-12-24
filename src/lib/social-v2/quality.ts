@@ -37,7 +37,7 @@ type Row = { id: string; project_id: string; network: string; format: string; ti
 /** `regarde` : le client l'a sous les yeux et la valide ; ce qui n'attendait que son regard ne la retient plus. */
 export function checkPost(p: Project, postId: string, o: { regarde?: boolean } = {}): PostCheck {
   const r = one<Row>("SELECT * FROM posts WHERE id = ?", postId);
-  if (!r||r.project_id!==p.id) return { blocking: ["publication introuvable"], issues: [], codes: ["missing"], score: 0 };
+  if (!r||r.project_id!==p.id) return { blocking: [L("publication introuvable", "post not found")], issues: [], codes: ["missing"], score: 0 };
   const native=json<{nativeBinding?:unknown}>(r.brief??'{}',{}).nativeBinding;
   if(native){try{const jour=bindingDuJour(p,native);if(!jour)throw new Error();p=resolveContentSubjectBinding(p,jour).project;}catch{return{blocking:[L("Le produit ou la prestation que montre cette publication n'est plus proposé : à remplacer, ou à retirer.","The product or service this post shows is no longer offered: replace it, or remove the post.")],issues:[],codes:['subject_changed'],score:0};}}
   const blocking: string[] = [];
@@ -77,13 +77,13 @@ export function checkPost(p: Project, postId: string, o: { regarde?: boolean } =
   const spec = platformSpec(r.network);
   const media = json<string[]>(r.media, []);
   const assets = media.map((m) => getAsset(m));
-  for(const asset of assets){if(!asset)continue;const review=acquiredPublicationCopyReview(p,json(asset.meta,{}));if(review.status==='blocked'||review.status==='unverified')add('saved_copy_unverified','les textes d’un visuel acquis doivent être relus pour cette offre (fichier conservé)',true);}
+  for(const asset of assets){if(!asset)continue;const review=acquiredPublicationCopyReview(p,json(asset.meta,{}));if(review.status==='blocked'||review.status==='unverified')add('saved_copy_unverified',L('les textes d’un visuel acquis doivent être relus pour cette offre (fichier conservé)', 'the texts of a visual you already have must be read again for this offer (file kept)'),true);}
   if(savedBrief.editorial)try {
     const current=creativeContract({...r,headline:savedBrief.headline??r.title,editorial:savedBrief.editorial},"organic");
     const wanted=current.slides.length?current.slides.flatMap(s=>s.blocks):current.blocks;
     for(const a of assets){if(!a)continue;const prior=json<any>(a.meta,{}).finalImage?.creative;
       if(prior){const printed=prior.series?prior.series.pages.flatMap((p:any)=>p.blocks):prior.blocks;
-        if(JSON.stringify(wanted)!==JSON.stringify(printed)){add("editorial_visual_stale","contenu des blocs modifié : créer une nouvelle version des visuels avant validation",true);break;}}
+        if(JSON.stringify(wanted)!==JSON.stringify(printed)){add("editorial_visual_stale",L("contenu des blocs modifié : créer une nouvelle version des visuels avant validation", "the content of the blocks changed: create a new version of the visuals before approving"),true);break;}}
     }
   } catch(e){add("editorial_evidence_missing",(e as Error).message,true);}
   for (const [i, a] of assets.entries()) {

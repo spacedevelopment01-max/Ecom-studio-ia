@@ -23,7 +23,7 @@ import { dispatchedPostsOn, planOfProject, planOfUserId, scheduledPostsOn } from
 import { PLANS } from "../plans";
 import { L } from "../i18n-server";
 import { connectionFor, markConnection, type PostRow } from "../social/publish";
-import { approvalValid, type PostRowV2 } from "./approval";
+import { approvalValid, etatQuiEmpeche, type PostRowV2 } from "./approval";
 import { platformSpec } from "./platforms";
 import type { Publisher } from "./deps";
 
@@ -44,7 +44,7 @@ const closeAttempt = (aid: string, outcome: string, detail = "", remoteId: strin
 
 export class PublishTimeout extends Error {}
 const withTimeout = <T,>(p: Promise<T>, ms: number) => new Promise<T>((res, rej) => {
-  const t = setTimeout(() => rej(new PublishTimeout(`délai dépassé (${Math.round(ms / 1000)} s)`)), ms);
+  const t = setTimeout(() => rej(new PublishTimeout(L(`délai dépassé (${Math.round(ms / 1000)} s)`, `timed out (${Math.round(ms / 1000)} s)`))), ms);
   p.then((v) => (clearTimeout(t), res(v)), (e) => (clearTimeout(t), rej(e)));
 });
 
@@ -132,7 +132,7 @@ export async function publishOne(postId: string, publisher: Publisher, o: { time
     const existing = publisher.canVerify(c.provider) ? await publisher.findExisting(post, c) : null;
     if (existing) {
       finish("published", { remote_id: existing, published_at: now(), error: null });
-      closeAttempt(aid, "published", "déjà présente sur la plateforme (aucun nouvel envoi)", existing);
+      closeAttempt(aid, "published", L("déjà présente sur la plateforme (aucun nouvel envoi)", "already on the network (not sent again)"), existing);
       return { outcome: "published", detail: "déjà publiée", remoteId: existing, deduplicated: true };
     }
     const r = await withTimeout(publisher.publish(post, c), o.timeoutMs ?? PUBLISH_TIMEOUT_MS);
@@ -177,12 +177,12 @@ async function resolveUnknown(post: Full, c: NonNullable<ReturnType<typeof conne
     }
     if (found) {
       set("published", { remote_id: found, published_at: now(), error: null });
-      closeAttempt(aid, "published", `réponse perdue, publication retrouvée sur la plateforme (${msg})`, found);
+      closeAttempt(aid, "published", L(`réponse perdue, publication retrouvée sur la plateforme (${msg})`, `answer lost, post found on the network (${msg})`), found);
       return { outcome: "published", detail: "retrouvée après réponse perdue", remoteId: found, deduplicated: true };
     }
     if (verified) {
       set("scheduled", { scheduled_at: now() + RETRY_DELAY_MS, error: msg });
-      closeAttempt(aid, "retry", `vérifiée absente sur la plateforme : nouvel essai (${msg})`);
+      closeAttempt(aid, "retry", L(`vérifiée absente sur la plateforme : nouvel essai (${msg})`, `checked, not on the network: will be tried again (${msg})`));
       return { outcome: "retry", detail: msg };
     }
   }
@@ -200,14 +200,14 @@ export async function recoverStale(publisher: Publisher, staleMs = STALE_LOCK_MS
     const token = post.lock_token ?? crypto.randomUUID();
     if (!post.lock_token) run("UPDATE posts SET lock_token = ? WHERE id = ?", token, post.id);
     const open = one<{ id: string }>("SELECT id FROM post_attempts WHERE post_id = ? AND outcome = 'sending' ORDER BY started_at DESC LIMIT 1", post.id);
-    const aid = open?.id ?? logAttempt(post.id, post.attempts, token, "sending", "reprise");
+    const aid = open?.id ?? logAttempt(post.id, post.attempts, token, "sending", L("reprise", "picked up again"));
     const c = connectionFor(post.connection_id, post.user_id);
     if (!c) {
       run("UPDATE posts SET status = 'uncertain', lock_token = NULL, locked_at = NULL, error = ?, updated_at = ? WHERE id = ?", L("L'envoi s'est arrêté et le compte connecté est introuvable : regardez sur le réseau si la publication y est, puis dites-le dans le Studio.", "Sending stopped and the connected account can't be found: check on the network whether the post is there, then say so in the Studio."), now(), post.id);
-      closeAttempt(aid, "uncertain", "worker interrompu, compte introuvable");
+      closeAttempt(aid, "uncertain", L("envoi interrompu, compte introuvable", "sending interrupted, account not found"));
       continue;
     }
-    await resolveUnknown({ ...post, lock_token: token }, c, publisher, token, aid, "worker interrompu pendant l'envoi");
+    await resolveUnknown({ ...post, lock_token: token }, c, publisher, token, aid, L("envoi interrompu avant la réponse", "sending interrupted before the answer"));
   }
   return stale.length;
 }
@@ -215,10 +215,10 @@ export async function recoverStale(publisher: Publisher, staleMs = STALE_LOCK_MS
 /** Le client confirme l'état d'une publication incertaine (après vérification sur la plateforme). */
 export function confirmUncertain(postId: string, published: boolean, remoteUrl?: string | null) {
   const r = one<{ status: string }>("SELECT status FROM posts WHERE id = ?", postId);
-  if (r?.status !== "uncertain") throw new Error("publication non incertaine");
+  if (r?.status !== "uncertain") throw new Error(L("publication non incertaine", "nothing to check for this post"));
   if (published) run("UPDATE posts SET status = 'published', remote_url = COALESCE(?, remote_url), published_at = COALESCE(published_at, ?), error = NULL, updated_at = ? WHERE id = ?", remoteUrl ?? null, now(), now(), postId);
   else run("UPDATE posts SET status = 'review', error = ?, updated_at = ? WHERE id = ?", L("Non publiée, c'est confirmé : elle peut être reprogrammée.", "Not published (you confirmed it): reschedule it if needed."), now(), postId);
-  logAttempt(postId, 0, "client", published ? "published" : "failed", published ? "confirmé publié par le client" : "confirmé non publié par le client");
+  logAttempt(postId, 0, "client", published ? "published" : "failed", published ? L("confirmé publié par le client", "confirmed as posted by the client") : L("confirmé non publié par le client", "confirmed as not posted by the client"));
 }
 
 /** Met en file les publications arrivées à échéance (hors calendriers en pause, hors versions non approuvées). */
@@ -236,6 +236,9 @@ export function enqueueDueV2(limit = 50): number {
 
 export type ScheduleResult = { scheduled: string[]; refused: { id: string; reason: string }[] };
 
+const tropLoin = (jours: number) => L(`au-delà des ${jours} jours de calendrier du forfait`, `beyond the ${jours} days of calendar in the plan`);
+const jourPlein = (n: number) => L(`déjà ${n} publication(s) programmée(s) ce jour-là (limite du forfait)`, `already ${n} post(s) scheduled that day (plan limit)`);
+
 /**
  * Programme des publications APPROUVÉES (consentement explicite du client : bouton « Programmer » ou règle
  * d'automatisation qu'il a créée). Conditions : version approuvée, compte connecté et actif, réseau publiable depuis
@@ -249,28 +252,28 @@ export function schedulePosts(ids: string[], gate: (postId: string) => { blockin
     if (!r) continue;
     const refuse = (reason: string) => out.refused.push({ id: pid, reason });
     if (!["approved", "paused", "review"].includes(r.status) && !(r.engine === "v1" && r.status === "review")) {
-      refuse(`statut ${r.status}`);
+      refuse(etatQuiEmpeche(r.status));
       continue;
     }
     if (r.engine === "v2" && !approvalValid(r)) {
-      refuse("à approuver (version actuelle non approuvée)");
+      refuse(L("à approuver (version actuelle non approuvée)", "to approve (this version isn't approved yet)"));
       continue;
     }
     if (platformSpec(r.network).level !== "ready_to_connect") {
-      refuse(`${platformSpec(r.network).label} : publication à faire à la main (export)`);
+      refuse(L(`${platformSpec(r.network).label} : publication à faire à la main (export)`, `${platformSpec(r.network).label}: to post yourself (export)`));
       continue;
     }
     const c = connectionFor(r.connection_id, r.user_id);
     if (!c) {
-      refuse("aucun compte connecté choisi");
+      refuse(L("aucun compte connecté choisi", "no connected account chosen"));
       continue;
     }
     if (c.status !== "active") {
-      refuse(`compte ${c.name} à reconnecter`);
+      refuse(L(`compte ${c.name} à reconnecter`, `the account ${c.name} must be reconnected`));
       continue;
     }
     if (!r.scheduled_at || r.scheduled_at < now() - 60_000) {
-      refuse("date passée ou absente");
+      refuse(L("date passée ou absente", "date missing or in the past"));
       continue;
     }
     const g = gate(pid);
@@ -281,15 +284,15 @@ export function schedulePosts(ids: string[], gate: (postId: string) => { blockin
     // Forfait du projet : calendrier de 7, 30 ou 90 jours et 1, 2 ou 3 publications programmées par jour.
     const plan = planOfUserId(r.user_id, r.project_id);
     if (!plan) {
-      refuse("projet sans forfait actif");
+      refuse(L("projet sans forfait actif", "no active plan for this project"));
       continue;
     }
     if (r.scheduled_at > now() + PLANS[plan].calendarDays * 86_400_000 + 3_600_000) {
-      refuse(`au-delà des ${PLANS[plan].calendarDays} jours de calendrier du forfait`);
+      refuse(tropLoin(PLANS[plan].calendarDays));
       continue;
     }
     if (scheduledPostsOn(r.project_id, r.scheduled_at, pid) >= PLANS[plan].postsPerDay) {
-      refuse(`déjà ${PLANS[plan].postsPerDay} publication(s) programmée(s) ce jour-là (limite du forfait)`);
+      refuse(jourPlein(PLANS[plan].postsPerDay));
       continue;
     }
     run("UPDATE posts SET status = 'scheduled', error = NULL, updated_at = ? WHERE id = ?", now(), pid);
@@ -340,16 +343,16 @@ export function resumePosts(rows: { id: string; project_id: string; scheduled_at
   for (const r of rows) {
     const plan = planOfProject(r.project_id);
     const why = !plan
-      ? "projet sans forfait actif"
+      ? L("projet sans forfait actif", "no active plan for this project")
       : r.scheduled_at <= now()
-        ? "date passée pendant la pause : choisissez une nouvelle date"
+        ? L("date passée pendant la pause : choisissez une nouvelle date", "its date passed during the pause: choose a new date")
         : r.scheduled_at > now() + PLANS[plan].calendarDays * 86_400_000 + 3_600_000
-          ? `au-delà des ${PLANS[plan].calendarDays} jours de calendrier du forfait`
+          ? tropLoin(PLANS[plan].calendarDays)
           : scheduledPostsOn(r.project_id, r.scheduled_at, r.id) >= PLANS[plan].postsPerDay
-            ? `déjà ${PLANS[plan].postsPerDay} publication(s) programmée(s) ce jour-là (limite du forfait)`
+            ? jourPlein(PLANS[plan].postsPerDay)
             : null;
     if (why) {
-      run("UPDATE posts SET status = 'approved', error = ?, updated_at = ? WHERE id = ?", `Non reprise : ${why}`, now(), r.id);
+      run("UPDATE posts SET status = 'approved', error = ?, updated_at = ? WHERE id = ?", L(`Non reprise : ${why}`, `Not resumed: ${why}`), now(), r.id);
       out.kept.push({ id: r.id, reason: why });
     } else {
       run("UPDATE posts SET status = 'scheduled', error = NULL, updated_at = ? WHERE id = ?", now(), r.id);

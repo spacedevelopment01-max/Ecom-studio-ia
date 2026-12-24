@@ -4,6 +4,7 @@
  * Déterministe et gratuit : durée, fréquence, formats, réseaux, programmation demandée. La programmation n'a lieu
  * qu'après approbation des contenus — la demande ne vaut pas approbation de contenus qui n'existent pas encore.
  */
+import { L } from "../i18n-server";
 import { fold } from "../seo-v2/lang";
 import { PLATFORMS, type Platform } from "./platforms";
 import type { FormatKind } from "./planner";
@@ -25,14 +26,14 @@ export function parseSocialAsk(text: string): SocialAsk {
   else if (m && Number.isFinite(n(m[1]))) days = n(m[1]) * 30;
   else if (/(cette|la) semaine|this week|next week|semaine prochaine/.test(t)) days = 7;
   else if (/(ce|le) mois|this month|next month|mois prochain/.test(t)) days = 30;
-  else notes.push("durée non précisée : 30 jours");
+  else notes.push(L("durée non précisée : 30 jours", "no length given: 30 days"));
   let perDay = 1;
   const p = t.match(/(\d+|\w+)\s+(publications?|posts?)\s+(par|per|a|by)\s+(jour|day)/);
   if (p && Number.isFinite(n(p[1]))) perDay = n(p[1]);
   else if (/une? publication par jour|one post a day|daily/.test(t)) perDay = 1;
-  else notes.push("fréquence non précisée : 1 publication par jour");
+  else notes.push(L("fréquence non précisée : 1 publication par jour", "no frequency given: 1 post a day"));
   if (perDay > 5) {
-    notes.push(`${perDay} publications par jour demandées : limité à 5`);
+    notes.push(L(`${perDay} publications par jour demandées : limité à 5`, `${perDay} posts a day asked for: limited to 5`));
     perDay = 5;
   }
   days = Math.max(1, Math.min(366, days));

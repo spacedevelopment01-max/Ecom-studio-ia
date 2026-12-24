@@ -458,7 +458,7 @@ export async function designPostWithAi(p:Project,post:PostBrief,o:Parameters<typ
 async function designPostInScope(p:Project,post:PostBrief,o:Parameters<typeof designSinglePostWithAi>[2],deps:AiPostDeps):Promise<MediaResult>{
   if(post.format!=="carousel" || o.as==="ad") return designSinglePostWithAi(p,post,o,deps);
   let pages:ReturnType<typeof editorialPages>;
-  try {pages=editorialPages(post); if(pages.length>platformSpec(post.network).carouselMax)throw new Error("Ce réseau ne permet pas ce nombre de pages de carrousel ; choisissez un réseau compatible.");}
+  try {pages=editorialPages(post); if(pages.length>platformSpec(post.network).carouselMax)throw new Error(L("Ce réseau ne permet pas ce nombre de pages de carrousel ; choisissez un réseau compatible.", "This network does not allow that many carousel pages; choose one that does."));}
   catch(e){return {assetId:null,costMicro:0,by:"image_v2",note:causePourLeClient(e)};}
   const ids:string[]=[],group=stableHash("editorial-series-1",{project:p.id,post,aspect:o.aspect});let cost=0,attempts=0;let family:unknown,mots:Pick<MediaResult,"legende"|"titre">={};
   for(const [index,page] of pages.entries()) {
@@ -468,7 +468,7 @@ async function designPostInScope(p:Project,post:PostBrief,o:Parameters<typeof de
       editorial:{...post.editorial,slides:undefined,steps:undefined,blocks:page.blocks},
       series:{id:group,index:index+1,total:pages.length,pages,family}}, {...o,maxCostEur:Math.max(0,o.maxCostEur-cost/1e6)},deps);
     cost+=r.costMicro;attempts+=r.attempts??0;
-    if(!r.assetId)return {assetId:null,partialAssetIds:ids,costMicro:cost,attempts,by:"image_v2",note:`Carrousel incomplet, page ${index+1}/${pages.length} : ${r.note??"contrôle refusé"}. Pages utilisables conservées, aucune publication complète annoncée.`};
+    if(!r.assetId)return {assetId:null,partialAssetIds:ids,costMicro:cost,attempts,by:"image_v2",note:L(`Carrousel incomplet, page ${index+1}/${pages.length} : ${r.note??"contrôle refusé"}. Pages utilisables conservées, aucune publication complète annoncée.`,`Incomplete carousel, page ${index+1}/${pages.length}: ${r.note??"check refused"}. The usable pages are kept; the post is not complete yet.`)};
     ids.push(r.assetId);
     if(index===0){if(r.legende)mots={legende:r.legende};const b=assetMeta<any>(getAsset(r.assetId)!).finalImage.brief;family={typography:b.typography,palette:b.palette,readingGrid:b.composition};}
   }
@@ -511,7 +511,7 @@ async function designSinglePostWithAi(
       assetId: null,
       costMicro: 0,
       by: "image_v2",
-      note: "Référence indisponible dans ce projet.",
+      note: L("Référence indisponible dans ce projet.", "This reference is not available in this project."),
     };
   const refBuf = ref ? assetData(ref) : null;
   if (isAd && p.business !== "services" && !refBuf)
@@ -519,7 +519,7 @@ async function designSinglePostWithAi(
       assetId: null,
       costMicro: 0,
       by: "image_v2",
-      note: "publication IA : aucune photo de référence du produit",
+      note: L("publication IA : aucune photo de référence du produit", "AI post: no reference photo of the product"),
     };
   const logoAsset = p.brand?.logo?.assetId
     ? getAsset(p.brand.logo.assetId)
@@ -536,7 +536,7 @@ async function designSinglePostWithAi(
       assetId: null,
       costMicro: 0,
       by: "image_v2",
-      note: "Logo validé indisponible : génération bloquée, aucun logo inventé.",
+      note: L("Logo validé indisponible : génération bloquée, aucun logo inventé.", "The approved logo is not available: nothing is created, no logo is made up."),
     };
   const mode = o.mode ?? (deps.layout ? "two-step" : "one-step");
   const rules = loadWordingRules(p0.id);
@@ -1118,7 +1118,7 @@ export function realAiPostDeps(base: {
     base.sourceAssetId &&
     (!previous || previous.project_id !== base.projectId || previous.deleted_at)
   )
-    throw new Error("Création d'origine inaccessible dans ce projet.");
+    throw new Error(L("Création d'origine inaccessible dans ce projet.", "The original creation can't be reached in this project."));
   return {
     beforeDispatch:requestContext.beforeDispatch,
     operationId: previous ? (base.jobId ?? undefined) : undefined,

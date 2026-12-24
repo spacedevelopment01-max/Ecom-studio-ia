@@ -20,19 +20,8 @@ export function slugify(s: string): string {
   return fold(s).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 70).replace(/-+$/, "") || "page";
 }
 
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-
-/** Adresse de lien acceptée : interne (« / ») ou https. Jamais javascript:, data:, etc. */
-export const safeUrl = (u: string | null | undefined) => !!u && (/^\/(?!\/)[^\s]*$/.test(u) || /^https:\/\/[^\s]+$/.test(u));
-
-/** Marques en ligne → HTML échappé (aucune autre balise ne passe). */
-export function inlineHtml(text: string): string {
-  let s = esc(text);
-  s = s.replace(/\[([^\]]+)\]\(([^\s()]*(?:\([^\s()]*\))?[^\s()]*)\)/g, (_m, t: string, u: string) => (safeUrl(u.replace(/&amp;/g, "&")) ? `<a href="${u}">${t}</a>` : t));
-  s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-  s = s.replace(/(^|[^*])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>");
-  return s;
-}
+// Le rendu ne dépend de rien d'autre : l'éditeur montre ainsi l'aperçu de ce qui vient d'être écrit, avant tout enregistrement.
+export { inlineHtml, safeUrl, toHtml } from "./doc-html";
 
 /** Texte sans marques. */
 export const stripInline = (text: string) => text.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/\*\*([^*]+)\*\*/g, "$1").replace(/\*([^*]+)\*/g, "$1");
@@ -51,43 +40,6 @@ export function blockText(b: Block): string {
 
 export const plainText = (doc: Pick<ContentDoc, "blocks">) => doc.blocks.map(blockText).join("\n\n");
 export const wordCount = (s: string) => s.split(/\s+/).filter((w) => /\p{L}/u.test(w)).length;
-
-export function toHtml(doc: Pick<ContentDoc, "blocks">): string {
-  const out: string[] = [];
-  let faqOpen = false;
-  for (const b of doc.blocks) {
-    if (b.kind !== "faq" && faqOpen) {
-      out.push("</div>");
-      faqOpen = false;
-    }
-    switch (b.kind) {
-      case "h1":
-      case "h2":
-      case "h3":
-        out.push(`<${b.kind}>${inlineHtml(b.text)}</${b.kind}>`);
-        break;
-      case "p":
-        out.push(`<p>${inlineHtml(b.text)}</p>`);
-        break;
-      case "ul":
-      case "ol":
-        out.push(`<${b.kind}>${b.items.map((i) => `<li>${inlineHtml(i)}</li>`).join("")}</${b.kind}>`);
-        break;
-      case "faq":
-        if (!faqOpen) {
-          out.push('<div class="faq">');
-          faqOpen = true;
-        }
-        out.push(`<details><summary>${inlineHtml(b.q)}</summary><p>${inlineHtml(b.a)}</p></details>`);
-        break;
-      case "cta":
-        out.push(b.url && safeUrl(b.url) ? `<p class="cta"><a href="${esc(b.url)}">${esc(b.text)}</a></p>` : `<p class="cta">${esc(b.text)}</p>`);
-        break;
-    }
-  }
-  if (faqOpen) out.push("</div>");
-  return out.join("\n");
-}
 
 export function toMarkdown(doc: Pick<ContentDoc, "blocks" | "meta">): string {
   const lines = [`<!-- title: ${doc.meta.seoTitle} -->`, `<!-- description: ${doc.meta.metaDescription} -->`, ""];

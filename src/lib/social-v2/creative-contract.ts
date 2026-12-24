@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { L } from "../i18n-server";
 import type { PostBrief } from "./deps";
 import { assertionText } from "./publication-copy-policy";
 
@@ -32,11 +33,11 @@ export function creativeContract(post: PostBrief, purpose: CreativePurpose) {
   const testimonialRole=/avis|review|testimon|quote|citation/i.test(assertionText(role));
   const structure = e.structure ?? (testimonialRole ? "quote" : /faq|question/i.test(role) ? "faq" : /check/i.test(role) ? "checklist" : /étape|step|tutor/i.test(role) ? "tutorial" : /conseil|advice|erreur|mistake/i.test(role) ? "advice" : "editorial_photo");
   if (purpose === "organic" && (structure === "quote" || testimonialRole || e.blocks?.some(b=>b.kind==="quote") || e.slides?.some(s=>s.blocks.some(b=>b.kind==="quote"))) && (!e.testimonial?.verified || !e.testimonial.authorized))
-    throw new Error("Avis indisponible : fournissez une citation vérifiable, sa source et l'autorisation, ou choisissez un autre contenu. Aucun avis fabriqué.");
+    throw new Error(L("Avis indisponible : fournissez une citation vérifiable, sa source et l'autorisation, ou choisissez un autre contenu. Aucun avis fabriqué.", "No review available: give a quote that can be checked, its source and the permission, or choose other content. No review is made up."));
   const blocks: EditorialBlock[] = e.blocks?.length ? [...e.blocks] : (post.caption ?? "").split(/\n\s*\n/).map(x=>x.trim()).filter(x=>x && !/^#/.test(x) && !missing.test(x)).map(text=>({kind:"paragraph",text}));
   for (const text of e.steps ?? []) blocks.push({kind:"step",text});
   if (e.testimonial) {
-    if (!e.testimonial.verified || !e.testimonial.authorized) throw new Error("Avis non vérifié ou non autorisé : aucun visuel généré.");
+    if (!e.testimonial.verified || !e.testimonial.authorized) throw new Error(L("Avis non vérifié ou non autorisé : aucun visuel généré.", "Review not checked or not authorized: no visual created."));
     // Quote and attribution are immutable, never rewritten by a copywriter or vocabulary substitution.
     if(!post.series) {
       blocks.push({kind:"quote",text:e.testimonial.quote});
@@ -63,8 +64,8 @@ export function editorialPages(post: PostBrief) {
   const c=creativeContract(post,"organic");
   if (c.slides.length) return c.slides;
   const pages=c.blocks.map((block,i)=>({title:i===0?post.title:`${post.title} · ${i+1}`,blocks:[block]}));
-  if(pages.length<2) throw new Error("Carrousel incomplet : fournissez au moins deux étapes/blocs ou pages utiles. Un seul PNG n'est pas un carrousel.");
-  if(pages.length>10) throw new Error("Carrousel trop long : organisez le contenu en 2 à 10 pages, aucune étape tronquée.");
+  if(pages.length<2) throw new Error(L("Carrousel incomplet : fournissez au moins deux étapes/blocs ou pages utiles. Un seul PNG n'est pas un carrousel.", "Incomplete carousel: give at least two useful steps, blocks or pages. A single image is not a carousel."));
+  if(pages.length>10) throw new Error(L("Carrousel trop long : organisez le contenu en 2 à 10 pages, aucune étape tronquée.", "Carousel too long: arrange the content in 2 to 10 pages, no step is cut."));
   return pages;
 }
 export const publicationUnits=(post:PostBrief)=>post.format==="carousel"?editorialPages(post).length:1;

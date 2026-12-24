@@ -17,13 +17,15 @@
  */
 import { all, id, json, now, one, run } from "../db";
 import { HttpError } from "../auth";
-import { L } from "../i18n-server";
+import { L, runWithLang, userLang } from "../i18n-server";
 import { loadProject, notify, type Project } from "../projects";
 import { assertAutopublish, planOfProject } from "../plan-gates";
 import { PLANS } from "../plans";
 import { enqueue } from "../jobs";
 import { formatInTimeZone } from "date-fns-tz";
-import { createPlanV2, type FormatKind } from "./planner";
+import { jourPlus } from "../saison/moments";
+import { heuresDuRythme, SUGGESTED_SLOTS } from "./heures";
+import { createPlanV2, type FormatKind, type PlanRequest } from "./planner";
 import { estimateProduction, produceBatch } from "./production";
 import { budgetPctText } from "../ai/budget-pct";
 import { approvePosts } from "./approval";
@@ -68,7 +70,7 @@ export type AutopilotConfig = {
   visual: VisualMode;
 };
 
-export const SUGGESTED_SLOTS = ["09:00", "12:30", "18:00", "11:00", "20:00"];
+export { SUGGESTED_SLOTS };
 const ALL_KINDS: RoleKind[] = ["main", "info", "demo", "more", "engage", "convert"];
 const HOUR = 3_600_000;
 export const AUTOPILOT_EVERY = 6 * HOUR;
@@ -109,7 +111,8 @@ type Row = { project_id: string; config: string; autopilot: number; consent_at: 
 
 export function getSettings(p: Project) {
   const r = one<Row>("SELECT * FROM social_settings WHERE project_id = ?", p.id);
-  const config = { ...defaultConfig(p), ...json<Partial<AutopilotConfig>>(r?.config ?? "{}", {}) };
+  // Le fuseau est celui du projet : il se règle dans ses réglages, jamais ici. Gardé avec le rythme, il restait sur l'ancien.
+  const config = { ...defaultConfig(p), ...json<Partial<AutopilotConfig>>(r?.config ?? "{}", {}), ...(p.settings.timezone ? { timezone: p.settings.timezone } : {}) };
   return {
     config,
     autopilot: !!r?.autopilot && !!r?.consent_at,
@@ -217,52 +220,53 @@ function spentThisWeek(projectId: string, at: number): number {
 
 export type AutopilotRun = { skipped?: string; created: number; produced: number; paidJob: string | null; approved: number; scheduled: number; waiting: number; refused: { id: string; reason: string }[]; notes: string[] };
 
+/** Ce que demande son rythme pour ces jours-là : ses réseaux ouverts, ses jours, ses heures, ses préférences. Le pilote et « Préparer la semaine suivante » s'en servent. */
+export function demandeDuRythme(p: Project, c: AutopilotConfig, o: { startDate: string; days: number; perDay: number }): PlanRequest {
+  const accounts = all<{ id: string; provider: string }>("SELECT id, provider FROM connections WHERE user_id = ? AND status = 'active'", p.userId);
+  return {
+    ...o,
+    weekdays: c.weekdays,
+    slots: heuresDuRythme(c.slots, o.perDay),
+    timezone: c.timezone,
+    platforms: c.platforms.filter((x) => !c.suspended.includes(x)).map((pl) => ({ platform: pl, connectionId: accounts.find((a) => a.provider === pl)?.id ?? null })),
+    distribution: "all",
+    formatMix: Object.keys(c.formats).length ? c.formats : undefined,
+    structure: "weekly",
+    goal: c.goal,
+    commercial: c.commercial,
+    focus: c.focus,
+    ton: c.tone.trim() || undefined,
+    lang: c.language,
+  };
+}
+
 /** Un passage du pilote pour un projet (worker, toutes les 6 h ; aussi « Lancer maintenant »). */
 export async function runAutopilot(p: Project, deps: SocialDeps, at = now()): Promise<AutopilotRun> {
   const out: AutopilotRun = { created: 0, produced: 0, paidJob: null, approved: 0, scheduled: 0, waiting: 0, refused: [], notes: [] };
   const s = getSettings(p);
   const c = s.config;
-  if (s.paused) return { ...out, skipped: "tout est en pause" };
-  if (!c.active) return { ...out, skipped: "communication automatique non activée" };
+  if (s.paused) return { ...out, skipped: L("Tout est en pause : rien n'est préparé.", "Everything is paused: nothing is prepared.") };
+  if (!c.active) return { ...out, skipped: L("La communication automatique est éteinte.", "Automatic communication is off.") };
   const plan = planOfProject(p.id);
-  if (!plan) return { ...out, skipped: "projet sans forfait actif (Découverte : démonstration seulement)" };
+  if (!plan) return { ...out, skipped: L("Rien n'est préparé : ce projet n'a pas de forfait actif.", "Nothing is prepared: this project has no active plan.") };
   const platforms = c.platforms.filter((x) => !c.suspended.includes(x));
-  if (!platforms.length) return { ...out, skipped: "aucun réseau actif" };
+  if (!platforms.length) return { ...out, skipped: L("Rien n'est préparé : aucun réseau n'est choisi.", "Nothing is prepared: no network is chosen.") };
 
   // 0. Project Brain : un produit retiré n'est plus promu, un prix modifié remet la publication en relecture.
   for (const r of all<{ id: string; brief: string }>("SELECT id, brief FROM posts WHERE project_id = ? AND engine = 'v2' AND status IN ('planned','draft','review','approved','scheduled','paused') AND scheduled_at > ?", p.id, at)) {
     const b = brainIssues(p, r.brief);
     if (!b.removed.length && !b.priceChanged.length) continue;
-    const msg = b.removed.length ? `Produit retiré du catalogue (${b.removed.join(", ")}) : à revoir` : `Prix modifié (${b.priceChanged.join(", ")}) : à relire`;
+    const msg = b.removed.length ? L(`Produit retiré du catalogue (${b.removed.join(", ")}) : à revoir`, `Product removed from the catalog (${b.removed.join(", ")}): to review`) : L(`Prix modifié (${b.priceChanged.join(", ")}) : à relire`, `Price changed (${b.priceChanged.join(", ")}): to read again`);
     if (run("UPDATE posts SET status = 'review', approved_hash = NULL, error = ?, updated_at = ? WHERE id = ? AND (error IS NULL OR error != ?)", msg, now(), r.id, msg).changes) out.notes.push(msg);
   }
 
   // 1. Remplissage glissant : les prochains jours, dans le calendrier du forfait, sans jamais recréer une case.
-  const tomorrow = formatInTimeZone(at + 24 * HOUR, c.timezone, "yyyy-MM-dd");
+  // Demain au calendrier, et non « dans 24 heures » : la nuit du changement d'heure, ce n'est pas le même jour.
+  const tomorrow = jourPlus(formatInTimeZone(at, c.timezone, "yyyy-MM-dd"), 1);
   const perDay = Math.min(c.perDay, PLANS[plan].postsPerDay);
   const days = Math.min(c.horizonDays, PLANS[plan].calendarDays - 1);
-  const accounts = all<{ id: string; provider: string }>("SELECT id, provider FROM connections WHERE user_id = ? AND status = 'active'", p.userId);
   if (days > 0) {
-    const r = createPlanV2(
-      p,
-      {
-        startDate: tomorrow,
-        days,
-        perDay,
-        weekdays: c.weekdays,
-        slots: c.slots.length >= perDay ? c.slots : [...c.slots, ...SUGGESTED_SLOTS.filter((x) => !c.slots.includes(x))].slice(0, perDay),
-        timezone: c.timezone,
-        platforms: platforms.map((pl) => ({ platform: pl, connectionId: accounts.find((a) => a.provider === pl)?.id ?? null })),
-        distribution: "all",
-        formatMix: Object.keys(c.formats).length ? c.formats : undefined,
-        structure: "weekly",
-        goal: c.goal,
-        commercial: c.commercial,
-        focus: c.focus,
-        lang: c.language,
-      },
-      { planId: autoPlanId(p.id),appendFuture:true },
-    );
+    const r = createPlanV2(p, demandeDuRythme(p, c, { startDate: tomorrow, days, perDay }), { planId: autoPlanId(p.id), appendFuture: true });
     out.created = r.created;
     out.notes.push(...r.warnings);
   }
@@ -284,7 +288,7 @@ export async function runAutopilot(p: Project, deps: SocialDeps, at = now()): Pr
         notify(p.userId, p.id, L("Ton budget IA du mois est utilisé pour tes publications", "Your AI budget for the month is used up for your posts"), L("Tes publications prêtes restent programmées. Les nouvelles images, je les crée avec l'IA : elles attendent ton budget IA du mois prochain, ou une recharge dans « Mon compte » si tu veux les avoir tout de suite.", "Your ready posts stay scheduled. I create the new images with AI: they're waiting for next month's AI budget, or for a top-up in \"My account\" if you want them right away."), "warning", "publications");
         logAutopilot(p.id, "budget_low", "images en attente de l'IA ; recharge proposée");
       }
-      out.notes.push("budget IA indisponible : images en attente de l'IA (aucun gabarit à la place)");
+      out.notes.push(L("budget IA indisponible : images en attente de l'IA (aucun gabarit à la place)", "AI budget not available: images waiting for AI (no template instead)"));
     }
     const est = paidWanted && deps.aiActive ? estimateProduction(p, soon, deps, { allowPaid: true, aiImages: "aiImages" in vp ? vp.aiImages : undefined }) : null;
     if (est && est.paid > 0 && est.estimateMicro <= left) {
@@ -296,7 +300,7 @@ export async function runAutopilot(p: Project, deps: SocialDeps, at = now()): Pr
       if (!one("SELECT 1 FROM social_autopilot_log WHERE project_id = ? AND action = 'paid_job' AND CASE WHEN json_valid(detail) THEN json_extract(detail, '$.jobId') END = ?", p.id, job.id))
         logAutopilot(p.id, "paid_job", { jobId: job.id, posts: soon.length, estimateMicro: est.estimateMicro });
     } else {
-      if (est && est.paid > 0) out.notes.push(`plafond de la semaine atteint (${budgetPctText(p.userId, Math.round(c.paidCapEurWeek * 1_000_000), p.id)}) : images en attente de l'IA`);
+      if (est && est.paid > 0) out.notes.push(L(`plafond de la semaine atteint (${budgetPctText(p.userId, Math.round(c.paidCapEurWeek * 1_000_000), p.id)}) : images en attente de l'IA`, `weekly limit reached (${budgetPctText(p.userId, Math.round(c.paidCapEurWeek * 1_000_000), p.id)}): images waiting for AI`));
       const r = await produceBatch(p, soon, deps, { allowPaid: false, maxCostEur: 0, batchSize: 15 });
       out.produced = r.produced;
       logAutopilot(p.id, "produce", { produced: r.produced, failed: r.failed, spentMicro: 0 });
@@ -339,22 +343,33 @@ export async function runAutopilot(p: Project, deps: SocialDeps, at = now()): Pr
   return out;
 }
 
+/** Ce qu'un passage a fait, en une phrase pour le client. */
+const direLePassage = (r: AutopilotRun) => r.skipped ?? L(
+  `${r.created} préparée(s)${r.produced ? `, ${r.produced} visuel(s) créé(s)` : ""}${r.approved ? `, ${r.approved} validée(s) pour vous` : ""}${r.scheduled ? `, ${r.scheduled} programmée(s)` : ""}, ${r.waiting} à relire.`,
+  `${r.created} prepared${r.produced ? `, ${r.produced} visual(s) made` : ""}${r.approved ? `, ${r.approved} approved for you` : ""}${r.scheduled ? `, ${r.scheduled} scheduled` : ""}, ${r.waiting} to review.`,
+);
+/** Le passage est gardé, qu'il vienne de la tâche de fond ou de « Préparer maintenant » : la date, et ce qui s'est passé. */
+export function noterLePassage(projectId: string, resultat: AutopilotRun | string, at = now()) {
+  const dit = typeof resultat === "string" ? resultat : direLePassage(resultat);
+  run("UPDATE social_settings SET last_run_at = ?, last_result = ? WHERE project_id = ?", at, dit, projectId);
+  logAutopilot(projectId, "run", dit);
+}
+
 /** Worker : passages arrivés à échéance (prise en charge atomique, un projet en erreur n'arrête pas les autres). */
 export async function runDueAutopilots(depsFor: (p: Project) => SocialDeps, at = now()): Promise<number> {
   const due = all<{ project_id: string }>("SELECT project_id FROM social_settings WHERE paused = 0 AND json_extract(config, '$.active') = 1 AND (next_run_at IS NULL OR next_run_at <= ?) LIMIT 10", at);
   for (const d of due) {
     const claimed = run("UPDATE social_settings SET next_run_at = ? WHERE project_id = ? AND (next_run_at IS NULL OR next_run_at <= ?)", at + AUTOPILOT_EVERY, d.project_id, at);
     if (!claimed.changes) continue;
-    let result: string;
-    try {
-      const p = loadProject(d.project_id);
-      const r = await runAutopilot(p, depsFor(p), at);
-      result = r.skipped ?? `${r.created} préparée(s), ${r.produced} visuel(s), ${r.approved} approuvée(s) par le pilote, ${r.scheduled} programmée(s), ${r.waiting} en attente de validation`;
-    } catch (e) {
-      result = `erreur : ${(e as Error).message.slice(0, 200)}`;
-    }
-    run("UPDATE social_settings SET last_run_at = ?, last_result = ? WHERE project_id = ?", at, result, d.project_id);
-    logAutopilot(d.project_id, "run", result);
+    const lang = userLang(one<{ user_id: string }>("SELECT user_id FROM projects WHERE id = ?", d.project_id)?.user_id);
+    await runWithLang({ ui: lang, content: lang }, async () => {
+      try {
+        const p = loadProject(d.project_id);
+        noterLePassage(d.project_id, await runAutopilot(p, depsFor(p), at), at);
+      } catch (e) {
+        noterLePassage(d.project_id, L(`Rien n'a été préparé. ${(e as Error).message.slice(0, 200)}`, `Nothing was prepared. ${(e as Error).message.slice(0, 200)}`), at);
+      }
+    });
   }
   return due.length;
 }

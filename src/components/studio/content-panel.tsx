@@ -16,7 +16,10 @@ import { JobProgress } from "./common";
 import { AiWait } from "../wait-time";
 import { useAgentPanel, useAgentUi } from "./agent-ui-context";
 import { EtreTrouve } from "./etre-trouve";
+import { toHtml } from "@/lib/seo-v2/doc-html";
 import { enMotsSimples } from "@/lib/seo-v2/mots-simples";
+import { Rate } from "./contenus-commun";
+import { useAvantDeFermer } from "./publications-commun";
 
 type Lang = "fr" | "en" | "es";
 type PageRef = { key: string; title: string; url: string | null; kind: string; status: "existing" | "planned" };
@@ -63,16 +66,19 @@ export function ContentPanel({ types, title }: { types: string[]; title?: string
   const { id, data: projectData } = useProject();
   const t = useT();
   const toast = useToast();
-  const [lang, setLang] = useState<Lang>("fr");
-  const { data, reload } = useApi<Overview>(`/api/projects/${id}/content/v2?lang=${lang}`);
+  // La langue de son projet d'abord ; il peut en choisir une autre pour ce texte.
+  const [choisie, setLang] = useState<Lang | null>(null), lang: Lang = choisie ?? (projectData?.settings.language === "en" ? "en" : "fr");
+  const { data, reload, error } = useApi<Overview>(`/api/projects/${id}/content/v2?lang=${lang}`);
   const [type, setType] = useState(types[0]);
   const [pageKey, setPageKey] = useState("");
   const [ask, setAsk] = useState("");
   const [busy, setBusy] = useState(false);
   const [job, setJob] = useState<string | null>(null);
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(null), nonEnregistre = useRef(false);
+  /** Changer de texte n'emporte jamais ce qui vient d'être écrit sans le demander. */
+  const ouvrir = (cle: string | null) => { if (nonEnregistre.current && cle !== open && !window.confirm(t("Fermer sans enregistrer vos modifications ?", "Close without saving your changes?"))) return false; nonEnregistre.current = false; setOpen(cle); return true; };
   const search=useSearchParams(),openedLink=useRef<string|null>(null),requestedContent=search.get('content');
-  useEffect(()=>{if(!requestedContent||!data?.contents.some(c=>c.docKey===requestedContent&&types.includes(c.type)))return;const key=id+':'+requestedContent;if(openedLink.current===key)return;openedLink.current=key;setOpen(requestedContent);},[id,data,requestedContent,types]);
+  useEffect(()=>{if(!requestedContent||!data?.contents.some(c=>c.docKey===requestedContent&&types.includes(c.type)))return;const key=id+':'+requestedContent;if(openedLink.current===key)return;openedLink.current=key;ouvrir(requestedContent);},[id,data,requestedContent,types]);
   const sina = useAgentUi(), { offer } = useAgentPanel();
 
   useEffect(() => {
@@ -85,7 +91,8 @@ export function ContentPanel({ types, title }: { types: string[]; title?: string
           poller.stop();
           setJob(null);
           await reload();
-          if (j.status === "done" && j.result?.docKey) { setOpen(j.result.docKey); if (j.result.delivery) toast(j.result.delivery.state === "ready" ? "ok" : "info", j.result.delivery.message); }
+          // Un autre texte est en pleine écriture : il reste ouvert, le nouveau l'attend dans la liste.
+          if (j.status === "done" && j.result?.docKey) { if (!nonEnregistre.current) setOpen(j.result.docKey); if (j.result.delivery) toast(j.result.delivery.state === "ready" ? "ok" : "info", j.result.delivery.message); }
           else if (j.status === "failed") toast("bad", j.error ?? t("La rédaction a échoué.", "Writing failed."));
         }
       } catch {}
@@ -93,7 +100,7 @@ export function ContentPanel({ types, title }: { types: string[]; title?: string
     return () => poller.stop();
   }, [job, reload, t, toast]);
 
-  if (!data) return <Card className="grid place-items-center p-10 text-muted"><Spinner className="size-5" /></Card>;
+  if (!data) return error ? <Rate message={error} reessayer={reload} /> : <Card className="grid place-items-center p-10 text-muted"><Spinner className="size-5" /></Card>;
   const pages = data.pages.filter((p) => (KIND_FOR[type] ?? []).includes(p.kind));
   const list = data.contents.filter((c) => types.includes(c.type));
   const blog = types.includes("blog_article");
@@ -102,18 +109,20 @@ export function ContentPanel({ types, title }: { types: string[]; title?: string
   // Avec l'IA, c'est SINA qui écrit : elle dit son prix, il l'accepte, elle s'en occupe.
   const parSina = data.ai && !blog && sina;
   const demander = () => {
-    const page = pages.find((x) => x.key === pageKey)?.title ?? (pages.length === 1 ? pages[0].title : ""), quoi = t(TYPE_LABEL[type]?.[0] ?? "", TYPE_LABEL[type]?.[1] ?? "");
+    // La page que la liste montre, même sans y avoir touché.
+    const page = (pages.find((x) => x.key === pageKey) ?? pages[0])?.title ?? "", quoi = t(TYPE_LABEL[type]?.[0] ?? "", TYPE_LABEL[type]?.[1] ?? "");
     offer({ projectId: id, text: t(`Écris les textes de ma page « ${page || quoi} » pour qu'on la trouve sur Google.${ask.trim() ? ` ${ask.trim()}` : ""}`, `Write the copy for my "${page || quoi}" page so people find it on Google.${ask.trim() ? ` ${ask.trim()}` : ""}`) });
   };
 
   const generate = async () => {
+    if (busy || job) return;
     setBusy(true);
     try {
       const r = await api<{ docKey?: string; jobId?: string; notes?: string[]; delivery?: { state: string; message: string } }>(`/api/projects/${id}/content/v2`, { body: { type, pageKey: type === "blog_article" ? null : pageKey || pages[0]?.key || null, lang, request: ask || null, keyword: type === "blog_article" && pageKey ? pageKey : null } });
       if (r.jobId) setJob(r.jobId);
       else if (r.docKey) {
         await reload();
-        setOpen(r.docKey);
+        ouvrir(r.docKey);
         toast(r.delivery?.state === "ready" ? "ok" : "info", r.delivery?.message ?? t("Texte enregistré, à relire et compléter.", "Content saved, review and complete it."));
       }
     } catch (e) {
@@ -185,7 +194,7 @@ export function ContentPanel({ types, title }: { types: string[]; title?: string
         <ul className="mt-5 grid gap-2">
           {list.map((c) => (
             <li key={c.docKey}>
-              <button type="button" aria-expanded={open === c.docKey} onClick={() => setOpen(open === c.docKey ? null : c.docKey)} className={cx("flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left hover:border-ink", open === c.docKey ? "border-ink" : "border-line")}>
+              <button type="button" aria-expanded={open === c.docKey} onClick={() => ouvrir(open === c.docKey ? null : c.docKey)} className={cx("flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left hover:border-ink", open === c.docKey ? "border-ink" : "border-line")}>
                 <FileText className="size-4 shrink-0 text-muted" aria-hidden />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{c.title}</span>
@@ -198,20 +207,24 @@ export function ContentPanel({ types, title }: { types: string[]; title?: string
         </ul>
       )}
 
-      {open && <DocEditor key={open} projectId={id} docKey={open} onSaved={reload} />}
+      {open && <DocEditor key={open} projectId={id} docKey={open} onSaved={reload} onEcrit={(oui) => { nonEnregistre.current = oui; }} />}
     </Card>
     )}
     </div>
   );
 }
 
-function DocEditor({ projectId, docKey, onSaved }: { projectId: string; docKey: string; onSaved: () => void }) {
+function DocEditor({ projectId, docKey, onSaved, onEcrit }: { projectId: string; docKey: string; onSaved: () => void; /** Il reste (ou non) quelque chose à enregistrer. */ onEcrit: (oui: boolean) => void }) {
   const t = useT();
   const toast = useToast();
   const base = `/api/projects/${projectId}/content/v2/${encodeURIComponent(docKey)}`;
-  const { data, reload } = useApi<DocView>(base);
-  const [doc, setDoc] = useState<Doc | null>(null);
+  const { data, setData, error, reload } = useApi<DocView>(base);
+  const [doc, setDoc] = useState<Doc | null>(null), courant = useRef(doc); courant.current = doc;
   const [dirty, setDirty] = useState(false);
+  useAvantDeFermer(dirty);
+  useEffect(() => { onEcrit(dirty); }, [dirty]);
+  /** La réponse est le texte enregistré : l'écran la prend tout de suite. Ce qui a été écrit pendant l'envoi reste, à enregistrer. */
+  const recevoir = (v: DocView, parti: Doc | null) => { setData(v); if (courant.current === parti) { setDoc(v.doc); setDirty(false); } };
   const [preview, setPreview] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [chat, setChat] = useState("");
@@ -227,7 +240,7 @@ function DocEditor({ projectId, docKey, onSaved }: { projectId: string; docKey: 
     setDoc((d) => (d ? fn(d) : d));
     setDirty(true);
   }, []);
-  if (!data || !doc) return <div className="grid place-items-center py-8 text-muted"><Spinner className="size-5" /></div>;
+  if (!data || !doc) return error && !data ? <Rate message={error} reessayer={reload} /> : <div className="grid place-items-center py-8 text-muted"><Spinner className="size-5" /></div>;
 
   const setBlock = (id: string, patch: Partial<Block>) => update((d) => ({ ...d, blocks: d.blocks.map((b) => (b.id === id ? ({ ...b, ...patch } as Block) : b)) }));
   const move = (i: number, dir: -1 | 1) => update((d) => {
@@ -267,21 +280,29 @@ function DocEditor({ projectId, docKey, onSaved }: { projectId: string; docKey: 
   };
 
   const save = async () => {
+    if (busy) return false;
     setBusy(true);
     try {
-      await api(base, { method: "PUT", body: { doc, expectedVersion: data.version.version } });
-      setDirty(false);
-      await reload();
+      recevoir(await api<DocView>(base, { method: "PUT", body: { doc, expectedVersion: data.version.version } }), doc);
       onSaved();
       toast("ok", t("Enregistré : nouvelle version créée.", "Saved: new version created."));
+      return true;
     } catch (e) {
       toast("bad", (e as Error).message);
+      return false;
     } finally {
       setBusy(false);
     }
   };
+  /** Un fichier vient de la version enregistrée : ce qui vient d'être écrit est gardé d'abord. */
+  const exporter = async (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (!dirty) return;
+    const { href } = e.currentTarget;
+    e.preventDefault();
+    if (await save()) window.location.href = href;
+  };
   const send = async () => {
-    if (!chat.trim()) return;
+    if (!chat.trim() || busy) return;
     if (dirty) return toast("bad", t("Enregistrez d'abord vos modifications.", "Save your changes first."));
     setBusy(true);
     try {
@@ -289,8 +310,7 @@ function DocEditor({ projectId, docKey, onSaved }: { projectId: string; docKey: 
       // Une vraie réécriture : SINA s'en charge, avec son prix avant. Sa demande part telle qu'il l'a écrite.
       if (r.edit?.needsAi && sina) { offer({ projectId, text: t(`Dans mon texte « ${doc.page.title} » : ${chat.trim()}`, `In my text "${doc.page.title}": ${chat.trim()}`) }); setChat(""); return; }
       setChat("");
-      setDirty(false);
-      await reload();
+      recevoir(r, doc);
       onSaved();
       toast(r.edit?.applied ? "ok" : "bad", r.edit?.summary ?? "");
     } catch (e) {
@@ -300,11 +320,10 @@ function DocEditor({ projectId, docKey, onSaved }: { projectId: string; docKey: 
     }
   };
   const restore = async (v: number) => {
+    if (busy || (dirty && !window.confirm(t("Cette version remplacera vos modifications non enregistrées. Continuer ?", "This version will replace your unsaved changes. Continue?")))) return;
     setBusy(true);
     try {
-      await api(base, { body: { action: "restore", version: v } });
-      setDirty(false);
-      await reload();
+      recevoir(await api<DocView>(base, { body: { action: "restore", version: v } }), doc);
       onSaved();
       toast("ok", t(`Version ${v} restaurée (copie : rien n'est perdu).`, `Version ${v} restored (copy: nothing is lost).`));
     } catch (e) {
@@ -322,9 +341,9 @@ function DocEditor({ projectId, docKey, onSaved }: { projectId: string; docKey: 
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" variant="signal" icon={<Save className="size-4" />} loading={busy} disabled={!dirty} onClick={save}>{t("Enregistrer", "Save")}</Button>
         <Button size="sm" variant="secondary" icon={<Eye className="size-4" />} onClick={() => setPreview((v) => !v)}>{preview ? t("Modifier", "Edit") : t("Aperçu", "Preview")}</Button>
-        <a className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-sm hover:border-ink" href={`${base}?export=html`}><Download className="size-3.5" /> {t("Page web", "Web page")}</a>
-        <a className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-sm hover:border-ink" href={`${base}?export=md`}><Download className="size-3.5" /> {t("Texte seul", "Text only")}</a>
-        <a className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-sm hover:border-ink" href={`${base}?export=json`}><Download className="size-3.5" /> {t("Pour un développeur", "For a developer")}</a>
+        <a className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-sm hover:border-ink" href={`${base}?export=html`} onClick={exporter}><Download className="size-3.5" /> {t("Page web", "Web page")}</a>
+        <a className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-sm hover:border-ink" href={`${base}?export=md`} onClick={exporter}><Download className="size-3.5" /> {t("Texte seul", "Text only")}</a>
+        <a className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-sm hover:border-ink" href={`${base}?export=json`} onClick={exporter}><Download className="size-3.5" /> {t("Pour un développeur", "For a developer")}</a>
         {dirty && <span className="text-xs text-warn">{t("Modifications non enregistrées", "Unsaved changes")}</span>}
       </div>
 
@@ -351,7 +370,7 @@ function DocEditor({ projectId, docKey, onSaved }: { projectId: string; docKey: 
       </div>}
 
       {preview ? (
-        <article className="text-[15px] leading-relaxed [&_a]:text-signal [&_a]:underline [&_details]:my-2 [&_h1]:font-display [&_h1]:text-2xl [&_h1]:font-semibold [&_h2]:mt-5 [&_h2]:font-display [&_h2]:text-xl [&_h2]:font-semibold [&_h3]:mt-3 [&_h3]:font-semibold [&_li]:my-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-2 [&_summary]:font-medium [&_ul]:list-disc [&_ul]:pl-5" dangerouslySetInnerHTML={{ __html: data.html }} />
+        <article className="text-[15px] leading-relaxed [&_a]:text-signal [&_a]:underline [&_details]:my-2 [&_h1]:font-display [&_h1]:text-2xl [&_h1]:font-semibold [&_h2]:mt-5 [&_h2]:font-display [&_h2]:text-xl [&_h2]:font-semibold [&_h3]:mt-3 [&_h3]:font-semibold [&_li]:my-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-2 [&_summary]:font-medium [&_ul]:list-disc [&_ul]:pl-5" dangerouslySetInnerHTML={{ __html: toHtml(doc) }} />
       ) : (
         <ol className="grid gap-3">
           {doc.blocks.map((b, i) => (

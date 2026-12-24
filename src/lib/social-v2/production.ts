@@ -23,6 +23,7 @@ import { addUsage, getAsset, type Asset } from "../library";
 import type { Project } from "../projects";
 import { isAutoUsable } from "../quality/usable";
 import { EUR } from "../billing";
+import { suivreDansLeCalendrier } from "../syna-agent/calendar";
 import { afterEdit } from "./approval";
 import { JobCancelled, JobPaused } from "../jobs";
 import type { MediaResult, PostBrief, SocialCostKind, SocialDeps } from "./deps";
@@ -200,7 +201,7 @@ export async function produceBatch(p: Project, ids: string[], deps: SocialDeps, 
   let done = 0;
   for (const r of rows) {
     let native:ReturnType<typeof nativeSocialSubject>=null;let forGeneration=false;
-    const inputVersion=stableHash('social-production-input-1',r),assertCurrent=()=>{o.beforeDispatch?.();const current=selectRows(p.id,[r.id])[0];if(!current||stableHash('social-production-input-1',current)!==inputVersion)throw new Error(L("Ce brouillon a changé pendant la préparation. Vos fichiers sont gardés ; rien n'est remplacé ni relancé.", "This draft changed during preparation. Your files are kept; nothing is replaced or restarted."));if(o.expectedInputs&&productionInputToken(loadProject(p.id),current)!==o.expectedInputs[r.id])throw new Error('Le contexte confirmé a changé ; aucun nouvel appel ni attache à la nouvelle version.');if(native){const fresh=nativeSocialSubject(loadProject(p.id),o.publicationQuote&&forGeneration?{...r,request:o.publicationQuote.instruction,nativeBinding:o.publicationQuote.binding}:r,forGeneration);if(!fresh||fresh.digest!==native.digest)throw new Error(L("Votre offre ou votre marque ont changé entre-temps. Ce qui est fait est gardé ; rien n'est remplacé ni relancé.", "Your offer or your brand changed in the meantime. What's done is kept; nothing is replaced or restarted."));}};
+    const inputVersion=stableHash('social-production-input-1',r),assertCurrent=()=>{o.beforeDispatch?.();const current=selectRows(p.id,[r.id])[0];if(!current||stableHash('social-production-input-1',current)!==inputVersion)throw new Error(L("Ce brouillon a changé pendant la préparation. Vos fichiers sont gardés ; rien n'est remplacé ni relancé.", "This draft changed during preparation. Your files are kept; nothing is replaced or restarted."));if(o.expectedInputs&&productionInputToken(loadProject(p.id),current)!==o.expectedInputs[r.id])throw new Error(L("Vos informations ont changé pendant la préparation. Vos fichiers sont gardés ; rien n'est remplacé ni relancé.", "Your information changed during preparation. Your files are kept; nothing is replaced or started again."));if(native){const fresh=nativeSocialSubject(loadProject(p.id),o.publicationQuote&&forGeneration?{...r,request:o.publicationQuote.instruction,nativeBinding:o.publicationQuote.binding}:r,forGeneration);if(!fresh||fresh.digest!==native.digest)throw new Error(L("Votre offre ou votre marque ont changé entre-temps. Ce qui est fait est gardé ; rien n'est remplacé ni relancé.", "Your offer or your brand changed in the meantime. What's done is kept; nothing is replaced or restarted."));}};
     o.progress?.(done++, rows.length);
     const own= p.business==='services'?contentStrategy(p.id,"post",r.id):null;
     const scopedPools=own?{image:pools.image.filter(a=>mediaAngleMatches(a,p.id,own)),video:pools.video.filter(a=>mediaAngleMatches(a,p.id,own))}:pools,ownPools={image:scopedPools.image.filter(a=>matchesNativeOffer(a,r,p)),video:scopedPools.video.filter(a=>matchesNativeOffer(a,r,p))};
@@ -208,7 +209,7 @@ export async function produceBatch(p: Project, ids: string[], deps: SocialDeps, 
     let out: MediaResult | null = null, dite = false;
     try {
       assertCurrent();
-      if(o.publicationQuote&&o.publicationQuote.postId!==r.id)throw new Error('Le devis ne désigne pas ce brouillon.');
+      if(o.publicationQuote&&o.publicationQuote.postId!==r.id)throw new Error(L('Le devis ne désigne pas ce brouillon.', 'This price was made for another draft.'));
       if(r.nativeBinding){if(needsVideo(r)||r.format==='text')throw new Error(L("Ici, on prépare seulement les images et les carrousels. Les textes et les vidéos se font dans leur propre création.", "Only images and carousels are prepared here. Text and videos have their own creation."));forGeneration=m.method==='ai_post';native=nativeSocialSubject(loadProject(p.id),o.publicationQuote&&forGeneration?{...r,request:o.publicationQuote.instruction,nativeBinding:o.publicationQuote.binding}:r,forGeneration);}
       assertContentAlignment(p.id, "post", r.id);
       const cle = !exact && !o.publicationQuote && (m.method === "ai_post" || m.method === "video_v2") ? cleDePartage(r) : null, deja = cle ? partagees.get(cle) : undefined, dejaAsset = deja ? getAsset(deja) : null;
@@ -271,6 +272,8 @@ export async function produceBatch(p: Project, ids: string[], deps: SocialDeps, 
       afterEdit(r.id);
       run("UPDATE posts SET user_edited = ? WHERE id = ?", r.user_edited, r.id);
       strategyContent(p.id, "post", r.id,own?{stamp:own}:{});
+      // Dans le calendrier de SINA, sa case cherche la nouvelle image, plus l'ancienne.
+      suivreDansLeCalendrier(p.id, [r.id]);
     });}catch(error){if(error instanceof JobCancelled||error instanceof JobPaused)throw error;res.failed++;notes.push(causePourLeClient(error));continue;}
     res.produced++;
     res.byMethod[out.by] = (res.byMethod[out.by] ?? 0) + 1;

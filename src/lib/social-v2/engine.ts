@@ -1,5 +1,5 @@
 import {serviceStrategyProject} from '../marketing-strategy';
-import { recordedContentStrategy, strategyContent } from "../strategy-consumption";
+import { recordedContentStrategy, strategyContent, withCommunicationStrategy } from "../strategy-consumption";
 import { planOfProject } from "../plan-gates";
 import { PLANS } from "../plans";
 /**
@@ -19,6 +19,7 @@ import { createHash } from "node:crypto";
 import { lintClaims } from "../ai/tasks";
 import { extraDesFaits } from "../syna-agent/faits-a-montrer";
 import { limitesDuProjet } from "../syna-agent/angles-v2/communication";
+import { suivreDansLeCalendrier } from "../syna-agent/calendar";
 import { EUR } from "../billing";
 import { budgetPctOf, budgetPctText } from "../ai/budget-pct";
 import { enqueue } from "../jobs";
@@ -55,12 +56,12 @@ export function planFromAsk(p: Project, text: string, o: { at?: number; lang?: "
   if(active)o={...o,maxDays:Math.min(o.maxDays??Infinity,PLANS[active].calendarDays),maxPerDay:Math.min(o.maxPerDay??Infinity,PLANS[active].postsPerDay)};
   // Nombre par jour limité par le forfait (annoncé, jamais caché).
   if (o.maxPerDay && ask.perDay > o.maxPerDay) {
-    ask.notes.push(`${ask.perDay} publications par jour demandées : limité à ${o.maxPerDay} par votre forfait`);
+    ask.notes.push(L(`${ask.perDay} publications par jour demandées : limité à ${o.maxPerDay} par votre forfait`, `${ask.perDay} posts a day asked for: limited to ${o.maxPerDay} by your plan`));
     ask.perDay = o.maxPerDay;
   }
   // Durée limitée par le forfait (annoncé, jamais caché).
   if (o.maxDays && ask.days > o.maxDays) {
-    ask.notes.push(`${ask.days} jours demandés : limité à ${o.maxDays} jours par votre forfait`);
+    ask.notes.push(L(`${ask.days} jours demandés : limité à ${o.maxDays} jours par votre forfait`, `${ask.days} days asked for: limited to ${o.maxDays} days by your plan`));
     ask.days = o.maxDays;
   }
   const tz = p.settings.timezone || "Europe/Paris";
@@ -84,34 +85,46 @@ export function planFromAsk(p: Project, text: string, o: { at?: number; lang?: "
     const cutoff=now()+PLANS[active].calendarDays*86400000+3600000;
     const times=DEFAULT_SLOTS.slice(0,req.perDay);
     const available=publishingDates(req).filter(day=>times.every(time=>atZoned(day,time,tz)<=cutoff)).length;
-    if(!available)throw new Error("La date de début dépasse l’horizon de programmation de votre forfait. Choisissez une date plus proche.");
-    if(available<ask.days){ask.notes.push(`${ask.days} jours demandés depuis la date de début : ${available} jours complets préparés dans l’horizon de ${PLANS[active].calendarDays} jours à l’avance de votre forfait`);ask.days=available;req.days=available;}
+    if(!available)throw new Error(L("La date de début dépasse l’horizon de programmation de votre forfait. Choisissez une date plus proche.", "The start date is further ahead than your plan prepares. Choose a closer date."));
+    if(available<ask.days){ask.notes.push(L(`${ask.days} jours demandés depuis la date de début : ${available} jours complets préparés dans l’horizon de ${PLANS[active].calendarDays} jours à l’avance de votre forfait`, `${ask.days} days asked for from the start date: ${available} full days prepared, within the ${PLANS[active].calendarDays} days ahead of your plan`));ask.days=available;req.days=available;}
   }
   const r = createPlanV2(p, req, { planId: o.planId, completer: o.completer });
   const notes = [...ask.notes];
-  if (ask.schedule) notes.push("programmation demandée : elle se fera après votre approbation des contenus (rien ne part sans accord)");
+  if (ask.schedule) notes.push(L("programmation demandée : elle se fera après votre approbation des contenus (rien ne part sans accord)", "scheduling asked for: it will happen once you approve the posts (nothing goes out without your agreement)"));
   return { ...r, ask, request: req, notes };
 }
 
-/** `format` : format voulu (ramené au format natif du réseau) ; utilisé par les retouches en une phrase. */
-export type ManualPatch = { title?: string; caption?: string; editorial?:Editorial; hashtags?: string; link?: string | null; media?: string[]; scheduledAt?: number; network?: Platform; format?: PostFormat; connectionId?: string | null };
+/**
+ * `format` : format voulu (ramené au format natif du réseau) ; utilisé par les retouches en une phrase. Sans lui, le format suit les
+ * fichiers posés. `scheduledAt: null` : elle n'a plus de jour.
+ */
+export type ManualPatch = { title?: string; caption?: string; editorial?:Editorial; hashtags?: string; link?: string | null; media?: string[]; scheduledAt?: number | null; network?: Platform; format?: PostFormat; connectionId?: string | null };
+
+/** Le format qui va avec les fichiers posés. Sans fichier, le format prévu reste ; une story d'un seul fichier reste une story. */
+export function formatDesFichiers(actuel: PostFormat, fichiers: ({ kind: string } | undefined)[]): PostFormat {
+  if (!fichiers.length || (actuel === "story" && fichiers.length === 1)) return actuel;
+  if (fichiers.some((f) => f?.kind === "video")) return ["video", "reel", "short"].includes(actuel) ? actuel : "video";
+  return fichiers.length > 1 ? "carousel" : ["image", "pin"].includes(actuel) ? actuel : "image";
+}
 
 /** Modification manuelle (gratuite, aucune IA). Une version approuvée modifiée redevient « à valider ». */
 export function editPostV2(p: Project, postId: string, patch: ManualPatch): { reapproval: boolean } {
-  const r = one<{ id: string; status: string; project_id: string; network: string }>("SELECT id, status, project_id, network FROM posts WHERE id = ?", postId);
-  if (!r || r.project_id !== p.id) throw new Error("publication introuvable");
-  if (["publishing", "published", "uncertain"].includes(r.status)) throw new Error("publication déjà envoyée : elle ne peut plus être modifiée");
-  if (patch.media) for (const m of patch.media) if (getAsset(m)?.project_id !== p.id) throw new Error("média étranger au projet");
+  const r = one<{ id: string; status: string; project_id: string; network: string; format: string; media: string; scheduled_at: number | null }>("SELECT id, status, project_id, network, format, media, scheduled_at FROM posts WHERE id = ?", postId);
+  if (!r || r.project_id !== p.id) throw new Error(L("publication introuvable", "post not found"));
+  if (["publishing", "published", "uncertain"].includes(r.status)) throw new Error(L("publication déjà envoyée : elle ne peut plus être modifiée", "post already sent: it can no longer be changed"));
+  if (patch.media) for (const m of patch.media) if (getAsset(m)?.project_id !== p.id) throw new Error(L("média étranger au projet", "this file is not in the project"));
   // Une date inchangée n'est pas un déplacement : une publication en retard se corrige sans changer de jour.
-  if (patch.scheduledAt !== undefined && patch.scheduledAt === one<{ scheduled_at: number | null }>("SELECT scheduled_at FROM posts WHERE id = ?", postId)?.scheduled_at) patch = { ...patch, scheduledAt: undefined };
-  if (patch.scheduledAt !== undefined) {
+  if (patch.scheduledAt !== undefined && patch.scheduledAt === r.scheduled_at) patch = { ...patch, scheduledAt: undefined };
+  if (patch.scheduledAt != null) {
     const why = moveRefusal(p.id, postId, patch.scheduledAt);
     if (why) throw new Error(why);
   }
-  if (patch.network && !(PLATFORMS as readonly string[]).includes(patch.network)) throw new Error("réseau inconnu");
+  if (patch.network && !(PLATFORMS as readonly string[]).includes(patch.network)) throw new Error(L("réseau inconnu", "unknown network"));
+  // Un autre réseau : le compte de l'ancien ne va plus, celui du nouveau prend sa place.
+  if (patch.network && patch.network !== r.network && patch.connectionId === undefined) patch = { ...patch, connectionId: connectionFor(p, patch.network) };
   if (patch.connectionId) {
     const c = one<{ user_id: string }>("SELECT user_id FROM connections WHERE id = ?", patch.connectionId);
-    if (!c || c.user_id !== p.userId) throw new Error("compte inconnu");
+    if (!c || c.user_id !== p.userId) throw new Error(L("compte inconnu", "unknown account"));
   }
   const sets: [string, unknown][] = [];
   if (patch.title !== undefined) sets.push(["title", patch.title.slice(0, 200)]);
@@ -126,12 +139,14 @@ export function editPostV2(p: Project, postId: string, patch: ManualPatch): { re
   if (patch.link !== undefined) sets.push(["link", patch.link]);
   if (patch.media) sets.push(["media", JSON.stringify(patch.media)]);
   if (patch.scheduledAt !== undefined) sets.push(["scheduled_at", patch.scheduledAt]);
-  if (patch.network || patch.format) {
-    // Changement de réseau ou de format : format natif du réseau (le plus proche du format voulu ou de l'actuel).
-    const cur = one<{ format: string }>("SELECT format FROM posts WHERE id = ?", postId)!.format as PostFormat;
+  // Sans jour, un envoi programmé n'a plus d'heure : elle reste seulement validée.
+  if (patch.scheduledAt === null && ["scheduled", "paused"].includes(r.status)) sets.push(["status", "approved"]);
+  if (patch.network || patch.format || patch.media) {
+    // Changement de réseau, de format ou de fichiers : format natif du réseau, celui voulu, sinon celui des fichiers posés.
     const net = patch.network ?? (r.network as Platform);
     if (patch.network) sets.push(["network", patch.network]);
-    sets.push(["format", nativeFormatFor(net, patch.format ?? cur)]);
+    const voulu = nativeFormatFor(net, patch.format ?? formatDesFichiers(r.format as PostFormat, (patch.media ?? json<string[]>(r.media, [])).map((m) => getAsset(m))));
+    if (voulu !== r.format) sets.push(["format", voulu]);
   }
   if (patch.connectionId !== undefined) sets.push(["connection_id", patch.connectionId]);
   if (!sets.length) return { reapproval: false };
@@ -141,16 +156,17 @@ export function editPostV2(p: Project, postId: string, patch: ManualPatch): { re
     for (const m of patch.media) addUsage(m, "post", postId, "Publication");
   }
   // Seul le déplacement (date) ne change pas la version ; tout le reste est une modification du client protégée.
-  const contentChanged = sets.some(([c]) => c !== "scheduled_at" && c !== "connection_id");
+  const contentChanged = sets.some(([c]) => c !== "scheduled_at" && c !== "connection_id" && c !== "status");
   if (contentChanged) strategyContent(p.id, "post", postId, { stamp: serviceStrategyProject(p.id)?recordedContentStrategy(p.id,"post",postId):null, protected: true });
   // Le texte corrigé ne dit plus l'ancien prix : la publication suit le nouveau, elle n'est plus retenue pour lui.
   if (patch.title !== undefined || patch.caption !== undefined || patch.media) suivreLesPrix(p, postId);
+  if (sets.some(([c]) => ["scheduled_at", "network", "format", "media"].includes(c))) suivreDansLeCalendrier(p.id, [postId]);
   return { reapproval: contentChanged ? afterEdit(postId) : false };
 }
 
 export function duplicatePostV2(p: Project, postId: string): string {
   const r = one<{ project_id: string }>("SELECT project_id FROM posts WHERE id = ?", postId);
-  if (!r || r.project_id !== p.id) throw new Error("publication introuvable");
+  if (!r || r.project_id !== p.id) throw new Error(L("publication introuvable", "post not found"));
   const nid = id();
   run(
     `INSERT INTO posts (id, project_id, plan_id, campaign_id, connection_id, network, format, status, scheduled_at, timezone, title, caption, hashtags, link, angle, media, brief, publish_key, created_at, updated_at, engine, pillar, objective, content_hash, group_id, user_edited)
@@ -168,8 +184,8 @@ export function duplicatePostV2(p: Project, postId: string): string {
 /** Supprimer : seulement ce qui n'est jamais parti (l'historique des publications envoyées est conservé). */
 export function deletePostV2(p: Project, postId: string) {
   const r = one<{ project_id: string; status: string; caption: string; plan_id: string | null }>("SELECT project_id, status, caption, plan_id FROM posts WHERE id = ?", postId);
-  if (!r || r.project_id !== p.id) throw new Error("publication introuvable");
-  if (["publishing", "published", "uncertain"].includes(r.status)) throw new Error("publication envoyée ou en cours : historique conservé");
+  if (!r || r.project_id !== p.id) throw new Error(L("publication introuvable", "post not found"));
+  if (["publishing", "published", "uncertain"].includes(r.status)) throw new Error(L("publication envoyée ou en cours : historique conservé", "post sent or being sent: its history is kept"));
   // Refusée par le client : son accroche ne revient plus (mémoire éditoriale).
   rememberRefused(p.id, r.caption);
   removeUsages("post", postId);
@@ -224,6 +240,11 @@ export async function applySocialEdit(p: Project, text: string, deps: SocialDeps
   const base = { ids: plan.ids, costMicro: 0 };
   if (plan.kind === "unclear") return { ...base, applied: false, by: "none", unclear: true, summary: plan.summary };
   if (plan.kind === "local") return applyLocalEdit(p, plan, o);
+  // Ce que l'IA réécrit ou redessine suit l'angle choisi ; déplacer, supprimer ou valider n'en demande aucun.
+  return withCommunicationStrategy(p.id, () => retoucheParIA(p, plan, deps, o));
+}
+async function retoucheParIA(p: Project, plan: Exclude<SocialEditPlan, { kind: "unclear" } | { kind: "local" }>, deps: SocialDeps, o: { confirm?: boolean; maxCostEur?: number; approvedPct?: number | null }): Promise<EditOutcome> {
+  const base = { ids: plan.ids, costMicro: 0 };
   if (plan.action === "replace_media") return replaceImagesWithAi(p, plan, deps, o);
   // Réécriture IA : seulement les publications visées, estimée, confirmée, plafonnée.
   if (!deps.aiActive) return { ...base, applied: false, by: "none", needsAi: true, summary: L("Cette retouche demande l'IA, non disponible pour ce compte : modifiez les textes directement.", "This edit needs AI, which isn't available for this account: edit the texts directly.") };
@@ -239,7 +260,7 @@ export async function applySocialEdit(p: Project, text: string, deps: SocialDeps
   let done = 0;
   for (const pid of plan.ids) {
     if (spent + deps.estimate("rewrite") > cap) {
-      refused.push(`${pid} : plafond atteint`);
+      refused.push(`${pid} : ${L("plafond atteint", "spending limit reached")}`);
       break;
     }
     const r = one<{ id: string; network: string; format: string; title: string; caption: string; pillar: string | null; objective: string | null; scheduled_at: number; brief: string; link: string | null; status: string }>("SELECT * FROM posts WHERE id = ?", pid);
@@ -251,7 +272,7 @@ export async function applySocialEdit(p: Project, text: string, deps: SocialDeps
     const faits = { ...extraDesFaits(p.id), ...limitesDuProjet(p.id) };
     const before = lintClaims(`${r.title}\n${r.caption}`, p, faits).length;
     if (lintClaims(`${out.title}\n${out.caption}`, p, faits).length > before) {
-      refused.push(`${pid} : affirmation non confirmée ajoutée, texte conservé`);
+      refused.push(`${pid} : ${L("affirmation non confirmée ajoutée, texte conservé", "it added an unconfirmed claim, your text is kept")}`);
       continue;
     }
     const a = adaptForPlatform(r.network as Platform, { caption: out.caption, title: out.title, hashtags: out.hashtags, link: r.link, format: r.format as never, mediaCount: 1 });
@@ -260,10 +281,13 @@ export async function applySocialEdit(p: Project, text: string, deps: SocialDeps
     afterEdit(pid);
     done++;
   }
-  return { ...base, applied: done > 0, by: "ai", summary: L(`${done} publication(s) réécrite(s)${refused.length ? `, ${refused.length} refusée(s)` : ""}`, `${done} post(s) rewritten${refused.length ? `, ${refused.length} refused` : ""}`), refused, costMicro: spent };
+  return { ...base, applied: done > 0, by: "ai", summary: L(`${done} publication(s) réécrite(s)${refused.length ? `, ${refused.length} refusée(s) : ${raisonsDe(refused)}` : ""}`, `${done} post(s) rewritten${refused.length ? `, ${refused.length} refused: ${raisonsDe(refused)}` : ""}`), refused, costMicro: spent };
 }
 
 type LocalPlan = Extract<SocialEditPlan, { kind: "local" }>;
+
+/** Pourquoi des publications sont restées comme elles étaient (« <id> : raison ») : chaque raison une fois, sans l'identifiant. */
+const raisonsDe = (refused: string[]) => [...new Set(refused.map((x) => x.slice(x.indexOf(" : ") + 3).replace(/\.$/, "")))].slice(0, 2).join(" ; ");
 
 /** Retouche locale et gratuite, après l'aperçu confirmé ; mémorisée pour « annule ma dernière modification ». */
 function applyLocalEdit(p: Project, plan: LocalPlan, o: { confirm?: boolean; planId?: string | null }): EditOutcome {
@@ -349,8 +373,10 @@ function applyLocalEdit(p: Project, plan: LocalPlan, o: { confirm?: boolean; pla
     }
   }
   finishUndo(p.id, ids, created);
+  // Déplacées une par une ci-dessus : le calendrier de SINA suit en une fois.
+  suivreDansLeCalendrier(p.id, ids);
   const again = reapproval ? L(` — ${reapproval} publication(s) à valider de nouveau`, ` — ${reapproval} post(s) to approve again`) : "";
-  if (refused.length) return { ...base, applied: done > 0, by: "local", summary: L(`${plan.summary} — ${done} fait(es), ${refused.length} non modifiée(s)${again}`, `${plan.summary} — ${done} done, ${refused.length} not changed${again}`), refused };
+  if (refused.length) return { ...base, applied: done > 0, by: "local", summary: L(`${plan.summary} — ${done} fait(es), ${refused.length} non modifiée(s)${again}. ${raisonsDe(refused)}.`, `${plan.summary} — ${done} done, ${refused.length} not changed${again}. ${raisonsDe(refused)}.`), refused };
   return { ...base, applied: true, by: "local", summary: `${plan.summary}${again}` };
 }
 
@@ -476,6 +502,7 @@ function undoLastEdit(p: Project): EditOutcome {
     removed += run("DELETE FROM posts WHERE id = ? AND project_id = ?", nid, p.id).changes;
   }
   run("DELETE FROM social_edit_undo WHERE project_id = ?", p.id);
-  const keptNote = kept.length ? L(` ; ${kept.length} laissée(s) telle(s) quelle(s)`, `; ${kept.length} left as they are`) : "";
+  suivreDansLeCalendrier(p.id, rows.map((r) => r.id as string));
+  const keptNote = kept.length ? L(` ; ${kept.length} laissée(s) telle(s) quelle(s) (${raisonsDe(kept)})`, `; ${kept.length} left as they are (${raisonsDe(kept)})`) : "";
   return { ids: rows.map((r) => r.id as string), costMicro: 0, applied: restored + removed > 0, by: "local", refused: kept.length ? kept : undefined, summary: L(`Dernière modification annulée (« ${u.summary} ») : ${restored} publication(s) remise(s) comme avant${removed ? `, ${removed} copie(s) retirée(s)` : ""}${keptNote}.`, `Last change undone ("${u.summary}"): ${restored} post(s) restored${removed ? `, ${removed} cop(y|ies) removed` : ""}${keptNote}.`) };
 }

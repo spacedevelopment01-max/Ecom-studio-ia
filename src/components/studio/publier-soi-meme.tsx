@@ -33,7 +33,8 @@ export function PublierSoiMeme({ postId, onClose, onChanged, onModifier }: { pos
   const p = data?.post;
   const [fait, setFait] = useState<{ copie?: boolean; image?: boolean; ouvert?: boolean }>({});
   const [occupe, setOccupe] = useState<string | null>(null);
-  const [lien, setLien] = useState(""), [chiffres, setChiffres] = useState<Record<string, string>>({});
+  // `null` : rien d'écrit ici, le lien gardé s'affiche. Une case vidée est un choix : le lien s'en va.
+  const [lien, setLien] = useState<string | null>(null), [chiffres, setChiffres] = useState<Record<string, string>>({});
   const texte = useMemo(() => (p ? texteAColler(p) : ""), [p]);
   const ou = useMemo(() => ouPublier(p?.network ?? "", { video: !!p && estVideo(p), story: p?.format === "story", sansMedia: !p?.media.length }), [p]);
   const medias = p?.media ?? [];
@@ -57,13 +58,13 @@ export function PublierSoiMeme({ postId, onClose, onChanged, onModifier }: { pos
   const noter = async () => {
     const lu = Object.fromEntries(Object.entries(chiffres).map(([k, v]) => [k, v.trim() ? Number(v.replace(/\D/g, "")) : null]));
     setOccupe("chiffres");
-    try { await api(base, { body: { action: "chiffres", ...lu } }); setChiffres({}); await reload(); onChanged(); toast("ok", t("Noté. SINA s'en servira pour savoir quoi refaire.", "Noted. SINA will use it to know what to repeat.")); }
+    try { await api(base, { body: { action: "chiffres", ...lu } }); await reload(); setChiffres({}); onChanged(); toast("ok", t("Noté. SINA s'en servira pour savoir quoi refaire.", "Noted. SINA will use it to know what to repeat.")); }
     catch (e) { toast("bad", (e as Error).message); } finally { setOccupe(null); }
   };
   const dire = async (action: "publiee" | "annuler_publiee", corps: Record<string, unknown> = {}) => {
     if (occupe) return;
     setOccupe(action);
-    try { await api(base, { body: { action, ...corps } }); await reload(); onChanged(); if (corps.lien) toast("ok", t("Lien enregistré.", "Link saved.")); }
+    try { await api(base, { body: { action, ...corps } }); await reload(); setLien(null); onChanged(); if ("lien" in corps) toast("ok", corps.lien ? t("Lien enregistré.", "Link saved.") : t("Lien retiré.", "Link removed.")); }
     catch (e) { toast("bad", (e as Error).message); } finally { setOccupe(null); }
   };
 
@@ -71,9 +72,9 @@ export function PublierSoiMeme({ postId, onClose, onChanged, onModifier }: { pos
     <Modal open onClose={onClose} title={t("C'est publié", "It's posted")}>
       <div className="grid gap-5" data-publiee>
         <div className="flex items-center gap-3 rounded-2xl bg-ok-soft p-4 text-ok"><PartyPopper className="size-6 shrink-0" aria-hidden /><p className="text-sm font-medium">{t(`Publiée sur ${reseau}. Elle passe dans « Publiées ».`, `Posted on ${reseau}. It moves to “Posted”.`)}</p></div>
-        <form className="grid gap-2" onSubmit={(e) => { e.preventDefault(); void dire("publiee", { lien: lien.trim() }); }}>
+        <form className="grid gap-2" onSubmit={(e) => { e.preventDefault(); void dire("publiee", { lien: (lien ?? "").trim() }); }}>
           <label htmlFor="lien-publication" className="text-sm font-medium">{t("Son lien, pour la retrouver (facultatif)", "Its link, to find it again (optional)")}</label>
-          <div className="flex gap-2"><Input id="lien-publication" type="url" inputMode="url" value={lien || p.remoteUrl || ""} onChange={(e) => setLien(e.target.value)} placeholder="https://" /><Button type="submit" variant="secondary" loading={occupe === "publiee"} disabled={!lien.trim()}>{t("Garder", "Keep")}</Button></div>
+          <div className="flex gap-2"><Input id="lien-publication" type="url" inputMode="url" value={lien ?? p.remoteUrl ?? ""} onChange={(e) => setLien(e.target.value)} placeholder="https://" /><Button type="submit" variant="secondary" loading={occupe === "publiee"} disabled={lien === null || lien.trim() === (p.remoteUrl ?? "")}>{t("Garder", "Keep")}</Button></div>
         </form>
         <form className="grid gap-2 border-t border-line pt-4" onSubmit={(e) => { e.preventDefault(); void noter(); }} data-ses-chiffres>
           <p className="text-sm font-medium">{t("Comment a-t-elle marché ? (facultatif)", "How did it do? (optional)")}</p>

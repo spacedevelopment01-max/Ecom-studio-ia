@@ -8,6 +8,7 @@ import {reviewServiceCommunication} from '../marketing-strategy';
  */
 import crypto from "node:crypto";
 import { all, now, one, run, tx } from "../db";
+import { L } from "../i18n-server";
 
 export type HashedFields = { network: string; format: string; title: string; caption: string; hashtags: string; link: string | null; media: string };
 
@@ -18,7 +19,7 @@ export type PostRowV2 = HashedFields & { id: string; project_id: string; status:
 /** Empreinte recalculée et enregistrée (après toute modification). */
 export function refreshHash(postId: string): string {
   const r = one<PostRowV2>("SELECT * FROM posts WHERE id = ?", postId);
-  if (!r) throw new Error("publication introuvable");
+  if (!r) throw new Error(L("publication introuvable", "post not found"));
   const h = contentHash(r);
   if (h !== r.content_hash) run("UPDATE posts SET content_hash = ? WHERE id = ?", h, postId);
   return h;
@@ -33,6 +34,16 @@ export function approvalValid(r: Pick<PostRowV2, "engine" | "approved_hash"> & H
 /** Statuts qui ne peuvent plus être approuvés (envoyés, en cours, annulés). */
 const FROZEN = new Set(["publishing", "published", "uncertain", "cancelled"]);
 
+/** Pourquoi son état empêche de la valider ou de la programmer, en mots du client (jamais l'état tel qu'il est écrit en base). */
+export function etatQuiEmpeche(status: string): string {
+  if (status === "publishing") return L("déjà en cours d'envoi", "already being sent");
+  if (status === "published") return L("déjà publiée", "already posted");
+  if (status === "uncertain") return L("déjà envoyée, à vérifier sur le réseau", "already sent, to check on the network");
+  if (status === "cancelled") return L("supprimée", "deleted");
+  if (status === "scheduled") return L("déjà programmée", "already scheduled");
+  return L("à valider d'abord", "to approve first");
+}
+
 export type ApproveResult = { approved: string[]; refused: { id: string; reason: string }[] };
 
 /**
@@ -46,7 +57,7 @@ export function approvePosts(ids: string[], userId: string, gate: (postId: strin
       const r = one<PostRowV2>("SELECT * FROM posts WHERE id = ?", pid);
       if (!r) continue;
       if (FROZEN.has(r.status)) {
-        out.refused.push({ id: pid, reason: `déjà ${r.status}` });
+        out.refused.push({ id: pid, reason: etatQuiEmpeche(r.status) });
         continue;
       }
       const g = gate(pid);
