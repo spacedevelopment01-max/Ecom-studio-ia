@@ -12,7 +12,7 @@
  */
 import { graine, silhouette, type Forme } from "@/lib/ciel/forme";
 import type { Couleurs, EtatEtoile } from "@/lib/ciel/vue";
-import { descentes, ecartsDuNom, placerNom, zoneAutour, zoneDuNom, type Boite } from "./etiquettes";
+import { dansLeCadre, decalageLibre, descentes, ecartsDuNom, placerDeLoin, placerNom, zoneAutour, zoneDuNom, type Boite, type Zone } from "./etiquettes";
 import { dessinerAmbiance, SANS_AMBIANCE, type Ambiance } from "./decors";
 import { dessinerLiens, type LiensDuCiel } from "./liens";
 import { dessinerLune, placeDeLaLune, type LuneDuCiel } from "./lune";
@@ -366,9 +366,16 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
     tailles.clear();
   }
   mesurer();
-  /** Le cadrage de départ : la constellation principale, ou tout le ciel quand il n'y en a pas. */
-  function depart(): Cam {
+  /** Le cadrage de départ : la constellation principale, sinon mes projets ; `tout` : le ciel entier. */
+  function depart(tout = false): Cam {
     if (moi() || D.astres.length === 0) return { x: maison.x, y: maison.y, k: 1, r: 0 };
+    const miens = D.astres.filter((a) => a.type === "mien" || a.type === "nouveau");
+    // Au téléphone, mes projets arrivent entre le titre et les boutons : ils passaient dessous, avec leur nom.
+    if (!tout && etroit && miens.length) {
+      const xs = miens.map((a) => a.x), ys = miens.map((a) => a.y), haut = 236, boutons = racine.querySelector<HTMLElement>(".ciel-vue")?.getBoundingClientRect(), bas = boutons?.height ? boutons.top - racine.getBoundingClientRect().top : H - 225;
+      const k = borne(Math.min((W - 40) / (Math.max(...xs) - Math.min(...xs) + 3.4 * R), Math.max(120, bas - haut) / (Math.max(...ys) - Math.min(...ys) + 2.2 * R)), K_MIN, 1);
+      return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 - ((haut + bas) / 2 - S0.y) / k, k, r: 0 };
+    }
     const G = D.grande, xs = [...D.astres.map((a) => a.x), ...(G ? [G.x - G.rayon, G.x + G.rayon] : [])], ys = [...D.astres.map((a) => a.y), ...(G ? [G.y - G.rayon, G.y + G.rayon] : [])], l = Math.max(...xs) - Math.min(...xs) + 3.4 * R, h = Math.max(...ys) - Math.min(...ys) + 3.2 * R;
     return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 - (etroit ? 0 : 10) / 1, k: borne(Math.min((W - (etroit ? 40 : 160)) / l, (H - (etroit ? 200 : 140)) / h), K_MIN, 1), r: 0 };
   }
@@ -701,13 +708,32 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
       dernierReperes = temps;
       // Dans la carte du projet, le titre et ses boutons sont écrits autour du ciel : ils comptent aussi.
       const b = racine.getBoundingClientRect(), autour = carteProjet ? racine.closest(".cs-panorama") : null;
-      lesReperes = [...racine.querySelectorAll<HTMLElement>(".ciel-titre, .ciel-moment, .ciel-une, .ciel-vue > *, .ciel-dit, .ciel-visite"), ...(autour?.querySelectorAll<HTMLElement>(".cs-title > h2, .cs-tools") ?? [])].map((el) => ({ el, r: el.getBoundingClientRect() })).filter(({ r }) => r.width > 0).map(({ el, r }) => ({ el, x0: r.left - b.left, x1: r.right - b.left, y: r.top - b.top, h: r.height }));
+      lesReperes = [...racine.querySelectorAll<HTMLElement>(".ciel-titre, .ciel-moment, .ciel-une, .ciel-vue > *, .ciel-dit, .ciel-visite"), ...(autour?.querySelectorAll<HTMLElement>(".cs-title > h2, .cs-tools") ?? []), ...(racine.parentElement?.querySelectorAll<HTMLElement>("[data-sur-le-ciel]") ?? [])].map((el) => ({ el, r: el.getBoundingClientRect() })).filter(({ r }) => r.width > 0).map(({ el, r }) => ({ el, x0: r.left - b.left, x1: r.right - b.left, y: r.top - b.top, h: r.height }));
     }
     return lesReperes;
   };
+  /** La place écrite d'un nom ancré dans le ciel (sa boîte est plus large que ses mots) : la moitié de sa largeur, et sa hauteur. Relue seulement quand il change. */
+  const lesMots = new WeakMap<HTMLElement, { dit: string; demi: number; h: number }>();
+  const placeDesMots = (el: HTMLElement) => {
+    const dit = el.textContent ?? "", deja = lesMots.get(el);
+    if (deja?.dit === dit) return deja;
+    let l = 0;
+    const r = document.createRange(), lire = (n: Node) => n.childNodes.forEach((c) => { if (c.nodeType !== 3) return lire(c); r.selectNodeContents(c); for (const q of r.getClientRects()) l = Math.max(l, q.width); });
+    lire(el);
+    const place = { dit, demi: l / 2, h: el.offsetHeight };
+    if (l) lesMots.set(el, place);
+    return place;
+  };
+  /** Le côté où chaque nom s'est posé : il le garde tant qu'il y tient. */
+  const cotesDesNoms = new WeakMap<HTMLElement, string>();
+  const RANG: Record<string, number> = { mien: 0, nouveau: 1, ouvert: 3 };
+  const rangDuNom = (el: HTMLElement) => (el.dataset.partenaire !== undefined ? 2 : RANG[el.dataset.type ?? ""] ?? 4);
+  let vuDeLoin = true;
   /** Les noms : ceux des étapes de près, ceux des constellations de loin. Du vrai texte, posé sur le dessin. */
   function placer(vues: Record<string, Vue | null>, Vm: Vue | null) {
     const etapes = cam.k > 0.55;
+    // De loin, un nom ne montre plus sa seconde ligne : sa taille se relit.
+    if (etapes === vuDeLoin) { vuDeLoin = !etapes; tailles.clear(); }
     racine.toggleAttribute("data-loin", !etapes);
     const pose = (el: HTMLElement, p: P2, cache: boolean) => {
       if (cache) { if (!el.hidden) el.hidden = true; return; }
@@ -763,7 +789,27 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
     const dy = descentes(boites);
     boites.forEach((B, i) => { if (B.fixe) return; const val = `${Math.round(dy[i])}px`; if (B.el.style.getPropertyValue("--dy") !== val) B.el.style.setProperty("--dy", val); });
     // Les repères posés dans le ciel (le nom des amas) : visibles de loin, jamais écrits par-dessus le titre ou une carte.
-    for (const el of racine.querySelectorAll<HTMLElement>("[data-monde]")) { const p = ecran(Number(el.dataset.x), Number(el.dataset.y)); pose(el, p, p.x < -200 || p.x > W + 200 || p.y < -80 || p.y > H + 80 || reperes().some((r) => p.x + 130 > r.x0 && p.x - 130 < r.x1 && p.y + 44 > r.y && p.y < r.y + r.h)); }
+    // Dans « Tes constellations », ils laissent aussi la place aux noms des projets, posés d'abord.
+    const mesProjets = racine.dataset.accueil === "projets", prises: Zone[] = mesProjets ? reperes().map((r) => ({ x: r.x0, y: r.y, w: r.x1 - r.x0, h: r.h })) : [];
+    if (mesProjets) {
+      const vus = noms().flatMap((el) => { const V = vues[el.dataset.astre!]; if (!V) return []; if (el.hidden) el.hidden = false; const z = taille(el.firstElementChild as HTMLElement); return z.w ? [{ el, V, z }] : []; }).sort((a, b) => rangDuNom(a.el) - rangDuNom(b.el));
+      const places = placerDeLoin(vus.map(({ el, V, z }) => ({ x: V.C.x, y: V.C.y, rayon: V.rc, w: z.w, h: z.h, cote: cotesDesNoms.get(el) })), prises, W, H);
+      vus.forEach(({ el, V, z }, i) => {
+        const q = places[i], cache = q ? "" : "hidden";
+        if (el.style.visibility !== cache) el.style.visibility = cache;
+        if (q) { cotesDesNoms.set(el, q.cote); prises.push({ x: q.x, y: q.y, w: z.w, h: z.h }); }
+        pose(el, q ? { x: q.x + z.w / 2 - 8, y: q.y - 4 } : { x: V.C.x, y: V.C.y + V.rc + 12 }, false);
+      });
+    }
+    for (const el of racine.querySelectorAll<HTMLElement>("[data-monde]")) {
+      const a = ecran(Number(el.dataset.x), Number(el.dataset.y)), m = placeDesMots(el), p = { x: dansLeCadre(a.x, m.demi, W), y: a.y };
+      let cache = a.x < -200 || a.x > W + 200 || p.y < -80 || p.y > H + 80;
+      if (!cache && mesProjets && m.demi) {
+        const boite = { x: p.x - m.demi, y: p.y, w: m.demi * 2, h: m.h }, d = a.x < 0 || a.x > W ? null : decalageLibre(boite, prises, H);
+        if (d === null) cache = true; else { p.y += d; prises.push({ ...boite, y: p.y }); }
+      } else if (!cache) cache = reperes().some((r) => p.x + 130 > r.x0 && p.x - 130 < r.x1 && p.y + 44 > r.y && p.y < r.y + r.h);
+      pose(el, p, cache);
+    }
     // Un bouton invisible sur le cœur de chaque constellation qui en demande un : on clique sur le soleil lui-même.
     for (const el of racine.querySelectorAll<HTMLElement>("[data-coeur]")) { const V = vues[el.dataset.coeur!]; pose(el, V ? V.C : { x: 0, y: 0 }, !V); }
     // Les petites étoiles cliquables (produits, demandes), et l'intérieur de l'étoile choisie, vu de près.
@@ -773,7 +819,7 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
     for (const el of racine.querySelectorAll<HTMLElement>("[data-interieur]")) { const i = D.vie?.choisie; pose(el, Vm && i != null ? Vm.P[i] : { x: 0, y: 0 }, !pres); }
     for (const el of noms()) {
       const V = vues[el.dataset.astre!], estMoi = el.dataset.astre === moi()?.id;
-      pose(el, V ? { x: V.C.x, y: V.C.y + V.rc + 12 } : { x: 0, y: 0 }, !V || (estMoi && etapes && el.dataset.type === "moi"));
+      if (!mesProjets || !V) pose(el, V ? { x: V.C.x, y: V.C.y + V.rc + 12 } : { x: 0, y: 0 }, !V || (estMoi && etapes && el.dataset.type === "moi"));
       const a0 = D.astres.find((z) => z.id === el.dataset.astre), op = ouvert !== null ? "0.15" : String(a0?.opacite ?? 1);
       if (el.style.opacity !== op) el.style.opacity = op;
     }
@@ -827,7 +873,7 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
     tourner(a) { const base = cible ?? cam; cible = { ...base, r: base.r + a }; touche(); },
     cadrer(quoi) {
       touche();
-      if (!moi()) { cible = { ...depart(), r: proche(cam.r, 0) }; return; }
+      if (!moi()) { cible = { ...depart(true), r: proche(cam.r, 0) }; return; }
       if (quoi === "moi" || D.astres.length < 2) { cible = { x: maison.x, y: maison.y, k: 1, r: proche(cam.r, 0) }; return; }
       const xs = D.astres.map((a) => a.x), ys = D.astres.map((a) => a.y), l = Math.max(...xs) - Math.min(...xs) + 2.6 * R, h = Math.max(...ys) - Math.min(...ys) + 2.6 * R, noms = etroit ? 150 : 320;
       cible = { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2, k: borne(Math.min((W - noms) / l, (H - 120) / h), K_MIN, 1), r: cam.r };

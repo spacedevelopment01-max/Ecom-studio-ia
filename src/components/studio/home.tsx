@@ -118,7 +118,7 @@ export function StudioHome({agentEnabled=false}:{agentEnabled?:boolean}) {
         <div className="relative" data-accueil-ciel>
           <CielAccueil projets={constellations} onNouveau={startNew} />
           {projects.length + hidden.length > 0 && (
-            <a href="#mes-projets" className="absolute right-4 top-4 z-[5] inline-flex h-10 items-center gap-2 rounded-full border border-white/20 bg-[#10183a]/80 px-4 text-sm font-medium text-white backdrop-blur hover:border-white/50">{t("Liste de mes projets", "List of my projects")}</a>
+            <a href="#mes-projets" data-sur-le-ciel className="absolute right-4 top-4 z-[5] inline-flex h-10 items-center gap-2 rounded-full border border-white/20 bg-[#10183a]/80 px-4 text-sm font-medium text-white backdrop-blur hover:border-white/50">{t("Liste de mes projets", "List of my projects")}</a>
           )}
         </div>
       )}

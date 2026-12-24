@@ -42,6 +42,8 @@ Les contrôles automatiques ne voient ni deux textes l'un sur l'autre, ni un bou
 en grand écran, au téléphone, en sombre et en anglais, administration comprise. Une quarantaine de défauts de plus, tous corrigés :
 
 - **La constellation** : en « Grand écran », le nom d'une étoile passait sous le titre « Ton projet » ou sous un bouton. Les noms et la lune les évitent, à toutes les tailles.
+- **« Tes constellations »**, la page d'arrivée d'un client qui a plusieurs projets : la phrase du mois s'écrivait sur le nom d'un projet et, au téléphone, des noms se recouvraient, étaient coupés
+  par le bord ou passaient sous les boutons. Chaque nom cherche maintenant une place libre près de son étoile. Un appui à côté d'un nom n'ouvre plus le projet d'à côté.
 - **La visite** : en « Grand écran », l'onglet « Fichiers » montrait encore le Blog (le vrai Studio n'avait pas ce défaut). Écrire à SINA y répond maintenant qu'elle ne parle que dans le vrai Studio.
 - **Des boutons et des cases** : « Prendre plutôt celui-ci » paraissait éteint ; la flèche des listes collait à leur bord ; une longue réponse, une adresse ou la phrase de la marque se lisaient coupées dans
   leur case, qui s'agrandit maintenant avec le texte ; « Référence de tâche », que personne ne pouvait remplir, est devenue la liste de ses dernières créations.

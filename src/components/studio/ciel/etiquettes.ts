@@ -1,10 +1,49 @@
 import type { Point } from "@/lib/ciel/forme";
 
-type Zone = { x: number; y: number; w: number; h: number };
+export type Zone = { x: number; y: number; w: number; h: number };
 export const zoneAutour = (p: Point, r: number): Zone => ({ x: p.x - r, y: p.y - r, w: r * 2, h: r * 2 });
 
 /** La place du nom du projet, écrit sous le cœur : sa vraie largeur (avant, 90 points pour tous : « Maison & Horizon » cachait l'état d'une étoile). */
 export const zoneDuNom = (coeur: Point, rayon: number, w: number, h: number): Zone => ({ x: coeur.x - Math.max(w, 90) / 2, y: coeur.y + rayon, w: Math.max(w, 90), h: Math.max(h + 18, 42) });
+
+/** Un nom ancré dans le ciel (la constellation du mois, un amas) glisse vers l'intérieur quand le bord de l'écran le couperait ; son étoile sortie de l'écran, il part avec elle. */
+export function dansLeCadre(x: number, demi: number, largeur: number): number {
+  const marge = demi + 8;
+  if (!demi || marge * 2 >= largeur) return x;
+  if (x < marge) return x >= 0 ? marge : marge + x * 2;
+  if (x > largeur - marge) return x <= largeur ? largeur - marge : largeur - marge + (x - largeur) * 2;
+  return x;
+}
+
+const seTouchent = (a: Zone, b: Zone) => a.x < b.x + b.w + 4 && b.x < a.x + a.w + 4 && a.y < b.y + b.h + 3 && b.y < a.y + a.h + 3;
+const COTES = ["dessous", "dessus", "droite", "gauche"];
+/** Un nom à poser près de son étoile, vue de loin. `cote` : le côté qu'il avait, gardé tant qu'il y tient (il ne saute pas quand le ciel bouge). */
+export type NomVuDeLoin = { x: number; y: number; rayon: number; w: number; h: number; cote?: string };
+/**
+ * Les noms de « Tes constellations », du plus important au moins important : chacun sous son étoile s'il y a la place, sinon au-dessus ou à côté. Jamais sur un autre nom, sur
+ * le titre ou sur un bouton, jamais coupé par le bord ; il laisse voir le cœur des autres étoiles quand il le peut. Sans aucune place libre, il attend (null) qu'on
+ * s'approche : son étoile, elle, reste.
+ */
+export function placerDeLoin(noms: readonly NomVuDeLoin[], fixes: readonly Zone[], largeur: number, hauteur: number): ({ x: number; y: number; cote: string } | null)[] {
+  const prises = [...fixes], coeurs = noms.map((n) => zoneAutour(n, n.rayon + 3));
+  return noms.map((n, i) => {
+    if (n.x < 0 || n.x > largeur || n.y < 0 || n.y > hauteur) return null;
+    const cotes = n.cote ? [n.cote, ...COTES.filter((c) => c !== n.cote)] : COTES;
+    for (const laisseVoir of [true, false]) for (const cote of cotes) {
+      const x = cote === "droite" ? n.x + n.rayon + 10 : cote === "gauche" ? n.x - n.rayon - 10 - n.w : dansLeCadre(n.x, n.w / 2, largeur) - n.w / 2;
+      const y = cote === "dessous" ? n.y + n.rayon + 16 : cote === "dessus" ? n.y - n.rayon - 14 - n.h : n.y - n.h / 2, z = { x, y, w: n.w, h: n.h };
+      if (x < 4 || x + n.w > largeur - 4 || y < 4 || y + n.h > hauteur - 4 || prises.some((p) => seTouchent(z, p)) || (laisseVoir && coeurs.some((c, j) => j !== i && seTouchent(z, c)))) continue;
+      prises.push(z);
+      return { x, y, cote };
+    }
+    return null;
+  });
+}
+/** De combien descend (ou monte) un nom ancré dans le ciel pour ne rien recouvrir ; null : aucune place, il attend. */
+export function decalageLibre(z: Zone, prises: readonly Zone[], hauteur: number): number | null {
+  for (const d of [0, 20, -20, 40, -40, 60, -60, 84, -84]) { const b = { ...z, y: z.y + d }; if (b.y >= 4 && b.y + b.h <= hauteur - 4 && !prises.some((p) => seTouchent(b, p))) return d; }
+  return null;
+}
 
 /** Place un nom près de son étoile, sans masquer les points de la carte. Toutes les mesures sont en pixels. */
 export function placerNom(p: Point, centre: Point, w: number, h: number, largeur: number, hauteur: number, obstacles: Zone[]) {

@@ -57,6 +57,14 @@
 .ciel-astres { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
 .ciel-astre { position: absolute; left: 0; top: 0; background: none; border: 0; padding: 4px 8px; margin: 0; cursor: pointer; pointer-events: auto; text-decoration: none; color: inherit; font: inherit; transition: opacity .45s; will-change: transform; }
 .ciel-astre > span { display: grid; gap: 1px; text-align: center; white-space: nowrap; transform: translateX(-50%); font: 500 13px/1.2 var(--font-sans); color: var(--texte); text-shadow: 0 0 14px rgba(5, 8, 24, .95), 0 0 4px rgba(5, 8, 24, .9); }
+/* Seul le nom répond au doigt : sa case, elle, s'étend à droite de l'étoile sans se voir, et un appui à côté ouvrait un autre projet. */
+.ciel-astre { pointer-events: none; z-index: 1; }
+.ciel-astre > span { pointer-events: auto; }
+/* De loin, les étoiles sont proches : la zone à toucher autour de chaque cœur se resserre, elle ne déborde plus sur la voisine. */
+.ciel[data-loin] .ciel-coeur { width: 44px; height: 44px; margin: -22px 0 0 -22px; }
+.ciel-astre[data-type="nom"] > span { pointer-events: none; }
+/* Un nom de projet très long tient sur deux lignes au lieu de sortir de l'écran. */
+.ciel-accueil .ciel-astre > span { white-space: normal; width: max-content; max-width: min(300px, calc(100vw - 48px)); text-wrap: balance; }
 .ciel-astre small { font: 400 11px/1.2 var(--font-sans); color: var(--bleu); }
 .ciel-astre[data-type="moi"] > span { font: italic 400 19px/1.1 var(--font-serif); }
 .ciel-astre[data-type="nouveau"] > span { color: var(--doux); }

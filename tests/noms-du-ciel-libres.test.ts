@@ -4,6 +4,8 @@
  */
 import { afterEach, expect, it, vi } from "vitest";
 import { formeUnique, type Forme } from "@/lib/ciel/forme";
+import { placesAccueil } from "@/lib/ciel/vue";
+import { dansLeCadre, decalageLibre, placerDeLoin, type NomVuDeLoin, type Zone } from "@/components/studio/ciel/etiquettes";
 import { monterCiel } from "@/components/studio/ciel/moteur";
 
 type Cadre = [x: number, y: number, w: number, h: number];
@@ -72,3 +74,83 @@ it.each(ECRANS.flatMap((e) => [false, true].map((lune) => ({ ...e, lune, nom: `$
   }
   expect(mal).toEqual([]);
 }, 60_000);
+
+it("un nom ancré près du bord glisse vers l'intérieur au lieu d'être coupé, sans jamais sauter, et part avec son étoile", () => {
+  for (const [largeur, demi] of [[390, 113], [390, 75], [820, 140], [1440, 118]] as const) {
+    let avant = dansLeCadre(-260, demi, largeur);
+    for (let x = -259; x <= largeur + 260; x++) {
+      const y = dansLeCadre(x, demi, largeur);
+      if (x >= 0 && x <= largeur) { expect(y - demi, `${x} sur ${largeur}`).toBeGreaterThanOrEqual(8); expect(y + demi, `${x} sur ${largeur}`).toBeLessThanOrEqual(largeur - 8); }
+      expect(Math.abs(y - avant)).toBeLessThanOrEqual(2);
+      avant = y;
+    }
+    // L'étoile sortie de l'écran, son nom n'y reste pas collé.
+    expect(dansLeCadre(-200, demi, largeur) + demi).toBeLessThan(0); expect(dansLeCadre(largeur + 200, demi, largeur) - demi).toBeGreaterThan(largeur);
+    // Au milieu, il reste sous son étoile.
+    expect(dansLeCadre(largeur / 2, demi, largeur)).toBe(largeur / 2);
+  }
+  expect(dansLeCadre(20, 0, 390)).toBe(20);
+});
+
+/** « Tes constellations » (24 décembre 2026) : la phrase du mois s'écrivait sur le nom d'un projet, un autre nom était coupé par le bord du téléphone, un troisième passait sous les boutons. */
+const zone = ([x, y, w, h]: Cadre): Zone => ({ x, y, w, h }), sur = (a: Zone, b: Zone) => dessus([a.x, a.y, a.w, a.h], [b.x, b.y, b.w, b.h]);
+/** Ce qui est posé sur le ciel de l'accueil : le titre, « Liste de mes projets », « À la une », l'annonce du moment et les boutons, relevés dans le vrai Studio. */
+const ACCUEILS: { ecran: string; W: number; H: number; vue: Cadre; fixes: Cadre[] }[] = [
+  { ecran: "téléphone", W: 390, H: 735, vue: [32, 515, 326, 133], fixes: [[16, 14, 230, 126], [206, 16, 168, 40], [16, 152, 358, 44], [16, 206, 292, 18], [53, 515, 38, 38], [98, 515, 38, 38], [143, 515, 38, 38], [188, 515, 38, 38], [235, 515, 100, 38], [32, 561, 219, 38], [257, 561, 102, 38], [98, 610, 38, 38], [145, 610, 146, 38]] },
+  { ecran: "petit ordinateur", W: 1024, H: 703, vue: [784, 270, 220, 409], fixes: [[24, 20, 260, 110], [840, 16, 168, 40], [822, 70, 182, 100], [24, 661, 294, 18], [964, 270, 40, 40], [964, 316, 40, 40], [964, 362, 40, 40], [964, 408, 40, 40], [903, 455, 101, 40], [784, 501, 220, 40], [808, 547, 196, 40], [964, 593, 40, 40], [856, 639, 148, 40]] },
+  { ecran: "ordinateur", W: 1440, H: 835, vue: [1200, 403, 220, 409], fixes: [[24, 20, 260, 110], [1256, 16, 168, 40], [1238, 70, 182, 100], [24, 793, 294, 18], [1380, 403, 40, 40], [1380, 449, 40, 40], [1380, 495, 40, 40], [1380, 541, 40, 40], [1319, 587, 101, 40], [1200, 633, 220, 40], [1224, 679, 196, 40], [1380, 725, 40, 40], [1272, 771, 148, 40]] },
+];
+
+function accueil(e: (typeof ACCUEILS)[number], n: number, tirage: number, grande: boolean) {
+  let suite: ((ms: number) => void) | null = null, ms = 0;
+  const ids = Array.from({ length: n }, (_, i) => `projet-${tirage}-${i}`), places = placesAccueil(ids), largeurs = [96, 121, 78, 262, 143, 88, 176, 104, 70, 210];
+  const nom = (id: string, type: string, w: number) => element(0, 0, { firstElementChild: element(w, 24), dataset: { astre: id, type } }), noms = [nom("nouveau", "nouveau", 116), ...ids.map((id, i) => nom(id, "mien", largeurs[(i + tirage) % largeurs.length]))];
+  const mois = element(240, 42, { textContent: "La constellation de décembre", childNodes: [{ nodeType: 3 }], dataset: { x: "310", y: "-520" } });
+  const cv = toile(), boutons = e.fixes.map((c) => element(c[2], c[3], { getBoundingClientRect: () => cadre(c) }));
+  vi.stubGlobal("document", { createElement: toile, addEventListener() {}, removeEventListener() {}, hidden: false, createRange: () => ({ selectNodeContents() {}, getClientRects: () => [{ width: 226 }] }) });
+  vi.stubGlobal("window", { devicePixelRatio: 1, setTimeout: () => 1, clearTimeout() {}, addEventListener() {}, removeEventListener() {} });
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  vi.stubGlobal("requestAnimationFrame", (f: (ms: number) => void) => { suite = f; return 1; });
+  vi.stubGlobal("cancelAnimationFrame", () => { suite = null; });
+  vi.stubGlobal("performance", { now: () => ms });
+  for (const x of ["ResizeObserver", "IntersectionObserver"]) vi.stubGlobal(x, class { observe() {} disconnect() {} });
+  const racine: any = {
+    dataset: { accueil: "projets" }, toggleAttribute() {}, setAttribute() {}, addEventListener() {}, removeEventListener() {}, getBoundingClientRect: () => cadre([0, 0, e.W, e.H]), closest: () => null, parentElement: null,
+    querySelector: (s: string) => (s === "canvas" ? cv : s === ".ciel-vue" ? { getBoundingClientRect: () => cadre(e.vue) } : null),
+    querySelectorAll: (s: string) => (s === "[data-astre]" ? noms : s === "[data-monde]" ? (grande ? [mois] : []) : s.includes(".ciel-vue") ? boutons : []),
+  };
+  const c = monterCiel(racine, { astres: [{ id: "nouveau", type: "nouveau" as const, x: 0, y: 0, couleurs: null, forme: formeUnique("nouveau", []).forme, etats: [] }, ...ids.map((id) => ({ id, type: "mien" as const, ...places[id], couleurs: null, forme: formeUnique(id, []).forme, etats: [] }))], sina: null } as never, {} as never);
+  for (let i = 0; i < 4; i++) { ms += 16; const f = suite!; suite = null; f(ms); }
+  const lieu = (b: any): [number, number] => { const m = /translate3d\(([-\d.]+)px,([-\d.]+)px/.exec(b.style.transform)!; return [Number(m[1]), Number(m[2])]; };
+  const ecrits = noms.filter((x: any) => !x.hidden && x.style.visibility !== "hidden").map((x: any) => { const [X, Y] = lieu(x), s = x.firstElementChild; return { quoi: x.dataset.astre as string, z: { x: X + 8 - s.offsetWidth / 2, y: Y + 4, w: s.offsetWidth, h: s.offsetHeight } }; });
+  if (grande && !mois.hidden) { const [X, Y] = lieu(mois); ecrits.push({ quoi: "constellation du mois", z: { x: X - 113, y: Y, w: 226, h: 42 } }); }
+  c.detruire();
+  return ecrits;
+}
+
+it.each(ACCUEILS)("Tes constellations, $ecran : aucun nom sur un autre, sur le titre ou sur un bouton, aucun coupé, de un à dix projets", (e) => {
+  const mal: string[] = []; let ecrits = 0, prevus = 0;
+  for (const n of [1, 2, 3, 5, 9, 10]) for (let tirage = 0; tirage < 8; tirage++) for (const grande of [false, true]) {
+    const l = accueil(e, n, tirage, grande);
+    prevus += n + 1; ecrits += l.filter((x) => x.quoi !== "constellation du mois").length;
+    l.forEach((a, i) => {
+      if (a.z.x < 0 || a.z.y < 0 || a.z.x + a.z.w > e.W || a.z.y + a.z.h > e.H) mal.push(`${n}/${tirage} : ${a.quoi} coupé`);
+      for (const f of e.fixes) if (sur(a.z, zone(f))) mal.push(`${n}/${tirage} : ${a.quoi} sur ${f}`);
+      for (const b of l.slice(0, i)) if (sur(a.z, b.z)) mal.push(`${n}/${tirage} : ${a.quoi} sur ${b.quoi}`);
+    });
+  }
+  expect(mal).toEqual([]);
+  // Presque tous se lisent dès l'arrivée ; un nom sans place attend qu'on s'approche.
+  expect(ecrits / prevus).toBeGreaterThan(e.W < 720 ? 0.8 : 0.97);
+}, 120_000);
+
+it("un nom garde son côté tant qu'il y tient, et le nom du mois descend ou monte pour ne rien recouvrir", () => {
+  const n: NomVuDeLoin = { x: 200, y: 200, rayon: 8, w: 100, h: 24 };
+  expect(placerDeLoin([n], [], 800, 600)[0]).toEqual({ x: 150, y: 224, cote: "dessous" });
+  expect(placerDeLoin([n], [{ x: 100, y: 215, w: 200, h: 60 }], 800, 600)[0]!.cote).toBe("dessus");
+  expect(placerDeLoin([{ ...n, cote: "dessus" }], [], 800, 600)[0]!.cote).toBe("dessus");
+  // Tout est pris autour : il attend ; hors de l'écran aussi.
+  expect(placerDeLoin([n], [{ x: 0, y: 0, w: 800, h: 600 }], 800, 600)).toEqual([null]); expect(placerDeLoin([{ ...n, x: -20 }], [], 800, 600)).toEqual([null]);
+  expect(decalageLibre({ x: 0, y: 100, w: 200, h: 40 }, [], 600)).toBe(0); expect(decalageLibre({ x: 0, y: 100, w: 200, h: 40 }, [{ x: 50, y: 90, w: 80, h: 24 }], 600)).toBe(20);
+  expect(decalageLibre({ x: 0, y: 100, w: 200, h: 40 }, [{ x: 0, y: 0, w: 300, h: 600 }], 600)).toBeNull();
+});
