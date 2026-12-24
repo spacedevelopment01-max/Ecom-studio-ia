@@ -137,6 +137,8 @@ export function placeDeLaLune(o: { coeur: Point; soleil: number; etoiles: Point[
       ...o.etoiles.map((e) => auCadre(e, c) - 12), ...occupes.map((n) => entreCadres(n, c) - 4),
       ...o.etoiles.map((e) => Math.min(auSegment(p, o.coeur, e) - o.r - 4, auSegment({ x: p.x, y: c.y1 - o.nom.h / 2 }, o.coeur, e) - o.nom.h * 0.6)),
       Math.hypot(milieu.x - o.coeur.x, milieu.y - o.coeur.y) - o.soleil - o.r * 1.6 - 14,
+      // Son étiquette est large : comptée depuis son milieu seulement, elle mordait sur le soleil du projet dans une carte étroite.
+      auCadre(o.coeur, c) - o.soleil - 8,
     );
     // Assez de place, c'est assez : on la garde alors près de la constellation, et plutôt en haut, comme une lune.
     const note = Math.min(libre, 26) - d * 7 - (Math.sin(a) + 1) * 3;

@@ -12,6 +12,7 @@ type Cadre = [x: number, y: number, w: number, h: number];
 /** La carte, son titre, ses boutons du haut, les boutons de vue, et la taille des noms : relevés sur téléphone, tablette et ordinateur. */
 const LARGES = [125, 68, 69, 65, 65, 104, 118, 82, 88], SERRES = [115, 63, 64, 63, 63, 96, 110, 80, 82];
 const ECRANS: { ecran: string; W: number; H: number; titre: Cadre; outils: Cadre; vue: [x0: number, y: number, pas: number, h: number]; noms: number[]; h: number }[] = [
+  { ecran: "téléphone étroit", W: 340, H: 600, titre: [16, 20, 101, 25], outils: [204, 13, 120, 40], vue: [114, 512, 44, 36], noms: SERRES, h: 36 },
   { ecran: "téléphone", W: 358, H: 600, titre: [16, 20, 101, 25], outils: [222, 13, 120, 40], vue: [132, 512, 44, 36], noms: SERRES, h: 36 },
   { ecran: "petit ordinateur, SINA à côté", W: 524, H: 493, titre: [20, 22, 131, 32], outils: [305, 18, 199, 40], vue: [298, 405, 44, 36], noms: SERRES, h: 36 },
   { ecran: "ordinateur, SINA à côté", W: 684, H: 643, titre: [26, 24, 156, 39], outils: [459, 23, 199, 40], vue: [458, 555, 44, 36], noms: SERRES, h: 36 },
@@ -36,7 +37,7 @@ const element = (w: number, h: number, plus: object = {}) => {
 
 function carte(forme: Forme, e: (typeof ECRANS)[number], lune: boolean) {
   let suite: ((ms: number) => void) | null = null, ms = 0;
-  const cv = toile(), etoiles = e.noms.map((w, i) => element(0, 0, { firstElementChild: element(w, e.h), dataset: { etoile: String(i) } })), nom = element(0, 0, { firstElementChild: element(76, 30), dataset: { astre: "p", type: "moi" } }), laLune = element(0, 0, { firstElementChild: element(150, 38) });
+  const cv = toile(), etoiles = e.noms.map((w, i) => element(0, 0, { firstElementChild: element(w, e.h), dataset: { etoile: String(i) } })), nom = element(0, 0, { firstElementChild: element(76, 30), dataset: { astre: "p", type: "nom" } }), laLune = element(0, 0, { firstElementChild: element(150, 38) });
   const titre = element(e.titre[2], e.titre[3], { getBoundingClientRect: () => cadre(e.titre) }), outils = element(e.outils[2], e.outils[3], { getBoundingClientRect: () => cadre(e.outils) });
   const vues = [0, 1, 2, 3, 4].map((i): Cadre => [e.vue[0] + i * e.vue[2], e.vue[1], 40, e.vue[3]]), boutonsDeVue = vues.map((c) => element(c[2], c[3], { getBoundingClientRect: () => cadre(c) }));
   vi.stubGlobal("document", { createElement: toile, addEventListener() {}, removeEventListener() {}, hidden: false });
@@ -57,17 +58,20 @@ function carte(forme: Forme, e: (typeof ECRANS)[number], lune: boolean) {
   const lieu = (b: any): [number, number] => { const m = /translate3d\(([-\d.]+)px,([-\d.]+)px/.exec(b.style.transform)!; return [Number(m[1]), Number(m[2])]; };
   const poses = etoiles.map((b, i): { quoi: string; c: Cadre } => { const [x, y] = lieu(b), s = b.firstElementChild!; return { quoi: `étoile ${i + 1}`, c: [x + parseFloat(s.vars["--dx"]), y + parseFloat(s.vars["--dy"]), s.offsetWidth, s.offsetHeight] }; });
   if (lune) { const [x, y] = lieu(laLune), r = parseFloat(laLune.vars["--r"]); poses.push({ quoi: "lune", c: [x - r, y - r, r * 2, r * 2] }, { quoi: "nom de la lune", c: [x - 75, y + r + 5, 150, 38] }); }
+  // Le soleil du projet : son nom s'écrit douze points sous lui.
+  const [sx, sy] = lieu(nom), soleil: Cadre = [sx - 9, sy - 34, 18, 18];
   c.detruire();
-  return { poses, fixes: [{ quoi: "titre", c: e.titre }, { quoi: "boutons du haut", c: e.outils }, ...vues.map((v, i) => ({ quoi: `bouton de vue ${i + 1}`, c: v }))] };
+  return { poses, soleil, fixes: [{ quoi: "titre", c: e.titre }, { quoi: "boutons du haut", c: e.outils }, ...vues.map((v, i) => ({ quoi: `bouton de vue ${i + 1}`, c: v }))] };
 }
 const dessus = (a: Cadre, b: Cadre) => Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0]) > 1 && Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]) > 1;
 
 it.each(ECRANS.flatMap((e) => [false, true].map((lune) => ({ ...e, lune, nom: `${e.ecran}${lune ? ", avec la lune de l'objectif" : ""}` }))))("$nom : aucun nom sur le titre, sur un bouton ou sur un autre nom", (e) => {
   const mal: string[] = [];
   for (let k = 0; k < 40; k++) {
-    const { poses, fixes } = carte(formeUnique(`noms-${k}`, []).forme, e, e.lune);
+    const { poses, fixes, soleil } = carte(formeUnique(`noms-${k}`, []).forme, e, e.lune);
     poses.forEach((a, i) => {
       for (const f of fixes) if (dessus(a.c, f.c)) mal.push(`${k} : ${a.quoi} sur ${f.quoi}`);
+      if (a.quoi.includes("lune") && dessus(a.c, soleil)) mal.push(`${k} : ${a.quoi} sur le soleil`);
       for (const b of poses.slice(0, i)) if (dessus(a.c, b.c) && !(a.quoi.includes("lune") && b.quoi.includes("lune"))) mal.push(`${k} : ${a.quoi} sur ${b.quoi}`);
       if (a.c[0] < 0 || a.c[1] < 0 || a.c[0] + a.c[2] > e.W || a.c[1] + a.c[3] > e.H) mal.push(`${k} : ${a.quoi} hors de la carte`);
     });
