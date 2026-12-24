@@ -8,7 +8,7 @@ import { studioFetch } from "@/lib/studio-fetch";
 import { useEffect, useRef, useState } from "react";
 import { api, Badge, Button, Modal, formatDate, useApi, useToast } from "../ui";
 import { useT } from "../i18n";
-import { fieldLabel } from "@/lib/sites/field-label";
+import { fieldLabel, fieldLabelEn } from "@/lib/sites/field-label";
 import { appareilDe, liensEnvoiBruts, TROU, trousDe } from "@/lib/suivi/liens-envoi";
 import type { Canal, MessagePret } from "@/lib/suivi/messages";
 import { AssistanteDuSite } from "./assistante-du-site";
@@ -212,7 +212,7 @@ export function SitePublication({ open, onClose, projectId, focusRequest, reques
                   {/* Résumée au-dessus, elle ne se lit pas deux fois : le message tel qu'il est arrivé s'ouvre d'un geste. */}
                   <details open={!r.tri} data-demande-recue>
                     {r.tri && <summary className="cursor-pointer text-muted">{t("Le message tel qu'il est arrivé", "The message as it arrived")}</summary>}
-                    <dl className={`grid gap-0.5 ${r.tri ? "mt-2" : ""}`}>{Object.entries(r.fields).map(([k, v]) => <div key={k} className="flex gap-2"><dt className="shrink-0 text-muted">{fieldLabel(k)}</dt><dd className="min-w-0 whitespace-pre-wrap break-words">{v}</dd></div>)}</dl>
+                    <dl className={`grid gap-0.5 ${r.tri ? "mt-2" : ""}`}>{Object.entries(r.fields).map(([k, v]) => <div key={k} className="flex gap-2"><dt className="shrink-0 text-muted">{t(fieldLabel(k), fieldLabelEn(k))}</dt><dd className="min-w-0 whitespace-pre-wrap break-words">{v}</dd></div>)}</dl>
                   </details>
                   <div className="flex flex-wrap gap-2">
                     {geste && <>

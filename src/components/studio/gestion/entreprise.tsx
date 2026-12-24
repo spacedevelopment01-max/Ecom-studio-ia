@@ -11,7 +11,7 @@ type Cle = { [K in keyof Entreprise]: Entreprise[K] extends string ? K : never }
 export default function FicheEntreprise({ g, enregistrer, busy }: Props) {
   const t = useT();
   // Relue pendant qu'il la remplit, elle garde ce qu'il écrit et prend le reste : son téléphone corrigé ailleurs n'est pas remis à l'ancien.
-  const { saisie: e, changer: set, envoi } = useSaisie(g.entreprise.valeur, g.entreprise.id);
+  const { saisie: e, changer: set, envoi } = useSaisie(g.entreprise.valeur, g.entreprise.id, "gestion:entreprise");
   const champ = (cle: Cle, nom: string, max = 240, o: { exemple?: string; large?: boolean; type?: string } = {}) => (
     <Texte
       nom={nom}

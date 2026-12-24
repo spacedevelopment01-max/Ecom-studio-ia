@@ -3,7 +3,7 @@
  * LE CARNET AU QUOTIDIEN (23 décembre 2026, engagements 11 et 12) : à qui écrire maintenant et pourquoi, le lien où l'on laisse un avis (donné une
  * fois, vérifié), et l'histoire de chaque personne avec ses dates. Le Studio prépare le message ; le professionnel l'envoie lui-même.
  */
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRight, Ban, CalendarDays, Check, FileText, Handshake, Inbox, Mail, ReceiptText, RotateCcw, ShoppingBag, Star, UserPlus, Wallet } from "lucide-react";
 import { api, Badge, Button, Input, Spinner, useApi, useToast } from "../../ui";
@@ -104,16 +104,28 @@ function Occasion({ o, quoi, carnet, ouvrir, message, garder, parti, laissee, la
   );
 }
 
+type Faites = Record<string, "parti" | "laisse" | undefined>;
+/**
+ * Son message parti, une personne reste sous ses yeux au cas où il s'est trompé. Revenue dans la liste (« Pas encore envoyé »), elle n'est plus retenue :
+ * retenue quand même, elle y restait avec son message prêt après un « Ne plus contacter ».
+ */
+export function encoreRetenues(faites: Faites, vue: Pick<VueCarnet, "avis" | "relances">): Faites {
+  const la = new Set([...vue.avis.map((o) => `avis:${o.ficheId}`), ...vue.relances.map((o) => `relance:${o.ficheId}`)]);
+  return Object.entries(faites).some(([k, v]) => v === "parti" && la.has(k)) ? Object.fromEntries(Object.entries(faites).filter(([k, v]) => v !== "parti" || !la.has(k))) : faites;
+}
+
 /** À qui écrire maintenant. Rien à dire : rien ne s'affiche. */
 export function BonMoment({ carnet, ouvrir, vraisClients }: { carnet: Carnet; ouvrir: (id: string) => void; /** Il y a au moins un vrai client : le lien d'avis va servir. */ vraisClients: boolean }) {
   const t = useT(), { vue } = carnet;
   // Un message garde ses retouches quand la liste se relit. Une personne quitte la liste quand son message part ou qu'elle est laissée de côté :
   // elle reste alors sous ses yeux, pour revenir en arrière. Partie pour une autre raison (elle refuse, elle a laissé un avis), elle disparaît.
   const messages = useRef(new Map<string, MessagePret>()), vus = useRef(new Map<string, AEcrire>());
-  const [faites, faire] = useState<Record<string, "parti" | "laisse" | undefined>>({}), [tout, voir] = useState<Quoi[]>([]);
+  const [faites, faire] = useState<Faites>({}), [tout, voir] = useState<Quoi[]>([]);
+  useEffect(() => { if (vue) faire((x) => encoreRetenues(x, vue)); }, [vue]);
   if (!vue) return carnet.error ? <p role="alert" className="text-sm text-bad">{carnet.error}</p> : null;
   const lister = (quoi: Quoi, l: AEcrire[]) => {
-    for (const o of l) { const k = `${quoi}:${o.ficheId}`; vus.current.set(k, o); if (o.message && !messages.current.has(k)) messages.current.set(k, o.message); }
+    // SINA vient de le récrire à sa demande : le nouveau se montre. Relu à l'identique, la carte garde sa retouche.
+    for (const o of l) { const k = `${quoi}:${o.ficheId}`; vus.current.set(k, o); if (o.message) messages.current.set(k, o.message); }
     // Chacune garde sa place : celle qu'il vient de traiter ne file pas en bas de la liste, là où il ne la voit plus.
     return [...vus.current].filter(([k, o]) => k.startsWith(`${quoi}:`) && (faites[k] || l.some((x) => x.ficheId === o.ficheId))).map(([, o]) => o);
   };

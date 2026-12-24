@@ -14,7 +14,7 @@ import Contacts from "./gestion/contacts";
 import { Declarations } from "./gestion/declarations";
 import { QuestionsDuSite } from "./assistante-du-site";
 import Documents from "./gestion/documents";
-import { preparer } from "./gestion/edition";
+import { documentLaisse, preparer } from "./gestion/edition";
 import FicheEntreprise from "./gestion/entreprise";
 import { SitePublication } from "./site-publication";
 import { useRelecture } from "./publications-commun";
@@ -37,13 +37,17 @@ function GestionProjet({ id }: { id: string }) {
   // Une entreprise de services commence par ses devis, une boutique par ses marges ; un lien peut ouvrir une rubrique.
   const services = projet?.business === "services";
   const [choisi, choisir] = useState("");
+  // Ce que l'adresse demande d'ouvrir passe avant ce qu'il avait laissé en cours.
+  const demande = useRef({ rubrique: false, document: false }), repris = useRef(false);
   // Lu après l'affichage : le serveur ne connaît pas la rubrique demandée, et les deux dessins doivent être les mêmes.
   useAdresse((u, rubrique) => {
     const v = u.get("vue"), d = u.get("document"), c = u.get("client");
     if (v && RUBRIQUES.includes(v)) choisir(v); else if (d) choisir("documents"); else if (c) choisir("clients"); else if (RUBRIQUES.includes(rubrique)) choisir(rubrique);
+    if ((v && RUBRIQUES.includes(v)) || d || c || RUBRIQUES.includes(rubrique)) demande.current.rubrique = true;
+    if (d) demande.current.document = true;
     // Un devis préparé par SINA s'ouvre directement, même quand la Gestion est déjà devant lui. Pas encore dans la liste : elle se relit d'abord.
     const inconnu = !!g && ((!!d && !g.documents.some((x) => x.id === d)) || (!!c && !g.clients.some((x) => x.id === c)));
-    if (c || d) void (inconnu ? reload() : Promise.resolve()).then(() => { if (c) choisirPersonne(c); if (d) selectionner(d); });
+    if (c || d) void (inconnu ? reload() : Promise.resolve()).then(() => { if (c) choisirPersonne(c); if (d) montrerDocument(d); });
     return ["vue", "document", "client"].filter((k) => u.has(k));
   });
   // La rubrique ouverte reste dans l'adresse, après « # » : la page rechargée la rouvre au lieu de revenir à la première.
@@ -56,6 +60,23 @@ function GestionProjet({ id }: { id: string }) {
   useALEcran("document", montre ? selection : null, montre && `${montre.type} ${montre.numero || t("en brouillon", "draft")}, ${montre.client.nom}`);
   const [edition, modifier] = useState<Fiche<Brouillon> | null>(null);
   const [erreur, alerte] = useState("");
+  /** Un lien ou une demande ouvre un document pendant qu'il en écrit un autre : sans cela, celui qu'il écrit restait devant et le lien ne faisait rien. */
+  function montrerDocument(d: string) {
+    selectionner(d);
+    if (!edition || edition.id === d) return;
+    const l = g && documentLaisse(g);
+    if (l) toast("info", l.version ? t("Le brouillon que vous modifiiez est gardé : ouvrez-le, puis « Modifier ».", "The draft you were editing is kept: open it, then “Edit”.") : l.valeur.type === "devis" ? t("Le devis que vous écriviez est gardé : « Nouveau devis » le rouvre.", "The quote you were writing is kept: “New quote” opens it again.") : t("La facture que vous écriviez est gardée : « Nouvelle facture » la rouvre.", "The invoice you were writing is kept: “New invoice” opens it again."));
+    modifier(null);
+  }
+  // Un devis commencé, puis un tour dans un autre onglet : il se rouvre où il l'avait laissé, sauf si un lien demande un autre document.
+  useEffect(() => {
+    if (!g || repris.current) return;
+    repris.current = true;
+    const laisse = demande.current.document ? null : documentLaisse(g);
+    if (!laisse) return;
+    modifier(laisse);
+    if (!demande.current.rubrique) choisir("documents");
+  }, [g]);
   const marges = { id: "marges", nom: t("Marges", "Margins"), icone: Calculator };
   const tabs = [
     ...(services ? [] : [marges]),
@@ -98,7 +119,7 @@ function GestionProjet({ id }: { id: string }) {
   async function depuisDemande(demande: string, devis: boolean) {
     const cle = await enregistrer({ op: "demande", id: demande, version: 0, devis });
     if (!cle) return;
-    if (devis) selectionner(cle);
+    if (devis) montrerDocument(cle);
     else choisirPersonne(cle);
     voir(devis ? "documents" : "clients");
   }

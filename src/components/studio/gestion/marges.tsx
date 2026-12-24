@@ -24,10 +24,14 @@ export default function Marges({ g, enregistrer, busy }: Props) {
   const [ouvert, choisir] = useState(g.simulations[0]?.id ?? ""),
     f = g.simulations.find((x) => x.id === ouvert),
     nouvelle = !f;
-  const { saisie: p, changer: set, envoi } = useSaisie(f?.valeur ?? depart, f?.id ?? "");
+  const { saisie: p, changer: set, envoi, oublier } = useSaisie(f?.valeur ?? depart, f?.id ?? "", `gestion:marge:${g.entreprise.id}`);
   function ouvrir(id: string) {
     choisir(id);
-    if (!id) set(depart);
+    // « Nouveau » sur un calcul neuf repart de rien ; depuis un autre, celui qu'il avait commencé l'attend.
+    if (!id && !f) {
+      oublier();
+      set(depart);
+    }
   }
   const source = g.produits.find((x) => x.id === p.produit);
   const champ = (cle: Exclude<keyof Hypothese, "produit" | "nom">, nom: string, unite = "€") => (

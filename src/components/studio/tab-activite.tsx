@@ -24,7 +24,7 @@ export default function TabActivite() {
   const t = useT();
   // Toute la fiche, suivie champ par champ : SINA la complète à côté, et ce qu'il est en train d'écrire reste. Gardée telle quelle, elle était refusée
   // (« a changé ») sans moyen de l'enregistrer.
-  const { saisie, changer, envoi, change: dirty } = useSaisie<Fiche | null>(data ? { name: data.product.name, category: data.product.category, summary: data.product.summary, facts: data.product.facts, offer: { ...emptyServiceProfile(), ...data.services } } : null, id);
+  const { saisie, changer, envoi, change: dirty } = useSaisie<Fiche | null>(data ? { name: data.product.name, category: data.product.category, summary: data.product.summary, facts: data.product.facts, offer: { ...emptyServiceProfile(), ...data.services } } : null, id, "activite");
   const [busy, setBusy] = useState<string | null>(null);
   // Le site fait par SINA lit déjà ces informations : rien à « mettre à jour » à la main.
   const { data: site } = useApi<{ montre?: unknown } | null>(`/api/projects/${id}/custom-theme/info`);

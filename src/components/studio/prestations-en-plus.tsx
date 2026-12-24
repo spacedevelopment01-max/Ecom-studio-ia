@@ -17,8 +17,9 @@ type Genre = VueEnPlus["genres"][number]["genre"];
 type Fait = { nom: string; prix: string; page: { nom: string; adresse: string } | null; nouvelle: boolean };
 
 export function PrestationsEnPlus({ projectId, enAttente, fait }: { projectId: string; /** Il a des changements non enregistrés sur cet écran : la liste ne se touche pas dans son dos. */ enAttente: boolean; fait: () => void }) {
-  const t = useT(), url = `/api/projects/${projectId}/prestations-en-plus`, { data, reload } = useApi<VueEnPlus>(url);
+  const t = useT(), url = `/api/projects/${projectId}/prestations-en-plus`, { data, reload, error } = useApi<VueEnPlus>(url);
   const [ouvert, setOuvert] = useState<Genre | null>(null), [dernier, setDernier] = useState<Fait | null>(null);
+  if (error && !data) return <p role="alert" className="text-sm text-bad">{error}</p>;
   if (!data?.possible) return null;
   const MOTS: Record<Genre, { icone: typeof Gift; nom: string; dit: string }> = {
     entretien: { icone: Wrench, nom: t("Un contrat d'entretien", "A maintenance plan"), dit: t("Votre client paie à l'année, vous passez aux dates convenues : un revenu qui revient.", "Your customer pays by the year, you come on the agreed dates: income that comes back.") },

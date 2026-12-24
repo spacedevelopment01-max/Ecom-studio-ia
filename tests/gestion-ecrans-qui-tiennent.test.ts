@@ -10,6 +10,7 @@ const state = vi.hoisted(() => ({ user: null as any }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
 vi.mock("@/lib/auth", async (orig) => ({ ...(await orig<any>()), requireUser: async () => state.user, currentUser: async () => state.user }));
 import { account, project } from "./conversation209-fixtures";
+import { encoreRetenues } from "@/components/studio/gestion/carnet";
 import { TauxTva } from "@/components/studio/gestion/edition";
 import { lecture, modifier } from "@/lib/gestion/store";
 import { loadProject, saveServices } from "@/lib/projects";
@@ -87,8 +88,24 @@ describe("une fiche ouverte à l'écran", () => {
     expect(source("gestion/documents.tsx")).not.toContain("f.version");
     expect(source("tab-activite.tsx")).not.toContain("setDirty");
   });
+  it("ce qu'il écrit sans l'enregistrer l'attend quand il revient d'un autre onglet, et un document demandé par un lien passe devant celui qu'il écrit", () => {
+    const noms = { "gestion/entreprise.tsx": '"gestion:entreprise")', "gestion/contacts.tsx": "`gestion:client:${g.entreprise.id}`)", "gestion/marges.tsx": "`gestion:marge:${g.entreprise.id}`)", "gestion/edition.tsx": '"gestion:document")', "tab-activite.tsx": 'id, "activite")' };
+    for (const [f, nom] of Object.entries(noms)) expect(source(f), f).toContain(nom);
+    // Enregistré ou fermé sans enregistrer : plus rien ne l'attend.
+    expect(source("gestion/edition.tsx")).not.toMatch(/[^r] fin\((?:id)?\);/);
+    const s = source("tab-gestion.tsx");
+    expect(s).toContain("if (d) montrerDocument(d); });");
+    expect(s).toContain("if (devis) montrerDocument(cle);");
+  });
   it("un message prêt garde sa retouche quand sa liste se relit à l'identique", () => {
     expect(source("message-pret.tsx")).toContain("[message.id, message.texte, message.envoyeLe]");
+  });
+  it("« Le bon moment » : une personne revenue dans la liste n'y est plus retenue, elle en part si elle refuse ; un message que SINA récrit se montre", () => {
+    const vue = { avis: [{ ficheId: "b" }, { ficheId: "c" }], relances: [{ ficheId: "a" }] } as never;
+    expect(encoreRetenues({ "avis:a": "parti", "avis:b": "parti", "avis:c": "laisse", "relance:a": "parti" }, vue)).toEqual({ "avis:a": "parti", "avis:c": "laisse" });
+    const pareil = { "avis:a": "parti" } as const;
+    expect(encoreRetenues(pareil, vue)).toBe(pareil);
+    expect(source("gestion/carnet.tsx")).toContain("if (o.message) messages.current.set(k, o.message);");
   });
   it("copier marche aussi quand le navigateur ferme son presse-papiers", () => {
     for (const f of ["gestion/details.tsx", "tab-rendez-vous.tsx", "message-pret.tsx", "site-publication.tsx"]) expect(source(f), f).not.toContain("navigator.clipboard");

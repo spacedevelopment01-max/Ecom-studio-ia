@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { champDeLaBibliotheque, nomDuChamp, reponseDite } from "@/lib/sites/champs";
 import { contactFields } from "@/lib/sites/requests";
-import { fieldLabel } from "@/lib/sites/field-label";
+import { fieldLabel, fieldLabelEn } from "@/lib/sites/field-label";
 import { resumerDemande } from "@/lib/suivi/demandes";
 import { TENUE_SECTIONS } from "@/lib/syna-agent/custom-theme/tenue";
 
@@ -29,6 +29,8 @@ describe("les champs d'une demande", () => {
     expect(resumerDemande(f)).toEqual({ qui: "Camille Fictive", quoi: "Fuite", ou: "Bron", quand: "2027-01-12, l'après-midi", coordonnees: "06 00 00 00 00" });
     expect(resumerDemande({ ...f, body: "Une fuite sous l'évier." })).toMatchObject({ quoi: "Une fuite sous l'évier.", prestation: "Fuite" });
     expect(Object.keys(f).map(fieldLabel)).toEqual(["Nom", "Téléphone", "Prestation", "Ville", "Jour souhaité", "Plutôt"]);
+    // L'écran en anglais : les mêmes champs, dans sa langue.
+    expect(Object.keys(f).map(fieldLabelEn)).toEqual(["Name", "Phone", "Service", "Town", "Preferred day", "Time of day"]);
     expect([reponseDite("moment", "soir"), reponseDite("body", "soir")]).toEqual(["le soir", "soir"]);
   });
 });

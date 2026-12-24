@@ -5,7 +5,7 @@ import { Badge, Button, Input, Select } from "../../ui";
 import { useT } from "../../i18n";
 import { aRelancer, bilan, suivi, type Brouillon, type Fiche, type DocumentCommercial } from "@/lib/gestion/modele";
 import { Avis, Indicateur, cadre, classe, grille, useEuros, type Props } from "./champs";
-import Edition, { preparer } from "./edition";
+import Edition, { documentLaisse, preparer } from "./edition";
 import Details, { attente, date, useLibelles, type Panneau } from "./details";
 import { ReceptionElectronique } from "./entreprise";
 import { contient } from "@/lib/recherche";
@@ -80,7 +80,11 @@ export default function Documents(
     ],
     pret = !!e.nom && g.clients.length > 0,
     annees = [...new Set(g.documents.filter((x) => x.valeur.numero && x.valeur.type !== "devis").map((x) => x.valeur.date.slice(0, 4)))].sort().reverse();
-  const nouveau = (type: Brouillon["type"]) => modifier(preparer(g, type));
+  // Celui qu'il avait commencé sans l'enregistrer l'attend : « Nouveau » le rouvre au lieu de le perdre.
+  const nouveau = (type: Brouillon["type"]) => {
+    const l = documentLaisse(g);
+    modifier(l && !l.version && l.valeur.type === type ? l : preparer(g, type));
+  };
   return (
     <div className="grid min-w-0 gap-4">
       {!e.plateforme && (

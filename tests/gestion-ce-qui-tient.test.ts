@@ -18,7 +18,9 @@ import { envoyerLesRappels } from "@/lib/rappels-rdv";
 import { carnet, effacer, leverLeRefus, noterAccord, refuse } from "@/lib/suivi/carnet";
 import { lecture, modifier } from "@/lib/gestion/store";
 import { loadProject, saveServices } from "@/lib/projects";
-import { ouvrirSaisie, relireSaisie, saisieGardee, suivre } from "@/lib/saisie-suivie";
+import { ouvrirSaisie, relireSaisie, reprendreSaisie, saisieGardee, suivre } from "@/lib/saisie-suivie";
+import { poserBrouillon } from "@/components/studio/garde";
+import { documentLaisse, preparer } from "@/components/studio/gestion/edition";
 import { ficheLegale } from "@/lib/sites/fiche-legale";
 import { mentionsLegales } from "@/lib/sites/textes-legaux";
 import { companyOf, corrigerCompany } from "@/lib/syna-agent/activity";
@@ -285,6 +287,24 @@ describe("une fiche ouverte pendant que le Studio la relit", () => {
     expect(gardee.base).toEqual({ ...fiche, tel: "" });
     // La relecture arrive avant la réponse : pareil.
     expect(saisieGardee(relireSaisie(e, "a", { ...fiche, tel: "" }), envoyee).saisie).toEqual({ nom: "Atelier", tel: "", mail: "tard@essai.test" });
+  });
+  it("partie sans être enregistrée, elle l'attend : son texte revient sur la fiche d'aujourd'hui, et plus rien une fois gardée", () => {
+    const base = { nom: "Atelier", telephone: "01", iban: "" }, laissee = { base, saisie: { ...base, iban: "FR76" } };
+    expect(reprendreSaisie(laissee, "a", base)?.saisie).toEqual({ ...base, iban: "FR76" });
+    // SINA a noté un téléphone entre-temps : il arrive à côté de ce qu'il écrivait.
+    expect(reprendreSaisie(laissee, "a", { ...base, telephone: "02" })).toMatchObject({ saisie: { telephone: "02", iban: "FR76" }, base: { telephone: "02", iban: "" } });
+    expect([reprendreSaisie(laissee, "a", { ...base, iban: "FR76" }), reprendreSaisie(null, "a", base)]).toEqual([null, null]);
+  });
+  it("un devis commencé se rouvre au retour ; émis ou effacé entre-temps, il ne revient pas", () => {
+    const g = lecture(pid), f = { id: "d1", version: 0, valeur: preparer(g, "devis").valeur }, garder = (version: number) => poserBrouillon(`gestion:document-ouvert:${pid}`, { depart: "", valeur: { ...f, version } });
+    expect(documentLaisse(g)).toBeNull();
+    garder(0);
+    expect(documentLaisse(g)).toEqual(f);
+    const avec = (numero: string) => ({ ...g, documents: [{ id: "d1", version: 2, valeur: { numero } }] }) as never;
+    expect(documentLaisse(avec(""))).toEqual(f);
+    expect(documentLaisse(avec("D-1"))).toBeNull();
+    garder(1);
+    expect(documentLaisse(g)).toBeNull();
   });
   it("une liste se suit ligne par ligne : une ligne ajoutée ailleurs s'ajoute, une ligne retirée part, la sienne reste", () => {
     const l = (key: string, name: string) => ({ key, name });
