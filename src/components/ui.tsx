@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import { cloneElement, createContext, isValidElement, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Moon, Sun, X, Loader2, Check, AlertTriangle, Info } from "lucide-react";
 import { currentLang, useT } from "./i18n";
+import { choisirIci, useSombre } from "./apparence";
 import { insecables } from "@/lib/typographie";
 import { celleDuDessus, hauteurDuRang, prendreRang } from "./fenetres";
 import { CONTENT_LANG_HEADER, intlLocale, premierDuMois, type Lang } from "@/lib/i18n";
@@ -399,23 +400,10 @@ export function Modal({ open, onClose, title, children, wide, xl }: { open: bool
 }
 
 export function ThemeToggle({ className }: { className?: string }) {
-  const t = useT();
-  const [mode, setMode] = useState<"light" | "dark" | null>(null);
-  useEffect(() => {
-    const t = document.documentElement.dataset.theme as any;
-    setMode(t === "light" || t === "dark" ? t : window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-  }, []);
-  const toggle = () => {
-    const next = mode === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = next;
-    try {
-      localStorage.setItem("ecs-theme", next);
-    } catch {}
-    setMode(next);
-  };
+  const t = useT(), sombre = useSombre();
   return (
-    <button onClick={toggle} className={cx("grid size-10 place-items-center rounded-full border border-line bg-card text-ink transition hover:border-ink", className)} aria-label={mode === "dark" ? t("Passer en mode clair", "Switch to light mode") : t("Passer en mode sombre", "Switch to dark mode")}>
-      {mode === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
+    <button onClick={() => choisirIci(sombre ? "light" : "dark")} className={cx("grid size-10 place-items-center rounded-full border border-line bg-card text-ink transition hover:border-ink", className)} aria-label={sombre ? t("Passer en mode clair", "Switch to light mode") : t("Passer en mode sombre", "Switch to dark mode")}>
+      {sombre ? <Sun className="size-4" /> : <Moon className="size-4" />}
     </button>
   );
 }

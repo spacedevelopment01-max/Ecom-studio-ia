@@ -169,6 +169,29 @@ export function toolContext(user: User, r: SynaRun): ToolContext {
   };
 }
 
+/**
+ * Une demande dont la tâche a été annulée depuis le suivi, ou n'a pas survécu (24 décembre 2026) : « SINA réfléchit… » restait affiché pour toujours, et ce qu'il
+ * écrivait ensuite rejoignait cette demande morte. Elle se referme comme s'il l'avait arrêtée d'ici, et la suivante part.
+ */
+function refermerLesOrphelines(cid: string) {
+  const mortes = all<SynaRun & { fin: string; phrase: string | null }>("SELECT r.*, j.status fin, j.message phrase FROM syna_runs r JOIN jobs j ON j.id=r.job_id WHERE r.conversation_id=? AND r.status IN ('queued','running','waiting_jobs') AND j.status IN ('cancelled','failed')", cid);
+  for (const r of mortes) tx(() => {
+    if (!["queued", "running", "waiting_jobs"].includes(getRun(r.id)?.status ?? "")) return;
+    if (r.fin === "cancelled") {
+      const running = json<string[]>(r.waiting_jobs, []).filter((j) => getJob(j)?.status === "running").length;
+      updateRun(r.id, { status: "cancelled", pending_json: null });
+      addMessage(cid, "event", { kind: "stopped", ...(running ? { running } : {}) }, r.id);
+    } else {
+      const phrase = pourLeClient(r.phrase || L("Je n'ai pas pu aller au bout. Redemande-le-moi.", "I couldn't finish. Ask me again."));
+      updateRun(r.id, { status: "failed", pending_json: null, error: phrase });
+      addMessage(cid, "event", { kind: "error", message: phrase }, r.id);
+    }
+  });
+}
+/** Mise en pause depuis le suivi (la sienne, ou la création qu'elle attend) : elle le dit, au lieu de « réfléchir » sans fin. Une carte d'accord, elle, se répond ici. */
+const enPause = (r: SynaRun | null): boolean => !!r && [r.job_id, ...json<string[]>(r.waiting_jobs, [])].some((id) => { const j = id ? getJob(id) : null; return j?.status === "paused" && !attenteDAccordDe(j); });
+const EN_PAUSE = () => L("En pause. Je reprends dès que tu appuies sur « Reprendre », dans le suivi des tâches.", "Paused. I'll pick up as soon as you press “Resume” in the task tracker.");
+
 /** Message du client : enregistré dans le fil, puis une exécution reprenable est mise en file. */
 export function submitMessage(user: User, cid: string, input: { requestId: string; text: string; ideaId?: string; discussion?: boolean; mission?:boolean; attachmentIds?: string[]; ecran?: Ecran }) {
   const c = conversationOf(cid);
@@ -178,6 +201,7 @@ export function submitMessage(user: User, cid: string, input: { requestId: strin
   // Ce qu'il a sous les yeux, relu dans son projet : « change celle-ci » sait de laquelle il parle.
   const ecran = direLEcran(c.project_id, input.ecran), vu = ecran ? { ecran } : {};
   // Vérification et création de la demande d'un seul tenant : deux onglets ne lancent jamais deux demandes à la fois.
+  refermerLesOrphelines(cid);
   const created = tx(() => {
     const prior = runByRequest(cid, input.requestId);
     if (prior) return { run: prior, fresh: false };
@@ -361,7 +385,7 @@ export function stopRun(user: User, cid: string) {
   // « Arrêter » arrête vraiment : la reprise de SINA et les créations attendues qui n'ont pas encore commencé (aucune
   // dépense) sont annulées ; une création déjà en cours se termine (son coût est engagé) et le fil le dit.
   const waited = json<string[]>(r.waiting_jobs, []);
-  for (const j of [r.job_id, ...waited].filter(Boolean) as string[]) sql("UPDATE jobs SET status='cancelled', updated_at=? WHERE id=? AND status IN ('queued','blocked')", Date.now(), j);
+  for (const j of [r.job_id, ...waited].filter(Boolean) as string[]) sql(`UPDATE jobs SET status='cancelled', updated_at=? WHERE id=? AND status IN ('queued','blocked'${j === r.job_id ? ",'paused'" : ""})`, Date.now(), j);
   const running = waited.filter((j) => getJob(j)?.status === "running").length;
   addMessage(cid, "event", { kind: "stopped", ...(running ? { running } : {}) }, r.id);
   return getRun(r.id);
@@ -1589,14 +1613,16 @@ function pourLEcran(ms: SynaMessage[]): SynaMessage[] {
 export function pouls(user: User, cid: string) {
   const c = conversationOf(cid);
   if (!c || c.user_id !== user.id) throw new HttpError(404, L("Conversation introuvable.", "Conversation not found."));
+  refermerLesOrphelines(cid);
   const r = one<SynaRun>("SELECT * FROM syna_runs WHERE conversation_id=? AND status IN ('queued','running','waiting_confirmation') ORDER BY created_at DESC LIMIT 1", cid) ?? null;
   const ligne = one<{ s: number | null }>("SELECT MAX(seq) s FROM syna_messages WHERE conversation_id=?", cid)?.s ?? 0;
-  return { run: r?.id ?? null, status: r?.status ?? null, ligne, ...(r && r.status !== "waiting_confirmation" ? { fait: ceQuElleFait(lastMessages(cid, 12), r.id), ecrit: enDirect(r.id) } : {}) };
+  return { run: r?.id ?? null, status: r?.status ?? null, ligne, ...(r && r.status !== "waiting_confirmation" ? { fait: enPause(r) ? EN_PAUSE() : ceQuElleFait(lastMessages(cid, 12), r.id), ecrit: enDirect(r.id) } : {}) };
 }
 
 export function threadView(user: User, cid: string) {
   const c = conversationOf(cid);
   if (!c || c.user_id !== user.id) throw new HttpError(404, L("Conversation introuvable.", "Conversation not found."));
+  refermerLesOrphelines(cid);
   // La demande montrée : celle que SINA exécute en ce moment ; sinon celle qui attend une création en arrière-plan ;
   // sinon la dernière. « background » : une création tourne, et le client peut quand même écrire.
   const latest = one<SynaRun>("SELECT * FROM syna_runs WHERE conversation_id=? ORDER BY created_at DESC,rowid DESC LIMIT 1", cid) ?? null;
@@ -1616,8 +1642,10 @@ export function threadView(user: User, cid: string) {
     messages: pourLEcran(lignes),
     /** Les messages, les devis et les factures préparés dans ce fil, dans leur état du moment, et les gestes d'envoi ouverts dans les réglages. */
     prets: c.project_id ? { messages: messagesDuFil(c.project_id, lignes), documents: documentsDuFil(c.project_id, lignes), photos: photosDuFil(c.project_id, lignes), envoiGeste: suiviAllume("envoiGeste") } : null,
-    run: r ? { id: r.id, status: r.status, step: r.step, pending: pendingOf(r), error: r.error ? pourLeClient(r.error) : null, ...(live && r.status !== "waiting_confirmation" && cerveauChoisi() === "natif" ? { fait: ceQuElleFait(lignes, r.id) } : {}) } : null,
+    run: r ? { id: r.id, status: r.status, step: r.step, pending: pendingOf(r), error: r.error ? pourLeClient(r.error) : null, ...(live && r.status !== "waiting_confirmation" && cerveauChoisi() === "natif" ? { fait: enPause(r) ? EN_PAUSE() : ceQuElleFait(lignes, r.id) } : {}) } : null,
     background: !!waiting && !live,
+    /** La création en arrière-plan est en pause : elle n'avance pas, et l'écran le dit. */
+    pause: !live && enPause(waiting),
     mission: r ? missionView(r) : null,
     budget: budgetState(user.id, c.project_id, cid),
     attachments: attachmentsOf(cid).map((a) => ({ id: a.id, kind: a.kind, name: a.name, analysis: a.analysis })),

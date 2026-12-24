@@ -35,9 +35,9 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-// Thème mémorisé posé avant l'affichage (pas de flash) ; classe « js » : les apparitions animées de l'accueil ne masquent
+// Thème mémorisé posé avant l'affichage (pas de flash), avec l'exception du projet ouvert s'il en a une (src/components/apparence.ts) ; classe « js » : les apparitions animées de l'accueil ne masquent
 // du contenu que si JavaScript s'exécute (sans lui, tout reste visible).
-const themeScript = `(function(){document.documentElement.classList.add('js');try{var t=localStorage.getItem('ecs-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}})();`;
+const themeScript = `(function(){document.documentElement.classList.add('js');try{var p=location.pathname.split('/'),t=(p[1]==='studio'&&p[2]&&localStorage.getItem('ecs-theme:'+p[2]))||localStorage.getItem('ecs-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}})();`;
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const lang = await serverLang();

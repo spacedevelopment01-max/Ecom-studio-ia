@@ -13,6 +13,7 @@ import { HttpError, type User } from "../auth";
 import { DATA_DIR, all, id, json, now, one, run } from "../db";
 import { checkedUpload } from "../upload-security";
 import { saveAsset } from "../library";
+import { ouSertLeFichier } from "../fichiers-utilises";
 import { lireXlsx } from "../tableur";
 import { requirePlan } from "../plan-gates";
 import { L } from "../i18n-server";
@@ -62,6 +63,20 @@ export async function saveAttachment(user: User, cid: string, file: { name: stri
   const analysis = { ...(await analyzeLocally(kind, p, aid, dir)), ...(discussion ? { discussion: true } : {}), ...(verification ? { verification } : {}) };
   run("INSERT INTO syna_attachments(id,conversation_id,user_id,kind,name,mime,path,asset_id,analysis_json,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)", aid, cid, user.id, kind, file.name, mime, p, assetId, JSON.stringify(analysis), now());
   return attachmentsOf(cid).find((a) => a.id === aid)!;
+}
+
+/**
+ * Il retire une pièce avant de l'envoyer (24 décembre 2026) : elle disparaissait de l'écran seulement, et SINA s'en servait quand même comme photo de son produit.
+ * Elle quitte le fil, et sa bibliothèque (corbeille) si rien ne s'en sert déjà. Partie dans un message, elle y reste.
+ */
+export function retirerPiece(user: User, cid: string, aid: string): void {
+  const a = one<{ path: string; asset_id: string | null; project_id: string | null }>("SELECT a.path, a.asset_id, c.project_id FROM syna_attachments a JOIN agent_conversations c ON c.id=a.conversation_id WHERE a.id=? AND a.conversation_id=? AND c.user_id=?", aid, cid, user.id);
+  if (!a) throw new HttpError(404, L("Cette pièce jointe n'est plus là.", "This attachment is no longer there."));
+  if (one("SELECT 1 FROM syna_messages WHERE conversation_id=? AND role='user' AND EXISTS (SELECT 1 FROM json_each(content_json,'$.attachments') WHERE value=?)", cid, aid)) return;
+  run("DELETE FROM syna_attachments WHERE id=?", aid);
+  if (a.asset_id && a.project_id && !ouSertLeFichier({ id: a.project_id }, a.asset_id).length) run("UPDATE assets SET deleted_at=? WHERE id=? AND deleted_at IS NULL", now(), a.asset_id);
+  fs.rmSync(a.path, { force: true });
+  fs.rmSync(path.join(dirOf(cid), `${aid}-frames`), { recursive: true, force: true });
 }
 
 /** La vérification d'une photo jointe : celle de la bibliothèque quand elle y est rangée (revérifiée là), sinon la sienne. */

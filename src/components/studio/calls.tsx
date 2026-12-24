@@ -29,7 +29,7 @@ export function CallsPage() {
   const { lang } = useLang();
   const toast = useToast();
   const { demander, fenetre } = useConfirmation();
-  const { data, reload } = useApi<Data>("/api/calls");
+  const { data, error, reload } = useApi<Data>("/api/calls");
   const [projectId, setProjectId] = useState<string | null>(null);
   const [slotId, setSlotId] = useState<string | null>(null);
   const [moving, setMoving] = useState<string | null>(null);
@@ -107,8 +107,9 @@ export function CallsPage() {
           <h1 className="font-display text-4xl font-semibold">{t("Accompagnement téléphonique", "Phone coaching")}</h1>
           <p className="mt-2 max-w-2xl text-ink-2">{t(`Une heure avec l'équipe pour avancer sur votre projet. ${PLANS.creer.name.fr} : ${PLANS.creer.callPrice} € · ${PLANS.vendre.name.fr} : ${PLANS.vendre.callPrice} € · ${PLANS.dominer.name.fr} : un appel de départ inclus. Un seul appel d’une heure par compte, à réserver quand vous le souhaitez ; il ne revient pas chaque mois.`, `One hour with the team to move your project forward. ${PLANS.creer.name.en}: €${PLANS.creer.callPrice} · ${PLANS.vendre.name.en}: €${PLANS.vendre.callPrice} · ${PLANS.dominer.name.en}: one introductory call included. One one-hour call per account, whenever you wish; it does not renew monthly.`)}</p>
         </div>
-        {!data ? (
-          <div className="skeleton h-64 rounded-3xl" />
+        {!data ? (error
+          ? <Card className="grid justify-items-start gap-3 p-6"><p role="alert" className="text-bad">{error}</p><Button size="sm" variant="secondary" onClick={reload}>{t("Réessayer", "Try again")}</Button></Card>
+          : <div className="skeleton h-64 rounded-3xl" />
         ) : (
           <>
             {upcoming.length > 0 && (

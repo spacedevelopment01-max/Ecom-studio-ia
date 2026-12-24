@@ -31,7 +31,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { ChevronDown, LayoutGrid, ListChecks, LogOut, Maximize2, Moon, PanelLeftClose, PanelLeftOpen, PanelRight, Settings, Shield, SlidersHorizontal, Store, Sun, X } from "lucide-react";
-import { api, Badge, cx, Logo, useApi } from "../ui";
+import { Badge, cx, Logo, useApi } from "../ui";
 import { useAppareilSombre, useClavierMac } from "../appareil";
 import { LangSwitch, useLang, useT } from "../i18n";
 import { useProject } from "./project-context";
@@ -42,7 +42,8 @@ import { CorrigerPartout } from "./corriger-partout";
 import { useAgentPanel, useAgentUi } from "./agent-ui-context";
 import { returnToSky } from "./constellation-navigation";
 import { SuiviTaches } from "./suivi-taches";
-import { ActiveJobs, MobileMenu, Notifications, ProjectSwitcher, QuickSearch, SpaceGuide, STATUS, TABS, navCtx, spaceBadge, tabCourt, tabIcon, tabLabel, tabsOf, type TabId } from "./shell";
+import { ActiveJobs, MobileMenu, Notifications, ProjectSwitcher, QuickSearch, SpaceGuide, STATUS, TABS, navCtx, spaceBadge, tabCourt, tabIcon, tabLabel, tabsOf, useDeconnexion, type TabId } from "./shell";
+import { useBrouillon, useGarde } from "./garde";
 import { advancedOpen, navSpace, space, spacePurpose, SPACE_GROUPS } from "@/lib/studio-nav";
 import { SynaScope, SynaTrigger } from "@/components/syna";
 import { resolveSynaPrefs, SYNA_CONVO_WIDTH, type ResolvedSynaPrefs } from "@/lib/syna-ui/preferences";
@@ -54,6 +55,9 @@ import { SynaCommandBar, type SynaCommandFeedback } from "./syna-command";
 export function useSynaShellPrefs(): ResolvedSynaPrefs {
   return useOptionalSynaPrefs()?.resolved ?? resolveSynaPrefs();
 }
+
+/** Les panneaux du cadre ouverts en ce moment, le dernier ouvert en dernier. */
+const ouverts: RefObject<HTMLElement | null>[] = [];
 
 /** Dialogue accessible : focus à l'ouverture, Échap pour fermer, Tab qui reste dedans (si modal), focus rendu à la fermeture. */
 function useDialogFocus(open: boolean, box: RefObject<HTMLElement | null>, close: () => void, modal: boolean, initial?: () => HTMLElement | null | undefined, restore?: () => HTMLElement | null) {
@@ -71,9 +75,17 @@ function useDialogFocus(open: boolean, box: RefObject<HTMLElement | null>, close
     else if (modal && box.current) { box.current.tabIndex = -1; box.current.focus({ preventScroll: true }); }
     const previous = document.body.style.overflow;
     if (modal) document.body.style.overflow = "hidden";
+    ouverts.push(box);
     const onKey = (e: KeyboardEvent) => {
       // Une fenêtre ouverte par-dessus prend la touche pour elle : le panneau posé à côté ne se ferme pas avec elle.
-      if (e.key === "Escape") { if (e.defaultPrevented || (!modal && document.querySelector('[role="dialog"][aria-modal="true"]'))) return; e.preventDefault(); e.stopPropagation(); closeRef.current(); return; }
+      if (e.key === "Escape") {
+        if (e.defaultPrevented || (!modal && document.querySelector('[role="dialog"][aria-modal="true"]'))) return;
+        // Une touche ne ferme qu'un panneau : celui où il écrit, sinon le dernier ouvert (« Personnaliser » restait, et SINA se fermait derrière). Un accord de
+        // dépense ouvert par-dessus passe avant tous ; un champ de la page garde sa touche.
+        const ou = e.target as HTMLElement | null, dedans = ouverts.find((x) => x.current?.contains(ou));
+        if ((dedans ?? ouverts.at(-1)) !== box || document.querySelector('[role="dialog"][data-rang]') || (!dedans && ou?.matches?.("input,textarea,select,[contenteditable]"))) return;
+        e.preventDefault(); e.stopPropagation(); closeRef.current(); return;
+      }
       if (e.key !== "Tab" || !modal) return;
       const items = Array.from(box.current?.querySelectorAll<HTMLElement>('button:not(:disabled),a[href],input:not(:disabled),textarea:not(:disabled),select:not(:disabled),summary,[tabindex="0"]') ?? []).filter((el) => el.getClientRects().length);
       const first = items[0], last = items.at(-1);
@@ -83,6 +95,7 @@ function useDialogFocus(open: boolean, box: RefObject<HTMLElement | null>, close
     window.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = previous;
+      ouverts.splice(ouverts.indexOf(box), 1);
       window.removeEventListener("keydown", onKey);
       const back = returnTo.current;
       if (back && document.contains(back) && back !== document.body) back.focus();
@@ -179,7 +192,7 @@ function ShellInner({ projectId, children, building }: { projectId: string; chil
   const t = useT();
   const { lang } = useLang();
   const pathname = usePathname();
-  const router = useRouter();
+  const router = useRouter(), deconnecter = useDeconnexion();
   const tab = (pathname.split("/")[3] ?? "pilote") as TabId;
   const { data } = useProject();
   const prefsCtx = useSynaPrefs();
@@ -191,7 +204,7 @@ function ShellInner({ projectId, children, building }: { projectId: string; chil
   const plein = mode === "plein";
   // Les conteneurs suivent l'apparence du Studio (posée sur la page par les réglages) : jamais deux thèmes mélangés.
   const scopePrefs: ResolvedSynaPrefs = { ...prefs, mode, appearance: "auto" };
-  const { open, setOpen } = useAgentPanel();
+  const { open, setOpen, offer } = useAgentPanel();
   const status = data ? (STATUS[data.project.status] ?? STATUS.draft) : null;
   const { data: me } = useApi<{ user: { role: string; email: string } }>("/api/me");
   const { billing } = useBilling({ poll: 15000 });
@@ -207,24 +220,18 @@ function ShellInner({ projectId, children, building }: { projectId: string; chil
   const runningText = running.length ? t(`${running.length} tâche${running.length > 1 ? "s" : ""} en cours`, `${running.length} task${running.length > 1 ? "s" : ""} running`) : undefined;
 
   // ——— Menu des espaces (ordinateur) : replié ou déplié en Encre (mêmes clés d'appareil qu'aujourd'hui), compact en Plein cadre.
-  const [folded, setFolded] = useState(false);
-  const [showAdvanced, setShowAdvanced] = useState(false);
-  useEffect(() => {
-    try {
-      setFolded(localStorage.getItem("ecs-sidebar") === "folded");
-      setShowAdvanced(localStorage.getItem("ecs-nav-advanced") === "open");
-    } catch {}
-  }, []);
+  const [menu, plier] = useGarde("cadre:menu", "open", ["open", "folded"]), folded = menu === "folded";
+  const [avances, ranger] = useGarde("cadre:avances", "auto", ["auto", "open", "closed"]);
+  // Dans l'un de ces outils, le groupe est ouvert ; s'il le replie quand même, il n'y reste que l'endroit où il est (le bouton ne faisait rien).
+  const showAdvanced = advancedOpen(tab, avances === "open") && avances !== "closed";
   const compactNav = folded || plein;
-  const toggleFold = () => setFolded((v) => { try { localStorage.setItem("ecs-sidebar", v ? "open" : "folded"); } catch {} return !v; });
-  const toggleAdvanced = () => {
-    const next = !advancedOpen(tab, showAdvanced);
-    setShowAdvanced(next);
-    try { localStorage.setItem("ecs-nav-advanced", next ? "open" : "closed"); } catch {}
-  };
+  const toggleFold = () => plier(folded ? "open" : "folded");
+  const toggleAdvanced = () => ranger(showAdvanced ? "closed" : "open");
   const wideRef = useRef(false);
-  const keysRef = useRef({ toggleFold, plein, update: prefsCtx.update, mode, agentUi, focus, toggleSyna: () => {} });
-  keysRef.current = { toggleFold, plein, update: prefsCtx.update, mode, agentUi, focus, toggleSyna: () => { if (!(focus && wideRef.current)) setOpen(!open); } };
+  // Alt+1…9 : les espaces du menu, dans son ordre et tels que ce métier les voit.
+  const espaces = SPACE_GROUPS.flatMap((g) => tabsOf(g.id, ctx));
+  const keysRef = useRef({ toggleFold, plein, update: prefsCtx.update, mode, agentUi, focus, espaces, toggleSyna: () => {} });
+  keysRef.current = { toggleFold, plein, update: prefsCtx.update, mode, agentUi, focus, espaces, toggleSyna: () => { if (!(focus && wideRef.current)) setOpen(!open); } };
   useEffect(() => {
     // Raccourcis : « [ » replie le menu (Encre), Alt+1…9 change d'espace, Ctrl / ⌘ + Maj + M change de mode,
     // Ctrl / ⌘ + J ouvre ou replie SINA.
@@ -243,11 +250,12 @@ function ShellInner({ projectId, children, building }: { projectId: string; chil
         keysRef.current.toggleSyna();
         return;
       }
-      if (e.key === "[" && !e.altKey && !e.ctrlKey && !e.metaKey && !typing && !keysRef.current.plein) return keysRef.current.toggleFold();
-      if (!e.altKey) return;
-      const n = Number(e.key);
-      const visible = TABS.filter((x) => !space(x.id)?.within && x.id !== "biens" && x.id !== "carte" && x.id !== "realisations");
-      if (n >= 1 && n <= Math.min(9, visible.length)) router.push(`/studio/${projectId}/${visible[n - 1].id}`);
+      if (typing || e.metaKey) return;
+      // Sur un clavier français, « [ » se fait avec AltGr (que Windows annonce comme Ctrl + Alt) ou Alt + Maj (Mac).
+      if (e.key === "[" && (e.altKey || !e.ctrlKey)) { if (!keysRef.current.plein) keysRef.current.toggleFold(); return; }
+      // La touche, pas le signe : sans Maj, la rangée du haut d'un clavier français écrit « & é " ».
+      const n = e.altKey && !e.ctrlKey ? /^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1] : undefined, vers = n && keysRef.current.espaces[Number(n) - 1];
+      if (vers) { e.preventDefault(); router.push(`/studio/${projectId}/${vers.id}`); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -334,6 +342,8 @@ function ShellInner({ projectId, children, building }: { projectId: string; chil
     wasFocus.current = focus;
   }, [focus, projectId, setOpen]);
   useEffect(() => { if (open) setMounted(true); }, [open]);
+  // Pendant la création, sur un ordinateur, elle est le travail du moment : une commande (« Replie SINA ») ne la cache pas ici.
+  useEffect(() => { if (focusWide && !open) setOpen(true); }, [focusWide, open, setOpen]);
   const panel = useRef<HTMLElement>(null);
   const close = () => { if (!focusWide) setOpen(false); };
   const kb = useKeyboardInset();
@@ -349,15 +359,16 @@ function ShellInner({ projectId, children, building }: { projectId: string; chil
     const handle = e.currentTarget;
     handle.setPointerCapture(e.pointerId);
     const move = (ev: PointerEvent) => setDragW(clampW(window.innerWidth - ev.clientX - (plein ? 16 : 0)));
+    const finir = () => { handle.removeEventListener("pointermove", move); handle.removeEventListener("pointerup", up); handle.removeEventListener("pointercancel", finir); setDragW(null); };
     const up = (ev: PointerEvent) => {
-      handle.removeEventListener("pointermove", move);
-      handle.removeEventListener("pointerup", up);
+      finir();
       const w = clampW(window.innerWidth - ev.clientX - (plein ? 16 : 0));
-      setDragW(null);
       if (w !== prefs.convoWidth) prefsCtx.update({ convoWidth: w });
     };
     handle.addEventListener("pointermove", move);
     handle.addEventListener("pointerup", up);
+    // Geste repris par l'appareil (écran tactile, notification) : le bord revient à sa place au lieu de rester accroché au doigt.
+    handle.addEventListener("pointercancel", finir);
   };
   const keyResize = (e: React.KeyboardEvent) => {
     const step = e.key === "ArrowLeft" ? SYNA_CONVO_WIDTH.step : e.key === "ArrowRight" ? -SYNA_CONVO_WIDTH.step : e.key === "Home" ? -999 : e.key === "End" ? 999 : 0;
@@ -369,7 +380,7 @@ function ShellInner({ projectId, children, building }: { projectId: string; chil
   // ——— Téléphone : feuilles « Espaces » et « Suivi », fermées à chaque changement de page. Panneau « Personnaliser ».
   const [sheet, setSheet] = useState<null | "spaces" | "suivi">(null);
   const [customize, setCustomize] = useState(false);
-  useEffect(() => setSheet(null), [pathname]);
+  useEffect(() => { setSheet(null); setCmdFeedback(null); }, [pathname]);
   const customBox = useRef<HTMLDivElement>(null);
   useDialogFocus(customize, customBox, () => setCustomize(false), !docked, undefined, () => [...document.querySelectorAll<HTMLElement>("[data-open-customize],[data-open-menu]")].find((x) => x.offsetParent) ?? null);
   const navLink = (x: (typeof TABS)[number], compact: boolean) => {
@@ -387,10 +398,10 @@ function ShellInner({ projectId, children, building }: { projectId: string; chil
   };
 
   const spacesList = (compact: boolean, onPick?: () => void) => SPACE_GROUPS.map((g) => {
-    const shut = !compact && g.folded && !advancedOpen(tab, showAdvanced) && !onPick;
-    const items = tabsOf(g.id, ctx);
-    if (!items.length) return null;
-    const waiting = shut ? items.filter((x) => badge(x.id) !== null).length : 0;
+    const shut = !compact && g.folded && !showAdvanced && !onPick;
+    const tous = tabsOf(g.id, ctx), items = shut ? tous.filter((x) => x.id === navSpace(tab)) : tous;
+    if (!tous.length) return null;
+    const waiting = shut ? tous.filter((x) => !items.includes(x) && badge(x.id) !== null).length : 0;
     return (
       <div key={g.id} className="ss-group" data-nav-group={g.id} onClick={onPick ? (e) => { if ((e.target as HTMLElement).closest("a")) onPick(); } : undefined}>
         {compact ? <span className="ss-rule" aria-hidden /> : g.folded && !onPick ? (
@@ -400,18 +411,25 @@ function ShellInner({ projectId, children, building }: { projectId: string; chil
             <ChevronDown className={cx("size-3.5 transition-transform", !shut && "rotate-180")} aria-hidden />
           </button>
         ) : <p className="ss-group-l">{t(...g.label)}</p>}
-        {!shut && <div className={onPick ? "ss-grid" : undefined}>{items.map((x) => navLink(x, compact))}</div>}
+        {items.length > 0 && <div className={onPick ? "ss-grid" : undefined}>{items.map((x) => navLink(x, compact))}</div>}
       </div>
     );
   });
 
   // Barre de commande : un seul texte partagé entre ses deux places (bas de l'écran en Plein cadre, haut de la colonne en Encre).
   const [cmdValue, setCmdValue] = useState("");
+  useBrouillon(`barre:${projectId}`, { depart: "", valeur: cmdValue, modifie: !!cmdValue.trim(), remettre: setCmdValue });
   const [cmdFeedback, setCmdFeedback] = useState<SynaCommandFeedback>(null);
   const openSyna = () => { setSheet(null); setOpen(true); };
   const synaColumnOpen = agentUi && open && docked;
   // Un seul endroit où lui écrire : la barre du bas s'efface quand la conversation est ouverte à côté.
   const barreEnBas = plein && !synaColumnOpen;
+  // Ce qu'il y écrivait la suit : il le retrouve dans la conversation, jamais caché avec la barre.
+  const barreAvant = useRef(barreEnBas);
+  useEffect(() => {
+    if (barreAvant.current && !barreEnBas && agentUi && cmdValue.trim()) { offer({ projectId, text: cmdValue.trim() }); setCmdValue(""); }
+    barreAvant.current = barreEnBas;
+  }, [barreEnBas]); // eslint-disable-line react-hooks/exhaustive-deps
   const sideW = compactNav ? 72 : 252;
   // Espace de travail jamais recouvert : place réservée pour la barre de commande (Plein cadre) et pour SINA ouverte à côté.
   const mainStyle: CSSProperties = {
@@ -459,7 +477,7 @@ function ShellInner({ projectId, children, building }: { projectId: string; chil
             <TutorialsMenuLink tab={tab} business={business} folded={compactNav} />
             <Link href="/studio/compte" className="ss-foot-link" title={compactNav ? t("Mon compte", "My account") : undefined} aria-label={compactNav ? t("Mon compte", "My account") : undefined}><Settings className="size-4 shrink-0" />{!compactNav && <span>{t("Mon compte", "My account")}</span>}</Link>
             {me?.user.role === "admin" && <Link href="/admin" className="ss-foot-link" title={compactNav ? t("Administration", "Admin") : undefined} aria-label={compactNav ? t("Administration", "Admin") : undefined}><Shield className="size-4 shrink-0" />{!compactNav && <span>{t("Administration", "Admin")}</span>}</Link>}
-            <button type="button" onClick={async () => { await api("/api/auth/logout", { method: "POST" }); router.push("/"); }} className="ss-foot-link" title={compactNav ? t("Déconnexion", "Log out") : undefined} aria-label={compactNav ? t("Déconnexion", "Log out") : undefined}><LogOut className="size-4 shrink-0" />{!compactNav && <span>{t("Déconnexion", "Log out")}</span>}</button>
+            <button type="button" onClick={deconnecter} className="ss-foot-link" title={compactNav ? t("Déconnexion", "Log out") : undefined} aria-label={compactNav ? t("Déconnexion", "Log out") : undefined}><LogOut className="size-4 shrink-0" />{!compactNav && <span>{t("Déconnexion", "Log out")}</span>}</button>
           </div>
         </aside>
       </SynaScope>
@@ -540,7 +558,7 @@ function ShellInner({ projectId, children, building }: { projectId: string; chil
                   )}
                   {!focusWide && <button type="button" className="ss-icon-btn" onClick={close} aria-label={t("Replier SINA", "Collapse SINA")} title={t("Replier (Échap)", "Collapse (Esc)")}><X className="size-4" /></button>}
                 </div>
-                <div className="ss-panel-b"><SynaThread key={projectId} projectId={projectId} compact={!focusWide} /></div>
+                <div className="ss-panel-b"><SynaThread key={projectId} projectId={projectId} compact={!focusWide} confirmation={{ mot: cmdFeedback, dire: setCmdFeedback }} /></div>
               </aside>
             )}
           </div>
@@ -608,7 +626,7 @@ function ShellInner({ projectId, children, building }: { projectId: string; chil
         {customize && (
           <>
             {!docked && <button type="button" className="ss-scrim" aria-label={t("Fermer", "Close")} tabIndex={-1} onClick={() => setCustomize(false)} />}
-            <div ref={customBox}><SynaCustomize onClose={() => setCustomize(false)} docked={docked} /></div>
+            <div ref={customBox}><SynaCustomize onClose={() => setCustomize(false)} docked={docked} creation={focus} aCote={synaColumnOpen && !focus} /></div>
           </>
         )}
         <p className="sy-sr" role="status" aria-live="polite">{announce}</p>

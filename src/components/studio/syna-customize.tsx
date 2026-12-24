@@ -10,9 +10,10 @@ import { useLang } from "../i18n";
 import { SYNA_ACCENT_SETS, type SynaAccent } from "@/lib/syna-ui/tokens";
 import { SYNA_CONVO_WIDTH } from "@/lib/syna-ui/preferences";
 import { useSynaPrefs } from "./syna-prefs";
+import { useAgentPanel } from "./agent-ui-context";
 import { useClavierMac } from "../appareil";
 
-function Seg<T extends string>({ label, value, options, onChange, overridden }: { label: string; value: T; options: { id: T; label: ReactNode; aria?: string }[]; onChange: (v: T) => void; overridden?: boolean }) {
+function Seg<T extends string>({ label, value, options, onChange, overridden, aide }: { label: string; value: T; options: { id: T; label: ReactNode; aria?: string }[]; onChange: (v: T) => void; overridden?: boolean; /** Ce réglage ne se voit pas ici, maintenant : où il se verra. */ aide?: string | false }) {
   const { lang } = useLang();
   return (
     <div className="ss-field" role="group" aria-label={label}>
@@ -22,14 +23,15 @@ function Seg<T extends string>({ label, value, options, onChange, overridden }: 
           <button key={o.id} type="button" aria-pressed={value === o.id} aria-label={o.aria} onClick={() => onChange(o.id)}>{o.label}</button>
         ))}
       </div>
+      {aide && <p className="sy-small" data-aide>{aide}</p>}
     </div>
   );
 }
 
-export function SynaCustomize({ onClose, docked }: { onClose: () => void; docked: boolean }) {
+export function SynaCustomize({ onClose, docked, creation = false, aCote = docked }: { onClose: () => void; docked: boolean; /** SINA construit le projet, en grand sur le tableau de bord. */ creation?: boolean; /** La conversation est ouverte à côté du travail. */ aCote?: boolean }) {
   const { lang } = useLang();
   const T = (fr: string, en: string) => (lang === "en" ? en : fr);
-  const p = useSynaPrefs();
+  const p = useSynaPrefs(), { setOpen } = useAgentPanel();
   const r = p.resolved;
   const own = (k: keyof typeof r) => !!p.stored.project && k in p.stored.project;
   const id = useId();
@@ -41,7 +43,7 @@ export function SynaCustomize({ onClose, docked }: { onClose: () => void; docked
     { id: "prusse", name: T("Bleu de Prusse", "Prussian blue") },
   ];
   const status = {
-    saved: T("Enregistré sur votre compte · retrouvé sur vos autres appareils", "Saved to your account · available on your other devices"),
+    saved: p.scope === "project" ? T("Enregistré pour ce projet · retrouvé sur vos autres appareils", "Saved for this project · available on your other devices") : T("Enregistré sur votre compte · retrouvé sur vos autres appareils", "Saved to your account · available on your other devices"),
     saving: T("Enregistrement…", "Saving…"),
     offline: T("Hors ligne : gardé sur cet appareil, envoyé au retour du réseau", "Offline: kept on this device, sent when back online"),
     error: T("L'enregistrement a échoué : le réglage reste appliqué sur cet écran", "Saving failed: the setting stays applied on this screen"),
@@ -69,6 +71,7 @@ export function SynaCustomize({ onClose, docked }: { onClose: () => void; docked
               </button>
             ))}
           </div>
+          {creation && <p className="sy-small" data-aide>{T("Pendant la création, SINA garde la grande place sur le tableau de bord : ce choix se voit dans les autres espaces.", "During the creation, SINA keeps the main place on the dashboard: this choice shows in the other spaces.")}</p>}
           <p className="sy-small">{isMac ? T("Raccourci : ⌘ Maj M", "Shortcut: ⌘ Shift M") : T("Raccourci : Ctrl Maj M", "Shortcut: Ctrl Shift M")} · {T("ou écrivez « Grand écran » dans la barre de commande", "or type “Full screen” in the command bar")}</p>
         </div>
 
@@ -99,12 +102,14 @@ export function SynaCustomize({ onClose, docked }: { onClose: () => void; docked
               onChange={(e) => p.update({ convoWidth: Number(e.target.value) })} />
             <span className="sy-num">{r.convoWidth} px</span>
           </div>
-          <p className="sy-small">{T("Plus étroite = aperçu plus grand. Aussi en glissant le bord de la conversation.", "Narrower = larger preview. Also by dragging the conversation edge.")}</p>
+          <p className="sy-small">{T("Plus étroite = aperçu plus grand. Aussi en glissant le bord de la conversation.", "Narrower = larger preview. Also by dragging the conversation edge.")}{!aCote && ` ${T("Se voit quand la conversation est ouverte à côté de votre travail, sur un ordinateur.", "Shows when the conversation is open next to your work, on a computer.")}`}</p>
         </div>
 
-        <Seg label={T("Conversation SINA", "SINA conversation")} value={r.panel} overridden={own("panel")} onChange={(v) => p.update({ panel: v })} options={[{ id: "pinned", label: T("Ouverte à l'arrivée", "Open on arrival") }, { id: "collapsed", label: T("Repliée", "Collapsed") }]} />
+        <Seg label={T("Conversation SINA", "SINA conversation")} value={r.panel} overridden={own("panel")} onChange={(v) => { p.update({ panel: v }); if (docked && r.mode !== "plein") setOpen(v === "pinned"); }}
+          aide={!docked ? T("Se voit sur un ordinateur : ailleurs, votre travail s'affiche d'abord.", "Shows on a computer: elsewhere, your work comes first.") : r.mode === "plein" && T("Se voit avec « SINA à côté » : en Grand écran, SINA attend dans la barre du bas.", "Shows with “SINA alongside”: in Full screen, SINA waits in the bar at the bottom.")} options={[{ id: "pinned", label: T("Ouverte à l'arrivée", "Open on arrival") }, { id: "collapsed", label: T("Repliée", "Collapsed") }]} />
         <Seg label={T("Densité", "Density")} value={r.density} overridden={own("density")} onChange={(v) => p.update({ density: v })} options={[{ id: "comfortable", label: T("Confortable", "Comfortable") }, { id: "compact", label: T("Compacte", "Compact") }]} />
-        <Seg label={T("Taille du texte", "Text size")} value={r.textSize} overridden={own("textSize")} onChange={(v) => p.update({ textSize: v })} options={[{ id: "normal", label: T("Normale", "Normal") }, { id: "large", label: T("Grande", "Large") }]} />
+        <Seg label={T("Taille du texte", "Text size")} value={r.textSize} overridden={own("textSize")} onChange={(v) => p.update({ textSize: v })} options={[{ id: "normal", label: T("Normale", "Normal") }, { id: "large", label: T("Grande", "Large") }]}
+          aide={T("Densité et taille du texte : le menu, les barres et la conversation avec SINA.", "Density and text size: the menu, the bars and the conversation with SINA.")} />
 
         <div className="ss-field ss-scope" role="group" aria-label={T("Portée des réglages", "Settings scope")}>
           <span className="ss-field-l">{T("Ces réglages valent pour", "These settings apply to")}</span>
@@ -120,7 +125,7 @@ export function SynaCustomize({ onClose, docked }: { onClose: () => void; docked
 
       <div className="ss-custom-f">
         <p className="sy-small ss-status" role="status" aria-live="polite" data-status={p.status}>{status}</p>
-        <button type="button" className="sy-btn" data-size="sm" data-variant="ghost" onClick={p.resetAccount}><RotateCcw className="size-4" aria-hidden /> {T("Réglages par défaut", "Default settings")}</button>
+        <button type="button" className="sy-btn" data-size="sm" data-variant="ghost" onClick={p.reset}><RotateCcw className="size-4" aria-hidden /> {T("Réglages par défaut", "Default settings")}</button>
       </div>
     </div>
   );

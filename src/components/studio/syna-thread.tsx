@@ -41,6 +41,8 @@ import { pourSinaSeule } from "@/lib/syna-agent/phrase-d-outil";
 import { aLEcran } from "./a-l-ecran";
 import { ACompleter, choisirLePassage, crochetsDe } from "./a-completer";
 import { basculer, messageDuChoix, messageDuChoixAvecPhrases, type PhraseSurLaCarte } from "@/lib/syna-agent/choix-esquisses";
+import { copier, useRelecture } from "./publications-commun";
+import { useBrouillon } from "./garde";
 
 type Msg = { id: string; seq: number; role: "user" | "assistant" | "tool" | "event"; runId: string | null; content: any; createdAt: number };
 type View = {
@@ -56,6 +58,8 @@ type View = {
   ligne?: number;
   /** Une création tourne en arrière-plan : le fil se relit, mais le client peut continuer à écrire. */
   background?: boolean;
+  /** … et elle est en pause, depuis le suivi des tâches. */
+  pause?: boolean;
   budget: { authorizedPct: number | null; spentPct: number | null; repliesPct: number | null; creationsPct: number | null; remainingPct: number | null };
   attachments: { id: string; kind: string; name: string; analysis: any }[];
   /** SINA prend les devants (planches incomplètes) : ses boutons ne se montrent que tant que la proposition tient. */
@@ -140,13 +144,17 @@ type CalView = { days: { ymd: string; label: string; today: boolean; items: CalI
 function CalendarCard({ projectId, refreshKey }: { projectId: string; refreshKey: string }) {
   const t = useT();
   const [v, setV] = useState<CalView | null>(null), [all, setAll] = useState(false), [err, setErr] = useState(""), [copied, setCopied] = useState("");
-  useEffect(() => { api<CalView>(`/api/projects/${projectId}/calendrier`).then(setV).catch((e) => setErr(e.message)); }, [projectId, refreshKey]);
+  const lire = useCallback(() => api<CalView>(`/api/projects/${projectId}/calendrier`).then((x) => { setV(x); setErr(""); }).catch((e) => setErr(e.message)), [projectId]);
+  useEffect(() => { void lire(); }, [lire, refreshKey]);
   async function tick(i: CalItem) {
+    setErr("");
     try { const r = await api<{ view: CalView }>(`/api/projects/${projectId}/calendrier`, { body: { entryIds: [i.entryId], done: i.status !== "publie" } }); setV(r.view); } catch (e: any) { setErr(e.message); }
   }
-  async function copy(i: CalItem) { try { await navigator.clipboard.writeText(i.copyText); setCopied(i.entryId); setTimeout(() => setCopied(""), 1500); } catch { /* presse-papiers refusé */ } }
-  if (err) return <p className="mt-2 text-xs text-bad">{err}</p>;
-  if (!v) return null;
+  async function copy(i: CalItem) {
+    if (!(await copier(i.copyText))) { setErr(t("Le texte n'a pas pu être copié : ton navigateur le refuse. Tu le retrouves dans ta liste à imprimer.", "The text couldn't be copied: your browser refuses it. It is in your printable list.")); return; }
+    setCopied(i.entryId); setTimeout(() => setCopied(""), 1500);
+  }
+  if (!v) return err ? <p className="mt-2 text-xs text-bad">{err} <button type="button" className="underline" onClick={() => void lire()}>{t("Réessayer", "Try again")}</button></p> : null;
   const days = v.days.filter((d) => d.items.length);
   const shown = all ? days : days.slice(0, 7);
   return (
@@ -156,6 +164,7 @@ function CalendarCard({ projectId, refreshKey }: { projectId: string; refreshKey
         <span className="flex gap-3"><a className="underline" href={v.icsHref}>{t("Ajouter à mon agenda", "Add to my calendar")}</a><a className="underline" href={v.printHref}>{t("Liste à imprimer", "Printable list")}</a></span>
       </div>
       {!!v.warnings.length && <p className="mt-2 rounded-lg bg-warn-soft px-2 py-1.5 text-xs text-warn" role="status">{v.warnings.join(" ")}</p>}
+      {err && <p className="mt-2 text-xs text-bad" role="alert">{err}</p>}
       <ol className="mt-2 space-y-3">
         {shown.map((d) => (
           <li key={d.ymd} data-calendar-day={d.ymd}>
@@ -449,10 +458,16 @@ function CustomThemeCard({ card, busy, onSend }: { card: CustomThemeView; busy: 
   );
 }
 
-/** Le site à la fin de sa création (tâche de fond) : la carte se construit depuis l'état du site du projet. */
-function SiteCard({ projectId, busy, onSend }: { projectId: string; busy: boolean; onSend: (text: string) => void }) {
-  const { data: info } = useApi<{ rev: number; chosen: boolean; pages: { key: string; label: string }[] } | null>(`/api/projects/${projectId}/custom-theme/info`);
-  if (!info) return null;
+/**
+ * Le site dans le fil : la carte se construit depuis l'état du site du projet (celle du message de SINA en attendant). Validé ou retouché depuis, avec elle ou
+ * dans son onglet, elle le dit : elle reproposait « Je valide mon site » à un site déjà validé.
+ */
+function SiteCard({ projectId, card, busy, onSend }: { projectId: string; card?: CustomThemeView; busy: boolean; onSend: (text: string) => void }) {
+  const { data: info, reload } = useApi<{ rev: number; chosen: boolean; pages: { key: string; label: string }[] } | null>(`/api/projects/${projectId}/custom-theme/info`);
+  const occupee = useRef(busy);
+  useEffect(() => { if (occupee.current && !busy) void reload(); occupee.current = busy; }, [busy, reload]);
+  useRelecture(reload, /custom-theme|parcours/);
+  if (!info) return card ? <CustomThemeCard card={card} busy={busy} onSend={onSend} /> : null;
   return <CustomThemeCard busy={busy} onSend={onSend} card={{ href: `/api/projects/${projectId}/custom-theme?studio=1&embed=1&rev=${info.rev}`, boutique: `/studio/${projectId}/boutique`, open: `/api/projects/${projectId}/custom-theme?rev=${info.rev}`, rev: info.rev, choisi: info.chosen, pages: info.pages }} />;
 }
 
@@ -612,9 +627,11 @@ function JourneyBar({ journey, compact }: { journey: NonNullable<View["journey"]
     </div>
   );
 }
+/** Autant de fichiers par message, au plus (la demande au serveur ne reçoit pas davantage). */
+const PIECES = 12;
 const ACCEPT = "image/*,video/mp4,video/quicktime,video/webm,application/pdf,.docx,.xlsx,.txt,.md,.csv";
 
-export function SynaThread({ projectId, compact = false, subscriptionKey }: { projectId: string | null; compact?: boolean; subscriptionKey?: string }) {
+export function SynaThread({ projectId, compact = false, subscriptionKey, confirmation }: { projectId: string | null; compact?: boolean; subscriptionKey?: string; /** La confirmation d'une commande d'affichage, partagée avec la barre du bas : elle suit le client quand la commande change d'affichage. */ confirmation?: { mot: SynaCommandFeedback; dire: (f: SynaCommandFeedback) => void } }) {
   const t = useT(), router = useRouter(), project = useOptionalProject();
 
   const { lang } = useLang();
@@ -629,14 +646,17 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
   const [discussion, setDiscussion] = useState(false);
   const [text, setText] = useState(""), [files, setFiles] = useState<{ id: string; name: string; kind: string }[]>([]);
   const [busy, setBusy] = useState(false), [error, setError] = useState(""), [budgetEdit, setBudgetEdit] = useState<string | null>(null);
+  /** Le fichier qui part en ce moment. */
+  const [envoi, setEnvoi] = useState("");
   const end = useRef<HTMLDivElement>(null), fileInput = useRef<HTMLInputElement>(null), lastRun = useRef<string>("");
 
   const { open, suggestion, offer, demande, demander } = useAgentPanel();
   // « Grand écran », « mode sombre » : compris ici même, sans appeler personne, et annulable.
-  const commande = useCommandeDAffichage(), [affichage, setAffichage] = useState<SynaCommandFeedback>(null);
+  const commande = useCommandeDAffichage(), [ici, setIci] = useState<SynaCommandFeedback>(null), affichage = confirmation ? confirmation.mot : ici, setAffichage = confirmation?.dire ?? setIci;
   const proposed = open && suggestion?.projectId === projectId ? suggestion : null;
   const composer = useRef<HTMLDivElement>(null);
-  const ready = !!v;
+  /** Le fil est ouvert, et ce qu'il écrivait est revenu dans la zone de saisie : une suggestion s'y ajoute sans rien remplacer. */
+  const [ready, setReady] = useState(false);
   const [idea, setIdea] = useState<View["projectIdea"]>();
   const seenIdea = useRef<string | null>(null);
   useEffect(() => {
@@ -669,6 +689,11 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
     if (trous[0]) requestAnimationFrame(() => choisirLePassage(composer.current?.querySelector("textarea"), trous[0]));
   }, [proposed, ready, text, files.length, busy, offer]);
 
+  // Ce qu'il écrivait l'attend : une page rechargée, ou un détour par « Mon compte », effaçait son message et ses pièces jointes.
+  const fil = v?.conversationId;
+  useBrouillon(`sina:${fil}`, { depart: fil ? "" : null, valeur: { text, files, trous }, modifie: !!text.trim() || !!files.length,
+    remettre: (b) => { setText(b.text); setTrous(b.trous); setFiles(b.files.filter((f) => v?.attachments.some((a) => a.id === f.id))); } });
+  useEffect(() => { if (fil) setReady(true); }, [fil]);
   const load = useCallback(async () => {
     const view = await api<View>("/api/syna/open", { body: { projectId, ...(projectId ? {} : subscriptionKey ? { subscriptionKey } : {}) } });
     setV(view);
@@ -682,7 +707,7 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
   const working = !!v?.run && WORKING.includes(v.run.status) && !background;
   // Brouillon : dès que SINA a créé le projet, le client est emmené dans son projet, où la même conversation continue
   // (sinon l'accueil, qui affiche alors « Mes projets », ferait disparaître le fil en pleine étape 0).
-  const moved = useRef(false);
+  const moved = useRef(false), manquees = useRef(0);
   useEffect(() => {
     if (!projectId && v?.projectId && !moved.current) { moved.current = true; router.push(`/studio/${v.projectId}/pilote`); }
   }, [projectId, v?.projectId, router]);
@@ -693,8 +718,9 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
       return;
     }
     lastRun.current = v.run!.id;
-    // La nouvelle conversation suit SINA de près par son pouls (plus bas) ; ici, une relecture de secours seulement.
-    const h = setTimeout(() => api<View>(`/api/syna/${v.conversationId}`).then(setV).catch(() => undefined), v.natif && working ? 15_000 : 1800);
+    // La nouvelle conversation suit SINA de près par son pouls (plus bas) ; ici, une relecture de secours seulement. Une relecture manquée (réseau coupé une
+    // seconde) se refait, de plus en plus espacée : « Ta création se prépare… » restait affiché pour toujours.
+    const h = setTimeout(() => api<View>(`/api/syna/${v.conversationId}`).then((x) => { manquees.current = 0; setV(x); }).catch(() => { manquees.current++; setV((x) => x && { ...x }); }), (v.natif && working ? 15_000 : 1800) * Math.min(8, 1 + manquees.current));
     return () => clearTimeout(h);
   }, [v, working, background, project, router, projectId]);
   // Le pouls : ce qu'elle fait et ce qu'elle écrit, plusieurs fois par seconde ; le fil se relit dès qu'il a une ligne de plus.
@@ -759,13 +785,14 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
       setV(await api<View>(`/api/syna/${v.conversationId}/mission`,{body}));
       if(action==="resume"&&!answer){setText("");setFiles([]);if(proposed)offer(null);}
       setDelegate(false);
-    } catch(e:any){setError(e.message);} finally { setBusy(false); }
+    } catch(e:any){setError(e.message);await load().catch(()=>undefined);} finally { setBusy(false); }
   }
-  async function send(message?: string) {
+  /** `message` : un bouton, une idée, une demande déjà validée. Elle part toujours à SINA, jamais prise pour une commande d'affichage (le choix « Sombre » d'une question). */
+  async function send(message?: string): Promise<boolean> {
     const body = (message ?? text).trim();
-    if (!v || !body || busy) return;
-    const fait = files.length ? null : commande(body);
-    if (fait) { setAffichage(fait); if (!message) setText(""); return; }
+    if (!v || !body || busy) return false;
+    const fait = message || files.length ? null : commande(body);
+    if (fait) { setAffichage(fait); setText(""); return true; }
     setAffichage(null);
     setBusy(true); setError("");
     try {
@@ -774,31 +801,46 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
         body: { requestId: crypto.randomUUID(), text: body, discussion, ...(!message && idea && !projectId ? { ideaId: idea.id } : {}), ...(startMission ? {mission:true} : {}), attachmentIds: message ? [] : files.map((f) => f.id), ecran: aLEcran() }
       });
       setV(next); setDelegate(false); if (!message) { setIdea(undefined); setText(""); setFiles([]); if (proposed) offer(null); }
-    } catch (e: any) { setError(e.message); } finally { setBusy(false); }
+      return true;
+    } catch (e: any) { setError(e.message); return false; } finally { setBusy(false); }
   }
   // Une demande validée dans la barre « Demande à SINA… » : elle part dès que le fil est prêt, même si SINA travaille (elle la
   // lit en route) ; avec l'ancien cerveau, elle attend dans la zone de saisie, visible, plutôt que de se perdre.
   useEffect(() => {
     if (!demande || demande.projectId !== projectId || !v || busy) return;
     demander(null);
-    if (v.natif) send(demande.text); else setText((x) => [x, demande.text].filter(Boolean).join("\n\n"));
+    // Un envoi qui n'aboutit pas ne perd pas ses mots : ils l'attendent dans la zone de saisie.
+    const attendre = () => setText((x) => [x, demande.text].filter(Boolean).join("\n\n"));
+    if (v.natif) void send(demande.text).then((parti) => { if (!parti) attendre(); }); else attendre();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [demande, projectId, !!v, busy, working]);
   async function attach(list: FileList | null) {
     if (!v || !list?.length) return;
+    if (busy) { setError(t("Un envoi est déjà en route : joins ton fichier juste après.", "Something is already being sent: attach your file right after.")); return; }
+    const choisis = Array.from(list), place = Math.max(0, PIECES - files.length), refus = choisis.length > place ? [t(`Un message porte ${PIECES} fichiers au plus : envoie d'abord ceux-ci, puis les autres.`, `A message carries ${PIECES} files at most: send these first, then the others.`)] : [];
     setBusy(true); setError("");
-    try {
-      for (const f of Array.from(list)) {
-        const form = new FormData(); form.append("file", f);
-        if (discussion) form.append("discussion", "1");
-        const a = await api<{ id: string; kind: string; name: string }>(`/api/syna/${v.conversationId}/attachments`, { form });
-        setFiles((x) => [...x, a]);
-      }
-    } catch (e: any) { setError(e.message); } finally { setBusy(false); if (fileInput.current) fileInput.current.value = ""; }
+    // Un fichier refusé n'arrête pas les autres, et il est nommé.
+    for (const f of choisis.slice(0, place)) {
+      setEnvoi(f.name);
+      const form = new FormData(); form.append("file", f);
+      if (discussion) form.append("discussion", "1");
+      try { const a = await api<{ id: string; kind: string; name: string }>(`/api/syna/${v.conversationId}/attachments`, { form }); setFiles((x) => [...x, a]); }
+      catch (e: any) { refus.push(`« ${f.name} » : ${e.message}`); }
+    }
+    setEnvoi(""); setBusy(false); setError(refus.join(" "));
+    if (fileInput.current) fileInput.current.value = "";
+  }
+  /** Retiré avant l'envoi : SINA ne s'en sert plus, et il ne reste pas non plus dans ses fichiers. */
+  function retirer(id: string) {
+    const piece = files.find((x) => x.id === id);
+    if (!v || !piece) return;
+    setFiles((x) => x.filter((y) => y.id !== id)); setError("");
+    api(`/api/syna/${v.conversationId}/attachments`, { method: "DELETE", body: { id } }).catch((e) => { setFiles((x) => [...x, piece]); setError(`« ${piece.name} » : ${e.message}`); });
   }
   async function decide(pendingId: string, approve: boolean) {
-    if (!v) return; setBusy(true);
-    try { setV(await api<View>(`/api/syna/${v.conversationId}/decision`, { body: { pendingId, approve } })); } catch (e: any) { setError(e.message); } finally { setBusy(false); }
+    if (!v || busy) return; setBusy(true); setError("");
+    // Déjà répondu ailleurs (un autre onglet, le téléphone) : la carte se relit au lieu de rester avec des boutons sans effet.
+    try { setV(await api<View>(`/api/syna/${v.conversationId}/decision`, { body: { pendingId, approve } })); } catch (e: any) { setError(e.message); await load().catch(() => undefined); } finally { setBusy(false); }
   }
   /** « Oui, finis-les » (la carte d'accord à 0 % s'ouvre) ou « Plus tard ». */
   async function devants(empreinte: string, oui: boolean) {
@@ -807,9 +849,14 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
   }
   async function saveBudget() {
     if (!v || budgetEdit == null) return;
+    setError("");
     try { setV(await api<View>(`/api/syna/${v.conversationId}/budget`, { body: { pct: Number(budgetEdit.replace(",", ".")) } })); setBudgetEdit(null); } catch (e: any) { setError(e.message); }
   }
-  async function stop() { if (v) setV(await api<View>(`/api/syna/${v.conversationId}/stop`, { body: {} })); }
+  async function stop() {
+    if (!v) return;
+    setError("");
+    try { setV(await api<View>(`/api/syna/${v.conversationId}/stop`, { body: {} })); } catch (e: any) { setError(t(`SINA n'a pas pu être arrêtée. ${e.message}`, `SINA couldn't be stopped. ${e.message}`)); }
+  }
 
   // Les résultats d'outils d'une même exécution sont regroupés sous la réponse de SINA, par module.
   const items = useMemo(() => groupThread(v?.messages ?? []), [v?.messages]);
@@ -830,7 +877,7 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
   const lastThemes = useMemo(() => [...(v?.messages ?? [])].reverse().find((m) => m.role === "tool" && m.content?.tool === "theme.propose" && m.content?.ok)?.id, [v?.messages]);
   // Identités : sous la fin de la tâche de fond de la chaîne (ou sous une proposition déjà rangée dans le fil).
   const lastIdentity = useMemo(() => [...(v?.messages ?? [])].reverse().find((m) => m.role === "tool" && m.content?.ok && ((m.content?.tool === "identity.propose" && !m.content?.jobs?.length) || m.content?.data?.remis === "planches" || (m.content?.tool === "jobs.wait" && marqueRefaite(m.content?.data))))?.id, [v?.messages]);
-  if (!v) return <div className="p-4 text-sm text-muted">{error || t("Ouverture du fil SINA…", "Opening SINA thread…")}</div>;
+  if (!v) return <div className="p-4 text-sm text-muted">{error || t("Ouverture du fil SINA…", "Opening SINA thread…")}{error && <> <button type="button" className="underline underline-offset-2 hover:text-ink" onClick={() => { setError(""); load().catch((e) => setError(e.message)); }}>{t("Réessayer", "Try again")}</button></>}</div>;
   const pending = v.run?.status === "waiting_confirmation" ? v.run.pending : null;
   // Une question à laquelle il a répondu ne garde pas ses boutons ; ce qui n'a pas marché ne s'affiche que si SINA ne l'a pas dit.
   const derniere = items.at(-1), dernierMot = items.findLastIndex((x) => x.kind === "user"), aParle = new Map<string, number>();
@@ -880,7 +927,7 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
                 {tm.id === lastPosts && v.journey?.posts && <PostsPlanCard plan={v.journey.posts} />}
                 {tm.id === lastAngles && v.journey?.angles && <AngleCards angles={v.journey.angles} busy={busy || working} onChoose={(title) => send(t(`Je choisis l'angle « ${title} ».`, `I choose the angle "${title}".`))} />}
                 {tm.id === lastCopy && v.journey?.siteCopy && <CopyCard pages={v.journey.siteCopy.pages} />}
-                {tm.id === lastCustom && v.projectId && !(projectId && v.parcours?.comparison) && <CustomThemeCard card={tm.content.data.customTheme} busy={busy || working} onSend={(text) => send(text)} />}
+                {tm.id === lastCustom && v.projectId && !(projectId && v.parcours?.comparison) && <SiteCard projectId={v.projectId} card={tm.content.data.customTheme} busy={busy || working} onSend={(text) => send(text)} />}
                 {tm.id === lastSite && !lastCustomAfter(v.messages, lastSite, lastCustom) && v.projectId && !(projectId && v.parcours?.comparison) && <SiteCard projectId={v.projectId} busy={busy || working} onSend={(text) => send(text)} />}
                 {tm.id === lastConcepts && v.projectId && <ConceptCards concepts={tm.content.data.concepts} busy={busy || working} onChoose={(k) => send(t(`Je choisis le concept ${k}.`, `I choose concept ${k}.`))} />}
                 {tm.id === lastFamilies && v.journey?.families && v.projectId && <FamilyCards families={v.journey.families} busy={busy || working} onChoose={(title) => send(t(`Je préfère la famille ${title}.`, `I prefer the ${title} family.`))} />}
@@ -914,7 +961,7 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
             ? <p className="mt-2 text-xs">{t("Augmente le budget autorisé ci-dessus, puis demande à SINA de continuer.", "Raise the budget above, then ask SINA to continue.")}</p>
             : <div className="mt-2 flex flex-wrap gap-2"><Button size="sm" onClick={() => decide(pending.id, true)} disabled={busy}>{pending.tool === "studio.apply" ? (pending.items?.length===1?t("Appliquer", "Apply"):t("Appliquer ensemble", "Apply together")) : pending.tool === "studio.undo" ? t("Restaurer la sélection", "Restore selection") : t("Confirmer", "Confirm")}</Button><Button size="sm" variant="secondary" onClick={() => decide(pending.id, false)} disabled={busy}>{t("Refuser", "Decline")}</Button></div>}
         </div>}
-        {background && v.natif && <div className="flex items-center justify-between gap-3 rounded-2xl bg-paper-2 px-3.5 py-2.5 text-sm" data-syna-background><span className="flex items-center gap-2"><EtoileDeSina vive />{t("Ta création se prépare. On peut continuer à parler : je te la montre dès qu'elle est prête.", "Your creation is on its way. We can keep talking: I will show it as soon as it is ready.")}</span><button type="button" className="shrink-0 text-xs text-muted underline underline-offset-2 hover:text-ink" onClick={stop}>{t("Arrêter", "Stop")}</button></div>}
+        {background && v.natif && <div className="flex items-center justify-between gap-3 rounded-2xl bg-paper-2 px-3.5 py-2.5 text-sm" data-syna-background><span className="flex items-center gap-2"><EtoileDeSina vive={!v.pause} />{v.pause ? t("Ta création est en pause. Elle repart avec « Reprendre », dans le suivi des tâches.", "Your creation is paused. It starts again with “Resume” in the task tracker.") : t("Ta création se prépare. On peut continuer à parler : je te la montre dès qu'elle est prête.", "Your creation is on its way. We can keep talking: I will show it as soon as it is ready.")}</span><button type="button" className="shrink-0 text-xs text-muted underline underline-offset-2 hover:text-ink" onClick={stop}>{t("Arrêter", "Stop")}</button></div>}
         {background && !v.natif && <p className="text-xs text-muted" data-syna-background>{v.mission?t("SINA reprendra après la création. Une nouvelle demande interrompra la suite du plan.","SINA will resume after creation. A new request will pause the remaining work."):t("Ta création avance en arrière-plan. Tu peux continuer à me parler : je te montre le résultat dès qu'il est prêt.", "Your creation is running in the background. You can keep talking to me: I will show you the result as soon as it is ready.")}</p>}
         {working && v.natif && <SinaEnDirect fait={direct?.fait ?? v.run?.fait} ecrit={direct?.ecrit} rendre={(x) => <div className={cx("leading-relaxed", compact ? "text-[15px]" : "text-base")}><RichText text={x} /></div>} />}
         {working && !v.natif && <p className="text-xs text-muted" data-syna-working>{v.run?.status === "waiting_jobs" ? t("SINA attend la fin d'une création (images, vidéo ou site) puis reprend seule…", "SINA is waiting for a creation to finish…") : v.run?.fait ?? t("SINA travaille…", "SINA is working…")}</p>}
@@ -946,9 +993,9 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
         </div>}
         {!!trous.length && !!text.trim() && <ACompleter texte={text} attendus={trous} champ={() => composer.current?.querySelector("textarea")} />}
         {v.natif && !!projectId && !!items.length && !!onglet && onglet !== "pilote" && !working && !pending && !text.trim() && !files.length && !(derniere?.kind === "assistant" && derniere.m.content.question?.choices?.length) && <SinaIci idees={idees} disabled={busy} onSend={(m) => send(m)} />}
-        {v.natif && <SinaSaisie value={text} onChange={setText} onSend={() => (v.mission?.resumable && text.trim() ? missionAction("resume") : send())} onStop={stop} onFiles={attach} onRemove={(id) => setFiles((x) => x.filter((y) => y.id !== id))} files={files} busy={busy} working={working} compact={compact} />}
+        {v.natif && <SinaSaisie value={text} onChange={setText} onSend={() => (v.mission?.resumable && text.trim() ? missionAction("resume") : send())} onStop={stop} onFiles={attach} onRemove={retirer} mot={envoi ? t(`« ${envoi} » part…`, `“${envoi}” is on its way…`) : files.length && !text.trim() ? t("Ajoute un mot pour me dire quoi en faire.", "Add a word to tell me what to do with it.") : null} files={files} busy={busy} working={working} compact={compact} />}
         {!v.natif && <>
-        {!!files.length && <div className="mb-2 flex flex-wrap gap-1">{files.map((f) => <span key={f.id} className="rounded-full border border-line px-2 py-0.5 text-xs">{f.kind === "video" ? "🎬" : f.kind === "image" ? "🖼" : "📄"} {f.name} <button type="button" aria-label={t("Retirer", "Remove")} onClick={() => setFiles((x) => x.filter((y) => y.id !== f.id))}>×</button></span>)}</div>}
+        {!!files.length && <div className="mb-2 flex flex-wrap gap-1">{files.map((f) => <span key={f.id} className="rounded-full border border-line px-2 py-0.5 text-xs">{f.kind === "video" ? "🎬" : f.kind === "image" ? "🖼" : "📄"} {f.name} <button type="button" aria-label={t("Retirer", "Remove")} onClick={() => retirer(f.id)}>×</button></span>)}</div>}
         <label className="mb-2 flex cursor-pointer items-start gap-2 text-sm">
           <input type="checkbox" className="mt-1 accent-blue-600" checked={discussion} disabled={busy || !!files.length} onChange={(e) => {setDiscussion(e.target.checked);setDelegate(false);}} />
           <span>{t("En discuter seulement", "Discuss only")}

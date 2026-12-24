@@ -3,7 +3,7 @@ import { body, handle, ok } from "@/lib/http";
 import { HttpError, requireUser } from "@/lib/auth";
 import { one } from "@/lib/db";
 import { L } from "@/lib/i18n-server";
-import { readSynaPrefs, writeSynaPrefs } from "@/lib/syna-ui/prefs-store";
+import { ajouterSynaPrefs, readSynaPrefs, writeSynaPrefs } from "@/lib/syna-ui/prefs-store";
 import { resolveSynaPrefs } from "@/lib/syna-ui/preferences";
 
 /**
@@ -30,9 +30,10 @@ export const GET = handle(async (req: Request) => {
 const Prefs = z.record(z.string(), z.unknown());
 export const PUT = handle(async (req: Request) => {
   const u = await requireUser();
-  const b = await body(req, z.object({ scope: z.enum(["account", "project"]), projectId: z.string().max(64).optional(), prefs: Prefs }));
+  // `fusion` : seulement ce qui vient de changer (le geste ordinaire) ; sans lui, `prefs` remplace toute la portée (réglages par défaut, « Annuler »).
+  const b = await body(req, z.object({ scope: z.enum(["account", "project"]), projectId: z.string().max(64).optional(), prefs: Prefs, fusion: z.boolean().optional() }));
   const projectId = ownProject(u.id, b.projectId);
   if (b.scope === "project" && !projectId) throw new HttpError(400, L("Projet requis.", "Project required."));
-  writeSynaPrefs(u.id, b.scope, projectId, b.prefs);
+  (b.fusion ? ajouterSynaPrefs : writeSynaPrefs)(u.id, b.scope, projectId, b.prefs);
   return ok(view(u.id, projectId), { headers: { "Cache-Control": "no-store" } });
 });

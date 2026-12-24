@@ -11,11 +11,12 @@
  *  - `SinaIci` : ce qu'il peut demander sur l'onglet où il est.
  *  - `SinaEtapes` : où on en est, en une ligne ; rien quand il n'y a plus d'étape à franchir.
  */
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { ArrowUp, FileText, Film, Image as ImageIcon, Mic, Paperclip, Square, X } from "lucide-react";
 import { cx } from "../ui";
 import { useT } from "../i18n";
 import { useDictee } from "./dictee";
+import { useGarde } from "./garde";
 
 const ACCEPTE = "image/*,video/mp4,video/quicktime,video/webm,application/pdf,.docx,.xlsx,.txt,.md,.csv";
 /** Un message, au plus. */
@@ -31,20 +32,30 @@ export function EtoileDeSina({ vive = false, className }: { vive?: boolean; clas
   );
 }
 
-export function SinaSaisie({ value, onChange, onSend, onStop, onFiles, onRemove, files, busy, working, compact, placeholder, children }: {
+export function SinaSaisie({ value, onChange, onSend, onStop, onFiles, onRemove, files, busy, working, compact, placeholder, mot, children }: {
   value: string; onChange: (v: string) => void; onSend: () => void; onStop: () => void;
   onFiles: (l: FileList | null) => void; onRemove: (id: string) => void; files: FichierJoint[];
   /** Un envoi est en route. */ busy: boolean; /** SINA travaille : il peut quand même lui écrire, elle le lira en route ; sans texte, le bouton l'arrête. */ working: boolean;
-  compact: boolean; placeholder?: string; children?: ReactNode;
+  compact: boolean; placeholder?: string; /** Une ligne sous ce qu'il écrit : le fichier qui part, ce qu'il manque pour envoyer. */ mot?: string | null; children?: ReactNode;
 }) {
   const t = useT(), zone = useRef<HTMLTextAreaElement>(null), choix = useRef<HTMLInputElement>(null), dictee = useDictee(value, onChange, LONGUEUR);
   // La zone grandit avec le texte, jusqu'à un tiers d'écran environ ; ensuite elle défile.
-  useLayoutEffect(() => {
+  const ajuster = useCallback(() => {
     const z = zone.current;
     if (!z) return;
     z.style.height = "auto";
-    z.style.height = `${Math.min(z.scrollHeight, compact ? 200 : 260)}px`;
-  }, [value, compact]);
+    if (z.scrollHeight) z.style.height = `${Math.min(z.scrollHeight, compact ? 200 : 260)}px`;
+  }, [compact]);
+  useLayoutEffect(ajuster, [value, ajuster]);
+  // Repliée, SINA n'a rien à mesurer : vidée à ce moment-là, la zone restait écrasée à zéro au retour, impossible d'y écrire. Elle se remesure quand sa largeur change.
+  useEffect(() => {
+    const cadre = zone.current?.parentElement;
+    if (!cadre || typeof ResizeObserver === "undefined") return;
+    let largeur = cadre.clientWidth;
+    const o = new ResizeObserver(() => { if (cadre.clientWidth !== largeur) { largeur = cadre.clientWidth; ajuster(); } });
+    o.observe(cadre);
+    return () => o.disconnect();
+  }, [ajuster]);
   const pret = !!value.trim() && !busy;
   return (
     <div className="rounded-[1.6rem] border border-line bg-card px-3 pb-2 pt-3 transition focus-within:border-signal has-[textarea:focus-visible]:shadow-[0_0_0_1px_var(--signal)]" data-sina-saisie>
@@ -74,6 +85,7 @@ export function SinaSaisie({ value, onChange, onSend, onStop, onFiles, onRemove,
           if (e.metaKey || e.ctrlKey || (!e.shiftKey && !tactile)) { e.preventDefault(); if (pret) onSend(); }
         }}
       />
+      {mot && <p role="status" className="mt-1 px-1 text-xs text-muted" data-saisie-mot>{mot}</p>}
       {dictee.mot && <p role="status" className="mt-1 px-1 text-xs text-muted" data-dictee-mot>{dictee.mot}</p>}
       <div className="mt-1.5 flex items-center gap-2">
         <input ref={choix} type="file" accept={ACCEPTE} multiple className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => { onFiles(e.target.files); e.target.value = ""; }} />
@@ -140,12 +152,11 @@ export function SinaAccueil({ projet, idees, compact, disabled, onSend }: { /** 
   );
 }
 
-/** Ce qu'il peut demander ici, selon l'onglet ouvert : une ligne discrète au-dessus de la saisie, qui se masque pour de bon d'un geste. */
+/** Ce qu'il peut demander ici, selon l'onglet ouvert : une ligne discrète au-dessus de la saisie, qui se masque d'un geste et revient avec « Réglages par défaut ». */
 export function SinaIci({ idees, disabled, onSend }: { idees: string[]; disabled: boolean; onSend: (texte: string) => void }) {
-  const t = useT(), [masquees, setMasquees] = useState(true);
-  useEffect(() => { try { setMasquees(localStorage.getItem("sina.idees") === "non"); } catch { setMasquees(false); } }, []);
-  if (masquees || !idees.length) return null;
-  const masquer = () => { setMasquees(true); try { localStorage.setItem("sina.idees", "non"); } catch { /* navigation privée : jusqu'à la prochaine visite */ } };
+  const t = useT(), [proposees, proposer] = useGarde("cadre:idees", "oui", ["oui", "non"]);
+  if (proposees === "non" || !idees.length) return null;
+  const masquer = () => proposer("non");
   return (
     <div className="mb-2 flex items-center gap-1.5" data-sina-ici>
       {/* Une seule ligne, et seulement des phrases entières : celle qui ne tient pas passe dessous, cachée, jamais coupée au bord. */}

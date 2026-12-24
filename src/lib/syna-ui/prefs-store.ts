@@ -8,7 +8,7 @@
  * - Sans rapport avec l'IA : fonctionne sans abonnement, pour toute personne qui a accès au Studio.
  */
 import { db, one, run } from "@/lib/db";
-import { sanitizeSynaPrefs, type SynaUiPrefs } from "./preferences";
+import { changerReglages, sanitizeSynaPrefs, type SynaUiPrefs } from "./preferences";
 
 export const SYNA_PREFS_SCHEMA_VERSION = 1;
 const ACCOUNT = "";
@@ -62,4 +62,14 @@ export function writeSynaPrefs(userId: string, scope: "account" | "project", pro
     userId, key, JSON.stringify(clean), SYNA_PREFS_SCHEMA_VERSION, Date.now(),
   );
   return clean;
+}
+
+/**
+ * Ajoute ces réglages à ceux déjà gardés, sans renvoyer les autres : l'ordinateur resté ouvert ne remet plus en arrière ce que le téléphone vient de changer
+ * (24 décembre 2026). Pour tout le compte, l'exception de ce projet sur ces réglages tombe (`changerReglages`).
+ */
+export function ajouterSynaPrefs(userId: string, scope: "account" | "project", projectId: string | null, patch: unknown): void {
+  const avant = readSynaPrefs(userId, projectId), apres = changerReglages(avant, scope, sanitizeSynaPrefs(patch));
+  if (scope === "account") writeSynaPrefs(userId, "account", null, apres.account);
+  if (projectId && JSON.stringify(apres.project) !== JSON.stringify(avant.project)) writeSynaPrefs(userId, "project", projectId, apres.project ?? {});
 }

@@ -38,16 +38,22 @@ export function useCostConfirm() {
       let sub: ProjectSub | null;
       try {
         sub = (await api<{ subscription: ProjectSub | null }>(`/api/projects/${projectId}/subscription`)).subscription;
-      } catch {
-        return !opts.quote; // Un devis exact ne vaut jamais confirmation quand sa fenêtre n'a pas été montrée.
+      } catch (e) {
+        // Un devis exact ne vaut jamais confirmation quand sa fenêtre n'a pas été montrée ; et le bouton ne reste pas sans réponse.
+        if (opts.quote) toast("bad", (e as Error).message);
+        return !opts.quote;
       }
       // Découverte (sans forfait) : moteur local, aucun budget à décompter.
-      if (!sub?.ai) return !opts.quote;
+      if (!sub?.ai) {
+        if (opts.quote) toast("bad", t("Ce projet n'a pas de forfait : cette création n'est pas possible.", "This project has no plan: this creation isn't possible."));
+        return !opts.quote;
+      }
       const kind: State["kind"] = sub.ai.paused ? "empty" : "confirm";
       if (kind === "confirm" && !u.ask && !opts.quote) return true;
-      return new Promise<boolean>((resolve) => setState({ kind, many: u.many, local: u.local, sub: sub!,quote:opts.quote, resolve }));
+      // Une fenêtre encore ouverte pour une autre demande vaut « non » : son bouton ne tourne pas sans fin.
+      return new Promise<boolean>((resolve) => setState((avant) => { avant?.resolve(false); return { kind, many: u.many, local: u.local, sub: sub!,quote:opts.quote, resolve }; }));
     },
-    [projectId],
+    [projectId, t, toast],
   );
 
   const close = (go: boolean) => {

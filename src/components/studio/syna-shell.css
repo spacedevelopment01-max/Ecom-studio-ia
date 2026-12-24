@@ -226,6 +226,8 @@
 @media (min-width: 1280px) {
   body:has(.syna-ui .ss-panel.is-docked:not([hidden])) [data-tuto-nudge] { right: calc(440px + 20px); }
 }
+/* Téléphone et tablette : SINA prend l'écran, et la bulle recouvrait ses boutons. Elle attend derrière, et revient quand SINA se replie. */
+body:has(.syna-ui .ss-panel.is-overlay:not([hidden])) [data-tuto-nudge] { visibility: hidden; }
 
 /* ═════════════ Lot 1 bis — deux modes, barre de commande, personnalisation ═════════════ */
 
@@ -370,3 +372,42 @@
 /* Plein cadre : pas de commande en tête de feuille (elle est en bas de l'écran) — la conversation prend toute la hauteur. */
 .syna-ui[data-syna-mode="plein"] .ss-panel.is-docked, .syna-ui[data-syna-mode="plein"] .ss-panel.is-overlay { grid-template-rows: auto minmax(0, 1fr); }
 .syna-ui .ss-title-mode { margin-left: 4px; }
+
+/* ═════════════ « Taille du texte » et « Densité » (24 décembre 2026) ═════════════
+   Ces deux réglages se gardaient, se retrouvaient, et ne changeaient presque rien : ils ne touchaient que des pièces qui ne servent plus. Ils portent maintenant
+   sur le menu, les barres et la conversation avec SINA, dans les rapports déjà posés par syna.css (16 pour 14, trois quarts des espaces). Les écrans des espaces,
+   eux, ne bougent pas ; une zone à toucher du doigt ne rétrécit jamais. */
+.syna-ui[data-syna-text="large"] { --text-xs: .86rem; --text-sm: 1rem; --text-base: 1.125rem; --text-lg: 1.28rem; --text-xl: 1.4rem; --text-2xl: 1.68rem; }
+.syna-ui[data-syna-text="large"] .text-\[10px\] { font-size: 11.5px; }
+.syna-ui[data-syna-text="large"] .text-\[11px\] { font-size: 12.5px; }
+.syna-ui[data-syna-text="large"] .text-\[13px\] { font-size: 15px; }
+.syna-ui[data-syna-text="large"] .text-\[15px\], .syna-ui[data-syna-text="large"] [data-sina-saisie] textarea { font-size: 17px; }
+.syna-ui[data-syna-text="large"] .ss-link, .syna-ui[data-syna-text="large"] .ss-side-foot, .syna-ui[data-syna-text="large"] .ss-panel-b { font-size: 16px; }
+.syna-ui[data-syna-text="large"] .ss-group-l, .syna-ui[data-syna-text="large"] .ss-count { font-size: 12px; }
+.syna-ui[data-syna-text="large"] .ss-field-l, .syna-ui[data-syna-text="large"] .ss-badge { font-size: 12.5px; }
+.syna-ui[data-syna-text="large"] .ss-tab, .syna-ui[data-syna-text="large"] .ss-tabbar .sy-trigger[data-variant="tab"], .syna-ui[data-syna-text="large"] .ss-own { font-size: 13.5px; }
+.syna-ui[data-syna-text="large"] .ss-mode-h { font-size: 14px; }
+.syna-ui[data-syna-text="large"] .ss-seg button, .syna-ui[data-syna-text="large"] .ss-swatch, .syna-ui[data-syna-text="large"] .ss-sky-return, .syna-ui[data-syna-text="large"] .ss-cmd-feedback, .syna-ui[data-syna-text="large"] .ss-cmd-undo { font-size: 15px; }
+.syna-ui[data-syna-text="large"] .ss-cmd-input { font-size: 18px; }
+.syna-ui[data-syna-text="large"] .ss-grid .ss-link-l { white-space: normal; }
+
+.syna-ui[data-syna-density="compact"] .ss-side { gap: 10px; }
+.syna-ui[data-syna-density="compact"] .ss-group { margin-bottom: 6px; }
+.syna-ui[data-syna-density="compact"] .ss-group-l { margin-bottom: 3px; }
+.syna-ui[data-syna-density="compact"] .ss-head { min-height: 54px; padding-block: 6px; }
+.syna-ui[data-syna-density="compact"] .ss-panel-h { padding-block: 8px; }
+.syna-ui[data-syna-density="compact"] .ss-custom-b { gap: 12px; }
+.syna-ui[data-syna-density="compact"] [data-sina-fil] { padding-block: 8px; }
+.syna-ui[data-syna-density="compact"] [data-sina-fil] > div > :not(:last-child) { margin-block-end: 12px; }
+@media (pointer: fine) {
+  .syna-ui[data-syna-density="compact"] .ss-link { min-height: 28px; }
+  .syna-ui[data-syna-density="compact"] .ss-foot-link, .syna-ui[data-syna-density="compact"] .ss-side-foot > button { min-height: 27px; }
+}
+@media (max-height: 820px) and (pointer: fine) {
+  .syna-ui[data-syna-density="compact"] .ss-link { min-height: 25px; }
+}
+/* La barre du bas du téléphone garde sa hauteur : les feuilles et SINA se posent juste au-dessus d'elle. */
+@media (max-width: 1023px) {
+  .syna-ui[data-syna-density="compact"] .ss-grid { gap: 4px; }
+  .syna-ui[data-syna-density="compact"] .ss-grid .ss-link { min-height: 44px; }
+}
