@@ -40,6 +40,11 @@ export function relireSaisie<T>(e: Saisie<T>, qui: string, serveur: T): Saisie<T
   if (e.qui !== qui) return ouvrirSaisie(qui, serveur);
   return meme(e.vu, serveur) ? e : { qui, vu: serveur, base: serveur, saisie: suivre(e.base, e.saisie, serveur) };
 }
+/** Ce qu'il avait écrit sans l'enregistrer, remis sur la fiche d'aujourd'hui : ce qui a changé ailleurs entre-temps est suivi. Plus rien à remettre : null. */
+export function reprendreSaisie<T>(laissee: Pick<Saisie<T>, "base" | "saisie"> | null, qui: string, serveur: T): Saisie<T> | null {
+  const e = laissee && relireSaisie({ qui, vu: laissee.base, base: laissee.base, saisie: laissee.saisie }, qui, serveur);
+  return e && !meme(e.saisie, e.base) ? e : null;
+}
 /** `envoyee` : la fiche au moment où il l'a enregistrée. Gardée, elle devient ce que le Studio sait ; ce qu'il a écrit depuis reste à enregistrer. */
 export function saisieGardee<T>(e: Saisie<T>, envoyee: Saisie<T>): Saisie<T> {
   if (e.qui !== envoyee.qui) return e;

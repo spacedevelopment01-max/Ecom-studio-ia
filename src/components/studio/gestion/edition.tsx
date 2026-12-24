@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Button, Select } from "../../ui";
 import { useT } from "../../i18n";
@@ -18,6 +18,7 @@ import {
   type DocumentCommercial,
 } from "@/lib/gestion/modele";
 import { conseils } from "@/lib/gestion/conseils";
+import { brouillonValable, poserBrouillon } from "../garde";
 import { useSaisie } from "../saisie";
 import { Avis, Choix, Texte, Nombre, LigneInfo, grille, classe, cadre, identite, useConfirmation, useEuros, type Props } from "./champs";
 
@@ -148,6 +149,12 @@ export function Dates({
     </div>
   );
 }
+const laisse = (projet: string) => `gestion:document-ouvert:${projet}`;
+/** Le devis ou la facture qu'il était en train d'écrire quand il est parti voir un autre onglet. Émis ou effacé entre-temps : plus rien à reprendre. */
+export function documentLaisse(g: Gestion): Fiche<Brouillon> | null {
+  const f = brouillonValable<Fiche<Brouillon>>(laisse(g.entreprise.id), ""), d = f && g.documents.find((x) => x.id === f.id);
+  return f && (d ? !d.valeur.numero : !f.version) ? f : null;
+}
 export default function Edition({
   g,
   busy,
@@ -161,7 +168,14 @@ export default function Edition({
   // Le brouillon du moment : SINA peut le compléter pendant qu'il l'écrit. Parti de l'ancienne version, « Enregistrer » était refusé à chaque fois.
   const actuel = g.documents.find((x) => x.id === fiche.id && !x.valeur.numero),
     serveur = actuel ? preparer(g, fiche.valeur.type, actuel) : fiche;
-  const { saisie: d, changer: set, change } = useSaisie(serveur.valeur, fiche.id);
+  const { saisie: d, changer: set, change, oublier } = useSaisie(serveur.valeur, fiche.id, "gestion:document");
+  // Un tour dans son agenda pour vérifier une date, et le devis était perdu : la Gestion le rouvre où il l'avait laissé.
+  useLayoutEffect(() => poserBrouillon(laisse(g.entreprise.id), change ? { depart: "", valeur: fiche } : null), [g.entreprise.id, change, fiche]);
+  const finir = (s?: string) => {
+    oublier();
+    poserBrouillon(laisse(g.entreprise.id), null);
+    fin(s);
+  };
   const e = g.entreprise.valeur,
     nette = e.factureTva === false,
     client = g.clients.find((c) => c.id === d.clientId)?.valeur;
@@ -175,7 +189,7 @@ export default function Edition({
         danger: true,
       }))
     )
-      fin();
+      finir();
   }
   const setL = (i: number, v: Partial<Ligne>) => set({ lignes: d.lignes.map((l, n) => (n === i ? { ...l, ...v } : l)) });
   const w = d.travail;
@@ -196,7 +210,7 @@ export default function Edition({
       onSubmit={async (e) => {
         e.preventDefault();
         const id = await enregistrer({ op: "brouillon", ...identite(serveur), valeur: d });
-        if (id) fin(id);
+        if (id) finir(id);
       }}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">

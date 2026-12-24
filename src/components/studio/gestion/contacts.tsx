@@ -37,7 +37,7 @@ export default function Contacts({ g, enregistrer, busy, devisPour, choisi = "",
   // Toujours la fiche du moment : un « Ne plus contacter » ou un avis noté se voient sans la rouvrir.
   const f = g.clients.find((x) => x.id === choisi) ?? null;
   // Une autre personne : ses coordonnées se chargent. La même, changée ailleurs : ce qu'il écrit reste, et le téléphone noté par SINA arrive à côté.
-  const { saisie: client, changer: set, envoi } = useSaisie(f?.valeur ?? nouveauClient, f?.id ?? "");
+  const { saisie: client, changer: set, envoi, reprise } = useSaisie(f?.valeur ?? nouveauClient, f?.id ?? "", `gestion:client:${g.entreprise.id}`);
   const [message, garder] = useState<MessagePret | null>(null);
   useEffect(() => garder(null), [choisi, f?.version]);
   // Ouverte depuis une demande ou un lien, la fiche voulue vient sous les yeux : sans cela, il voyait d'abord « Le bon moment pour leur écrire ».
@@ -306,7 +306,7 @@ export default function Contacts({ g, enregistrer, busy, devisPour, choisi = "",
           {f && message && <MessagePretCarte projectId={carnet.id} message={message} envoiGeste={carnet.vue?.envoiGeste ?? false} />}
           {f && <Histoire key={f.id} client={f.id} />}
           {f ? (
-            <details className="rounded-2xl border border-line p-3" data-coordonnees>
+            <details className="rounded-2xl border border-line p-3" data-coordonnees open={reprise || undefined}>
               <summary className="cursor-pointer text-sm font-medium">
                 {t("Ses coordonnées et son accord", "Their details and consent")} {!f.valeur.adresse && <span className="font-normal text-muted">· {t("adresse à compléter", "address missing")}</span>}
               </summary>
