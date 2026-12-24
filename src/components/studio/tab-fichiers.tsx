@@ -11,6 +11,7 @@ import { AssetThumb, JobProgress, ROLE_LABEL, useActive, type AssetView } from "
 import { AssetViewer } from "./asset-viewer";
 import { FichierUtilise, genreDuFichier, mettreALaCorbeille, type Sert } from "./fichier-utilise";
 import { envoyerFichiers, useRelecture, type Envoi } from "./publications-commun";
+import { useGarde } from "./garde";
 import { useT } from "../i18n";
 
 export type FolderView = { id: string; name: string; parentId: string | null; system: boolean; key: string | null; count: number; total?: number };
@@ -24,7 +25,7 @@ export default function TabFichiers() {
   const [folder, setFolder] = useState<string | null>(null);
   const [q, setQ] = useState(""), [mots, setMots] = useState("");
   const [trash, setTrash] = useState(false);
-  const [layout, setLayout] = useState<"grid" | "list">("grid");
+  const [layout, setLayout] = useGarde("fichiers:disposition", "grid", ["grid", "list"]);
   const [viewer, setViewer] = useState<AssetView | null>(null);
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [moveOpen, setMoveOpen] = useState(false);
@@ -51,6 +52,8 @@ export default function TabFichiers() {
   useRelecture(() => void reload(), /files|folders|classify|tache-finie/);
   useEffect(() => { if (!retour) return; const h = setTimeout(() => setRetour(null), 9000); return () => clearTimeout(h); }, [retour]);
   const folders = data?.folders ?? [], assets = charge ? [] : data?.assets ?? [];
+  // Choisis et toujours là : un fichier parti par sa fiche ou par SINA quitte la sélection.
+  const choisis = assets.filter((a) => sel.has(a.id)).map((a) => a.id);
   const children = (pid: string | null) => folders.filter((f) => f.parentId === pid);
   const path = useMemo(() => {
     const out: FolderView[] = [];
@@ -67,7 +70,8 @@ export default function TabFichiers() {
   };
 
   const importer = async (files: File[]) => {
-    if (!files.length || envoi) return;
+    if (!files.length) return;
+    if (envoi) return toast("info", t("Un import est déjà en cours. Attendez qu'il finisse, puis ajoutez ces fichiers.", "An upload is already running. Wait for it to finish, then add these files."));
     setRates([]);
     const r = await envoyerFichiers(id, files, { folderId: trash || mots ? null : folder, t, avance: (fait, total) => setEnvoi({ fait, total }) });
     setEnvoi(null);
@@ -186,7 +190,7 @@ export default function TabFichiers() {
             ) : layout === "grid" ? (
               <div className="grid grid-cols-2 gap-3 @xl:grid-cols-3 @3xl:grid-cols-4 @5xl:grid-cols-5" data-grille-fichiers>
                 {assets.map((a) => (
-                  <div key={a.id} data-fichier={a.id} draggable onDragStart={(e) => e.dataTransfer.setData("text/assets", [...new Set([...sel, a.id])].join(","))} className={cx("relative min-w-0 overflow-hidden rounded-2xl border bg-card", sel.has(a.id) ? "border-signal ring-2 ring-signal" : "border-line")}>
+                  <div key={a.id} data-fichier={a.id} draggable onDragStart={(e) => e.dataTransfer.setData("text/assets", [...new Set([...choisis, a.id])].join(","))} className={cx("relative min-w-0 overflow-hidden rounded-2xl border bg-card", sel.has(a.id) ? "border-signal ring-2 ring-signal" : "border-line")}>
                     <button type="button" onClick={() => setViewer(a)} className="block w-full text-left"><AssetThumb a={a} className="aspect-square w-full" />
                       <span className="block p-2.5"><span className="line-clamp-2 text-sm font-medium leading-snug [overflow-wrap:anywhere]">{a.name}</span><span className="mt-0.5 block text-xs text-muted">{ROLE_LABEL[a.role ?? ""] ?? t(...genreDuFichier(a.kind))}</span></span></button>
                     <label className="absolute left-0 top-0 grid size-11 cursor-pointer place-items-center"><input type="checkbox" checked={sel.has(a.id)} onChange={(e) => cocher(a, e.target.checked)} className="size-5 accent-[var(--signal)]" aria-label={t(`Choisir ${a.name}`, `Select ${a.name}`)} /></label>
@@ -202,10 +206,10 @@ export default function TabFichiers() {
           {assets.length >= 400 && <p className="text-center text-sm text-muted">{t("Les 400 plus récents. Cherchez un nom pour retrouver un fichier plus ancien.", "The 400 most recent. Search a name to find an older file.")}</p>}
           <button type="button" onClick={() => (aller(null), setTrash(!trash))} className="flex min-h-11 items-center gap-2 justify-self-start text-sm text-muted underline-offset-4 hover:underline @4xl:hidden" data-corbeille><Trash2 className="size-4" aria-hidden />{trash ? t("Revenir à mes fichiers", "Back to my files") : t("Voir la corbeille", "See the trash")}</button>
 
-          {sel.size > 0 && <div className="sticky bottom-[var(--ss-bas,12px)] z-30 flex flex-wrap items-center gap-2 rounded-2xl bg-ink py-2 pl-4 pr-2 text-sm text-paper shadow-soft" data-choisis>
-            <span className="mr-auto">{t(`${sel.size} choisi${sel.size > 1 ? "s" : ""}`, `${sel.size} selected`)}</span>
+          {choisis.length > 0 && <div className="sticky bottom-[var(--ss-bas,12px)] z-30 flex flex-wrap items-center gap-2 rounded-2xl bg-ink py-2 pl-4 pr-2 text-sm text-paper shadow-soft" data-choisis>
+            <span className="mr-auto">{t(`${choisis.length} choisi${choisis.length > 1 ? "s" : ""}`, `${choisis.length} selected`)}</span>
             {!trash && <Button size="sm" className="min-h-11" variant="secondary" icon={<MoveRight className="size-4" />} onClick={() => setMoveOpen(true)}>{t("Ranger", "Move")}</Button>}
-            {trash ? <Button size="sm" className="min-h-11" variant="secondary" loading={busy === "remettre"} icon={<ArchiveRestore className="size-4" />} onClick={() => remettre([...sel])}>{t("Remettre", "Put back")}</Button> : <Button size="sm" className="min-h-11" variant="secondary" loading={busy === "supprimer"} icon={<Trash2 className="size-4" />} onClick={() => supprimer([...sel])} data-supprimer-choisis>{t("Supprimer", "Delete")}</Button>}
+            {trash ? <Button size="sm" className="min-h-11" variant="secondary" loading={busy === "remettre"} icon={<ArchiveRestore className="size-4" />} onClick={() => remettre(choisis)}>{t("Remettre", "Put back")}</Button> : <Button size="sm" className="min-h-11" variant="secondary" loading={busy === "supprimer"} icon={<Trash2 className="size-4" />} onClick={() => supprimer(choisis)} data-supprimer-choisis>{t("Supprimer", "Delete")}</Button>}
             <button type="button" onClick={() => setSel(new Set())} className="grid size-11 place-items-center" aria-label={t("Ne plus rien choisir", "Clear selection")}><X className="size-4" /></button>
           </div>}
         </div>
@@ -218,7 +222,7 @@ export default function TabFichiers() {
         {nommer && <form onSubmit={enregistrerNom} className="grid gap-5"><Field label={t("Nom du dossier", "Folder name")} htmlFor="nom-dossier" error={faute}><Input id="nom-dossier" value={nommer.nom} maxLength={120} onChange={(e) => setNommer({ ...nommer, nom: e.target.value })} autoFocus /></Field><div className="flex justify-end gap-2"><Button type="button" variant="ghost" onClick={() => setNommer(null)}>{t("Annuler", "Cancel")}</Button><Button type="submit" disabled={!nommer.nom.trim()} loading={busy === "nommer"}>{nommer.dossier ? t("Renommer", "Rename") : t("Créer", "Create")}</Button></div></form>}
       </Modal>
       <Modal open={moveOpen} onClose={() => setMoveOpen(false)} title={t("Ranger dans quel dossier ?", "Move to which folder?")}>
-        <ChoixDossier folders={folders} actuel={folder} busy={!!busy} onChoix={(vers) => deplacer([...sel], vers)} />
+        <ChoixDossier folders={folders} actuel={folder} busy={!!busy} onChoix={(vers) => deplacer(choisis, vers)} />
       </Modal>
     </div>
   );

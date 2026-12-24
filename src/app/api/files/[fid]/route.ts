@@ -1,13 +1,13 @@
 import {changeFileMetadata,restoreFileMetadata} from '@/lib/library-local-change';
 import { fluxDuFichier } from "@/lib/flux-fichier";
 import fs from "node:fs";
-import { recordMediaRejection } from "@/lib/brain/rejections";
+import { oublierLeRefus, recordMediaRejection } from "@/lib/brain/rejections";
 import { z } from "zod";
 import { all, json, now, one, run } from "@/lib/db";
 import { body, handle, ok, parseRange } from "@/lib/http";
 import { HttpError, ownedProject, requireUser } from "@/lib/auth";
 import { getAsset, publicAssetSummary, usagesOf, type Asset } from "@/lib/library";
-import { ouSertLeFichier } from "@/lib/fichiers-utilises";
+import { ouPoserLeFichier, ouSertLeFichier } from "@/lib/fichiers-utilises";
 import { nomAuTelechargement } from "@/lib/nom-de-fichier";
 import { storagePath } from "@/lib/storage";
 import { L, uiLang } from "@/lib/i18n-server";
@@ -34,7 +34,7 @@ export const GET = handle(async (req: Request, ctx: { params: Promise<{ fid: str
     const derived = all<Asset>("SELECT * FROM assets WHERE source_asset_id = ? AND project_id = ? AND user_id = ? AND deleted_at IS NULL", a.id, a.project_id, a.user_id);
     const candidate = a.source_asset_id ? getAsset(a.source_asset_id) : null;
     const source = candidate?.project_id === a.project_id && candidate?.user_id === a.user_id ? candidate : null;
-    return ok({ asset: publicAssetSummary(a), usages: usagesOf(a.id), sert: ouSertLeFichier({ id: a.project_id }, a.id), versions: versions.map(publicAssetSummary), derived: derived.map(publicAssetSummary), source: source ? publicAssetSummary(source) : null });
+    return ok({ asset: publicAssetSummary(a), usages: usagesOf(a.id), sert: ouSertLeFichier({ id: a.project_id }, a.id), places: ouPoserLeFichier({ id: a.project_id }, a.kind), versions: versions.map(publicAssetSummary), derived: derived.map(publicAssetSummary), source: source ? publicAssetSummary(source) : null });
   }
   const key = u.get("thumb") === "1" && a.thumb_key ? a.thumb_key : a.storage_key;
   const file = storagePath(key);
@@ -59,13 +59,17 @@ export const GET = handle(async (req: Request, ctx: { params: Promise<{ fid: str
   return new Response(fluxDuFichier(file), { headers: { ...headers, "Content-Length": String(stat.size) } });
 });
 
+const META = "CASE WHEN json_valid(meta) THEN meta ELSE '{}' END";
+
 export const PATCH = handle(async (req: Request, ctx: { params: Promise<{ fid: string }> }) => {
   const a = await assetOf(ctx);
   const b = await body(req, z.object({ name: z.string().trim().min(1).max(200).optional(), folderId: z.string().nullable().optional(), status: z.enum(["ready", "review", "approved", "rejected"]).optional(), starred: z.boolean().optional(), restore: z.boolean().optional() }));
   if (b.name !== undefined || b.folderId !== undefined) changeFileMetadata({assetId:a.id,projectId:a.project_id,userId:a.user_id},{name:b.name,folderId:b.folderId});
   if (b.status) run("UPDATE assets SET status = ? WHERE id = ?", b.status, a.id);
   // Média créatif écarté par le client : refus mémorisé pour les prochains visuels et photos (Project Brain).
-  if (b.status === "rejected" && a.status !== "rejected" && a.project_id) recordMediaRejection(a.project_id, a);
+  if (b.status === "rejected" && a.status !== "rejected") { const refus = recordMediaRejection(a.project_id, a); if (refus) run(`UPDATE assets SET meta=json_set(${META},'$.refusGarde',?) WHERE id=?`, refus, a.id); }
+  // Remis ou validé après un refus : l'image sert de nouveau partout, et ce refus-là ne pèse plus sur les prochaines.
+  if (b.status && b.status !== "rejected") { oublierLeRefus(json<{ refusGarde?: string }>(a.meta, {}).refusGarde); run(`UPDATE assets SET meta=json_remove(${META},'$.userRejected','$.refusGarde') WHERE id=?`, a.id); }
   if (b.starred !== undefined) run("UPDATE assets SET starred = ? WHERE id = ?", b.starred ? 1 : 0, a.id);
   if (b.restore) restoreFileMetadata({assetId:a.id,projectId:a.project_id,userId:a.user_id});
   return ok({ asset: publicAssetSummary(getAsset(a.id)!) });

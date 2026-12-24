@@ -405,6 +405,7 @@ export function publicAssetSummary(a: Asset) {
     origin: a.origin,
     status: a.status,
     starred: !!a.starred,
+    ...(a.deleted_at ? { corbeille: true } : {}),
     version: a.version,
     versionOf: localRef(a.version_of),
     sourceAssetId: localRef(a.source_asset_id),

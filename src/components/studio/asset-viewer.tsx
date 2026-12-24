@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
+  ArchiveRestore,
   Check,
   Crop,
   Download,
@@ -43,11 +44,16 @@ import { useProject } from "./project-context";
 import { AssetThumb, ROLE_LABEL, StatusBadge, type AssetView } from "./common";
 import { ChoixDossier, type FolderView } from "./tab-fichiers";
 import { FichierUtilise, genreDuFichier, mettreALaCorbeille, OuIlSertListe, type Sert } from "./fichier-utilise";
+import { useRelecture } from "./publications-commun";
 import { useLang, useT } from "../i18n";
 
+/** `corbeille` : il attend à la corbeille ; il s'y remet, il ne s'y supprime plus. */
+type Vu = AssetView & { corbeille?: boolean };
 type Info = {
-  asset: AssetView;
+  asset: Vu;
   sert?: Sert[];
+  /** Les parties du site qui savent montrer ce fichier. */
+  places?: { template: string; section: string; name: string }[];
   versions: AssetView[];
   derived: AssetView[];
   source: AssetView | null;
@@ -64,21 +70,21 @@ export function familles<V extends Lie>(a: { id: string; kind: string }, d: { so
   ] as { titre: [string, string]; liste: V[] }[]).filter((f) => f.liste.length > 0);
 }
 
-export function AssetViewer({
-  asset,
-  onClose,
-  onChanged,
-  onRetire,
-  dossiers,
-}: {
-  asset: AssetView | null;
+type Props = {
   onClose: () => void;
   onChanged?: () => void;
   /** Mis à la corbeille : l'écran propose de le remettre. Sans lui, la fenêtre le dit et se ferme. */
   onRetire?: (id: string) => void;
   /** Dossiers du projet : avec eux, le fichier se range d'ici. */
   dossiers?: FolderView[];
-}) {
+};
+
+/** Une fiche par fichier : ouverte après une autre, elle montrait l'ancien, et un geste rapide partait sur lui. */
+export function AssetViewer({ asset, ...p }: Props & { asset: AssetView | null }) {
+  return asset ? <Fiche key={asset.id} asset={asset} {...p} /> : null;
+}
+
+function Fiche({ asset, onClose, onChanged, onRetire, dossiers }: Props & { asset: Vu }) {
   const router = useRouter();
   const { id: projectId, reload } = useProject();
   const toast = useToast();
@@ -86,32 +92,26 @@ export function AssetViewer({
   // Après un changement de modèle ou une modification dans l'éditeur, le studio rend une NOUVELLE image : la fiche
   // passe alors sur cette dernière version (l'ancienne reste dans les versions et restaurable dans l'éditeur).
   const [swap, setSwap] = useState<string | null>(null);
-  useEffect(() => setSwap(null), [asset?.id]);
-  const viewId = swap ?? asset?.id ?? null;
+  const viewId = swap ?? asset.id;
   useALEcran("fichier", viewId);
-  const { data, reload: reloadInfo } = useApi<Info>(
-    viewId ? `/api/files/${viewId}?info=1` : null,
-  );
-  const { data: theme } = useApi<any>(
-    asset ? `/api/projects/${projectId}/theme` : null,
-  );
+  const { data, reload: reloadInfo } = useApi<Info>(`/api/files/${viewId}?info=1`);
+  // L'envoi vers Canva dure plus que quelques secondes : la fiche se relit quand il a fini, et montre son lien.
+  useRelecture(() => void reloadInfo(), /\/canva|tache-finie/);
   // Canva ne se montre que s'il est vraiment relié.
-  const { data: comptes } = useApi<{ connections: { provider: string; status: string }[] }>(asset ? `/api/connections?project=${projectId}` : null);
+  const { data: comptes } = useApi<{ connections: { provider: string; status: string }[] }>(`/api/connections?project=${projectId}`);
   const canvaRelie = !!comptes?.connections.some((c) => c.provider === "canva" && c.status === "active");
   const [nom, setNom] = useState<string | null>(null);
   const [ranger, setRanger] = useState(false);
   const [prevenir, setPrevenir] = useState<Sert[] | null>(null);
   const [occupe, setOccupe] = useState<string | null>(null);
   const busy = occupe ?? "";
-  useEffect(() => { setNom(null); setRanger(false); setPrevenir(null); }, [asset?.id]);
   const [target, setTarget] = useState("");
   const [recadrer, setRecadrer] = useState(false);
   // Où mène ce qui vient d'être préparé (publication, publicité) : un lien, jamais une phrase sans suite.
   const [suite, setSuite] = useState<{ href: string; label: string } | null>(null);
   const vivant = useRef(true);
   useEffect(() => { vivant.current = true; return () => { vivant.current = false; }; }, []);
-  useEffect(() => { setRecadrer(false); setSuite(null); setOccupe(null); }, [asset?.id]);
-  useEffect(() => setSuite(null), [swap]);
+  useEffect(() => { setNom(null); setRanger(false); setPrevenir(null); setSuite(null); setTarget(""); }, [swap]);
   const [editDoc, setEditDoc] = useState<string | null>(null);
   const followDoc = async (docKey: string) => {
     try {
@@ -126,7 +126,6 @@ export function AssetViewer({
     }
     onChanged?.();
   };
-  if (!asset) return null;
   const a = data?.asset ?? asset;
   // Un seul geste à la fois : un double clic ne fait jamais deux fois la même chose.
   const faire = async (cle: string, fn: () => Promise<void>) => {
@@ -149,7 +148,8 @@ export function AssetViewer({
       await reloadInfo();
       onChanged?.();
     });
-  const status = (s: string) => changer("status", { status: s }, s === "rejected" ? t("Mis de côté : à retrouver dans « Écartées ».", "Set aside: find it under “Rejected”.") : undefined);
+  // Fichiers n'a pas de rubrique « Écartées » : là, on dit ce que le geste change.
+  const status = (s: string) => changer("status", { status: s }, s === "rejected" ? (dossiers ? t("Mis de côté : le Studio ne s'en sert plus.", "Set aside: the Studio no longer uses it.") : t("Mis de côté : à retrouver dans « Écartées ».", "Set aside: find it under “Rejected”.")) : undefined);
   const supprimer = (confirme = false) =>
     faire("supprimer", async () => {
       const r = await mettreALaCorbeille([a.id], confirme);
@@ -165,18 +165,19 @@ export function AssetViewer({
     faire("fond", async () => {
       const { jobId } = await api<{ jobId: string }>(`/api/projects/${projectId}/images/gratuit`, { body: { action: "detourer", assetId: a.id } });
       const depart = Date.now();
-      while (vivant.current && Date.now() - depart < 5 * 60_000) {
+      // La fiche refermée, il suit quand même le retrait jusqu'au bout : réussi ou raté, il le dit.
+      while (Date.now() - depart < 5 * 60_000) {
         await new Promise((ok) => setTimeout(ok, 1500));
         const { job } = await api<{ job: { status: string; error: string | null; message?: string | null; result?: { assetId?: string } | null } }>(`/api/jobs/${jobId}`);
         if (job.status === "done" && job.result?.assetId) {
           toast("ok", t("Le fond est retiré. L'image de départ est toujours là.", "Background removed. The original image is still there."));
-          setSwap(job.result.assetId);
+          if (vivant.current) setSwap(job.result.assetId);
           onChanged?.();
           return;
         }
         if (["failed", "cancelled", "blocked"].includes(job.status)) throw new Error(job.error || job.message || t("Le fond n'a pas pu être retiré. Votre image est intacte.", "The background couldn't be removed. Your image is untouched."));
       }
-      if (vivant.current) toast("info", t("Le retrait du fond continue : l'image arrivera dans votre banque.", "Background removal is still running: the image will land in your bank."));
+      toast("info", t("Le retrait du fond continue : l'image arrivera dans votre banque.", "Background removal is still running: the image will land in your bank."));
     });
   const toAd = () =>
     faire("publicite", async () => {
@@ -237,19 +238,12 @@ export function AssetViewer({
               "Fetching the Canva export.",
             ),
       );
-      setTimeout(reloadInfo, 4000);
     } catch (e) {
       toast("bad", (e as Error).message);
     }
   };
   const PAGES: Record<string, string> = { index: t("Accueil", "Home"), product: t("Page produit", "Product page"), "page.about": t("Page À propos", "About page") };
-  const sections = (theme?.current?.structure ?? [])
-    .filter((tp: any) =>
-      ["index", "product", "page.about"].includes(tp.template),
-    )
-    .flatMap((tp: any) =>
-      tp.sections.map((s: any) => ({ ...s, template: tp.template })),
-    );
+  const sections = data?.places ?? [];
   return (
     <Modal open onClose={() => { if (!prevenir) onClose(); }} title={a.name} wide>
       {recadrer ? (
@@ -299,14 +293,16 @@ export function AssetViewer({
           ) : ranger && dossiers ? (
             <div className="rounded-2xl border border-line p-3">
               <p className="mb-2 font-medium">{t("Ranger dans", "Move to")}</p>
-              <div className="max-h-64 overflow-y-auto"><ChoixDossier folders={dossiers} actuel={a.folderId ?? null} busy={!!occupe} onChoix={(vers) => void changer("ranger", { folderId: vers }, t("Rangé.", "Moved."))} /></div>
+              <div className="max-h-64 overflow-y-auto"><ChoixDossier folders={dossiers} actuel={a.folderId ?? null} busy={!!occupe} onChoix={(vers) => void changer("ranger", { folderId: vers, ...(a.corbeille ? { restore: true } : {}) }, t("Rangé.", "Moved."))} /></div>
               <Button size="sm" variant="ghost" className="mt-2" onClick={() => setRanger(false)}>{t("Annuler", "Cancel")}</Button>
             </div>
           ) : (
             <div className="flex flex-wrap gap-2" data-fichier-gestes>
               <Button size="sm" className="min-h-11" variant="secondary" icon={<Pencil className="size-4" />} onClick={() => setNom(a.name)}>{t("Renommer", "Rename")}</Button>
               {dossiers && <Button size="sm" className="min-h-11" variant="secondary" icon={<FolderInput className="size-4" />} onClick={() => setRanger(true)}>{t("Ranger", "Move")}</Button>}
-              <Button size="sm" className="min-h-11" variant="ghost" loading={occupe === "supprimer"} icon={<Trash2 className="size-4" />} onClick={() => void supprimer()} data-supprimer-fichier>{t("Supprimer", "Delete")}</Button>
+              {a.corbeille
+                ? <Button size="sm" className="min-h-11" variant="secondary" loading={occupe === "corbeille"} icon={<ArchiveRestore className="size-4" />} onClick={() => void changer("corbeille", { restore: true }, t("Fichier remis à sa place.", "File put back."))} data-sortir-de-la-corbeille>{t("Remettre", "Put back")}</Button>
+                : <Button size="sm" className="min-h-11" variant="ghost" loading={occupe === "supprimer"} icon={<Trash2 className="size-4" />} onClick={() => void supprimer()} data-supprimer-fichier>{t("Supprimer", "Delete")}</Button>}
             </div>
           )}
           <dl className="grid grid-cols-2 gap-2 text-xs">
@@ -495,10 +491,10 @@ export function AssetViewer({
                   <option value="">
                     {t("Où sur votre site ?", "Where on your site?")}
                   </option>
-                  {sections.map((s: any) => (
+                  {sections.map((s) => (
                     <option
-                      key={`${s.template}|${s.id}`}
-                      value={`${s.template}|${s.id}`}
+                      key={`${s.template}|${s.section}`}
+                      value={`${s.template}|${s.section}`}
                     >
                       {PAGES[s.template]} · {s.name}
                     </option>
