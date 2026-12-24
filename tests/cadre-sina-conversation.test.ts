@@ -172,6 +172,11 @@ describe("rien ne se perd et rien n'échoue en silence, à l'écran", () => {
   it("une relecture manquée se refait : « Ta création se prépare… » ne reste plus affiché pour toujours", () => {
     expect(fil).toMatch(/\.catch\(\(\) => \{ manquees\.current\+\+; setV\(\(x\) => x && \{ \.\.\.x \}\); \}\)/);
   });
+  it("ce qu'il lui a dit depuis son téléphone se lit sur l'ordinateur resté ouvert : la conversation se relit à la fin d'une tâche, comme les autres écrans", () => {
+    expect(fil).toContain("useRelecture(() => void load().catch(() => undefined), /\\/tache-finie$/);");
+    // La brique commune relit aussi quand un autre écran a parlé à SINA.
+    expect(ecran("publications-commun.tsx")).toContain('window.addEventListener("syna:refresh", agent)');
+  });
   it("arrêt, accord, ouverture et envoi d'un fichier : un refus se lit", () => {
     expect(fil).toContain("SINA n'a pas pu être arrêtée.");
     expect(fil).toMatch(/\/decision`[\s\S]{0,140}setError\(e\.message\); await load\(\)/);

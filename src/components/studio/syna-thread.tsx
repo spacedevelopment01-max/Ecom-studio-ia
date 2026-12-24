@@ -705,8 +705,9 @@ export function SynaThread({ projectId, compact = false, subscriptionKey, confir
     setV(view);
   }, [projectId, subscriptionKey]);
   useEffect(() => { load().catch((e) => setError(e.message)); }, [load]);
-  // Demande envoyée depuis un autre onglet (désignation dans la Boutique) : le fil se relit et suit SINA en direct.
-  useEffect(() => { const on = () => { load().catch(() => undefined); }; addEventListener("syna:refresh", on); return () => removeEventListener("syna:refresh", on); }, [load]);
+  // Demande envoyée depuis un autre onglet (désignation dans la Boutique) : le fil se relit et suit SINA en direct. Ce qu'il lui a dit depuis son téléphone, ou ce
+  // qu'une tâche vient de finir, s'y lit aussi : la conversation restait la seule page à ne pas se relire.
+  useRelecture(() => void load().catch(() => undefined), /\/tache-finie$/);
 
   // Suivi de l'exécution : relecture régulière tant que SINA travaille, puis rafraîchissement des onglets du Studio.
   const background = !!v?.background;
