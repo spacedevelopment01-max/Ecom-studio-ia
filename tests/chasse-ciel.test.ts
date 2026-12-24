@@ -55,6 +55,23 @@ describe("la musique du ciel", () => {
     vi.useRealTimers();
   });
 
+  it("elle continue d'un ciel à l'autre, et se tait sur un onglet où aucun bouton ne pourrait la couper", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("window", { AudioContext: Son, setInterval: () => 1, clearInterval() {}, setTimeout: () => 1 });
+    const { musique, musiqueAllumee, suivreLaMusique } = await import("@/components/studio/ciel/son");
+    const accueil = suivreLaMusique(() => {});
+    await musique(true);
+    accueil();
+    await vi.advanceTimersByTimeAsync(1500);
+    const projet = suivreLaMusique(() => {});
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(musiqueAllumee()).toBe(true);
+    projet();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(musiqueAllumee()).toBe(false);
+    vi.useRealTimers();
+  });
+
   it("aucun écran ne garde sa propre idée du son", () => {
     for (const f of ["ciel-outils", "ciel-accueil"]) { const s = lire(`src/components/studio/ciel/${f}.tsx`); expect(s, f).toContain("useMusique()"); expect(s, f).not.toMatch(/setSon|onSon/); }
     expect(lire("src/components/studio/project-constellation.tsx")).not.toMatch(/setSon|onSon/);

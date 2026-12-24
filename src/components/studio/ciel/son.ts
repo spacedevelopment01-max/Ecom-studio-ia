@@ -5,7 +5,7 @@
  *   étoile ou qu'une étoile s'allume, seulement si le client a allumé le son.
  * Le son ne démarre jamais tout seul : même allumé la dernière fois, il attend un geste du client.
  *
- * La musique continue quand il change de page : chaque bouton suit donc la musique elle-même (`useMusique`), jamais ce qu'il
+ * La musique continue d'un ciel à l'autre, et se tait ailleurs : chaque bouton suit donc la musique elle-même (`useMusique`), jamais ce qu'il
  * a fait lui. Il disait « Musique du ciel » sur la page suivante alors qu'elle jouait, et le premier appui ne faisait rien.
  */
 import { useSyncExternalStore } from "react";
@@ -90,7 +90,11 @@ export async function musique(allumer: boolean): Promise<boolean> {
 }
 /** La musique joue-t-elle en ce moment, d'où qu'on l'ait allumée ? */
 export const musiqueAllumee = () => !!etat?.nappe && etat.ctx.state === "running";
-export const suivreLaMusique = (f: () => void) => { suiveurs.add(f); return () => void suiveurs.delete(f); };
+/** Là où la musique joue, un bouton la coupe : quitter la dernière page qui en a un la fait taire. Quatre secondes, le temps de passer d'un ciel à l'autre. */
+export const suivreLaMusique = (f: () => void) => {
+  suiveurs.add(f);
+  return () => { suiveurs.delete(f); setTimeout(() => { if (!suiveurs.size && etat?.nappe) void endormir(); }, 4000); };
+};
 export const useMusique = () => useSyncExternalStore(suivreLaMusique, musiqueAllumee, () => false);
 
 /** Le son est-il allumé pour les notes du ciel (contexte réveillé par un geste) ? */
