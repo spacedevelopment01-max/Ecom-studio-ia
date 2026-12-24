@@ -16,7 +16,8 @@ const images = new Map<string, Promise<HTMLImageElement | null>>();
 export function useFontCatalog(): FontCatalog | null {
   const [cat, setCat] = useState<FontCatalog | null>(null);
   useEffect(() => {
-    catalogPromise ??= api<{ fonts: FontCatalog }>("/api/fonts").then((r) => r.fonts);
+    // Une lecture ratée (réseau) n'est pas gardée : la prochaine ouverture recommence, au lieu d'un éditeur sans polices jusqu'au rechargement.
+    catalogPromise ??= api<{ fonts: FontCatalog }>("/api/fonts").then((r) => r.fonts, (e) => { catalogPromise = null; throw e; });
     let live = true;
     catalogPromise.then((c) => live && setCat(c)).catch(() => live && setCat({}));
     return () => {
@@ -46,7 +47,8 @@ export function loadImage(assetId: string): Promise<HTMLImageElement | null> {
     p = new Promise((resolve) => {
       const img = new Image();
       img.onload = () => resolve(img);
-      img.onerror = () => resolve(null);
+      // Même règle pour une photo : elle est redemandée au changement suivant, quelques secondes plus tard.
+      img.onerror = () => { resolve(null); setTimeout(() => images.delete(assetId), 5000); };
       img.src = `/api/files/${assetId}`;
     });
     images.set(assetId, p);

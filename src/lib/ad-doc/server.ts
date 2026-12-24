@@ -4,6 +4,7 @@
  */
 import { createCanvas, loadImage, Path2D } from "@napi-rs/canvas";
 import { contrast } from "../color";
+import { L } from "../i18n-server";
 import { ensureFonts, font } from "../media/fonts";
 import { layoutText, renderDoc, type RenderEnv } from "./render";
 import { setCanvasFactory } from "./image-fx";
@@ -87,21 +88,21 @@ export function docMetrics(doc: AdDocument, images: RenderEnv["images"]): DocMet
     minContrast = Math.min(minContrast, cr);
     minFont = Math.min(minFont, b.size);
     area += b.w * b.h;
-    if (cr < 4.5) problems.push({ layerId: l.id, code: "illegible", message: `contraste ${cr}:1 (4,5:1 au moins)` });
-    if (b.size < 22) problems.push({ layerId: l.id, code: "illegible", message: `texte de ${b.size} px : trop petit sur mobile` });
+    if (cr < 4.5) problems.push({ layerId: l.id, code: "illegible", message: L(`contraste ${cr}:1 (4,5:1 au moins)`, `contrast ${cr}:1 (at least 4.5:1)`) });
+    if (b.size < 22) problems.push({ layerId: l.id, code: "illegible", message: L(`texte de ${b.size} px : trop petit sur mobile`, `${b.size} px text: too small on a phone`) });
     if (["title", "subtitle", "body", "cta"].includes(l.role) && !inSafe(b)) {
       safeOverflow = true;
-      problems.push({ layerId: l.id, code: "safe_zone", message: "dans la zone recouverte par l'interface de la plateforme" });
+      problems.push({ layerId: l.id, code: "safe_zone", message: L("dans la zone recouverte par l'interface de la plateforme", "in the area covered by the platform's interface") });
     }
     if (product && overlap(b, product) > b.w * b.h * (l.kind === "button" ? 0.1 : 0.04)) {
       productOverlap = true;
-      problems.push({ layerId: l.id, code: "product_overlap", message: "recouvre le produit" });
+      problems.push({ layerId: l.id, code: "product_overlap", message: L("recouvre le produit", "covers the product") });
     }
   }
   // Un texte qui passe sous (ou sur) le bouton : illisible, même si chacun est lisible seul.
   // Bouton plein ou lien souligné (texte de rôle « cta ») : même règle.
   for (const t of drawn.filter((d) => d.l.kind === "text" && d.l.role !== "cta"))
     for (const btn of drawn.filter((d) => d.l.kind === "button" || d.l.role === "cta"))
-      if (overlap(t.b, btn.b) > 0) problems.push({ layerId: t.l.id, code: "text_overlap", message: "chevauche le bouton" });
+      if (overlap(t.b, btn.b) > 0) problems.push({ layerId: t.l.id, code: "text_overlap", message: L("chevauche le bouton", "overlaps the button") });
   return { minFontPx: minFont === 999 ? 0 : minFont, textContrast: minContrast, textShare: Math.round((area / (W * H)) * 100) / 100, safeOverflow, productOverlap, textOverlap: problems.some((x) => x.code === "text_overlap"), headlineLines, problems };
 }

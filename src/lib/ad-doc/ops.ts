@@ -90,7 +90,7 @@ export function applyOp(doc: AdDocument, o: DocOp): AdDocument {
     case "lock":
       return set({ ...cur!, locked: o.locked, userEdited: true });
     case "duplicate": {
-      const copy = { ...cur!, id: o.newId, name: `${cur!.name} (copie)`, x: cur!.x + 24, y: cur!.y + 24, locked: false, userEdited: true };
+      const copy = { ...cur!, id: o.newId, name: `${cur!.name} (copie)`.slice(0, 80), x: cur!.x + 24, y: cur!.y + 24, locked: false, userEdited: true };
       layers.splice(at + 1, 0, copy);
       return { ...doc, layers, meta: { ...doc.meta, source: "user" } };
     }

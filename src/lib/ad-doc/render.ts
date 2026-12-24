@@ -4,7 +4,7 @@
  * correspondance des polices et les images déjà chargées. Ce qui est vu dans l'éditeur est ce qui est exporté.
  */
 import { processedImage, reflectionOf } from "./image-fx";
-import type { AdDocument, Fill, ImageLayer, Layer, Shadow, ShapeLayer, TextLayer } from "./types";
+import type { AdDocument, ButtonLayer, Fill, ImageLayer, Layer, Shadow, ShapeLayer, TextLayer } from "./types";
 
 /** Sous-ensemble de CanvasRenderingContext2D commun au navigateur et à @napi-rs/canvas. */
 export type Ctx2D = any;
@@ -54,6 +54,33 @@ export function layoutText(ctx: Ctx2D, l: Pick<TextLayer, "text" | "font" | "w" 
   }
   ctx.font = env.font(l.font.family, l.font.weight, min, l.font.italic);
   return done(min, wrap(ctx, text, l.w));
+}
+
+/** Part de la largeur d'un bouton que son libellé peut prendre. */
+const LIBELLE = 0.86;
+
+/** Taille à laquelle un texte est vraiment dessiné : réduite pour tenir dans son cadre, ou dans son bouton (jusqu'à 60 %, plutôt que de déborder). */
+export function tailleDessinee(ctx: Ctx2D, l: TextLayer | ButtonLayer, env: Pick<RenderEnv, "font">): number {
+  if (l.kind === "text") return layoutText(ctx, l, env).size;
+  let size = l.font.size;
+  ctx.font = env.font(l.font.family, l.font.weight, size, l.font.italic);
+  while (size > l.font.size * 0.6 && ctx.measureText(l.text).width > l.w * LIBELLE) {
+    size -= 1;
+    ctx.font = env.font(l.font.family, l.font.weight, size, l.font.italic);
+  }
+  return size;
+}
+
+/**
+ * Taille choisie à la main : c'est celle qui se voit. Un texte n'est plus réduit à son ancien cadre, le cadre suit ses lignes ; un bouton s'élargit des
+ * deux côtés quand son libellé n'y tient plus. Avant, passé la taille du cadre, le réglage ne changeait plus rien.
+ */
+export function tailleChoisie(ctx: Ctx2D, l: TextLayer | ButtonLayer, size: number, env: Pick<RenderEnv, "font">): Partial<TextLayer> | Partial<ButtonLayer> {
+  const font = { ...l.font, size };
+  if (l.kind === "text") return { font, autoFit: null, h: Math.max(4, layoutText(ctx, { ...l, font, autoFit: null }, env).lines.length * size * l.lineHeight) };
+  ctx.font = env.font(font.family, font.weight, size, font.italic);
+  const w = Math.ceil(ctx.measureText(l.text).width / LIBELLE);
+  return w > l.w ? { font, w, x: l.x - (w - l.w) / 2 } : { font };
 }
 
 /** Même nombre de lignes, coupées dans une largeur plus étroite : pas de mot seul sur la dernière ligne. */
@@ -282,12 +309,7 @@ function drawLayer(ctx: Ctx2D, l: Layer, env: RenderEnv) {
       ctx.stroke();
     }
     // Libellé trop long pour le bouton (texte modifié) : réduit jusqu'à 60 % plutôt que de déborder.
-    let size = l.font.size;
-    ctx.font = env.font(l.font.family, l.font.weight, size, l.font.italic);
-    while (size > l.font.size * 0.6 && ctx.measureText(l.text).width > l.w * 0.86) {
-      size -= 1;
-      ctx.font = env.font(l.font.family, l.font.weight, size, l.font.italic);
-    }
+    const size = tailleDessinee(ctx, l, env);
     ctx.fillStyle = l.color;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";

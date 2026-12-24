@@ -220,6 +220,7 @@ export function InlineText({ layer, scale, onDone }: { layer: Extract<Layer, { k
     <textarea
       ref={ref}
       value={v}
+      maxLength={layer.kind === "button" ? 80 : 600}
       aria-label="Texte"
       data-testid="inline-text"
       onChange={(e) => setV(e.target.value)}

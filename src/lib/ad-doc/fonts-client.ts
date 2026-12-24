@@ -9,8 +9,16 @@ export function resolveFont(cat: FontCatalog, family: string, weight: number, it
   const def = cat[family] ?? cat.Inter;
   if (!def) return null;
   if (italic && def.italic) return def.italic;
-  const w = def.weights.slice().sort((a, b) => Math.abs(a.weight - weight) - Math.abs(b.weight - weight))[0];
+  const w = plusProche(def.weights, weight);
   return w ? { alias: w.alias, file: w.file } : null;
+}
+
+const plusProche = <W extends { weight: number }>(l: W[], weight: number): W | undefined => l.slice().sort((a, b) => Math.abs(a.weight - weight) - Math.abs(b.weight - weight))[0];
+
+/** Graisses à proposer et celle qui est vraiment dessinée : après un changement de police, l'ancienne graisse peut ne pas exister dans la nouvelle. */
+export function graisses(cat: FontCatalog, family: string, weight: number): { choix: number[]; dessinee: number } {
+  const l = (cat[family] ?? cat.Inter)?.weights ?? [];
+  return l.length ? { choix: l.map((w) => w.weight), dessinee: plusProche(l, weight)!.weight } : { choix: [weight], dessinee: weight };
 }
 
 export const fontString = (cat: FontCatalog, family: string, weight: number, size: number, italic: boolean) => {

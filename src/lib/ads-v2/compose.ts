@@ -25,6 +25,7 @@ import type { Palette, Typo } from "../media/compose";
 import { layoutText, renderDoc, type RenderEnv } from "../ad-doc/render";
 import { docMetrics, renderDocToBuffer, serverFont } from "../ad-doc/server";
 import { DOC_VERSION, type AdDocument, type ButtonLayer, type ImageLayer, type Layer, type ShapeLayer, type TextLayer } from "../ad-doc/types";
+import { reporterSesChoix } from "../ad-doc/choix-du-client";
 import { nearestWeight, toAdLayout, TREATMENT_FILTER, treatmentsFor, type AdArt, type AdLayout, type AdVariant, type LogoPlacement, type Treatment } from "./art";
 import type { FormatSpec, VisualConcept } from "./types";
 import { buildTemplateDocument, isTemplateLayout } from "./library";
@@ -659,9 +660,12 @@ export async function relayoutDoc(src: AdDocument, format: FormatSpec, load: (as
 export async function restyleDoc(src: AdDocument, o: { layout?: string; variant?: AdVariant }, load: (assetId: string) => Buffer | null): Promise<AdDocument | null> {
   const r = src.meta.recipe;
   if (!r) return null;
-  const format: FormatSpec = { platform: (src.format.platform ?? "meta_feed") as FormatSpec["platform"], aspect: src.format.aspect as FormatSpec["aspect"], width: src.width, height: src.height, label: src.format.aspect, safe: { top: src.safe.top / src.height, bottom: src.safe.bottom / src.height, side: src.safe.side / src.width } };
-  return recomposeDoc(src, format, load, { layout: o.layout ?? r.layout, variant: { ...(r.variant as AdVariant | undefined), ...o.variant }, force: true });
+  return recomposeDoc(src, formatDe(src), load, { layout: o.layout ?? r.layout, variant: { ...(r.variant as AdVariant | undefined), ...o.variant }, force: true });
 }
+
+const formatDe = (d: AdDocument): FormatSpec => ({ platform: (d.format.platform ?? "meta_feed") as FormatSpec["platform"], aspect: d.format.aspect as FormatSpec["aspect"], width: d.width, height: d.height, label: d.format.aspect, safe: { top: d.safe.top / d.height, bottom: d.safe.bottom / d.height, side: d.safe.side / d.width } });
+/** La création du client telle que le moteur la referait au même format : gardée le temps de la galerie, qui la compare à chaque modèle. */
+const refaites = new WeakMap<AdDocument, Promise<AdDocument>>();
 
 async function recomposeDoc(src: AdDocument, format: FormatSpec, load: (assetId: string) => Buffer | null, over?: { layout: string; variant: AdVariant; force: boolean }): Promise<AdDocument | null> {
   const r = src.meta.recipe;
@@ -682,9 +686,9 @@ async function recomposeDoc(src: AdDocument, format: FormatSpec, load: (assetId:
   const bg = imgId("bg-photo") ?? (src.layers.find((l) => l.kind === "image" && l.role !== "logo" && l.role !== "product" && !!l.assetId) as { assetId: string } | undefined)?.assetId ?? null;
   const prod = imgId("product");
   const buf = (id: string | null) => (id ? load(id) : null);
-  const { doc } = await buildAdDocument({
-    format,
-    layout: (over?.layout ?? r.layout) as AdLayout,
+  const composer = (f: FormatSpec, layout: string, variant: AdVariant | null) => buildAdDocument({
+    format: f,
+    layout: layout as AdLayout,
     palette: r.palette as Palette,
     typo: r.typo,
     art,
@@ -699,8 +703,11 @@ async function recomposeDoc(src: AdDocument, format: FormatSpec, load: (assetId:
     logoLight: buf(r.logoLight),
     ids: { background: bg, product: prod, logo: r.logo, logoLight: r.logoLight },
     conceptId: src.meta.conceptId,
-    variant: over?.variant ?? (r.variant as AdVariant | undefined) ?? null,
-  });
+    variant,
+    // Sans bouton dans sa création, aucun n'apparaît : « OK » ne sert qu'à mesurer la composition.
+  }).then((x) => (cta ? x.doc : { ...x.doc, layers: x.doc.layers.filter((l) => l.role !== "cta" && !l.id.startsWith("cta")) }));
+  const saVariante = (r.variant as AdVariant | undefined) ?? null;
+  const doc = await composer(format, over?.layout ?? r.layout, over?.variant ?? saVariante);
   // Modèle de la bibliothèque : un calque ajouté ou modifié à la main qui n'existe pas dans la composition refaite
   // est gardé par l'adaptation géométrique (relayout refusé).
   if (!over?.force && tpl && src.layers.some((l) => l.userEdited && !doc.layers.some((n) => n.id === l.id))) return null;
@@ -709,7 +716,11 @@ async function recomposeDoc(src: AdDocument, format: FormatSpec, load: (assetId:
     const a = src.layers.find((o) => o.id === l.id)?.anim;
     if (a) l.anim = a;
   }
-  return doc;
+  if (src.meta.source === "engine") return doc;
+  // Retouchée par le client : ce qu'il a changé, masqué ou retiré reste changé, masqué ou retiré.
+  let refaite = refaites.get(src);
+  if (!refaite) refaites.set(src, (refaite = composer(formatDe(src), r.layout, saVariante)));
+  return reporterSesChoix(await refaite, src, doc, { style: !over?.force });
 }
 
 function satOf(hex: string): number {
