@@ -22,7 +22,7 @@ describe("la fiche d'un fichier", async () => {
 
   it("Échap ne ferme que la fenêtre du dessus", () => {
     const ui = fs.readFileSync("src/components/ui.tsx", "utf8"), panneau = fs.readFileSync("src/components/studio/syna-shell.tsx", "utf8");
-    expect(ui).toMatch(/!e\.defaultPrevented && auDessus\(\)\) \{ e\.preventDefault\(\); closeRef/);
+    expect(ui).toMatch(/!e\.defaultPrevented && auDessus\(\)\) \{ e\.preventDefault\(\); quitter/);
     expect(panneau).toMatch(/e\.defaultPrevented \|\| \(!modal && document\.querySelector\('\[role="dialog"\]\[aria-modal="true"\]'\)\)\) return/);
   });
 });
