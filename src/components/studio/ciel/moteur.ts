@@ -372,7 +372,9 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
     const miens = D.astres.filter((a) => a.type === "mien" || a.type === "nouveau");
     // Au téléphone, mes projets arrivent entre le titre et les boutons : ils passaient dessous, avec leur nom.
     if (!tout && etroit && miens.length) {
-      const xs = miens.map((a) => a.x), ys = miens.map((a) => a.y), haut = 236, boutons = racine.querySelector<HTMLElement>(".ciel-vue")?.getBoundingClientRect(), bas = boutons?.height ? boutons.top - racine.getBoundingClientRect().top : H - 225;
+      const xs = miens.map((a) => a.x), ys = miens.map((a) => a.y), haut = 236, boutons = racine.querySelector<HTMLElement>(".ciel-vue")?.getBoundingClientRect();
+      // Une rangée de boutons (chercher un métier, les exemples) n'arrive qu'avec le ciel partagé : sa place est comptée dès l'arrivée.
+      const bas = Math.min(H - 225, boutons?.height ? boutons.top - racine.getBoundingClientRect().top : H);
       const k = borne(Math.min((W - 40) / (Math.max(...xs) - Math.min(...xs) + 3.4 * R), Math.max(120, bas - haut) / (Math.max(...ys) - Math.min(...ys) + 2.2 * R)), K_MIN, 1);
       return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 - ((haut + bas) / 2 - S0.y) / k, k, r: 0 };
     }
