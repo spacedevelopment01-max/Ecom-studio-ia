@@ -12,7 +12,7 @@ function Croix({ nom, onClick }: { nom: string; onClick: () => void }) {
 }
 
 /** Une plage commencée qui ne peut pas s'enregistrer telle quelle : il manque une heure, ou elle est à l'envers. */
-const bancale = (p: Plage) => (!!p.de || !!p.a) && !(p.de && p.a && p.a > p.de);
+export const bancale = (p: Plage) => (!!p.de || !!p.a) && !(p.de && p.a && p.a > p.de);
 /** Une semaine : chaque jour est ouvert ou fermé, avec une coupure s'il en faut une. `souci` : le premier jour dont une plage est à finir. */
 export function HorairesSemaine({ jours, valeur, onChange }: { jours: [string, number, string, string][]; valeur: Record<string, string>; onChange: (v: Record<string, string>, souci: string) => void }) {
   const t = useT();
