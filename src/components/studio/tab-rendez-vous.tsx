@@ -10,6 +10,7 @@ import { useMemo, useState } from "react";
 import { CalendarDays, Copy, ExternalLink, Link2, UserPlus, Plus, Settings2, XCircle, MoveRight } from "lucide-react";
 import { api, Badge, Button, Card, Field, Input, Select, useApi, useToast, Empty, Modal } from "../ui";
 import { useProject } from "./project-context";
+import { useFicheGardee } from "./saisie";
 import { SiteAJour } from "./site-a-jour";
 import { useLang, useT } from "../i18n";
 import { SectionSettingsPanel } from "./section-settings";
@@ -245,7 +246,7 @@ export default function TabRendezVous() {
         </Modal>
       )}
       {moving && <MoveModal kind={data.kind} booking={moving} staff={r.staff} busy={busy === "move"} onClose={() => setMoving(null)} onSave={async (c) => { if (await act("move", { action: "move", number: moving.number, ...c }, (r) => `${t("Rendez-vous déplacé.", "Appointment moved.")} ${prevenu(r)}`)) setMoving(null); }} />}
-      {adding && <AddModal kind={data.kind} rules={r} busy={busy === "add"} onClose={() => setAdding(false)} onSave={async (c) => { if (await act("add", { action: "create", ...c }, t("Réservation enregistrée. Aucune confirmation ne part par e-mail quand vous l'ajoutez vous-même : prévenez votre client.", "Booking saved. No confirmation email is sent when you add it yourself: let your customer know."))) setAdding(false); }} />}
+      {adding && <AddModal kind={data.kind} rules={r} busy={busy === "add"} onClose={() => setAdding(false)} onSave={async (c) => { const garde = !!(await act("add", { action: "create", ...c }, t("Réservation enregistrée. Aucune confirmation ne part par e-mail quand vous l'ajoutez vous-même : prévenez votre client.", "Booking saved. No confirmation email is sent when you add it yourself: let your customer know."))); if (garde) setAdding(false); return garde; }} />}
     </div>
   );
 }
@@ -270,12 +271,13 @@ function MoveModal({ kind, booking, staff, busy, onClose, onSave }: { kind: stri
   );
 }
 
-function AddModal({ kind, rules, busy, onClose, onSave }: { kind: string; rules: Rules; busy: boolean; onClose: () => void; onSave: (c: Record<string, unknown>) => void }) {
+function AddModal({ kind, rules, busy, onClose, onSave }: { kind: string; rules: Rules; busy: boolean; onClose: () => void; /** Vrai : c'est enregistré. */ onSave: (c: Record<string, unknown>) => Promise<boolean> }) {
   const t = useT();
   const [f, setF] = useState({ service: rules.services[0]?.id ?? "", staff: "", date: "", time: "", party: "2", firstName: "", lastName: "", email: "", phone: "", note: "" });
+  const { id } = useProject(), oublier = useFicheGardee(`rendez-vous:${id}`, f, setF), fermer = () => { oublier(); onClose(); };
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   return (
-    <Modal open onClose={onClose} title={t("Ajouter un rendez-vous", "Add an appointment")}>
+    <Modal open onClose={fermer} title={t("Ajouter un rendez-vous", "Add an appointment")}>
       <div className="grid gap-3">
         {kind !== "restaurant" && <Field label={t("Prestation", "Service")}><Select value={f.service} onChange={set("service")}>{rules.services.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>}
         {kind === "salon" && rules.staff.length > 0 && <Field label={t("Intervenant", "Staff")}><Select value={f.staff} onChange={set("staff")}><option value="">{t("Le premier disponible", "First available")}</option>{rules.staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>}
@@ -284,7 +286,7 @@ function AddModal({ kind, rules, busy, onClose, onSave }: { kind: string; rules:
         <div className="grid grid-cols-2 gap-2"><Field label={t("Prénom", "First name")}><Input value={f.firstName} onChange={set("firstName")} /></Field><Field label={t("Nom", "Last name")}><Input value={f.lastName} onChange={set("lastName")} /></Field></div>
         <Field label={kind === "salon" ? t("E-mail (facultatif s'il y a un téléphone)", "Email (optional with a phone number)") : t("E-mail", "Email")}><Input type="email" value={f.email} onChange={set("email")} /></Field>
         <Field label={t("Téléphone", "Phone")}><Input value={f.phone} onChange={set("phone")} /></Field>
-        <Button loading={busy} onClick={() => onSave({ ...f, party: Number(f.party), staff: f.staff || undefined })}>{t("Enregistrer", "Save")}</Button>
+        <Button loading={busy} onClick={async () => { if (await onSave({ ...f, party: Number(f.party), staff: f.staff || undefined })) oublier(); }}>{t("Enregistrer", "Save")}</Button>
       </div>
     </Modal>
   );

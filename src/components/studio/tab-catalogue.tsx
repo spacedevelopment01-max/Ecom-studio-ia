@@ -12,6 +12,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowLeft, ArrowUp, Archive, Boxes, Download, FileSpreadsheet, ImagePlus, Plug, Plus, RefreshCw, Tags, Trash2, Upload } from "lucide-react";
 import { api, Badge, Button, Card, cx, Empty, Field, Input, Modal, Select, Spinner, Textarea, useApi, useToast } from "../ui";
 import { useProject } from "./project-context";
+import { useFicheGardee } from "./saisie";
 import { useRelecture } from "./publications-commun";
 import { MediaPicker } from "./common";
 import { useT } from "../i18n";
@@ -358,6 +359,8 @@ function ProductEditor({ product, autres, templates, onClose, onPerime, onSaved 
   const [unite, setUnite] = useState(product?.data.contenance?.unite ?? "g");
   const [optionsTexte, setOptionsTexte] = useState<string[]>((product?.data.options ?? []).map((o) => o.values.join(", ")));
   const [partout, setPartout] = useState(false);
+  const oublier = useFicheGardee(`produit:${id}:${product?.id ?? "nouveau"}`, { d, variants, status, description, n, unite, optionsTexte, partout }, (v) => { setD(v.d); setVariants(v.variants); setStatus(v.status); setDescription(v.description); setN(v.n); setUnite(v.unite); setOptionsTexte(v.optionsTexte); setPartout(v.partout); });
+  const fermer = () => { oublier(); onClose(); };
   const [picker, setPicker] = useState(false);
   const [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null);
   const set = <K extends keyof Data>(k: K, v: Data[K]) => setD((x) => ({ ...x, [k]: v }));
@@ -413,6 +416,7 @@ function ProductEditor({ product, autres, templates, onClose, onPerime, onSaved 
       const plusBas30 = barre != null ? plusBas : null;
       if (product) await api(`/api/projects/${id}/products`, { method: "PATCH", body: { id: product.id, version: product.version, product: body, plusBas30, ...(partout ? { securitePartout: true } : {}) } });
       else await api(`/api/projects/${id}/products`, { method: "POST", body: { ...body, plusBas30 } });
+      oublier();
       await onSaved(product, apres);
     } catch (e) {
       const perime = (e as { code?: string }).code === "stale_product";
@@ -429,7 +433,7 @@ function ProductEditor({ product, autres, templates, onClose, onPerime, onSaved 
   const bloc = "grid gap-3 rounded-2xl border border-line p-4";
   const manque = manquePourVendre(d);
   return (
-    <Modal open onClose={onClose} title={product ? t("Modifier le produit", "Edit product") : t("Nouveau produit", "New product")} xl>
+    <Modal open onClose={fermer} title={product ? t("Modifier le produit", "Edit product") : t("Nouveau produit", "New product")} xl>
       <div className="grid gap-4" data-fiche-produit>
         <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <Field label={t("Nom", "Name")}><Input value={d.title} maxLength={160} onChange={(e) => set("title", e.target.value)} /></Field>
@@ -509,7 +513,7 @@ function ProductEditor({ product, autres, templates, onClose, onPerime, onSaved 
           </div>
         </details>
         {error && <p role="alert" className="rounded-xl bg-bad-soft px-3 py-2 text-sm text-bad">{error}</p>}
-        <div className="flex justify-end gap-2"><Button variant="ghost" onClick={onClose}>{t("Annuler", "Cancel")}</Button><Button loading={busy} onMouseDown={(e) => e.preventDefault()} onClick={enregistrer}>{t("Enregistrer", "Save")}</Button></div>
+        <div className="flex justify-end gap-2"><Button variant="ghost" onClick={fermer}>{t("Annuler", "Cancel")}</Button><Button loading={busy} onMouseDown={(e) => e.preventDefault()} onClick={enregistrer}>{t("Enregistrer", "Save")}</Button></div>
       </div>
       <MediaPicker open={picker} onClose={() => setPicker(false)} multiple kinds={["image"]} title={t("Les photos du produit", "Product photos")} onPick={(sel) => { set("images", [...d.images, ...sel.filter((a) => !d.images.some((x) => x.assetId === a.id)).map((a) => ({ assetId: a.id, alt: "" }))]); setPicker(false); }} />
     </Modal>

@@ -10,6 +10,7 @@ import { useEffect } from "react";
 import { Download, Megaphone, Plus, Trash2, Wand2, X } from "lucide-react";
 import { api, Badge, Button, Card, Empty, Field, Input, Modal, Select, Textarea, useApi, useQuestion, useToast } from "../ui";
 import { useProject } from "./project-context";
+import { useBrouillon } from "./garde";
 import { coutProbableVous as coutProbableTexte } from "@/lib/budget-pct";
 import { AssetThumb, MediaPicker, type AssetView } from "./common";
 import { NET } from "./publications-commun";
@@ -99,6 +100,8 @@ export function CampaignsPanel({ autoNew = false }: { autoNew?: boolean } = {}) 
   useALEcran("campagne", edit?.id);
   // Ce qui n'est pas enregistré ne se perd jamais sans prévenir.
   const [modifie, setModifie] = useState(false);
+  // Une campagne commencée se rouvre là où il en était si la page s'est rechargée.
+  useBrouillon(`campagne:${id}`, { depart: "", valeur: edit, modifie: modifie && !!edit, remettre: (c) => { setModifie(true); setEditBrut(c); } });
   const [saving, setSaving] = useState(false);
   const [pack, setPack] = useState<Campaign | null>(null);
   const enCours = useRef(false);

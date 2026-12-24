@@ -39,7 +39,8 @@ attend la relecture, il regarde ce qui reste.
 
 - Un choix se voit tout de suite, tient pendant qu'il s'enregistre, et ne revient en arrière que si l'enregistrement a échoué, avec la raison.
 - Deux gestes faits de suite comptent tous les deux ; un double appui ne crée pas deux fois la même chose.
-- Un texte pas encore enregistré attend le client quand il revient ; toucher à côté d'une fenêtre ne l'efface plus.
+- Un texte pas encore enregistré attend le client quand il revient, même si la page s'est rechargée (un téléphone le fait tout seul) : une fiche de produit, de bien, de plat ou de
+  réalisation, un rendez-vous, une campagne, une demande d'article, de visuel ou de changement. Toucher à côté d'une fenêtre ne l'efface plus. Déconnecté, rien ne reste sur l'appareil.
 - Un bouton éteint dit pourquoi quand on appuie dessus. Un refus nomme le champ à reprendre, avec un exemple quand il s'écrit d'une façon précise.
 - Une case de nombre se vide et se retape ; la virgule est acceptée partout.
 - Un écran qui ne se charge pas le dit et propose de réessayer, au lieu d'attendre sans fin.

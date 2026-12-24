@@ -13,6 +13,7 @@ import { api, Badge, Button, Card, cx, Empty, Field, Input, Modal, Select, Spinn
 import { useT } from "../i18n";
 import { SiteAJour } from "./site-a-jour";
 import { useProject } from "./project-context";
+import { useFicheGardee } from "./saisie";
 import { MediaPicker, type AssetView } from "./common";
 import { lignesMentions, ligneHonoraires, mentionsManquantes, type MentionsBien } from "@/lib/biens-mentions";
 import { LigneContenu, lireNombre, OuCaParait, Rate, Vignette } from "./contenus-commun";
@@ -208,6 +209,8 @@ function EditBien({ bien, onClose, onSaved, preview }: { bien: Bien; onClose: ()
   const [equipements, setEquipements] = useState(() => bien.data.features.join("\n"));
   const [lieux, setLieux] = useState(() => bien.data.neighborhood.places.map((x) => (x.detail ? `${x.label} | ${x.detail}` : x.label)).join("\n"));
   const [carte, setCarte] = useState<{ x: number | null; y: number | null }>(() => bien.data.map ?? { x: null, y: null });
+  const oublier = useFicheGardee(`bien:${id}:${bien.id}`, { d, transaction, equipements, lieux, carte }, (v) => { setD(v.d); setTransaction(v.transaction); setEquipements(v.equipements); setLieux(v.lieux); setCarte(v.carte); });
+  const fermer = () => { oublier(); onClose(); };
   const fautes = useRef<Fautes>(new Map());
   const set = <K extends keyof Data>(k: K, v: Data[K]) => setD((x) => ({ ...x, [k]: v }));
   const setM: SetM = (k, v) => setD((x) => ({ ...x, mentions: { ...x.mentions, [k]: { ...x.mentions[k], ...v } } }));
@@ -226,6 +229,7 @@ function EditBien({ bien, onClose, onSaved, preview }: { bien: Bien; onClose: ()
     try {
       const r = await api<{ bien: Bien }>(`/api/projects/${id}/biens/${bien.id}`, { method: "PATCH", body: { transaction, data, ...(publish ? { status: "published" } : {}) } });
       toast("ok", publish ? t("Bien publié : le site l'affiche.", "Property published: the site shows it.") : t("Fiche enregistrée.", "Listing saved."));
+      oublier();
       onSaved(r.bien);
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   };
@@ -240,7 +244,7 @@ function EditBien({ bien, onClose, onSaved, preview }: { bien: Bien; onClose: ()
     <ChampNombre key={k} label={label} value={d[k]} onValue={(n) => set(k, n)} fautes={fautes.current} virgule={k === "surface" || k === "land"} />
   );
   return (
-    <Modal open onClose={onClose} title={`${bien.ref} — ${d.headline || d.title || t("Nouveau bien", "New property")}`} xl>
+    <Modal open onClose={fermer} title={`${bien.ref} — ${d.headline || d.title || t("Nouveau bien", "New property")}`} xl>
       <div className="grid gap-6">
         {live && <p className="rounded-xl bg-info-soft px-3 py-2 text-sm text-info">{t("Ce bien est en ligne : ses champs essentiels doivent rester remplis pour enregistrer. Son adresse sur le site ne change pas.", "This property is live: its essential fields must stay filled to save. Its address on the site doesn't change.")}</p>}
         <section className="grid gap-4 sm:grid-cols-2">

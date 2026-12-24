@@ -15,7 +15,7 @@ import Link from "next/link";
 import { ArrowRight, CalendarPlus, Columns2, Eraser, Expand, ImageIcon, ImagePlus, Info, Lock, Megaphone, Monitor, Pin, Play, Printer, ShieldCheck, Sparkles, Square, UserRound, Video, Wallpaper, Wand2, Layers } from "lucide-react";
 import { api, Badge, Button, Card, cx, Empty, Field, Input, Modal, useApi, useToast } from "../ui";
 import { useLang, useT } from "../i18n";
-import { useGarde } from "./garde";
+import { useBrouillon, useGarde } from "./garde";
 import { useProject } from "./project-context";
 import { envoyerFichiers } from "./publications-commun";
 import { Recadrer } from "./recadrer";
@@ -132,11 +132,12 @@ export default function TabAtelier() {
   const [poll, setPoll] = useState<number | undefined>(undefined);
   // La langue est dans l'adresse : les prix et les conseils écrits par le serveur changent avec elle, sans recharger la page.
   const { data, reload } = useApi<Etat>(`/api/projects/${id}/atelier?lang=${lang}`, { poll });
-  // Sa façon de faire et ce qu'il crée se retrouvent à la visite d'après ; sa demande, elle, repart vide.
+  // Sa façon de faire et ce qu'il crée se retrouvent à la visite d'après ; sa demande, elle, repart vide (une page rechargée n'est pas une autre visite).
   const [mode, setMode] = useGarde<Mode>("atelier:facon", "ensemble", ["sina", "ensemble", "moi"]);
   const [type, setType] = useGarde("atelier:type", "image", ["image", "video"]);
   const [decor, setDecor] = useState("");
   const [ajouts, setAjouts] = useState<string[]>([]);
+  useBrouillon(`atelier:${id}`, { depart: "", valeur: { decor, ajouts }, modifie: !!decor.trim() || !!ajouts.length, remettre: (v: { decor: string; ajouts: string[] }) => { setDecor(v.decor); setAjouts(v.ajouts); } });
   const [geste, setGeste] = useState<Ouvert>(null);
   const [modele, setModele] = useState<ModeleVideoVue | null>(null);
   const [avantApres, setAvantApres] = useState(false);

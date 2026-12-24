@@ -17,6 +17,7 @@ import { api, Badge, Button, Card, cx, Empty, Field, formatDate, Input, LinkButt
 import { useLang, useT } from "../i18n";
 import { useDireASina } from "./contenus-commun";
 import { useProject } from "./project-context";
+import { useBrouillon } from "./garde";
 import { JobProgress, MediaPicker, useActive } from "./common";
 import { useCostConfirm } from "./cost-confirm";
 import { ContentLangPicker, useContentLang } from "./content-lang";
@@ -317,6 +318,7 @@ function WriteDialog({ open, idee, onClose, onStarted, confirm }: { open: boolea
   const [chosen, setChosen] = useState<string>("");
   const [free, setFree] = useState("");
   const [brief, setBrief] = useState("");
+  useBrouillon(`article:${id}`, { depart: "", valeur: { free, brief }, modifie: !!(free + brief).trim(), remettre: (v: { free: string; brief: string }) => { setFree(v.free); setBrief(v.brief); } });
   const [sending, setSending] = useState(false);
   const writeOperation=useRef<NativeBlogOperation["current"]>(null);
 

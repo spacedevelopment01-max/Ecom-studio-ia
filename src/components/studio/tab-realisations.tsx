@@ -10,6 +10,7 @@ import { useState } from "react";
 import { Archive, ArrowDown, ArrowUp, Plus, Save, Send, X, ChevronLeft } from "lucide-react";
 import { api, Badge, Button, Card, Empty, Input, Modal, Spinner, Textarea, useApi, useToast } from "../ui";
 import { useProject } from "./project-context";
+import { useFicheGardee } from "./saisie";
 import { useRelecture } from "./publications-commun";
 import { SiteAJour } from "./site-a-jour";
 import { useT } from "../i18n";
@@ -115,6 +116,7 @@ export default function TabRealisations() {
 function RealModal({ real, onClose, onSave }: { real: Partial<Real>; onClose: () => void; onSave: (r: Record<string, unknown>, publish: boolean) => Promise<string | null> }) {
   const t = useT(), toast = useToast();
   const [f, setF] = useState<Omit<Real, "id" | "handle" | "status">>({ ...EMPTY, ...real });
+  const { id } = useProject(), oublier = useFicheGardee(`realisation:${id}:${real.id ?? "nouvelle"}`, f, setF), fermer = () => { oublier(); onClose(); };
   const [picker, setPicker] = useState<"photos" | "before" | null>(null);
   const [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null);
   const live = real.status === "published";
@@ -126,7 +128,7 @@ function RealModal({ real, onClose, onSave }: { real: Partial<Real>; onClose: ()
     if (publish && !f.summary.trim() && !f.work.trim()) return setError(t("Pour la publier, écrivez une phrase, ou ce que vous avez fait.", "To publish it, write one sentence, or the work done."));
     setBusy(true); setError(null);
     const echec = await onSave(f, publish);
-    if (echec) { setError(echec); setBusy(false); }
+    if (echec) { setError(echec); setBusy(false); } else oublier();
   };
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   /** `avancer` : la photo passe devant celle d'avant. La première est celle qu'on voit en grand, et rien ne permettait de la choisir. */
@@ -139,7 +141,7 @@ function RealModal({ real, onClose, onSave }: { real: Partial<Real>; onClose: ()
     </li>
   );
   return (
-    <Modal open onClose={onClose} title={real.id ? t("Modifier la réalisation", "Edit project") : t("Nouvelle réalisation", "New project")}>
+    <Modal open onClose={fermer} title={real.id ? t("Modifier la réalisation", "Edit project") : t("Nouvelle réalisation", "New project")}>
       <div className="grid gap-3" data-realisation-form>
         <label className="grid gap-1 text-sm">{t("Titre", "Title")}<Input placeholder={t("ex. Séjour repeint en vert sauge", "e.g. Living room painted sage green")} value={f.title} onChange={set("title")} /></label>
         <label className="grid gap-1 text-sm">{t("En une phrase", "In one sentence")}<Input value={f.summary} onChange={set("summary")} maxLength={160} /></label>

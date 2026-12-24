@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { Download, Wand2 } from "lucide-react";
 import { api, Button, Card, cx, useApi, useToast } from "../../ui";
 import { useLang, useT } from "../../i18n";
-import { useGarde } from "../garde";
+import { useBrouillon, useGarde } from "../garde";
 import { useProject, type JobView } from "../project-context";
 import { JobProgress, SectionTitle, useActive } from "../common";
 import { useBudgetPct } from "../../billing-client";
@@ -61,6 +61,7 @@ function ProjectAdCreator({ onDone }: { onDone?: () => void }) {
   const [angleId,setAngleId]=useCommunicationAngle();
   const [subjectKey, setSubjectKey] = useState("");
   const [request, setRequest] = useState("");
+  useBrouillon(`visuel:${id}`, { depart: "", valeur: request, modifie: !!request.trim(), remettre: setRequest });
   const [aspect, setAspect] = useGarde<(typeof ASPECTS)[number]["aspect"]>("publicites:image:format", "4:5", ASPECTS.map((a) => a.aspect));
   const [quote, setQuote] = useState<number | null>(null);
   // Prix refusé ou illisible : la raison du serveur, et de quoi redemander, au lieu d'un « Calcul du prix… » sans fin.

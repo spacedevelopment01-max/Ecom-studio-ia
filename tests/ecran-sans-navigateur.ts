@@ -83,20 +83,21 @@ class Page extends Noeud {
   getElementById(id: string) { return this.documentElement.querySelector(`[id="${id}"]`); }
   execCommand() { return false; }
 }
-const page = new Page(), memoire = new Map<string, string>(), fenetre = new Noeud(0, "#window");
+const page = new Page(), memoire = new Map<string, string>(), visite = new Map<string, string>(), fenetre = new Noeud(0, "#window");
 page.childNodes = [page.documentElement]; page.documentElement.parentNode = page; page.documentElement.appendChild(page.head); page.documentElement.appendChild(page.body);
 class Observateur { observe() { /* rien ne se mesure ici */ } unobserve() { /* idem */ } disconnect() { /* idem */ } }
 const g = globalThis as unknown as Record<string, unknown>;
 Object.assign(g, {
   IS_REACT_ACT_ENVIRONMENT: true, window: globalThis, document: page, location: new URL("https://studio.test/studio/p1/marque"), history: { replaceState() { /* l'adresse ne bouge pas */ }, pushState() { /* idem */ } },
   localStorage: { getItem: (k: string) => memoire.get(k) ?? null, setItem: (k: string, v: string) => void memoire.set(k, v), removeItem: (k: string) => void memoire.delete(k) },
+  sessionStorage: { getItem: (k: string) => visite.get(k) ?? null, setItem: (k: string, v: string) => void visite.set(k, v), removeItem: (k: string) => void visite.delete(k), key: (i: number) => [...visite.keys()][i] ?? null, get length() { return visite.size; } },
   CSS: { escape: (x: string) => x.replace(/["\\\]]/g, "\\$&") },
   requestAnimationFrame: (f: () => void) => setTimeout(f, 0), cancelAnimationFrame: clearTimeout, ResizeObserver: Observateur, IntersectionObserver: Observateur, HTMLElement: Element_, HTMLIFrameElement: class {},
   getComputedStyle: () => ({ zIndex: "0" }), matchMedia: () => ({ matches: false, addEventListener() { /* jamais */ }, removeEventListener() { /* jamais */ } }),
   addEventListener: fenetre.addEventListener.bind(fenetre), removeEventListener: fenetre.removeEventListener.bind(fenetre), dispatchEvent: fenetre.dispatchEvent.bind(fenetre),
 });
 /** La mémoire de l'appareil, vidée entre deux essais. */
-export const oublierLAppareil = () => memoire.clear();
+export const oublierLAppareil = () => { memoire.clear(); visite.clear(); };
 export const pause = (ms = 0) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
 
 const proprietes = (x: Noeud): Record<string, (e: unknown) => unknown> & { disabled?: boolean; type?: string } => (x as unknown as Record<string, never>)[Object.keys(x).find((k) => k.startsWith("__reactProps$")) ?? ""] ?? {};

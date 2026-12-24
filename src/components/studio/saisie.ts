@@ -3,8 +3,22 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { useToast } from "../ui";
 import { useT } from "../i18n";
-import { brouillonValable, poserBrouillon } from "./garde";
+import { brouillonValable, poserBrouillon, useBrouillon } from "./garde";
 import { meme, ouvrirSaisie, relireSaisie, reprendreSaisie, saisieGardee, type Saisie } from "@/lib/saisie-suivie";
+
+const DE_RETOUR = ["Ce que vous aviez écrit ici est de retour : il n'est pas encore enregistré.", "What you had written here is back: it isn't saved yet."] as const;
+
+/**
+ * UNE FICHE DANS UNE FENÊTRE, FAITE DE PLUSIEURS CASES. La page s'est rechargée pendant qu'il la remplissait (un téléphone le fait tout seul quand il va voir ses photos) :
+ * il la rouvre, tout est là, et on le lui dit. `valeur` : toutes ses cases ; `remettre` les remplit. Fermée par lui ou enregistrée, elle s'oublie : appeler la fonction
+ * rendue. Si la fiche enregistrée a changé entre-temps, ce brouillon ne la remplace pas.
+ */
+export function useFicheGardee<T>(nom: string, valeur: T, remettre: (v: T) => void): () => void {
+  const t = useT(), dire = useToast(), ecrit = JSON.stringify(valeur), [cle] = useState(nom), [depart, poserDepart] = useState(ecrit), ici = useRef(ecrit);
+  ici.current = ecrit;
+  useBrouillon(cle, { depart, valeur, modifie: ecrit !== depart, remettre: (v: T) => { remettre(v); dire("info", t(...DE_RETOUR)); } });
+  return useCallback(() => { poserBrouillon(cle, null); poserDepart(ici.current); }, [cle]);
+}
 
 /**
  * `serveur` : la fiche telle que le Studio la connaît ; `qui` : laquelle (une autre fiche repart de la sienne). `envoi()` s'appelle au moment
@@ -28,7 +42,7 @@ export function useSaisie<T>(serveur: T, qui = "", nom = "") {
       if (r) {
         poser(r);
         reprendre(cle);
-        dire("info", t("Ce que vous aviez écrit ici est de retour : il n'est pas encore enregistré.", "What you had written here is back: it isn't saved yet."));
+        dire("info", t(...DE_RETOUR));
         return;
       }
     }

@@ -113,4 +113,20 @@ describe("ce qu'un geste permet enfin", () => {
     expect(lu(e)).toEqual(["", "", ""]);
     vi.unstubAllGlobals();
   });
+
+  it("une demande commencée attend aussi quand la page est rechargée, une journée ; envoyée, elle s'efface", async () => {
+    // Une page rechargée : le code repart de zéro, l'appareil se souvient.
+    const page = async () => {
+      vi.resetModules(); const { useEnCours } = await import("@/components/studio/publications-commun");
+      const Champ = () => { const [{ mot = "" }, noter, oublier] = useEnCours<{ mot: string }>("p1:essai"); return createElement("div", null, createElement("input", { "aria-label": "Mot", value: mot, onChange: (x: { target: { value: string } }) => noter({ mot: x.target.value }) }), createElement("button", { type: "button", onClick: () => oublier() }, "Envoyer")); };
+      const e = await afficher(createElement(Champ)); await pause(5); return e;
+    };
+    let e = await page(); await ecrire(e.champ("Mot"), "un bleu plus doux"); await e.fermer();
+    e = await page(); expect(e.champ("Mot").value).toBe("un bleu plus doux");
+    await cliquer(e.bouton("Envoyer")); await e.fermer();
+    e = await page(); expect(e.champ("Mot").value).toBe("");
+    await ecrire(e.champ("Mot"), "hier"); await e.fermer();
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 25 * 3_600_000 });
+    e = await page(); expect(e.champ("Mot").value).toBe(""); vi.useRealTimers();
+  });
 });

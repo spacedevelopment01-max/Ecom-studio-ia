@@ -55,15 +55,20 @@ export function ajouterMedias<T extends { id: string; kind: string }>(deja: T[],
   return { medias: tout.slice(0, 10), mot: tout.length > 10 ? t("Dix photos au plus : les suivantes ne sont pas ajoutées.", "Ten photos at most: the next ones aren't added.") : photos.length < deja.length && neufs.length ? t("Une vidéo se publie seule : les photos prennent sa place.", "A video goes alone: the photos take its place.") : null };
 }
 
-const enCours = new Map<string, object>();
+const enCours = new Map<string, object>(), nomEnCours = (cle: string) => `ecs-en-cours:${cle}`, UNE_JOURNEE = 86_400_000;
+/** Après une page rechargée (un téléphone le fait tout seul) : ce qui s'écrivait dans la journée. Plus ancien ou illisible, on repart du début de l'écran. */
+const relire = (cle: string): object | null => { try { const v = JSON.parse(sessionStorage.getItem(nomEnCours(cle)) ?? "null") as { le: number; ecrit: object } | null; return v && Date.now() - v.le < UNE_JOURNEE && v.ecrit && !Array.isArray(v.ecrit) ? v.ecrit : null; } catch { return null; } };
+const retenir = (cle: string, ecrit: object) => { try { if (Object.keys(ecrit).length) sessionStorage.setItem(nomEnCours(cle), JSON.stringify({ le: Date.now(), ecrit })); else sessionStorage.removeItem(nomEnCours(cle)); } catch { /* mémoire indisponible : le temps de la visite */ } };
 /**
- * Ce qui s'écrit dans une rubrique y est encore quand on va voir ailleurs et qu'on revient (le temps de la visite). Seulement ce qui a été
+ * Ce qui s'écrit dans une rubrique y est encore quand on va voir ailleurs et qu'on revient, page rechargée comprise. Seulement ce qui a été
  * touché : le reste vient du départ de l'écran, ou du serveur. `oublier` : c'est créé ou enregistré ; avec ce qui est parti, garde ce qui
  * a été écrit pendant l'envoi.
  */
 export function useEnCours<T extends object>(cle: string): readonly [ecrit: Partial<T>, changer: (x: Partial<T>) => void, oublier: (parti?: Partial<T>) => void] {
   const [ecrit, setEcrit] = useState<Partial<T>>(() => (enCours.get(cle) ?? {}) as Partial<T>), ref = useRef(ecrit);
-  const poser = useCallback((x: Partial<T>) => { ref.current = x; enCours.set(cle, x); setEcrit(x); }, [cle]);
+  const poser = useCallback((x: Partial<T>) => { ref.current = x; enCours.set(cle, x); retenir(cle, x); setEcrit(x); }, [cle]);
+  // Après le premier dessin : celui du serveur ne connaît pas cet appareil.
+  useEffect(() => { const v = enCours.has(cle) ? null : relire(cle); if (v) poser(v as Partial<T>); }, [cle, poser]);
   return [ecrit, useCallback((x) => poser({ ...ref.current, ...x }), [poser]), useCallback((parti) => poser(parti ? apresEnvoi(ref.current, parti) : {}), [poser])];
 }
 

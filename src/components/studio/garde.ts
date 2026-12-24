@@ -47,6 +47,11 @@ export function poserBrouillon(cle: string, b: Brouillon | null) {
   if (t) brouillons.set(cle, t); else brouillons.delete(cle);
   try { if (t) window.sessionStorage.setItem(nomBrouillon(cle), t); else window.sessionStorage.removeItem(nomBrouillon(cle)); } catch { /* mémoire indisponible */ }
 }
+/** Déconnecté : rien de ce qu'il écrivait ne reste sur cet appareil (`ecs-brouillon:`, `ecs-en-cours:`). */
+export function oublierLesBrouillons() {
+  brouillons.clear();
+  try { const s = window.sessionStorage; for (let i = s.length - 1; i >= 0; i--) { const k = s.key(i); if (k && /^ecs-(brouillon|en-cours):/.test(k)) s.removeItem(k); } } catch { /* mémoire indisponible */ }
+}
 /** Le brouillon qui attend, s'il part encore de ce qui est enregistré : si SINA ou un autre écran a changé la fiche depuis, il effacerait ce changement. */
 export function brouillonValable<T>(cle: string, depart: string): T | null {
   const b = lireBrouillon(cle);

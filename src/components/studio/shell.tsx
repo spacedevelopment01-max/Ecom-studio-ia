@@ -16,7 +16,7 @@ import type { ContenusDuMetier } from "@/lib/metier-contenus";
 import { advancedOpen, navSpace, nomDeLOnglet, space, spacePurpose, spaceVisible, SPACE_GROUPS, type SpaceGroup, type SpaceId } from "@/lib/studio-nav";
 import { etapeDeLEspace, projectProgress } from "@/lib/project-progress";
 import { SuiviTaches } from "./suivi-taches";
-import { useGarde } from "./garde";
+import { oublierLesBrouillons, useGarde } from "./garde";
 
 export const TABS = [
   { id: "pilote", label: "Tableau de bord", labelEn: "Dashboard", icon: Compass },
@@ -87,7 +87,7 @@ function useFermeture(ouvert: boolean, fermer: () => void) {
 export function useDeconnexion(): () => Promise<void> {
   const t = useT(), dire = useToast();
   return async () => {
-    try { await api("/api/auth/logout", { method: "POST" }); window.location.href = "/"; }
+    try { await api("/api/auth/logout", { method: "POST" }); oublierLesBrouillons(); window.location.href = "/"; }
     catch { dire("bad", t("La déconnexion n'a pas abouti : votre session est encore ouverte. Réessayez dans un instant.", "Signing out didn't go through: your session is still open. Try again in a moment.")); }
   };
 }

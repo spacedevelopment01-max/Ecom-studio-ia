@@ -10,6 +10,7 @@ import { Archive, ArrowDown, ArrowUp, Check, Pencil, Plus, Save, Send, Star } fr
 import { api, Badge, Button, Card, cx, Empty, Input, Modal, Select, Spinner, Textarea, useApi, useToast } from "../ui";
 import { ALLERGENES, allergenesRemplis, ecrireAllergenes, lireAllergenes, type Allergene } from "@/lib/allergenes";
 import { useProject } from "./project-context";
+import { useFicheGardee } from "./saisie";
 import { SiteAJour } from "./site-a-jour";
 import { useT } from "../i18n";
 import { MediaPicker } from "./common";
@@ -149,6 +150,7 @@ function ItemModal({ item, categories, onClose, onSave }: { item: Partial<Item> 
   const t = useT();
   const [f, setF] = useState({ ...item, priceStr: item.price == null ? "" : String(item.price).replace(".", ",") });
   const [al, setAl] = useState(() => lireAllergenes(item.allergens ?? ""));
+  const { id } = useProject(), oublier = useFicheGardee(`plat:${id}:${item.id ?? "nouveau"}`, { f, al }, (v) => { setF(v.f); setAl(v.al); }), fermer = () => { oublier(); onClose(); };
   const [picker, setPicker] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null);
   const live = item.status === "published";
   useALEcran("plat", item.id, item.name);
@@ -163,11 +165,11 @@ function ItemModal({ item, categories, onClose, onSave }: { item: Partial<Item> 
     if (publish && !repondu) return setError(t("Pour publier ce plat, cochez ses allergènes, ou « Aucun des 14 ».", "To publish this dish, tick its allergens, or “None of the 14”."));
     setBusy(true); setError(null);
     const echec = await onSave({ categoryId: f.categoryId, name: f.name ?? "", description: f.description ?? "", price: prix, priceText: f.priceText ?? "", vegetarian: !!f.vegetarian, allergens: texte, available: f.available !== false, featured: !!f.featured, photo: f.photo ?? null }, publish);
-    if (echec) { setError(echec); setBusy(false); }
+    if (echec) { setError(echec); setBusy(false); } else oublier();
   };
   const pastille = (on: boolean) => cx("inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-sm", on ? "border-ink bg-ink text-paper" : "border-line bg-card hover:border-ink");
   return (
-    <Modal open onClose={onClose} title={item.id ? t("Modifier le plat", "Edit dish") : t("Nouveau plat", "New dish")}>
+    <Modal open onClose={fermer} title={item.id ? t("Modifier le plat", "Edit dish") : t("Nouveau plat", "New dish")}>
       <div className="grid gap-4" data-carte-form>
         <label className="grid gap-1 text-sm">{t("Nom du plat", "Dish name")}<Input value={f.name ?? ""} maxLength={120} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
         <label className="grid gap-1 text-sm">{t("Ce qu'il y a dedans", "What's in it")}<Textarea rows={2} maxLength={400} value={f.description ?? ""} onChange={(e) => setF({ ...f, description: e.target.value })} /></label>
