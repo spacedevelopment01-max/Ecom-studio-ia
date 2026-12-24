@@ -38,7 +38,7 @@ export function ProjectSubscriptionDialog({ projectId, name, open, onClose, onCh
   const t = useT();
   const { lang } = useLang();
   const toast = useToast();
-  const { data, error, reload } = useApi<{ subscription: ProjectSub | null }>(open ? `/api/projects/${projectId}/subscription` : null);
+  const { data, reload } = useApi<{ subscription: ProjectSub | null }>(open ? `/api/projects/${projectId}/subscription` : null);
   const s = data?.subscription ?? null;
   const { demander, fenetre } = useConfirmation();
   /** Sans service de paiement branché, chaque bouton qui paie est éteint et dit pourquoi. */

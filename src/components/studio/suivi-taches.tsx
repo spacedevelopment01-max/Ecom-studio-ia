@@ -10,7 +10,7 @@ import { api, Badge, formatDate, Progress } from "../ui";
 import { useLang, useT } from "../i18n";
 import { useProject, type JobView } from "./project-context";
 import { useAgentPanel, useAgentUi } from "./agent-ui-context";
-import { annulable, dureeDeTache, etatDeTache, ouVoirLaTache, raisonDeLArret, repriseDe } from "@/lib/suivi-taches";
+import { annulable, dureeDeTache, etatDeTache, fondreLHistorique, ouVoirLaTache, raisonDeLArret, repriseDe } from "@/lib/suivi-taches";
 
 type Tache = Omit<JobView, "result">;
 type Geste = { id: string; quoi: "cancel" | "retry" };
@@ -31,8 +31,7 @@ export function SuiviTaches({ onFermer }: { onFermer?: () => void }) {
     try {
       const r = await api<{ jobs: Tache[]; suite: boolean }>(`/api/projects/${id}/jobs?historique=1&page=${n}`);
       if (!vivant.current) return;
-      // Une tâche qui finit s'ajoute en haut ; les plus anciennes qu'il avait ouvertes restent ouvertes, sauf celle qu'il vient de relancer.
-      setFinies((avant) => (!avant ? r.jobs : n ? [...avant, ...r.jobs.filter((j) => !avant.some((a) => a.id === j.id))] : [...r.jobs, ...avant.filter((a) => !r.jobs.some((j) => j.id === a.id) && !enCours.current.some((j) => j.id === a.id))]));
+      setFinies((avant) => fondreLHistorique(avant, r.jobs, n, enCours.current));
       if (n >= page) { setSuite(r.suite); setPage(n); }
       setErreur(null);
     } catch (e) { if (vivant.current) { setErreur((e as Error).message); setFinies((a) => a ?? []); } }

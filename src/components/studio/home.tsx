@@ -83,13 +83,18 @@ export function StudioHome({agentEnabled=false}:{agentEnabled?:boolean}) {
     setCreating(true);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+  const [reprise, setReprise] = useState<string | null>(null);
   const resume = async (h: Hidden) => {
+    if (reprise) return;
+    setReprise(h.id);
     try {
       await api(`/api/projects/hidden/${h.id}`, { body: freeSub ? { subscription: freeSub.id } : {} });
       toast("ok", t("Projet repris : il est maintenant rattaché à cet abonnement.", "Project resumed: it is now tied to this subscription."));
-      reloadProjects();
+      await reloadProjects();
     } catch (e) {
       toast("bad", (e as Error).message);
+    } finally {
+      setReprise(null);
     }
   };
   return (
@@ -136,6 +141,13 @@ export function StudioHome({agentEnabled=false}:{agentEnabled?:boolean}) {
               ))}
             </div>
           </div>
+        ) : !data && error && !creating ? (
+          // Une lecture manquée n'est pas une liste vide : « 0 projet » faisait croire que tout avait disparu.
+          <Card className="mx-auto grid max-w-xl justify-items-center gap-4 p-6 text-center" data-projets-en-panne>
+            <p className="font-display text-xl font-semibold">{t("Vos projets sont bien là, mais ils ne s'affichent pas pour l'instant.", "Your projects are safe, but they can't be shown right now.")}</p>
+            <p role="alert" className="text-sm text-ink-2">{error}</p>
+            <Button variant="secondary" onClick={reloadProjects}>{t("Réessayer", "Try again")}</Button>
+          </Card>
         ) : showNew && freeSub ? (
           <div className="mx-auto grid max-w-3xl gap-4">
             <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
@@ -217,7 +229,7 @@ export function StudioHome({agentEnabled=false}:{agentEnabled?:boolean}) {
                   {hidden.map((h) => (
                     <li key={h.id} className="flex flex-wrap items-center justify-between gap-3 p-3 text-sm">
                       <span>{h.name} <span className="text-muted">· {formatDate(h.updatedAt, { day: "numeric", month: "short", year: "numeric" })}</span></span>
-                      {pending.length ? <Button size="sm" variant="secondary" onClick={() => resume(h)}>{t("Reprendre avec mon abonnement", "Resume with my subscription")}</Button> : <span className="text-muted">{t("Nécessite un abonnement", "Needs a subscription")}</span>}
+                      {pending.length ? <Button size="sm" variant="secondary" loading={reprise === h.id} disabled={!!reprise} onClick={() => resume(h)}>{t("Reprendre avec mon abonnement", "Resume with my subscription")}</Button> : <span className="text-muted">{t("Nécessite un abonnement", "Needs a subscription")}</span>}
                     </li>
                   ))}
                 </ul>

@@ -47,6 +47,9 @@ export type AiBudgetUsage = { plan: { used: number }; credits: { used: number } 
 
 const Ctx = createContext<{ id: string; data: Overview | null; reload: () => Promise<void>; error: string | null } | null>(null);
 
+/** Un enregistrement qui peut changer ce que dit le menu (ses pastilles, le nom, le statut). La fin d'une tâche est annoncée d'ici même. */
+export const toucheLeProjet = (url: string) => /^\/api\/(syna|jobs|files|projects)\//.test(url) && !/\/(tache-finie|syna\/open)$/.test(url);
+
 export function ProjectProvider({ id, children }: { id: string; children: ReactNode }) {
   // Rafraîchi toutes les 3,5 s seulement pendant une tâche ; au repos toutes les 15 s (un lancement depuis l'écran
   // recharge aussitôt et repasse en rythme rapide).
@@ -62,11 +65,11 @@ export function ProjectProvider({ id, children }: { id: string; children: ReactN
     if (fin.current !== null && lue > fin.current) window.dispatchEvent(new CustomEvent("studio:ecrit", { detail: `/api/projects/${id}/tache-finie` }));
     fin.current = lue;
   }, [id, lue]);
-  // Un enregistrement dans ce projet, où qu'il soit fait : le menu (ses pastilles, le nom, le statut) suit aussitôt, sans attendre le prochain tour.
+  // Un enregistrement se voit au menu aussitôt, où qu'il soit fait, sans attendre le prochain tour (jusqu'à quinze secondes).
   const relire = first.reload;
   useEffect(() => {
     let h: ReturnType<typeof setTimeout> | undefined;
-    const ecrit = (e: Event) => { const url = String((e as CustomEvent).detail ?? ""); if (!/(tache-finie|syna\/open)$/.test(url) && /^\/api\/(syna|jobs|files|projects)\//.test(url)) { clearTimeout(h); h = setTimeout(() => void relire(), 400); } };
+    const ecrit = (e: Event) => { if (!toucheLeProjet(String((e as CustomEvent).detail ?? ""))) return; clearTimeout(h); h = setTimeout(() => void relire(), 400); };
     window.addEventListener("studio:ecrit", ecrit);
     return () => { clearTimeout(h); window.removeEventListener("studio:ecrit", ecrit); };
   }, [relire]);
