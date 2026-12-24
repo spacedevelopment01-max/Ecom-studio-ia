@@ -87,5 +87,4 @@ Le détail de chaque correction est dans l'histoire du dépôt, entre `1ab6e5548
   texte du thème ne remonte pas dans Activité.
 - **La page de signature d'un devis** est en français, comme le devis lui-même (document français).
 - **Un seul nouveau devis non enregistré** se retrouve à la fois.
-- **Une vidéo réglée scène par scène** : une phrase dite trop longue pour sa scène n'est refusée qu'après l'accord, avant toute création et sans rien dépenser.
 - L'accueil public n'a pas changé.

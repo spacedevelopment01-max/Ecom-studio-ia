@@ -11,7 +11,7 @@ import { getAsset,assetMeta } from "@/lib/library";
 import { hasUncertainVideoReceipt } from "@/lib/video-v2/receipts";
 import { devisVideoGuidee } from "@/lib/video-v2/guided-quote";
 import { saveGuidedScenario,savedGuidedScenarios,approveVideoScenario,readVideoApproval,sceneApprovalRequest,guidedRunKey,videoScope } from "@/lib/video-v2/approval";
-import { localScenePlan,ApprovedScenePlanSchema,approvedScenePlan,type ScenePlan } from "@/lib/video-v2/three-scenes";
+import { localScenePlan,ApprovedScenePlanSchema,approvedScenePlan,phraseTropLongue,type ScenePlan } from "@/lib/video-v2/three-scenes";
 import { VideoEditorialSchema } from "@/lib/video-v2/editorial";
 import { HttpError } from "@/lib/auth";
 import { body, handle, ok } from "@/lib/http";
@@ -134,6 +134,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
     if(!r.initialSlot||!state.stages.media?.data.slots.some(s=>s.key===r.initialSlot&&s.kind==="video"))throw new HttpError(400,L("Cet endroit du site n'attend pas de vidéo.", "This spot on the site doesn't expect a video."));
   }
   const q = quote(p, r);
+  const phraseQuiTient=(r:ThreeScenesRequest,plan:ScenePlan)=>{const dit=phraseTropLongue(r,plan,loadCreativeMemory(p.id,p).preferences);if(dit)throw new HttpError(400,dit,"phrase_trop_longue");};
   // Aucune offre inventée : sans elle, ce modèle montre son prix mais ne part pas, ni pour le scénario ni pour la vidéo.
   const sansOffre = b.action === "quote" ? null : offreQuiManque(b.modele ? modeleVideo(b.modele) : null, b.offre, L("fr", "en") as "fr" | "en");
   if (sansOffre) throw new HttpError(400, sansOffre, "atelier_offre");
@@ -152,6 +153,8 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
     const scenario=b.draftPlan??localScenePlan(p,resolveSubject(p,r.subject??null),r);if(scenario.scenes.length!==r.scenes) throw new HttpError(400,L("Le scénario n'a pas le nombre de scènes demandé.", "The scenario doesn't have the requested number of scenes."));let spent=0;
     if(b.scenarioJobId){const prior=one<{result:string;payload:string}>("SELECT result,payload FROM jobs WHERE id=? AND project_id=? AND type='video.scenario' AND status='done'",b.scenarioJobId,p.id);const previousRequest=prior?json<{request:ThreeScenesRequest}>(prior.payload,{} as never).request:null;const writingIdentity=(request:ThreeScenesRequest)=>{const {generation,requestedSource,sceneImages,initialExistingAssetId,...writing}=sceneApprovalRequest(request);return writing;};if(!prior || !previousRequest || json<{scope:string}>(prior.result,{} as never).scope!==videoScope(p,sceneApprovalRequest(previousRequest)) || JSON.stringify(writingIdentity(previousRequest))!==JSON.stringify(writingIdentity(r))) throw new HttpError(409,L("Ce scénario a été écrit pour d'autres réglages : il faut en préparer un nouveau.", "This scenario was written for other settings: a new one must be prepared."));spent=one<{cost:number}>("SELECT COALESCE(SUM(cost),0) cost FROM ai_calls WHERE job_id=?",b.scenarioJobId)?.cost??0;}
     approvedScenePlan(p,r,scenario);
+    // Ce qu'il a écrit lui-même : une phrase qui ne tient pas dans sa scène se dit maintenant, avant l'accord.
+    if(b.draftPlan)phraseQuiTient(r,scenario);
     saveGuidedScenario(p,r,scenario,b.scenarioJobId);
     const approved=approveVideoScenario(p,sceneApprovalRequest(r),scenario,Math.max(0,q.capMicro-spent),{quoteTotalMicro:q.capMicro,retakeMicro:q.oneSceneRetakeMicro,scenarioJobId:b.scenarioJobId});return ok({...q,scenario,scenarioJobId:b.scenarioJobId,approvalToken:approved.token});}
   // Le montage gratuit ne dispense pas du forfait actif nécessaire à toute création.
@@ -167,6 +170,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
   }
   const approval=readVideoApproval<ScenePlan>(p,sceneApprovalRequest(r),b.approvalToken);
   approvedScenePlan(p,r,approval.scenario);
+  phraseQuiTient(r,approval.scenario);
   if((approval.quoteTotalMicro??approval.capMicro)!==q.capMicro) throw new HttpError(409,L("Le prix a changé depuis l'accord : il faut préparer de nouveau le scénario.", "The price changed since the approval: the scenario must be prepared again."));
   if (one("SELECT 1 FROM jobs WHERE project_id = ? AND type = 'video.scenes' AND status IN ('queued','running','paused')", p.id)) throw new HttpError(409, L("Une vidéo est déjà en préparation.", "A video is already being prepared."));
   const docKey=`vid:${crypto.createHash("sha256").update(guidedRunKey(p,{...r,approval})).digest("hex").slice(0,20)}`;

@@ -79,4 +79,26 @@ describe("le scénario d'une vidéo guidée", async () => {
     expect(one<{ n: number }>("SELECT COUNT(*) n FROM jobs WHERE project_id=? AND type='video.scenario'", c.pid)!.n).toBe(2);
     expect((await c.lire()).ecritureRatee).toBeNull();
   });
+
+  it("une phrase dite trop longue pour sa scène se dit avant l'accord, tant qu'il peut encore la raccourcir ; rien ne part", async () => {
+    const { rememberPreference } = await import("@/lib/video-v2/creative-memory");
+    run("UPDATE jobs SET status='cancelled' WHERE status='queued'"); // ce que l'essai d'avant a laissé en attente
+    const c = await client();
+    for (const [k, v] of [["voice", "on"], ["voiceId", "openai:nova"], ["voiceConsent", "synthetic"]] as const) rememberPreference(c.pid, k, v);
+    const q = await c.envoyer({ action: "quote" }), p = await c.envoyer({ action: "plan", approvedScriptMicro: q.scriptMicro });
+    await c.jouer(p.scenarioJobId);
+    const { scenario } = (await c.lire()).scenarios[0], avec = (mots: number) => ({ ...scenario, voiceEnd: "", scenes: scenario.scenes.map((s: object, k: number) => ({ ...s, voice: k === 1 ? "mot ".repeat(mots).trim() : "" })) });
+    const refus = await c.envoyer({ action: "plan", draftPlan: avec(40), scenarioJobId: p.scenarioJobId });
+    expect([refus.statut, refus.error, refus.approvalToken]).toEqual([400, expect.stringContaining("dans la scène 2 est trop longue pour sa durée"), undefined]);
+    const court = await c.envoyer({ action: "plan", draftPlan: avec(6), scenarioJobId: p.scenarioJobId });
+    expect([court.statut, !!court.approvalToken]).toEqual([200, true]);
+    // Écrite trop longue par l'IA et validée telle quelle : dit au moment de lancer, sans rien lancer.
+    run("DELETE FROM memory WHERE project_id=? AND value LIKE '%scenario%'", c.pid);
+    const ecrit = JSON.parse(one<{ result: string }>("SELECT result FROM jobs WHERE id=?", p.scenarioJobId)!.result);
+    run("UPDATE jobs SET result=? WHERE id=?", JSON.stringify({ ...ecrit, scenario: avec(40) }), p.scenarioJobId);
+    const signe = (await c.lire()).scenarios.find((x: { scenario: { scenes: { voice: string }[] } }) => x.scenario.scenes[1].voice.length > 100);
+    const lance = await c.envoyer({ action: "create", approvalToken: signe.approvalToken, approvedEstimateMicro: 1e9 });
+    expect([lance.statut, lance.error]).toEqual([400, expect.stringContaining("dans la scène 2 est trop longue")]);
+    expect(one<{ n: number }>("SELECT COUNT(*) n FROM jobs WHERE project_id=? AND type='video.scenes'", c.pid)!.n).toBe(0);
+  });
 });

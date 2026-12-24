@@ -482,6 +482,15 @@ export function directScenePrompt(p:Project,scene:Scene,hasReference:boolean,req
 }
 
 /** Même phrase intégrale pour le devis, la synthèse et les sous-titres, sans raccourcissement. */
+/**
+ * Une phrase dite qui ne tient pas dans sa scène : ce qu'il faut dire au client, ou null. Demandé avant l'accord, pendant qu'il peut encore la raccourcir (route
+ * `creative/video`), et une dernière fois avant de créer. Avant : refusée seulement une fois la vidéo lancée.
+ */
+export function phraseTropLongue(req:Pick<ThreeScenesRequest,"purpose"|"voice"|"totalS">,plan:ScenePlan,preferences:Parameters<typeof projectVoice>[0]):string|null{
+  if(req.purpose==="site"||req.voice==="none"||!projectVoice(preferences))return null;
+  const max=Math.floor((sceneTiming(plan.scenes.length,req.totalS??DEFAULT_TOTAL_S).showS-.3)*2.4),long=sceneVoiceLines(plan).findIndex((x)=>countWords(x)>max);
+  return long<0?null:L(`La phrase dite dans la scène ${long+1} est trop longue pour sa durée. Il faut la raccourcir, ou allonger la vidéo ; aucun texte n'est supprimé.`, `The line spoken in scene ${long+1} is too long for its length. Shorten it, or lengthen the video; no text is removed.`);
+}
 export function sceneVoiceLines(plan:ScenePlan,count=plan.scenes.length){return Array.from({length:count},(_,k)=>[plan.scenes[k]?.voice??'',k===count-1?plan.voiceEnd??'':''].filter(Boolean).join(' ').trim());}
 
 /** Zone calme du plan pour le titre (haut ou bas) : la plus sombre et la plus unie sous un texte clair. */
@@ -648,7 +657,7 @@ async function runThreeScenesInScope(ctx:JobContext|null,projectId:string,req:Th
   if (plan.voiceEnd && !usable(plan.voiceEnd)) plan.voiceEnd = "";
 
   const wantsSpeech=req.purpose!=="site"&&req.voice!=="none"&&memory.preferences.voice==="on"&&sceneVoiceLines(plan).some(Boolean);
-  if(wantsSpeech&&projectVoice(memory.preferences)) {const max=Math.floor((timing.showS-.3)*2.4);const long=plan.scenes.findIndex((s,k)=>countWords(`${s.voice??""} ${k===n-1?plan.voiceEnd??"":""}`)>max);if(long>=0) throw new UserFacingError(L(`La phrase dite dans la scène ${long+1} est trop longue pour sa durée. Il faut la raccourcir, ou allonger la vidéo ; aucun texte n'est supprimé.`, `The line spoken in scene ${long+1} is too long for its length. Shorten it, or lengthen the video; no text is removed.`));}
+  const phrase=wantsSpeech?phraseTropLongue(req,plan,memory.preferences):null;if(phrase)throw new UserFacingError(phrase);
   if(wantsSpeech&&isOpenAIVoice(projectVoice(memory.preferences)??"")){requireCreationPlan(null,projectId,"videos");if(!req.approval)throw new UserFacingError(L("La voix se paie : le scénario et son prix sont à valider d'abord.", "The voice is paid: the scenario and its price must be approved first."));}
   if(wantsSpeech&&(!projectVoice(memory.preferences)||!voiceAvailable(projectVoice(memory.preferences)))) throw new UserFacingError(L("La voix choisie n'est pas disponible en ce moment. Rien n'est lancé ; la vidéo peut se faire sans voix.", "The chosen voice isn't available right now. Nothing was started; the video can be made without a voice."));
   const clips: { assetId: string; durationS: number; generated: boolean; safe?: { kind: "cutout" | "photo"; camera: CameraMove } }[] = [];
