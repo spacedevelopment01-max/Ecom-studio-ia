@@ -8,6 +8,8 @@ import { readSynaPrefs } from "@/lib/syna-ui/prefs-store";
 import { synaAgentEnabled } from "@/lib/syna-agent/enabled";
 import { underConstruction } from "@/lib/syna-agent/construction";
 import { ConstructionBanner } from "@/components/studio/construction-banner";
+import { RelireAuRetour } from "@/components/studio/relire-au-retour";
+import { randomUUID } from "node:crypto";
 
 export default async function ProjectLayout({ children, params }: { children: React.ReactNode; params: Promise<{ projectId: string }> }) {
   const { projectId } = await params;
@@ -19,6 +21,7 @@ export default async function ProjectLayout({ children, params }: { children: Re
   return (
     <AgentUiProvider enabled={synaAgentEnabled()}><ProjectProvider id={projectId}>
       <SynaStudioShell projectId={projectId} building={building} initialPrefs={readSynaPrefs(user.id, projectId)}>
+        <RelireAuRetour lecture={randomUUID()} />
         {building && <ConstructionBanner />}
         {children}
       </SynaStudioShell>
