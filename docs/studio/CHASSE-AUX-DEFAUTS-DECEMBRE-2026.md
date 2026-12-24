@@ -47,6 +47,8 @@ en grand écran, au téléphone, en sombre et en anglais, administration compris
 - **La visite** : en « Grand écran », l'onglet « Fichiers » montrait encore le Blog (le vrai Studio n'avait pas ce défaut). Écrire à SINA y répond maintenant qu'elle ne parle que dans le vrai Studio.
 - **Des boutons et des cases** : « Prendre plutôt celui-ci » paraissait éteint ; la flèche des listes collait à leur bord ; une longue réponse, une adresse ou la phrase de la marque se lisaient coupées dans
   leur case, qui s'agrandit maintenant avec le texte ; « Référence de tâche », que personne ne pouvait remplir, est devenue la liste de ses dernières créations.
+- **Des fenêtres** : au téléphone, « Régler prestations et horaires » débordait de l'écran, et « 30 » n'y disait pas « minutes » ; un interrupteur s'écrasait à côté d'un long texte ; un bout de carte
+  dépassait sous « Enregistrer ». La barre « Enregistrer » d'Activité et d'Entreprise ne suit plus la page que s'il y a quelque chose à enregistrer : elle cachait ce qu'on lisait.
 - **Des vides et des décalages** : la phrase qui ouvre chaque onglet s'aligne sur ce qu'il montre ; plus de grande carte vide dans Produit ; SINA ouverte à côté n'écrase plus le nom d'un client dans
   Rendez-vous ; au téléphone, les gestes ne s'empilent plus un par ligne.
 - **Des mots** : « à nantes », un titre coupé au milieu, « #frequente », « Dans 1 jours », un contrat d'entretien proposé à un restaurant.

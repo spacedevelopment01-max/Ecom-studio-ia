@@ -3,7 +3,7 @@ import { ContentPanel } from "./content-panel";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { AlertCircle, CheckCircle2, ImagePlus, Plus, Save, Store, Trash2 } from "lucide-react";
-import { api, Button, Card, Field, Input, Select, Spinner, Textarea, useApi, useToast, Ligne } from "../ui";
+import { api, Button, Card, cx, Field, Input, Ligne, Select, Spinner, Textarea, useApi, useToast } from "../ui";
 import { useProject } from "./project-context";
 import { useSaisie } from "./saisie";
 import { ceQueFaitLAdresse } from "@/lib/adresse-montree";
@@ -162,7 +162,8 @@ export default function TabActivite() {
             </div>
           </Card>
 
-          <div className="sticky bottom-[var(--ss-bas,12px)] z-10 flex flex-wrap items-center gap-2 rounded-3xl border border-line bg-card/95 p-3 shadow-soft backdrop-blur">
+          {/* Elle ne suit la page que s'il y a quelque chose à enregistrer : posée sans raison, elle cachait ce qu'on lisait. */}
+          <div className={cx(dirty && "sticky bottom-[var(--ss-bas,12px)] z-10", "flex flex-wrap items-center gap-2 rounded-3xl border border-line bg-card/95 p-3 shadow-soft backdrop-blur")}>
             <Button onClick={save} loading={busy === "save"} disabled={!dirty || !!busy || sansContact} icon={<Save className="size-4" />}>{t("Enregistrer", "Save")}</Button>
             {site === null && <Button variant="secondary" onClick={rebuild} loading={busy === "rebuild"} disabled={!!busy || !data.brand || sansContact} icon={<Store className="size-4" />}>{dirty ? t("Enregistrer et mettre à jour le site", "Save and update the website") : t("Mettre à jour le site", "Update the website")}</Button>}
             <p className="min-w-0 flex-1 basis-48 text-xs text-muted">{sansContact ? t("Cochez au moins une façon de vous contacter pour enregistrer.", "Tick at least one way to contact you to save.") : dirty ? t("Modifications non enregistrées.", "Unsaved changes.") : site === null && !data.brand ? t("Le site pourra être mis à jour une fois la marque créée.", "The website can be updated once the brand exists.") : t("Tout est enregistré.", "Everything is saved.")}</p>

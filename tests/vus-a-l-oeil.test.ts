@@ -88,6 +88,25 @@ describe("chaque onglet s'ouvre bien aligné", () => {
     expect(fautes).toEqual([]);
   });
 
+  it("un interrupteur garde sa forme à côté d'un long texte", () => {
+    const src = lire("src/components/ui.tsx"), corps = src.slice(src.indexOf("export function Toggle("), src.indexOf("export function Progress("));
+    expect(corps).toMatch(/role="switch"[^\n]*relative h-6 w-11 shrink-0 /); expect(corps).toContain('<span className="min-w-0">{label}</span>');
+  });
+
+  it("une barre « Enregistrer » ne suit la page que s'il y a quelque chose à enregistrer, et rien ne dépasse dessous dans une fenêtre", () => {
+    expect(lire("src/components/studio/tab-activite.tsx")).toContain('className={cx(dirty && "sticky bottom-[var(--ss-bas,12px)] z-10"');
+    expect(lire("src/components/studio/gestion/entreprise.tsx")).toContain('className={cx(change && "sticky bottom-[var(--ss-bas,12px)] z-10"');
+    // Dans une fenêtre, la barre va jusqu'au bord : son retrait est celui de la fenêtre (p-5, puis sm:p-7).
+    const fautes = fs.globSync("src/components/studio/**/*.tsx").flatMap((x) => [...lire(x).matchAll(/className="sticky [^"]*-mx-5[^"]*border-t[^"]*"/g)].filter((m) => !m[0].includes("-bottom-5") || !m[0].includes("sm:-bottom-7")).map((m) => `${x} : ${m[0]}`));
+    expect(fautes).toEqual([]);
+  });
+
+  it("Prestations et horaires au téléphone : la durée et le prix disent leur unité, et rien ne sort de la fenêtre", () => {
+    const src = lire("src/components/studio/prestations-editor.tsx");
+    expect(src).toContain('unite="min"'); expect(src).toContain('unite="€"'); expect(src).toMatch(/<div className="grid grid-cols-\[minmax\(0,1fr\)\] gap-5" data-prestations-editor/);
+    expect(lire("src/components/studio/horaires-editeur.tsx")).toContain("flex min-w-0 flex-1 basis-72 flex-wrap");
+  });
+
   it("la flèche des listes est dans la case", () => {
     const css = lire("src/app/globals.css"), regle = css.match(/^select:not\(\.appearance-none, \[multiple\], \[size\]\) \{([^}]*)\}/m)?.[1] ?? "";
     expect(regle).toMatch(/appearance: none/); expect(regle).toMatch(/padding-right: 2rem/); expect(regle).toMatch(/right \.7rem center/);

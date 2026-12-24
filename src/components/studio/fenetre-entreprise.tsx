@@ -64,7 +64,8 @@ export function FenetreEntreprise({ projectId, onSaved }: { projectId: string; o
             <Select id="fe-fuseau" value={fuseau} onChange={(e) => setFuseau(e.target.value)}>{(FUSEAUX.some((x) => x.id === fuseau) ? FUSEAUX.map((x) => x.id) : [fuseau, ...FUSEAUX.map((x) => x.id)]).map((id) => <option key={id} value={id}>{fuseauDit(id, lang)}</option>)}</Select>
           </Field>
           {erreur && <p role="alert" className="text-sm text-bad">{erreur}</p>}
-          <div className="sticky bottom-0 -mx-5 -mb-5 flex flex-wrap gap-2 border-t border-line bg-card px-5 py-3 sm:-mx-7 sm:-mb-7 sm:px-7">
+          {/* Collée au bord même de la fenêtre : un bout de la dernière carte dépassait dessous. */}
+          <div className="sticky -bottom-5 z-10 -mx-5 -mb-5 flex flex-wrap gap-2 border-t border-line bg-card px-5 py-3 sm:-bottom-7 sm:-mx-7 sm:-mb-7 sm:px-7">
             <Button type="submit" loading={occupe} disabled={!change}>{t("Enregistrer", "Save")}</Button>
             <Button type="button" variant="ghost" onClick={() => { poser(f); setErreur(null); setOpen(false); }}>{change ? t("Abandonner mes changements", "Discard my changes") : t("Fermer", "Close")}</Button>
           </div>

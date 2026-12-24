@@ -31,7 +31,7 @@ export function HorairesSemaine({ jours, valeur, onChange }: { jours: [string, n
         {jours.map(([k, , fr, en]) => { const l = lues(k), nom = t(fr, en); return (
           <li key={k} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3.5 py-2.5" data-jour={k}>
             <span className={cx("w-24 shrink-0 text-sm font-medium", !l.length && "text-muted")}>{nom}</span>
-            {l.length ? <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2">
+            {l.length ? <div className="flex min-w-0 flex-1 basis-72 flex-wrap items-center gap-x-4 gap-y-2">
               {l.map((p, i) => <span key={i} className="inline-flex items-center gap-1.5 text-sm">
                 <Input type="time" step={300} className="w-[7.4rem]" aria-label={t(`${nom}, ouvre à`, `${nom}, opens at`)} value={p.de} onChange={(e) => poser(k, l.map((x, j) => (j === i ? { ...x, de: e.target.value } : x)))} />
                 <span className="text-muted">{t("à", "to")}</span>

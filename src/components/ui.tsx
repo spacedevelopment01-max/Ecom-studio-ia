@@ -376,10 +376,10 @@ export function Toggle({ checked, onChange, label, disabled }: { checked: boolea
   const [montre, vouloir] = useVoulu(checked);
   return (
     <label className={cx("inline-flex cursor-pointer items-center gap-3 text-sm", disabled && "opacity-50")}>
-      <button type="button" role="switch" aria-checked={montre} disabled={disabled} onClick={() => { onChange(!montre); vouloir(!montre); }} className={cx("relative h-6 w-11 rounded-full transition", montre ? "bg-ink" : "bg-line")}>
+      <button type="button" role="switch" aria-checked={montre} disabled={disabled} onClick={() => { onChange(!montre); vouloir(!montre); }} className={cx("relative h-6 w-11 shrink-0 rounded-full transition", montre ? "bg-ink" : "bg-line")}>
         <span className={cx("absolute top-0.5 size-5 rounded-full bg-paper shadow transition-all", montre ? "left-[22px]" : "left-0.5")} />
       </button>
-      <span>{label}</span>
+      <span className="min-w-0">{label}</span>
     </label>
   );
 }

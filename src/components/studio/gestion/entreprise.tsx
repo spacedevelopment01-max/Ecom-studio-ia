@@ -1,6 +1,6 @@
 "use client";
 import { Save } from "lucide-react";
-import { Button, Select } from "../../ui";
+import { Button, cx, Select } from "../../ui";
 import { useT } from "../../i18n";
 import type { Entreprise } from "@/lib/gestion/modele";
 import { PENALITES } from "@/lib/gestion/textes";
@@ -11,7 +11,7 @@ type Cle = { [K in keyof Entreprise]: Entreprise[K] extends string ? K : never }
 export default function FicheEntreprise({ g, enregistrer, busy }: Props) {
   const t = useT();
   // Relue pendant qu'il la remplit, elle garde ce qu'il écrit et prend le reste : son téléphone corrigé ailleurs n'est pas remis à l'ancien.
-  const { saisie: e, changer: set, envoi } = useSaisie(g.entreprise.valeur, g.entreprise.id, "gestion:entreprise");
+  const { saisie: e, changer: set, envoi, change } = useSaisie(g.entreprise.valeur, g.entreprise.id, "gestion:entreprise");
   const champ = (cle: Cle, nom: string, max = 240, o: { exemple?: string; large?: boolean; type?: string } = {}) => (
     <Texte
       nom={nom}
@@ -195,8 +195,8 @@ export default function FicheEntreprise({ g, enregistrer, busy }: Props) {
           exemple: t("Le nom de celle que vous avez choisie", "The one you chose"),
         })}
       </section>
-      {/* Une vraie barre, au-dessus du menu du téléphone : le bouton seul se posait sur les mots, et sous le menu. */}
-      <div className="sticky bottom-[var(--ss-bas,12px)] z-10 flex justify-end rounded-3xl border border-line bg-card/95 p-3 shadow-soft backdrop-blur">
+      {/* Une vraie barre, au-dessus du menu du téléphone : le bouton seul se posait sur les mots, et sous le menu. Elle ne suit la page que s'il y a quelque chose à enregistrer. */}
+      <div className={cx(change && "sticky bottom-[var(--ss-bas,12px)] z-10", "flex justify-end rounded-3xl border border-line bg-card/95 p-3 shadow-soft backdrop-blur")}>
         <Button disabled={busy || !e.nom.trim()} icon={<Save size={16} />} className="shadow-soft">
           {t("Enregistrer mon entreprise", "Save my business")}
         </Button>
