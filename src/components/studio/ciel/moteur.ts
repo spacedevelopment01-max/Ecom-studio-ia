@@ -318,6 +318,8 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
   const tailles = new Map<HTMLElement, { w: number; h: number }>();
   /** La lune : sa place dans le ciel (cherchée une fois par taille d'écran), ce qu'on en voit déjà, et où elle est à l'écran. */
   let lunePlace: P2 | null = null, lunePart = 0, luneEclat = 0, luneT = 0, luneVue: (P2 & { r: number }) | null = null;
+  /** Le titre, l'annonce du moment et les boutons, avec leur place : relus une fois par seconde, et dès que l'écran change de taille. */
+  let dernierReperes = -9, lesReperes: { el: HTMLElement; x0: number; x1: number; y: number; h: number }[] = [];
   const eclats = new Map<string, number>(), cometes = new Map<string, number>();
   const GRIS: Couleurs = ["#DDE2F2", "#8A94B8", "#3A4366"];
   let fondToile: HTMLCanvasElement | null = null, fondCle = "";
@@ -358,7 +360,7 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
     // « Mon projet » centre la constellation entière (elle n'est jamais symétrique : son milieu n'est pas son cœur).
     if (m) { const g = geo(m, 0), xs = [g.cx, ...g.pts.map((p) => p.x)], ys = [g.cy, ...g.pts.map((p) => p.y)]; maison = { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 }; }
     else maison = { x: 0, y: 0 };
-    lunePlace = null;
+    lunePlace = null; dernierReperes = -9;
     const n = (etroit ? 18 : 34) * (leger ? 0.5 : 1);
     scint = Array.from({ length: Math.round(n) }, (_, k) => ({ x: fr(k + 700) * U.T, y: fr(k + 800) * U.T, col: U.COUL[Math.floor(fr(k + 900) * U.COUL.length)], s: 16 + fr(k + 950) * 22, v: 0.4 + fr(k + 990) * 1.4, p: fr(k + 999) * 6 }));
     tailles.clear();
@@ -501,7 +503,7 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
     if (!lunePlace) {
       // Cherchée dans le cadrage de départ, puis gardée dans le ciel : elle se promène avec le reste.
       const g = geo(m, 0), ici = (p: P2) => ({ x: p.x - maison.x + S0.x, y: p.y - maison.y + S0.y }), nom = bouton?.firstElementChild as HTMLElement | null, projet = noms().find((el) => el.dataset.astre === m.id)?.firstElementChild as HTMLElement | null | undefined, l0 = boutons.map((b) => (b.firstElementChild as HTMLElement | null)?.offsetWidth ?? 0).filter(Boolean);
-      const q = placeDeLaLune({ coeur: ici({ x: g.cx, y: g.cy }), soleil: R * 0.24, etoiles: g.pts.map(ici), rayon: { x: R * rx, y: R * ry }, r: r0, nom: { w: nom?.offsetWidth || 120, h: nom?.offsetHeight || 38 }, noms: { w: l0.length ? l0.reduce((s, x) => s + x, 0) / l0.length : 110, h: 36 }, projet: { w: projet?.offsetWidth ?? 0, h: projet?.offsetHeight ?? 0 }, cadre: { x0: 14, x1: W - 14, y0: 58, y1: H - (etroit ? 94 : 104) } });
+      const q = placeDeLaLune({ coeur: ici({ x: g.cx, y: g.cy }), soleil: R * 0.24, etoiles: g.pts.map(ici), rayon: { x: R * rx, y: R * ry }, r: r0, nom: { w: nom?.offsetWidth || 120, h: nom?.offsetHeight || 38 }, noms: { w: l0.length ? l0.reduce((s, x) => s + x, 0) / l0.length : 110, h: 36 }, projet: { w: projet?.offsetWidth ?? 0, h: projet?.offsetHeight ?? 0 }, cadre: { x0: 14, x1: W - 14, y0: 58, y1: H - (etroit ? 94 : 104) }, prises: reperes().map((r) => ({ x0: r.x0, x1: r.x1, y0: r.y, y1: r.y + r.h })) });
       lunePlace = { x: q.x - S0.x + maison.x, y: q.y - S0.y + maison.y };
     }
     const direct = calme || leger;
@@ -693,13 +695,13 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
     placer(vues, Vm);
   }
 
-  /** La place du titre, de l'annonce du moment et des boutons, relue une fois par seconde : l'annonce arrive et repart. */
-  let dernierReperes = -9, lesReperes: { el: HTMLElement; x0: number; x1: number; y: number; h: number }[] = [];
+  /** Où sont le titre, l'annonce du moment et les boutons : l'annonce arrive et repart, leur place est donc relue. */
   const reperes = () => {
     if (temps - dernierReperes >= 1 || temps < dernierReperes) {
       dernierReperes = temps;
-      const b = racine.getBoundingClientRect();
-      lesReperes = [...racine.querySelectorAll<HTMLElement>(".ciel-titre, .ciel-moment, .ciel-une, .ciel-vue > *, .ciel-dit, .ciel-visite")].map((el) => ({ el, r: el.getBoundingClientRect() })).filter(({ r }) => r.width > 0).map(({ el, r }) => ({ el, x0: r.left - b.left, x1: r.right - b.left, y: r.top - b.top, h: r.height }));
+      // Dans la carte du projet, le titre et ses boutons sont écrits autour du ciel : ils comptent aussi.
+      const b = racine.getBoundingClientRect(), autour = carteProjet ? racine.closest(".cs-panorama") : null;
+      lesReperes = [...racine.querySelectorAll<HTMLElement>(".ciel-titre, .ciel-moment, .ciel-une, .ciel-vue > *, .ciel-dit, .ciel-visite"), ...(autour?.querySelectorAll<HTMLElement>(".cs-title > h2, .cs-tools") ?? [])].map((el) => ({ el, r: el.getBoundingClientRect() })).filter(({ r }) => r.width > 0).map(({ el, r }) => ({ el, x0: r.left - b.left, x1: r.right - b.left, y: r.top - b.top, h: r.height }));
     }
     return lesReperes;
   };
@@ -724,7 +726,7 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
     const reserves = carte && Vm && etapes
       ? [...Vm.P.map((p) => zoneAutour(p, 9)), ...Array.from(satPos.values(), (p) => zoneAutour(p, 6)),
         ...(luneVue && zl ? [zoneAutour(luneVue, luneVue.r + 7), { x: luneVue.x - zl.w / 2, y: luneVue.y + luneVue.r + 5, w: zl.w, h: zl.h }] : []),
-        zoneAutour(Vm.C, Math.max(16, Vm.rc)), zoneDuNom(Vm.C, Vm.rc, zn.w, zn.h), ...(carteProjet ? [] : reperes().map((r) => ({ x: r.x0, y: r.y, w: r.x1 - r.x0, h: r.h })))]
+        zoneAutour(Vm.C, Math.max(16, Vm.rc)), zoneDuNom(Vm.C, Vm.rc, zn.w, zn.h), ...reperes().map((r) => ({ x: r.x0, y: r.y, w: r.x1 - r.x0, h: r.h }))]
       : null;
     boutons.forEach((b, i) => {
       if (!Vm || !etapes) { pose(b, { x: 0, y: 0 }, true); return; }

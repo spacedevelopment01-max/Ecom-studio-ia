@@ -91,7 +91,7 @@ describe("le moteur du ciel", () => {
     vi.stubGlobal("cancelAnimationFrame", () => { suite = null; });
     vi.stubGlobal("performance", { now: () => ms });
     for (const n of ["ResizeObserver", "IntersectionObserver"]) vi.stubGlobal(n, class { observe() {} disconnect() {} });
-    const racine: any = { dataset: { mise: "projet" }, querySelector: (s: string) => (s === "canvas" ? cv : null), querySelectorAll: () => [], getBoundingClientRect: () => ({ left: 0, top: 0, width: 900, height: 600 }), toggleAttribute() {}, setAttribute() {}, addEventListener() {}, removeEventListener() {} };
+    const racine: any = { dataset: { mise: "projet" }, querySelector: (s: string) => (s === "canvas" ? cv : null), querySelectorAll: () => [], closest: () => null, getBoundingClientRect: () => ({ left: 0, top: 0, width: 900, height: 600 }), toggleAttribute() {}, setAttribute() {}, addEventListener() {}, removeEventListener() {} };
     return { racine, passer: (n: number) => { for (let i = 0; i < n; i++) { ms += 16; const f = suite!; suite = null; f(ms); } } };
   }
   const donnees = { astres: [{ id: "p", type: "moi" as const, x: 0, y: 0, couleurs: null, forme: formeDe("p"), etats: [] }], sina: null };

@@ -118,7 +118,7 @@ const entreCadres = (a: Cadre, b: Cadre) => Math.hypot(Math.max(a.x0 - b.x1, 0, 
  * Où la poser : là où la constellation laisse le plus de place, son nom écrit dessous compris ; loin des étoiles, de leurs noms, des
  * branches et du soleil, dans le cadre. Toujours au même endroit pour une même constellation et un même écran.
  */
-export function placeDeLaLune(o: { coeur: Point; soleil: number; etoiles: Point[]; rayon: Point; r: number; nom: { w: number; h: number }; noms: { w: number; h: number }; /** Le nom du projet, écrit sous son soleil. */ projet?: { w: number; h: number }; cadre: Cadre }): Point {
+export function placeDeLaLune(o: { coeur: Point; soleil: number; etoiles: Point[]; rayon: Point; r: number; nom: { w: number; h: number }; noms: { w: number; h: number }; /** Le nom du projet, écrit sous son soleil. */ projet?: { w: number; h: number }; cadre: Cadre; /** Le titre et les boutons posés sur le ciel. */ prises?: Cadre[] }): Point {
   let choix = o.coeur, meilleur = -Infinity;
   const marge = o.noms.w > 105 ? 18 : 13;
   // Le nom de chaque étoile s'écrit vers l'extérieur (etiquettes.ts) : sa place n'est pas libre.
@@ -131,6 +131,7 @@ export function placeDeLaLune(o: { coeur: Point; soleil: number; etoiles: Point[
     const a = (i / 72) * Math.PI * 2, d = 0.5 + k * 0.13, p = { x: o.coeur.x + Math.cos(a) * o.rayon.x * d, y: o.coeur.y + Math.sin(a) * o.rayon.y * d };
     const c: Cadre = { x0: p.x - Math.max(o.r, o.nom.w / 2), x1: p.x + Math.max(o.r, o.nom.w / 2), y0: p.y - o.r, y1: p.y + o.r + 6 + o.nom.h };
     if (c.x0 < o.cadre.x0 || c.x1 > o.cadre.x1 || c.y0 < o.cadre.y0 || c.y1 > o.cadre.y1) continue;
+    if (o.prises?.some((q) => entreCadres(q, c) < 6)) continue;
     const milieu = { x: p.x, y: (c.y0 + c.y1) / 2 };
     const libre = Math.min(
       ...o.etoiles.map((e) => auCadre(e, c) - 12), ...occupes.map((n) => entreCadres(n, c) - 4),
