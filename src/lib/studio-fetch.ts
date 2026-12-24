@@ -4,11 +4,13 @@
  * elle remettait l'ancien choix à l'écran. Chaque enregistrement se compte donc ici, à son départ et à sa fin ; `useApi` (ui.tsx) jette une lecture
  * qui en a croisé un, et la refait.
  */
-let ecritures = 0;
+let ecritures = 0, refus = 0;
 const enVol = new Set<{ depuis: number; fin: Promise<unknown> }>();
 /** Un enregistrement répond en moins d'une seconde. Au-delà, c'est une création qui dure : elle n'arrête pas les relectures de la page. */
 const COURT = 3000;
 export const nombreDEcritures = () => ecritures;
+/** Le nombre d'enregistrements refusés ou perdus en route : le choix d'avant revient aussitôt à l'écran. */
+export const nombreDeRefus = () => refus;
 export const enregistrementEnCours = () => [...enVol].some((e) => Date.now() - e.depuis < COURT);
 /** Attend que les enregistrements en cours aient répondu (jamais plus de `COURT`). */
 export async function finDesEnregistrements() {
@@ -17,7 +19,7 @@ export async function finDesEnregistrements() {
 function noter(envoi: Promise<Response>): Promise<Response> {
   ecritures++;
   const e = { depuis: Date.now(), fin: Promise.resolve() as Promise<unknown> }, fini = () => { enVol.delete(e); ecritures++; };
-  e.fin = envoi.then(fini, fini);
+  e.fin = envoi.then((r) => { if (!r?.ok) refus++; fini(); }, () => { refus++; fini(); });
   enVol.add(e);
   return envoi;
 }

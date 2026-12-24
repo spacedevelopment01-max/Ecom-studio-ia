@@ -7,7 +7,7 @@ import { texteDuClient } from "@/components/ui";
 
 const champ = (balise: string, attributs: Record<string, string> = {}) => ({
   matches: () => balise === "textarea" || (balise === "input" && !["search", "checkbox", "radio", "range", "color", "file"].includes(attributs.type ?? "text")),
-  getAttribute: (n: string) => attributs[n] ?? null,
+  getAttribute: (n: string): string | null => attributs[n] ?? null,
 });
 
 describe("ce qui compte comme un texte du client", () => {

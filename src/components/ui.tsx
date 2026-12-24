@@ -1,5 +1,5 @@
 "use client";
-import { enregistrementEnCours, finDesEnregistrements, nombreDEcritures, studioFetch } from "@/lib/studio-fetch";
+import { enregistrementEnCours, finDesEnregistrements, nombreDEcritures, nombreDeRefus, studioFetch } from "@/lib/studio-fetch";
 /** Composants d'interface du studio (accessibles, clair/sombre). */
 import { startPolling } from "@/lib/poll";
 import Link from "next/link";
@@ -267,19 +267,36 @@ export function Textarea({ autoGrow, ...props }: React.TextareaHTMLAttributes<HT
 export function Ligne({ className, onKeyDown, ...props }: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
   return <Textarea autoGrow rows={1} {...props} onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); onKeyDown?.(e); }} className={cx("!py-2.5 !leading-snug", className)} />;
 }
-export function Select({ className, children, ...props }: React.SelectHTMLAttributes<HTMLSelectElement>) {
+/**
+ * Ce que le client vient de choisir se voit tout de suite, pendant que le Studio l'enregistre. Un interrupteur ne bougeait qu'une fois la réponse revenue : sur un
+ * téléphone, une seconde sans rien voir, et il appuyait encore. Refusé, le choix d'avant revient aussitôt.
+ */
+export function useVoulu<T>(valeur: T): readonly [montre: T, vouloir: (v: T) => void] {
+  const [voulu, setVoulu] = useState<{ v: T; refus: number } | null>(null);
+  useEffect(() => setVoulu(null), [valeur]);
+  useEffect(() => {
+    if (!voulu) return;
+    let ici = true;
+    void finDesEnregistrements().then(async () => { if (nombreDeRefus() === voulu.refus) await new Promise((r) => setTimeout(r, 3000)); if (ici) setVoulu(null); });
+    return () => { ici = false; };
+  }, [voulu]);
+  return [voulu ? voulu.v : valeur, useCallback((v: T) => { if (enregistrementEnCours()) setVoulu({ v, refus: nombreDeRefus() }); }, [])];
+}
+export function Select({ className, children, value, onChange, ...props }: React.SelectHTMLAttributes<HTMLSelectElement>) {
+  const [montre, vouloir] = useVoulu(value);
   return (
-    <select {...props} className={cx(inputCls, "appearance-none bg-[length:16px] bg-[right_14px_center] bg-no-repeat pr-10", className)} style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")" }}>
+    <select {...props} {...(value === undefined ? {} : { value: montre })} onChange={onChange && ((e) => { const v = e.target.value; onChange(e); vouloir(v); })} className={cx(inputCls, "appearance-none bg-[length:16px] bg-[right_14px_center] bg-no-repeat pr-10", className)} style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")" }}>
       {children}
     </select>
   );
 }
 
 export function Toggle({ checked, onChange, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
+  const [montre, vouloir] = useVoulu(checked);
   return (
     <label className={cx("inline-flex cursor-pointer items-center gap-3 text-sm", disabled && "opacity-50")}>
-      <button type="button" role="switch" aria-checked={checked} disabled={disabled} onClick={() => onChange(!checked)} className={cx("relative h-6 w-11 rounded-full transition", checked ? "bg-ink" : "bg-line")}>
-        <span className={cx("absolute top-0.5 size-5 rounded-full bg-paper shadow transition-all", checked ? "left-[22px]" : "left-0.5")} />
+      <button type="button" role="switch" aria-checked={montre} disabled={disabled} onClick={() => { onChange(!montre); vouloir(!montre); }} className={cx("relative h-6 w-11 rounded-full transition", montre ? "bg-ink" : "bg-line")}>
+        <span className={cx("absolute top-0.5 size-5 rounded-full bg-paper shadow transition-all", montre ? "left-[22px]" : "left-0.5")} />
       </button>
       <span>{label}</span>
     </label>
@@ -321,7 +338,7 @@ export function Portail({ children }: { children: ReactNode }) {
 }
 
 /** Un vrai texte du client dans une fenêtre : ni une recherche, ni une case, ni un curseur. */
-export const texteDuClient = (x: Pick<Element, "matches" | "getAttribute">) => x.matches("textarea, input:not([type=search], [type=checkbox], [type=radio], [type=range], [type=color], [type=file])") && !/cherch|search/i.test(`${x.getAttribute("placeholder") ?? ""} ${x.getAttribute("aria-label") ?? ""}`);
+export const texteDuClient = (x: { matches(s: string): boolean; getAttribute(n: string): string | null }) => x.matches("textarea, input:not([type=search], [type=checkbox], [type=radio], [type=range], [type=color], [type=file])") && !/cherch|search/i.test(`${x.getAttribute("placeholder") ?? ""} ${x.getAttribute("aria-label") ?? ""}`);
 
 export function Modal({ open, onClose, title, children, wide, xl }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean; xl?: boolean }) {
   const t = useT(), dire = useToast();

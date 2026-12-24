@@ -5,7 +5,7 @@
 import fs from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, lireAJour } from "@/components/ui";
-import { enregistrementEnCours } from "@/lib/studio-fetch";
+import { enregistrementEnCours, nombreDeRefus } from "@/lib/studio-fetch";
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** Un Studio qui tient un réglage : chaque lecture dit l'état lu à son départ et arrive après `lent` ms. */
@@ -56,6 +56,19 @@ describe("un réglage qui vient d'être fait", () => {
     expect(s.lectures).toBe(1);
   });
 
+  it("un enregistrement refusé ou perdu en route se sait : le choix d'avant revient", async () => {
+    studio();
+    const avant = nombreDeRefus();
+    await api("/api/essai/refus", { method: "PATCH", body: { reglage: "a" } });
+    expect(nombreDeRefus()).toBe(avant);
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ error: "non" }, { status: 409 })));
+    await expect(api("/api/essai/refus", { method: "PATCH", body: { reglage: "b" } })).rejects.toThrow("non");
+    expect(nombreDeRefus()).toBe(avant + 1);
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("coupé"); }));
+    await expect(api("/api/essai/refus", { method: "PATCH", body: { reglage: "c" } })).rejects.toThrow();
+    expect(nombreDeRefus()).toBe(avant + 2);
+  });
+
   it("une création qui dure n'arrête pas les relectures de la page", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     try {
@@ -67,6 +80,12 @@ describe("un réglage qui vient d'être fait", () => {
       await longue;
     } finally { vi.useRealTimers(); }
   });
+});
+
+it("un interrupteur et une liste suivent le doigt sans attendre la réponse du Studio", () => {
+  const ui = fs.readFileSync("src/components/ui.tsx", "utf8"), entre = (a: string, b: string) => ui.slice(ui.indexOf(a), ui.indexOf(b));
+  expect(entre("export function Toggle(", "export function Progress(")).toMatch(/aria-checked=\{montre\}[\s\S]*onChange\(!montre\); vouloir\(!montre\)/);
+  expect(entre("export function Select(", "export function Toggle(")).toMatch(/value: montre/);
 });
 
 it("ce que SINA vient de finir se voit sur l'écran ouvert, dans tous les onglets", () => {
