@@ -21,7 +21,7 @@ export function AnimatePost({ projectId, docKey, compact, onDone }: { projectId:
     try {
       const r = await api<{ animated: { url: string } }>(`/api/projects/${projectId}/ads/docs/${encodeURIComponent(docKey)}`, { body: { action: "animate", style, music } });
       setUrl(r.animated.url);
-      toast("ok", t("Version animée créée (Bibliothèque › Vidéos › Réseaux sociaux).", "Animated version created (Library › Videos › Social media)."));
+      toast("ok", t("Version animée créée. Elle est dans Fichiers › Vidéos › Réseaux sociaux.", "Animated version created. It is in Files › Videos › Social media."));
       onDone?.();
     } catch (e) {
       toast("bad", (e as Error).message);

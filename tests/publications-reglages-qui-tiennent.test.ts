@@ -20,6 +20,7 @@ describe("Publications : ce qu'on règle tient", async () => {
   const ap = await import("@/lib/social-v2/autopilot");
   const auto = await import("@/lib/social-v2/automations");
   const { heuresDuRythme } = await import("@/lib/social-v2/heures");
+  const { jourPlus } = await import("@/lib/saison/moments");
   const { createOnePost } = await import("@/lib/social-v2/single");
   const { socialStrategy } = await import("@/lib/social-v2/strategy");
   const { planCalendar, readCalendar, remindDue, publicationsDatees } = await import("@/lib/syna-agent/calendar");
@@ -86,7 +87,7 @@ describe("Publications : ce qu'on règle tient", async () => {
     // « Décale tout d'un jour » déplace aussi les cases.
     const avant = case_(b)!.at;
     await fr(() => applySocialEdit(x.p, "décale tout d'un jour", mockSocialDeps().deps, { confirm: true }));
-    expect(etat(b).scheduled_at).toBe(avant + JOUR); expect(case_(b)!.at).toBe(avant + JOUR);
+    expect([ymd(etat(b).scheduled_at), heure(etat(b).scheduled_at)]).toEqual([jourPlus(ymd(avant), 1), heure(avant)]); expect(case_(b)!.at).toBe(etat(b).scheduled_at);
     // Supprimée, puis remise.
     fr(() => soi.retirerPublication(x.p, c)); expect(case_(c)).toBeUndefined();
     fr(() => soi.remettrePublication(x.p, c)); expect(case_(c)).toBeDefined();
@@ -95,6 +96,25 @@ describe("Publications : ce qu'on règle tient", async () => {
     for (const y of [b, c]) { const le = Math.max(etat(y).scheduled_at, now()); await fr(() => remindDue(Date.parse(`${ymd(le)}T10:00:00Z`))); }
     expect(all("SELECT 1 FROM notifications WHERE project_id=? AND title LIKE 'Aujourd''hui%'", x.p.id)).toEqual([]);
     expect(publicationsDatees(x.p.id, TZ).map((y) => y.id)).toEqual([]);
+  });
+
+  it("« Publiées » retrouve toutes celles qui sont en ligne, même d'il y a des mois ; le reste de la liste garde sa période", async () => {
+    const x = await projet(), [vieille, retard, neuve] = [0, 1, 2].map((i) => ecrire(x, i, { at: now() + (i + 1) * JOUR })), depuis = now() - 40 * JOUR;
+    run("UPDATE posts SET status='published', scheduled_at=?, published_at=? WHERE id=?", now() - 90 * JOUR, now() - 90 * JOUR, vieille);
+    run("UPDATE posts SET scheduled_at=? WHERE id=?", now() - 90 * JOUR, retard);
+    const auth = await import("@/lib/auth"), qui = vi.spyOn(auth, "requireUser").mockResolvedValue(x.u as never);
+    try {
+      const { GET } = await import("@/app/api/projects/[id]/social/v2/route");
+      const lire = async (plus = "") => { const r = await GET(new Request(`http://localhost/api/projects/${x.p.id}/social/v2?from=${depuis}&to=${now() + 120 * JOUR}${plus}`), { params: Promise.resolve({ id: x.p.id }) } as never), d = await r.json(); return { ids: d.posts.map((y: { id: string }) => y.id), enLigne: d.stats.counts.published }; };
+      expect(await lire()).toEqual({ ids: [neuve], enLigne: 1 });
+      expect(await lire("&publiees=1")).toEqual({ ids: [vieille, neuve], enLigne: 1 });
+    } finally { qui.mockRestore(); }
+  });
+
+  it("le rappel du matin parle la langue du client : la tâche de fond n'a aucun écran pour la lui dire", async () => {
+    const x = await projet(), a = ecrire(x, 0, { at: now() + JOUR });
+    setUserLang(x.u.id, "en"); await remindDue(Date.parse(`${ymd(etat(a).scheduled_at)}T10:00:00Z`));
+    expect(all<{ title: string }>("SELECT title FROM notifications WHERE project_id=?", x.p.id).map((n) => n.title)).toContain("Today: 1 post to do");
   });
 
   it("une demande en une phrase que le forfait refuse dit pourquoi, jamais seulement « non modifiée »", async () => {
@@ -188,7 +208,7 @@ describe("Publications : ce qu'on règle tient", async () => {
   it("un prestataire sans angle : un simple rappel s'allume, déplacer se fait ; seule la règle qui rédige demande l'angle", async () => {
     const u = await createUser(`tient-angle-${Date.now()}-${Math.random()}@test.fr`, "motdepasse-test", "A"), pid = seedImageFixture(u.id, "artisan");
     native.grantProjectPlan(pid, "dominer");
-    const auth = await import("@/lib/auth"), qui = vi.spyOn(auth, "requireUser").mockResolvedValue(auth.getUserById?.(u.id) ?? (u as never));
+    const auth = await import("@/lib/auth"), qui = vi.spyOn(auth, "requireUser").mockResolvedValue(u as never);
     try {
       const { POST } = await import("@/app/api/projects/[id]/social/v2/route");
       const envoyer = async (corps: object) => { const r = await POST(new Request(`http://localhost/api/projects/${pid}/social/v2`, { method: "POST", headers: { "content-type": "application/json", origin: "http://localhost" }, body: JSON.stringify(corps) }), { params: Promise.resolve({ id: pid }) } as never); return { statut: r.status, corps: await r.json() }; };
@@ -197,7 +217,7 @@ describe("Publications : ce qu'on règle tient", async () => {
       const at = Math.floor((now() + 3 * JOUR) / 60_000) * 60_000, post = id();
       run("INSERT INTO posts(engine,id,project_id,network,format,status,title,caption,media,scheduled_at,created_at,updated_at) VALUES('v2',?,?,'facebook','image','review','Un','Deux','[]',?,?,?)", post, pid, at, now(), now());
       const r = await envoyer({ action: "edit", text: "décale tout d'un jour", confirm: true });
-      expect([r.statut, r.corps.applied]).toEqual([200, true]); expect(etat(post).scheduled_at).toBe(at + JOUR);
+      expect([r.statut, r.corps.applied]).toEqual([200, true]); expect([ymd(etat(post).scheduled_at), heure(etat(post).scheduled_at)]).toEqual([jourPlus(ymd(at), 1), heure(at)]);
     } finally { qui.mockRestore(); }
   });
 
@@ -210,5 +230,39 @@ describe("Publications : ce qu'on règle tient", async () => {
     expect(faites.some((y) => !y.matiere.startsWith("sujet:"))).toBe(true); expect(faites.map((y) => y.matiere)).not.toContain("missing");
     // Le sujet qu'il a vraiment choisi (création avec l'IA) garde le dernier mot.
     expect(s.pillars.every((y) => un(y.id, false).matiere.startsWith("sujet:"))).toBe(true);
+  });
+
+  it("un refus dit sa raison en mots, dans la langue de l'écran ; jamais l'état tel qu'il est écrit en base", async () => {
+    const x = await projet(), [a, b] = [0, 1].map((i) => ecrire(x, i, { at: now() + (i + 2) * JOUR })), { approve, planFromAsk } = await import("@/lib/social-v2/engine"), { schedulePosts } = await import("@/lib/social-v2/scheduler");
+    run("UPDATE posts SET status='published' WHERE id=?", a); run("UPDATE posts SET status='draft' WHERE id=?", b);
+    const raisons = (ui: "fr" | "en") => runWithLang({ ui, content: "fr" }, () => [...approve(x.p, [a], x.u.id).refused, ...schedulePosts([a, b], () => ({ blocking: [] })).refused].map((r) => r.reason));
+    expect(raisons("fr")).toEqual(["déjà publiée", "déjà publiée", "à valider d'abord"]);
+    expect(raisons("en")).toEqual(["already posted", "already posted", "to approve first"]);
+    // Son calendrier demandé en une phrase : les remarques suivent la langue de l'écran, pas celle des textes à écrire.
+    const y = await projet("cosmetic", "creer"), notes = runWithLang({ ui: "en", content: "fr" }, () => planFromAsk(y.p, "3 posts a day for 90 days, then schedule them", { lang: "fr" }).notes);
+    expect(notes).toEqual(expect.arrayContaining(["3 posts a day asked for: limited to 1 by your plan", "90 days asked for: limited to 7 days by your plan"])); expect(notes.join(" ")).not.toMatch(/[éèêàç]|jours|votre/);
+  });
+
+  it("la nuit du changement d'heure, « demain » est le jour d'après au calendrier, jamais le jour même", async () => {
+    // Le 25 octobre 2026 dure 25 heures : à minuit et demi, « dans 24 heures » tombe encore le 25.
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2026-10-24T22:30:00Z") });
+    try {
+      const { movedAt, resolveTargets } = await import("@/lib/social-v2/local-edit"), { atZoned } = await import("@/lib/social-v2/planner"), x = await projet();
+      const lignes = ["2026-10-25", "2026-10-26", "2026-10-27"].map((j) => ({ id: j, status: "review", scheduled_at: atZoned(j, "11:30", TZ), timezone: TZ, network: "instagram", format: "image", plan_id: null }));
+      const vises = (texte: string) => resolveTargets(texte, lignes as never, now()).map((r) => r.id);
+      expect([vises("supprime les publications de demain"), vises("supprime les publications d'après-demain")]).toEqual([["2026-10-26"], ["2026-10-27"]]);
+      expect(heure(movedAt(atZoned("2026-10-24", "11:30", TZ), TZ, { days: 1 }))).toBe("11:30");
+      fr(() => ap.saveSettings(x.p, { active: true, perDay: 1, horizonDays: 3, platforms: ["instagram"] }));
+      await fr(() => ap.runAutopilot(x.p, mockSocialDeps().deps));
+      expect(all<{ at: number }>("SELECT scheduled_at at FROM posts WHERE project_id=? ORDER BY scheduled_at", x.p.id).map((r) => ymd(r.at))).toEqual(["2026-10-26", "2026-10-27", "2026-10-28"]);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("le premier jour libre se compte dans le fuseau du projet, comme son calendrier", async () => {
+    const { prochainJourLibre } = await import("@/lib/social-v2/jour-libre"), la = new Date("2026-12-23T10:00:00Z");
+    // 23 h 30 à Londres le 24 : à Paris, c'est déjà le 25. Le 24 est donc libre, le 25 pris.
+    const prise = [{ status: "review", scheduledAt: Date.parse("2026-12-24T23:30:00Z") }];
+    expect(prochainJourLibre(prise, la, 60, TZ)).toBe("2026-12-24");
+    expect(prochainJourLibre([...prise, { status: "approved", scheduledAt: Date.parse("2026-12-24T10:30:00Z") }], la, 60, TZ)).toBe("2026-12-26");
   });
 });

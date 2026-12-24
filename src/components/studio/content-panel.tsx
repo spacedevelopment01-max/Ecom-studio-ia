@@ -18,6 +18,7 @@ import { useAgentPanel, useAgentUi } from "./agent-ui-context";
 import { EtreTrouve } from "./etre-trouve";
 import { toHtml } from "@/lib/seo-v2/doc-html";
 import { enMotsSimples } from "@/lib/seo-v2/mots-simples";
+import { Rate } from "./contenus-commun";
 import { useAvantDeFermer } from "./publications-commun";
 
 type Lang = "fr" | "en" | "es";
@@ -67,7 +68,7 @@ export function ContentPanel({ types, title }: { types: string[]; title?: string
   const toast = useToast();
   // La langue de son projet d'abord ; il peut en choisir une autre pour ce texte.
   const [choisie, setLang] = useState<Lang | null>(null), lang: Lang = choisie ?? (projectData?.settings.language === "en" ? "en" : "fr");
-  const { data, reload } = useApi<Overview>(`/api/projects/${id}/content/v2?lang=${lang}`);
+  const { data, reload, error } = useApi<Overview>(`/api/projects/${id}/content/v2?lang=${lang}`);
   const [type, setType] = useState(types[0]);
   const [pageKey, setPageKey] = useState("");
   const [ask, setAsk] = useState("");
@@ -99,7 +100,7 @@ export function ContentPanel({ types, title }: { types: string[]; title?: string
     return () => poller.stop();
   }, [job, reload, t, toast]);
 
-  if (!data) return <Card className="grid place-items-center p-10 text-muted"><Spinner className="size-5" /></Card>;
+  if (!data) return error ? <Rate message={error} reessayer={reload} /> : <Card className="grid place-items-center p-10 text-muted"><Spinner className="size-5" /></Card>;
   const pages = data.pages.filter((p) => (KIND_FOR[type] ?? []).includes(p.kind));
   const list = data.contents.filter((c) => types.includes(c.type));
   const blog = types.includes("blog_article");
@@ -217,7 +218,7 @@ function DocEditor({ projectId, docKey, onSaved, onEcrit }: { projectId: string;
   const t = useT();
   const toast = useToast();
   const base = `/api/projects/${projectId}/content/v2/${encodeURIComponent(docKey)}`;
-  const { data, setData } = useApi<DocView>(base);
+  const { data, setData, error, reload } = useApi<DocView>(base);
   const [doc, setDoc] = useState<Doc | null>(null), courant = useRef(doc); courant.current = doc;
   const [dirty, setDirty] = useState(false);
   useAvantDeFermer(dirty);
@@ -239,7 +240,7 @@ function DocEditor({ projectId, docKey, onSaved, onEcrit }: { projectId: string;
     setDoc((d) => (d ? fn(d) : d));
     setDirty(true);
   }, []);
-  if (!data || !doc) return <div className="grid place-items-center py-8 text-muted"><Spinner className="size-5" /></div>;
+  if (!data || !doc) return error && !data ? <Rate message={error} reessayer={reload} /> : <div className="grid place-items-center py-8 text-muted"><Spinner className="size-5" /></div>;
 
   const setBlock = (id: string, patch: Partial<Block>) => update((d) => ({ ...d, blocks: d.blocks.map((b) => (b.id === id ? ({ ...b, ...patch } as Block) : b)) }));
   const move = (i: number, dir: -1 | 1) => update((d) => {

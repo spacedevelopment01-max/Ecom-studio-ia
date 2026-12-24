@@ -23,6 +23,7 @@ import { assertAutopublish, planOfProject } from "../plan-gates";
 import { PLANS } from "../plans";
 import { enqueue } from "../jobs";
 import { formatInTimeZone } from "date-fns-tz";
+import { jourPlus } from "../saison/moments";
 import { heuresDuRythme, SUGGESTED_SLOTS } from "./heures";
 import { createPlanV2, type FormatKind, type PlanRequest } from "./planner";
 import { estimateProduction, produceBatch } from "./production";
@@ -255,12 +256,13 @@ export async function runAutopilot(p: Project, deps: SocialDeps, at = now()): Pr
   for (const r of all<{ id: string; brief: string }>("SELECT id, brief FROM posts WHERE project_id = ? AND engine = 'v2' AND status IN ('planned','draft','review','approved','scheduled','paused') AND scheduled_at > ?", p.id, at)) {
     const b = brainIssues(p, r.brief);
     if (!b.removed.length && !b.priceChanged.length) continue;
-    const msg = b.removed.length ? `Produit retiré du catalogue (${b.removed.join(", ")}) : à revoir` : `Prix modifié (${b.priceChanged.join(", ")}) : à relire`;
+    const msg = b.removed.length ? L(`Produit retiré du catalogue (${b.removed.join(", ")}) : à revoir`, `Product removed from the catalog (${b.removed.join(", ")}): to review`) : L(`Prix modifié (${b.priceChanged.join(", ")}) : à relire`, `Price changed (${b.priceChanged.join(", ")}): to read again`);
     if (run("UPDATE posts SET status = 'review', approved_hash = NULL, error = ?, updated_at = ? WHERE id = ? AND (error IS NULL OR error != ?)", msg, now(), r.id, msg).changes) out.notes.push(msg);
   }
 
   // 1. Remplissage glissant : les prochains jours, dans le calendrier du forfait, sans jamais recréer une case.
-  const tomorrow = formatInTimeZone(at + 24 * HOUR, c.timezone, "yyyy-MM-dd");
+  // Demain au calendrier, et non « dans 24 heures » : la nuit du changement d'heure, ce n'est pas le même jour.
+  const tomorrow = jourPlus(formatInTimeZone(at, c.timezone, "yyyy-MM-dd"), 1);
   const perDay = Math.min(c.perDay, PLANS[plan].postsPerDay);
   const days = Math.min(c.horizonDays, PLANS[plan].calendarDays - 1);
   if (days > 0) {
@@ -286,7 +288,7 @@ export async function runAutopilot(p: Project, deps: SocialDeps, at = now()): Pr
         notify(p.userId, p.id, L("Ton budget IA du mois est utilisé pour tes publications", "Your AI budget for the month is used up for your posts"), L("Tes publications prêtes restent programmées. Les nouvelles images, je les crée avec l'IA : elles attendent ton budget IA du mois prochain, ou une recharge dans « Mon compte » si tu veux les avoir tout de suite.", "Your ready posts stay scheduled. I create the new images with AI: they're waiting for next month's AI budget, or for a top-up in \"My account\" if you want them right away."), "warning", "publications");
         logAutopilot(p.id, "budget_low", "images en attente de l'IA ; recharge proposée");
       }
-      out.notes.push("budget IA indisponible : images en attente de l'IA (aucun gabarit à la place)");
+      out.notes.push(L("budget IA indisponible : images en attente de l'IA (aucun gabarit à la place)", "AI budget not available: images waiting for AI (no template instead)"));
     }
     const est = paidWanted && deps.aiActive ? estimateProduction(p, soon, deps, { allowPaid: true, aiImages: "aiImages" in vp ? vp.aiImages : undefined }) : null;
     if (est && est.paid > 0 && est.estimateMicro <= left) {
@@ -298,7 +300,7 @@ export async function runAutopilot(p: Project, deps: SocialDeps, at = now()): Pr
       if (!one("SELECT 1 FROM social_autopilot_log WHERE project_id = ? AND action = 'paid_job' AND CASE WHEN json_valid(detail) THEN json_extract(detail, '$.jobId') END = ?", p.id, job.id))
         logAutopilot(p.id, "paid_job", { jobId: job.id, posts: soon.length, estimateMicro: est.estimateMicro });
     } else {
-      if (est && est.paid > 0) out.notes.push(`plafond de la semaine atteint (${budgetPctText(p.userId, Math.round(c.paidCapEurWeek * 1_000_000), p.id)}) : images en attente de l'IA`);
+      if (est && est.paid > 0) out.notes.push(L(`plafond de la semaine atteint (${budgetPctText(p.userId, Math.round(c.paidCapEurWeek * 1_000_000), p.id)}) : images en attente de l'IA`, `weekly limit reached (${budgetPctText(p.userId, Math.round(c.paidCapEurWeek * 1_000_000), p.id)}): images waiting for AI`));
       const r = await produceBatch(p, soon, deps, { allowPaid: false, maxCostEur: 0, batchSize: 15 });
       out.produced = r.produced;
       logAutopilot(p.id, "produce", { produced: r.produced, failed: r.failed, spentMicro: 0 });

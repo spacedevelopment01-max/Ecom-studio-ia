@@ -62,6 +62,14 @@ describe("la publication ouverte", () => {
     // Le jour touché dans le calendrier et la photo venue d'ailleurs ne servent qu'une fois.
     expect(s).toMatch(/if \(section === "soi"\) return \(\) => \{ setJour\(undefined\); setPhoto\(null\); \};/);
     expect(s).toMatch(/structure: f\.priority\.length \? "pillars" : "weekly"/);
+    // Recharger la page en pleine écriture : le navigateur demande d'abord.
+    expect(s).toContain("useAvantDeFermer(modifie);");
+    // L'historique des envois se lit en mots simples, jamais avec le mot anglais gardé en base.
+    expect(s).toContain("t(...(ENVOI[a.outcome] ?? ENVOI.uncertain))");
+  });
+  it("une raison, une remarque ou un refus de cette partie a toujours sa version anglaise", () => {
+    for (const f of ["ai-post", "approval", "automations", "autopilot", "creative-contract", "engine", "intent", "local-edit", "manual", "planner", "post-format", "production", "publication-quality", "quality", "scheduler", "single", "soi-meme"])
+      expect(src(`lib/social-v2/${f}.ts`).match(/(?:throw new (?:Http)?Error\((?:\d+, ?)?|refuse\(|notes\.push\(|note: ?)["'`]\p{L}[^\n]{0,80}/gu) ?? [], f).toEqual([]);
   });
 });
 
@@ -76,8 +84,8 @@ describe("ce qui est commencé reste commencé", () => {
     oublier({ a: 1, b: "avant" }); renderToString(createElement(Revenir)); expect(vus.at(-1)).toEqual({ b: "deux" });
     oublier(); renderToString(createElement(Revenir)); expect(vus.at(-1)).toEqual({});
   });
-  it("la création d'une publication, la planification, le rythme et la phrase du calendrier s'en servent", () => {
-    for (const [f, cle] of [["social-create", "creer:${kind}"], ["social-studio", "planifier"], ["social-studio", "phrase"], ["social-autopilot", "rythme"]]) expect(src(`components/studio/${f}.tsx`), cle).toContain(`(\`\${id}:${cle}\`)`);
+  it("la création d'une publication, la planification, le rythme, la phrase du calendrier et le montage de photos s'en servent", () => {
+    for (const [f, cle] of [["social-create", "creer:${kind}"], ["social-create", "creer:${kind}:angle"], ["social-studio", "planifier"], ["social-studio", "planifier:angle"], ["social-studio", "phrase"], ["social-autopilot", "rythme"], ["montage-photos", "montage"]]) expect(src(`components/studio/${f}.tsx`), cle).toContain(`(\`\${id}:${cle}\`)`);
   });
 });
 
@@ -93,6 +101,9 @@ describe("le rythme automatique et le calendrier", () => {
   it("la vue du calendrier se retrouve ; un jour passé répond ; un retour impossible n'est pas proposé", () => {
     const s = src("components/studio/social-calendrier.tsx");
     expect(s).toContain('useGarde<Vue>("publications:calendrier"'); expect(s).toContain("Ce jour est passé : posez-la sur un jour à venir."); expect(s).toMatch(/if \(avant > Date\.now\(\)\) onRetour/);
+  });
+  it("un écran qui ne se charge pas dit pourquoi et propose de réessayer, jamais une roue sans fin", () => {
+    for (const [f, n] of [["social-autopilot", 1], ["content-panel", 2]] as const) expect(src(`components/studio/${f}.tsx`).match(/\? <Rate message=\{error\} reessayer=\{reload\} \/>/g), f).toHaveLength(n);
   });
   it("chaque règle a son interrupteur : le second n'attend pas le premier", () => {
     const s = src("components/studio/social-suivi.tsx");
@@ -122,6 +133,8 @@ describe("le blog et les textes des pages", () => {
   it("l'éditeur d'article : paragraphes, mots choisis rendus au lien, article en cours jamais remplacé, corbeille dans l'adresse", () => {
     const s = src("components/studio/tab-blog.tsx");
     expect(s).toContain('execCommand("defaultParagraphSeparator", false, "p")'); expect(s).toContain("s?.addRange(mots)");
+    // Un lien posé se corrige et se retire : le panneau s'ouvre sur son adresse, et une adresse vidée l'enlève.
+    expect(s).toContain('if (url) cmd("createLink", url); else cmd("unlink");'); expect(s).toMatch(/disabled=\{!linkUrl\.trim\(\) && !surUnLien\}/);
     expect(s).toMatch(/if \(ouvert\.current\) toast\("ok"/); expect(s).toContain('"#corbeille"'); expect(s).toContain("useAvantDeFermer(dirty)");
     // Le fichier exporté est celui qu'il vient d'écrire ; un article en ligne chez nous part vraiment du site avec la corbeille.
     expect(s).toMatch(/const exporter = async[^]*?if \(dirty && !\(await save\(\)\)\) return;/); expect(s).toContain("if (surNotreSite && !(await surMonSite(false, false, false))) return;");

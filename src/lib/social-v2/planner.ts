@@ -76,8 +76,8 @@ export function publishingDates(r: Pick<PlanRequest, "startDate" | "endDate" | "
     const [y2, m2, d2] = r.endDate.split("-").map(Number);
     end = Date.UTC(y2, m2 - 1, d2);
   } else end = start + (Math.max(1, r.days ?? 30) - 1) * DAY;
-  if (end < start) throw new Error("la date de fin précède la date de début");
-  if ((end - start) / DAY > 366) throw new Error("période limitée à un an");
+  if (end < start) throw new Error(L("la date de fin précède la date de début", "the end date is before the start date"));
+  if ((end - start) / DAY > 366) throw new Error(L("période limitée à un an", "the period is limited to one year"));
   const week = new Set(r.weekdays?.length ? r.weekdays : [0, 1, 2, 3, 4, 5, 6]);
   const excluded = new Set(r.exclude ?? []);
   const out: string[] = [];
@@ -167,15 +167,15 @@ function createPlanInScope(p:Project,req:PlanRequest,o:{planId?:string;appendFut
   if (capped) req = { ...req, perDay: capped };
   if(forfait){
     const span=publishingDates(req).length;
-    if(span>PLANS[forfait].calendarDays)throw new Error(`Votre forfait permet ${PLANS[forfait].calendarDays} jours de programmation IA. Réduisez la période.`);
+    if(span>PLANS[forfait].calendarDays)throw new Error(L(`Votre forfait permet ${PLANS[forfait].calendarDays} jours de programmation IA. Réduisez la période.`, `Your plan prepares ${PLANS[forfait].calendarDays} days at most. Choose a shorter period.`));
   }
   const facts = verifiedFacts(p);
   const days = publishingDates(req).length;
   const strategy = socialStrategy(p, { lang, platforms: req.platforms.map((x) => x.platform), startDate: req.startDate, days, perDay: req.perDay, facts });
   const { slots, warnings } = planSlots(req, strategy);
-  if(forfait&&slots.some(s=>s.at>now()+PLANS[forfait].calendarDays*86400000+3600000))throw new Error(`Votre forfait programme jusqu’à ${PLANS[forfait].calendarDays} jours à l’avance.`);
-  if (capped) warnings.unshift(lang === "en" ? `limited to ${capped} post(s) per day by your plan` : `limité à ${capped} publication(s) par jour par votre forfait`);
-  if (slots.length > 1000) throw new Error("plus de 1000 publications : raccourcissez la période");
+  if(forfait&&slots.some(s=>s.at>now()+PLANS[forfait].calendarDays*86400000+3600000))throw new Error(L(`Votre forfait programme jusqu’à ${PLANS[forfait].calendarDays} jours à l’avance.`, `Your plan prepares up to ${PLANS[forfait].calendarDays} days ahead.`));
+  if (capped) warnings.unshift(L(`limité à ${capped} publication(s) par jour par votre forfait`, `limited to ${capped} post(s) per day by your plan`));
+  if (slots.length > 1000) throw new Error(L("plus de 1000 publications : raccourcissez la période", "more than 1000 posts: choose a shorter period"));
   // Questions des clients (recherche SEO V2, hypothèses) : matière des piliers « questions » et « pédagogie ».
   const questions = researchKeywords(p, lang, sitePages(p)).clusters.flatMap((c) => c.questions);
   const planId = o.planId ?? id();
@@ -284,13 +284,13 @@ function createPlanInScope(p:Project,req:PlanRequest,o:{planId?:string;appendFut
           const n = nth.get(s.pillar.id) ?? 0;
           nth.set(s.pillar.id, n + 1);
           const mots = { pillar: s.pillar, archetype: strategy.archetype, f: facts, questions, n, lang, cta: cta(s.pillar, n) };
-          if (!req.matiere?.length) d = writeLocal({ ...mots, used });
-          const atoms = req.matiere?.length ? req.matiere : d?.material === "missing" ? req.repli : undefined;
-          if (atoms?.length) {
-            d = writeLocal({ ...mots, used, atoms, tpls: DU_SUJET });
-            // Déjà plusieurs publications sur ce sujet : la tournure revient, le texte ne se vide jamais.
-            if (d.material === "missing") d = writeLocal({ ...mots, used: new Set(), atoms, tpls: DU_SUJET });
-          }
+          const duSujet = (atoms: Atom[], deja: Set<string>) => writeLocal({ ...mots, used: deja, atoms, tpls: DU_SUJET }), sien = req.matiere?.length ? req.matiere : null;
+          d = sien ? duSujet(sien, used) : writeLocal({ ...mots, used });
+          // Le thème choisi n'a pas de matière : le sujet le sert.
+          const atoms = sien ?? (d.material === "missing" && req.repli?.length ? req.repli : null);
+          if (atoms && !sien) d = duSujet(atoms, used);
+          // Déjà plusieurs publications sur ce sujet : la tournure revient, le texte ne se vide jamais.
+          if (atoms && d.material === "missing") d = duSujet(atoms, new Set());
         }
         if (s.groupId) groupDraft.set(s.groupId, d);
       }

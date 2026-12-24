@@ -12,6 +12,7 @@
 import { NETWORK_RULES } from "../engine/social-quality";
 import { MOTS_DIESE_MAX, sansOrdreEnFin } from "./fin-de-legende";
 import { fold } from "../seo-v2/lang";
+import { L } from "../i18n-server";
 import { legendeAvecMentions, type Mention } from "../atelier/mentions";
 
 export const PLATFORMS = ["instagram", "facebook", "tiktok", "youtube", "pinterest", "linkedin"] as const;
@@ -233,7 +234,7 @@ export function frequencyWarnings(perDayByPlatform: Partial<Record<Platform, num
   const out: string[] = [];
   for (const [p, n] of Object.entries(perDayByPlatform) as [Platform, number][]) {
     const w = PLATFORM_SPECS[p].perDayWarn;
-    if (w != null && n > w) out.push(`${PLATFORM_SPECS[p].label} : ${n} publications par jour dépassent la limite connue (${w}) — certaines pourraient être refusées`);
+    if (w != null && n > w) out.push(L(`${PLATFORM_SPECS[p].label} : ${n} publications par jour dépassent la limite connue (${w}) — certaines pourraient être refusées`, `${PLATFORM_SPECS[p].label}: ${n} posts a day is more than the known limit (${w}) — some may be refused`));
   }
   return out;
 }

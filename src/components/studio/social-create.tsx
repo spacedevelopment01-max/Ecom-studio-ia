@@ -1,5 +1,6 @@
 "use client";
-import {CommunicationAngleSelector,useAngleAbsent,useCommunicationAngle} from "./communication-angle";
+import {CommunicationAngleSelector,useAngleAbsent} from "./communication-angle";
+import type {AngleId} from "@/lib/marketing-strategy/types";
 /**
  * Publications › Créer : une publication IMAGE ou une publication VIDÉO, avec ou sans IA, et les visuels des
  * publications déjà planifiées. Le prix s'affiche avant tout lancement payant ; rien ne part sans validation.
@@ -60,10 +61,11 @@ export function CreateOnePanel({ data, kind, reload, onCreated }: { data: Data; 
   const t = useT();
   const { lang } = useLang();
   const toast = useToast();
-  const [angleId,setAngleId]=useCommunicationAngle(), sansAngle = useAngleAbsent();
+  // L'angle choisi se garde avec le reste : revenu ici, ce qu'il avait écrit ne repart pas avec un autre.
+  const [{ angleId }, choisirAngle] = useEnCours<{ angleId: AngleId | undefined }>(`${id}:creer:${kind}:angle`), sansAngle = useAngleAbsent();
   const subjects = data.subjects ?? [];
   // Aller voir le calendrier puis revenir ne vide pas ce qui était commencé.
-  const [depart] = useState(() => ({ imageMode: "free" as VisualMode, videoMode: "free" as VideoMode, nets: kind === "video" ? ["instagram", "tiktok"] : ["instagram", "facebook"], date: prochainJourLibre(data.posts, new Date(), Math.min(60, data.limits?.calendarDays ?? 60)), time: "11:30", pillar: "", headline: "", content: "", contentKind: "", carousel: false, reviewAuthor: "", reviewSource: "", reviewAllowed: false, subjectKey: subjects[0]?.key ?? "", request: "" }));
+  const [depart] = useState(() => ({ imageMode: "free" as VisualMode, videoMode: "free" as VideoMode, nets: kind === "video" ? ["instagram", "tiktok"] : ["instagram", "facebook"], date: prochainJourLibre(data.posts, new Date(), Math.min(60, data.limits?.calendarDays ?? 60), data.timezone || "Europe/Paris"), time: "11:30", pillar: "", headline: "", content: "", contentKind: "", carousel: false, reviewAuthor: "", reviewSource: "", reviewAllowed: false, subjectKey: subjects[0]?.key ?? "", request: "" }));
   const [ecrit, changer, oublier] = useEnCours<typeof depart>(`${id}:creer:${kind}`);
   const { imageMode, videoMode, nets, date, time, pillar, headline, content, contentKind, carousel, reviewAuthor, reviewSource, reviewAllowed, subjectKey, request } = { ...depart, ...ecrit };
   const mode = kind === "image" ? imageMode : videoMode;
@@ -113,7 +115,7 @@ export function CreateOnePanel({ data, kind, reload, onCreated }: { data: Data; 
   const paid = mode !== "free";
   return (
     <Card className="grid min-w-0 gap-6 p-5 sm:p-7" data-create-one={kind}>
-      <CommunicationAngleSelector value={angleId} onChange={setAngleId}/>
+      <CommunicationAngleSelector value={angleId} onChange={(x) => choisirAngle({ angleId: x })}/>
       {jobs.map((j) => <JobProgress key={j.id} job={j} />)}
       <div className="flex items-start gap-3">
         <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-paper-2">{kind === "image" ? <ImageIcon className="size-5" /> : <Clapperboard className="size-5" />}</span>

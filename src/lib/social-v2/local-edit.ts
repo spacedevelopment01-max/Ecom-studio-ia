@@ -188,8 +188,8 @@ export function resolveTargets(text: string, rows: Row[], at: number, o: TargetO
   const tz = out[0]?.timezone ?? rows[0]?.timezone ?? "Europe/Paris";
   const period = o.period === undefined ? parsePeriod(text, at, tz) ?? relativePeriod(t, at, tz) : o.period;
   if (period) out = out.filter((r) => (period.from == null || r.scheduled_at >= period.from) && (period.to == null || r.scheduled_at < period.to));
-  else if (/apres-demain|day after tomorrow/.test(t)) out = out.filter((r) => ymdIn(r.scheduled_at, r.timezone) === ymdIn(at + 2 * 86_400_000, tz));
-  else if (/demain|tomorrow/.test(t)) out = out.filter((r) => ymdIn(r.scheduled_at, r.timezone) === ymdIn(at + 86_400_000, tz));
+  else if (/apres-demain|day after tomorrow/.test(t)) out = out.filter((r) => ymdIn(r.scheduled_at, r.timezone) === addDaysYmd(ymdIn(at, tz), 2));
+  else if (/demain|tomorrow/.test(t)) out = out.filter((r) => ymdIn(r.scheduled_at, r.timezone) === addDaysYmd(ymdIn(at, tz), 1));
   else if (/aujourd'?hui|today/.test(t)) out = out.filter((r) => ymdIn(r.scheduled_at, r.timezone) === ymdIn(at, tz));
   const lead = ["du", "des", "of", "on", "every", ...(o.dayFilterLoose ? ["le", "les", "tous les", "chaque"] : [])].join("|");
   const dayFilter = t.match(new RegExp(`\\b(${lead})\\s+(${DAY_WORDS})s?\\b`)) ?? (o.dayFilterLoose ? t.match(new RegExp(`\\b()(${DAY_WORDS})s\\b`)) : null);

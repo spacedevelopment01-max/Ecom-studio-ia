@@ -56,12 +56,12 @@ export function planFromAsk(p: Project, text: string, o: { at?: number; lang?: "
   if(active)o={...o,maxDays:Math.min(o.maxDays??Infinity,PLANS[active].calendarDays),maxPerDay:Math.min(o.maxPerDay??Infinity,PLANS[active].postsPerDay)};
   // Nombre par jour limité par le forfait (annoncé, jamais caché).
   if (o.maxPerDay && ask.perDay > o.maxPerDay) {
-    ask.notes.push(`${ask.perDay} publications par jour demandées : limité à ${o.maxPerDay} par votre forfait`);
+    ask.notes.push(L(`${ask.perDay} publications par jour demandées : limité à ${o.maxPerDay} par votre forfait`, `${ask.perDay} posts a day asked for: limited to ${o.maxPerDay} by your plan`));
     ask.perDay = o.maxPerDay;
   }
   // Durée limitée par le forfait (annoncé, jamais caché).
   if (o.maxDays && ask.days > o.maxDays) {
-    ask.notes.push(`${ask.days} jours demandés : limité à ${o.maxDays} jours par votre forfait`);
+    ask.notes.push(L(`${ask.days} jours demandés : limité à ${o.maxDays} jours par votre forfait`, `${ask.days} days asked for: limited to ${o.maxDays} days by your plan`));
     ask.days = o.maxDays;
   }
   const tz = p.settings.timezone || "Europe/Paris";
@@ -85,12 +85,12 @@ export function planFromAsk(p: Project, text: string, o: { at?: number; lang?: "
     const cutoff=now()+PLANS[active].calendarDays*86400000+3600000;
     const times=DEFAULT_SLOTS.slice(0,req.perDay);
     const available=publishingDates(req).filter(day=>times.every(time=>atZoned(day,time,tz)<=cutoff)).length;
-    if(!available)throw new Error("La date de début dépasse l’horizon de programmation de votre forfait. Choisissez une date plus proche.");
-    if(available<ask.days){ask.notes.push(`${ask.days} jours demandés depuis la date de début : ${available} jours complets préparés dans l’horizon de ${PLANS[active].calendarDays} jours à l’avance de votre forfait`);ask.days=available;req.days=available;}
+    if(!available)throw new Error(L("La date de début dépasse l’horizon de programmation de votre forfait. Choisissez une date plus proche.", "The start date is further ahead than your plan prepares. Choose a closer date."));
+    if(available<ask.days){ask.notes.push(L(`${ask.days} jours demandés depuis la date de début : ${available} jours complets préparés dans l’horizon de ${PLANS[active].calendarDays} jours à l’avance de votre forfait`, `${ask.days} days asked for from the start date: ${available} full days prepared, within the ${PLANS[active].calendarDays} days ahead of your plan`));ask.days=available;req.days=available;}
   }
   const r = createPlanV2(p, req, { planId: o.planId, completer: o.completer });
   const notes = [...ask.notes];
-  if (ask.schedule) notes.push("programmation demandée : elle se fera après votre approbation des contenus (rien ne part sans accord)");
+  if (ask.schedule) notes.push(L("programmation demandée : elle se fera après votre approbation des contenus (rien ne part sans accord)", "scheduling asked for: it will happen once you approve the posts (nothing goes out without your agreement)"));
   return { ...r, ask, request: req, notes };
 }
 
@@ -166,7 +166,7 @@ export function editPostV2(p: Project, postId: string, patch: ManualPatch): { re
 
 export function duplicatePostV2(p: Project, postId: string): string {
   const r = one<{ project_id: string }>("SELECT project_id FROM posts WHERE id = ?", postId);
-  if (!r || r.project_id !== p.id) throw new Error("publication introuvable");
+  if (!r || r.project_id !== p.id) throw new Error(L("publication introuvable", "post not found"));
   const nid = id();
   run(
     `INSERT INTO posts (id, project_id, plan_id, campaign_id, connection_id, network, format, status, scheduled_at, timezone, title, caption, hashtags, link, angle, media, brief, publish_key, created_at, updated_at, engine, pillar, objective, content_hash, group_id, user_edited)
@@ -184,8 +184,8 @@ export function duplicatePostV2(p: Project, postId: string): string {
 /** Supprimer : seulement ce qui n'est jamais parti (l'historique des publications envoyées est conservé). */
 export function deletePostV2(p: Project, postId: string) {
   const r = one<{ project_id: string; status: string; caption: string; plan_id: string | null }>("SELECT project_id, status, caption, plan_id FROM posts WHERE id = ?", postId);
-  if (!r || r.project_id !== p.id) throw new Error("publication introuvable");
-  if (["publishing", "published", "uncertain"].includes(r.status)) throw new Error("publication envoyée ou en cours : historique conservé");
+  if (!r || r.project_id !== p.id) throw new Error(L("publication introuvable", "post not found"));
+  if (["publishing", "published", "uncertain"].includes(r.status)) throw new Error(L("publication envoyée ou en cours : historique conservé", "post sent or being sent: its history is kept"));
   // Refusée par le client : son accroche ne revient plus (mémoire éditoriale).
   rememberRefused(p.id, r.caption);
   removeUsages("post", postId);
@@ -260,7 +260,7 @@ async function retoucheParIA(p: Project, plan: Exclude<SocialEditPlan, { kind: "
   let done = 0;
   for (const pid of plan.ids) {
     if (spent + deps.estimate("rewrite") > cap) {
-      refused.push(`${pid} : plafond atteint`);
+      refused.push(`${pid} : ${L("plafond atteint", "spending limit reached")}`);
       break;
     }
     const r = one<{ id: string; network: string; format: string; title: string; caption: string; pillar: string | null; objective: string | null; scheduled_at: number; brief: string; link: string | null; status: string }>("SELECT * FROM posts WHERE id = ?", pid);
@@ -272,7 +272,7 @@ async function retoucheParIA(p: Project, plan: Exclude<SocialEditPlan, { kind: "
     const faits = { ...extraDesFaits(p.id), ...limitesDuProjet(p.id) };
     const before = lintClaims(`${r.title}\n${r.caption}`, p, faits).length;
     if (lintClaims(`${out.title}\n${out.caption}`, p, faits).length > before) {
-      refused.push(`${pid} : affirmation non confirmée ajoutée, texte conservé`);
+      refused.push(`${pid} : ${L("affirmation non confirmée ajoutée, texte conservé", "it added an unconfirmed claim, your text is kept")}`);
       continue;
     }
     const a = adaptForPlatform(r.network as Platform, { caption: out.caption, title: out.title, hashtags: out.hashtags, link: r.link, format: r.format as never, mediaCount: 1 });
@@ -281,10 +281,13 @@ async function retoucheParIA(p: Project, plan: Exclude<SocialEditPlan, { kind: "
     afterEdit(pid);
     done++;
   }
-  return { ...base, applied: done > 0, by: "ai", summary: L(`${done} publication(s) réécrite(s)${refused.length ? `, ${refused.length} refusée(s)` : ""}`, `${done} post(s) rewritten${refused.length ? `, ${refused.length} refused` : ""}`), refused, costMicro: spent };
+  return { ...base, applied: done > 0, by: "ai", summary: L(`${done} publication(s) réécrite(s)${refused.length ? `, ${refused.length} refusée(s) : ${raisonsDe(refused)}` : ""}`, `${done} post(s) rewritten${refused.length ? `, ${refused.length} refused: ${raisonsDe(refused)}` : ""}`), refused, costMicro: spent };
 }
 
 type LocalPlan = Extract<SocialEditPlan, { kind: "local" }>;
+
+/** Pourquoi des publications sont restées comme elles étaient (« <id> : raison ») : chaque raison une fois, sans l'identifiant. */
+const raisonsDe = (refused: string[]) => [...new Set(refused.map((x) => x.slice(x.indexOf(" : ") + 3).replace(/\.$/, "")))].slice(0, 2).join(" ; ");
 
 /** Retouche locale et gratuite, après l'aperçu confirmé ; mémorisée pour « annule ma dernière modification ». */
 function applyLocalEdit(p: Project, plan: LocalPlan, o: { confirm?: boolean; planId?: string | null }): EditOutcome {
@@ -373,9 +376,7 @@ function applyLocalEdit(p: Project, plan: LocalPlan, o: { confirm?: boolean; pla
   // Déplacées une par une ci-dessus : le calendrier de SINA suit en une fois.
   suivreDansLeCalendrier(p.id, ids);
   const again = reapproval ? L(` — ${reapproval} publication(s) à valider de nouveau`, ` — ${reapproval} post(s) to approve again`) : "";
-  // Ce qui n'a pas bougé dit pourquoi (une fois par raison).
-  const raisons = [...new Set(refused.map((x) => x.slice(x.indexOf(" : ") + 3)))].slice(0, 2).join(" ");
-  if (refused.length) return { ...base, applied: done > 0, by: "local", summary: L(`${plan.summary} — ${done} fait(es), ${refused.length} non modifiée(s)${again}. ${raisons}`, `${plan.summary} — ${done} done, ${refused.length} not changed${again}. ${raisons}`), refused };
+  if (refused.length) return { ...base, applied: done > 0, by: "local", summary: L(`${plan.summary} — ${done} fait(es), ${refused.length} non modifiée(s)${again}. ${raisonsDe(refused)}.`, `${plan.summary} — ${done} done, ${refused.length} not changed${again}. ${raisonsDe(refused)}.`), refused };
   return { ...base, applied: true, by: "local", summary: `${plan.summary}${again}` };
 }
 
@@ -502,6 +503,6 @@ function undoLastEdit(p: Project): EditOutcome {
   }
   run("DELETE FROM social_edit_undo WHERE project_id = ?", p.id);
   suivreDansLeCalendrier(p.id, rows.map((r) => r.id as string));
-  const keptNote = kept.length ? L(` ; ${kept.length} laissée(s) telle(s) quelle(s)`, `; ${kept.length} left as they are`) : "";
+  const keptNote = kept.length ? L(` ; ${kept.length} laissée(s) telle(s) quelle(s) (${raisonsDe(kept)})`, `; ${kept.length} left as they are (${raisonsDe(kept)})`) : "";
   return { ids: rows.map((r) => r.id as string), costMicro: 0, applied: restored + removed > 0, by: "local", refused: kept.length ? kept : undefined, summary: L(`Dernière modification annulée (« ${u.summary} ») : ${restored} publication(s) remise(s) comme avant${removed ? `, ${removed} copie(s) retirée(s)` : ""}${keptNote}.`, `Last change undone ("${u.summary}"): ${restored} post(s) restored${removed ? `, ${removed} cop(y|ies) removed` : ""}${keptNote}.`) };
 }

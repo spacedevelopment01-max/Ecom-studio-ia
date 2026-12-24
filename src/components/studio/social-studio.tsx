@@ -1,6 +1,7 @@
 "use client";
 import { useALEcran } from "./a-l-ecran";
-import {CommunicationAngleSelector,useAngleAbsent,useCommunicationAngle} from "./communication-angle";
+import {CommunicationAngleSelector,useAngleAbsent} from "./communication-angle";
+import type {AngleId} from "@/lib/marketing-strategy/types";
 import { CopyFailureHistory } from "./copy-correction";
 /**
  * Studio social V2 : Piloter (vue d'ensemble, communication automatique, stratégie) → Créer (image, vidéo, plusieurs) → Gérer (calendrier, validation, statistiques).
@@ -27,7 +28,7 @@ import { PostsPanel, SocialOverview, StatsPanel } from "./social-suivi";
 import { SoiMemePanel } from "./social-soi-meme";
 import { PublierSoiMeme } from "./publier-soi-meme";
 import { AngleAConfirmer, ConvientToujours } from "./publications-angle";
-import { ajouterMedias, Dot, estRelie, etatDe, FORMATS, NET, useEnCours, useRelecture } from "./publications-commun";
+import { ajouterMedias, Dot, estRelie, etatDe, FORMATS, NET, useAvantDeFermer, useEnCours, useRelecture } from "./publications-commun";
 import { aEnregistrer, apresEnvoi, champsChanges, heureSansJour, saisieDe, type Ecrit } from "./saisie-publication";
 import { VisualChoice } from "./visual-choice";
 import { useAdresse } from "./adresse";
@@ -118,7 +119,9 @@ export function SocialStudio({ initial = "calendrier" }: { initial?: Section }) 
   // La période ne fait que s'élargir : regarder un autre mois ne change pas les comptes ni la liste.
   const [range, setRange] = useState(() => ({ from: Date.now() - 40 * 86_400_000, to: Date.now() + 120 * 86_400_000 }));
   const elargir = useCallback((r: { from: number; to: number }) => setRange((x) => (r.from >= x.from && r.to <= x.to ? x : { from: Math.min(x.from, r.from), to: Math.max(x.to, r.to) })), []);
-  const { data, reload, error } = useApi<Data>(`/api/projects/${id}/social/v2?from=${range.from}&to=${range.to}`);
+  // Les publiées de plus de quarante jours : lues quand il ouvre leur liste.
+  const [enLigne, setEnLigne] = useState(false);
+  const { data, reload, error } = useApi<Data>(`/api/projects/${id}/social/v2?from=${range.from}&to=${range.to}${enLigne ? "&publiees=1" : ""}`);
   const [open, setOpen] = useState<string | null>(null);
   const [publier, setPublier] = useState<string | null>(null);
   const [jour, setJour] = useState<string | undefined>();
@@ -201,7 +204,7 @@ export function SocialStudio({ initial = "calendrier" }: { initial?: Section }) 
         )}
         {section === "planifier" && <CreatePanel data={data} onDone={() => (reload(), go("calendrier"))} onGo={go} reload={reload} />}
         {section === "calendrier" && <CalendarPanel data={data} reload={reload} onOpen={setOpen} onPublier={setPublier} onRange={elargir} onNouvelle={nouvelle} onPlanifier={() => go("planifier")} onRetour={proposerRetour}><ModifierEnUnePhrase reload={reload} /></CalendarPanel>}
-        {section === "publications" && <PostsPanel data={data} reload={reload} onOpen={setOpen} onPublier={setPublier} onGo={(x) => go(x as Section)} />}
+        {section === "publications" && <PostsPanel data={data} toutesLues={enLigne} lireToutes={() => setEnLigne(true)} reload={reload} onOpen={setOpen} onPublier={setPublier} onGo={(x) => go(x as Section)} />}
         {section === "google" && <FicheGoogle />}
         {section === "stats" && <StatsPanel data={data} onGo={(x) => go(x as Section)} />}
       </div>
@@ -360,7 +363,7 @@ function StrategyPanel({ data }: { data: Data }) {
 
 function CreatePanel({ data, onDone, onGo, reload }: { data: Data; onDone: () => void; onGo: (s: Section) => void; reload: () => void }) {
   const { id } = useProject();
-  const [angleId,setAngleId]=useCommunicationAngle(), sansAngle = useAngleAbsent();
+  const [{ angleId }, choisirAngle] = useEnCours<{ angleId: AngleId | undefined }>(`${id}:planifier:angle`), sansAngle = useAngleAbsent();
   const t = useT();
   const toast = useToast();
   const tomorrow = format(addDays(new Date(), 1), "yyyy-MM-dd");
@@ -412,7 +415,7 @@ function CreatePanel({ data, onDone, onGo, reload }: { data: Data; onDone: () =>
   const memeHeure = new Set(f.slots.slice(0, f.perDay)).size < f.perDay;
   return (
     <div className="grid min-w-0 grid-cols-1 gap-5" data-social-create>
-      <CommunicationAngleSelector value={angleId} onChange={setAngleId}/>
+      <CommunicationAngleSelector value={angleId} onChange={(x) => choisirAngle({ angleId: x })}/>
       {jobs.map((j) => <JobProgress key={j.id} job={j} />)}
       <AiWait busy={busy && !!what} label={what?.label ?? ""} waitKey={what?.key ?? "social"} expectedMs={what?.ms ?? 20000} />
       <Card className="grid gap-2 p-5 sm:p-7" data-create-guide>
@@ -610,6 +613,8 @@ export function SocialPostEditor({postId,onClose,onChanged}:{postId:string;onClo
   if(!data)return <div role={error?'alert':'status'} className="rounded-xl border border-line p-4 text-sm"><p>{error||t('Ouverture de l’éditeur Publications…','Opening the Posts editor…')}</p><Button variant="ghost" className="min-h-11" onClick={onClose}>{t('Fermer','Close')}</Button></div>;
   return <PostEditorV2 postId={postId} data={data} onClose={onClose} onChanged={()=>{void reload();onChanged();}}/>;
 }
+/** Ce qu'a donné un envoi vers un réseau, en mots simples. */
+const ENVOI: Record<string, [string, string]> = { sending: ["en cours", "sending"], published: ["publiée", "posted"], failed: ["non publiée", "not posted"], retry: ["nouvel essai prévu", "will be tried again"], uncertain: ["à vérifier", "to check"], skipped: ["non envoyée", "not sent"] };
 type VuePost = { post: PostV; attempts: { attempt: number; started_at: number; outcome: string; detail: string }[]; platform: { label: string; captionMax: number; hashtags: [number, number]; level: string; formats: string[] }; variants?: { id: string; network: string; label: string; format: string; status: string; blocking: string[] }[] };
 function PostEditorV2({ postId, data, onClose, onChanged, onOuvrir, onPublier, onRetire }: { postId: string; data: Data; onClose: () => void; onChanged: () => void; /** Aller à une autre publication (la copie qu'on vient de faire). */ onOuvrir?: (id: string) => void; onPublier?: (id: string) => void; /** Retirée : l'écran propose de la remettre. */ onRetire?: (id: string) => void }) {
   const { id } = useProject();
@@ -636,6 +641,7 @@ function PostEditorV2({ postId, data, onClose, onChanged, onOuvrir, onPublier, o
     onChanged();
   }, [reload, onChanged]);
   const modifie = !!depart && champsChanges(depart, ecrit).length > 0;
+  useAvantDeFermer(modifie);
   // Le visuel créé en arrière-plan, ou une correction faite partout.
   useRelecture(() => void reload(), /partout|\/products|social\/v2$|tache-finie/);
   if (!v || !depart || !f) return <Modal open onClose={onClose} title={t("Publication", "Post")}>{error && !v ? <p role="alert" className="text-sm text-bad">{error}</p> : <div className="grid place-items-center py-10"><Spinner /></div>}</Modal>;
@@ -784,7 +790,7 @@ function PostEditorV2({ postId, data, onClose, onChanged, onOuvrir, onPublier, o
         {v.attempts.length > 0 && (
           <details className="text-sm text-muted">
             <summary className="cursor-pointer">{t("Historique des envois", "Sending history")}</summary>
-            {v.attempts.map((a, i) => <p key={i} className="mt-1">{formatInTimeZone(a.started_at, tz, "dd/MM HH:mm")} · {a.outcome}{a.detail ? ` : ${a.detail}` : ""}</p>)}
+            {v.attempts.map((a, i) => <p key={i} className="mt-1">{formatInTimeZone(a.started_at, tz, "dd/MM HH:mm")} · {t(...(ENVOI[a.outcome] ?? ENVOI.uncertain))}{a.detail ? ` : ${a.detail}` : ""}</p>)}
           </details>
         )}
         <div className="sticky -bottom-5 z-10 -mx-5 grid gap-3 border-t border-line bg-card px-5 py-3 sm:-bottom-7 sm:-mx-7 sm:px-7">

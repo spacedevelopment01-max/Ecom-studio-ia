@@ -6,8 +6,8 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { expect, it } from "vitest";
 
-/** Ceux dont la couleur ne dit pas un choix : le jour d'aujourd'hui (sa date est dite), une création en route (son texte change). */
-const PERMIS = [/social-calendrier\.tsx: .*setVue\("day"\)/, /custom-theme\.tsx: .*setOpen\(true\)/];
+/** Celui dont la couleur ne dit pas un choix : une création en route (son texte change). */
+const PERMIS = [/custom-theme\.tsx: .*setOpen\(true\)/];
 const fichiers = (d: string): string[] => readdirSync(d).flatMap((f) => { const p = path.join(d, f); return statSync(p).isDirectory() ? fichiers(p) : /\.tsx$/.test(f) ? [p] : []; });
 /** La balise ouvrante entière, accolades équilibrées (`=>` ne la ferme pas). */
 function balise(s: string, i: number) { let prof = 0, j = i; for (; j < s.length; j++) { const c = s[j]; if (c === "{") prof++; else if (c === "}") prof--; else if (c === ">" && !prof && s[j - 1] !== "=") break; } return s.slice(i, j + 1); }

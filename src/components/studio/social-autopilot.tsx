@@ -12,6 +12,7 @@ import { useLang, useT } from "../i18n";
 import { useBudgetPct } from "../billing-client";
 import { useProject } from "./project-context";
 import { CommunicationAngleSelector, useAngleAbsent } from "./communication-angle";
+import { Rate } from "./contenus-commun";
 import { useEnCours } from "./publications-commun";
 import { VisualChoice } from "./visual-choice";
 import { heuresDuRythme } from "@/lib/social-v2/heures";
@@ -85,7 +86,7 @@ export function AutopilotPanel({ onChanged }: { onChanged: () => void }) {
   const { lang } = useLang();
   const budget = useBudgetPct();
   const toast = useToast();
-  const { data, setData } = useApi<View>(`/api/projects/${id}/social/v2/autopilot`), sansAngle = useAngleAbsent();
+  const { data, setData, error, reload } = useApi<View>(`/api/projects/${id}/social/v2/autopilot`), sansAngle = useAngleAbsent();
   // Ce qu'il change est posé par-dessus ce qui est enregistré : une relecture, une pause ou un passage ne l'effacent pas.
   const [ecrit, changer, oublier] = useEnCours<Config>(`${id}:rythme`);
   const cfg = data && { ...data.settings.config, ...ecrit };
@@ -94,7 +95,7 @@ export function AutopilotPanel({ onChanged }: { onChanged: () => void }) {
   const [last, setLast] = useState<View["run"] | null>(null);
   // Semaine type qui suit les choix en cours (fréquence, objectif, niveau commercial), même avant « Enregistrer ».
   const { data: preview } = useApi<{ week: View["week"] }>(cfg ? `/api/projects/${id}/social/v2/autopilot?preview=week&perDay=${cfg.perDay}&goal=${cfg.goal}&commercial=${cfg.commercial}&lang=${lang}` : null);
-  if (!data || !cfg) return <div className="grid place-items-center py-16 text-muted"><Spinner className="size-6" /></div>;
+  if (!data || !cfg) return error ? <Rate message={error} reessayer={reload} /> : <div className="grid place-items-center py-16 text-muted"><Spinner className="size-6" /></div>;
   const set = <K extends keyof Config>(k: K, v: Config[K]) => changer({ [k]: v } as Partial<Config>);
   const toggle = <T,>(list: T[], x: T) => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x]);
   const lim = data.limits;

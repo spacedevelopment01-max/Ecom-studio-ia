@@ -45,6 +45,8 @@ export const GET = handle(async (req: Request, ctx: Ctx) => {
   const from = Number(u.get("from") ?? now() - PERIODE_DES_PUBLICATIONS.avant);
   const to = Number(u.get("to") ?? now() + PERIODE_DES_PUBLICATIONS.apres);
   const rows = all<any>(`SELECT p.*, c.name AS connection_name FROM posts p LEFT JOIN connections c ON c.id = p.connection_id WHERE p.project_id = ? AND ${strategyVisibilitySql(p.id,"post","p.id")} AND p.status != 'cancelled' AND ((p.scheduled_at >= ? AND p.scheduled_at < ?) OR p.scheduled_at IS NULL) ORDER BY COALESCE(p.scheduled_at, p.created_at) LIMIT 800`, p.id, from, to);
+  // « Publiées » montre toutes celles qui sont en ligne, même anciennes (`publiees=1`, demandé par cet onglet seulement) : la vue d'ensemble les compte toutes.
+  const anciennes = u.get("publiees") === "1" ? all<any>(`SELECT p.*, c.name AS connection_name FROM posts p LEFT JOIN connections c ON c.id = p.connection_id WHERE p.project_id = ? AND ${strategyVisibilitySql(p.id,"post","p.id")} AND p.status = 'published' AND p.scheduled_at < ? ORDER BY p.scheduled_at DESC LIMIT 500`, p.id, from).reverse() : [];
   const plans = all<{ id: string; params: string; status: string; engine: string; paused: number; created_at: number }>(`SELECT id, params, status, engine, paused, created_at FROM content_plans WHERE status NOT IN ('archived','cancelled') AND project_id = ? AND ${strategyVisibilitySql(p.id,"calendar","content_plans.id")} ORDER BY created_at DESC LIMIT 20`, p.id);
   const latest = plans.find((x) => x.engine === "v2");
   // Une stratégie qu'on lui montre : dans la langue de son écran, pas dans celle de ses publications.
@@ -58,7 +60,7 @@ export const GET = handle(async (req: Request, ctx: Ctx) => {
     strategy,
     longTerm: longTermStrategy(p, strategy, { lang, perDay, city: mainCity(facts.area), declaredAudience: facts.audience ?? null, connected: projectAccounts(p).filter((a) => a.status === "active").length }),
     plans: plans.map((x) => ({ id: x.id, engine: x.engine, paused: !!x.paused, createdAt: x.created_at, params: JSON.parse(x.params || "{}") })),
-    posts: rows.map((r) => postViewV2(p, r, { gate: r.engine === "v2", horsAngle })),
+    posts: [...anciennes.map((r) => postViewV2(p, r, { horsAngle })), ...rows.map((r) => postViewV2(p, r, { gate: r.engine === "v2", horsAngle }))],
     variety: latest ? varietyReport(p.id, latest.id) : null,
     accounts: projectAccounts(p),
     platforms: PLATFORMS.map((pl) => ({ ...PLATFORM_SPECS[pl] })),
@@ -250,7 +252,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
         if(b.kind!=="video")creativeContract(draft,"organic");
         if(b.kind==="carousel") {
           pages=editorialPages(draft).length;
-          if(b.platforms.some(x=>!PLATFORM_SPECS[x.platform].formats.includes("carousel")||pages>PLATFORM_SPECS[x.platform].carouselMax))throw new Error("Réseau incompatible avec ce carrousel.");
+          if(b.platforms.some(x=>!PLATFORM_SPECS[x.platform].formats.includes("carousel")||pages>PLATFORM_SPECS[x.platform].carouselMax))throw new Error(L("Réseau incompatible avec ce carrousel.", "This network can't take this carousel."));
         }
       } catch(e) {throw new HttpError(400,(e as Error).message);}
       const reseaux = b.platforms.map((x) => x.platform);

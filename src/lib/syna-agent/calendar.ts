@@ -22,7 +22,7 @@ import { demandesRecues } from "../suivi/mesures";
 import { formatInTimeZone } from "date-fns-tz";
 import { HttpError } from "../auth";
 import { all, json, logError, now, one, run, tx } from "../db";
-import { L } from "../i18n-server";
+import { L, runWithLang, userLang } from "../i18n-server";
 import { loadProject, notify, type Project } from "../projects";
 import { mailConfigured, sendMail } from "../mail";
 import { assetUrl, getAsset } from "../library";
@@ -729,18 +729,18 @@ export async function remindDue(at = now()): Promise<number> {
   let sent = 0;
   // Rappel de jour, jamais la nuit : à partir de 8 h (heure du projet). Notification du Studio + e-mail (décision du
   // propriétaire du 7 novembre), une fois par jour et par projet.
-  // Les publications du calendrier de SINA, et celles qu'il a datées lui-même : une seule journée, un seul rappel.
+  // Les publications du calendrier de SINA, et celles qu'il a datées lui-même : une seule journée, un seul rappel, dans sa langue.
   run("CREATE TABLE IF NOT EXISTS rappels_du_jour (project_id TEXT PRIMARY KEY, ymd TEXT NOT NULL)");
   for (const r of all<{ project_id: string; plan_json: string | null; settings_json: string; user_id: string; email: string | null; name: string }>(`SELECT p.id AS project_id, c.plan_json, p.settings_json, p.user_id, u.email, p.name FROM projects p JOIN users u ON u.id = p.user_id LEFT JOIN syna_calendars c ON c.project_id = p.id
-    WHERE c.project_id IS NOT NULL OR EXISTS (SELECT 1 FROM posts x WHERE x.project_id=p.id AND x.engine='v2' AND x.status='approved' AND x.scheduled_at BETWEEN ? AND ?)`, at - DAY, at + DAY)) {
+    WHERE c.project_id IS NOT NULL OR EXISTS (SELECT 1 FROM posts x WHERE x.project_id=p.id AND x.engine='v2' AND x.status='approved' AND x.scheduled_at BETWEEN ? AND ?)`, at - DAY, at + DAY)) await runWithLang({ ui: userLang(r.user_id), content: userLang(r.user_id) }, async () => {
     const cal = r.plan_json ? readCalendar(r.project_id) : null, tz = cal?.settings.timezone ?? (json<{ timezone?: string }>(r.settings_json, {}).timezone || "Europe/Paris");
     const today = todayOf(tz, at);
-    if (cal?.reminded.includes(today) || Number(formatInTimeZone(at, tz, "H")) < REMIND_HOUR || one("SELECT 1 FROM rappels_du_jour WHERE project_id=? AND ymd=?", r.project_id, today)) continue;
+    if (cal?.reminded.includes(today) || Number(formatInTimeZone(at, tz, "H")) < REMIND_HOUR || one("SELECT 1 FROM rappels_du_jour WHERE project_id=? AND ymd=?", r.project_id, today)) return;
     const due = [
       ...(cal?.entries ?? []).filter((e) => e.ymd === today && e.status === "a_publier").map((e) => ({ time: e.time, network: e.network, kind: e.kind, unit: e.unit, ref: e.ref })),
       ...publicationsDatees(r.project_id, tz, at + DAY, at).filter((x) => x.ymd === today).map((x) => ({ time: x.time, network: x.network, kind: "publication" as const, unit: x.unite, ref: x.id })),
     ].sort((a, b) => a.time.localeCompare(b.time));
-    if (!due.length) continue;
+    if (!due.length) return;
     // « Ta journée est prête » (engagement 6) : les demandes reçues par le site depuis hier matin, lues par le code.
     const dem = demandesRecues(r.project_id, at - 86_400_000 - Number(formatInTimeZone(at, tz, "H")) * 3_600_000, at);
     // Celle que l'onglet Publications retient n'est jamais annoncée comme prête à partir.
@@ -767,6 +767,6 @@ export async function remindDue(at = now()): Promise<number> {
       try { await (calendarDeps.sendMail ?? sendMail)({ to: r.email, subject: `${title} — ${r.name}`, text }); } catch (e) { logError("calendar:remind-mail", e); }
     }
     sent++;
-  }
+  });
   return sent;
 }

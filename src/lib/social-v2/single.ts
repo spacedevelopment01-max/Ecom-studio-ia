@@ -6,6 +6,7 @@ import { reviewServiceCommunication } from '../marketing-strategy';
  * Le visuel se fait ensuite avec la production habituelle (gratuite, ou payante après le prix accepté).
  */
 import { run } from "../db";
+import { L } from "../i18n-server";
 import type { Project } from "../projects";
 import { createPlanV2 } from "./planner";
 import { postsOfPlan } from "./production";
@@ -83,7 +84,7 @@ export function createOnePost(p: Project, r: OneRequest): { planId: string; ids:
   return withCommunicationStrategy(p.id,()=>createOneInScope(p,r),{angleId:r.angleId});
 }
 function createOneInScope(p:Project,r:OneRequest):ReturnType<typeof createOnePost>{
-  if(r.kind==="carousel" && r.platforms.some(x=>!platformSpec(x.platform).formats.includes("carousel")))throw new Error("Choisissez un réseau compatible avec les carrousels.");
+  if(r.kind==="carousel" && r.platforms.some(x=>!platformSpec(x.platform).formats.includes("carousel")))throw new Error(L("Choisissez un réseau compatible avec les carrousels.", "Choose a network that accepts carousels."));
   if(r.editorial)EditorialSchema.parse(r.editorial);
   const res = createPlanV2(p, {
     startDate: r.date,

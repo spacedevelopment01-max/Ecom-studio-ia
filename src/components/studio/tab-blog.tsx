@@ -591,15 +591,22 @@ function ArticleEditor({ article, data, busy, confirm, onClose, onChanged, onSta
     }
   };
 
+  // Ouvert sur un lien déjà posé, le panneau montre son adresse : elle se corrige, et vide, elle retire le lien.
+  const [surUnLien, setSurUnLien] = useState(false);
+  const ouvrirLien = () => {
+    if (linkOpen) return setLinkOpen(false);
+    const n = choisis.current?.commonAncestorContainer, lien = (n instanceof Element ? n : n?.parentElement)?.closest("a"), pose = lien && editor.current?.contains(lien) ? lien : null;
+    if (pose) { choisis.current = document.createRange(); choisis.current.selectNodeContents(pose); }
+    setLinkUrl((u) => pose?.getAttribute("href") ?? (surUnLien ? "" : u)); setSurUnLien(!!pose); setLinkOpen(true);
+  };
   const insertLink = () => {
-    const url = adresseDeLien(linkUrl), mots = choisis.current;
-    if (!url) return toast("bad", t("Cette adresse ne semble pas complète : elle commence par https://, ou par / pour une page de votre site.", "This address looks incomplete: it starts with https://, or with / for a page of your site."));
+    const retirer = surUnLien && !linkUrl.trim(), url = retirer ? null : adresseDeLien(linkUrl), mots = choisis.current;
+    if (!url && !retirer) return toast("bad", t("Cette adresse ne semble pas complète : elle commence par https://, ou par / pour une page de votre site.", "This address looks incomplete: it starts with https://, or with / for a page of your site."));
     if (!mots || mots.collapsed || !editor.current?.contains(mots.commonAncestorContainer)) return toast("info", t("Choisissez d'abord, dans le texte, les mots à transformer en lien.", "First select, in the text, the words to turn into a link."));
     editor.current.focus();
     const s = window.getSelection(); s?.removeAllRanges(); s?.addRange(mots);
-    cmd("createLink", url);
-    setLinkOpen(false);
-    setLinkUrl("");
+    if (url) cmd("createLink", url); else cmd("unlink");
+    setLinkOpen(false); setLinkUrl(""); setSurUnLien(false);
   };
 
   const tool = "grid size-9 place-items-center rounded-xl text-ink-2 hover:bg-paper-2 hover:text-ink";
@@ -641,7 +648,7 @@ function ArticleEditor({ article, data, busy, confirm, onClose, onChanged, onSta
                   <button type="button" className={cx(tool, "w-auto px-2 text-xs font-medium")} onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("formatBlock", "<p>")} title={t("Paragraphe", "Paragraph")}>{t("Texte", "Text")}</button>
                   <button type="button" className={tool} onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("bold")} title={t("Gras", "Bold")} aria-label={t("Gras", "Bold")}><Bold className="size-4" /></button>
                   <button type="button" className={tool} onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("insertUnorderedList")} title={t("Liste", "List")} aria-label={t("Liste", "List")}><List className="size-4" /></button>
-                  <button type="button" className={tool} onMouseDown={(e) => e.preventDefault()} onClick={() => setLinkOpen((v) => !v)} title={t("Lien", "Link")} aria-label={t("Lien", "Link")}><Link2 className="size-4" /></button>
+                  <button type="button" className={tool} onMouseDown={(e) => e.preventDefault()} onClick={ouvrirLien} title={t("Lien", "Link")} aria-label={t("Lien", "Link")}><Link2 className="size-4" /></button>
                 </div>
                 {linkOpen && (
                   <div className="flex flex-wrap items-center gap-2 border-b border-line p-2">
@@ -652,8 +659,8 @@ function ArticleEditor({ article, data, busy, confirm, onClose, onChanged, onSta
                       </select>
                     )}
                     <Input value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} placeholder={t("/products/… ou https://…", "/products/… or https://…")} aria-label={t("Adresse du lien", "Link address")} className="h-9 min-w-0 flex-1" />
-                    <Button size="sm" onClick={insertLink} disabled={!linkUrl.trim()}>{t("Ajouter le lien", "Add link")}</Button>
-                    <p className="w-full text-xs text-muted">{t("Sélectionnez d'abord les mots à transformer en lien.", "Select the words to turn into a link first.")}</p>
+                    <Button size="sm" onClick={insertLink} disabled={!linkUrl.trim() && !surUnLien}>{!surUnLien ? t("Ajouter le lien", "Add link") : linkUrl.trim() ? t("Changer le lien", "Change link") : t("Retirer le lien", "Remove link")}</Button>
+                    <p className="w-full text-xs text-muted">{surUnLien ? t("Pour retirer ce lien, videz son adresse.", "To remove this link, clear its address.") : t("Sélectionnez d'abord les mots à transformer en lien.", "Select the words to turn into a link first.")}</p>
                   </div>
                 )}
                 <div ref={editor} contentEditable suppressContentEditableWarning onInput={onInput} onBlur={onInput} className={cx(PROSE, "min-h-[320px] max-h-[55dvh] overflow-y-auto px-4 py-2 outline-none")} aria-label={t("Texte de l'article", "Post body")} role="textbox" aria-multiline="true" />
