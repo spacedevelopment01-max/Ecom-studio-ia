@@ -114,6 +114,7 @@ function VisualChoice({ v, pid, building }: { v: Visual; pid: string; building: 
                 placeholder={t("Ex. Respecter la couleur du flacon", "E.g. Keep the bottle colour")}
               />
             </label>
+            {reason.trim() !== v.reason.trim() && <p>{t("Touche son rôle ci-dessous : ta note s'enregistre avec.", "Tap its role below: your note is saved with it.")}</p>}
             <div className="flex flex-wrap gap-1">
               {(["reference", "inspiration", "exclude", "reset"] as const).map((k) => (
                 <button

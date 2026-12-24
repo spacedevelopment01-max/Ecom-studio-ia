@@ -16,7 +16,11 @@ import { stateOf } from "../preparation/store";
 import type { Journey } from "./journey";
 import { noterUnFait } from "../faits-changes";
 import { hebergeurADemander, hebergeurDuSite } from "../sites/hebergeur";
+import { suivreDansLAgenda } from "../agenda";
+import { suivreDansGestion } from "../gestion/meme-entreprise";
 import { replaceInCustomTheme } from "./custom-theme/theme";
+import { memeEndroit } from "../adresse-montree";
+export { adresseMontree } from "../adresse-montree";
 
 /** Fiche de l'entreprise (coordonnées du site et de ses pages légales), avec les mots du client. */
 /**
@@ -56,25 +60,6 @@ export function addressDiscreet(projectId: string): boolean {
   try { return companyOf(projectId).addressDiscreet === true; } catch { return false; }
 }
 
-const motsDe = (x?: string | null): string[] => (x ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().match(/[a-z0-9]+/g) ?? [];
-/** « 12 rue des Lilas, 69003 Lyon » et « 12 rue des lilas, Lyon » : le même endroit. Une ville seule n'est pas une adresse. */
-function memeEndroit(a?: string | null, b?: string | null): boolean {
-  const [court, long] = [motsDe(a), motsDe(b)].sort((x, y) => x.length - y.length);
-  return court.length > 2 && court.every((m) => long.includes(m));
-}
-
-/**
- * L'ADRESSE QUE TOUT LE MONDE PEUT VOIR (une seule règle, 24 décembre 2026) : le lieu où il reçoit, sinon l'adresse de son entreprise. « Seulement dans les
- * mentions légales » cache CETTE adresse ; un autre endroit écrit dans son activité (un salon, un atelier) se montre partout. Son site le cachait aussi, alors
- * que ses publications le donnaient. `discrete` : il n'y a rien à montrer, et c'est son choix.
- */
-export function adresseMontree(company: Pick<Company, "address" | "addressDiscreet">, lieu?: string | null): { adresse: string | null; discrete: boolean } {
-  const ici = (lieu ?? "").trim(), sienne = (company.address ?? "").trim();
-  if (company.addressDiscreet !== true) return { adresse: ici || sienne || null, discrete: false };
-  const autre = ici && sienne && !memeEndroit(ici, sienne) ? ici : null;
-  return { adresse: autre, discrete: !autre };
-}
-
 /** Enregistre les coordonnées dans les réglages du projet (jamais effacées : un champ absent reste tel quel). */
 export function saveCompany(projectId: string, fields: Company): Company {
   const p = loadProject(projectId);
@@ -98,10 +83,13 @@ export function saveCompany(projectId: string, fields: Company): Company {
     const s = p.services, suit = Object.fromEntries((["phone", "email", "address"] as const).filter((k) => company[k] && company[k] !== s[k] && (!s[k]?.trim() || s[k] === before[k]) && !(k === "address" && company.addressDiscreet)).map((k) => [k, company[k]!]));
     // Et elle quitte ses informations d'activité : ses publications, ses publicités, ses vidéos et ses textes pour Google l'y lisaient, et la donnaient toujours.
     // Remontrée, elle y revient. Un autre endroit, celui où il reçoit, y reste.
-    if (discrete && memeEndroit(s.address, company.address)) suit.address = "";
+    if (discrete && [company.address, before.addressDiscreet ? before.address : null].some((a) => memeEndroit(s.address, a))) suit.address = "";
     if (Object.keys(suit).length) try { saveServices(projectId, { ...s, ...suit }, undefined, { coordonneesDejaNotees: true }); } catch { /* fiche modifiée ailleurs au même instant : la bande « l'ancien se lit encore » le proposera */ }
   }
   noterUnFait(projectId, "email", "email", before.email, company.email); noterUnFait(projectId, "telephone", "telephone", before.phone, company.phone); noterUnFait(projectId, "adresse", "adresse", before.address, company.address);
+  // Ses devis et ses factures disent la même chose que son site ; la page où l'on réserve ne montre pas une adresse qu'il ne veut plus montrer.
+  suivreDansGestion(projectId, before, company);
+  if (company.address && !!before.addressDiscreet !== !!company.addressDiscreet) suivreDansLAgenda(projectId, { address: company.addressDiscreet ? company.address : "" }, { address: company.addressDiscreet ? "" : company.address });
   return company;
 }
 
@@ -229,12 +217,14 @@ export function companyLater(projectId: string, keys: CompanyField[], toutes = f
   return allowed;
 }
 
+/** Ce qu'il a lui-même retiré de sa fiche : Gestion ou ses informations d'activité ne le remettent pas à sa place (`ficheLegale`). */
+export const videDuSite = (projectId: string): string[] => { const v = (loadProject(projectId).settings as { companyVides?: unknown }).companyVides; return Array.isArray(v) ? v as string[] : []; };
 /** Le client corrige sa fiche lui-même : une case vidée par LUI est vidée, tout le reste passe par « saveCompany » (le site suit). */
 export function corrigerCompany(projectId: string, fields: Partial<Record<CompanyField, string>> & { addressDiscreet?: boolean }): Company {
   const vides = Object.entries(fields).filter(([, v]) => typeof v === "string" && !v.trim()).map(([k]) => k);
   if (vides.length) {
-    const p = loadProject(projectId), company = Object.fromEntries(Object.entries(companyOf(projectId)).filter(([k]) => !vides.includes(k)));
-    run("UPDATE projects SET settings_json=?, updated_at=? WHERE id=?", JSON.stringify({ ...json<Record<string, unknown>>(p.row.settings_json, {}), company }), Date.now(), projectId);
+    const p = loadProject(projectId), company = Object.fromEntries(Object.entries(companyOf(projectId)).filter(([k]) => !vides.includes(k))), companyVides = [...new Set([...videDuSite(projectId), ...vides])];
+    run("UPDATE projects SET settings_json=?, updated_at=? WHERE id=?", JSON.stringify({ ...json<Record<string, unknown>>(p.row.settings_json, {}), company, companyVides }), Date.now(), projectId);
   }
   return saveCompany(projectId, fields as Company);
 }

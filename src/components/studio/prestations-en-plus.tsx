@@ -51,7 +51,10 @@ function Formulaire({ genre, deja, r, url, fermer, fini }: { genre: Genre; deja:
   const t = useT(), toast = useToast(), e = genre === "entretien", [photo, setPhoto] = useState<string | null>(r.photo ?? null), [choix, setChoix] = useState(false);
   const [v, setV] = useState({ nom: r.nom ?? (e ? t("Contrat d'entretien", "Maintenance plan") : t("Carte cadeau", "Gift card")), prix: r.prix ?? "", montants: (r.montants ?? []).join("\n"), phrase: r.phrase ?? "", compris: (r.compris ?? []).join("\n"), duree: r.duree ?? "", fin: r.fin ?? "", validite: r.validite ?? "", reglement: r.reglement ?? "", remise: r.remise ?? "" }), [occupe, setOccupe] = useState(false), [erreur, setErreur] = useState("");
   const lignes = (x: string) => x.split("\n").map((y) => y.replace(/^[-•·\s]+/, "").trim()).filter(Boolean), pose = (k: keyof typeof v) => (x: { target: { value: string } }) => setV((y) => ({ ...y, [k]: x.target.value }));
-  const manque = e ? !v.prix.trim() || !lignes(v.compris).length || !v.duree.trim() || !v.fin.trim() : !lignes(v.montants).length || !v.validite.trim() || !v.reglement.trim() || !v.remise.trim();
+  // Ce qui manque encore, nommé à côté du bouton éteint : au téléphone, la case vide est plus haut, hors de l'écran.
+  const manque = [!v.nom.trim() && t("son nom", "its name"), ...(e
+    ? [!v.prix.trim() && t("votre prix", "your price"), !lignes(v.compris).length && t("ce qui est compris", "what's included"), !v.duree.trim() && t("sa durée", "how long it lasts"), !v.fin.trim() && t("comment on y met fin", "how it ends")]
+    : [!lignes(v.montants).length && t("les montants", "the amounts"), !v.validite.trim() && t("combien de temps elle est valable", "how long it's valid"), !v.reglement.trim() && t("comment on vous la règle", "how people pay you"), !v.remise.trim() && t("comment on la reçoit", "how people get it")])].filter(Boolean);
   const envoyer = async (x: FormEvent) => {
     x.preventDefault(); setOccupe(true); setErreur("");
     try {
@@ -87,7 +90,8 @@ function Formulaire({ genre, deja, r, url, fermer, fini }: { genre: Genre; deja:
       </div>
       <p className="rounded-2xl bg-paper-2 px-4 py-3 text-sm text-ink-2" data-ce-que-le-studio-ne-fait-pas>{e ? t("Le Studio pose la page et reçoit les demandes. Il ne prélève rien et ne renouvelle rien : le devis à signer et la facture de chaque année se préparent dans Gestion.", "The Studio sets up the page and receives the requests. It doesn't charge or renew anything: prepare the quote to sign and each year's invoice in Management.") : t("Le Studio pose la page et reçoit les demandes. Il n'encaisse pas la carte et n'en suit pas le solde : vous la remettez et vous la notez vous-même.", "The Studio sets up the page and receives the requests. It doesn't take payment for the card or track its balance: you hand it over and keep track of it yourself.")}</p>
       {erreur && <p role="alert" className="text-sm text-bad">{erreur}</p>}
-      <div className="flex flex-wrap gap-2"><Button type="submit" loading={occupe} disabled={occupe || manque || !v.nom.trim()} icon={<ArrowRight className="size-4" />}>{deja ? t("Mettre à jour", "Update") : t("L'ajouter à mes prestations", "Add it to my services")}</Button><Button type="button" variant="ghost" onClick={fermer}>{t("Annuler", "Cancel")}</Button></div>
+      {manque.length > 0 && <p className="text-sm text-muted">{t(`Il reste à remplir : ${manque.join(", ")}.`, `Still to fill in: ${manque.join(", ")}.`)}</p>}
+      <div className="flex flex-wrap gap-2"><Button type="submit" loading={occupe} disabled={occupe || manque.length > 0} icon={<ArrowRight className="size-4" />}>{deja ? t("Mettre à jour", "Update") : t("L'ajouter à mes prestations", "Add it to my services")}</Button><Button type="button" variant="ghost" onClick={fermer}>{t("Annuler", "Cancel")}</Button></div>
     </form>
     <MediaPicker open={choix} onClose={() => setChoix(false)} kinds={["image"]} title={t("Choisir la photo de la page", "Choose the page's photo")} onPick={([a]) => { if (a) setPhoto(a.id); setChoix(false); }} />
   </Modal>;

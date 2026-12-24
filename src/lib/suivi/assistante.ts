@@ -29,7 +29,7 @@ import { lienRdv } from "../agenda";
 import { capPctToMicro } from "../ai/budget-pct";
 import { listProducts } from "../products/catalog";
 import { loadProject, notify, saveSettings } from "../projects";
-import { companyOf } from "../syna-agent/activity";
+import { adresseMontree, companyOf } from "../syna-agent/activity";
 import { tenueMetiers } from "../syna-agent/custom-theme/tenue-data";
 import { TEXT_MODEL_BY_TIER } from "../orchestrator/policy";
 
@@ -73,7 +73,7 @@ export function ficheAssistante(projectId: string): Fait[] {
   pose(L("Zone où il se déplace", "Area served"), s.area);
   pose(L("Téléphone", "Phone"), s.phone || c.phone);
   pose(L("E-mail", "E-mail"), s.email || c.email);
-  if (c.addressDiscreet !== true) pose(L("Adresse", "Address"), s.address || c.address);
+  pose(L("Adresse", "Address"), adresseMontree(c, s.address).adresse);
   if (p.business !== "services") { pose(L("Livraison", "Shipping"), c.shipping); pose(L("Retours", "Returns"), c.returns); }
   if (sans(() => lienRdv(projectId), null)) pose(L("Rendez-vous", "Appointments"), L("on peut prendre rendez-vous en ligne, sur le site", "appointments can be booked online, on the site"));
   for (const x of reponsesApprises(projectId)) pose(x.question, L(`sa réponse : ${x.reponse}`, `their answer: ${x.reponse}`));

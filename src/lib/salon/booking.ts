@@ -271,7 +271,8 @@ export function createAppointment(projectId: string, input: CreateInput, at = no
     }
     const busy = busyFor(projectId, q.date);
     const errors = core.validate(r.config, { ...q, time: str(input.time), ...(input.pro ? {} : { contact }) }, busy, at);
-    if (input.pro && (!str(input.firstName) || (!email && !str(input.phone)) || (email && !EMAIL_RE.test(email)))) errors.push("contact");
+    if (input.pro && !str(input.firstName)) errors.push("firstName");
+    if (input.pro && (email ? !EMAIL_RE.test(email) : !str(input.phone))) errors.push("contact");
     if (errors.includes("slot_taken") || (errors.includes("time") && core.isTime(str(input.time)))) throw new BookingError("unavailable", 409, { alternatives: alternatives(r, projectId, q, undefined, at) });
     if (errors.length) throw new BookingError("invalid", 400, { fields: errors });
     const svc = core.serviceById(r.config, q.service)!;
@@ -500,16 +501,16 @@ export function proMoveAppointment(projectId: string, number: string, change: { 
     if (a.status !== "confirmed") throw new BookingError("canceled", 409);
     const q: SlotQuery = { date: str(change.date), service: a.service, staff: str(change.staff) || a.staff, length: a.length };
     const errors = core.validate(r.config, { ...q, time: str(change.time) }, busyFor(projectId, q.date, a.id), at);
-    if (errors.length) throw new BookingError(errors.includes("slot_taken") || errors.includes("time") ? "unavailable" : "invalid", 409, { alternatives: alternatives(r, projectId, q, a.id, at) });
+    if (errors.length) throw new BookingError(errors.includes("slot_taken") || errors.includes("time") ? "unavailable" : "invalid", 409, { fields: errors, alternatives: alternatives(r, projectId, q, a.id, at) });
     const start = core.toMin(str(change.time));
     run("UPDATE salon_appointments SET date = ?, start_min = ?, end_min = ?, staff = ?, updated_at = ? WHERE id = ?", q.date, start, start + (a.end_min - a.start_min), q.staff, at, a.id);
     return publicView({ ...a, date: q.date, start_min: start, end_min: start + (a.end_min - a.start_min), staff: q.staff ?? a.staff, updated_at: at });
   });
 }
 
-/** Annulation par le salon (studio) : le créneau est libéré ; aucun délai ne s'impose au salon. */
+/** Annulation par le salon (studio) : le créneau est libéré ; aucun délai ne s'impose au salon, même quand ses réservations sont fermées. */
 export function proCancelAppointment(projectId: string, number: string, at = now()) {
-  liveSalon(projectId);
+  ensureTables();
   return tx(() => {
     const a = byNumber(projectId, number);
     if (a.status === "canceled") return publicView(a);

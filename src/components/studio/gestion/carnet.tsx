@@ -111,7 +111,7 @@ export function BonMoment({ carnet, ouvrir, vraisClients }: { carnet: Carnet; ou
   // elle reste alors sous ses yeux, pour revenir en arrière. Partie pour une autre raison (elle refuse, elle a laissé un avis), elle disparaît.
   const messages = useRef(new Map<string, MessagePret>()), vus = useRef(new Map<string, AEcrire>());
   const [faites, faire] = useState<Record<string, "parti" | "laisse" | undefined>>({}), [tout, voir] = useState<Quoi[]>([]);
-  if (!vue) return null;
+  if (!vue) return carnet.error ? <p role="alert" className="text-sm text-bad">{carnet.error}</p> : null;
   const lister = (quoi: Quoi, l: AEcrire[]) => {
     for (const o of l) { const k = `${quoi}:${o.ficheId}`; vus.current.set(k, o); if (o.message && !messages.current.has(k)) messages.current.set(k, o.message); }
     // Chacune garde sa place : celle qu'il vient de traiter ne file pas en bas de la liste, là où il ne la voit plus.
@@ -137,6 +137,8 @@ export function BonMoment({ carnet, ouvrir, vraisClients }: { carnet: Carnet; ou
       <h2 className="text-xl font-semibold">{t("Le bon moment pour leur écrire", "The right time to write to them")}</h2>
       {bloc("relance", t("Un an après", "A year on"), t("L’entretien, l’événement ou la fête de l’an dernier. Un seul message par personne et par an, avec de quoi refuser.", "Last year’s maintenance, event or holiday. One message per person per year, with a way to opt out."), relances)}
       {bloc("avis", t("Demander un avis", "Ask for a review"), t("Une fois la chose finie, une seule fois, sans rien offrir en échange.", "Once the work is done, only once, with nothing offered in return."), avis, <LienDAvis carnet={carnet} />)}
+      {/* Personne à qui demander un avis aujourd'hui : le lien se donne quand même ici, là où « Lui demander un avis » l'envoie. */}
+      {!avis.length && vraisClients && !vue.lienAvis && <LienDAvis carnet={carnet} />}
     </section>
   );
 }

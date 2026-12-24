@@ -4,6 +4,7 @@ import { Save, Plus, Trash2 } from "lucide-react";
 import { Button, Select } from "../../ui";
 import { useT } from "../../i18n";
 import { initial, rentabilite, type Hypothese } from "@/lib/gestion/marges";
+import { useSaisie } from "../saisie";
 import { Avis, Texte, Nombre, Indicateur, useConfirmation, LigneInfo, grille, classe, cadre, identite, useEuros, type Props } from "./champs";
 
 export default function Marges({ g, enregistrer, busy }: Props) {
@@ -19,17 +20,16 @@ export default function Marges({ g, enregistrer, busy }: Props) {
     ventes: g.services ? 10 : initial.ventes,
     ...(premier ? { produit: premier.id, nom: premier.nom, prix: premier.prix } : {}),
   };
-  const [f, charger] = useState(g.simulations[0]),
-    [p, changer] = useState(f?.valeur ?? depart);
-  const [nouvelle, creer] = useState(!f);
-  const source = g.produits.find((x) => x.id === p.produit);
+  // Le calcul du moment, relu à chaque fois : parti d'une ancienne version (SINA l'a changé, une autre fenêtre aussi), « Enregistrer » était refusé sans fin.
+  const [ouvert, choisir] = useState(g.simulations[0]?.id ?? ""),
+    f = g.simulations.find((x) => x.id === ouvert),
+    nouvelle = !f;
+  const { saisie: p, changer: set, envoi } = useSaisie(f?.valeur ?? depart, f?.id ?? "");
   function ouvrir(id: string) {
-    const x = g.simulations.find((x) => x.id === id);
-    if (x) charger(x);
-    creer(!x);
-    changer(x?.valeur ?? depart);
+    choisir(id);
+    if (!id) set(depart);
   }
-  const set = (val: Partial<Hypothese>) => changer({ ...p, ...val });
+  const source = g.produits.find((x) => x.id === p.produit);
   const champ = (cle: Exclude<keyof Hypothese, "produit" | "nom">, nom: string, unite = "€") => (
     <Nombre
       nom={nom}
@@ -49,14 +49,11 @@ export default function Marges({ g, enregistrer, busy }: Props) {
   const pct = (n: number) => String(n).replace(".", t(",", ".")) + " %";
   const cac = (n: number) => (n < 0 ? t("Impossible", "Unattainable") : eur(n));
   async function sauver(copie: boolean) {
-    const v = { ...p, nom: p.nom.trim() };
-    const piece = identite(nouvelle || copie ? undefined : f);
-    const id = await enregistrer({ op: "marge", ...piece, valeur: v });
-    if (id) {
-      creer(false);
-      charger({ id, version: piece.version + 1, valeur: v });
-      changer(v);
-    }
+    const garde = envoi(),
+      id = await enregistrer({ op: "marge", ...identite(copie ? undefined : f), valeur: { ...p, nom: p.nom.trim() } });
+    if (!id) return;
+    garde();
+    ouvrir(id);
   }
   const changes = g.simulations.filter((x) => {
     const actuel = g.produits.find((y) => y.id === x.valeur.produit);
@@ -82,7 +79,7 @@ export default function Marges({ g, enregistrer, busy }: Props) {
       <div className="flex flex-wrap items-end gap-3">
         <label className={classe + " min-w-0 flex-1 basis-52"}>
           {t("Mes calculs", "My calculations")}
-          <Select value={nouvelle ? "" : f.id} onChange={(e) => ouvrir(e.target.value)}>
+          <Select value={f?.id ?? ""} onChange={(e) => ouvrir(e.target.value)}>
             <option value="">{t("Nouveau calcul", "New calculation")}</option>
             {g.simulations.map((x) => (
               <option key={x.id} value={x.id}>
@@ -279,6 +276,16 @@ export default function Marges({ g, enregistrer, busy }: Props) {
                 </Button>
               )}
             </div>
+            {/* Sur téléphone, le résultat et son explication sont plus bas : le bouton éteint dit lui-même ce qu'il attend. */}
+            {(!valide || !p.nom.trim()) && (
+              <p className="text-sm text-warn">
+                {!p.nom.trim()
+                  ? t("Donnez un nom à ce calcul pour l’enregistrer.", "Give this calculation a name to save it.")
+                  : p.prix > 0 && p.ventes > 0
+                    ? t("Indiquez au moins un coût pour l’enregistrer.", "Enter at least one cost to save it.")
+                    : t("Indiquez un prix et un nombre de ventes pour l’enregistrer.", "Enter a price and a sales volume to save it.")}
+              </p>
+            )}
             <p className="text-xs text-muted">
               {t(
                 "Vos calculs sont privés. Le prix de votre catalogue ne change pas.",

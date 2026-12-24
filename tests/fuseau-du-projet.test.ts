@@ -3,7 +3,9 @@
  * à onze heures, et ses publications partaient trois heures trop tard. Aucun réseau, aucune IA, clients inventés.
  */
 import { describe, expect, it, vi } from "vitest";
+const etat = vi.hoisted(() => ({ user: null as unknown }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }), headers: async () => new Headers() }));
+vi.mock("@/lib/auth", async (orig) => ({ ...(await orig<object>()), requireUser: async () => etat.user, currentUser: async () => etat.user }));
 import { formatInTimeZone } from "date-fns-tz";
 import { account, project } from "./conversation209-fixtures";
 import { id as neuf, now, one, run } from "@/lib/db";
@@ -71,6 +73,31 @@ describe("changer d'heure", () => {
     expect(heure(prevue)).toBe(`2099-06-10 11:30 ${REUNION}`);
     run("UPDATE projects SET business_type='services' WHERE id=?", pid);
     expect(creerAgenda(pid).section.settings).toMatchObject({ timezone: REUNION });
+  });
+
+  it("il la choisit dans « Votre entreprise » : la fenêtre la retrouve, ce qui est prévu garde son heure écrite", async () => {
+    const { GET, POST } = await import("@/app/api/projects/[id]/entreprise/route"), u = (etat.user = await account()) as Awaited<ReturnType<typeof account>>, pid = project(u) as string, ctx = { params: Promise.resolve({ id: pid }) } as never;
+    const lire = async () => (await (await GET(new Request("http://studio.test/x"), ctx)).json()) as { fuseau: string }, poser = (corps: object) => POST(new Request("http://studio.test/x", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ valeurs: {}, ...corps }) }), ctx);
+    const prevue = publication(pid, "2099-06-10T09:30:00Z");
+    expect((await lire()).fuseau).toBe("Europe/Paris");
+    expect(await (await poser({ fuseau: REUNION })).json()).toMatchObject({ fuseau: REUNION });
+    expect((await lire()).fuseau).toBe(REUNION);
+    expect(heure(prevue)).toBe(`2099-06-10 11:30 ${REUNION}`);
+    // Une autre case corrigée ne la remet pas à Paris ; une heure inconnue est refusée avant de rien changer.
+    await poser({ valeurs: { legalName: "Atelier d'essai" } });
+    expect((await lire()).fuseau).toBe(REUNION);
+    const refus = await poser({ valeurs: { legalName: "Autre" }, fuseau: "Nulle/Part" });
+    expect(refus.status).toBe(422);
+    expect(await lire()).toMatchObject({ fuseau: REUNION, valeurs: { legalName: "Atelier d'essai" } });
+  });
+
+  it("posée par les réglages du projet, elle suit la même règle", async () => {
+    const { PATCH } = await import("@/app/api/projects/[id]/route"), u = (etat.user = await account()) as Awaited<ReturnType<typeof account>>, pid = project(u) as string, prevue = publication(pid, "2099-06-10T09:30:00Z");
+    const changer = (settings: object) => PATCH(new Request("http://studio.test/x", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ settings }) }), { params: Promise.resolve({ id: pid }) } as never);
+    expect((await changer({ timezone: REUNION, peopleAllowed: true })).status).toBe(200);
+    expect(loadProject(pid).settings).toMatchObject({ timezone: REUNION, peopleAllowed: true });
+    expect(heure(prevue)).toBe(`2099-06-10 11:30 ${REUNION}`);
+    expect((await changer({ timezone: "Nulle/Part" })).status).toBe(400);
   });
 
   it("à l'inscription, son compte prend l'heure de son appareil ; ses projets naissent à cette heure-là", async () => {

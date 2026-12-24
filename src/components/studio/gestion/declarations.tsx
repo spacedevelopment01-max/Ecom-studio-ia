@@ -9,11 +9,12 @@ const JOUR = 86_400_000;
 /** Les acheteurs qui renoncent à leur commande ou mettent fin à leur abonnement : ce qu'il reste à faire, et jusqu'à quand. Rien n'est montré tant que personne ne l'a fait. */
 export function Declarations({ projectId }: { projectId: string }) {
   const t = useT(), toast = useToast(), url = `/api/projects/${projectId}/declarations`;
-  const { data, reload } = useApi<{ declarations: DeclarationRecue[] }>(url, { poll: 60_000 });
+  const { data, reload, error } = useApi<{ declarations: DeclarationRecue[] }>(url, { poll: 60_000 });
   const [busy, setBusy] = useState<string | null>(null), [toutes, setToutes] = useState(false);
   useRelecture(() => void reload(), /declarations/);
   const liste = data?.declarations ?? [], attend = liste.filter((d) => !d.regleeLe), vues = toutes ? liste : attend;
-  if (!liste.length) return null;
+  // Un délai de remboursement court derrière : une liste qui ne se lit pas le dit, au lieu de laisser croire qu'il n'y a rien.
+  if (!liste.length) return error && !data ? <p role="alert" className="mb-4 text-sm text-bad">{error}</p> : null;
   const noter = async (d: DeclarationRecue) => {
     setBusy(d.id);
     try { await api(url, { body: { id: d.id, reglee: !d.regleeLe } }); await reload(); toast("ok", d.regleeLe ? t("Remise dans la liste à traiter.", "Back in the list to handle.") : t("C'est noté.", "Noted.")); }

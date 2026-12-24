@@ -13,6 +13,9 @@ import { adresseMontree, companyNone, companyOf, saveCompany } from "@/lib/syna-
 import { tenueSite } from "@/lib/syna-agent/custom-theme/render";
 import { motsDeDepart } from "@/lib/imprimes/textes";
 import { contactLines } from "@/lib/video-v2/promo";
+import { creerAgenda } from "@/lib/agenda";
+import { ficheAssistante } from "@/lib/suivi/assistante";
+import { morceaux } from "@/lib/suivi/ma-fiche-google";
 
 describe("ce qu'il ne veut pas montrer", () => {
   const services = async (sv: object, company: object = {}) => {
@@ -60,6 +63,25 @@ describe("ce qu'il ne veut pas montrer", () => {
     expect(vu(chezLui)).toEqual({ site: null, cache: true, imprime: "" });
     expect(adresseMontree({ addressDiscreet: true }, "4 place Bellecour, 69002 Lyon")).toEqual({ adresse: null, discrete: true });
     expect(adresseMontree({ address: CHEZ_LUI }, "")).toEqual({ adresse: CHEZ_LUI, discrete: false });
+  });
+
+  it("la page où l'on réserve, l'assistante de son site et sa fiche Google suivent la même règle", async () => {
+    const vu = (pid: string) => ({ rdv: creerAgenda(pid).section.settings?.address, assistante: ficheAssistante(pid).find((f) => f.sujet === "Adresse")?.texte ?? null, google: morceaux(loadProject(pid)).find((m) => m.cle === "adresse")?.texte ?? null });
+    const salon = await services({ address: "4 place Bellecour, 69002 Lyon" }, { address: CHEZ_LUI, addressDiscreet: true }), la = "4 place Bellecour, 69002 Lyon";
+    expect(vu(salon)).toEqual({ rdv: la, assistante: la, google: la });
+    const chezLui = await services({ address: "12 rue des lilas, Lyon", area: "Lyon et sa région" }, { address: CHEZ_LUI, addressDiscreet: true });
+    expect(vu(chezLui)).toEqual({ rdv: "", assistante: null, google: null });
+    // Rien de caché : la même adresse partout.
+    const ouvert = await services({ address: CHEZ_LUI }, { address: CHEZ_LUI });
+    expect(vu(ouvert)).toEqual({ rdv: CHEZ_LUI, assistante: CHEZ_LUI, google: CHEZ_LUI });
+  });
+
+  it("il déménage et garde sa nouvelle adresse discrète : l'ancienne ne se montre pas à la place", async () => {
+    const pid = await services({ address: CHEZ_LUI }, { address: CHEZ_LUI, addressDiscreet: true });
+    saveCompany(pid, { address: "8 quai du Port, 13002 Marseille" });
+    expect(companyOf(pid).address).toBe("8 quai du Port, 13002 Marseille");
+    expect(loadProject(pid).services.address).toBe("");
+    expect(adresseMontree(companyOf(pid), loadProject(pid).services.address)).toEqual({ adresse: null, discrete: true });
   });
 
   it("« pas de téléphone » le retire pour de vrai ; une coordonnée obligatoire ne part jamais ainsi", async () => {

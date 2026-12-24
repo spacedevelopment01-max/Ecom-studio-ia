@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import { Ban, ChevronRight, FileText, Plus, Save, Star } from "lucide-react";
 import { Badge, Button, Input, useToast } from "../../ui";
 import { useT } from "../../i18n";
-import { nouveauClient, bilan, type Client, type Gestion } from "@/lib/gestion/modele";
+import { nouveauClient, bilan, type Gestion } from "@/lib/gestion/modele";
+import { useSaisie } from "../saisie";
 import { Avis, Texte, cadre, grille, identite, useConfirmation, useEuros, type Props } from "./champs";
 import { BonMoment, Histoire, useCarnet } from "./carnet";
 import { MessagePretCarte } from "../message-pret";
@@ -35,10 +36,10 @@ export default function Contacts({ g, enregistrer, busy, devisPour, choisi = "",
   const { demander, fenetre } = useConfirmation();
   // Toujours la fiche du moment : un « Ne plus contacter » ou un avis noté se voient sans la rouvrir.
   const f = g.clients.find((x) => x.id === choisi) ?? null;
-  const [client, setClient] = useState(f?.valeur ?? nouveauClient);
+  // Une autre personne : ses coordonnées se chargent. La même, changée ailleurs : ce qu'il écrit reste, et le téléphone noté par SINA arrive à côté.
+  const { saisie: client, changer: set, envoi } = useSaisie(f?.valeur ?? nouveauClient, f?.id ?? "");
   const [message, garder] = useState<MessagePret | null>(null);
-  // Une autre personne, ou la même enregistrée depuis : ses coordonnées se rechargent. Une saisie en cours ne se perd pas autrement.
-  useEffect(() => { setClient(f?.valeur ?? nouveauClient); garder(null); }, [choisi, f?.version]);
+  useEffect(() => garder(null), [choisi, f?.version]);
   // Ouverte depuis une demande ou un lien, la fiche voulue vient sous les yeux : sans cela, il voyait d'abord « Le bon moment pour leur écrire ».
   const lu = !!carnet.vue;
   useEffect(() => { if (choisi && lu) document.getElementById("fiche-gestion")?.scrollIntoView({ block: "start" }); }, [choisi, lu]);
@@ -47,7 +48,6 @@ export default function Contacts({ g, enregistrer, busy, devisPour, choisi = "",
   const liste = g.clients.filter((x) =>
     contient([x.valeur.nom, x.valeur.telephone, x.valeur.telephone?.replace(/\D/g, ""), x.valeur.email, x.valeur.siret, x.valeur.siret?.replace(/\D/g, ""), x.valeur.adresse], filtre),
   );
-  const set = (v: Partial<Client>) => setClient({ ...client, ...v });
   function ouvrir(id: string) {
     choisir(id);
     requestAnimationFrame(() => document.getElementById("fiche-gestion")?.scrollIntoView({ block: "start", behavior: "smooth" }));
@@ -87,7 +87,9 @@ export default function Contacts({ g, enregistrer, busy, devisPour, choisi = "",
       className="grid min-w-0 gap-4"
       onSubmit={async (e) => {
         e.preventDefault();
-        const id = await enregistrer({ op: "client", ...identite(f ?? undefined), valeur: client });
+        const garde = envoi(),
+          id = await enregistrer({ op: "client", ...identite(f ?? undefined), valeur: client });
+        if (id) garde();
         if (id && !f) ouvrir(id);
       }}
     >
@@ -188,6 +190,9 @@ export default function Contacts({ g, enregistrer, busy, devisPour, choisi = "",
           </div>
         </details>
       )}
+      {f && !client.email && !client.telephone && (
+        <p className="text-sm text-warn">{t("Gardez au moins un e-mail ou un téléphone : sans eux, la fiche ne peut pas être enregistrée.", "Keep at least an email or a phone number: without them, the contact can’t be saved.")}</p>
+      )}
       <div className="flex flex-wrap gap-2">
         <Button disabled={busy || !client.nom.trim() || (!client.email && !client.telephone)} icon={<Save size={16} />}>
           {t("Enregistrer", "Save")}
@@ -219,6 +224,7 @@ export default function Contacts({ g, enregistrer, busy, devisPour, choisi = "",
   return (
     <div className="grid min-w-0 gap-4">
       {fenetre}
+      {choisi && !f && <Avis>{t("Cette personne n’est plus dans votre carnet.", "This person is no longer in your contacts.")}</Avis>}
       <BonMoment carnet={carnet} ouvrir={ouvrir} vraisClients={g.clients.some((x) => origines[x.origine].vrai)} />
       <div className="grid min-w-0 items-start gap-4 @2xl:grid-cols-[1.3fr_1fr]">
         <section id="fiche-gestion" className={cadre + " scroll-mt-20"} data-fiche={f?.id}>
@@ -298,7 +304,7 @@ export default function Contacts({ g, enregistrer, busy, devisPour, choisi = "",
             </div>
           )}
           {f && message && <MessagePretCarte projectId={carnet.id} message={message} envoiGeste={carnet.vue?.envoiGeste ?? false} />}
-          {f && <Histoire client={f.id} />}
+          {f && <Histoire key={f.id} client={f.id} />}
           {f ? (
             <details className="rounded-2xl border border-line p-3" data-coordonnees>
               <summary className="cursor-pointer text-sm font-medium">

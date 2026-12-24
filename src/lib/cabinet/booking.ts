@@ -335,7 +335,7 @@ export function proMoveAppointment(projectId: string, number: string, change: { 
     if (a.kind !== "seance") throw new BookingError("not_movable", 409);
     const q = { date: str(change.date) || a.date, service: a.service };
     const errors = core.validate(r.config, { kind: "seance", ...q, modality: a.modality, time: str(change.time) }, { busy: busyFor(projectId, q.date, a.id) }, at);
-    if (errors.length) throw new BookingError(errors.includes("slot_taken") || errors.includes("time") ? "unavailable" : "invalid", 409, { alternatives: alternatives(r, projectId, q, a.id, at) });
+    if (errors.length) throw new BookingError(errors.includes("slot_taken") || errors.includes("time") ? "unavailable" : "invalid", 409, { fields: errors, alternatives: alternatives(r, projectId, q, a.id, at) });
     const start = core.toMin(str(change.time));
     run("UPDATE cabinet_appointments SET date = ?, start_min = ?, end_min = ?, updated_at = ? WHERE id = ?", q.date, start, start + (a.end_min - a.start_min), at, a.id);
     return publicView({ ...a, date: q.date, start_min: start, end_min: start + (a.end_min - a.start_min), updated_at: at }, r);
@@ -344,7 +344,8 @@ export function proMoveAppointment(projectId: string, number: string, change: { 
 
 /** Annulation par le cabinet (studio) : le créneau ou la place d'atelier est rendu. */
 export function proCancelAppointment(projectId: string, number: string, at = now()) {
-  const r = liveCabinet(projectId);
+  const r = cabinetOf(projectId);
+  ensureTables();
   return tx(() => {
     const a = byNumber(projectId, number);
     if (a.status === "canceled") return publicView(a, r);

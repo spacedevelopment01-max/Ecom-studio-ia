@@ -35,7 +35,8 @@ import { joursFeries, type JourFerie } from "./jours-feries";
 import { loadProject, remember } from "./projects";
 import { journeyOfProject } from "./syna-agent/construction";
 import { paysDuProjet, paysNomme } from "./syna-agent/pays-du-projet";
-import { noter } from "./suivi/carnet";
+import { ficheDe, noter } from "./suivi/carnet";
+import { lesPassages } from "./suivi/passages";
 
 export type RdvKind = "salon" | "cabinet" | "restaurant";
 const SECTION_TYPE: Record<RdvKind, string> = { salon: "an-salon", cabinet: "pa-cabinet", restaurant: "ts-restaurant" };
@@ -221,8 +222,17 @@ export function proCreate(projectId: string, kind: RdvKind, b: ProCreate) {
   if (b.email || b.phone) try { noter(projectId, { nom: `${b.firstName} ${b.lastName}`.trim(), email: b.email, telephone: b.phone, origine: "reservation" }); } catch { /* le rendez-vous est pris */ }
   return numero;
 }
+/** La fiche de la personne, dans son carnet : celle où elle s'est rangée en réservant, ou une nouvelle s'il l'avait effacée et la redemande. */
+export function ficheDuRendezVous(projectId: string, kind: RdvKind, number: string): string {
+  const p = lesPassages(projectId).find((x) => x.chez === kind && x.numero === number.toUpperCase());
+  if (!p) throw new HttpError(404, L("Réservation introuvable.", "Booking not found."));
+  if (!p.email && !p.telephone) throw new HttpError(409, L("Ce rendez-vous n'a ni e-mail ni téléphone : il n'y a pas de fiche à ouvrir.", "This appointment has no email or phone: there is no contact to open."));
+  return (ficheDe(projectId, p) ?? noter(projectId, { nom: p.nom, email: p.email, telephone: p.telephone, origine: p.etat === "annule" ? "ajout" : "reservation", at: p.pris })).id;
+}
 function prendre(projectId: string, kind: RdvKind, b: ProCreate) {
   if (kind === "salon") return salon.createAppointment(projectId, { service: b.service ?? "", staff: b.staff, date: b.date, time: b.time, firstName: b.firstName, lastName: b.lastName, email: b.email, phone: b.phone ?? "", note: b.note, terms: true, pro: true }).appointment.number;
-  if (kind === "cabinet") return cabinet.createAppointment(projectId, { kind: "seance", service: b.service ?? "", modality: b.modality ?? "cabinet", date: b.date, time: b.time, firstName: b.firstName, lastName: b.lastName, email: b.email, phone: b.phone ?? "", note: b.note, terms: true } as never).appointment.number;
+  // Une séance donnée seulement en visio se prend en visio : « au cabinet » la refusait toujours.
+  const modes = kind === "cabinet" ? cabinet.cabinetOf(projectId).config.seances.find((s) => s.id === b.service)?.modes ?? [] : [];
+  if (kind === "cabinet") return cabinet.createAppointment(projectId, { kind: "seance", service: b.service ?? "", modality: b.modality ?? (modes.length && !modes.includes("cabinet") ? modes[0] : "cabinet"), date: b.date, time: b.time, firstName: b.firstName, lastName: b.lastName, email: b.email, phone: b.phone ?? "", note: b.note, terms: true } as never).appointment.number;
   return restaurant.createReservation(projectId, { party: b.party ?? 2, date: b.date, time: b.time, firstName: b.firstName, lastName: b.lastName, email: b.email, phone: b.phone, note: b.note, terms: true }).reservation.number;
 }

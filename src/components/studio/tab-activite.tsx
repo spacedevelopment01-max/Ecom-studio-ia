@@ -1,10 +1,11 @@
 "use client";
 import { ContentPanel } from "./content-panel";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { AlertCircle, CheckCircle2, ImagePlus, Plus, Save, Store, Trash2 } from "lucide-react";
 import { api, Button, Card, Field, Input, Select, Spinner, Textarea, useApi, useToast, Ligne } from "../ui";
 import { useProject } from "./project-context";
+import { useSaisie } from "./saisie";
 import { SiteAJour } from "./site-a-jour";
 import { AssetThumb, EngineNotice, JobProgress, SectionTitle, useActive, type AssetView } from "./common";
 import { FromSiteBadge } from "./existing-site";
@@ -13,6 +14,7 @@ import { BOOKING_HINT, cleanServices, ContactModePicker, missingActivity, Servic
 import { contactModesOf, emptyServiceProfile, type Fact, type ServiceProfile } from "@/lib/project-types";
 import { useT } from "../i18n";
 
+type Fiche = { name: string; category: string; summary: string; facts: Fact[]; offer: ServiceProfile };
 const SOURCE: Record<string, { fr: string; en: string }> = { user: { fr: "vous", en: "you" }, photo: { fr: "photo", en: "photo" }, link: { fr: "site actuel", en: "current website" }, ai: { fr: "la lecture de SINA", en: "SINA's reading" }, description: { fr: "votre description", en: "your description" } };
 
 /** Onglet « Activité » d'un projet de services : l'activité, les prestations, la zone, les horaires et les contacts. */
@@ -20,31 +22,22 @@ export default function TabActivite() {
   const { id, data, reload } = useProject();
   const toast = useToast();
   const t = useT();
-  const [name, setName] = useState("");
-  const [category, setCategory] = useState("");
-  const [summary, setSummary] = useState("");
-  const [facts, setFacts] = useState<Fact[]>([]);
-  const [offer, setOffer] = useState<ServiceProfile>(emptyServiceProfile());
-  const [dirty, setDirty] = useState(false);
-  const [servicesVersion,setServicesVersion]=useState<number|null>(null);
+  // Toute la fiche, suivie champ par champ : SINA la complète à côté, et ce qu'il est en train d'écrire reste. Gardée telle quelle, elle était refusée
+  // (« a changé ») sans moyen de l'enregistrer.
+  const { saisie, changer, envoi, change: dirty } = useSaisie<Fiche | null>(data ? { name: data.product.name, category: data.product.category, summary: data.product.summary, facts: data.product.facts, offer: { ...emptyServiceProfile(), ...data.services } } : null, id);
   const [busy, setBusy] = useState<string | null>(null);
   // Le site fait par SINA lit déjà ces informations : rien à « mettre à jour » à la main.
   const { data: site } = useApi<{ montre?: unknown } | null>(`/api/projects/${id}/custom-theme/info`);
   // Préparations lancées d'ici (mise à jour du site) : avancement et temps restant.
   const jobs = useActive(["shop.build", "content.v2"]);
-  useEffect(() => {
-    if (!data || dirty) return;
-    setName(data.product.name);
-    setCategory(data.product.category);
-    setSummary(data.product.summary);
-    setFacts(data.product.facts);
-    setOffer({ ...emptyServiceProfile(), ...data.services });
-    setServicesVersion(data.servicesVersion??null);
-  }, [data, dirty]);
-  if (!data) return <div className="grid place-items-center py-20"><Spinner /></div>;
-  const p = data.product;
-  const change = <K extends keyof ServiceProfile>(k: K, v: ServiceProfile[K]) => (setOffer({ ...offer, [k]: v }), setDirty(true));
-  const editFact = (i: number, patch: Partial<Fact>) => (setFacts(facts.map((f, k) => (k === i ? { ...f, ...patch, source: "user" } : f))), setDirty(true));
+  if (!data || !saisie) return <div className="grid place-items-center py-20"><Spinner /></div>;
+  const { name, category, summary, facts, offer } = saisie;
+  const poser = (v: Partial<Fiche> | ((x: Fiche) => Partial<Fiche>)) => changer((x) => x && { ...x, ...(typeof v === "function" ? v(x) : v) });
+  const change = <K extends keyof ServiceProfile>(k: K, v: ServiceProfile[K]) => poser((x) => ({ offer: { ...x.offer, [k]: v } }));
+  const editFact = (i: number, patch: Partial<Fact>) => poser((x) => ({ facts: x.facts.map((f, k) => (k === i ? { ...f, ...patch, source: "user" } : f)) }));
+  const sansContact = offer.contactModes?.length === 0;
+  // Son adresse est réglée « seulement dans les mentions légales » : celle qu'il écrit ici ne se montrerait pas, et rien ne le disait.
+  const discrete = (data.settings as { company?: { addressDiscreet?: boolean } }).company?.addressDiscreet === true && !!offer.address.trim();
   const missing = missingActivity(data.services);
   const MISSING: Record<string, string> = {
     services: t("Vos prestations", "Your services"),
@@ -53,17 +46,27 @@ export default function TabActivite() {
     hours: t("Horaires", "Opening hours"),
     booking: t("Lien de prise de rendez-vous", "Booking link"),
   };
+  /** Une ligne remplie sans son nom ne s'enregistre pas : elle le dit, au lieu de disparaître une fois « Enregistré ». */
+  function sansNom(): string | null {
+    const s = offer.services.findIndex((x) => !x.name.trim() && [x.description, x.price, x.duration].some((v) => v?.trim())), f = facts.find((x) => !x.label.trim() && x.value.trim());
+    return s >= 0 ? t(`Donnez son nom à la prestation ${s + 1}, ou retirez-la.`, `Give service ${s + 1} its name, or remove it.`) : f ? t(`Donnez un nom à l'information « ${f.value.trim().slice(0, 60)} », ou retirez-la.`, `Give a name to the information “${f.value.trim().slice(0, 60)}”, or remove it.`) : null;
+  }
   async function save() {
+    const manque = sansNom();
+    if (manque) { toast("bad", manque); return false; }
     setBusy("save");
     try {
-      if(servicesVersion==null)throw new Error(t("Rechargez le profil avant de l’enregistrer.","Reload the profile before saving."));
-      await api(`/api/projects/${id}`, { method: "PATCH", body: { servicesVersion,activity: { name, category, summary, facts: facts.filter((f) => f.label.trim()) }, services: { ...offer, services: cleanServices(offer.services) } } });
+      if(data?.servicesVersion==null)throw new Error(t("Rechargez le profil avant de l’enregistrer.","Reload the profile before saving."));
+      const garde = envoi();
+      await api(`/api/projects/${id}`, { method: "PATCH", body: { servicesVersion: data.servicesVersion,activity: { name, category, summary, facts: facts.filter((f) => f.label.trim()) }, services: { ...offer, services: cleanServices(offer.services) } } });
+      garde();
       toast("ok", t("Enregistré. SINA s'en sert pour tout ce qu'elle crée.", "Saved. SINA uses it for everything she creates."));
-      setDirty(false);
       await reload();
       return true;
     } catch (e) {
-      toast("bad", (e as Error).message);
+      const change = (e as { code?: string }).code === "services_conflict";
+      if (change) await reload();
+      toast("bad", change ? t("Vos informations ont changé ailleurs entre-temps. Les voici à jour, avec ce que vous aviez écrit : vérifiez, puis enregistrez de nouveau.", "Your details changed elsewhere in the meantime. Here they are up to date, with what you had written: check, then save again.") : (e as Error).message);
       return false;
     } finally {
       setBusy(null);
@@ -94,11 +97,11 @@ export default function TabActivite() {
               {t("SINA s'en sert pour votre site, vos images et vos publications. Elle n'invente rien : ce qui manque reste « à compléter ».", "SINA uses it for your site, images and posts. She makes nothing up: anything missing stays “to complete”.")}
             </SectionTitle>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label={t("Votre activité en quelques mots", "Your business in a few words")} htmlFor="act-name"><Ligne id="act-name" value={name} maxLength={160} onChange={(e) => (setName(e.target.value), setDirty(true))} placeholder={t("Ex. Plombier chauffagiste à Lyon", "E.g. Plumber and heating engineer in Leeds")} /></Field>
-              <Field label={t("Métier", "Trade")} htmlFor="act-cat"><Ligne id="act-cat" value={category} maxLength={120} onChange={(e) => (setCategory(e.target.value), setDirty(true))} placeholder={t("Ex. Plomberie et chauffage", "E.g. Plumbing and heating")} /></Field>
+              <Field label={t("Votre activité en quelques mots", "Your business in a few words")} htmlFor="act-name"><Ligne id="act-name" value={name} maxLength={160} onChange={(e) => poser({ name: e.target.value })} placeholder={t("Ex. Plombier chauffagiste à Lyon", "E.g. Plumber and heating engineer in Leeds")} /></Field>
+              <Field label={t("Métier", "Trade")} htmlFor="act-cat"><Ligne id="act-cat" value={category} maxLength={120} onChange={(e) => poser({ category: e.target.value })} placeholder={t("Ex. Plomberie et chauffage", "E.g. Plumbing and heating")} /></Field>
             </div>
             <div className="mt-4">
-              <Field label={t("Présentation en une ou deux phrases", "One- or two-sentence introduction")} htmlFor="act-sum"><Textarea id="act-sum" rows={3} value={summary} maxLength={2000} onChange={(e) => (setSummary(e.target.value), setDirty(true))} /></Field>
+              <Field label={t("Présentation en une ou deux phrases", "One- or two-sentence introduction")} htmlFor="act-sum"><Textarea id="act-sum" rows={3} value={summary} maxLength={2000} onChange={(e) => poser({ summary: e.target.value })} /></Field>
             </div>
             <div className="mt-6">
               <p className="text-sm font-medium">{t("Ce qui fait la différence", "What sets you apart")}</p>
@@ -107,7 +110,7 @@ export default function TabActivite() {
                 {facts.map((f, i) => (
                   <li key={i} className="grid grid-cols-[minmax(0,1fr)_40px] gap-2 border-t border-line py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_132px_40px] sm:items-start">
                     <Input value={f.label} onChange={(e) => editFact(i, { label: e.target.value })} className="h-10 text-sm font-medium" aria-label={t("Information", "Information")} placeholder={t("Information", "Information")} />
-                    <button type="button" onClick={() => (setFacts(facts.filter((_, k) => k !== i)), setDirty(true))} className="grid size-10 place-items-center rounded-full hover:bg-paper-2 sm:order-last" aria-label={t("Supprimer", "Delete")}><Trash2 className="size-4 text-muted" /></button>
+                    <button type="button" onClick={() => poser((x) => ({ facts: x.facts.filter((_, k) => k !== i) }))} className="grid size-10 place-items-center rounded-full hover:bg-paper-2 sm:order-last" aria-label={t("Supprimer", "Delete")}><Trash2 className="size-4 text-muted" /></button>
                     <div className="col-span-2 min-w-0 sm:col-span-1">
                       <Input value={f.value} onChange={(e) => editFact(i, { value: e.target.value, status: e.target.value ? "confirmed" : "unknown" })} placeholder={t("À compléter", "To complete")} className="h-10 text-sm" aria-label={t("Valeur", "Value")} />
                       <span className="mt-1 block text-[11px] text-muted">{t("vient de :", "from:")} {SOURCE[f.source] ? t(SOURCE[f.source].fr, SOURCE[f.source].en) : f.source}</span>
@@ -121,7 +124,7 @@ export default function TabActivite() {
                 ))}
                 {!facts.length && <li className="border-t border-line py-3 text-sm text-muted">{t("Aucune pour l'instant.", "None yet.")}</li>}
               </ul>
-              <Button variant="secondary" size="sm" className="mt-2" icon={<Plus className="size-4" />} onClick={() => (setFacts([...facts, { key: `custom_${Date.now()}`, label: "", value: "", status: "confirmed", source: "user" }]), setDirty(true))}>{t("Ajouter une information", "Add information")}</Button>
+              <Button variant="secondary" size="sm" className="mt-2" icon={<Plus className="size-4" />} onClick={() => poser((x) => ({ facts: [...x.facts, { key: `custom_${Date.now()}`, label: "", value: "", status: "confirmed", source: "user" }] }))}>{t("Ajouter une information", "Add information")}</Button>
             </div>
           </Card>
 
@@ -135,7 +138,7 @@ export default function TabActivite() {
             <SectionTitle title={t("Zone, horaires et contact", "Area, hours and contact")}>{t("Écrits une seule fois ici ; votre site les reprend en haut, en bas et sur la page Contact.", "Written once here; your site uses them at the top, bottom and on the Contact page.")}</SectionTitle>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label={t("Zone d'intervention", "Service area")} htmlFor="act-area"><Input id="act-area" value={offer.area} maxLength={300} onChange={(e) => change("area", e.target.value)} placeholder={t("Ex. Lyon et 30 km autour", "E.g. Leeds and 20 miles around")} /></Field>
-              <Field label={t("Adresse (si vous recevez du public)", "Address (if customers visit you)")} htmlFor="act-address"><Input id="act-address" value={offer.address} maxLength={300} autoComplete="street-address" onChange={(e) => change("address", e.target.value)} /></Field>
+              <Field label={t("Adresse (si vous recevez du public)", "Address (if customers visit you)")} htmlFor="act-address" hint={discrete ? t("Elle ne se montre pas sur votre site : dans « Votre entreprise » (onglet Site), votre adresse est réglée pour n'être écrite que dans vos mentions légales.", "It isn't shown on your site: in “Your business” (Website tab), your address is set to appear only in your legal notice.") : undefined}><Input id="act-address" value={offer.address} maxLength={300} autoComplete="street-address" onChange={(e) => change("address", e.target.value)} /></Field>
               <Field label={t("Téléphone", "Phone")} htmlFor="act-phone"><Input id="act-phone" type="tel" value={offer.phone} maxLength={40} autoComplete="tel" onChange={(e) => change("phone", e.target.value)} /></Field>
               <Field label={t("Courriel", "Email")} htmlFor="act-email"><Input id="act-email" type="email" value={offer.email} maxLength={160} autoComplete="email" onChange={(e) => change("email", e.target.value)} /></Field>
               <div className="sm:col-span-2">
@@ -144,7 +147,7 @@ export default function TabActivite() {
             </div>
             <div className="mt-5 grid gap-2">
               <p className="text-sm font-medium">{t("Comment vos clients vous contactent", "How customers get in touch")}</p>
-              <ContactModePicker value={offer.contactModes ?? contactModesOf(offer)} onChange={(v) => (setOffer({ ...offer, contactMode: v[0] ?? offer.contactMode, contactModes: v }), setDirty(true))} />
+              <ContactModePicker value={offer.contactModes ?? contactModesOf(offer)} onChange={(v) => poser((x) => ({ offer: { ...x.offer, contactMode: v[0] ?? x.offer.contactMode, contactModes: v } }))} />
               {((offer.contactModes ?? contactModesOf(offer)).includes("booking") || offer.bookingUrl) && (
                 <Field label={t("Lien de votre outil de rendez-vous (facultatif)", "Link to your booking tool (optional)")} htmlFor="act-booking" hint={BOOKING_HINT(t)}>
                   <Input id="act-booking" type="url" value={offer.bookingUrl} maxLength={500} onChange={(e) => change("bookingUrl", e.target.value)} placeholder="https://…" />
@@ -154,9 +157,9 @@ export default function TabActivite() {
           </Card>
 
           <div className="sticky bottom-[var(--ss-bas,12px)] z-10 flex flex-wrap items-center gap-2 rounded-3xl border border-line bg-card/95 p-3 shadow-soft backdrop-blur">
-            <Button onClick={save} loading={busy === "save"} disabled={!dirty || !!busy || offer.contactModes?.length === 0} icon={<Save className="size-4" />}>{t("Enregistrer", "Save")}</Button>
-            {site === null && <Button variant="secondary" onClick={rebuild} loading={busy === "rebuild"} disabled={!!busy || !data.brand || offer.contactModes?.length === 0} icon={<Store className="size-4" />}>{dirty ? t("Enregistrer et mettre à jour le site", "Save and update the website") : t("Mettre à jour le site", "Update the website")}</Button>}
-            <p className="min-w-0 flex-1 basis-48 text-xs text-muted">{dirty ? t("Modifications non enregistrées.", "Unsaved changes.") : site === null && !data.brand ? t("Le site pourra être mis à jour une fois la marque créée.", "The website can be updated once the brand exists.") : t("Tout est enregistré.", "Everything is saved.")}</p>
+            <Button onClick={save} loading={busy === "save"} disabled={!dirty || !!busy || sansContact} icon={<Save className="size-4" />}>{t("Enregistrer", "Save")}</Button>
+            {site === null && <Button variant="secondary" onClick={rebuild} loading={busy === "rebuild"} disabled={!!busy || !data.brand || sansContact} icon={<Store className="size-4" />}>{dirty ? t("Enregistrer et mettre à jour le site", "Save and update the website") : t("Mettre à jour le site", "Update the website")}</Button>}
+            <p className="min-w-0 flex-1 basis-48 text-xs text-muted">{sansContact ? t("Cochez au moins une façon de vous contacter pour enregistrer.", "Tick at least one way to contact you to save.") : dirty ? t("Modifications non enregistrées.", "Unsaved changes.") : site === null && !data.brand ? t("Le site pourra être mis à jour une fois la marque créée.", "The website can be updated once the brand exists.") : t("Tout est enregistré.", "Everything is saved.")}</p>
           </div>
         </div>
 

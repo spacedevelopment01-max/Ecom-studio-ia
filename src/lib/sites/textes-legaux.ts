@@ -18,7 +18,8 @@ const v = (s?: string | null) => (s ?? "").trim().replace(/\s*\.$/, "");
 const ou = (s: string | null | undefined, quoi: string) => (v(s) ? esc(v(s)) : `[À compléter : ${quoi}]`);
 /** Une société a un capital à écrire ; un entrepreneur individuel est son propre directeur de la publication. */
 const individuel = (forme: string) => /individuel|\bei\b|micro|auto-?entrepreneur/i.test(forme);
-const aCapital = (forme: string) => /\b(sarl|eurl|sas|sasu|sa|snc|sca|scs|selarl|selas)\b/i.test(forme.replace(/\./g, ""));
+/** « SARL au capital de 5 000 €, RCS de Lyon », sur une seule ligne dans Gestion : le capital y est déjà, il ne manque pas. */
+const aCapital = (forme: string) => /\b(sarl|eurl|sas|sasu|sa|snc|sca|scs|selarl|selas)\b/i.test(forme.replace(/\./g, "")) && !/capital/i.test(forme);
 /** La seule mention que le client ne peut pas donner : l'hébergeur de son site, c'est le Studio (Administration › Votre entreprise). */
 export const HEBERGEUR_DU_STUDIO = "hébergeur du site, le Studio s'en charge";
 export const sirenDe = (siret?: string | null) => { const n = v(siret).replace(/\D/g, ""); return n.length >= 9 ? n.slice(0, 9).replace(/(\d{3})(?=\d)/g, "$1 ") : ""; };

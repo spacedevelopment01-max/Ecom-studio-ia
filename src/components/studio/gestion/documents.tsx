@@ -87,7 +87,19 @@ export default function Documents(
         <div className="grid gap-2 rounded-2xl border border-line bg-paper-2 p-4">
           <ReceptionElectronique />
           <div>
-            <Button size="sm" variant="secondary" onClick={() => voir("entreprise")}>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                voir("entreprise");
+                // Sous les yeux : la case où l'écrire est tout en bas de la fiche.
+                requestAnimationFrame(() => {
+                  const la = document.getElementById("facture-electronique");
+                  la?.scrollIntoView({ block: "center" });
+                  la?.querySelector("input")?.focus({ preventScroll: true });
+                });
+              }}
+            >
               {t("J’ai choisi ma plateforme", "I have chosen my platform")}
             </Button>
           </div>
@@ -164,10 +176,11 @@ export default function Documents(
           )}
         </section>
       )}
+      {selection && !f && <Avis>{t("Ce document n’est plus dans votre Gestion. Les autres sont ci-dessous.", "This document is no longer in your records. The others are below.")}</Avis>}
       {f && (
         <Details
           {...props}
-          key={f.id + "-" + f.version}
+          key={f.id}
           f={f}
           ouvrir={ouvrir}
           panneau={ouvert.cle === f.id ? ouvert.panneau : ""}

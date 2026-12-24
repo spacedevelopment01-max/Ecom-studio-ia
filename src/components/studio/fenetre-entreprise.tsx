@@ -1,23 +1,28 @@
 "use client";
-/** « Votre entreprise » : la fiche que lisent les mentions légales, les conditions de vente et les coordonnées du site. S'ouvre avec l'événement « studio:entreprise ». */
+/** « Votre entreprise » : la fiche que lisent les mentions légales, les conditions de vente et les coordonnées du site. S'ouvre avec l'événement « studio:entreprise », ou par un lien. */
 import { useEffect, useState } from "react";
-import { api, Badge, Button, Field, Input, Modal, Spinner, Textarea, useToast } from "../ui";
-import { useT } from "../i18n";
+import { FUSEAUX, fuseauDit } from "@/lib/fuseaux";
+import { api, Badge, Button, Field, Input, Modal, Select, Spinner, Textarea, useToast } from "../ui";
+import { useAdresse } from "./adresse";
+import { useLang, useT } from "../i18n";
 
-type Fiche = { champs: string[]; hebergeurDe?: "client" | "studio" | "shopify" | null; valeurs: Record<string, string>; adresseDiscrete: boolean; services: boolean };
+type Fiche = { champs: string[]; hebergeurDe?: "client" | "studio" | "shopify" | null; valeurs: Record<string, string>; adresseDiscrete: boolean; fuseau: string; services: boolean };
 const LONGS = ["shipping", "returns", "mediateur", "hebergeur"];
 
 export function FenetreEntreprise({ projectId, onSaved }: { projectId: string; onSaved?: () => void }) {
-  const t = useT(), toast = useToast();
-  const [open, setOpen] = useState(false), [f, setF] = useState<Fiche | null>(null), [v, setV] = useState<Record<string, string>>({}), [discrete, setDiscrete] = useState(false);
+  const t = useT(), { lang } = useLang(), toast = useToast();
+  const [open, setOpen] = useState(false), [f, setF] = useState<Fiche | null>(null), [v, setV] = useState<Record<string, string>>({}), [discrete, setDiscrete] = useState(false), [fuseau, setFuseau] = useState("");
   const [erreur, setErreur] = useState<string | null>(null), [occupe, setOccupe] = useState(false);
-  const lire = () => { setErreur(null); setF(null); api<Fiche>(`/api/projects/${projectId}/entreprise`).then((r) => { setF(r); setV(r.valeurs); setDiscrete(r.adresseDiscrete); }).catch((e) => setErreur((e as Error).message)); };
+  const poser = (r: Fiche) => { setF(r); setV(r.valeurs); setDiscrete(r.adresseDiscrete); setFuseau(r.fuseau); };
+  const lire = () => { setErreur(null); setF(null); api<Fiche>(`/api/projects/${projectId}/entreprise`).then(poser).catch((e) => setErreur((e as Error).message)); };
   useEffect(() => { const ouvrir = () => { setOpen(true); lire(); }; window.addEventListener("studio:entreprise", ouvrir); return () => window.removeEventListener("studio:entreprise", ouvrir); }, [projectId]); // eslint-disable-line react-hooks/exhaustive-deps
+  // « Dans tes informations légales, il manque… » : le lien du tableau de bord l'ouvre directement (`boutique?entreprise=1`).
+  useAdresse((u) => { if (!u.has("entreprise")) return; setOpen(true); lire(); return ["entreprise"]; });
   const individuel = /individuel|\bei\b|micro|auto-?entrepreneur/i.test(v.forme ?? ""), societe = /\b(sarl|eurl|sasu?|sa|snc|sca|scs|selarl|selas)\b/i.test((v.forme ?? "").replace(/\./g, ""));
   const LIB: Record<string, { nom: string; aide?: string; ex?: string; facultatif?: boolean }> = {
     legalName: { nom: t("Nom officiel de l'entreprise", "Official business name"), aide: t("La raison sociale, ou votre prénom et votre nom si vous êtes entrepreneur individuel.", "The company name, or your own name if you are a sole trader.") },
     forme: { nom: t("Forme de l'entreprise", "Business type"), ex: t("Entreprise individuelle, SARL, SAS…", "Sole trader, limited company…") },
-    capital: { nom: t("Capital de la société", "Share capital"), ex: "1 000 €", facultatif: !societe },
+    capital: { nom: t("Capital de la société", "Share capital"), ex: "1 000 €", facultatif: !societe || /capital/i.test(v.forme ?? "") },
     siret: { nom: t("Numéro SIRET", "SIRET number"), aide: t("14 chiffres, écrits sur votre avis de situation.", "14 digits, on your registration notice.") },
     registre: { nom: t("Registre et ville", "Register and city"), ex: "RCS Lyon", facultatif: true },
     tva: { nom: t("Numéro de TVA", "VAT number"), facultatif: true },
@@ -31,15 +36,15 @@ export function FenetreEntreprise({ projectId, onSaved }: { projectId: string; o
   };
   const groupes: [string, string[]][] = [[t("L'entreprise", "The business"), ["legalName", "forme", "capital", "siret", "registre", "tva", "directeur"]], [t("Pour vous joindre", "How to reach you"), ["email", "phone", "address"]], [t("Vos ventes", "Your sales"), ["shipping", "returns", "mediateur", "identifiantUnique"]], [t("Le site", "The site"), ["hebergeur"]]];
   const manque = (k: string) => !LIB[k].facultatif && !(v[k] ?? "").trim(), manques = f ? f.champs.filter((k) => LIB[k] && manque(k)) : [];
-  const change = !!f && (discrete !== f.adresseDiscrete || f.champs.some((k) => (v[k] ?? "") !== (f.valeurs[k] ?? "")));
+  const change = !!f && (discrete !== f.adresseDiscrete || fuseau !== f.fuseau || f.champs.some((k) => (v[k] ?? "") !== (f.valeurs[k] ?? "")));
   const fermer = () => { if (change && !occupe) { setErreur(t("Vos changements ne sont pas enregistrés. Enregistrez-les, ou abandonnez-les.", "Your changes aren't saved. Save them, or discard them.")); return; } setOpen(false); };
   async function enregistrer(e: React.FormEvent) {
     e.preventDefault(); if (occupe || !f) return;
     setOccupe(true); setErreur(null);
     try {
       const modifies = Object.fromEntries(f.champs.filter((k) => (v[k] ?? "") !== (f.valeurs[k] ?? "")).map((k) => [k, v[k] ?? ""]));
-      const r = await api<Fiche>(`/api/projects/${projectId}/entreprise`, { method: "POST", body: { valeurs: modifies, adresseDiscrete: discrete } });
-      setF(r); setV(r.valeurs); setDiscrete(r.adresseDiscrete); toast("ok", t("C'est enregistré. Votre site et ses pages légales sont à jour.", "Saved. Your site and its legal pages are up to date.")); onSaved?.(); window.dispatchEvent(new CustomEvent("studio:entreprise-a-jour")); setOpen(false);
+      const r = await api<Fiche>(`/api/projects/${projectId}/entreprise`, { method: "POST", body: { valeurs: modifies, adresseDiscrete: discrete, ...(fuseau !== f.fuseau ? { fuseau } : {}) } });
+      poser(r); toast("ok", t("C'est enregistré. Votre site et ses pages légales sont à jour.", "Saved. Your site and its legal pages are up to date.")); onSaved?.(); window.dispatchEvent(new CustomEvent("studio:entreprise-a-jour")); setOpen(false);
     } catch (x) { setErreur((x as Error).message); } finally { setOccupe(false); }
   }
   return (
@@ -55,10 +60,13 @@ export function FenetreEntreprise({ projectId, onSaved }: { projectId: string; o
               </Field>
               {k === "address" && <label className="mt-2 flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={discrete} onChange={(e) => setDiscrete(e.target.checked)} /><span>{t("Ne montrer cette adresse que dans les mentions légales (vous travaillez chez vous).", "Show this address only in the legal notice (you work from home).")}</span></label>}
             </div>)}</div></fieldset>; })}
+          <Field label={t("L'heure de chez vous", "Your local time")} htmlFor="fe-fuseau" hint={t("Vos publications, vos rendez-vous et vos rappels suivent cette heure. Ce qui est déjà prévu garde la sienne : 11 h 30 reste 11 h 30.", "Your posts, appointments and reminders follow this time. What's already planned keeps its own: 11:30 stays 11:30.")}>
+            <Select id="fe-fuseau" value={fuseau} onChange={(e) => setFuseau(e.target.value)}>{(FUSEAUX.some((x) => x.id === fuseau) ? FUSEAUX.map((x) => x.id) : [fuseau, ...FUSEAUX.map((x) => x.id)]).map((id) => <option key={id} value={id}>{fuseauDit(id, lang)}</option>)}</Select>
+          </Field>
           {erreur && <p role="alert" className="text-sm text-bad">{erreur}</p>}
           <div className="sticky bottom-0 -mx-5 -mb-5 flex flex-wrap gap-2 border-t border-line bg-card px-5 py-3 sm:-mx-7 sm:-mb-7 sm:px-7">
             <Button type="submit" loading={occupe} disabled={!change}>{t("Enregistrer", "Save")}</Button>
-            <Button type="button" variant="ghost" onClick={() => { setV(f.valeurs); setDiscrete(f.adresseDiscrete); setErreur(null); setOpen(false); }}>{change ? t("Abandonner mes changements", "Discard my changes") : t("Fermer", "Close")}</Button>
+            <Button type="button" variant="ghost" onClick={() => { poser(f); setErreur(null); setOpen(false); }}>{change ? t("Abandonner mes changements", "Discard my changes") : t("Fermer", "Close")}</Button>
           </div>
         </form>}
     </Modal>

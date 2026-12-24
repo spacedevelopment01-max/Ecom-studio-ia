@@ -7,12 +7,14 @@
  * de faire. Le visiteur réserve sur la page du Studio `/rdv/<projet>`. Si le site a sa section de réservation, c'est elle
  * qui fait foi et l'agenda du Studio n'est pas lu.
  */
+import { adresseMontree } from "./adresse-montree";
 import { now, one, run, tx } from "./db";
 import { HttpError } from "./auth";
+import { FUSEAU_PAR_DEFAUT } from "./fuseaux";
 import { L } from "./i18n-server";
 import { loadProject, saveServices } from "./projects";
 import { appUrl } from "./settings";
-import { contactModesOf } from "./project-types";
+import { contactModesOf, type ServiceItem } from "./project-types";
 import type { SectionInstance, ThemeSpec } from "./theme/spec";
 
 let pret = false;
@@ -38,6 +40,30 @@ export function enregistrerAgenda(pid: string, section: SectionInstance, version
   if (r.changes !== 1) throw new HttpError(409, L("L'agenda a changé ailleurs. Rechargez avant d'enregistrer.", "The schedule changed elsewhere. Reload before saving."), "version_conflict");
   return { section, version: version + 1 };
 }
+export const net = (x: unknown) => String(x ?? "").replace(/\s+/g, " ").trim();
+type Suivi = { email?: string; address?: string; services?: ServiceItem[] };
+/**
+ * Ce qu'il change dans ses informations change aussi ici, là où l'agenda disait la même chose : l'e-mail où arrivent ses rendez-vous, son adresse, et le
+ * nom, le prix ou la durée d'une prestation. Sans cela, la page où l'on réserve gardait l'ancien prix. Ce qu'il a réglé autrement ici ne bouge pas.
+ */
+export function suivreDansLAgenda(pid: string, avant: Suivi, apres: Suivi) {
+  const a = agendaOf(pid);
+  if (!a) return;
+  const section = structuredClone(a.section), s = (section.settings ??= {}) as Record<string, unknown>;
+  for (const [k, reglage] of [["email", "notify_email"], ["address", "address"]] as const)
+    if (apres[k] !== undefined && net(avant[k]) !== net(apres[k]) && net(s[reglage]) === net(avant[k])) s[reglage] = net(apres[k]);
+  for (const x of apres.services ?? []) {
+    const v = avant.services?.find((y) => y.key && y.key === x.key), b = v && Object.values(section.blocks ?? {}).find((y) => y.type === "service" && net(y.settings?.name) === net(v.name).slice(0, 80));
+    if (!v || !b) continue;
+    const r = b.settings as Record<string, unknown>, ancien = prix(v.price), neuf = prix(x.price), duree = minutes(x.duration);
+    r.name = net(x.name).slice(0, 80) || r.name;
+    if (net(r.short) === net(v.description).slice(0, 160).trim()) r.short = net(x.description).slice(0, 160);
+    if (net(v.price) !== net(x.price) && (r.price === "" ? null : r.price) === (ancien?.price ?? null) && !!r.price_from === !!ancien?.from) Object.assign(r, { price: neuf?.price ?? "", price_from: !!neuf?.from });
+    // Une durée effacée là-bas reste ici : sans elle, plus personne ne pourrait réserver.
+    if (duree && (r.duration === "" ? null : r.duration) === minutes(v.duration)) r.duration = duree;
+  }
+  if (JSON.stringify(section) !== JSON.stringify(a.section)) enregistrerAgenda(pid, section, a.version);
+}
 export const pageRdv = (pid: string) => `${appUrl().replace(/\/$/, "")}/rdv/${encodeURIComponent(pid)}`;
 
 /** « 1 h 30 », « 45 min », « 2h » : les minutes ; rien d'autre n'est deviné. */
@@ -47,7 +73,7 @@ export function minutes(texte: string | undefined): number | null {
   const n = h ? Number(h[1]) * 60 + Number(h[2] ?? 0) : m ? Number(m[1]) : null;
   return n && n >= 5 && n <= 600 ? n : null;
 }
-const prix = (texte: string | undefined) => {
+export const prix = (texte: string | undefined) => {
   const m = /^\s*(d[eè]s|à partir de)?\s*(\d[\d\s\u00a0\u202f]*)(?:[.,](\d{1,2}))?\s*€\s*(?:ttc)?\s*$/i.exec(texte ?? "");
   return m ? { price: Number(`${m[2].replace(/\D/g, "")}.${m[3] ?? "0"}`), from: !!m[1] } : null;
 };
@@ -62,7 +88,7 @@ export function creerAgenda(pid: string): Agenda {
     if (deja) return deja;
     const p = loadProject(pid);
     if (p.business !== "services") throw new HttpError(409, L("La prise de rendez-vous sert aux entreprises de services.", "Bookings are for service businesses."));
-    const s = p.services, vus = new Set<string>();
+    const s = p.services, vus = new Set<string>(), chezLui = (p.settings as { company?: { address?: string; addressDiscreet?: boolean } }).company ?? {};
     const blocs = s.services.filter((x) => x.name.trim()).slice(0, 60).map((x, i) => {
       let id = x.name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 34) || `prestation-${i + 1}`;
       while (vus.has(id)) id += `-${i + 1}`;
@@ -75,7 +101,8 @@ export function creerAgenda(pid: string): Agenda {
     const tous = [...blocs, membre];
     const section = {
       type: "an-salon",
-      settings: { booking_mode: "demo", timezone: p.settings.timezone || "Europe/Paris", address: s.address, notify_email: s.email, slot_step: 30, horizon_days: 90, lead_minutes: 120, cancel_hours: 24, closures: "" },
+      // Une adresse qu'il ne veut que dans ses mentions légales ne va pas sur la page où l'on réserve. L'heure est celle de son entreprise.
+      settings: { booking_mode: "demo", timezone: p.settings.timezone || FUSEAU_PAR_DEFAUT, address: (s.address.trim() && adresseMontree(chezLui, s.address).adresse) || "", notify_email: s.email, slot_step: 30, horizon_days: 90, lead_minutes: 120, cancel_hours: 24, closures: "" },
       blocks: Object.fromEntries(tous), block_order: tous.map(([k]) => k),
     } as unknown as SectionInstance;
     run("INSERT INTO agenda_studio (project_id, section, version, updated_at) VALUES (?,?,1,?)", pid, JSON.stringify(section), now());

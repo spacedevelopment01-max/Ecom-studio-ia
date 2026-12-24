@@ -16,7 +16,7 @@ import { HttpError } from "../auth";
 import { all } from "../db";
 import { L } from "../i18n-server";
 import { currentTheme, loadProject, previewThemeVersionSpec, saveServices, saveThemeVersion } from "../projects";
-import { enregistrerAgenda, versionAgenda } from "../agenda";
+import { enregistrerAgenda, minutes, net, prix, versionAgenda } from "../agenda";
 import { rdvSection, rdvSource, type RdvKind } from "../rendez-vous";
 import type { SectionInstance, ThemeSpec } from "../theme/spec";
 
@@ -244,8 +244,9 @@ export function savePrestations(projectId: string, raw: unknown) {
   const { spec, warnings, address } = buildPrestations(projectId, raw);
   const agenda = rdvSource(projectId)?.agenda;
   if (agenda) {
-    const a = enregistrerAgenda(projectId, rdvSection(spec)!.section, agenda.version);
-    return { versionId: versionAgenda(a), number: a.version, warnings, prestations: readPrestations(projectId) };
+    const avant = readPrestations(projectId)!, a = enregistrerAgenda(projectId, rdvSection(spec)!.section, agenda.version), prestations = readPrestations(projectId);
+    suivreDansLActivite(projectId, avant.services, prestations!.services);
+    return { versionId: versionAgenda(a), number: a.version, warnings, prestations };
   }
   const v = saveThemeVersion(projectId, spec, L("Prestations et horaires", "Services and hours"), "user");
   // Adresse unique (#239, phase 4) : celle des réservations est aussi celle du profil d'activité.
@@ -256,6 +257,34 @@ export function savePrestations(projectId: string, raw: unknown) {
   return { versionId: v.id, number: v.number, warnings, prestations: readPrestations(projectId) };
 }
 
+type Reservable = { id: string; name: string; price: number | null; priceFrom: boolean; duration: number | null };
+/** Un nom, un prix ou une durée corrigés dans l'agenda du Studio se lisent aussi sur son site, là où il disait la même chose (l'inverse : `suivreDansLAgenda`). */
+function suivreDansLActivite(projectId: string, avant: Reservable[], apres: Reservable[]) {
+  const p = loadProject(projectId).services;
+  const services = p.services.map((x) => {
+    const v = avant.find((s) => net(s.name) === net(x.name).slice(0, 80)), n = v && apres.find((s) => s.id === v.id), dit = prix(x.price);
+    if (!v || !n) return x;
+    return {
+      ...x,
+      ...(n.name !== v.name ? { name: n.name } : {}),
+      ...(dit && n.price != null && dit.price === v.price && dit.from === v.priceFrom && (n.price !== v.price || n.priceFrom !== v.priceFrom) ? { price: shownPrice(n.price, n.priceFrom) } : {}),
+      ...(n.duration && v.duration && n.duration !== v.duration && minutes(x.duration) === v.duration ? { duration: shownDuration(n.duration) } : {}),
+    };
+  });
+  if (JSON.stringify(services) !== JSON.stringify(p.services)) saveServices(projectId, { ...p, services });
+}
+/** Une prestation retirée de ses informations ne se réserve plus sur la page du Studio, sauf si des rendez-vous à venir la demandent encore. */
+export function neReservePlus(projectId: string, noms: string[]) {
+  const a = noms.length ? rdvSource(projectId)?.agenda : null;
+  if (!a) return;
+  const pris = futureBookings(projectId, "salon"), partent = new Set(noms.map((n) => net(n).slice(0, 80))), section = structuredClone(a.section);
+  const cles = Object.entries(section.blocks ?? {}).filter(([, b]) => b.type === "service" && partent.has(net(b.settings?.name)) && !pris[String(b.settings?.service_id ?? "")]).map(([k]) => k);
+  if (!cles.length) return;
+  for (const k of cles) delete section.blocks![k];
+  section.block_order = section.block_order?.filter((k) => !cles.includes(k));
+  enregistrerAgenda(projectId, section, a.version);
+}
+
 /**
  * Adresse unique (#239, phase 4) : une adresse modifiée dans le profil d'activité est reportée dans les réglages de
  * réservation du site (confirmation, texte de secours), par une nouvelle version restaurable. Sans réservation
@@ -263,6 +292,7 @@ export function savePrestations(projectId: string, raw: unknown) {
  */
 export function syncBookingAddress(projectId: string, address: string) {
   const cur = readPrestations(projectId);
-  if (!cur || cur.address === address.trim()) return null;
+  // L'agenda du Studio suit déjà (`suivreDansLAgenda`), sauf l'adresse qu'il y a écrite ou vidée lui-même (« Laissez vide si vous vous déplacez chez lui »).
+  if (!cur || cur.origine === "studio" || cur.address === address.trim()) return null;
   return savePrestations(projectId, { address: address.trim() });
 }

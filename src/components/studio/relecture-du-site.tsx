@@ -74,7 +74,7 @@ function Contenu({ v, projectId, tout, setTout, ouvrirGoogle }: { v: Lue; projec
         <span className="flex flex-wrap gap-2">
           {x.genre === "google" && <button type="button" className={geste} onClick={ouvrirGoogle}><PenLine className="size-3.5" aria-hidden />{t("Voir et écrire", "See and write")}</button>}
           <AvecSina p={x} projectId={projectId} />
-          {x.onglet && <Link href={`/studio/${projectId}/${x.onglet}`} className={geste}>{x.onglet.startsWith("gestion") ? t("Remplir", "Fill in") : t("Ouvrir", "Open")}<ArrowRight className="size-3.5" aria-hidden /></Link>}
+          {x.onglet && <Link href={`/studio/${projectId}/${x.onglet}`} className={geste}>{/^gestion|entreprise/.test(x.onglet) ? t("Remplir", "Fill in") : t("Ouvrir", "Open")}<ArrowRight className="size-3.5" aria-hidden /></Link>}
         </span>
       </li>))}</ul>}
     {v.aCorriger.length > VUS && <button type="button" aria-expanded={tout} onClick={() => setTout(!tout)} className="mt-1 inline-flex min-h-10 items-center text-sm font-medium underline underline-offset-4">{tout ? t("Montrer moins", "Show less") : t(`Voir les ${v.aCorriger.length - VUS} autres`, `See the ${v.aCorriger.length - VUS} others`)}</button>}
