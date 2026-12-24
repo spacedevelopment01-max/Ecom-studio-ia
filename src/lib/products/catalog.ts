@@ -129,6 +129,14 @@ export function listProducts(projectId: string, opts: { includeArchived?: boolea
   ensureProductTables();
   return all<ProductRow>(`SELECT * FROM studio_products WHERE project_id = ? ${opts.includeArchived ? "" : "AND status != 'archived'"} ORDER BY position, created_at`, projectId).map(toProduct);
 }
+/**
+ * Ce que son site montre : ses produits en vente. « Brouillon, pas visible » se lisait au Catalogue et le produit restait sur l'aperçu du site fait par SINA,
+ * alors que la boutique, elle, ne l'avait pas (24 décembre 2026). Tant que rien n'est en vente, l'aperçu garde ses brouillons : un site vide ne se juge pas.
+ */
+export function produitsDuSite(projectId: string): StudioProduct[] {
+  const tous = listProducts(projectId), enVente = tous.filter((p) => p.status === "active");
+  return enVente.length ? enVente : tous;
+}
 export function getProduct(projectId: string, productId: string): StudioProduct {
   ensureProductTables();
   const r = one<ProductRow>("SELECT * FROM studio_products WHERE id = ? AND project_id = ?", productId, projectId);

@@ -7,7 +7,7 @@
  * Gratuit, sans IA : mêmes données, même bloc.
  */
 import { avecPrixProuve } from "../prix-anterieur";
-import { listProducts, type StudioProduct } from "../../products/catalog";
+import { listProducts, produitsDuSite, type StudioProduct } from "../../products/catalog";
 import { assetUrl } from "../../library";
 import { companyOf } from "../activity";
 import { decideBuyFeatures, deliveryFrom, freeShippingFrom, loadShopOffers, promoProuvee, type BuyFeatures } from "../product-features";
@@ -63,7 +63,7 @@ export function buyBlockData(projectId: string, productTitle?: string): BuyData 
   try { products = listProducts(projectId); } catch { return null; }
   if (!products.length) return null;
   // Prix barré seulement avec la preuve du prix le plus bas des 30 jours (règle européenne) ; c'est lui qui est barré.
-  const p = avecPrixProuve(projectId, (productTitle && products.find((x) => x.data.title.trim().toLowerCase() === productTitle.trim().toLowerCase())) || products[0]);
+  const p = avecPrixProuve(projectId, (productTitle && products.find((x) => x.data.title.trim().toLowerCase() === productTitle.trim().toLowerCase())) || produitsDuSite(projectId)[0]);
   const price = euros(p.data.price ?? p.variants.find((v) => v.price != null)?.price ?? null);
   if (price == null) return null; // sans prix réel, on n'affiche pas de bloc d'achat chiffré
   const company = companyOf(projectId) as { shipping?: string; returns?: string };
@@ -164,7 +164,7 @@ export function withRealBuyBlock(html: string, d: BuyData | null): string {
 export function achatFacts(projectId: string, handle?: string | null): { /** Les lignes que la loi demande sur la fiche. */ obligatoire: string; title: string; handle: string; options: TenueOption[]; lots: TenueLots | null; image: string | null; price: string | null; soldOut: boolean; /** Les couleurs du produit qui ont la photo de leur version. */ coloris: TenueColoris[] } | null {
   const products = listProducts(projectId);
   if (!products.length) return null;
-  const p = (handle && products.find((x) => x.handle === handle)) || products[0];
+  const p = (handle && products.find((x) => x.handle === handle)) || produitsDuSite(projectId)[0];
   // Une valeur n'a plus de stock quand aucune de ses variantes ne peut se commander.
   const out = (v: StudioProduct["variants"][number]) => v.stock !== null && v.stock <= 0 && v.stockPolicy !== "continue";
   const options: TenueOption[] = p.data.options.map((o, i) => ({
@@ -252,7 +252,7 @@ export function withTenueAchat(html: string, projectId: string, handle?: string 
 export function venteFacts(projectId: string, handle?: string | null, now = Date.now()): TenueAchatVrai | null {
   const products = listProducts(projectId);
   if (!products.length) return null;
-  const p = avecPrixProuve(projectId, (handle && products.find((x) => x.handle === handle)) || products[0]);
+  const p = avecPrixProuve(projectId, (handle && products.find((x) => x.handle === handle)) || produitsDuSite(projectId)[0]);
   const o = loadShopOffers(projectId);
   const co = (() => { try { return companyOf(projectId) as { shipping?: string; returns?: string }; } catch { return {}; } })() as { shipping?: string; returns?: string };
   const versions = p.variants.map((x) => {

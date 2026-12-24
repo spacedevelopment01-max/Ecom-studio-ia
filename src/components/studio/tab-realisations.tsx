@@ -7,7 +7,7 @@
  */
 import { useALEcran } from "./a-l-ecran";
 import { useState } from "react";
-import { Archive, ArrowDown, ArrowUp, Plus, Save, Send, X } from "lucide-react";
+import { Archive, ArrowDown, ArrowUp, Plus, Save, Send, X, ChevronLeft } from "lucide-react";
 import { api, Badge, Button, Card, Empty, Input, Modal, Spinner, Textarea, useApi, useToast } from "../ui";
 import { useProject } from "./project-context";
 import { useRelecture } from "./publications-commun";
@@ -129,10 +129,12 @@ function RealModal({ real, onClose, onSave }: { real: Partial<Real>; onClose: ()
     if (echec) { setError(echec); setBusy(false); }
   };
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
-  const thumb = (p: Photo, onRemove: () => void, onAlt: (alt: string) => void, label: string) => (
+  /** `avancer` : la photo passe devant celle d'avant. La première est celle qu'on voit en grand, et rien ne permettait de la choisir. */
+  const thumb = (p: Photo, onRemove: () => void, onAlt: (alt: string) => void, label: string, avancer?: () => void) => (
     <li key={p.assetId} className="grid w-28 gap-1 text-xs">
       <span className="relative"><img src={`/api/files/${p.assetId}?thumb=1`} alt="" className="h-20 w-28 rounded-lg object-cover" />
-        <button type="button" className="absolute right-1 top-1 rounded-full bg-black/60 p-0.5 text-white" aria-label={t(`Retirer ${label}`, `Remove ${label}`)} onClick={onRemove}><X className="size-3" /></button></span>
+        <button type="button" className="absolute right-1 top-1 rounded-full bg-black/60 p-0.5 text-white" aria-label={t(`Retirer ${label}`, `Remove ${label}`)} onClick={onRemove}><X className="size-3" /></button>
+        {avancer && <button type="button" className="absolute left-1 top-1 rounded-full bg-black/60 p-0.5 text-white" aria-label={t(`Mettre ${label} avant la précédente`, `Move ${label} before the previous one`)} title={t("Mettre avant", "Move before")} onClick={avancer}><ChevronLeft className="size-3" /></button>}</span>
       <Input className="text-xs" placeholder={t("Description de la photo", "Photo description")} aria-label={t(`Description de ${label}`, `Description of ${label}`)} value={p.alt} onChange={(e) => onAlt(e.target.value)} />
     </li>
   );
@@ -151,7 +153,7 @@ function RealModal({ real, onClose, onSave }: { real: Partial<Real>; onClose: ()
         <div className="grid gap-2 text-sm">
           <span>{t("Photos (la première est celle qu'on voit en grand)", "Photos (the first one is shown large)")}</span>
           <ul className="flex flex-wrap gap-2">
-            {f.photos.map((p, i) => thumb(p, () => setF({ ...f, photos: f.photos.filter((_, j) => j !== i) }), (alt) => setF({ ...f, photos: f.photos.map((x, j) => (j === i ? { ...x, alt } : x)) }), t(`la photo ${i + 1}`, `photo ${i + 1}`)))}
+            {f.photos.map((p, i) => thumb(p, () => setF({ ...f, photos: f.photos.filter((_, j) => j !== i) }), (alt) => setF({ ...f, photos: f.photos.map((x, j) => (j === i ? { ...x, alt } : x)) }), t(`la photo ${i + 1}`, `photo ${i + 1}`), i ? () => setF({ ...f, photos: f.photos.map((x, j) => (j === i - 1 ? p : j === i ? f.photos[i - 1] : x)) }) : undefined))}
           </ul>
           <span><Button size="sm" variant="secondary" disabled={f.photos.length >= PHOTOS_AU_PLUS} title={f.photos.length >= PHOTOS_AU_PLUS ? t(`${PHOTOS_AU_PLUS} photos au plus par réalisation : retirez-en une pour en ajouter une autre.`, `${PHOTOS_AU_PLUS} photos at most per project: remove one to add another.`) : undefined} onClick={() => setPicker("photos")}>{t("Ajouter des photos", "Add photos")}</Button></span>
         </div>

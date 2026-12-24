@@ -554,12 +554,15 @@ function Boutique() {
     { path: "/404", label: t("Page 404", "404 page") },
   ] : [
     { path: "/", label: t("Accueil", "Home") },
-    { path: `/products/${cur.product.handle}`, label: t("Fiche produit", "Product page") },
-    ...ownLayouts,
-    { path: "/collections/all", label: t("Collection", "Collection") },
-    { path: "/collections", label: t("Catalogue", "Catalog") },
-    { path: "/cart", label: t("Panier", "Cart") },
-    { path: "/search?q=", label: t("Recherche", "Search") },
+    // Un site de services ne vend rien en ligne : ni fiche produit, ni collection, ni panier.
+    ...(isServices ? [] : [
+      { path: `/products/${cur.product.handle}`, label: t("Fiche produit", "Product page") },
+      ...ownLayouts,
+      { path: "/collections/all", label: t("Collection", "Collection") },
+      { path: "/collections", label: t("Catalogue", "Catalog") },
+      { path: "/cart", label: t("Panier", "Cart") },
+      { path: "/search?q=", label: t("Recherche", "Search") },
+    ]),
     ...cur.pages.map((p) => ({ path: `/pages/${p.handle}`, label: p.title })),
     { path: "/404", label: t("Page 404", "404 page") },
   ];

@@ -159,7 +159,7 @@ export function hasCarte(projectId: string) {
 }
 
 /** La carte est tenue dans l'onglet dès qu'un plat y a été mis en ligne, même si plus aucun ne se montre (tout est épuisé, ou tout est retiré). */
-const carteTenue = (projectId: string) => hasCarte(projectId) || (!!one("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'carte_items'") && !!one("SELECT 1 FROM carte_items WHERE project_id = ? AND status = 'withdrawn'", projectId));
+export const carteTenue = (projectId: string) => hasCarte(projectId) || (!!one("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'carte_items'") && !!one("SELECT 1 FROM carte_items WHERE project_id = ? AND status = 'withdrawn'", projectId));
 
 /**
  * Copie du thème avec la carte du projet dans `ts-menu` (catégories et plats) et `ts-dishes` (sélection du moment,
@@ -199,6 +199,10 @@ export function withCarte(spec: ThemeSpec, projectId: string, opts: { preview?: 
         if (featured.length) {
           const blocks = featured.map((i) => [`es-plat-${i.id}`, { type: "dish", settings: { image_asset: photoFile(i.photo!), image_position: "50% 50%", name: i.name, description: describe(i), price: carteprice(i), vegetarian: i.vegetarian } }] as const);
           sections[sid] = { ...sec, disabled: false, blocks: Object.fromEntries(blocks) as never, block_order: blocks.map(([k]) => k) };
+          changed = true;
+        } else if (tenue && !opts.preview) {
+          // Aucun plat à lui mis en avant : la sélection se retire. Les plats du thème, qu'il ne sert pas, y restaient, même après « Ne plus mettre en avant ».
+          sections[sid] = { ...sec, disabled: true };
           changed = true;
         }
       }

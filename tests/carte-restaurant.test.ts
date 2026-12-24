@@ -80,6 +80,10 @@ describe("Carte : une saisie, la page du thème", () => {
     expect(dishes.length).toBeGreaterThan(0);
     expect(Object.values(dishes[0].blocks ?? {}).map((b) => b.settings?.name)).toEqual(["Daube provençale"]);
     expect(Object.keys(spec.files).some((f) => f.startsWith("es-carte-"))).toBe(true);
+    // Plus aucun plat mis en avant : la sélection se retire, sans rendre la place aux plats du thème, qu'il ne sert pas.
+    updateItem(r.pid, daube.id, { featured: false });
+    const sansSelection = withContenus(currentTheme(r.pid)!.spec as ThemeSpec, r.pid);
+    expect(Object.values(sansSelection.templates).flatMap((t) => Object.values(t.sections)).filter((x) => x.type === "ts-dishes" && !x.disabled)).toEqual([]);
     // Aperçu d'un brouillon : ce plat seul s'ajoute.
     expect(await carteHtml(withContenus(currentTheme(r.pid)!.spec as ThemeSpec, r.pid, { plat: brouillon.id }))).toContain("Plat en préparation");
   });

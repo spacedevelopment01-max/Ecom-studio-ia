@@ -66,6 +66,25 @@ describe("ce qu'un geste permet enfin", () => {
     expect(catalogue).toContain("JSON.stringify(apres) === JSON.stringify(avant)");
   });
 
+  it("un devis sans client et une boutique sans identifiant ne se disent pas pareil", () => {
+    const refus = (path: string[]) => saisieEnClair([{ code: "too_small", origin: "string", minimum: 1, message: "Too small", path }]).toLowerCase();
+    expect(refus(["valeur", "clientId"])).toContain("client");
+    expect(refus(["valeur", "clientId"])).not.toContain("application");
+    expect(refus(["clientId"])).toContain("identifiant de l'application");
+  });
+
+  it("la première photo d'une réalisation se choisit : on la voit en grand", () => {
+    const s = lire("src/components/studio/tab-realisations.tsx");
+    expect(s).toContain("j === i - 1 ? p : j === i ? f.photos[i - 1] : x");
+    expect(s).toContain("Mettre avant");
+  });
+
+  it("le site d'un prestataire ne propose ni panier, ni collection, ni fiche produit dans sa liste de pages", () => {
+    const s = lire("src/components/studio/tab-boutique.tsx"), i = s.indexOf("...(isServices ? [] : [");
+    expect(i).toBeGreaterThan(0);
+    for (const p of ['path: "/cart"', 'path: "/collections/all"', "path: `/products/${cur.product.handle}`"]) expect(s.slice(i, i + 700), p).toContain(p);
+  });
+
   it("un refus sur une publication nomme le champ, et l'angle qui manque se cherche là où il est", () => {
     for (const [champ, dit] of [["horizonDays", "jours préparés d'avance"], ["paidCapEurWeek", "plafond de la semaine"], ["editorial", "contenu de la publication"], ["musique", "musique"]] as const) expect(saisieEnClair([{ code: "too_small", origin: "string", minimum: 4, message: "Too small", path: [champ] }]).toLowerCase()).toContain(dit);
     expect(lire("src/lib/marketing-strategy/index.ts")).toContain("Il se choisit avec SINA, dans l'onglet Angles, ou dans le menu");

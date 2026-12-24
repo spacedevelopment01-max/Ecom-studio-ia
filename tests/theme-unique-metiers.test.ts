@@ -269,6 +269,10 @@ describe("thème unique, métiers : les vraies données du client d'essai", () =
     expect(out).toContain("<li><b>Mousse au chocolat<i>Végétarien</i></b><em>8 €</em><small>Allergènes : lait, œufs</small></li>");
     expect(out).not.toContain("Le velouté du moment");
     expect(D.withTenueCarte(html("tn-carte"), [])).toBe(html("tn-carte"));
+    // Il tient une carte et tout est épuisé : elle le dit, au lieu de son exemple « [À compléter] ».
+    const vide = sp(D.withTenueCarte(html("tn-carte"), [], true));
+    expect(vide).toContain("Rien n'est disponible à la carte pour le moment.");
+    expect(vide).not.toMatch(/<article|À compléter : (?:plat|prix|rubrique)|plat par plat/);
     expect(D.withTenueCarte(html("tn-carte"), [{ title: "Vide", items: [] }])).toBe(html("tn-carte"));
   });
 

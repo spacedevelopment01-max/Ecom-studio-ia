@@ -295,6 +295,23 @@ describe("le site fait par SINA", () => {
   }, 60_000);
 });
 
+describe("« Brouillon, pas visible » au Catalogue", () => {
+  it("quitte aussi le site fait par SINA : ses cartes, son menu et son bloc d'achat ; sans rien en vente, l'aperçu garde ses brouillons", async () => {
+    const { menuProducts, productPhotosStamp, tenueBuyData, tenueProducts } = await import("@/lib/syna-agent/custom-theme/render"), { updateProduct } = await import("@/lib/products/catalog");
+    const { account, project } = await import("./conversation209-fixtures"), pid = project(await account()) as string;
+    const un = createProduct(pid, { title: "Tasse en grès", price: 2400 } as never), deux = createProduct(pid, { title: "Bol en grès", price: 1900 } as never);
+    const montres = () => ({ cartes: tenueProducts(pid).map((x) => x.title), menu: menuProducts(pid).map((x) => x.title), achat: tenueBuyData(pid)?.title });
+    expect(montres()).toEqual({ cartes: ["Tasse en grès", "Bol en grès"], menu: ["Tasse en grès", "Bol en grès"], achat: "Tasse en grès" });
+    const repere = productPhotosStamp(pid);
+    updateProduct(pid, un.id, { status: "draft" });
+    expect(montres()).toEqual({ cartes: ["Bol en grès"], menu: ["Bol en grès"], achat: "Bol en grès" });
+    // L'aperçu ouvert se recharge : son repère change avec l'état d'un produit.
+    expect(productPhotosStamp(pid)).not.toBe(repere);
+    updateProduct(pid, deux.id, { status: "draft" });
+    expect(montres().cartes).toContain("Tasse en grès");
+  });
+});
+
 describe("la fiche Google", () => {
   it("une seule vraie photo se propose déjà ; le logo, lui, n'en est pas une", async () => {
     const u = await payingUser("chasse-google"), pid = seedHoldout(u.id, 2, "Atelier sans logo"), vues = () => fr(() => photosConseillees(loadProject(pid))).filter((x) => !x.logo).map((x) => x.id);

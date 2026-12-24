@@ -33,6 +33,8 @@ const MOTS: Record<string, Mot> = {
   mots: ["mots", "words"], positioning: ["positionnement", "positioning"], boardId: ["tableau", "board"], privacy: ["qui voit la vidéo", "who sees the video"], centre: ["cadrage de la photo", "photo framing"], folderId: ["dossier", "folder"],
   // Les publications, leur rythme et leurs chiffres.
   network: ["réseau", "network"], connectionId: ["compte relié", "connected account"], media: ["photos et vidéos", "photos and videos"], editorial: ["contenu de la publication", "post content"], vues: ["vues", "views"], reactions: ["réactions", "reactions"], clics: ["clics", "clicks"], brief: ["ce que vous voulez dire", "what you want to say"], coverAssetId: ["image de couverture", "cover image"], priority: ["thèmes prioritaires", "priority topics"], formatMix: ["formats", "formats"], formats: ["formats", "formats"], focus: ["produits à mettre en avant", "products to highlight"], exclude: ["produits à laisser de côté", "products to leave out"], horizonDays: ["jours préparés d'avance", "days prepared ahead"], paidCapEurWeek: ["plafond de la semaine", "weekly cap"], aspect: ["format de l'image", "image format"], secondes: ["durée", "length"], musique: ["musique", "music"], fin: ["fin", "end"], quote: ["citation", "quote"], author: ["auteur", "author"],
+  // Rendez-vous, biens, prestations en plus, pages.
+  plusBas30: ["prix le plus bas des 30 derniers jours", "lowest price of the last 30 days"], detail: ["détail", "detail"], places: ["lieux proches", "nearby places"], before: ["photo d'avant", "before photo"], plan: ["forfait", "plan"], honoraires: ["honoraires", "fees"], copropriete: ["copropriété", "co-ownership"], service: ["prestation", "service"], newHandle: ["adresse de la page", "page address"], map: ["plan", "map"], le: ["date", "date"], compris: ["ce qui est compris", "what is included"], duree: ["durée", "length"], validite: ["durée de validité", "validity"], reglement: ["façon de régler", "payment"], montants: ["montants", "amounts"], phrase: ["phrase", "sentence"], skills: ["ce que réalise la personne", "what this person does"], modes: ["sur place ou en visio", "in person or by video"], contactMode: ["façon de vous joindre", "way to reach you"], contactModes: ["façons de vous joindre", "ways to reach you"],
   key: ["clé d'accès", "access key"], token: ["clé d'accès", "access key"], secret: ["clé secrète", "secret key"], confirm: ["confirmation", "confirmation"], confirmation: ["confirmation", "confirmation"],
 };
 type Souci = { code?: string; message?: string; path?: PropertyKey[]; origin?: string; minimum?: number | bigint; maximum?: number | bigint; inclusive?: boolean; expected?: string; format?: string; prefix?: string };
@@ -51,6 +53,8 @@ const PAR_DEFAUT = /^(?:Too (?:small|big)|Invalid|Unrecognized|Expected|Required
 const mot = (k: PropertyKey | undefined) => (typeof k === "string" && Object.hasOwn(MOTS, k) ? L(...MOTS[k]) : "");
 
 function leChamp(chemin: PropertyKey[]): string {
+  // Un devis attend son client ; une connexion, l'identifiant de son application : le même mot dans le code, pas pour lui.
+  if (chemin.at(-1) === "clientId" && chemin.includes("valeur")) return L("client", "customer");
   const i = chemin.findLastIndex((k) => !!mot(k));
   if (i < 0) return "";
   const ligne = chemin.slice(0, i).findLastIndex((k) => typeof k === "number"), groupe = ligne > 0 ? mot(chemin[ligne - 1]) : "";

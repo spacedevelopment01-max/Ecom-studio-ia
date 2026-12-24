@@ -15,7 +15,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { loadProject, type Project } from "../../projects";
 import { sanitizeBlogHtml } from "../../blog-html";
-import { listProducts } from "../../products/catalog";
+import { listProducts, produitsDuSite } from "../../products/catalog";
 import { FONT_FILES } from "../../theme/render";
 import { assetUrl } from "../../library";
 import { fontOf, fontsCss } from "../mockup-code/code-mockup";
@@ -124,7 +124,7 @@ export function buyFlags(f: BuyFeatures | null): Record<string, string> {
 }
 function featuresOf(projectId: string): BuyFeatures | null {
   try {
-    const products = listProducts(projectId);
+    const products = produitsDuSite(projectId);
     if (!products.length) return null;
     const ship = companyOf(projectId).shipping;
     return decideBuyFeatures(products[0], loadShopOffers(projectId), { catalog: products.map((x) => x.data.title), freeShippingFrom: freeShippingFrom(ship), shippingDelay: deliveryFrom(ship) });
@@ -471,15 +471,15 @@ export function tenueProducts(projectId: string, t?: CustomTheme): TenueProduct[
   // Un produit sans photo au catalogue, sur un site créé AVANT le 17 novembre 2026 : ses cartes reprennent la photo que SINA
   // avait créée pour le bloc d'achat de SA fiche. Un site créé depuis n'a plus de telle photo (un produit ne s'invente
   // pas) : sa carte montre « Ta photo ici » jusqu'à ce que le client importe sa photo.
-  return listProducts(projectId).map((p, i) => ({ title: p.data.title, image: p.data.images[0]?.assetId ? assetUrl({ id: p.data.images[0].assetId }) : imageDEssai(t, p.handle) ?? fiches.get(p.handle) ?? (i === 0 ? fiches.get("") ?? null : null), price: priceText(p), go: t ? productPageKey(t, p.handle) : null, soldOut: soldOut(p), families: p.data.categories.map((c) => c.trim()).filter(Boolean), cents: p.data.price ?? p.variants.find((v) => v.price != null)?.price ?? null, text: enUneLigne((p.data.description_html ?? "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ")) }));
+  return produitsDuSite(projectId).map((p, i) => ({ title: p.data.title, image: p.data.images[0]?.assetId ? assetUrl({ id: p.data.images[0].assetId }) : imageDEssai(t, p.handle) ?? fiches.get(p.handle) ?? (i === 0 ? fiches.get("") ?? null : null), price: priceText(p), go: t ? productPageKey(t, p.handle) : null, soldOut: soldOut(p), families: p.data.categories.map((c) => c.trim()).filter(Boolean), cents: p.data.price ?? p.variants.find((v) => v.price != null)?.price ?? null, text: enUneLigne((p.data.description_html ?? "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ")) }));
 }
 /**
- * Repère des photos du catalogue (une suite courte qui change dès qu'un produit reçoit, perd ou change de photo) : l'aperçu
+ * Repère des photos du catalogue (une suite courte qui change dès qu'un produit reçoit, perd ou change de photo, ou passe en vente ou en brouillon) : l'aperçu
  * du site se recharge quand il change, sans que le site soit refait (le rendu lit le catalogue à chaque affichage).
  */
 export function productPhotosStamp(projectId: string): string {
   try {
-    const all = listProducts(projectId).map((p) => `${p.handle}:${p.data.images.map((i) => i.assetId).join(",")}`).join("|");
+    const all = listProducts(projectId).map((p) => `${p.handle}:${p.status}:${p.data.images.map((i) => i.assetId).join(",")}`).join("|");
     let h = 5381;
     for (let i = 0; i < all.length; i++) h = ((h << 5) + h + all.charCodeAt(i)) >>> 0;
     return h.toString(36);
@@ -519,7 +519,7 @@ export function tenueSite(p: Pick<Project, "id"> & { services?: Project["service
   return { legal, nom, paiementShopify: projet?.business !== "services" && projet?.platform === "shopify", phone: sv?.phone || co.phone || null, email: co.email || null, address: lieu.adresse, addressDiscreet: lieu.discrete, hours: sv?.hours || null, area: sv?.area || null, shipping: co.shipping ?? null, returns: co.returns ?? null, families, prestations, products, articles, freeFrom: freeShippingFrom(co.shipping), ...tenueMetiers(p.id), vitrine: tenueVitrine(p.id) };
 }
 /** Le catalogue vu par le menu : repère, nom et familles de chaque produit. */
-export const menuProducts = (projectId: string): MenuProduct[] => { try { return listProducts(projectId).map((p) => ({ handle: p.handle, title: p.data.title, categories: p.data.categories })); } catch { return []; } };
+export const menuProducts = (projectId: string): MenuProduct[] => { try { return produitsDuSite(projectId).map((p) => ({ handle: p.handle, title: p.data.title, categories: p.data.categories })); } catch { return []; } };
 /** Vraies prestations du client (profil des services) : nom, durée, prix, et la page de son site quand l'une d'elles a la sienne (un contrat d'entretien, une carte cadeau). */
 export function tenuePrestations(projectId: string): TenuePrestation[] {
   try {
@@ -539,7 +539,7 @@ const enUneLigne = (t: string | null | undefined): string | null => {
 export function tenueBuyData(projectId: string, handle?: string | null, t?: CustomTheme | null): TenueBuy | null {
   const products = listProducts(projectId);
   if (!products.length) return null;
-  const p0 = (handle && products.find((x) => x.handle === handle)) || products[0];
+  const p0 = (handle && products.find((x) => x.handle === handle)) || produitsDuSite(projectId)[0];
   const price = priceText(p0);
   const company = (() => { try { return companyOf(projectId) as { shipping?: string; returns?: string }; } catch { return {}; } })() as { shipping?: string; returns?: string };
   const clean = (v: string | undefined) => (v && v.trim() ? v.trim() : null);

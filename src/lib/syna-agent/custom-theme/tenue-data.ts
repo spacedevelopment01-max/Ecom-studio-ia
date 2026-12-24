@@ -25,7 +25,7 @@ import { detailDePrestation, prixDePrestation, coupe, markMissing, repere, type 
 import { assetUrl } from "../../library";
 import { lieuMontre, listBiens, VISIBLE_STATUSES } from "../../biens";
 import { allergenesRemplis, ligneAllergenes } from "../../allergenes";
-import { carteprice, listCarte } from "../../contenus/carte";
+import { carteprice, carteTenue, listCarte } from "../../contenus/carte";
 import { hasRealisations, listRealisations } from "../../contenus/realisations";
 import { QUANTITE } from "./tenue-pages";
 import { listProducts } from "../../products/catalog";
@@ -51,7 +51,7 @@ export type TenueSite = {
   paiementShopify?: boolean;
   families?: TenueFamily[]; prestations?: TenuePrestation[]; products?: TenueProduct[]; articles?: TenueArticle[];
   /** Métiers : les biens visibles de la rubrique Biens, la carte publiée du restaurant, l'équipe donnée par le client. */
-  biens?: TenueBien[]; carte?: TenueRubrique[]; equipe?: TenueMembre[];
+  biens?: TenueBien[]; carte?: TenueRubrique[]; /** Il tient une carte et plus aucun plat ne se montre (tout est épuisé, ou retiré) : sa partie le dit. */ carteVide?: boolean; equipe?: TenueMembre[];
   /** Les réalisations publiées du client (rubrique Réalisations), avec leur photo d'avant quand il l'a. */
   realisations?: TenueRealisation[];
   /** Les vrais comptes du client sur les réseaux (ses notes, son site existant) : sans eux, la pièce des réseaux ne se montre pas. */
@@ -660,22 +660,25 @@ export function withTenueBienFiche(html: string, biens: TenueBien[]): string {
  * chaque plat porte sa ligne d'allergènes : ceux que le client a cochés, sinon « demandez-nous avant de commander » (le
  * Studio ne les déduit jamais, et un silence passerait pour « sans allergène »).
  */
-export function withTenueCarte(html: string, carte: TenueRubrique[]): string {
+export function withTenueCarte(html: string, carte: TenueRubrique[], vide = false): string {
   const rubriques = carte.filter((r) => r.items.length);
+  const SANS_LISTE = /(<div class="tn-rubriques"[^>]*>)(?:<article\b[\s\S]*?<\/article>)*(<\/div>)/, ALLERGENES = /Les allergènes sont indiqués par le restaurant, plat par plat\.(?:\s*<br\s*\/?>)?/g;
+  // Tout est épuisé : la partie montrait son exemple, « [À compléter] », à la place de ses plats. Elle le dit, sans laisser une page vide.
+  if (!rubriques.length && vide && /\sdata-tn-carte(?=[\s>])/.test(html)) return html.replace(ALLERGENES, "").replace(SANS_LISTE, (_m, a: string, b: string) => `${a}<p class="tn-carte-vide">Rien n'est disponible à la carte pour le moment.</p>${b}`);
   if (!rubriques.length || !/\sdata-tn-carte(?=[\s>])/.test(html)) return html;
   const plat = (p: TenuePlat) => `<li><b>${esc(p.name)}${p.vegetarian ? "<i>Végétarien</i>" : ""}</b>${p.description.trim() ? `<span>${esc(p.description.trim())}</span>` : ""}<em>${p.price ? esc(p.price) : "[À compléter : prix]"}</em><small>${esc(ligneAllergenes(p.allergens))}</small></li>`;
   // « Les allergènes sont indiqués, plat par plat » ne se dit que si c'est vrai pour tous les plats montrés.
   const tousDits = rubriques.every((r) => r.items.every((i) => allergenesRemplis(i.allergens)));
-  if (!tousDits) html = html.replace(/Les allergènes sont indiqués par le restaurant, plat par plat\.(?:\s*<br\s*\/?>)?/g, "");
-  return markMissing(html.replace(/(<div class="tn-rubriques"[^>]*>)(?:<article\b[\s\S]*?<\/article>)*(<\/div>)/, (_m, a: string, b: string) => `${a}${rubriques.slice(0, 12).map((r) => `<article class="tn-rubrique"><h3>${esc(r.title)}</h3><ul>${r.items.slice(0, 40).map(plat).join("")}</ul></article>`).join("")}${b}`));
+  if (!tousDits) html = html.replace(ALLERGENES, "");
+  return markMissing(html.replace(SANS_LISTE, (_m, a: string, b: string) => `${a}${rubriques.slice(0, 12).map((r) => `<article class="tn-rubrique"><h3>${esc(r.title)}</h3><ul>${r.items.slice(0, 40).map(plat).join("")}</ul></article>`).join("")}${b}`));
 }
 
 /**
  * « Commande à retirer » : les vrais plats de la carte, avec leur prix. Un plat sans prix, ou dont les allergènes ne sont
  * pas dits, ne se commande pas en ligne. Sans aucun plat commandable, la pièce ne se montre pas.
  */
-export function withTenueRetrait(html: string, carte: TenueRubrique[]): string {
-  if (!/\sdata-tn-retrait(?=[\s>])/.test(html) || !carte.length) return html;
+export function withTenueRetrait(html: string, carte: TenueRubrique[], vide = false): string {
+  if (!/\sdata-tn-retrait(?=[\s>])/.test(html) || (!carte.length && !vide)) return html;
   const plats = carte.flatMap((r) => r.items).filter((p) => p.price && /\d/.test(p.price) && allergenesRemplis(p.allergens)).slice(0, 24);
   if (!plats.length) return "";
   const ligne = (p: TenuePlat, i: number) => `<li>${p.photo ? `<i class="tn-ph"${pic(p.photo)}></i>` : ""}<b>${esc(p.name)}</b><span>${esc([p.description.trim(), ligneAllergenes(p.allergens)].filter(Boolean).join(" · "))}</span><em>${esc(p.price!)}</em><label class="tn-qte"><span>Quantité</span><input type="number" name="${esc(`${i + 1}. ${p.name}`)}" min="0" value="0" inputmode="numeric"></label></li>`;
@@ -1035,8 +1038,8 @@ export function withTenueSite(html: string, d: TenueSite, built?: string | null)
   out = withTenueBienFiche(withTenueBiens(out, d.biens ?? []), d.biens ?? []);
   // Une agence qui n'a rien écrit du quartier n'a pas de partie « quartier » : ni exemple, ni cadre vide. Elle revient dès qu'il l'écrit (onglet Biens).
   if (d.biens?.length && /\sdata-tn-bien="quartier"/.test(out) && /(?:\[|<mark class="tn-manque">)À compléter : le quartier/.test(out)) return "";
-  out = withTenueCarte(out, d.carte ?? []);
-  out = withTenueRetrait(out, d.carte ?? []);
+  out = withTenueCarte(out, d.carte ?? [], d.carteVide);
+  out = withTenueRetrait(out, d.carte ?? [], d.carteVide);
   out = withTenueRealisations(out, d.realisations ?? []);
   out = withTenueRdvSteps(out, d.prestations ?? [], d.equipe ?? []);
   out = withTenueCart(out, d);
@@ -1194,7 +1197,7 @@ export function dataGaps(ids: string[], facts: { products: number; families: num
  * bien retiré) et la carte publiée de son restaurant (jamais un plat en brouillon, retiré ou indisponible). Une lecture
  * qui échoue rend une liste vide : la pièce garde alors son exemple, annoncé « À compléter ».
  */
-export function tenueMetiers(projectId: string): Pick<TenueSite, "biens" | "carte" | "realisations" | "reseaux"> {
+export function tenueMetiers(projectId: string): Pick<TenueSite, "biens" | "carte" | "carteVide" | "realisations" | "reseaux"> {
   const url = (assetId: string) => assetUrl({ id: assetId });
   const biens = (() => {
     try {
@@ -1223,7 +1226,8 @@ export function tenueMetiers(projectId: string): Pick<TenueSite, "biens" | "cart
       return listRealisations(projectId).filter((r) => r.status === "published" && r.photos.length).map((r): TenueRealisation => ({ title: r.title, text: r.summary || r.work, type: r.category, place: r.location, period: r.period, photo: url(r.photos[0].assetId), before: r.before ? url(r.before.assetId) : null }));
     } catch { return []; }
   })();
-  return { biens, carte, ...(realisations.length ? { realisations } : {}), reseaux: tenueReseaux(projectId) };
+  const carteVide = !carte.length && (() => { try { return carteTenue(projectId); } catch { return false; } })();
+  return { biens, carte, ...(carteVide ? { carteVide } : {}), ...(realisations.length ? { realisations } : {}), reseaux: tenueReseaux(projectId) };
 }
 
 // ---------------------------------------------------------------- achat, suite : packs, sous le bouton, offres datées
