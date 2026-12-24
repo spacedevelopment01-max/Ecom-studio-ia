@@ -4,6 +4,11 @@
 `claude/chef-orchestre-sina`. Aucune dépense d'IA, rien en ligne, rien fusionné : l'essai avec la vraie IA et la mise en ligne
 attendent l'accord écrit du propriétaire. La page qui le lui montre en images : https://claude.ai/artifact/L1QxS2SsmfhL8fk1bBpPTB
 
+La visite à essayer (24 décembre) : https://claude.ai/artifact/KdNKnQz1qgnsFJRJGaXD1n. L'accueil avec le ciel, puis le Studio d'un client
+inventé, « Alcôve ». C'est le vrai écran du Studio, avec des réponses enregistrées une fois : tout s'ouvre, rien ne s'enregistre, SINA n'y
+répond pas. Les photos viennent d'un essai passé ; la planche, le logo, les publications et les paroles de SINA ont été composés pour
+l'exemple, sans IA : ils ne montrent pas encore ce que fera la vraie SINA.
+
 ## Ce qui a changé pour un client
 
 **SINA**
@@ -149,6 +154,11 @@ officiel de Shopify n'y trouve aucune erreur.
 
 **Les accents** (`tests/accents-et-bords-de-mot.test.ts`) : en JavaScript, « \b » ne voit pas de bord de mot devant une lettre
 accentuée. Aucune règle du code ne peut plus poser l'un contre l'autre.
+
+**L'ouverture d'un écran sur un appareil réglé en sombre** (`tests/premier-dessin.test.ts`, `src/components/appareil.ts`) : le bouton clair /
+sombre lisait l'appareil en plein dessin, la page contredisait le serveur et se redessinait entièrement, à chaque écran. Vu en préparant
+la visite. Même souci pour un client d'un autre fuseau horaire, à cause des dates du ciel. Vérifié dans le vrai Studio : 24 écrans
+ouverts à New York en clair, et à Auckland en sombre sur téléphone, sans aucun redessin.
 
 ## Jamais essayé pour de vrai
 
