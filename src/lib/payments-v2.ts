@@ -171,7 +171,7 @@ export async function applyV2Event(evt: any): Promise<boolean> {
       // La première facture d'un abonnement est le paiement déjà noté par la page de paiement : la noter aussi ici le comptait deux fois.
       if(evt.type==='invoice.paid'&&o.billing_reason!=='subscription_create'){
        const cents=Number(o.amount_paid);if(!Number.isSafeInteger(cents)||cents<0)throw new Error('Invalid invoice amount');
-       run("INSERT OR IGNORE INTO payments(id,user_id,kind,amount_cents,status,stripe_id,label,project_id,account_key,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)",id(),row.owner_user_id??row.user_id,'subscription',cents,'paid',o.id,`${row.plan}:${row.billing}`,row.project_id,row.user_id,now());
+       run("INSERT OR IGNORE INTO payments(id,user_id,kind,amount_cents,status,stripe_id,label,project_id,account_key,invoice_id,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)",id(),row.owner_user_id??row.user_id,'subscription',cents,'paid',o.id,`${row.plan}:${row.billing}`,row.project_id,row.user_id,o.id,now());
       }
       return true;
     }
@@ -207,7 +207,13 @@ export async function applyV2Event(evt: any): Promise<boolean> {
     }
     case "charge.refunded": {
       const pi = subId(o.payment_intent);
-      const pay = pi ? one<{ id: string; account_key: string | null; kind: string; amount_cents: number; refunded_cents: number }>("SELECT * FROM payments WHERE payment_intent = ?", pi) : null;
+      type Paye = { id: string; account_key: string | null; kind: string; amount_cents: number; refunded_cents: number };
+      let pay = pi ? one<Paye>("SELECT * FROM payments WHERE payment_intent = ?", pi) : null;
+      // Un abonnement se paie par une facture : le remboursement la nomme, ou Stripe la retrouve depuis le paiement. Avant, il n'était jamais déduit.
+      if (!pay) {
+        const facture = subId(o.invoice) ?? (pi ? subId((await stripeGet(`invoice_payments?payment[type]=payment_intent&payment[payment_intent]=${encodeURIComponent(pi)}`))?.data?.[0]?.invoice) : null);
+        pay = facture ? one<Paye>("SELECT * FROM payments WHERE invoice_id = ? OR stripe_id = ?", facture, facture) : null;
+      }
       if (!pay) return false;
       tx(()=>{
        const fresh=one<typeof pay>('SELECT * FROM payments WHERE id=?',pay.id)!;
@@ -265,7 +271,7 @@ async function applySubscriptionSession(userId: string, projectId: string | null
   if(!(o.metadata?.plan in PLANS))throw new Error('Unknown paid subscription plan');
   const billing: Billing = o.metadata?.billing === "year" ? "year" : "month";
   const recordPayment = (key: string, pid: string | null) =>
-    run("INSERT OR IGNORE INTO payments (id, user_id, kind, amount_cents, status, stripe_id, label, project_id, account_key, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)", id(), userId, "subscription", Number(o.amount_total) || 0, "paid", o.id, `${plan}:${billing}`, pid, key, now());
+    run("INSERT OR IGNORE INTO payments (id, user_id, kind, amount_cents, status, stripe_id, label, project_id, account_key, invoice_id, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)", id(), userId, "subscription", Number(o.amount_total) || 0, "paid", o.id, `${plan}:${billing}`, pid, key, subId(o.invoice), now());
   // Déjà appliquée (relivraison, événements en double) : jamais un second abonnement ni un second projet.
   const existing = stripeSub ? one<ProjectSubscription>("SELECT * FROM subscriptions WHERE stripe_subscription_id = ?", stripeSub) : null;
   if(existing){if((existing.owner_user_id??existing.user_id)!==userId)throw new Error('Stripe subscription owner mismatch');return void tx(()=>{syncAllowance(existing.user_id);recordPayment(existing.user_id,existing.project_id);});}

@@ -1636,6 +1636,8 @@ const ADDED_COLUMNS: [table: string, column: string, ddl: string][] = [
   ["payments", "payment_intent", "TEXT"],
   ["payments", "refunded_cents", "INTEGER NOT NULL DEFAULT 0"],
   ["payments", "refunded_at", "INTEGER"],
+  // La facture Stripe d'un abonnement : c'est par elle qu'un remboursement retrouve son paiement.
+  ["payments", "invoice_id", "TEXT"],
   // Budget des réponses de SINA, au mois : fixé par le client lui-même, et ses « oui, continue » du mois en cours.
   ["syna_budgets", "choisi", "INTEGER NOT NULL DEFAULT 0"],
   ["syna_budgets", "plus_micro", "INTEGER NOT NULL DEFAULT 0"],

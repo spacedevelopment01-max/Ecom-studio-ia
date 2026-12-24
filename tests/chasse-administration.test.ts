@@ -315,6 +315,24 @@ describe("les paiements", () => {
       await facture("subscription_cycle"); expect(payes()).toBe(2);
     } finally { vi.unstubAllGlobals(); setSetting("stripe.secretKey", null); }
   });
+  it("un abonnement remboursé depuis Stripe se déduit aussi : la facture retrouve son paiement, nommée ou non dans le message", async () => {
+    const { stripeFixture } = await import("./mission169-stripe-fixture"), { applyV2Event } = await import("@/lib/payments-v2"), banque = stripeFixture(), client = await compte(), sid = banque.subscription("creer", client.id), premiere = `in_${uniq()}`, seconde = `in_${uniq()}`, pi = `pi_${uniq()}`;
+    const message = (type: string, object: unknown) => applyV2Event({ id: `evt_${uniq()}`, type, created: Math.floor(now() / 1000), data: { object } }), rendus = () => all<{ refunded_cents: number }>("SELECT refunded_cents FROM payments WHERE user_id=? ORDER BY created_at, rowid", client.id).map((x) => x.refunded_cents);
+    // Les comptes Stripe récents ne nomment plus la facture dans un remboursement : elle se demande, avec le paiement.
+    vi.stubGlobal("fetch", async (u: string, o?: RequestInit) => { const x = new URL(String(u)); return x.pathname === "/v1/invoice_payments" ? new Response(JSON.stringify({ data: x.searchParams.get("payment[payment_intent]") === pi ? [{ invoice: seconde }] : [] })) : banque.fetch(u, o); });
+    setSetting("stripe.secretKey", "sk_test_essai");
+    try {
+      await message("checkout.session.completed", { id: `cs_${uniq()}`, client_reference_id: client.id, payment_status: "paid", amount_total: 6900, currency: "eur", customer: "cus_essai", subscription: sid, invoice: premiere, metadata: { kind: "subscription_v2", user_id: client.id, plan: "creer", billing: "month" } });
+      await message("invoice.paid", { id: seconde, subscription: sid, amount_paid: 6900, billing_reason: "subscription_cycle" });
+      expect(await message("charge.refunded", { id: `ch_${uniq()}`, payment_intent: `pi_${uniq()}`, invoice: premiere, amount_refunded: 6900 })).toBe(true);
+      expect(rendus()).toEqual([6900, 0]);
+      expect(await message("charge.refunded", { id: `ch_${uniq()}`, payment_intent: pi, amount_refunded: 2000 })).toBe(true);
+      expect(rendus()).toEqual([6900, 2000]);
+      // Un remboursement qui n'est pas à nous ne touche à rien.
+      expect(await message("charge.refunded", { id: `ch_${uniq()}`, payment_intent: `pi_${uniq()}`, amount_refunded: 100 })).toBe(false);
+      expect(rendus()).toEqual([6900, 2000]);
+    } finally { vi.unstubAllGlobals(); setSetting("stripe.secretKey", null); }
+  });
 });
 
 describe("une lecture qui échoue", () => {
