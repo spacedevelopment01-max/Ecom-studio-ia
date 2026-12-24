@@ -281,7 +281,7 @@ const faitTool: AgentTool<any> = {
 
 const wordingTool: AgentTool<any> = {
   name: "client.wording", module: "parcours", kind: "write", needsProject: true,
-  description: "Retient pour toujours un mot que le client corrige : le mot à ne plus employer (avoid) et celui qu'il veut à la place (use). À appeler dès qu'il dit « ne dis pas X, dis Y », ou qu'il reprend un mot que tu as employé. Tous les textes créés ensuite (site, publications, publicités) le respectent. S'il change d'avis (« finalement, tu peux dire X ») : avoid et oublier=true. Gratuit.",
+  description: "Retient pour toujours un mot que le client corrige : avoid (à ne plus employer) et use (celui qu'il veut à la place). À appeler dès qu'il dit « ne dis pas X, dis Y », ou reprend un mot que tu as employé. Tous les textes créés ensuite le respectent. S'il change d'avis (« finalement, tu peux dire X ») : avoid et oublier=true. Gratuit.",
   args: z.object({ avoid: z.string().min(2).max(60), use: z.string().min(1).max(60).optional(), oublier: z.boolean().optional(), note: z.string().max(200).optional() }).strict(),
   run: (ctx, a: { avoid: string; use?: string; oublier?: boolean; note?: string }) => {
     const before = loadWordingRules(ctx.projectId!);

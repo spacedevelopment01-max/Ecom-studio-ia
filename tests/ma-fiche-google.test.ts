@@ -50,7 +50,10 @@ describe("ce qu'il a à coller", () => {
     const { pid, p } = await projet({ services: null, produit: {}, histoire: "" });
     run("UPDATE projects SET settings_json='{}' WHERE id=?", pid);
     const vides = fr(() => morceaux(p())).filter((m) => m.manque);
-    expect(vides.map((m) => [m.cle, m.texte, m.manque!.onglet])).toEqual([["categorie", "", "produit"], ["description", "", "produit"], ["horaires", "", "gestion?vue=entreprise"], ["telephone", "", "gestion?vue=entreprise"], ["adresse", "", "gestion?vue=entreprise"], ["site", "", "boutique"], ["offre", "", "catalogue"]]);
+    expect(vides.map((m) => [m.cle, m.texte, m.manque!.onglet])).toEqual([["categorie", "", "produit"], ["description", "", "produit"], ["telephone", "", "gestion?vue=entreprise"], ["adresse", "", "gestion?vue=entreprise"], ["site", "", "boutique"], ["offre", "", "catalogue"]]);
+    // Les horaires d'une boutique n'ont pas de case dans le Studio : on ne l'envoie pas vers un écran qui ne les demande pas. Un métier de services, lui, les écrit dans « Activité ».
+    const s = await projet({ services: { services: [], hours: "", area: "", phone: "", email: "", address: "", bookingUrl: "" } });
+    expect(un(s.p(), "horaires")).toMatchObject({ texte: "", manque: { onglet: "produit" } });
   });
   it("une adresse discrète ne part jamais sur Google : sa zone, et comment masquer l'adresse", async () => {
     const { pid, p } = await projet();

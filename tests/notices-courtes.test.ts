@@ -79,5 +79,8 @@ describe("banc gratuit des notices d'outils", () => {
   it("l'écriture courte se lit : facultatif marqué, bornes et valeur par défaut dites en mots", () => {
     const S = z.object({ a: z.string().min(1).max(80), b: z.enum(["x", "y"]).default("x"), c: z.array(z.number().int().min(0)).max(3).optional(), d: z.record(z.string(), z.boolean()) });
     expect(argsCourts(z.toJSONSchema(S))).toBe('{a: texte (1 à 80 signes), b: "x"|"y" (défaut "x"), c?: [entier (≥ 0)] (≤ 3 éléments), d: {[clé]: booléen}}');
+    // Une longue liste de valeurs ne s'écrit qu'une fois ; ses autres règles restent.
+    const L = z.enum(["a", "b", "c", "d", "e", "f", "g", "h"]);
+    expect(argsCourts(z.toJSONSchema(z.object({ later: z.array(L).max(9).optional(), none: z.array(L).max(7).optional(), un: L.optional() })))).toBe('{later?: ["a"|"b"|"c"|"d"|"e"|"f"|"g"|"h"] (≤ 9 éléments), none?: [valeurs de later] (≤ 7 éléments), un?: valeurs de later}');
   });
 });

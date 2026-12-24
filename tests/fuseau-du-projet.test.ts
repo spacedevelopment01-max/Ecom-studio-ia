@@ -10,7 +10,7 @@ import { formatInTimeZone } from "date-fns-tz";
 import { account, project } from "./conversation209-fixtures";
 import { id as neuf, now, one, run } from "@/lib/db";
 import { changerDeFuseau } from "@/lib/fuseau-du-projet";
-import { FUSEAUX, fuseauDeLaListe, fuseauDit, fuseauValable } from "@/lib/fuseaux";
+import { FUSEAUX, fuseauDeLaListe, fuseauDit, fuseauValable, fuseauDuLieu } from "@/lib/fuseaux";
 import { loadProject } from "@/lib/projects";
 import { activityTools } from "@/lib/syna-agent/tools/activity";
 import { creerAgenda } from "@/lib/agenda";
@@ -73,6 +73,11 @@ describe("changer d'heure", () => {
     expect(heure(prevue)).toBe(`2099-06-10 11:30 ${REUNION}`);
     run("UPDATE projects SET business_type='services' WHERE id=?", pid);
     expect(creerAgenda(pid).section.settings).toMatchObject({ timezone: REUNION });
+    // Le lieu se dit comme le client le dit ; un lieu que le Studio ne connaît pas ne change rien et se dit.
+    for (const [dit, id] of [["La Réunion", REUNION], ["île de la Réunion", REUNION], ["Martinique", "America/Guadeloupe"], ["québec", "America/Toronto"], ["Belgique", "Europe/Paris"], ["Europe/Brussels", "Europe/Paris"], ["Côte d'Ivoire", "Africa/Dakar"], ["États-Unis, côte ouest", "America/Los_Angeles"], ["Maroc", "Africa/Casablanca"], ["je vis à New York", "America/New_York"], ["Tahiti", "Pacific/Tahiti"], ["au Mali", "Africa/Dakar"]]) expect(fuseauDuLieu(dit), dit).toBe(id);
+    for (const dit of ["Atlantide", "x", "Nulle/Part", "États-Unis"]) expect(fuseauDuLieu(dit), dit).toBeNull();
+    const refus = await outil.run({ user: u, projectId: pid, conversationId: "x" } as never, { fields: { phone: "04 00 00 00 00" }, fuseau: "Atlantide" } as never);
+    expect(refus).toMatchObject({ ok: false, summary: expect.stringContaining("rien n'a changé"), hint: expect.stringContaining("La Réunion") });
   });
 
   it("il la choisit dans « Votre entreprise » : la fenêtre la retrouve, ce qui est prévu garde son heure écrite", async () => {

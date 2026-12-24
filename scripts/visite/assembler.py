@@ -11,10 +11,14 @@ def droit(t):
     # Le navigateur a rendu ces réponses-là lettre à octet (aucun alphabet annoncé) : on les relit comme elles ont été écrites.
     try: return b"".join(bytes([ord(c)]) if ord(c)<256 else c.encode("cp1252") for c in t).decode("utf-8")
     except (UnicodeError,ValueError): return t
+def onglet(k): m=re.fullmatch(rf"/studio/{PID}/([a-z-]+)(?:\?[^|]*)?\|(?:pre|rsc)",k); return m and m[1]
+def de_partout(k,t):
+    # Une page demandée alors qu'on y était déjà ne remplit que l'intérieur de son onglet : servie depuis un autre, elle laissait l'ancien à l'écran (« Fichiers » montrait le Blog).
+    o=onglet(k); return not o or f'["tab","{o}","d"],[["tab","{o}","d"]' in t
 for f in ("n3","n1","n2","r5","r1","r2","r3","r4"):
     for k,v in json.load(open(D+f+".json"))["R"].items():
         if "component" in v["ct"] and re.search("[ÃÂâ]",v.get("t","")): v["t"]=droit(v["t"])
-        R.setdefault(k,v)
+        if "component" not in v["ct"] or de_partout(k,v.get("t","")): R.setdefault(k,v)
 lu,envois,fixes,imprimes,fil,html,site={}, {}, set(), {}, None, None, None
 for k,v in R.items():
     t=v.get("t"); ct=v["ct"]
@@ -32,6 +36,10 @@ for k,v in R.items():
         q=k.split("?")[0]
         if os.path.isfile(F+"public"+q): fixes.add(q)
 assert fil and html and site, "il manque une pièce"
+# Le premier appel d'un onglet est le même pour tous, au nom près : celui qui manque se copie sur un voisin.
+modele=next((onglet(k),t) for k,t in lu.items() if k.endswith("|pre") and onglet(k) and "?" not in k)
+for o in {onglet(k) for k in lu if k.endswith("|rsc") and onglet(k)}: lu.setdefault(f"/studio/{PID}/{o}|pre",modele[1].replace(f'["tab","{modele[0]}","d"]',f'["tab","{o}","d"]'))
+assert not (faux:=[k for k,t in lu.items() if not de_partout(k,t)]), faux
 # Les fichiers fixes que le site, les feuilles de style ou la page citent aussi.
 def cites(t): return {m for m in re.findall(r"[\"'(](/(?:sections|fonts|syna|atelier-demos|theme-assets|demo|favicon)[A-Za-z0-9_./-]*\.[a-z0-9]{2,5})",t) if os.path.isfile(F+"public"+m)}
 seul=open(D+"site-seul-brut.html").read()

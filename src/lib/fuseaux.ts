@@ -44,3 +44,12 @@ export function fuseauDeLaListe(x: string): string {
   return FUSEAUX.find((f) => f.id.startsWith(`${x.split("/")[0]}/`) && heures(f.id) === heures(x))?.id ?? x;
 }
 export const fuseauDit = (id: string, lang: Lang): string => FUSEAUX.find((f) => f.id === id)?.[lang] ?? id.split("/").pop()!.replace(/_/g, " ");
+const nu = (x: string) => x.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/^(l'|la |le |les |the )/, "").trim();
+/** Les noms d'un endroit : ses pays et ses îles, un par un, et la ville de son fuseau. Un pays à plusieurs heures (les États-Unis) ne se dit qu'en entier. */
+const nomsDuLieu = (f: (typeof FUSEAUX)[number]) => [...(f.fr.startsWith("États-Unis") ? [f.fr, f.en] : [...f.fr.split(","), ...f.en.split(",")]), f.id.split("/")[1].replace(/_/g, " ")].map(nu).filter((l) => l.length > 3);
+/** Le lieu dit par le client (« La Réunion », « Québec », « Indian/Reunion ») : son fuseau dans la liste, ou null quand elle ne le connaît pas. */
+export function fuseauDuLieu(x: string): string | null {
+  const dit = nu(x), dedans = (l: string) => ` ${dit.replace(/[^a-z0-9]+/g, " ")} `.includes(` ${l.replace(/[^a-z0-9]+/g, " ")} `);
+  const trouve = FUSEAUX.find((f) => nu(f.id) === dit || nomsDuLieu(f).includes(dit)) ?? FUSEAUX.find((f) => nomsDuLieu(f).some(dedans));
+  return trouve?.id ?? (x.includes("/") && fuseauValable(x) ? fuseauDeLaListe(x) : null);
+}

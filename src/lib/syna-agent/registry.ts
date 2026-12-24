@@ -91,7 +91,7 @@ export function toolEntry(t: AgentTool): string {
  * règles que le schéma JSON (noms, types, valeurs permises, bornes, motifs, valeurs par défaut, champs facultatifs
  * marqués « ? »), environ deux fois moins de signes. Ce que l'écriture courte ne connaît pas est recopié tel quel.
  */
-const CONNUS = new Set(["$schema", "type", "properties", "required", "additionalProperties", "items", "minItems", "maxItems", "minLength", "maxLength", "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "enum", "const", "anyOf", "oneOf", "pattern", "format", "default", "description", "propertyNames"]);
+const CONNUS = new Set(["$schema", "type", "properties", "required", "additionalProperties", "items", "minItems", "maxItems", "minLength", "maxLength", "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "enum", "const", "anyOf", "oneOf", "pattern", "format", "default", "description", "propertyNames", "comme"]);
 const borne = (min: unknown, max: unknown, unite = ""): string => {
   // Les bornes d'un entier quelconque (± 9 007 199 254 740 991) ne disent rien : elles ne sont pas écrites.
   const lu = (v: unknown) => (typeof v === "number" && Math.abs(v) < Number.MAX_SAFE_INTEGER ? v : null);
@@ -102,13 +102,21 @@ export function argsCourts(n: any): string {
   if (n === true || n == null || typeof n !== "object" || !Object.keys(n).some((k) => k !== "$schema")) return "tout";
   const precisions: string[] = [];
   let s: string;
-  if (n.const !== undefined) s = JSON.stringify(n.const);
+  if (n.comme) s = `valeurs de ${n.comme}`;
+  else if (n.const !== undefined) s = JSON.stringify(n.const);
   else if (Array.isArray(n.enum)) s = n.enum.map((v: unknown) => JSON.stringify(v)).join("|");
   else if (Array.isArray(n.anyOf) || Array.isArray(n.oneOf)) s = (n.anyOf ?? n.oneOf).map(argsCourts).join(" | ");
   else if (Array.isArray(n.type)) s = n.type.map((t: string) => argsCourts({ ...n, type: t, default: undefined, description: undefined })).join(" | ");
   else if (n.type === "object") {
     const req = new Set<string>(n.required ?? []);
-    const parts = Object.entries((n.properties ?? {}) as Record<string, unknown>).map(([k, v]) => `${k}${req.has(k) ? "" : "?"}: ${argsCourts(v)}`);
+    // Une longue liste de valeurs déjà écrite pour un autre argument du même objet ne se recopie pas : « valeurs de later ».
+    const listes = new Map<string, string>();
+    const parts = Object.entries((n.properties ?? {}) as Record<string, any>).map(([k, v]) => {
+      const liste = v?.enum ?? v?.items?.enum, cle = Array.isArray(liste) && liste.length > 7 ? JSON.stringify(liste) : "", deja = cle ? listes.get(cle) : undefined;
+      if (cle && !deja) listes.set(cle, k);
+      const court = !deja ? v : v.enum ? { ...v, enum: undefined, type: undefined, comme: deja } : { ...v, items: { comme: deja } };
+      return `${k}${req.has(k) ? "" : "?"}: ${argsCourts(court)}`;
+    });
     if (n.additionalProperties && typeof n.additionalProperties === "object") parts.push(`[clé${n.propertyNames && Object.keys(n.propertyNames).some((k) => k !== "type" || n.propertyNames.type !== "string") ? ` ${argsCourts(n.propertyNames)}` : ""}]: ${argsCourts(n.additionalProperties)}`);
     else if (n.propertyNames || n.additionalProperties === true) parts.push("[clé]: tout");
     s = `{${parts.join(", ")}}`;

@@ -77,7 +77,9 @@ describe("suivi : les outils de SINA (fiche Google, bras droit)", async () => {
     const r = await call("google.fiche", s.ctx, {});
     expect(r.ok).toBe(true);
     expect(r.data.ecran).toBe(`/studio/${s.pid}/publications#google`);
-    expect(r.data.a_coller.map((x: any) => x.quoi)).toEqual(expect.arrayContaining(["Le nom", "La description", "Les horaires"]));
+    expect(r.data.a_coller.map((x: any) => x.quoi)).toEqual(expect.arrayContaining(["Le nom", "La description", "Le téléphone"]));
+    // Une boutique n'a pas de case pour ses horaires dans le Studio : SINA ne les lui réclame plus.
+    expect(r.data.a_coller.map((x: any) => x.quoi)).not.toContain("Les horaires");
     expect(r.data.gestes.map((g: any) => g.cle)).toEqual(["avis", "publier", "programmer", "alertes", "lien-avis"]);
     for (const g of r.data.gestes) expect(g.source).toMatch(/^https:\/\/support\.google\.com\/business\//);
     expect(r.data.publications.length).toBe(1);
