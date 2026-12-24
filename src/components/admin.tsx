@@ -229,8 +229,8 @@ function SecretRow({ label, masked, onSave, onRemove, removeNote, placeholder, t
         {masked && onRemove && <button type="button" data-reglage-retirer disabled={disabled || busy} aria-label={t(`Retirer : ${label}`, `Remove: ${label}`)} className="-my-2 shrink-0 px-1 py-2 text-xs underline underline-offset-4 disabled:opacity-50"
           onClick={async () => { if (!(await demander({ titre: t("Retirer cette valeur ?", "Remove this value?"), texte: <><p>{label}</p>{removeNote && <p>{removeNote}</p>}</>, bouton: t("Retirer", "Remove"), danger: true }))) return; setBusy(true); await onRemove(); setBusy(false); }}>{t("Retirer", "Remove")}</button>}
       </div>
-      <div className="flex gap-2">
-        <Input id={fid} disabled={disabled} type={type} autoComplete="off" value={v} onChange={(e) => { setV(e.target.value); onEditing?.(!!e.target.value.trim()); }} placeholder={placeholder ?? (masked ? t("Remplacer…", "Replace…") : t("Coller la valeur", "Paste the value"))} />
+      <div className="flex flex-wrap gap-2 sm:flex-nowrap">
+        <Input id={fid} className="basis-full sm:basis-auto" disabled={disabled} type={type} autoComplete="off" value={v} onChange={(e) => { setV(e.target.value); onEditing?.(!!e.target.value.trim()); }} placeholder={placeholder ?? (masked ? t("Remplacer…", "Replace…") : t("Coller la valeur", "Paste the value"))} />
         <Button type="submit" variant="secondary" loading={busy} disabled={disabled || busy || !v.trim()}>{t("Enregistrer", "Save")}</Button>
       </div>
     </form>
@@ -627,14 +627,14 @@ function Payments({ data, set }: { data: Overview; set: SetFn }) {
   const arret = t("Vos clients ne pourront plus payer tant qu'une autre n'est pas enregistrée.", "Your customers won't be able to pay until another one is saved.");
   const s = data.stripe;
   return (
-    <Card className="grid gap-4 p-5">
+    <Card className="grid grid-cols-1 gap-4 p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <p className="font-display text-lg font-semibold">Stripe</p>
         {s.live ? <Badge tone="ok" dot>{t("Actif et vérifié", "Active and verified")}</Badge> : <Badge tone="warn" dot>{t("Non actif", "Inactive")}</Badge>}
       </div>
       <p className="text-sm text-ink-2">{t(<>Les paiements ne sont annoncés comme actifs aux clients qu'une fois la clé secrète et le code de signature enregistrés <strong>et</strong> un premier message signé reçu de Stripe (preuve que la chaîne fonctionne).</>, <>Payments are shown to customers as active only once the secret key and the webhook secret are saved <strong>and</strong> a first signed event has been received from Stripe (proof that the whole chain works).</>)}</p>
       <OfferSummary />
-      <div className="grid gap-1"><span className="text-xs font-medium text-ink-2">{t("Adresse à coller dans Stripe, rubrique « Webhooks » (événements : checkout.session.completed, checkout.session.async_payment_succeeded, checkout.session.expired, customer.subscription.updated, customer.subscription.deleted, invoice.paid, invoice.payment_failed, charge.refunded)", "Webhook URL (events: checkout.session.completed, checkout.session.async_payment_succeeded, checkout.session.expired, customer.subscription.updated, customer.subscription.deleted, invoice.paid, invoice.payment_failed, charge.refunded)")}</span><CopyLine value={s.webhookUrl} /></div>
+      <div className="grid grid-cols-1 gap-1"><span className="text-xs font-medium text-ink-2 [overflow-wrap:anywhere]">{t("Adresse à coller dans Stripe, rubrique « Webhooks » (événements : checkout.session.completed, checkout.session.async_payment_succeeded, checkout.session.expired, customer.subscription.updated, customer.subscription.deleted, invoice.paid, invoice.payment_failed, charge.refunded)", "Webhook URL (events: checkout.session.completed, checkout.session.async_payment_succeeded, checkout.session.expired, customer.subscription.updated, customer.subscription.deleted, invoice.paid, invoice.payment_failed, charge.refunded)")}</span><CopyLine value={s.webhookUrl} /></div>
       <SecretRow label={t("Clé secrète (sk_live_… ou sk_test_…)", "Secret key (sk_live_… or sk_test_…)")} masked={s.secretMasked} onSave={(v) => set([{ key: "stripe.secretKey", value: v }], t("Clé Stripe enregistrée (chiffrée).", "Stripe key saved (encrypted)."))} onRemove={() => set([{ key: "stripe.secretKey", value: null }], t("Clé Stripe retirée.", "Stripe key removed."))} removeNote={arret} />
       <SecretRow label={t("Code de signature de Stripe (whsec_…)", "Webhook signing secret (whsec_…)")} masked={s.webhookConfigured ? "••••" : ""} onSave={(v) => set([{ key: "stripe.webhookSecret", value: v }], t("Secret enregistré.", "Secret saved."))} onRemove={() => set([{ key: "stripe.webhookSecret", value: null }], t("Code de signature retiré.", "Webhook secret removed."))} removeNote={arret} />
       <p className="text-xs text-muted">{s.verifiedAt ? t(`Dernier message signé reçu de Stripe : ${formatDate(Number(s.verifiedAt))}`, `Last verified signed event: ${formatDate(Number(s.verifiedAt))}`) : t("Aucun message de Stripe vérifié pour l'instant. Envoyez-en un de test depuis le tableau de bord Stripe.", "No Stripe event verified yet. Send a test event from the Stripe dashboard.")}</p>

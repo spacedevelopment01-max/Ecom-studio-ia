@@ -40,11 +40,11 @@ export function AlibabaSettings({ data, set }: { data: AlibabaData; set: SetFn }
       </label>
       <form className="grid gap-1 text-xs font-medium text-ink-2" onSubmit={(e) => { e.preventDefault(); set([{ key: "provider.alibaba.endpoint", value: endpoint.trim() || null }], t("Adresse enregistrée.", "Address saved.")); }}>
         <label htmlFor="ali-endpoint">{t("Adresse du service (facultatif, sinon celle de la région)", "Service address (optional, otherwise the region's)")} <span className="font-mono text-muted">· {data.base}</span></label>
-        <div className="flex gap-2"><Input id="ali-endpoint" value={endpoint} onChange={(e) => setEndpoint(e.target.value)} placeholder="https://dashscope-intl.aliyuncs.com/api/v1" /><Button type="submit" variant="secondary">{t("Enregistrer", "Save")}</Button></div>
+        <div className="flex flex-wrap gap-2 sm:flex-nowrap"><Input id="ali-endpoint" className="basis-full sm:basis-auto" value={endpoint} onChange={(e) => setEndpoint(e.target.value)} placeholder="https://dashscope-intl.aliyuncs.com/api/v1" /><Button type="submit" variant="secondary">{t("Enregistrer", "Save")}</Button></div>
       </form>
       <form className="grid gap-1 text-xs font-medium text-ink-2" onSubmit={(e) => { e.preventDefault(); set([{ key: "provider.alibaba.workspace", value: workspace.trim() || null }], t("Espace de travail enregistré.", "Workspace saved.")); }}>
         <label htmlFor="ali-ws">{t("Espace de travail (facultatif)", "Workspace (optional)")}</label>
-        <div className="flex gap-2"><Input id="ali-ws" value={workspace} onChange={(e) => setWorkspace(e.target.value)} placeholder="ws-…" /><Button type="submit" variant="secondary">{t("Enregistrer", "Save")}</Button></div>
+        <div className="flex flex-wrap gap-2 sm:flex-nowrap"><Input id="ali-ws" className="basis-full sm:basis-auto" value={workspace} onChange={(e) => setWorkspace(e.target.value)} placeholder="ws-…" /><Button type="submit" variant="secondary">{t("Enregistrer", "Save")}</Button></div>
       </form>
       <ul className="grid gap-1 text-xs" data-alibaba-checks>
         {data.checks.map((c) => (

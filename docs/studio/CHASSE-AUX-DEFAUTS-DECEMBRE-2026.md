@@ -67,7 +67,7 @@ d'écrans, tous corrigés :
 - **Écrire une phrase sans la voir** : une soixantaine de cases d'une seule ligne en cachaient le début ou la fin. Elles s'agrandissent avec ce qu'on écrit, jusque dans l'Atelier. Quand on choisit
   « Taille du texte : Grande » pendant qu'une fiche est ouverte, elles suivent aussi.
 - **Des fenêtres plus larges que l'écran** : celle d'une photo (« Supprimer » s'y lisait coupé dès qu'un produit portait un nom un peu long), « Campagne », la liste des plateformes du site, la croix
-  des horaires. Un bouton au long texte passe maintenant à la ligne au lieu d'élargir sa fenêtre.
+  des horaires, « Paiements » dans l'administration, les curseurs de « Répartition des formats » quand SINA est à côté. Un bouton au long texte passe maintenant à la ligne au lieu d'élargir sa fenêtre.
 - **Des mots coupés** : « Publicati… » en haut de l'écran, « D… » à la place de « Durée », « La mise e… » chez SINA, et vingt-cinq textes d'aide écrits en gris.
 - **Des cases sans nom** : dans l'éditeur d'une campagne, rien ne disait plus laquelle était le titre ou l'accroche une fois remplies.
 - **Dans la constellation**, le chiffre des demandes mordait sur l'état d'une étape.
@@ -128,5 +128,6 @@ Le détail de chaque correction est dans l'histoire du dépôt, entre `1ab6e5548
   texte du thème ne remonte pas dans Activité.
 - **La page de signature d'un devis** est en français, comme le devis lui-même (document français).
 - **Un seul nouveau devis non enregistré** se retrouve à la fois.
+- **L'accueil avec le ciel** (`/accueil-ciel`, en attente de l'avis du propriétaire) : au téléphone, la case de l'idée y est trop étroite pour son exemple.
 - **L'accueil public n'a pas changé**, comme demandé. Il dit encore « quatre modèles de référence » et « onze thèmes », et que l'IA part de l'un d'eux, alors que chaque site est maintenant dessiné
   pour la marque ; la page « Les thèmes » aussi. Ces phrases se corrigeront avec l'accord du propriétaire.

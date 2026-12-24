@@ -109,6 +109,11 @@ it("un bouton au long texte passe à la ligne au lieu d'élargir sa fenêtre", (
   expect(/const btnBase = "([^"]*)"/.exec(ui)?.[1]).toMatch(/^bouton (?!.*whitespace-nowrap)/);
 });
 
+it("un curseur ne dépasse pas de sa carte", () => {
+  expect(lire("src/app/globals.css")).toContain('input[type="range"] { min-width: 0; max-width: 100%; }');
+  expect(lire("src/components/studio/social-studio.tsx")).toContain('<input type="range" className="w-full" min={0} max={100} step={5}');
+});
+
 it("une fenêtre ne s'élargit pas avec le plus long de ses textes", () => {
   // Le nom d'un produit un peu long poussait la fenêtre d'une photo à 404 points sur un écran de 360 : « Supprimer » s'y lisait coupé.
   expect(lire("src/app/globals.css")).toMatch(/\[role="dialog"\] :is\(\.grid:not\(\.flex > \*, \.inline-flex > \*\), \.flex > \.grid\.min-w-0\):not\([^{]*\{ grid-template-columns: minmax\(0, 1fr\); \}/);
@@ -146,4 +151,13 @@ it("régler ses prestations et ses heures : chaque case garde sa place, avec ou 
   const heures = lire("src/components/studio/horaires-editeur.tsx");
   expect(heures).toMatch(/const HEURE = "min-w-0 flex-1 [^"]*sm:w-auto sm:flex-none/);
   expect(heures.match(/type="time" step=\{300\} className=\{HEURE\}/g)).toHaveLength(4);
+});
+
+it("Administration, au téléphone : une clé se colle dans une case entière, et « Paiements » tient dans sa carte", () => {
+  const admin = lire("src/components/admin.tsx"), alibaba = lire("src/components/admin-alibaba.tsx");
+  expect(admin).toContain('<Input id={fid} className="basis-full sm:basis-auto"');
+  for (const x of ["ali-endpoint", "ali-ws"]) expect(alibaba, x).toContain(`<Input id="${x}" className="basis-full sm:basis-auto"`);
+  // Les noms d'événements de Stripe n'ont pas d'espace : la carte s'élargissait de cinquante points.
+  expect(admin).toMatch(/<Card className="grid grid-cols-1 gap-4 p-5">\s*<div[^>]*>\s*<p[^>]*>Stripe<\/p>/);
+  expect(admin).toContain('[overflow-wrap:anywhere]">{t("Adresse à coller dans Stripe');
 });

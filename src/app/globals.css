@@ -266,6 +266,8 @@ html:not(.js) .hp .reveal { opacity: 1; transform: none; }
 .hp :focus-visible { scroll-margin-top: 6rem; scroll-margin-bottom: 2rem; }
 /* Dans le Studio aussi : un champ que le navigateur refuse remonte à la vue avec sa bulle, jamais sous l'en-tête. */
 main :is(input, select, textarea) { scroll-margin-block: 7rem; }
+/* Un curseur ne dépasse jamais de sa case : le navigateur lui donne 129 points, quelle que soit la place (« Répartition des formats », SINA à côté). */
+input[type="range"] { min-width: 0; max-width: 100%; }
 /* Un choix trop long pour sa liste finit par « … », jamais au milieu d'une lettre. */
 select { text-overflow: ellipsis; }
 /* De même pour le texte d'aide écrit en gris dans une case vide : sur un petit téléphone, il finit par « … ». Ce que le client écrit, lui, n'est jamais raccourci. */
