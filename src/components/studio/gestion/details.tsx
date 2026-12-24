@@ -432,6 +432,26 @@ export default function Details({
               ? t("Signé en ligne par ", "Signed online by ") + d.signataire
               : t("Accord noté par vous", "Approval recorded by you")}{" "}
           · {date(d.decideLe!)}
+          {!d.signataire && !d.suite && !lies.length && (
+            <>
+              {" · "}
+              <button
+                type="button"
+                className="underline underline-offset-4"
+                disabled={busy}
+                onClick={async () => {
+                  const oui = await demander({
+                    titre: t("Retirer cette réponse ?", "Remove this answer?"),
+                    texte: t("Vous l’aviez notée par erreur : le devis attend de nouveau la réponse de votre client. Rien d’autre ne change.", "You recorded it by mistake: the quote waits for your customer’s answer again. Nothing else changes."),
+                    bouton: t("Oui, la retirer", "Yes, remove it"),
+                  });
+                  if (oui) void enregistrer({ op: "decision", ...ref, accord: null });
+                }}
+              >
+                {t("C’était une erreur", "It was a mistake")}
+              </button>
+            </>
+          )}
         </p>
       )}
       {s.statut === "accepte" && (

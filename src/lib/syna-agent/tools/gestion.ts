@@ -158,7 +158,7 @@ const gestionFiche: AgentTool<z.infer<typeof ficheArgs>> = {
 };
 
 // ------------------------------------------------------------------------------------------------ noter ce qui s'est passé
-const noterArgs = z.object({ document: cle, quoi: z.enum(["paiement", "accepte", "refuse"]), montant: z.number().min(0.01).max(1_000_000).optional(), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), mode: z.enum(modes).optional(), reference: mot(180).optional() }).strict();
+const noterArgs = z.object({ document: cle, quoi: z.enum(["paiement", "accepte", "refuse", "sans-reponse"]), montant: z.number().min(0.01).max(1_000_000).optional(), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), mode: z.enum(modes).optional(), reference: mot(180).optional() }).strict();
 const MODES: Record<(typeof modes)[number], [string, string]> = { virement: ["par virement", "by transfer"], carte: ["par carte", "by card"], especes: ["en espèces", "in cash"], cheque: ["par chèque", "by cheque"], autre: ["", ""] };
 type Note = z.infer<typeof noterArgs>;
 /** La même lecture pour la carte et pour l'écriture : ce qu'il accepte est ce qui s'enregistre. */
@@ -166,13 +166,14 @@ function aNoter(pid: string, a: Note) {
   const g = lecture(pid), f = g.documents.find((x) => x.id === a.document || x.valeur.numero === a.document);
   if (!f?.valeur.numero) throw new Error(L("Ce document n'est pas émis : il n'y a rien à noter dessus.", "This document isn't issued: nothing to record."));
   const v = vueDuDocument(f, g.jour), qui = `${v.numero} (${v.client})`;
+  if (a.quoi === "sans-reponse") return { f, v, dit: L(`Retirer la réponse notée par erreur sur le devis ${qui} : il attend de nouveau`, `Remove the answer recorded by mistake on quote ${qui}: it's waiting again`), agir: { op: "decision", id: f.id, version: f.version, accord: null } };
   if (a.quoi !== "paiement") return { f, v, dit: a.quoi === "accepte" ? L(`Noter que le devis ${qui} est accepté`, `Record quote ${qui} as accepted`) : L(`Noter que le devis ${qui} est refusé`, `Record quote ${qui} as declined`), agir: { op: "decision", id: f.id, version: f.version, accord: a.quoi === "accepte" } };
   const centimes = a.montant === undefined ? v.reste : Math.round(a.montant * 100), date = a.date ?? g.jour, mode = a.mode ?? "virement";
   return { f, v, dit: L(`Noter ${euros(centimes)} reçus ${MODES[mode][0]} le ${jourFr(date)} sur la facture ${qui}`, `Record ${euros(centimes, "en")} received ${MODES[mode][1]} on ${jourFr(date)} for invoice ${qui}`).replace(/\s+/g, " "), agir: { op: "paiement", id: f.id, version: f.version, montant: centimes, date, mode, reference: a.reference ?? "" } };
 }
 const gestionNoter: AgentTool<Note> = {
   name: "gestion.noter", module: "gestion", kind: "write", needsProject: true, natif: true, sensitive: true,
-  description: "Note dans Gestion un règlement reçu, ou un devis accepté ou refusé. Une carte lui montre la phrase exacte avant. Un règlement noté ne s'efface pas, il se corrige dans Gestion.",
+  description: "Note dans Gestion un règlement reçu, ou un devis accepté ou refusé ; quoi:\"sans-reponse\" retire une réponse notée par erreur (jamais un devis signé en ligne, ni déjà facturé). Une carte lui montre la phrase exacte avant. Un règlement noté ne s'efface pas, il se corrige dans Gestion.",
   args: noterArgs,
   confirmationState: (ctx, a) => { const x = aNoter(project(ctx).id, a); return `${x.f.id}:${x.f.version}:${JSON.stringify(x.agir)}`; },
   preview: (ctx, a) => aNoter(project(ctx).id, a).dit,

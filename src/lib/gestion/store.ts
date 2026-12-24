@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { all, id, now, one, run, tx } from "../db";
 import { HttpError } from "../auth";
 import { L } from "../i18n-server";
-import { aReprendre, carnet, corriger, effacer, noter, noterAccord, promouvoir, rangerLaDemande, rangerLesDemandes } from "../suivi/carnet";
+import { aReprendre, carnet, corriger, effacer, noter, noterAccord, promouvoir, rangerLaDemande, rangerLesDemandes, revenirALOrigine, type Origine as OrigineDuCarnet } from "../suivi/carnet";
 import { creerLienSignature, preuve } from "../suivi/devis";
 import { lesPassages, passagesParPersonne, rangerLesPassages } from "../suivi/passages";
 import { suiviAllume } from "../suivi/reglages";
@@ -440,6 +440,17 @@ export function modifier(pid: string, a: Action) {
       d.signature = creerLienSignature(pid, devis(d), d.travail.metier, "copie");
       return sauver();
     }
+    if (a.op === "decision" && a.accord === null) {
+      verifier(d.type === "devis" && d.decision && !d.signataire, "Un devis signé en ligne par votre client ne se reprend pas.", "A quote signed online by your customer can’t be undone.");
+      verifier(!d.suite && !pieces(pid).some((x) => x.valeur.source === d.numero), "Une facture est déjà partie de ce devis : sa réponse reste comme elle est.", "An invoice already came from this quote: its answer stays as it is.");
+      const avant = d.origineAvant as OrigineDuCarnet | undefined;
+      delete d.decision;
+      delete d.decideLe;
+      delete d.origineAvant;
+      const cle = sauver();
+      if (avant && !pieces(pid).some((x) => x.valeur.clientId === d.clientId && x.valeur.type === "devis" && x.valeur.decision === "accepte")) revenirALOrigine(pid, d.clientId, "devis-signe", avant);
+      return cle;
+    }
     if (a.op === "decision") {
       verifier(s.statut === "ouvert", "Ce devis n’est plus ouvert.", "This quote is no longer open.");
       if (d.signature) {
@@ -451,6 +462,8 @@ export function modifier(pid: string, a: Action) {
       }
       d.decision = a.accord ? "accepte" : "refuse";
       d.decideLe = auj;
+      const origine = a.accord ? carnet(pid).find((x) => x.id === d.clientId)?.origine : undefined;
+      if (origine) d.origineAvant = origine;
       vraiClient(pid, d);
       return sauver();
     }

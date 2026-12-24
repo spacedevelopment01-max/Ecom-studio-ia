@@ -93,6 +93,12 @@ export function promouvoir(projectId: string, ficheId: string, origine: Origine,
   return true;
 }
 
+/** Un accord noté par erreur est retiré : la personne redevient ce qu'elle était, sauf si autre chose en a fait un client depuis. */
+export function revenirALOrigine(projectId: string, ficheId: string, de: Origine, avant: Origine): void {
+  ensure();
+  run("UPDATE carnet_clients SET origine=? WHERE id=? AND project_id=? AND origine=?", avant, ficheId, projectId, de);
+}
+
 /** Une personne qui vient d'écrire depuis le site, rangée avec l'origine « demande ». Sans e-mail ni téléphone, il n'y a personne à ranger. */
 export function rangerLaDemande(projectId: string, r: { fields: Record<string, string>; email?: string | null; at?: number }): FicheCarnet | null {
   const p = personneDeLaDemande(r.fields, r.email);

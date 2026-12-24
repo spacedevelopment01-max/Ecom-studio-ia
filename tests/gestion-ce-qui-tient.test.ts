@@ -12,7 +12,7 @@ import { competencesAvec, realise } from "@/components/studio/prestations-editor
 import { readPrestations, savePrestations } from "@/lib/contenus/prestations";
 import { id, run } from "@/lib/db";
 import { ouvrirAgenda, proCancel, proCreate, rdvOverview, setRdvLive } from "@/lib/rendez-vous";
-import { action, nouveauClient, type Action, type Entreprise } from "@/lib/gestion/modele";
+import { action, decalage, jour, nouveauClient, nouveauTravail, reglagesDocument, type Action, type Entreprise } from "@/lib/gestion/modele";
 import { minutesEcrites, nombreEcrit, prixEcrit, valeurEcrite } from "@/lib/nombre-ecrit";
 import { envoyerLesRappels } from "@/lib/rappels-rdv";
 import { carnet, effacer, leverLeRefus, noterAccord, refuse } from "@/lib/suivi/carnet";
@@ -42,6 +42,34 @@ const activite = (s: object) => fr(async () => PATCH(new Request("http://studio.
 /** Un jour de semaine dans deux semaines : assez loin pour réserver, jamais un jour fermé de l'agenda d'essai. */
 const jourOuvert = () => { const d = new Date(Date.now() + 14 * 86_400_000); while ([0, 6].includes(d.getUTCDay())) d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); };
 const COMPLETE = { legalName: "Atelier Fictif", address: "7 rue de Test, 69002 Lyon", phone: "04 72 00 00 01", email: "bonjour@essai.test", siret: "123 456 789 00000", forme: "EI", tva: "FR00123456789" };
+
+describe("Gestion › Documents : une réponse notée par erreur", () => {
+  const emis = () => {
+    ecrire({ nom: "Pro fictif", siret: "12345678900000", forme: "EI", adresse: "7 rue de Test, 64000 Pau", factureTva: false, conditions: "Virement" });
+    const clientId = faire({ op: "client", id: "client-erreur-1", version: 0, valeur: { ...nouveauClient, nom: "Cliente Fictive", adresse: "1 rue de Test, 64000 Pau", telephone: "06 00 00 00 09" } })!;
+    const id = faire({ op: "brouillon", id: "devis-erreur-1", version: 0, valeur: { ...reglagesDocument, type: "devis", clientId, objet: "Révision", operation: "services", livraison: "", commande: "", execution: jour(), echeance: decalage(jour(), 30), notes: "", lignes: [{ libelle: "Révision", unite: "h", milli: 1000, prixHT: 4500, tva: 0, remise: 0 }], travail: nouveauTravail } as never })!;
+    faire({ op: "emettre", id, version: 1 });
+    return id;
+  };
+  const doc = (id: string) => lecture(pid).documents.find((d) => d.id === id)!, repondre = (id: string, accord: boolean | null) => faire({ op: "decision", id, version: doc(id).version, accord });
+  it("se retire : le devis attend de nouveau, et la personne redevient ce qu'elle était", () => {
+    const id = emis(), origine = () => lecture(pid).clients.find((c) => c.valeur.nom === "Cliente Fictive")!.origine;
+    expect(origine()).toBe("ajout");
+    repondre(id, true); expect(doc(id).valeur.decision).toBe("accepte"); expect(origine()).toBe("devis-signe");
+    repondre(id, null);
+    expect(doc(id).valeur).not.toHaveProperty("decision"); expect(doc(id).valeur).not.toHaveProperty("origineAvant");
+    expect(origine()).toBe("ajout");
+    repondre(id, false); repondre(id, null); repondre(id, true);
+    expect(doc(id).valeur.decision).toBe("accepte");
+  });
+  it("ne se retire plus une fois la facture partie, et rien ne se retire d'un devis sans réponse", () => {
+    const id = emis();
+    expect(() => repondre(id, null)).toThrow();
+    repondre(id, true);
+    faire({ op: "acompte", id, version: doc(id).version, taux: 3000, echeance: decalage(jour(), 10) } as never);
+    expect(() => repondre(id, null)).toThrow(/facture est déjà partie/);
+  });
+});
 
 describe("Gestion › Entreprise", () => {
   it("une case vidée reste vide, et le site garde ce qu'il disait", () => {

@@ -122,7 +122,8 @@ export const action = z.discriminatedUnion("op", [
   /** Une demande reçue du site devient une fiche client, et un devis à compléter si on le veut. */
   z.object({ op: z.literal("demande"), ...identite, devis: z.boolean() }),
   z.object({ op: z.literal("emettre"), ...identite }),
-  z.object({ op: z.literal("decision"), ...identite, accord: z.boolean() }),
+  /** `null` : la réponse notée par erreur est retirée, le devis attend de nouveau. */
+  z.object({ op: z.literal("decision"), ...identite, accord: z.boolean().nullable() }),
   z.object({ op: z.literal("lien"), ...identite }),
   z.object({ op: z.literal("convertir"), ...identite, execution: date, echeance: date }),
   z.object({
@@ -189,6 +190,8 @@ export type DocumentCommercial = Omit<Brouillon, "type"> & {
   numero: string;
   decision?: "accepte" | "refuse";
   decideLe?: string;
+  /** Ce que la personne était dans le carnet avant cet accord : rendu si l'accord était une erreur. */
+  origineAvant?: string;
   signature?: string;
   signataire?: string;
   source?: string;
