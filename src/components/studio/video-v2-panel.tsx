@@ -16,6 +16,7 @@ import { JobProgress, SectionTitle, useActive } from "./common";
 import { useT } from "../i18n";
 import { PlanRequired, useBudgetPct, useCreationLocked } from "../billing-client";
 import { AD_VIDEO_INTENTS } from "@/lib/media/bank";
+import { noteDeVersion } from "@/lib/note-de-version";
 import { MusicChoice } from "./music-choice";
 
 type VideoItem = { docKey: string; version: number; edited: boolean; intent: string | null; aspect: string | null; platform: string | null; durationS: number; clips: number; url: string | null; renderedAssetId: string | null; renderedVersion: number | null; needsRender: boolean; status: string | null; verdict: string | null; at: number };
@@ -232,7 +233,7 @@ export function VideoDocModal({ docKey: ouverte, onClose }: { docKey: string; on
             <ul className="mt-2 grid gap-1">
               {data.versions.map((v) => (
                 <li key={v.version} className="flex items-center justify-between gap-2">
-                  <span>v{v.version} · {v.note || (v.source === "engine" ? t("création du Studio", "Studio creation") : v.source === "user" ? t("vos modifications", "your changes") : t("retouche", "edit"))}</span>
+                  <span>v{v.version} · {(noteDeVersion(v.note) && t(...noteDeVersion(v.note)!)) || (v.source === "engine" ? t("création du Studio", "Studio creation") : v.source === "user" ? t("vos modifications", "your changes") : t("retouche", "edit"))}</span>
                   {v.version !== data.version.version && <button className="underline" onClick={() => post({ action: "restore", version: v.version }, t("Version restaurée.", "Version restored."), `r${v.version}`)}>{t("Restaurer", "Restore")}</button>}
                 </li>
               ))}

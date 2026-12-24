@@ -13,7 +13,7 @@ import { useALEcran } from "../a-l-ecran";
 import { coutProbableVous as coutProbableTexte } from "@/lib/budget-pct";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, ChevronLeft, Circle, Download, Hand, History as HistoryIcon, ImagePlus, Layers, Maximize2, Minus, MoreHorizontal, Plus, Redo2, Save, Send, SlidersHorizontal, Square, Type, Undo2, X, Copy, Ratio, PenLine, Play, Sparkles } from "lucide-react";
-import { api, Button, cx, Modal, Portail, Spinner, useQuestion, useToast } from "../../ui";
+import { api, Button, cx, formatDate, Modal, Portail, Spinner, useQuestion, useToast } from "../../ui";
 import { hauteurDuRang, prendreRang } from "../../fenetres";
 import { useLang, useT } from "../../i18n";
 import { JobProgress, MediaPicker } from "../common";
@@ -22,6 +22,7 @@ import { useCostConfirm } from "../cost-confirm";
 import { useProject } from "../project-context";
 import { History, type DocOp } from "@/lib/ad-doc/ops";
 import { localAdEdit } from "@/lib/ad-doc/local-edit";
+import { noteDeVersion } from "@/lib/note-de-version";
 import {requestCreativeVersion,type CreativeVersionOperation} from "@/lib/ad-doc/new-version-client";
 import { ANIM_DURATION_S } from "@/lib/ad-doc/animate";
 import { newLayerId } from "@/lib/ad-doc/geometry";
@@ -561,7 +562,7 @@ export function AdEditor({ projectId, docKey: initialKey, onClose }: { projectId
         <div key={v.id} className="flex items-center justify-between gap-3 rounded-xl border border-line p-3 text-sm">
           <div className="min-w-0">
             <p className="font-medium">{t("Version", "Version")} {v.version} · {v.source === "engine" ? t("création du studio", "studio creative") : v.source === "user" ? t("vos modifications", "your changes") : t("retouche", "edit")}</p>
-            <p className="truncate text-xs text-muted">{new Date(v.createdAt).toLocaleString()} {v.note ? `· ${v.note}` : ""}</p>
+            <p className="truncate text-xs text-muted">{formatDate(v.createdAt, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}{noteDeVersion(v.note) ? ` · ${t(...noteDeVersion(v.note)!)}` : ""}</p>
           </div>
           {v.version !== view.version.version ? <Button size="sm" variant="secondary" onClick={() => restore(v.version)}>{t("Restaurer", "Restore")}</Button> : <span className="text-xs text-muted">{t("actuelle", "current")}</span>}
         </div>

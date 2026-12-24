@@ -113,3 +113,12 @@ it('un autre type de tâche ou propriétaire ne peut utiliser le devis au worker
  await expect(runNativeImageGeneration(new JobContext({...job,type:'content.v2'}),fake.deps)).rejects.toThrow('n\'a pas été accepté');
  const other=await createUser(`parity301-foreign-${crypto.randomUUID()}@example.invalid`,'test-fictif-seulement','Autre');await expect(runNativeImageGeneration(new JobContext({...job,user_id:other.id}),fake.deps)).rejects.toThrow('Regardez le coût de cette demande');expect(fake.log.generations).toHaveLength(0);expect(fetch).not.toHaveBeenCalled();
 });
+it('le prix du bouton « Créer » est celui de la carte d’accord, pour chaque type et chaque format (24 décembre 2026 : 0,3 % sur l’un, 0,2 % sur l’autre)',async()=>{
+ const f=await fixture(),{GET}=await import('@/app/api/projects/[id]/images/route');
+ for(const[kind,aspect]of[['ambiance','4:5'],['ambiance','16:9'],['trade_photo','1:1']]as const){
+  const devis=await(await f.post({action:'quote',operationId:crypto.randomUUID(),request:{kind,aspect,count:1,allowGenerate:true,noStock:true}})).json(),q=await(await GET(new Request(`http://localhost/api/projects/${f.pid}/images?kind=${kind}&aspect=${encodeURIComponent(aspect)}`),{params:Promise.resolve({id:f.pid})})).json();
+  expect(q.ai).toBe(true);expect(Math.abs(q.pct.ai_image/devis.estimatePct-1),`${kind} ${aspect}`).toBeLessThan(0.02);
+ }
+ // Un type inconnu garde le prix habituel, sans erreur ; et rien n’a été lancé.
+ expect((await GET(new Request(`http://localhost/api/projects/${f.pid}/images?kind=nimporte`),{params:Promise.resolve({id:f.pid})})).status).toBe(200);expect(all('SELECT id FROM jobs WHERE project_id=?',f.pid)).toHaveLength(0);expect(fetch).not.toHaveBeenCalled();
+});

@@ -141,7 +141,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
         /** Ancien champ (photo de la banque posée sous une mise en page du studio) : ignoré, images finales 100 % IA. */
         backgroundId: z.string().max(64).optional(),
         /** Produit (clé, « main » pour le principal) ou service choisi pour le visuel (création guidée). */
-        subject: z.discriminatedUnion("kind", [z.object({ kind: z.literal("product"), key: z.string().min(1).max(80) }), z.object({ kind: z.literal("service"), name: z.string().min(1).max(120) })]).optional(),
+        subject: z.discriminatedUnion("kind", [z.object({ kind: z.literal("product"), key: z.string().min(1).max(80) }), z.object({ kind: z.literal("service"), name: z.string().min(1).max(160) })]).optional(),
         /** Demande libre du client pour ce visuel. */
         request: z.string().max(8000).optional(),
         caption:z.string().max(12000).optional(),

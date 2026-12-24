@@ -423,7 +423,9 @@ function CreateImage({ services, q, prixRefuse, redemander, onStarted,preparatio
   // Prix d'une image par l'IA : coût probable (un essai), en % du budget IA du mois (jamais en euros). Une reprise
   // n'est décomptée que si elle a lieu, et elle est annoncée.
   const budget = useBudgetPct();
-  const unit = q ? q.quote.ai_image : null;
+  // Pour ce type et ce format : le même prix que la carte d'accord, qui en disait un autre.
+  const { data: prixIci } = useApi<ImagesQuote>(q?.ai ? `/api/projects/${id}/images?kind=${encodeURIComponent(kind)}&aspect=${encodeURIComponent(aspect)}` : null);
+  const unit = (prixIci ?? q)?.quote.ai_image ?? null;
   const price = unit == null ? null : budget.label(Math.round(unit * 1e6 * f.count)), court = unit == null ? null : budget.short(Math.round(unit * 1e6 * f.count));
   const operation=useRef<string|null>(null);
   const sending=useRef(false);

@@ -107,9 +107,10 @@ export function SynaCustomize({ onClose, docked, creation = false, aCote = docke
 
         <Seg label={T("Conversation SINA", "SINA conversation")} value={r.panel} overridden={own("panel")} onChange={(v) => { p.update({ panel: v }); if (docked && r.mode !== "plein") setOpen(v === "pinned"); }}
           aide={!docked ? T("Se voit sur un ordinateur : ailleurs, votre travail s'affiche d'abord.", "Shows on a computer: elsewhere, your work comes first.") : r.mode === "plein" && T("Se voit avec « SINA à côté » : en Grand écran, SINA attend dans la barre du bas.", "Shows with “SINA alongside”: in Full screen, SINA waits in the bar at the bottom.")} options={[{ id: "pinned", label: T("Ouverte à l'arrivée", "Open on arrival") }, { id: "collapsed", label: T("Repliée", "Collapsed") }]} />
-        <Seg label={T("Densité", "Density")} value={r.density} overridden={own("density")} onChange={(v) => p.update({ density: v })} options={[{ id: "comfortable", label: T("Confortable", "Comfortable") }, { id: "compact", label: T("Compacte", "Compact") }]} />
+        <Seg label={T("Densité", "Density")} value={r.density} overridden={own("density")} onChange={(v) => p.update({ density: v })} options={[{ id: "comfortable", label: T("Confortable", "Comfortable") }, { id: "compact", label: T("Compacte", "Compact") }]}
+          aide={T("Le menu, les barres et la conversation avec SINA.", "The menu, the bars and the conversation with SINA.")} />
         <Seg label={T("Taille du texte", "Text size")} value={r.textSize} overridden={own("textSize")} onChange={(v) => p.update({ textSize: v })} options={[{ id: "normal", label: T("Normale", "Normal") }, { id: "large", label: T("Grande", "Large") }]}
-          aide={T("Densité et taille du texte : le menu, les barres et la conversation avec SINA.", "Density and text size: the menu, the bars and the conversation with SINA.")} />
+          aide={T("Dans tout le Studio. Les aperçus de votre site et de vos créations gardent leur vraie taille.", "Across the Studio. Previews of your site and creations keep their real size.")} />
 
         <div className="ss-field ss-scope" role="group" aria-label={T("Portée des réglages", "Settings scope")}>
           <span className="ss-field-l">{T("Ces réglages valent pour", "These settings apply to")}</span>

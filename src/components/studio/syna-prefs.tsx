@@ -15,7 +15,7 @@ import { studioFetch } from "@/lib/studio-fetch";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { apparenceQuiReste, changerReglages, remettreParDefaut, resolveSynaPrefs, revenirSur, sanitizeSynaPrefs, type ResolvedSynaPrefs, type SynaAppearance, type SynaPortee, type SynaPortees, type SynaUiPrefs } from "@/lib/syna-ui/preferences";
 import { serialQueue } from "@/lib/syna-ui/serial-queue";
-import { apparenceIci, choixFaitIci, poserApparence, remettreIci, vus } from "../apparence";
+import { apparenceIci, choixFaitIci, poserApparence, poserLeTexte, remettreIci, vus } from "../apparence";
 import { useT } from "../i18n";
 import { useToast } from "../ui";
 import { garder, lireGarde } from "./garde";
@@ -227,6 +227,10 @@ export function SynaPrefsProvider({ projectId, initial, children }: { projectId:
   }, [duCompte, duProjet, montrer, poser, enregistrer]);
   // Quitter le projet : son exception reste chez lui.
   useEffect(() => () => poserApparence(apparenceQuiReste(storedRef.current, "project")), [projectId]);
+  // La taille du texte se pose sur toute la page, fenêtres comprises.
+  const texteDuCompte = stored.account.textSize, texteDuProjet = stored.project?.textSize;
+  useEffect(() => { poserLeTexte(texteDuCompte, { id: projectId, choix: texteDuProjet }); }, [projectId, texteDuCompte, texteDuProjet]);
+  useEffect(() => () => poserLeTexte(storedRef.current.account.textSize), [projectId]);
 
   const resolved = useMemo(() => resolveSynaPrefs(stored.account, stored.project), [stored]);
   const value = useMemo<Ctx>(() => ({

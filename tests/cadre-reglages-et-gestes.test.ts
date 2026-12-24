@@ -133,7 +133,7 @@ describe("clair ou sombre, dans tout le Studio", () => {
     expect(dessin("/", garde)).toBe("light");
   });
   it("le cadre du Studio pose l'apparence du compte, et le bouton commun passe par la même règle", () => {
-    expect(lu("src/app/studio/layout.tsx")).toContain("<ApparenceDuCompte choix={readSynaPrefs(user.id).account.appearance ?? null} />");
+    expect(lu("src/app/studio/layout.tsx")).toMatch(/\{ appearance, textSize \} = readSynaPrefs\(user\.id\)\.account;[\s\S]*<ApparenceDuCompte choix=\{appearance \?\? null\} texte=\{textSize\} \/>/);
     const bouton = lu("src/components/ui.tsx"); expect(bouton.slice(bouton.indexOf("export function ThemeToggle"), bouton.indexOf("export function Logo"))).toMatch(/choisirIci\(sombre \? "light" : "dark"\)/);
   });
 });

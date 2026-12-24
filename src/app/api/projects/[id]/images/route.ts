@@ -15,6 +15,7 @@ import { imageUnavailableReason } from "@/lib/ai/media-providers";
 import { aiPostProbableMicro, capMicro, estimateMicro } from "@/lib/ai/estimate";
 import { budgetPctOf } from "@/lib/ai/budget-pct";
 import { imageV2Kind } from "@/lib/image-v2/ai-only";
+import { NativeImageRequestSchema, prixDUneImage } from "@/lib/image-v2/native-approval";
 
 const Req = z.object({
   mode: z.enum(["set", "single"]),
@@ -47,12 +48,14 @@ const aiImageQuoteMicro = () => estimateMicro("image");
 const aiImageCapMicro = () => capMicro(estimateMicro("image"));
 
 /** Devis affiché avant toute création payante (« Faire un visuel ») et état de l'IA du projet. */
-export const GET = handle(async (_req: Request, ctx: Ctx) => {
+export const GET = handle(async (req: Request, ctx: Ctx) => {
   const { user, project: p } = await projectFromCtx(ctx);
   // IA d'images vraiment utilisable pour CE projet : forfait et budget, ET un modèle d'images utilisable (clé, tarif,
   // confirmation). Sinon la raison est dite au client : aucun bouton payant qui échouerait ensuite.
   const reason = aiActiveFor(p.userId, p.id) ? await runForUser(p.userId, async () => imageUnavailableReason("scene"), "normal", p.id) : null;
-  const img = aiImageQuoteMicro();
+  // Avec son type et son format, le prix est celui de la carte d'accord, au même calcul ; sans eux, le prix habituel d'une image.
+  const demande = NativeImageRequestSchema.pick({ kind: true, aspect: true }).safeParse(Object.fromEntries(new URL(req.url).searchParams)), choisie = demande.success && demande.data.kind ? demande.data : null;
+  const img = (choisie && !reason && (await prixDUneImage(user.id, p.id, choisie))) || aiImageQuoteMicro();
   const post = aiPostProbableMicro();
   // `quote` (micro-euros / 1e6) sert au calcul ; le client ne voit que `pct` : part du budget IA du mois.
   return ok({ ai: aiActiveFor(p.userId, p.id) && !reason, reason: raisonPourLeClient(reason, user), quote: { ai_image: img / 1e6, ai_post: post / 1e6 }, pct: { ai_image: budgetPctOf(p.userId, img, p.id), ai_post: budgetPctOf(p.userId, post, p.id) } });

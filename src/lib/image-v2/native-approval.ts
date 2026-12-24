@@ -79,6 +79,13 @@ export function prixDUneScene(p:Project):{estimateMicro:number;capMicro:number}|
   const q=boundedImageRequestsQuote(p,[request],'atelier-bouton',true,true);return{estimateMicro:q.estimateMicro,capMicro:q.capMicro};
  }catch{return null;}
 }
+/**
+ * Le prix d'une image de ce type et de ce format, tel que la carte d'accord le dira : le bouton en annonçait un autre (0,3 % ici, 0,2 % là). `autre` : une image
+ * jamais faite, une demande déjà rendue ne coûtant rien. null : aucun prix à donner pour l'instant.
+ */
+export async function prixDUneImage(userId:string,pid:string,request:Pick<NativeImageRequest,'kind'|'aspect'>):Promise<number|null>{
+ try{const demande={...request,count:1,allowGenerate:true,noStock:true,autre:40},{p,requests,scope}=await inputFor(userId,pid,demande);return boundedImageRequestsQuote(p,requests,{request:demande,scope},true).estimateMicro||null;}catch{return null;}
+}
 export async function quoteNativeImageGeneration(user:User,pid:string,operationId:string,request:NativeImageRequest){
  requireCreationPlan(user,pid,'images');const{p,requests,scope}=await inputFor(user.id,pid,request),cost=boundedImageRequestsQuote(p,requests,{request,scope},true);
  if(cost.capMicro>0){assertAiAllowed(user.id,pid);assertCanSpend(user.id,cost.capMicro,pid);}

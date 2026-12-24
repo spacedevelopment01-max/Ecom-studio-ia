@@ -12,7 +12,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { useParams } from "next/navigation";
 import { studioFetch } from "@/lib/studio-fetch";
 import { useAppareilSombre } from "./appareil";
-import type { SynaAppearance, SynaUiPrefs } from "@/lib/syna-ui/preferences";
+import type { SynaAppearance, SynaTextSize, SynaUiPrefs } from "@/lib/syna-ui/preferences";
 
 const ICI = "ecs-theme", COMPTE = "ecs-theme-compte", duProjet = (id: string) => `ecs-theme:${id}`;
 const lire = (cle: string): SynaAppearance | null => { try { const v = localStorage.getItem(cle); return v === "light" || v === "dark" || v === "auto" ? v : null; } catch { return null; } };
@@ -49,10 +49,26 @@ export function choisirIci(v: "light" | "dark") {
     .then((r) => { if (r.ok && lire(ICI) === v) retenir(COMPTE, v); }).catch(() => {});
 }
 
-/** Posé dans le cadre du Studio : hors d'un projet aussi, l'apparence du compte s'affiche (la liste des projets d'un autre appareil l'ignorait). Dans un projet, `syna-prefs.tsx` s'en charge. */
-export function ApparenceDuCompte({ choix }: { choix: SynaAppearance | null }) {
+/**
+ * « TAILLE DU TEXTE : GRANDE » vaut pour tout le Studio, fenêtres comprises : le menu et la conversation étaient seuls à grandir. Posée sur la page entière
+ * (globals.css) et retenue sur l'appareil pour le premier dessin (src/app/layout.tsx), l'exception d'un projet restant chez lui, comme le clair ou le sombre.
+ */
+const TEXTE = "ecs-texte";
+export function poserLeTexte(compte: SynaTextSize | undefined, projet?: { id: string; choix: SynaTextSize | undefined }) {
+  const garder = (cle: string, v: SynaTextSize | undefined) => { try { if (v) localStorage.setItem(cle, v); else localStorage.removeItem(cle); } catch { /* stockage indisponible : la taille se pose après le premier dessin */ } };
+  garder(TEXTE, compte);
+  if (projet) garder(`${TEXTE}:${projet.id}`, projet.choix);
+  const r = document.documentElement;
+  if ((projet?.choix ?? compte) === "large") r.dataset.texte = "large"; else delete r.dataset.texte;
+}
+
+/** Posés dans le cadre du Studio : hors d'un projet aussi, l'apparence et la taille du texte du compte s'affichent (la liste des projets d'un autre appareil les ignorait). Dans un projet, `syna-prefs.tsx` s'en charge. */
+export function ApparenceDuCompte({ choix, texte }: { choix: SynaAppearance | null; texte?: SynaTextSize }) {
   const dansUnProjet = !!useParams<{ projectId?: string }>().projectId;
   useEffect(() => { if (!dansUnProjet && !choixFaitIci()) poserApparence(choix); }, [choix]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!dansUnProjet) poserLeTexte(texte); }, [texte]); // eslint-disable-line react-hooks/exhaustive-deps
+  // L'accueil public et les pages sans compte gardent leur taille.
+  useEffect(() => () => { delete document.documentElement.dataset.texte; }, []);
   return null;
 }
 

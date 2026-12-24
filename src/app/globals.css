@@ -83,6 +83,18 @@
 }
 
 html { -webkit-text-size-adjust: 100%; }
+/* « Taille du texte : Grande » (Personnaliser l'interface, src/components/apparence.ts) : tout le Studio, fenêtres comprises, dans le rapport de 16 pour 14. Les
+   aperçus du site sont d'autres pages : ils gardent leur vraie taille. */
+html[data-texte="large"] { --text-xs: .86rem; --text-sm: 1rem; --text-base: 1.125rem; --text-lg: 1.28rem; --text-xl: 1.4rem; --text-2xl: 1.68rem; }
+html[data-texte="large"] .text-\[10px\] { font-size: 11.5px; }
+html[data-texte="large"] .text-\[11px\] { font-size: 12.5px; }
+html[data-texte="large"] .text-\[11\.5px\] { font-size: 13px; }
+html[data-texte="large"] .text-\[13px\], html[data-texte="large"] .text-\[0\.8125rem\] { font-size: 15px; }
+html[data-texte="large"] .text-\[13\.5px\] { font-size: 15.5px; }
+html[data-texte="large"] .text-\[0\.875rem\] { font-size: 1rem; }
+html[data-texte="large"] .text-\[15px\], html[data-texte="large"] .text-\[0\.9375rem\], html[data-texte="large"] .text-\[0\.95rem\] { font-size: 17px; }
+html[data-texte="large"] .text-\[17px\] { font-size: 19px; }
+html[data-texte="large"] .sm\:text-\[15px\] { font-size: 17px; }
 body { background: var(--paper); color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
 ::selection { background: var(--signal); color: var(--signal-ink); }
 :focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; border-radius: 6px; }

@@ -18,6 +18,7 @@ import { ArrowDown, ArrowUp, BarChart3, Bot, Gauge, CalendarDays, CalendarPlus, 
 import { api, Badge, Button, Card, cx, Empty, Field, Input, Modal, Select, Spinner, Textarea, useApi, useToast } from "../ui";
 import { useLang, useT } from "../i18n";
 import { useBudgetPct } from "../billing-client";
+import { useGarde } from "./garde";
 import { useProject } from "./project-context";
 import { AssetThumb, JobProgress, MediaPicker, useActive, type AssetView } from "./common";
 import { AiWait } from "../wait-time";
@@ -221,10 +222,12 @@ export function SocialStudio({ initial = "calendrier" }: { initial?: Section }) 
  */
 function SceneParScene() {
   const t = useT(), enCours = useActive(["video.scenario", "video.scenes"]).length > 0;
-  const [ouvert, setOuvert] = useState(false);
-  useEffect(() => { if (enCours || new URLSearchParams(window.location.search).has("atelierModele")) setOuvert(true); }, [enCours]);
+  // Ouverte par lui, elle l'est encore à la visite d'après : ses réglages y sont gardés, et il les cherchait.
+  const [garde, garder] = useGarde("publications:scene-par-scene", "non", ["non", "oui"]), [demandee, setDemandee] = useState(false), ouvert = demandee || garde === "oui";
+  const setOuvert = (v: boolean) => { setDemandee(v); garder(v ? "oui" : "non"); };
+  useEffect(() => { if (enCours || new URLSearchParams(window.location.search).has("atelierModele")) setDemandee(true); }, [enCours]);
   return (
-    <details open={ouvert} onToggle={(e) => { if (e.target === e.currentTarget) setOuvert(e.currentTarget.open); }} className="rounded-3xl border border-line bg-card p-5" data-scene-par-scene>
+    <details open={ouvert} onToggle={(e) => { if (e.target === e.currentTarget && e.currentTarget.open !== ouvert) setOuvert(e.currentTarget.open); }} className="rounded-3xl border border-line bg-card p-5" data-scene-par-scene>
       <summary className="cursor-pointer select-none font-display text-lg font-semibold">{t("Régler la vidéo scène par scène (scénario, photos, voix)", "Set the video scene by scene (scenario, photos, voice)")}</summary>
       <div className="mt-4">{ouvert && <GuidedVideo as="post" />}</div>
     </details>

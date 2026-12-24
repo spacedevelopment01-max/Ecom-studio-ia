@@ -43,7 +43,7 @@ export async function saveAttachment(user: User, cid: string, file: { name: stri
   const c = one<{ user_id: string; project_id: string | null }>("SELECT user_id,project_id FROM agent_conversations WHERE id=?", cid);
   if (!c || c.user_id !== user.id) throw new HttpError(404, L("Conversation introuvable.", "Conversation not found."));
   if (c.project_id) requirePlan(user, c.project_id);
-  if (/\.(html?|xhtml|xml|js|mjs|exe|sh|bat|cmd|php|svg)$/i.test(file.name)) throw new HttpError(415, L("Type de fichier actif refusé.", "Active file type refused."));
+  if (/\.(html?|xhtml|xml|js|mjs|exe|sh|bat|cmd|php|svg)$/i.test(file.name)) throw new HttpError(415, L("Ce fichier ne peut pas être joint : envoyez une photo, un PDF, un texte ou un tableau.", "This file can't be attached: send a photo, a PDF, a text or a spreadsheet."));
   const mime = await checkedUpload(file.data, file.name, file.type || "application/octet-stream");
   const kind = kindOf(mime, file.name);
   if (!file.data.length || file.data.length > MAX_ATTACHMENT_BYTES[kind]) throw new HttpError(413, L("Fichier vide ou trop volumineux.", "File empty or too large."));
