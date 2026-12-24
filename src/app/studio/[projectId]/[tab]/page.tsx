@@ -5,6 +5,8 @@ import { one } from "@/lib/db";
 import { runWithLang, serverLang } from "@/lib/i18n-server";
 import { dashboardOf } from "@/lib/syna-agent/dashboard";
 import { ProjectDashboard } from "@/components/studio/project-dashboard";
+import { RelireAuRetour } from "@/components/studio/relire-au-retour";
+import { randomUUID } from "node:crypto";
 import { suiviDuProjet } from "@/lib/syna-agent/rendez-vous";
 import { saisonDuProjet } from "@/lib/saison/campagnes";
 import { loadProject } from "@/lib/projects";
@@ -31,7 +33,7 @@ export default async function Page({ params }: { params: Promise<{ tab: string; 
     const v = vieDuProjet(projectId);
     const a = v ? anniversaire(v.creeLe) : null;
     const vie = v && a ? { ...v, eclat: eclatDuSite(v.activite), annees: a.annees, anniversaireCetteSemaine: a.cetteSemaine, prochainAnniversaire: a.prochain } : null;
-    return <ProjectDashboard data={data} suivi={suivi} saison={saison} vie={vie} nouveautes={nouveautesVues(user!.id)} />;
+    return <><RelireAuRetour lecture={randomUUID()} /><ProjectDashboard data={data} suivi={suivi} saison={saison} vie={vie} nouveautes={nouveautesVues(user!.id)} /></>;
   }
   return <TabView tab={tab} />;
 }
