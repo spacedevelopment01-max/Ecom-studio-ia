@@ -115,6 +115,14 @@ export function useApi<T = any>(url: string | null, opts: { poll?: number } = {}
       poller.stop();
     };
   }, [url, opts.poll, load]);
+  // SINA, ou une tâche de fond, vient de finir quelque chose pour ce projet : l'écran ouvert se relit, quel qu'il soit. Le client à qui elle dit « ton devis est
+  // prêt » le voit apparaître sans recharger la page (une dizaine d'onglets ne le faisaient pas). Rien n'a changé : l'écran garde ce qu'il a.
+  useEffect(() => {
+    if (!url?.startsWith("/api/projects/")) return;
+    const fini = (e: Event) => { if (String((e as CustomEvent).detail ?? "").endsWith("/tache-finie")) void load(true); };
+    window.addEventListener("studio:ecrit", fini);
+    return () => window.removeEventListener("studio:ecrit", fini);
+  }, [url, load]);
   const reload = useCallback(() => load(true), [load]);
   return { data, error, loading, reload, setData };
 }
