@@ -823,7 +823,9 @@ function Clients({ d, reload }: { d: Dashboard; reload: () => Promise<unknown> }
   const toast = useToast();
   const [seg, setSeg] = useState<"tous" | "inactifs" | "limite" | ClientRow["segment"]>("tous");
   const [q, setQ] = useState("");
-  const [credit, setCredit] = useState<{ user: ClientRow; value: string } | null>(null);
+  const [credit, setCredit] = useState<{ user: ClientRow; value: string; budget?: string } | null>(null);
+  // Un abonnement par projet, chacun avec son budget : avec plusieurs, il choisit lequel baisser.
+  const { data: siens } = useApi<{ budgets: { cle: string; projet: string | null }[] }>(credit ? `/api/admin/users/${credit.user.id}` : null), plusieurs = (siens?.budgets.length ?? 0) > 1;
   const [reset, setReset] = useState<{ user: ClientRow; url: string | null; loading: boolean } | null>(null);
   const resetLink = async (u: ClientRow) => {
     setReset({ user: u, url: null, loading: true });
@@ -906,9 +908,11 @@ function Clients({ d, reload }: { d: Dashboard; reload: () => Promise<unknown> }
             // Le budget ne peut que baisser : « 10 » veut dire la même chose que « -10 » (le clavier d'un téléphone n'a pas toujours le signe moins).
             const n = -Math.abs(Number(credit.value.replace(",", ".")));
             if (!credit.value.trim() || !n) return toast("bad", t("Écrivez le montant à retirer, par exemple -10.", "Enter the amount to remove, for example -10."));
-            if (await act(credit.user.id, { creditEur: n, note: t("Ajustement du budget IA par l'administration", "AI budget adjusted by the admin") })) setCredit(null);
+            if (plusieurs && !credit.budget) return toast("bad", t("Choisissez d'abord le projet.", "Choose the project first."));
+            if (await act(credit.user.id, { creditEur: n, ...(plusieurs ? { budget: credit.budget } : {}), note: t("Ajustement du budget IA par l'administration", "AI budget adjusted by the admin") })) setCredit(null);
           }}>
             <p className="text-sm text-ink-2">{t(`Compte : ${credit.user.email}. Ce budget interne protège la marge ; le client ne le voit jamais (il voit ses quotas).`, `Account: ${credit.user.email}. This internal budget protects the margin; the customer never sees it (they see their quotas).`)}</p>
+            {plusieurs && <label className="grid gap-1.5 text-sm font-medium">{t("Le projet dont on baisse le budget", "The project whose budget is lowered")}<Select value={credit.budget ?? ""} onChange={(e) => setCredit({ ...credit, budget: e.target.value })}><option value="">{t("Choisir un projet…", "Choose a project…")}</option>{siens!.budgets.map((b, i) => <option key={b.cle} value={b.cle}>{b.projet ?? t(`Abonnement ${i + 1}, sans projet`, `Subscription ${i + 1}, no project`)}</option>)}</Select></label>}
             <label className="grid gap-1.5 text-sm font-medium">{t("Montant à retirer, en euros (nombre négatif). Le budget ne peut pas être augmenté à la main : il vaut 40 % du prix HT du forfait, plus 50 % du HT des packs payés.", "Amount to remove, in euros (negative number). The budget can't be raised by hand: it is 40% of the plan's net price, plus 50% of the net price of paid packs.")}<Input value={credit.value} onChange={(e) => setCredit({ ...credit, value: e.target.value })} inputMode="decimal" autoFocus /></label>
             <div className="flex justify-end gap-2"><Button type="button" variant="ghost" onClick={() => setCredit(null)}>{t("Annuler", "Cancel")}</Button><Button type="submit">{t("Appliquer", "Apply")}</Button></div>
           </form>

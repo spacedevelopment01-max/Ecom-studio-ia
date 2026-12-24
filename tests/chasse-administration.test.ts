@@ -157,9 +157,16 @@ describe("les abonnements vus par l'administration", () => {
     const cle = createSubscription(u.id, { plan: "vendre", source: "stripe", status: "active" }), avant = balance(cle).available;
     expect((await POST(envoi(`/api/admin/users/${u.id}`, { creditEur: -2 }), pour({ uid: u.id }))).status).toBe(200);
     expect(avant - balance(cle).available).toBe(2 * EUR);
-    createSubscription(u.id, { plan: "creer", source: "stripe", status: "active" });
+    const seconde = createSubscription(u.id, { plan: "creer", source: "stripe", status: "active" });
     const refus = await POST(envoi(`/api/admin/users/${u.id}`, { creditEur: -2 }), pour({ uid: u.id }));
     expect([refus.status, (await refus.json()).error]).toEqual([409, expect.stringContaining("plusieurs abonnements")]);
+    // Le projet choisi : son budget seul baisse ; celui d'un autre compte n'est jamais touché.
+    const { GET } = await import("@/app/api/admin/users/[uid]/route"), un = balance(cle).available, deux = balance(seconde).available;
+    expect((await (await GET(new Request("http://studio.test/x"), pour({ uid: u.id }))).json()).budgets.map((b: { cle: string }) => b.cle)).toEqual([cle, seconde]);
+    expect((await POST(envoi(`/api/admin/users/${u.id}`, { creditEur: -1, budget: seconde }), pour({ uid: u.id }))).status).toBe(200);
+    expect([un - balance(cle).available, deux - balance(seconde).available]).toEqual([0, EUR]);
+    const autre = await compte(), chezLui = createSubscription(autre.id, { plan: "creer", source: "stripe", status: "active" });
+    expect((await POST(envoi(`/api/admin/users/${u.id}`, { creditEur: -1, budget: chezLui }), pour({ uid: u.id }))).status).toBe(404);
   });
 
   it("un geste garde la période choisie", async () => {
