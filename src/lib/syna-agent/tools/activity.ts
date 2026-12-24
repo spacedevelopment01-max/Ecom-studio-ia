@@ -7,6 +7,8 @@ import { L } from "../../i18n-server";
 import type { AgentTool } from "../types";
 import { etapeDesAnglesPassee, journeyOf, ouvrirLaSuite, setStep, updateJourney } from "../journey";
 import { activityGaps, activityPlan, companyLater, companyNone, saveCompany, COMPANY_FIELDS } from "../activity";
+import { changerDeFuseau } from "../../fuseau-du-projet";
+import { FUSEAUX, fuseauDit } from "../../fuseaux";
 import { project } from "./common";
 
 const planTool: AgentTool<Record<string, never>> = {
@@ -34,12 +36,13 @@ const planTool: AgentTool<Record<string, never>> = {
   },
 };
 
-const companyTool: AgentTool<{ fields?: Record<string, string | undefined>; later?: string[]; none?: string[]; addressDiscreet?: boolean }> = {
+const companyTool: AgentTool<{ fields?: Record<string, string | undefined>; later?: string[]; none?: string[]; addressDiscreet?: boolean; fuseau?: string }> = {
   name: "activity.company", module: "activité", kind: "write", needsProject: true,
-  description: `Étape 5 gratuite. Coordonnées du client MOT POUR MOT (rien d'ajouté ni reformulé, même le statut). ${COMPANY_FIELDS.map((f) => `${f.key} = ${f.label}`).join(", ")}. Facultatifs seuls, later reporte, none exclut sans redemander. addressDiscreet = « adresse discrète ». true limite l’adresse au légal, affiche la zone desservie, jamais pied, contact, carte ou itinéraire. false si accueil public et adresse souhaitée. Sans local public, demande puis privilégie true si doute. Respecte ce choix sur tout le site.`,
-  args: z.object({ fields: z.object(Object.fromEntries(COMPANY_FIELDS.map((f) => [f.key, z.string().min(1).max(600).optional()])) as Record<string, z.ZodOptional<z.ZodString>>).strict().optional(), later: z.array(z.enum(COMPANY_FIELDS.map((f) => f.key) as [string, ...string[]])).max(9).optional(), none: z.array(z.enum(COMPANY_FIELDS.map((f) => f.key) as [string, ...string[]])).max(7).optional(), addressDiscreet: z.boolean().optional() }).strict(),
+  description: `Étape 5 gratuite. Coordonnées du client MOT POUR MOT (rien d'ajouté ni reformulé, même le statut). ${COMPANY_FIELDS.map((f) => `${f.key} = ${f.label}`).join(", ")}. Facultatifs seuls, later reporte, none exclut sans redemander. addressDiscreet = « adresse discrète ». true limite l’adresse au légal, affiche la zone desservie, jamais pied, contact, carte ou itinéraire. false si accueil public et adresse souhaitée. Sans local public, demande puis privilégie true si doute. Respecte ce choix sur tout le site. fuseau : seulement s'il vit hors de la France métropolitaine ; ses publications et ses rappels suivent l'heure de chez lui.`,
+  args: z.object({ fields: z.object(Object.fromEntries(COMPANY_FIELDS.map((f) => [f.key, z.string().min(1).max(600).optional()])) as Record<string, z.ZodOptional<z.ZodString>>).strict().optional(), later: z.array(z.enum(COMPANY_FIELDS.map((f) => f.key) as [string, ...string[]])).max(9).optional(), none: z.array(z.enum(COMPANY_FIELDS.map((f) => f.key) as [string, ...string[]])).max(7).optional(), addressDiscreet: z.boolean().optional(), fuseau: z.enum(FUSEAUX.map((f) => f.id) as [string, ...string[]]).optional() }).strict(),
   run: (ctx, a) => {
     const p = project(ctx);
+    const recalees = a.fuseau ? changerDeFuseau(p.id, a.fuseau) : 0, heure = a.fuseau ? `à l'heure de ${fuseauDit(a.fuseau, "fr")}${recalees ? `, ${recalees} publication(s) prévue(s) recalée(s)` : ""}` : "";
     const saved = a.fields || typeof a.addressDiscreet === "boolean" ? saveCompany(p.id, { ...(a.fields ?? {}), ...(typeof a.addressDiscreet === "boolean" ? { addressDiscreet: a.addressDiscreet } : {}) } as any) : null;
     const discreet = typeof a.addressDiscreet === "boolean" ? (a.addressDiscreet ? "adresse discrète : elle ne s'écrit que dans les informations légales" : "adresse affichée sur le site") : "";
     // Libellés du client (essai réel du 7 novembre : « legalName, email » affiché tel quel).
@@ -50,9 +53,10 @@ const companyTool: AgentTool<{ fields?: Record<string, string | undefined>; late
     const refused = [...(a.later ?? []).filter((k) => !postponed.includes(k as any)), ...(a.none ?? []).filter((k) => !declined.includes(k as any))];
     return {
       ok: !refused.length,
-      summary: L(`${[Object.keys(a.fields ?? {}).length ? `Coordonnées enregistrées : ${Object.keys(a.fields ?? {}).map(label).join(", ")}` : "", postponed.length ? `à donner plus tard : ${postponed.map(label).join(", ")}` : "", declined.length ? `pas sur le site (ton choix) : ${declined.map(label).join(", ")}` : "", discreet].filter(Boolean).join(" ; ").replace(/^./, (c) => c.toUpperCase()) || "Rien d'enregistré"}${refused.length ? ` ; impossible (obligatoire pour le site) : ${refused.map(label).join(", ")}` : ""}.`, "Company details saved."),
+      summary: L(`${[Object.keys(a.fields ?? {}).length ? `Coordonnées enregistrées : ${Object.keys(a.fields ?? {}).map(label).join(", ")}` : "", postponed.length ? `à donner plus tard : ${postponed.map(label).join(", ")}` : "", declined.length ? `pas sur le site (ton choix) : ${declined.map(label).join(", ")}` : "", discreet, heure].filter(Boolean).join(" ; ").replace(/^./, (c) => c.toUpperCase()) || "Rien d'enregistré"}${refused.length ? ` ; impossible (obligatoire pour le site) : ${refused.map(label).join(", ")}` : ""}.`, "Company details saved."),
       changes: [...Object.entries(a.fields ?? {}).filter((e): e is [string, string] => typeof e[1] === "string").map(([k, v]) => ({ module: "activité", object: COMPANY_FIELDS.find((f) => f.key === k)!.label, summary: v, after: saved?.[k as keyof typeof saved] ?? null, verified: saved?.[k as keyof typeof saved] === v.trim() })),
-        ...(typeof a.addressDiscreet === "boolean" ? [{ module: "activité", object: L("Adresse sur le site", "Address on the site"), summary: discreet, after: saved?.addressDiscreet ?? null, verified: saved?.addressDiscreet === a.addressDiscreet }] : [])],
+        ...(typeof a.addressDiscreet === "boolean" ? [{ module: "activité", object: L("Adresse sur le site", "Address on the site"), summary: discreet, after: saved?.addressDiscreet ?? null, verified: saved?.addressDiscreet === a.addressDiscreet }] : []),
+        ...(a.fuseau ? [{ module: "activité", object: L("Heure de l'entreprise", "Business time zone"), summary: heure, after: a.fuseau, verified: project(ctx).settings.timezone === a.fuseau }] : [])],
     };
   },
 };

@@ -7,6 +7,7 @@ import { hmac, randomToken } from "./secrets";
 import { appUrl } from "./settings";
 import { sendMailInBackground } from "./mail";
 import { L, setUserLang } from "./i18n-server";
+import { fuseauDeLaListe, fuseauValable } from "./fuseaux";
 import { pick, type Lang } from "./i18n";
 
 export const REGISTRATION_TTL_MS = 3600_000;
@@ -31,7 +32,7 @@ export function registrationTokenValid(token: string): boolean {
   return !!one("SELECT 1 FROM pending_registrations WHERE token_hash=? AND expires_at>?", hmac(token), now());
 }
 
-export async function confirmRegistration(token: string, password: string): Promise<{ user: User; next: string }> {
+export async function confirmRegistration(token: string, password: string, fuseau?: string): Promise<{ user: User; next: string }> {
   const pending = /^[\w-]{40,100}$/.test(token) ? one<Pending>("SELECT * FROM pending_registrations WHERE token_hash=? AND expires_at>?", hmac(token), now()) : null;
   // Un simple clic involontaire ne confirme pas une inscription précréée par un tiers avec son propre mot de passe.
   if (!pending) throw new HttpError(400, L("Ce lien est expiré ou a déjà été utilisé. Recommencez l'inscription, ou connectez-vous.", "This link has expired or was already used. Register again, or sign in."), "invalid_token");
@@ -45,6 +46,8 @@ export async function confirmRegistration(token: string, password: string): Prom
     run("DELETE FROM pending_registrations WHERE email=?", p.email);
     saveIdea(uid, p.project_idea);
     setUserLang(uid, p.language);
+    // Ses projets naîtront à l'heure de chez lui ; elle se change ensuite dans « Votre entreprise », ou en le disant à SINA.
+    if (fuseauValable(fuseau)) run("UPDATE users SET timezone=? WHERE id=?", fuseauDeLaListe(fuseau), uid);
     return { user: one<User>("SELECT id,email,name,role,timezone,created_at FROM users WHERE id=?", uid)!, next: p.next_path };
   });
   if (!result) throw new HttpError(400, L("Ce lien est expiré ou a déjà été utilisé. Recommencez l'inscription, ou connectez-vous.", "This link has expired or was already used. Register again, or sign in."), "invalid_token");

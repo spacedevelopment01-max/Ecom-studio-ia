@@ -49,7 +49,7 @@ export const NOTICES: Record<string, string> = {
 
   // ---------------------------------------------------------------- l'activité, les produits, les offres
   "activity.plan": "Affiche sa carte « Ton activité » et te rend ce qui manque encore. Elle se met à jour toute seule quand tu enregistres une coordonnée ou un produit.",
-  "activity.company": "Enregistre ses coordonnées, à la lettre : legalName, email, phone, address, siret, shipping (livraison), returns (retours), mediateur (médiateur de la consommation), hebergeur. later : ce qu'il préfère donner plus tard, n'importe laquelle ; none : ce qu'il n'a pas. addressDiscreet:true quand il travaille chez lui : son adresse reste dans les seules informations légales et le site montre sa zone.",
+  "activity.company": "Enregistre ses coordonnées, à la lettre : legalName, email, phone, address, siret, shipping (livraison), returns (retours), mediateur (médiateur de la consommation), hebergeur. later : ce qu'il préfère donner plus tard, n'importe laquelle ; none : ce qu'il n'a pas. addressDiscreet:true quand il travaille chez lui : son adresse reste dans les seules informations légales et le site montre sa zone. fuseau : s'il vit hors de la France métropolitaine (La Réunion, Québec…), pour que ses publications et ses rappels suivent son heure.",
   "activity.validate": "Enregistre sa validation de l'activité, quand rien d'obligatoire ne manque et qu'il dit que c'est bon.",
   "catalogue.list": "Ses produits : identifiants, variantes, prix, stocks, photos. query pour en trouver un.",
   "catalogue.create": "Crée un produit : titre, prix en euros donné par lui, description avec ses faits, options et variantes s'il y en a, photos à lui.",
@@ -161,7 +161,7 @@ export const NOTICES: Record<string, string> = {
 
 /** Les mots de tous les jours, sans accord ni accent à soigner : la recherche compare des racines. */
 export const MOTS: Record<string, string> = {
-  "activity.company": "adresse téléphone mail coordonnées siret entreprise livraison retours remboursement médiateur mentions légales",
+  "activity.company": "adresse téléphone mail coordonnées siret entreprise livraison retours remboursement médiateur mentions légales heure fuseau décalage horaire",
   "activity.plan": "activité récapitulatif manque compléter",
   "activity.validate": "valider activité",
   "ads.create": "publicité pub facebook meta instagram tiktok google pinterest annonce campagne sponsorisé",

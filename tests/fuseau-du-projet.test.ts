@@ -10,6 +10,8 @@ import { id as neuf, now, one, run } from "@/lib/db";
 import { changerDeFuseau } from "@/lib/fuseau-du-projet";
 import { FUSEAUX, fuseauDeLaListe, fuseauDit, fuseauValable } from "@/lib/fuseaux";
 import { loadProject } from "@/lib/projects";
+import { activityTools } from "@/lib/syna-agent/tools/activity";
+import { creerAgenda } from "@/lib/agenda";
 
 const REUNION = "Indian/Reunion";
 
@@ -59,5 +61,22 @@ describe("changer d'heure", () => {
     const a = one<{ section: string; version: number }>("SELECT section, version FROM agenda_studio WHERE project_id=?", pid)!;
     expect(JSON.parse(a.section).settings).toEqual({ timezone: REUNION, slot_step: 30 });
     expect(a.version).toBe(2);
+  });
+
+  it("SINA la change quand il lui dit d'où il écrit, et l'agenda naît à la bonne heure", async () => {
+    const u = await account(), pid = project(u) as string, outil = activityTools.find((x) => x.name === "activity.company")!, prevue = publication(pid, "2099-06-10T09:30:00Z");
+    const r = await outil.run({ user: u, projectId: pid, conversationId: "x" } as never, { fuseau: REUNION } as never);
+    expect(r).toMatchObject({ ok: true, changes: [expect.objectContaining({ after: REUNION, verified: true })] });
+    expect(r.summary).toMatch(/La Réunion, 1 publication/);
+    expect(heure(prevue)).toBe(`2099-06-10 11:30 ${REUNION}`);
+    run("UPDATE projects SET business_type='services' WHERE id=?", pid);
+    expect(creerAgenda(pid).section.settings).toMatchObject({ timezone: REUNION });
+  });
+
+  it("à l'inscription, son compte prend l'heure de son appareil ; ses projets naissent à cette heure-là", async () => {
+    const { requestRegistration, confirmRegistration } = await import("@/lib/registration"), { hmac, randomToken } = await import("@/lib/secrets"), jeton = randomToken(32), email = `ile-${neuf()}@essai.test`;
+    await requestRegistration({ email, password: "un-mot-de-passe", name: "Île", lang: "fr", next: "/studio" });
+    run("UPDATE pending_registrations SET token_hash=? WHERE email=?", hmac(jeton), email);
+    expect((await confirmRegistration(jeton, "un-mot-de-passe", REUNION)).user.timezone).toBe(REUNION);
   });
 });

@@ -75,7 +75,7 @@ export function creerAgenda(pid: string): Agenda {
     const tous = [...blocs, membre];
     const section = {
       type: "an-salon",
-      settings: { booking_mode: "demo", timezone: "Europe/Paris", address: s.address, notify_email: s.email, slot_step: 30, horizon_days: 90, lead_minutes: 120, cancel_hours: 24, closures: "" },
+      settings: { booking_mode: "demo", timezone: p.settings.timezone || "Europe/Paris", address: s.address, notify_email: s.email, slot_step: 30, horizon_days: 90, lead_minutes: 120, cancel_hours: 24, closures: "" },
       blocks: Object.fromEntries(tous), block_order: tous.map(([k]) => k),
     } as unknown as SectionInstance;
     run("INSERT INTO agenda_studio (project_id, section, version, updated_at) VALUES (?,?,1,?)", pid, JSON.stringify(section), now());
