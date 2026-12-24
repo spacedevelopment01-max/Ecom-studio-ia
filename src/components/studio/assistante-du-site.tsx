@@ -27,7 +27,7 @@ function Question({ q, repondre, laisser, occupe, prete }: { q: VueAssistante["q
   const t = useT(), [ouverte, setOuverte] = useState(false), [texte, setTexte] = useState("");
   return (
     <li className="rounded-2xl border border-line p-3 text-sm" data-question-du-site>
-      <p className="font-medium [overflow-wrap:anywhere]">« {insecables(q.question)} »</p>
+      <p className="font-medium [overflow-wrap:anywhere]">«&nbsp;{insecables(q.question)}&nbsp;»</p>
       <p className="mt-0.5 text-xs text-muted">{q.fois > 1 ? t(`Posée ${q.fois} fois, la dernière le ${formatDate(q.at)}`, `Asked ${q.fois} times, last on ${formatDate(q.at)}`) : t(`Le ${formatDate(q.at)}`, `On ${formatDate(q.at)}`)}</p>
       {ouverte ? (
         <form className="mt-2 grid gap-2" onSubmit={(e) => { e.preventDefault(); if (texte.trim().length > 1) void repondre(texte); }}>

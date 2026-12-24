@@ -103,7 +103,7 @@ function Plan({ c, projectId, envoyer, occupe, idPlan }: { c: Campagne; projectI
         <p className={titre}><Tag className="size-4 text-muted" aria-hidden />{c.offre.question}</p>
         {repondue && !ecrire ? (
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
-            <p className="min-w-0 flex-1 basis-40 text-sm text-ink-2 [overflow-wrap:anywhere]">{c.offre.reponse ? <>« {c.offre.reponse} »</> : t("Sans offre : c'est noté.", "No offer: noted.")}</p>
+            <p className="min-w-0 flex-1 basis-40 text-sm text-ink-2 [overflow-wrap:anywhere]">{c.offre.reponse ? <>«&nbsp;{c.offre.reponse}&nbsp;»</> : t("Sans offre : c'est noté.", "No offer: noted.")}</p>
             <button type="button" className={petit} onClick={() => setEcrire(true)}>{t("Changer", "Change")}</button>
           </div>
         ) : (

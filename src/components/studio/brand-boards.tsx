@@ -450,7 +450,7 @@ function Planche({ x, label, chosen, faded, canChoose, busy, onChoose }: { x: Bo
         <div className="bb-3">
           <div className="bb-tile" data-confession={support > 0 ? "appuye" : "hypothese"}>
             <small>{t("Ce que ton client pense sans le dire", "What your customer thinks quietly")}</small>
-            <p>« {b.idea.confession} »</p>
+            <p>«&nbsp;{b.idea.confession}&nbsp;»</p>
             <span className="bb-note">{support > 0 ? t(`Appuyé par ${support} parole${support > 1 ? "s" : ""} réelle${support > 1 ? "s" : ""} de clients.`, `Backed by ${support} real customer quote(s).`) : t("Hypothèse : pas encore de parole réelle pour l'appuyer.", "Hypothesis: no real quote backs it yet.")}</span>
           </div>
           <div className="bb-tile"><small>{t("Ce que croit la marque", "What the brand believes")}</small><p>{b.idea.belief}</p></div>
@@ -663,7 +663,7 @@ function IdentityCard({ x, canChoose, busy, onChoose }: { x: BoardCard; canChoos
           {shotOk(shots.site) && <div className="ic-tile ic-phone" data-card-site><Photo shot={shots.site} alt={b.site.headline} /></div>}
           <div className="ic-tile ic-pal"><div className="ic-sw" aria-hidden>{(["dark", "primary", "accent", "secondary", "light"] as const).map((r) => <i key={r} style={{ background: safeHex(p[r]) }} />)}</div><span className="ic-cap">{t("Couleurs", "Colours")}</span></div>
         </div>
-        <p className="ic-idea" style={{ fontWeight: headWeight }}>« {b.idea.belief} »</p>
+        <p className="ic-idea" style={{ fontWeight: headWeight }}>«&nbsp;{b.idea.belief}&nbsp;»</p>
         <dl className="ic-dl">
           {nameLine && <div><dt>{t("Le nom", "The name")}</dt><dd>{nameLine}</dd></div>}
           {free && <div><dt>{t("Adresse libre", "Free address")}</dt><dd>{free}</dd></div>}
@@ -688,7 +688,7 @@ function Study({ s }: { s: StudyCard }) {
     <section className="min-w-0 overflow-hidden rounded-xl border border-line bg-card p-4 text-sm" data-brand-study>
       <h3 className="text-sm font-semibold">{t("Ce que j'ai compris de ton marché", "What I understood about your market")}</h3>
       <p className="mt-1 text-xs text-muted">{s.sources > 0 ? t(`J'ai lu ${s.sources} page${s.sources > 1 ? "s" : ""} et gardé ${s.quoteCount} parole${s.quoteCount > 1 ? "s" : ""} de clients, mot pour mot.`, `I read ${s.sources} page(s) and kept ${s.quoteCount} customer quote(s), word for word.`) : t("Ma recherche sur le web n'a rien donné : je n'ai lu aucune parole réelle de clients.", "My web research returned nothing: I read no real customer quotes.")}</p>
-      {s.quotes.length > 0 && <ul className="mt-2 grid grid-cols-1 gap-2 @2xl:grid-cols-2">{s.quotes.map((q, i) => <li key={i} className="min-w-0 overflow-hidden rounded-lg border-l-4 border-ink bg-paper px-3 py-2 text-xs"><span className="block break-words">« {q.text} »</span>{/^https?:\/\//i.test(q.url) && <a className="mt-0.5 block truncate text-[11px] text-muted underline" href={q.url} target="_blank" rel="noreferrer noopener">{q.url.replace(/^https?:\/\/(www\.)?/, "").slice(0, 60)}</a>}</li>)}</ul>}
+      {s.quotes.length > 0 && <ul className="mt-2 grid grid-cols-1 gap-2 @2xl:grid-cols-2">{s.quotes.map((q, i) => <li key={i} className="min-w-0 overflow-hidden rounded-lg border-l-4 border-ink bg-paper px-3 py-2 text-xs"><span className="block break-words">«&nbsp;{q.text}&nbsp;»</span>{/^https?:\/\//i.test(q.url) && <a className="mt-0.5 block truncate text-[11px] text-muted underline" href={q.url} target="_blank" rel="noreferrer noopener">{q.url.replace(/^https?:\/\/(www\.)?/, "").slice(0, 60)}</a>}</li>)}</ul>}
       {!!s.mould && <p className="mt-2 text-xs"><b>{t("Ce que font tous tes concurrents\u00a0:", "What all your competitors do:")}</b> {s.mould}</p>}
       {s.competitors.length > 0 && <p className="mt-1 text-xs"><b>{t("Concurrents regardés\u00a0:", "Competitors looked at:")}</b> {s.competitors.join(", ")}</p>}
       {s.substitutes.length > 0 && <p className="mt-1 text-xs"><b>{t("Ce que font les gens à la place\u00a0:", "What people do instead:")}</b> {s.substitutes.join(" ; ")}</p>}

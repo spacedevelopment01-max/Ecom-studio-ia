@@ -82,6 +82,12 @@ describe("chaque onglet s'ouvre bien aligné", () => {
     expect(fautes).toEqual([]);
   });
 
+  it("un guillemet ne quitte jamais son mot pour ouvrir la ligne suivante", () => {
+    // Les phrases passées par `t` s'en occupent seules (i18n.tsx) ; ici, celles écrites directement dans la page.
+    const fautes = fs.globSync("src/components/studio/**/*.tsx").flatMap((f) => lire(f).split("\n").flatMap((l, i) => [...l.matchAll(/« \{(?:[^{}]|\{[^{}]*\})*\} »/g)].filter((m) => l.slice(0, m.index).split("`").length % 2 === 1).map(() => `${f}:${i + 1}`)));
+    expect(fautes).toEqual([]);
+  });
+
   it("la flèche des listes est dans la case", () => {
     const css = lire("src/app/globals.css"), regle = css.match(/^select:not\(\.appearance-none, \[multiple\], \[size\]\) \{([^}]*)\}/m)?.[1] ?? "";
     expect(regle).toMatch(/appearance: none/); expect(regle).toMatch(/padding-right: 2rem/); expect(regle).toMatch(/right \.7rem center/);

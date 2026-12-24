@@ -212,7 +212,7 @@ export default function TabRendezVous() {
                       <div className="min-w-0 text-sm [overflow-wrap:anywhere]">
                         <p><strong>{b.client.name}</strong> · {data.kind === "restaurant" ? t(`${b.party} couvert(s)`, `${b.party} cover(s)`) : b.service}{b.staff && r.staff.length > 1 ? ` · ${b.staff}` : ""}{b.modality ? ` · ${b.modality}` : ""} {b.status === "canceled" && <Badge tone="bad">{t("Annulé", "Canceled")}</Badge>} {rappel && <Badge tone="ok">{t("Rappel envoyé", "Reminder sent")}</Badge>}</p>
                         <p className="text-xs text-muted">{[b.client.phone, b.client.email, b.number].filter(Boolean).join(" · ")}</p>
-                        {b.note && <p className="mt-1 text-xs">« {b.note} »</p>}
+                        {b.note && <p className="mt-1 text-xs">«&nbsp;{b.note}&nbsp;»</p>}
                       </div>
                       {/* SINA ouverte à côté, les gestes passent dessous : à droite, ils écrasaient le nom et la prestation. */}
                       <div className="-ml-3 flex flex-wrap gap-1 @md:col-start-2 @3xl:col-start-auto @3xl:ml-0 @3xl:justify-end">

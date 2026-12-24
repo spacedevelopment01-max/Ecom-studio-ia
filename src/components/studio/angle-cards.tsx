@@ -197,7 +197,7 @@ function AngleCardsAvant({ angles, busy, onChoose, onChange }: { angles: Angles;
                 </div>
                 {!!a.client && <p className="mt-2 text-lg font-bold leading-tight" data-angle-client>{t("Pour\u00a0:", "For:")} {a.client.name}</p>}
                 <h4 className="mt-1 text-sm font-semibold leading-tight opacity-95">{a.title}</h4>
-                <p className="mt-3 text-xl font-bold leading-snug" data-angle-hook>« {a.message} »</p>
+                <p className="mt-3 text-xl font-bold leading-snug" data-angle-hook>«&nbsp;{a.message}&nbsp;»</p>
               </header>
               <div className="flex flex-1 flex-col gap-3 px-4 py-3">
                 {recommended && !!angles.recommendation && <p className="rounded-lg px-3 py-2 text-[11px]" style={{ background: `${band}14`, color: band }}>{angles.recommendation}</p>}
@@ -232,7 +232,7 @@ function AngleCardsAvant({ angles, busy, onChoose, onChange }: { angles: Angles;
                 </dl>
                 {!!a.quotes?.length && <section data-angle-quotes>
                   <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">{t("Ce que disent de vrais acheteurs", "What real buyers say")}</p>
-                  <ul className="mt-1 space-y-1">{a.quotes.map((q) => <li key={q.text} className="italic text-ink/80">« {q.text} »{!!q.url && <> <a className="not-italic underline text-muted" href={q.url} target="_blank" rel="noreferrer">{t("source", "source")}</a></>}</li>)}</ul>
+                  <ul className="mt-1 space-y-1">{a.quotes.map((q) => <li key={q.text} className="italic text-ink/80">«&nbsp;{q.text}&nbsp;»{!!q.url && <> <a className="not-italic underline text-muted" href={q.url} target="_blank" rel="noreferrer">{t("source", "source")}</a></>}</li>)}</ul>
                 </section>}
                 {!!a.proofsToConfirm.length && <section className="rounded-lg border border-dashed border-line px-3 py-2" data-angle-confirm>
                   <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">{t("À me confirmer avant que je l'écrive", "To confirm before I write it")}</p>

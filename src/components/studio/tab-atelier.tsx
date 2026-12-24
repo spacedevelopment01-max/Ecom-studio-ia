@@ -23,6 +23,7 @@ import { FondDeLImage, MediaPicker, PhotoEntiere, type AssetView } from "./commo
 import { useCostConfirm } from "./cost-confirm";
 import { PlanRequired, useCreationLocked } from "../billing-client";
 import { avertissement, type Mode } from "@/lib/atelier/conseil";
+import { insecables } from "@/lib/typographie";
 import type { OutilMontre } from "@/lib/atelier/outils";
 import { lienVideoGuidee, type ModeleVideo } from "@/lib/atelier/modeles-videos";
 
@@ -456,7 +457,7 @@ export function Scene({ etat, mode, setMode, type, setType, decor, setDecor, ajo
       <div className="mt-2 grid max-w-3xl gap-1 text-xs leading-relaxed text-white/65">
         {modeCourant && <p>{pick(modeCourant.aide, lang)}</p>}
         {type === "video" && modeleChoisi?.planSur && modeleChoisi.pourLInstant && <p className="text-[#F3C98B]" data-atelier-photo-animee-barre={modeleChoisi.id}>{t("Photo animée pour l'instant.", "Animated photo for now.")} {pick(modeleChoisi.pourLInstant, lang)}</p>}
-        {type === "image" && geste.conseil && <p data-atelier-conseil>{geste.conseil}</p>}
+        {type === "image" && geste.conseil && <p data-atelier-conseil>{insecables(geste.conseil)}</p>}
         {type === "image" && risque && <p className="text-[#F3C98B]">{risque}</p>}
         <p>{pick(etat.sousLePrix, lang)}</p>
       </div>

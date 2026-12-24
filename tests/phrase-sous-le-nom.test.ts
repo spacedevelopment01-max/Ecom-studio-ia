@@ -108,7 +108,7 @@ describe("2. le choix : librement, la phrase d'une autre esquisse, aucune, ou la
     const esquisses = { max: 2, choix: [] as number[], list: [{ numero: 1, href: "/a/1.png", piste: "" }, { numero: 5, href: "/a/5.png", piste: "", phrase: { texte: "L'éclat de votre voiture", ok: true } }, { numero: 6, href: "/a/6.png", piste: "", phrase: { texte: "Brilance garantie", ok: false } }], logos: [] };
     const html = renderToStaticMarkup(createElement(EsquissesCards, { esquisses, busy: false, onChoose: () => undefined }));
     expect(html).toContain('data-esquisse-phrase="5"');
-    expect(html).toContain("« L&#x27;éclat de votre voiture »");
+    expect(html.replace(/\u00a0/g, " ")).toContain("« L&#x27;éclat de votre voiture »");
     expect(html).toContain('data-esquisse-phrase-douteuse="6"');
     expect(html).not.toContain("Brilance garantie");
     expect(html).toContain("son orthographe n&#x27;est pas sûre");
