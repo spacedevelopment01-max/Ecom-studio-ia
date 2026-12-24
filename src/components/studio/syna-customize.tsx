@@ -119,7 +119,7 @@ export function SynaCustomize({ onClose, docked, creation = false, aCote = docke
           </div>
           {p.stored.project ? (
             <p className="sy-small">{T("Ce projet a ses propres réglages (marqués « ce projet »).", "This project has its own settings (marked “this project”).")} <button type="button" className="ss-link-btn" onClick={p.clearProject}>{T("Suivre de nouveau le compte", "Follow the account again")}</button></p>
-          ) : <p className="sy-small">{T("Priorité : ce projet, puis le compte, puis les valeurs par défaut (Encre).", "Priority: this project, then the account, then defaults (Ink).")}</p>}
+          ) : <p className="sy-small">{T("Ce projet suit les réglages de votre compte. « Ce projet seulement » : ce que vous changez ensuite ne vaut que pour lui.", "This project follows your account's settings. “This project only”: what you change next applies to it alone.")}</p>}
         </div>
       </div>
 
