@@ -180,6 +180,23 @@ describe("la fiche d'un fichier", () => {
   });
 });
 
+describe("la fiche et Canva", () => {
+  it("l'envoi fini, le lien « Ouvrir dans Canva » arrive tout seul, même s'il a duré plus de quelques secondes", async () => {
+    const { AssetViewer } = await import("@/components/studio/asset-viewer");
+    let pret = false;
+    repondre = (d) => (/connections/.test(d.url) ? { connections: [{ provider: "canva", status: "active" }] } : { asset: FICHIER("a", pret ? { meta: { canva: { editUrl: "https://canva.test/x" } } } : {}), versions: [], derived: [], source: null });
+    const e = await afficher(h(AssetViewer, { asset: FICHIER("a") as never, onClose: () => {} }));
+    await pause(10);
+    await cliquer(e.bouton("Envoyer vers Canva"));
+    await pause(300);
+    expect(e.texte()).not.toContain("Ouvrir dans Canva");
+    pret = true;
+    window.dispatchEvent(new CustomEvent("studio:ecrit", { detail: "/api/projects/p/tache-finie" }));
+    await pause(300);
+    expect(e.texte()).toContain("Ouvrir dans Canva");
+  });
+});
+
 describe("Fichiers", () => {
   async function ecran(assets: unknown[] = [FICHIER("a"), FICHIER("b")]) {
     projet.data = { active: [], business: "products" };
@@ -281,6 +298,20 @@ describe("la fiche du produit", () => {
     expect(e.texte()).toContain("Validé");
     await cliquer(e.bouton("Détourer"));
     expect(envois(/cutouts/)[0].corps).toEqual({ action: "redo", assetId: "neuve" });
+  });
+});
+
+describe("les photos du produit", () => {
+  it("des photos ajoutées se montrent même si leur détourage n'a pas pu partir", async () => {
+    const photos: unknown[] = [];
+    projet.data = { business: "products", active: [], ai: { llm: true }, plan: "x", settings: {}, product: { name: "Sac", price: { amount: 1, status: "confirmed" }, facts: [], variants: [], questions: [], summary: "", claimsToAvoid: [], visual: { colors: [] } } };
+    repondre = (d) => { if (/cutouts/.test(d.url)) return refus("Trop de travaux en attente.", 429); if (d.methode === "POST") { photos.push(FICHIER("neuve")); return { assets: [] }; } return /role=original/.test(d.url) ? { assets: [...photos] } : /files/.test(d.url) ? { assets: [] } : /variant-photo/.test(d.url) ? { photos: [] } : { products: [] }; };
+    const { default: TabProduit } = await import("@/components/studio/tab-produit"), e = await afficher(h(TabProduit));
+    await pause(10);
+    await geste(e.tous('input[type="file"]')[0], "onChange", { target: { files: [new File(["x"], "sac.jpg", { type: "image/jpeg" })], value: "" } });
+    await pause(30);
+    expect(e.texte()).toContain("Trop de travaux en attente.");
+    expect(e.aLeBouton("Détourer")).toBe(true);
   });
 });
 
@@ -448,6 +479,16 @@ describe("le site, l'export et ce qui part ailleurs", () => {
     await cliquer(e.bouton("Télécharger mon site pour Shopify"));
     await pause(10);
     expect(etape()).not.toEqual(avant);
+  });
+
+  it("une connexion coupée pendant un téléchargement se dit en français", async () => {
+    repondre = (d) => { if (/export\?/.test(d.url)) throw new TypeError("Failed to fetch"); return /export\/status/.test(d.url) ? ETAT : { connections: [] }; };
+    const e = await fenetre();
+    await pause(10);
+    await cliquer(e.bouton("Télécharger mon site pour Shopify"));
+    await pause(10);
+    expect(e.texte()).toContain("La connexion a coupé.");
+    expect(e.texte()).not.toContain("Failed to fetch");
   });
 
   it("une lecture ratée ne laisse pas « Un instant… » ou « Chargement… » pour toujours", async () => {
