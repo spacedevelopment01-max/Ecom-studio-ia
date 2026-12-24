@@ -236,6 +236,10 @@ export function MobileMenu({ tab, business, isAdmin, billing, onCustomize }: { t
   );
 }
 
+const plier = (x: string) => x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+/** La ligne choisie d'avance : celle dont le nom porte le mot tapé, avant celles qui n'en parlent que dans leur explication (« vidéo » puis Entrée ouvrait l'Atelier). */
+export const ligneDAvance = (noms: readonly string[], q: string): number => Math.max(0, q.trim() ? noms.findIndex((n) => plier(n).includes(plier(q.trim()))) : 0);
+
 /**
  * Recherche rapide (Ctrl+K ou ⌘K) : taper quelques lettres pour aller à un espace du projet, à un autre projet, au
  * compte ou aux tutoriels. Flèches pour choisir, Entrée pour ouvrir, Échap pour fermer.
@@ -246,7 +250,7 @@ export function QuickSearch({ projectId, business }: { projectId: string; busine
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
-  const [sel, setSel] = useState(0);
+  const [choisie, setSel] = useState<number | null>(null);
   const { data } = useApi<{ projects: { id: string; name: string }[] }>(open ? "/api/projects" : null);
   // Les mêmes espaces que le menu : jamais « Biens » ou « Carte » pour un métier qui ne s'en sert pas (sauf celui où l'on est).
   const ctx = navCtx(useProject().data), ici = usePathname().split("/")[3];
@@ -264,7 +268,7 @@ export function QuickSearch({ projectId, business }: { projectId: string; busine
     return () => window.removeEventListener("keydown", onKey);
   }, []);
   useEffect(() => {
-    if (open) (setQ(""), setSel(0));
+    if (open) (setQ(""), setSel(null));
   }, [open]);
   // Échap ferme la recherche où que soit le curseur (pas seulement dans le champ).
   useEffect(() => {
@@ -273,16 +277,16 @@ export function QuickSearch({ projectId, business }: { projectId: string; busine
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
-  // La ligne choisie avec les flèches reste sous les yeux : au-delà de la fenêtre, on ne voyait plus où l'on était.
-  const liste = useRef<HTMLUListElement>(null);
-  useEffect(() => { liste.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" }); }, [sel, q]);
-  const fold = (x: string) => x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const items = [
     ...TABS.filter((x) => x.id === ici || spaceVisible(x.id, ctx)).map((x) => ({ key: x.id, label: tabLabel(x, lang, business), group: t("Espaces du projet", "Project spaces"), href: `/studio/${projectId}/${x.id}`, Icon: tabIcon(x, business), hint: spacePurpose(x.id, lang, business) })),
     ...(data?.projects ?? []).filter((x) => x.id !== projectId).map((x) => ({ key: x.id, label: x.name, group: t("Autres projets", "Other projects"), href: `/studio/${x.id}/pilote`, Icon: Store, hint: null as string | null })),
     { key: "all", label: t("Tous mes projets", "All my projects"), group: t("Compte", "Account"), href: "/studio", Icon: LayoutGrid, hint: null },
     { key: "account", label: t("Mon compte et forfait", "My account and plan"), group: t("Compte", "Account"), href: "/studio/compte", Icon: Settings, hint: null },
-  ].filter((x) => !q.trim() || fold(`${x.label} ${x.hint ?? ""}`).includes(fold(q.trim())));
+  ].filter((x) => !q.trim() || plier(`${x.label} ${x.hint ?? ""}`).includes(plier(q.trim())));
+  const sel = choisie ?? ligneDAvance(items.map((x) => x.label), q);
+  // La ligne choisie avec les flèches reste sous les yeux : au-delà de la fenêtre, on ne voyait plus où l'on était.
+  const liste = useRef<HTMLUListElement>(null);
+  useEffect(() => { liste.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" }); }, [sel, q]);
   const go = (href: string) => {
     setOpen(false);
     router.push(href);
@@ -301,10 +305,10 @@ export function QuickSearch({ projectId, business }: { projectId: string; busine
               <input
                 autoFocus
                 value={q}
-                onChange={(e) => (setQ(e.target.value), setSel(0))}
+                onChange={(e) => (setQ(e.target.value), setSel(null))}
                 onKeyDown={(e) => {
-                  if (e.key === "ArrowDown") (e.preventDefault(), setSel((v) => Math.min(items.length - 1, v + 1)));
-                  else if (e.key === "ArrowUp") (e.preventDefault(), setSel((v) => Math.max(0, v - 1)));
+                  if (e.key === "ArrowDown") (e.preventDefault(), setSel(Math.min(items.length - 1, sel + 1)));
+                  else if (e.key === "ArrowUp") (e.preventDefault(), setSel(Math.max(0, sel - 1)));
                   else if (e.key === "Enter" && items[sel]) go(items[sel].href);
                 }}
                 placeholder={t("Que cherchez-vous ? logo, vidéo, publier…", "What are you looking for? logo, video, post…")}

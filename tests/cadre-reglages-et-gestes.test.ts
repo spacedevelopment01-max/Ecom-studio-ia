@@ -234,7 +234,7 @@ describe("la cloche", () => {
     c.run("INSERT INTO notifications (id,user_id,project_id,level,title,body,created_at) VALUES (?,?,?,?,?,?,?)", `${c.v.id}-9`, c.v.id, null, "info", "9", "", t - 2000);
     jar.token = c.jeton;
     expect((await POST(demande("/api/notifications", "POST", { jusqua: t - 1000 }))).status).toBe(200);
-    const { items } = await (await GET(demande("/api/notifications", "GET"))).json() as { items: { title: string; read_at: number | null }[] };
+    const { items } = await (await GET()).json() as { items: { title: string; read_at: number | null }[] };
     expect(items.map((n) => [n.title, !!n.read_at])).toEqual([["3", false], ["2", true], ["1", true]]);
     expect(c.one<{ read_at: number | null }>("SELECT read_at FROM notifications WHERE id=?", `${c.v.id}-9`)!.read_at).toBeNull();
   });
@@ -251,6 +251,13 @@ describe("le menu, la recherche et la sortie", () => {
     expect(menu).toMatch(/querySelector\('\[aria-selected="true"\]'\)\?\.scrollIntoView\(\{ block: "nearest" \}\)/);
     expect(menu).toContain("onMouseMove={() => i !== sel && setSel(i)}");
     expect(menu).not.toContain("onMouseEnter={() => setSel(i)}");
+  });
+  it("Entrée ouvre l'endroit dont le nom porte le mot tapé, pas le premier qui en parle", async () => {
+    const { ligneDAvance } = await import("@/components/studio/shell"), noms = ["Atelier", "Images", "Vidéos", "Publications"];
+    expect(ligneDAvance(noms, "video")).toBe(2);
+    expect(ligneDAvance(noms, " Vidéo ")).toBe(2);
+    expect(ligneDAvance(noms, "affiche")).toBe(0);
+    expect(ligneDAvance(noms, "")).toBe(0);
   });
   it("« Déconnexion » : l'échec se dit, au menu comme au téléphone ; réussie, la page se recharge entière", () => {
     const f = menu.slice(menu.indexOf("export function useDeconnexion"), menu.indexOf("export function ProjectSwitcher"));
