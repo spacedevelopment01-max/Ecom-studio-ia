@@ -196,8 +196,10 @@ export function Notifications() {
                 <span className="mt-1 block pl-4 text-[11px] text-muted">{formatDate(n.created_at)}</span>
               </>
             );
-            return n.project_id
-              ? <Link key={n.id} href={`/studio/${n.project_id}/${n.lien || "pilote"}`} onClick={() => setOpen(false)} className="block rounded-xl p-3 hover:bg-paper-2">{dedans}</Link>
+            // Sans projet (l'assistance, le compte), le lien est entier.
+            const vers = n.project_id ? `/studio/${n.project_id}/${n.lien || "pilote"}` : n.lien?.startsWith("/") ? n.lien : null;
+            return vers
+              ? <Link key={n.id} href={vers} onClick={() => setOpen(false)} className="block rounded-xl p-3 hover:bg-paper-2">{dedans}</Link>
               : <div key={n.id} className="rounded-xl p-3">{dedans}</div>;
           })}
         </div>

@@ -89,9 +89,9 @@ export function AccountPage() {
         )}
         {/* Mot de passe et déconnexion (visible même si le forfait ne se charge pas) */}
         <SecurityCard />
-        <SupportPanel />
+        <section id="assistance" className="scroll-mt-24"><SupportPanel /></section>
         <PrivacyPanel />
-        {me?.user.role==='admin'&&<SupportPanel queue />}
+        {me?.user.role==='admin'&&<section id="assistance-equipe" className="scroll-mt-24"><SupportPanel queue /></section>}
       </main>
     </div>
   );
