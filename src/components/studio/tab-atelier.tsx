@@ -192,7 +192,7 @@ export default function TabAtelier() {
               <span className="flex items-center gap-1.5 font-medium">{m.epingle && <Pin className="size-3.5 text-[var(--or-texte)]" aria-label={t("Épinglé par SINA", "Pinned by SINA")} />}{pick(m.nom, lang)}</span>
               <span className="mt-1 block text-xs text-muted">{pick(m.idee, lang)}</span>
               {m.offre && <span className="mt-1 block text-xs text-warn">{t("L'image laisse la place de votre offre : vous l'écrivez ensuite dans la publication.", "The image leaves room for your offer: you write it afterwards in the post.")}</span>}
-              {m.dansJours != null && m.dansJours <= 21 && <span className="mt-1 block text-xs">{m.dansJours === 0 ? t("C'est aujourd'hui", "It's today") : t(`Dans ${m.dansJours} jours`, `In ${m.dansJours} days`)}</span>}
+              {m.dansJours != null && m.dansJours <= 21 && <span className="mt-1 block text-xs">{m.dansJours === 0 ? t("C'est aujourd'hui", "It's today") : m.dansJours === 1 ? t("C'est demain", "It's tomorrow") : t(`Dans ${m.dansJours} jours`, `In ${m.dansJours} days`)}</span>}
             </button>
           ))}
         </div>

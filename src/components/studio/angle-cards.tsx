@@ -97,10 +97,12 @@ function StrategyCards({ angles, busy, onChoose, onChange }: { angles: Angles; b
           if (!s) return null;
           const { lignes } = lignesDeLaCarte(s);
           const conditions = conditionsDeLaCarte(s.conditions);
+          // Un angle en réserve est pâli ; son bouton, lui, garde sa force : pâli, il paraissait éteint.
+          const reserve = !!angles.chosen && !mine && "opacity-60";
           return (
-            <article key={a.id} className={cx("flex h-full min-w-0 flex-col rounded-[22px] border", !!angles.chosen && !mine && "opacity-60")}
+            <article key={a.id} className="flex h-full min-w-0 flex-col rounded-[22px] border"
               style={{ background: k.corps, color: k.encre, borderColor: mine ? k.bouton : k.bord, boxShadow: mine ? `0 0 0 2px ${k.bouton}` : undefined, fontFamily: policeTextes }} data-angle={a.id}>
-              <header className="rounded-t-[21px] px-5 pb-6 pt-5 @4xl:px-6" style={{ background: k.sombre, color: k.clair }}>
+              <header className={cx("rounded-t-[21px] px-5 pb-6 pt-5 @4xl:px-6", reserve)} style={{ background: k.sombre, color: k.clair }}>
                 <h4 className="[overflow-wrap:anywhere]" data-angle-titre>
                   <span className="block text-[1.75rem] leading-[1.1]" style={{ fontFamily: policeTitres, fontWeight: titres?.weight ?? 700 }}>{nomDeLAngle(s.titre).nom}</span>
                   {!!nomDeLAngle(s.titre).suite && <span className="mt-1.5 block text-[1rem] font-normal leading-snug opacity-85">{nomDeLAngle(s.titre).suite}</span>}
@@ -110,7 +112,7 @@ function StrategyCards({ angles, busy, onChoose, onChange }: { angles: Angles; b
                 {!!s.signature && <p className="mt-4 text-[0.95rem] leading-snug opacity-90 [overflow-wrap:anywhere]" data-angle-signature>{insecables(sansMarques(s.signature))}</p>}
               </header>
               <div className="flex flex-1 flex-col gap-5 px-5 pb-5 pt-5 @4xl:px-6">
-                <dl className="space-y-4" data-angle-lignes>
+                <dl className={cx("space-y-4", reserve)} data-angle-lignes>
                   {LIGNES.map(({ cle, icone: Icone, fr, en }) => lignes[cle] ? (
                     <div key={cle} className="flex gap-3" data-angle-ligne={cle}>
                       <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full" style={{ background: k.doux, color: k.icone }}><Icone className="size-4" aria-hidden strokeWidth={2} /></span>
@@ -121,11 +123,11 @@ function StrategyCards({ angles, busy, onChoose, onChange }: { angles: Angles; b
                     </div>
                   ) : null)}
                 </dl>
-                {!!conditions.length && <aside className="rounded-2xl px-4 py-3.5" style={{ background: k.doux }} data-angle-conditions>
+                {!!conditions.length && <aside className={cx("rounded-2xl px-4 py-3.5", reserve)} style={{ background: k.doux }} data-angle-conditions>
                   <p className="text-[0.875rem] font-semibold">{t("Avant de lancer cet angle", "Before you launch this angle")}</p>
                   <ul className="mt-2 space-y-2 text-[0.875rem] leading-snug">{conditions.map((x) => <li key={x} className="flex gap-2"><span aria-hidden className="mt-[0.45em] size-1.5 shrink-0 rounded-full" style={{ background: k.icone }} /><span className="min-w-0 [overflow-wrap:anywhere]">{insecables(x)}</span></li>)}</ul>
                 </aside>}
-                <details className="group" data-angle-detail>
+                <details className={cx("group", reserve)} data-angle-detail>
                   <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl text-[0.9375rem] font-semibold underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 [&::-webkit-details-marker]:hidden" style={{ color: k.encre }}>
                     <ChevronDown className="size-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
                     <span className="group-open:hidden">{t("Voir le détail", "See the details")}</span><span className="hidden group-open:inline">{t("Masquer le détail", "Hide the details")}</span>
@@ -187,7 +189,7 @@ function AngleCardsAvant({ angles, busy, onChoose, onChange }: { angles: Angles;
           const role = angles.roles?.[a.id] ?? "sur", band = ROLE_BAND[role];
           const mine = angles.chosen === a.id, recommended = angles.recommendedId === a.id;
           return (
-            <article key={a.id} className={cx("flex flex-col overflow-hidden rounded-2xl border bg-card text-xs", mine ? "ring-2" : "border-line", !!angles.chosen && !mine && "opacity-60")} style={mine ? { borderColor: band, boxShadow: `0 0 0 2px ${band}` } : undefined} data-angle={a.id}>
+            <article key={a.id} className={cx("flex flex-col overflow-hidden rounded-2xl border bg-card text-xs", mine ? "ring-2" : "border-line", !!angles.chosen && !mine && "[&>div>*:not(:last-child)]:opacity-60 [&>header]:opacity-60")} style={mine ? { borderColor: band, boxShadow: `0 0 0 2px ${band}` } : undefined} data-angle={a.id}>
               <header className="px-4 pb-4 pt-3 text-white" style={{ background: band }}>
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-[10px] font-semibold uppercase tracking-wide opacity-90" data-angle-role={role}>{t(ROLE_LABEL[role][0], ROLE_LABEL[role][1])}</p>

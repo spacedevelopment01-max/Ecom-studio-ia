@@ -74,7 +74,7 @@ export function LigneContenu({ image, children, gestes, ...rest }: { image?: Rea
           {image}
           <div className="min-w-0 flex-1 text-sm [overflow-wrap:anywhere]">{children}</div>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5 @xl:max-w-72 @xl:justify-end">{gestes}</div>
+        <div className="flex flex-wrap items-center gap-1.5 @xl:max-w-72 @xl:justify-end @3xl:max-w-none">{gestes}</div>
       </Card>
     </div>
   );

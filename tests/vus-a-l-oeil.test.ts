@@ -1,0 +1,78 @@
+/**
+ * VUS À L'ŒIL, ÉCRAN PAR ÉCRAN (24 décembre 2026, le propriétaire : « tu dois impérativement corriger tout ce genre de défauts »). Ce que les contrôles
+ * automatiques ne voyaient pas : une phrase d'ouverture décalée du contenu, une grande carte vide, un vrai bouton qui paraissait éteint, « Dans 1 jours ».
+ */
+import fs from "node:fs";
+import { createElement as h } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push() {}, refresh() {} }), usePathname: () => "/", useSearchParams: () => new URLSearchParams() }));
+import { angleDeLaStrategie } from "@/lib/syna-agent/angles-v2/chaine";
+import { SPACES } from "@/lib/studio-nav";
+import { AngleCards } from "@/components/studio/angle-cards";
+import { attente } from "@/components/studio/gestion/details";
+import { LARGEUR_DE_L_ONGLET } from "@/components/studio/shell";
+
+const lire = (f: string) => fs.readFileSync(f, "utf8"), fr = (x: string) => x;
+
+describe("chaque onglet s'ouvre bien aligné", () => {
+  it("la phrase d'ouverture a la largeur de ce que l'onglet montre", () => {
+    // Le cadre de chaque onglet : la première largeur centrée que son écran se donne. Marque, Imprimés et Boutique prennent toute la place.
+    const cadre: Partial<Record<string, string>> = { publications: "src/components/studio/social-studio.tsx", calendrier: "src/components/studio/social-studio.tsx" }, faux: string[] = [];
+    for (const { id } of SPACES) {
+      if (id === "pilote" || id === "rendez-vous") continue;
+      const src = lire(cadre[id] ?? `src/components/studio/tab-${id}.tsx`), large = [...src.matchAll(/"[^"\n]*mx-auto[^"\n]*"/g)].map((m) => m[0].match(/max-w-([4-7]xl)/)?.[1]).filter(Boolean);
+      const attendu = LARGEUR_DE_L_ONGLET[id]?.replace("max-w-", "") ?? "6xl";
+      if (attendu === "none" ? large.length : !large.includes(attendu)) faux.push(`${id} : la phrase est large de ${attendu}, l'onglet de ${large.join(" ou ") || "?"}`);
+    }
+    expect(faux).toEqual([]);
+  });
+
+  it("Produit : la fiche n'est plus étirée à la hauteur des photos, et une fiche sans détail le dit au lieu d'un tableau vide", () => {
+    const src = lire("src/components/studio/tab-produit.tsx");
+    expect(src).toContain('<Card className="min-w-0 self-start p-5 sm:p-7">');
+    expect(src).toMatch(/grid-rows-\[auto_auto_1fr\]/);
+    expect(src).toMatch(/facts\.length > 0 \? <div className="hidden grid-cols/);
+    expect(src).not.toMatch(/ci-dessus|"En attente"/);
+  });
+
+  it("les gestes d'une ligne ne passent à la suivante que s'il n'y a pas la place", () => {
+    expect(lire("src/components/studio/contenus-commun.tsx")).toContain("@xl:max-w-72 @xl:justify-end @3xl:max-w-none");
+  });
+
+  it("la flèche des listes est dans la case", () => {
+    const css = lire("src/app/globals.css"), regle = css.match(/^select:not\(\.appearance-none, \[multiple\], \[size\]\) \{([^}]*)\}/m)?.[1] ?? "";
+    expect(regle).toMatch(/appearance: none/); expect(regle).toMatch(/padding-right: 2rem/); expect(regle).toMatch(/right \.7rem center/);
+  });
+});
+
+it("un angle en réserve est pâli, jamais son bouton « Prendre plutôt celui-ci »", () => {
+  const strategies = JSON.parse(lire("tests/fixtures/angles-v2-rejeu/havane-strategies.json")) as Parameters<typeof angleDeLaStrategie>[0][], list = strategies.map(angleDeLaStrategie);
+  const html = ["v2", undefined].map((methode) => renderToStaticMarkup(h(AngleCards, { angles: { methode, list, chosen: list[0].id, shown: [], recommendedId: null, recommendation: "", sourceCount: 0 } as never, busy: false, onChoose: () => {}, onChange: () => {} }))).join("");
+  const boutons = [...html.matchAll(/data-angle-changer="[^"]+"/g)];
+  // Les deux cartes : celle d'aujourd'hui et celle des anciens projets.
+  expect(boutons).toHaveLength(4);
+  // Les éléments ouverts autour de chaque bouton : aucun n'est pâli.
+  for (const b of boutons) {
+    const pile: string[] = [];
+    for (const m of html.slice(0, b.index).matchAll(/<(\/?)([a-z0-9]+)([^>]*?)(\/?)>/g)) { if (m[1]) pile.pop(); else if (!m[4] && !["img", "br", "input", "path", "circle", "line"].includes(m[2])) pile.push(m[3]); }
+    expect(pile.filter((x) => /(^|[ "])opacity-60[ "]/.test(x))).toEqual([]);
+  }
+  // Le reste de l'angle, lui, reste pâli : son titre, ses lignes, son détail.
+  expect((html.match(/opacity-60/g) ?? []).length).toBeGreaterThanOrEqual(8);
+});
+
+describe("un seul jour, un seul mot, une seule heure", () => {
+  it("un devis d'hier se dit « hier »", () => {
+    const d = (date: string) => ({ type: "devis", date, echeance: date }) as never;
+    expect(attente(fr, d("2026-12-23"), "2026-12-24")).toBe("Émis hier, toujours sans réponse.");
+    expect(attente(fr, d("2026-12-20"), "2026-12-24")).toBe("Émis il y a 4 jours, toujours sans réponse.");
+  });
+  it("aucun écran n'écrit « 1 heures », « 1 réponses » ou « Dans 1 jours »", () => {
+    expect(lire("src/components/studio/tab-atelier.tsx")).toContain('m.dansJours === 1 ? t("C\'est demain"');
+    // Un nombre écrit juste devant un pluriel, dans une phrase française, sans aucun accord prévu sur la ligne.
+    const restes: string[] = [], sur = /(\$\{(?:a\.words|words|p\.delai|data\.fiche\.length|est\.posts|r\.capacity|age)\}) (mots|heures|réponses|publications|couverts|jours)\b/;
+    for (const f of ["studio/tab-blog.tsx", "studio/project-constellation.tsx", "studio/social-create.tsx", "studio/tab-rendez-vous.tsx", "rdv/reserver.tsx", "admin.tsx"]) lire(`src/components/${f}`).split("\n").forEach((l, i) => { if (sur.test(l)) restes.push(`${f}:${i + 1}`); });
+    expect(restes).toEqual([]);
+  });
+});

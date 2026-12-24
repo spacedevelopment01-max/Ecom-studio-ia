@@ -266,6 +266,8 @@ html:not(.js) .hp .reveal { opacity: 1; transform: none; }
 .hp :focus-visible { scroll-margin-top: 6rem; scroll-margin-bottom: 2rem; }
 /* Dans le Studio aussi : un champ que le navigateur refuse remonte à la vue avec sa bulle, jamais sous l'en-tête. */
 main :is(input, select, textarea) { scroll-margin-block: 7rem; }
+/* La flèche d'une liste déroulante est dans la case : le navigateur la collait à son bord arrondi. Celles qui dessinent déjà la leur (Select, dans ui.tsx) ne changent pas. */
+select:not(.appearance-none, [multiple], [size]) { appearance: none; padding-right: 2rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right .7rem center; background-size: 16px; }
 @layer components {
 /* Une grille qui défile ne tasse jamais ses rangées (23 décembre 2026, « Créer un plan avec l'IA » : trente photos posées les unes sur les autres,
    aucun clic n'y arrivait) : une case qui rogne son image compte pour rien dans la hauteur de sa rangée. */

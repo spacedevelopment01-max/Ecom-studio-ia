@@ -56,7 +56,7 @@ type Piece = Fiche<DocumentCommercial>;
 /** Depuis quand ce document attend, en jours ou en semaines : la raison d'une relance. */
 export function attente(t: (fr: string, en: string) => string, d: DocumentCommercial, jour: string): string {
   const j = joursEntre(d.type === "devis" ? d.date : d.echeance, jour);
-  if (d.type === "devis") return t(`Émis il y a ${j} jours, toujours sans réponse.`, `Issued ${j} days ago, still no answer.`);
+  if (d.type === "devis") return j > 1 ? t(`Émis il y a ${j} jours, toujours sans réponse.`, `Issued ${j} days ago, still no answer.`) : t("Émis hier, toujours sans réponse.", "Issued yesterday, still no answer.");
   return j > 1 ? t(`En retard de ${j} jours.`, `${j} days overdue.`) : t("En retard depuis hier.", "Overdue since yesterday.");
 }
 export type Panneau = "" | "paiement" | "remboursement" | "avoir" | "acompte" | "facture" | "message";

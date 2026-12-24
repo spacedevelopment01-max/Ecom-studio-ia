@@ -61,7 +61,7 @@ export function PublicationAEnvoyer({ x, projectId, deja = false }: { x: Journee
   };
   return (
     <li className="flex gap-3 py-3" data-a-publier>
-      {image && <img src={image.thumb} alt="" className="size-20 shrink-0 rounded-xl bg-paper-2 object-cover" />}
+      {image && <img src={image.thumb} alt="" className="h-24 w-auto max-w-28 shrink-0 self-start rounded-xl bg-paper-2 object-contain" />}
       <div className="min-w-0 flex-1">
         <p className="text-sm">{x.time ? <><span className="font-medium">{x.time.replace(":", " h ")}</span> · {x.networkLabel}</> : <span className="font-medium">{x.networkLabel}</span>}</p>
         {x.title && <p className="mt-0.5 text-sm text-ink-2 [overflow-wrap:anywhere]">{x.title}</p>}

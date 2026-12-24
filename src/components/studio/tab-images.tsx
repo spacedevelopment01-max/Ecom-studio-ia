@@ -322,7 +322,7 @@ export default function TabImages() {
                 <button key={a.id} onClick={() => setViewer(a)} className="group mb-4 block w-full break-inside-avoid overflow-hidden rounded-2xl border border-line bg-card text-left transition hover:-translate-y-0.5 hover:shadow-soft">
                   <div className="relative">
                     <img src={a.thumbUrl ?? a.url} alt={a.name} className="w-full" loading="lazy" style={{ aspectRatio: a.width && a.height ? `${a.width}/${a.height}` : undefined }} />
-                    <span className="absolute left-2 top-2"><StatusBadge status={a.status} /></span>
+                    <span className="absolute left-2 top-2 flex"><StatusBadge status={a.status} /></span>
                     <span className="absolute right-2 top-2 rounded-full bg-ink/80 px-2 py-0.5 text-[10px] font-medium text-paper" data-source-badge>{src === "stock" && (a.meta?.stock?.aiGenerated || a.meta?.stock?.silhouette) ? [t("Libre", "Free"), a.meta?.stock?.aiGenerated && t("créée par l'IA", "AI-made"), a.meta?.stock?.silhouette && t("silhouette", "silhouette")].filter(Boolean).join(" · ") : t(...SOURCE_BADGE[src])}</span>
                   </div>
                   <div className="flex items-center justify-between gap-2 px-3 py-2">

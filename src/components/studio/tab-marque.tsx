@@ -174,10 +174,11 @@ export default function TabMarque() {
       {/* La marque, sur ses propres couleurs : son logo, sa signature, sa grande scène. */}
       <section className="overflow-hidden rounded-3xl border border-line" style={{ background: light, color: dark }} data-brand-head>
         <div className={cx("grid items-stretch gap-0", s.images.hero && "@2xl:grid-cols-2")}>
-          <div className="flex flex-col justify-center gap-3 p-6 sm:p-10">
+          <div className={cx("flex justify-center gap-3 p-6 sm:p-10", s.images.hero || !s.logo ? "flex-col" : "flex-col @2xl:flex-row @2xl:items-center @2xl:justify-start @2xl:gap-10")}>
             {s.logo
-              ? <span className="inline-flex w-fit max-w-full rounded-2xl bg-white p-4"><img src={s.logo} alt={s.name ?? t("Votre logo", "Your logo")} className="max-h-36 w-auto max-w-full object-contain" data-brand-logo /></span>
+              ? <span className="inline-flex w-fit max-w-full shrink-0 rounded-2xl bg-white p-4"><img src={s.logo} alt={s.name ?? t("Votre logo", "Your logo")} className="max-h-36 w-auto max-w-full object-contain" data-brand-logo /></span>
               : <p className="text-5xl leading-none [overflow-wrap:anywhere]" style={{ fontFamily: head, fontWeight: s.fonts.heading?.weight ?? 700 }}>{s.name}</p>}
+            <div className="flex min-w-0 flex-col gap-3">
             {s.logo && s.name && <p className="text-2xl leading-tight [overflow-wrap:anywhere]" style={{ fontFamily: head, fontWeight: s.fonts.heading?.weight ?? 700 }}>{s.name}</p>}
             {s.descriptor && <p className="text-xs uppercase tracking-[.14em] opacity-70">{s.descriptor}</p>}
             {s.slogan && <p className="text-xl leading-snug" style={{ fontFamily: head, fontWeight: s.fonts.heading?.weight ?? 700 }} data-brand-slogan>{s.slogan}</p>}
@@ -188,6 +189,7 @@ export default function TabMarque() {
               : s.stage === "validated" ? <p className="text-xs font-semibold">✓ {t("Marque validée", "Brand validated")}</p>
               : s.stage === "chosen" ? <p className="text-xs opacity-75">{t("SINA finit votre marque : votre logo, l'objet qui le porte, vos signes, vos premières publications et votre charte arrivent ici.", "SINA is finishing your brand: your logo, the object carrying it, your signs, your first posts and your guidelines will appear here.")}</p>
                 : <p className="text-xs opacity-75">{t("Votre marque est prête : regardez-la, puis validez-la avec SINA.", "Your brand is ready: have a look, then validate it with SINA.")}</p>}
+            </div>
           </div>
           {s.images.hero && <div className="min-h-56 @2xl:min-h-0"><img src={s.images.hero.url} alt={t("La scène de votre marque", "Your brand's scene")} className="h-full w-full object-cover" data-brand-hero /></div>}
         </div>

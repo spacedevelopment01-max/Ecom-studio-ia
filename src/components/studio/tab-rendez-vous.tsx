@@ -172,7 +172,7 @@ export default function TabRendezVous() {
             </ul>
             <p className="mt-2 font-medium">{t("Fermetures", "Closures")}</p>
             <p className="text-ink-2">{r.closures.length ? fermetures(r.closures).map((x) => fermetureDite(x, lang)).join(", ") : t("Aucune", "None")}</p>
-            {r.capacity != null && <p className="mt-2 text-ink-2">{t(`Capacité : ${r.capacity} couverts par horaire`, `Capacity: ${r.capacity} covers per time`)}</p>}
+            {r.capacity != null && <p className="mt-2 text-ink-2">{t(`Capacité : ${r.capacity} couvert${r.capacity > 1 ? "s" : ""} par horaire`, `Capacity: ${r.capacity} cover${r.capacity === 1 ? "" : "s"} per time`)}</p>}
           </div>
           {r.staff.length > 0 && (
             <div>

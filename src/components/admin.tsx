@@ -469,7 +469,7 @@ function PricingAlert({ data, post, onOpen }: { data: Overview; post: PostFn; on
       {stale && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-warn/30 bg-warn-soft p-4 text-sm text-warn">
           <p>
-            <span className="font-semibold">{age === null ? t("Les tarifs des services d'IA n'ont jamais été confirmés.", "The prices of the AI services were never confirmed.") : t(`Tarifs vérifiés il y a ${age} jours.`, `Prices checked ${age} days ago.`)}</span>{" "}
+            <span className="font-semibold">{age === null ? t("Les tarifs des services d'IA n'ont jamais été confirmés.", "The prices of the AI services were never confirmed.") : t(`Tarifs vérifiés il y a ${age} jour${age > 1 ? "s" : ""}.`, `Prices checked ${age} day${age === 1 ? "" : "s"} ago.`)}</span>{" "}
             {t(`Les générations payantes sont suspendues tant que les tarifs ne sont pas confirmés : un tarif périmé sous-estimerait la dépense réelle. Comparez avec les pages officielles (OpenAI, Google, Anthropic, fal.ai) et le taux USD → EUR, tous les ${reviewDays} jours.`, `Paid generations are paused until prices are confirmed: an outdated price would underestimate the actual spend. Compare with the official pricing pages (OpenAI, Google, Anthropic, fal.ai) and the USD → EUR rate every ${reviewDays} days.`)}
           </p>
           <div className="flex gap-2">

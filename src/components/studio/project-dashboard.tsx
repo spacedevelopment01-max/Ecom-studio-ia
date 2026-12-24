@@ -137,7 +137,7 @@ function Fiche({ data, open }: { data: DashboardData; open: boolean }) {
     <details className="group mt-2 rounded-2xl border border-line bg-card" open={open} data-dashboard-fiche>
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
         <span>{t("Ce que SINA sait de toi", "What SINA knows about you")}</span>
-        <span className="text-xs font-normal text-muted"><span className="group-open:hidden">{t(`Voir les ${n} lignes`, `Show ${n} lines`)}</span><span className="hidden group-open:inline">{t("Replier", "Hide")}</span></span>
+        <span className="text-xs font-normal text-muted"><span className="group-open:hidden">{n > 1 ? t(`Voir les ${n} lignes`, `Show ${n} lines`) : t("Voir la ligne", "Show the line")}</span><span className="hidden group-open:inline">{t("Replier", "Hide")}</span></span>
       </summary>
       <p className="border-t border-line px-4 pt-2.5 text-xs text-muted">{t("SINA relit tout ceci avant chaque création. Si une ligne n'est pas juste, corrige-la ici.", "SINA rereads all of this before each creation. If a line is wrong, fix it here.")}</p>
       <dl className="divide-y divide-line px-4">

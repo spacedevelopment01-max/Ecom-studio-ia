@@ -439,7 +439,7 @@ function DocEditor({ projectId, docKey, onSaved, onEcrit }: { projectId: string;
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="rounded-2xl bg-paper-2 p-4 text-sm" data-seo-indicators>
           <p className="font-semibold">{t("Ce que Google regarde", "What Google looks at")}</p>
-          <p className="mt-1 text-muted">{t(`${ind.measures.words ?? 0} mots`, `${ind.measures.words ?? 0} words`)}{ind.measures.placeholders ? t(` · ${ind.measures.placeholders} à compléter`, ` · ${ind.measures.placeholders} to complete`) : ""}</p>
+          <p className="mt-1 text-muted">{t(`${ind.measures.words ?? 0} mot${Number(ind.measures.words ?? 0) > 1 ? "s" : ""}`, `${ind.measures.words ?? 0} word${Number(ind.measures.words) === 1 ? "" : "s"}`)}{ind.measures.placeholders ? t(` · ${ind.measures.placeholders} à compléter`, ` · ${ind.measures.placeholders} to complete`) : ""}</p>
           {ind.issues.length ? <ul className="mt-2 list-disc pl-5 text-warn">{ind.issues.slice(0, 10).map((x) => <li key={x}>{enMotsSimples(x)}</li>)}</ul> : <p className="mt-2 text-ok">{t("Aucun défaut trouvé.", "No problem found.")}</p>}
           {ind.links.length > 0 && (
             <>

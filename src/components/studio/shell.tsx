@@ -344,6 +344,9 @@ export function QuickSearch({ projectId, business }: { projectId: string; busine
   );
 }
 
+/** La largeur de chaque onglet quand ce n'est pas 6xl : la phrase qui l'ouvre s'aligne sur ce qu'il montre, à gauche comme à droite. */
+export const LARGEUR_DE_L_ONGLET: Partial<Record<TabId, string>> = { marque: "max-w-none", imprimes: "max-w-none", boutique: "max-w-none", atelier: "max-w-7xl", images: "max-w-7xl", videos: "max-w-7xl", publications: "max-w-7xl", calendrier: "max-w-7xl", publicites: "max-w-7xl", fichiers: "max-w-7xl", blog: "max-w-5xl", prompts: "max-w-5xl", carte: "max-w-5xl", realisations: "max-w-5xl", connexions: "max-w-4xl" };
+
 /**
  * Repère en haut de chaque espace : une ligne discrète qui dit à quoi il sert. S'il manque quelque chose ICI, elle le dit ;
  * jamais une étape d'un autre onglet (22 décembre 2026 : « Choisir le logo » s'affichait partout, même projet fini : la
@@ -361,7 +364,7 @@ export function SpaceGuide({ tab }: { projectId: string; tab: TabId }) {
   const ici = etapeDeLEspace(projectProgress({ business: data.business, product: data.product, enVente: data.enVente, videosDuForfait: data.plan ? PLANS[data.plan as PlanId]?.videosParMois : undefined, missingActivity: data.business === "services" ? missingActivity(data.services).length : 0, brand: data.brand, theme: data.theme, siteDeSina: data.siteDeSina, counts: data.counts, posts: data.posts }), tab);
   const hide = () => montrer("hidden");
   return (
-    <div className="mx-auto mb-4 flex max-w-6xl items-start gap-2 text-sm text-muted" data-space-guide>
+    <div className={cx("mx-auto mb-4 flex items-start gap-2 text-sm text-muted", LARGEUR_DE_L_ONGLET[tab] ?? "max-w-6xl")} data-space-guide>
       <p className="min-w-0 flex-1 pt-1">{purpose}{ici && <span className="text-ink-2"> {t("À faire ici :", "To do here:")} {(lang === "en" ? ici.action[1] : ici.action[0]).toLowerCase()}.</span>}</p>
       <button type="button" onClick={hide} className="grid size-7 shrink-0 place-items-center rounded-full hover:bg-paper-2 hover:text-ink" aria-label={t("Masquer ces explications", "Hide these explanations")} title={t("Masquer ces explications", "Hide these explanations")}>
         <X className="size-3.5" aria-hidden />

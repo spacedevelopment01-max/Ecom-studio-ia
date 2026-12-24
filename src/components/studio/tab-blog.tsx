@@ -216,7 +216,7 @@ export default function TabBlog() {
                   <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
                     <span className="sm:hidden"><Badge tone={STATUS[a.status].tone}>{t(STATUS[a.status].fr, STATUS[a.status].en)}</Badge></span>
                     <span>{formatDate(a.updatedAt, { day: "numeric", month: "short", year: "numeric" })}</span>
-                    <span>· {t(`${a.words} mots`, `${a.words} words`)}</span>
+                    <span>· {t(`${a.words} mot${a.words > 1 ? "s" : ""}`, `${a.words} word${a.words === 1 ? "" : "s"}`)}</span>
                     <span className="uppercase">· {a.language}</span>
                     {a.placeholders > 0 && <span className="text-warn">· {t(`${a.placeholders} à compléter`, `${a.placeholders} to complete`)}</span>}
                   </span>
@@ -637,7 +637,7 @@ function ArticleEditor({ article, data, busy, confirm, onClose, onChanged, onSta
           </Field>
           <div className="grid gap-1.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-sm font-medium">{t("Texte de l'article", "Post body")} <span className="font-normal text-muted">· {t(`${words} mots`, `${words} words`)}</span></span>
+              <span className="text-sm font-medium">{t("Texte de l'article", "Post body")} <span className="font-normal text-muted">· {t(`${words} mot${words > 1 ? "s" : ""}`, `${words} word${words === 1 ? "" : "s"}`)}</span></span>
               <div className="flex rounded-full border border-line p-0.5 text-sm" role="tablist">
                 <button type="button" role="tab" aria-selected={mode === "edit"} onClick={() => setMode("edit")} className={cx("inline-flex items-center gap-1.5 rounded-full px-3 py-1", mode === "edit" && "bg-ink text-paper")}><Pencil className="size-3.5" /> {t("Modifier", "Edit")}</button>
                 <button type="button" role="tab" aria-selected={mode === "preview"} onClick={() => setMode("preview")} className={cx("inline-flex items-center gap-1.5 rounded-full px-3 py-1", mode === "preview" && "bg-ink text-paper")}><Eye className="size-3.5" /> {t("Aperçu", "Preview")}</button>

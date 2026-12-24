@@ -160,7 +160,7 @@ export function ProjectConstellation({ data, vie = null, saison = null, journeeP
     const inside: Record<number, ReactNode> = {};
     data.steps.forEach((st) => {
       let corps: ReactNode = <small>{st.status === "skipped" ? t("Sans objet : tu as choisi de t'en passer.", "Not needed: you chose to skip it.") : t(st.promise.fr, st.promise.en)}</small>;
-      if (st.n === 1 && data.fiche.length) corps = <small>{t(`${data.fiche.length} réponses dans ta fiche`, `${data.fiche.length} answers in your file`)}</small>;
+      if (st.n === 1 && data.fiche.length) corps = <small>{t(`${data.fiche.length} réponse${data.fiche.length > 1 ? "s" : ""} dans ta fiche`, `${data.fiche.length} answer${data.fiche.length === 1 ? "" : "s"} in your file`)}</small>;
       if (st.n === 2 && data.brand) corps = <>{data.brand.logo && <img src={data.brand.logo} alt="" />}<small>{data.brand.name}</small><span className="ciel-interieur-couleurs">{data.brand.colors.slice(0, 5).map((c, i) => <i key={i} style={{ background: c }} />)}</span></>;
       if (st.n === 3 && data.angle) corps = <small>{data.angle.title}</small>;
       if (st.n === 4 && vie?.produits.length) corps = <small>{vie.produits.slice(0, 3).map((x) => x.nom).join(" · ")}{vie.produitsTotal > 3 ? " …" : ""}</small>;

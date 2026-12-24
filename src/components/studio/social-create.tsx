@@ -276,7 +276,7 @@ export function BatchVisuals({ data, kind, reload }: { data: Data; kind: Kind; r
           {progress && <p className="text-sm text-muted" data-produce-progress>{t(`Production gratuite : ${progress.done} / ${progress.total}`, `Free production: ${progress.done} / ${progress.total}`)}</p>}
           {est && (
             <div className="rounded-2xl border border-line p-3 text-sm">
-              <p>{t(`${est.posts} publications : ${est.free} gratuites, ${est.paid} payantes — coût probable ${budget.label(est.estimateMicro)}.`, `${est.posts} posts: ${est.free} free, ${est.paid} paid — likely cost ${budget.label(est.estimateMicro)}.`)}</p>
+              <p>{t(`${est.posts} publication${est.posts > 1 ? "s" : ""} : ${est.free} gratuite${est.free > 1 ? "s" : ""}, ${est.paid} payante${est.paid > 1 ? "s" : ""} — coût probable ${budget.label(est.estimateMicro)}.`, `${est.posts} post${est.posts === 1 ? "" : "s"}: ${est.free} free, ${est.paid} paid — likely cost ${budget.label(est.estimateMicro)}.`)}</p>
               {est.notes.map((n) => <p key={n} className="text-warn">{n}</p>)}
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <span>{t("Plafond", "Cap")}</span><Input type="number" min={0} max={100} {...plafond} className="h-9 w-24" aria-label={t("Plafond en % du budget IA du mois", "Cap as % of the monthly AI budget")} /><span>{t("% du budget IA", "% of AI budget")}</span>

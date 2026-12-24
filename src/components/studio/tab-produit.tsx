@@ -72,8 +72,9 @@ function TabProduit() {
   return (
     <div className="@container mx-auto grid max-w-6xl gap-6" data-tab-produit>
       <EngineNotice />
-      <div className="grid gap-6 @5xl:grid-cols-[minmax(0,1fr)_340px]">
-        <Card className="min-w-0 p-5 sm:p-7">
+      {/* Sur un grand écran, les photos tiennent la colonne de droite et la suite monte sous la fiche : une carte étirée à leur hauteur restait vide. */}
+      <div className="grid gap-6 @5xl:grid-cols-[minmax(0,1fr)_340px] @5xl:grid-rows-[auto_auto_1fr]">
+        <Card className="min-w-0 self-start p-5 sm:p-7">
           <SectionTitle title={t("Ce que SINA sait de votre produit", "What SINA knows about your product")} action={<FromSiteBadge site={data?.settings.existingSite} />}>
             {t("Elle s'en sert pour vos textes, vos images et vos publicités. Corrigez ce qui est faux, complétez ce qui manque : elle n'invente rien.", "She uses it for your copy, images and ads. Fix what's wrong, fill in what's missing: she makes nothing up.")}
           </SectionTitle>
@@ -91,11 +92,11 @@ function TabProduit() {
           )}
           {p.summary && <p className="mt-5 rounded-2xl bg-paper-2 p-4 text-sm leading-relaxed text-ink-2">{p.summary}</p>}
           <div className="mt-6">
-            <div className="hidden grid-cols-[minmax(0,1fr)_minmax(0,1fr)_132px_36px] gap-2 pb-2 text-left text-xs font-medium text-muted sm:grid">
+            {facts.length > 0 ? <div className="hidden grid-cols-[minmax(0,1fr)_minmax(0,1fr)_132px_36px] gap-2 pb-2 text-left text-xs font-medium text-muted sm:grid">
               <span>{t("Information", "Information")}</span>
               <span>{t("Valeur", "Value")}</span>
               <span>{t("Fiabilité", "Reliability")}</span>
-            </div>
+            </div> : <p className="text-sm text-muted" data-produit-sans-detail>{t("Aucun détail pour l'instant : dimensions, matière, entretien… Ajoutez-les ici, ou dites-les à SINA.", "No details yet: dimensions, material, care… Add them here, or tell SINA.")}</p>}
             <ul className="grid">
               {facts.map((f, i) => (
                 <li key={i} className="grid grid-cols-[minmax(0,1fr)_36px] gap-2 border-t border-line py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_132px_36px] sm:items-start">
@@ -119,7 +120,7 @@ function TabProduit() {
             <Button onClick={save} loading={busy} disabled={!dirty}>{t("Enregistrer", "Save")}</Button>
           </div>
         </Card>
-        <div className="grid min-w-0 content-start gap-6">
+        <div className="grid min-w-0 content-start gap-6 @5xl:col-start-2 @5xl:row-span-3 @5xl:row-start-1">
           <Card className="p-5">
             <h3 className="font-display text-lg font-semibold">{t("Ce que montre la photo", "What the photo shows")}</h3>
             {p.visual.colors.length > 0 && (
@@ -134,7 +135,7 @@ function TabProduit() {
               {p.visual.description && <div><dt className="text-xs text-muted">{t("Description", "Description")}</dt><dd>{p.visual.description}</dd></div>}
             </dl>
             {!p.visual.colors.length && !p.visual.shape && !p.visual.materials?.length && !p.visual.labelText?.length && !p.visual.description && (
-              <p className="mt-2 text-sm text-muted">{p.analyzedBy === "ai" ? t("Aucun détail visuel n'a pu être lu sur la photo. Ajoutez une photo nette du produit seul.", "No visual detail could be read from the photo. Add a sharp photo of the product alone.") : t("La lecture de la photo (forme, matières, texte visible) se fait avec l'IA. En attendant, complétez la fiche ci-dessus.", "Reading the photo (shape, materials, visible text) uses AI. Meanwhile, fill in the sheet above.")}</p>
+              <p className="mt-2 text-sm text-muted">{p.analyzedBy === "ai" ? t("Aucun détail visuel n'a pu être lu sur la photo. Ajoutez une photo nette du produit seul.", "No visual detail could be read from the photo. Add a sharp photo of the product alone.") : t("La lecture de la photo (forme, matières, texte visible) se fait avec l'IA. En attendant, complétez la fiche.", "Reading the photo (shape, materials, visible text) uses AI. Meanwhile, fill in the sheet.")}</p>
             )}
             {p.claimsToAvoid.length > 0 && (
               <div className="mt-4 rounded-xl bg-warn-soft p-3 text-xs text-warn">
@@ -147,9 +148,9 @@ function TabProduit() {
           <LifestyleCard />
           {!fiche && <VariantsCard />}
         </div>
+        <div className="min-w-0 @5xl:col-start-1"><CatalogPanel auCatalogue={!!fiche} /></div>
+        <div className="min-w-0 @5xl:col-start-1"><ContentPanel types={["product_page", "category_page", "home_page", "brand_page", "faq", "metadata"]} /></div>
       </div>
-      <CatalogPanel auCatalogue={!!fiche} />
-      <ContentPanel types={["product_page", "category_page", "home_page", "brand_page", "faq", "metadata"]} />
     </div>
   );
 }
@@ -250,7 +251,7 @@ function ProductPhotosCard() {
                   </figure>
                 ) : (
                   <div className="grid aspect-square place-items-center rounded-lg bg-paper-2 p-2 text-center text-[11px] text-muted">
-                    {err ? t("Pas de détourage : le fond n'est pas uni", "No cutout: the background is not plain") : kind && kind !== "packshot" ? t("Non détourée", "Not cut out") : t("En attente", "Pending")}
+                    {err ? t("Pas de détourage : le fond n'est pas uni", "No cutout: the background is not plain") : kind && kind !== "packshot" ? t("Non détourée", "Not cut out") : running ? t("Détourage en cours", "Cutting out") : t("Pas encore détourée", "Not cut out yet")}
                   </div>
                 )}
               </div>
