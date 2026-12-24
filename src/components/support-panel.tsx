@@ -8,7 +8,7 @@ type Ticket={id:string;subject:string;category:string;status:string;client?:{nam
 const field='w-full rounded-xl border border-line bg-card p-3 text-sm';
 const SUJETS:Record<string,[string,string]>={account:['Compte et accès','Account and access'],billing:['Paiement et abonnement','Payment and subscription'],generation:['Création et résultat IA','Creation and AI result'],other:['Autre demande','Other request']};
 export function SupportPanel({queue=false}:{queue?:boolean}){
- const t=useT(),toast=useToast(),{data,error,reload}=useApi<{tickets:Ticket[]}>(queue?'/api/support?queue=1':'/api/support');
+ const t=useT(),toast=useToast(),{data,error,reload}=useApi<{tickets:Ticket[];creations?:{id:string;nom:string;projet:string|null;le:number;ratee:boolean}[]}>(queue?'/api/support?queue=1':'/api/support');
  // La demande d'effacement (« Mes données personnelles ») ouvre un suivi ici : la liste se relit.
  useRelecture(reload,/^\/api\/me\/privacy$/);
  // La cloche mène ici : le panneau est sous les abonnements, qui arrivent après lui et le poussent plus bas.
@@ -16,17 +16,19 @@ export function SupportPanel({queue=false}:{queue?:boolean}){
  useEffect(()=>{if(lu&&window.location.hash===`#${repere}`)document.getElementById(repere)?.scrollIntoView();},[lu,repere]);
  const [subject,setSubject]=useState(''),[category,setCategory]=useState('account'),[text,setText]=useState(''),[jobId,setJobId]=useState(''),[busy,setBusy]=useState(false);
  const key=useRef<string|null>(null);
- // Un message commencé, ou refusé (« Tâche introuvable »), l'attend : une page rechargée l'effaçait.
+ // Une création gardée dans son brouillon et sortie de la liste depuis ne part pas avec sa demande sans qu'il la voie.
+ const creations=data?.creations??[],concernee=creations.some(c=>c.id===jobId)?jobId:'';
+ // Un message commencé, ou refusé, l'attend : une page rechargée l'effaçait.
  useBrouillon(queue?'assistance:equipe':'assistance:nouvelle',{depart:'',valeur:{subject,category,text,jobId},modifie:!!(subject+text+jobId).trim(),remettre:(v:{subject:string;category:string;text:string;jobId:string})=>{setSubject(v.subject);setCategory(v.category);setText(v.text);setJobId(v.jobId);}});
- async function submit(e:React.FormEvent){e.preventDefault();setBusy(true);try{key.current??=crypto.randomUUID();await api('/api/support',{body:{action:'create',subject,category,text,requestKey:key.current,...(jobId?{jobId}:{})}});key.current=null;setSubject('');setText('');setJobId('');await reload();toast('ok',t('Votre demande est enregistrée. Retrouvez son suivi ci-dessous.','Your request is saved. Track it below.'));}catch(e){toast('bad',(e as Error).message);}finally{setBusy(false);}}
+ async function submit(e:React.FormEvent){e.preventDefault();setBusy(true);try{key.current??=crypto.randomUUID();await api('/api/support',{body:{action:'create',subject,category,text,requestKey:key.current,...(concernee?{jobId:concernee}:{})}});key.current=null;setSubject('');setText('');setJobId('');await reload();toast('ok',t('Votre demande est enregistrée. Retrouvez son suivi ci-dessous.','Your request is saved. Track it below.'));}catch(e){toast('bad',(e as Error).message);}finally{setBusy(false);}}
  return <Card className="p-6 sm:p-7" data-support-panel>
   <h2 className="font-display text-2xl font-semibold">{queue?t('Demandes à traiter','Requests to review'):t('Assistance et suivi','Support and tracking')}</h2>
-  <p className="mt-2 text-sm text-ink-2">{t('Décrivez ce qui vous bloque. Le suivi reste dans votre compte ; aucune relance IA ni compensation ne se déclenche en ouvrant une demande. Ne joignez pas de clé ou de mot de passe.','Describe what is blocking you. Tracking stays in your account; opening a request does not trigger an AI retry or compensation. Do not include a key or password.')}</p>
+  <p className="mt-2 text-sm text-ink-2">{t("Dites ce qui vous bloque : votre demande et nos réponses restent ici. À elle seule, une demande ne relance aucune création et ne rembourse rien. N'écrivez jamais de clé ni de mot de passe.",'Tell us what is blocking you: your request and our replies stay here. On its own, a request does not restart a creation or refund anything. Never write a key or a password.')}</p>
   {!queue&&<form onSubmit={submit} className="mt-4 grid gap-3">
    <label className="grid gap-1 text-sm">{t('Objet','Subject')}<input className={field} required minLength={3} maxLength={160} value={subject} onChange={e=>setSubject(e.target.value)} /></label>
    <label className="grid gap-1 text-sm">{t('Sujet de la demande','Request category')}<select className={field} value={category} onChange={e=>setCategory(e.target.value)}>{Object.entries(SUJETS).map(([k,[fr,en]])=><option key={k} value={k}>{t(fr,en)}</option>)}</select></label>
    <label className="grid gap-1 text-sm">{t('Votre message','Your message')}<textarea className={field} required rows={4} maxLength={4000} value={text} onChange={e=>setText(e.target.value)} /></label>
-   <label className="grid gap-1 text-sm">{t('Référence de tâche, si vous en avez une (facultatif)','Task reference, if available (optional)')}<input className={field} maxLength={100} value={jobId} onChange={e=>setJobId(e.target.value.trim())} /></label>
+   {!!creations.length&&<label className="grid gap-1 text-sm">{t('La création concernée (facultatif)','The creation concerned (optional)')}<select className={field} value={concernee} onChange={e=>setJobId(e.target.value)}><option value="">{t('Aucune en particulier','None in particular')}</option>{creations.map(c=><option key={c.id} value={c.id}>{[c.nom,c.projet,formatDate(c.le),c.ratee?t("n'a pas abouti",'did not finish'):''].filter(Boolean).join(' · ')}</option>)}</select></label>}
    <Button type="submit" disabled={busy}>{busy?t('Enregistrement…','Saving…'):t('Enregistrer ma demande','Save my request')}</Button>
   </form>}
   <div className="mt-6 grid gap-4">{data?.tickets.map(ticket=><SupportThread key={ticket.id} ticket={ticket} reload={reload} staffView={queue} />)}{data?.tickets.length===0&&<p className="text-sm text-muted">{t('Aucune demande enregistrée.','No saved request.')}</p>}{!data&&error&&<p role="alert" className="text-sm text-bad">{error}</p>}</div>

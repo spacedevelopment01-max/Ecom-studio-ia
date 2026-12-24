@@ -7,6 +7,8 @@ import { initial, rentabilite, type Hypothese } from "@/lib/gestion/marges";
 import { useSaisie } from "../saisie";
 import { Avis, Texte, Nombre, Indicateur, useConfirmation, LigneInfo, grille, classe, cadre, identite, useEuros, type Props } from "./champs";
 
+/** Un nom de case sur deux lignes ne descend plus la case d'à côté : elles restent à la même hauteur. */
+const CASES_A_NIVEAU = " items-end";
 export default function Marges({ g, enregistrer, busy }: Props) {
   const t = useT(),
     eur = useEuros();
@@ -168,7 +170,7 @@ export default function Marges({ g, enregistrer, busy }: Props) {
               set={(nom) => set({ nom })}
               exemple={t("Ex. Coffret · tarif de lancement", "e.g. Box · launch offer")}
             />
-            <div className={grille}>
+            <div className={grille + CASES_A_NIVEAU}>
               {champ("prix", franchise ? t("Prix de vente", "Selling price") : t("Prix de vente TTC", "Price incl. VAT"))}
               {(!franchise || p.tva > 0) && champ("tva", t("TVA", "VAT"), "%")}
               {champ("portFacture", g.services ? t("Déplacement facturé", "Travel charged") : t("Livraison payée par le client", "Shipping paid by the customer"))}
@@ -204,7 +206,7 @@ export default function Marges({ g, enregistrer, busy }: Props) {
                     )}
               </p>
             </div>
-            <div className={grille}>
+            <div className={grille + CASES_A_NIVEAU}>
               {champ("achat", g.services ? t("Matériel et fournitures", "Materials and supplies") : t("Achat ou fabrication", "Purchase or production"))}
               {champ("port", g.services ? t("Votre déplacement", "Your travel") : t("Livraison que vous payez", "Shipping you pay"))}
               {(!g.services || p.emballage > 0) && champ("emballage", t("Emballage", "Packaging"))}
@@ -261,7 +263,7 @@ export default function Marges({ g, enregistrer, busy }: Props) {
           </section>
           <section className={cadre}>
             <h2 className="text-xl font-semibold">{t("Votre mois", "Your month")}</h2>
-            <div className={grille}>
+            <div className={grille + CASES_A_NIVEAU}>
               {champ("charges", t("Charges fixes du mois (loyer, abonnements…)", "Monthly overhead (rent, subscriptions…)"))}
               {champ("ventes", t("Ventes prévues dans le mois", "Expected sales in the month"), "")}
               {champ("objectif", t("Ce que vous voulez gagner", "What you want to earn"))}

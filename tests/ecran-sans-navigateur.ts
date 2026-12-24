@@ -100,7 +100,7 @@ Object.assign(g, {
 export const oublierLAppareil = () => { memoire.clear(); visite.clear(); };
 export const pause = (ms = 0) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
 
-const proprietes = (x: Noeud): Record<string, (e: unknown) => unknown> & { disabled?: boolean; type?: string } => (x as unknown as Record<string, never>)[Object.keys(x).find((k) => k.startsWith("__reactProps$")) ?? ""] ?? {};
+export const proprietes = (x: Noeud): Record<string, (e: unknown) => unknown> & { disabled?: boolean; type?: string } => (x as unknown as Record<string, never>)[Object.keys(x).find((k) => k.startsWith("__reactProps$")) ?? ""] ?? {};
 /** Déclenche un geste comme la page le ferait : sur l'élément, puis sur ceux qui le contiennent ; sans attendre ce qu'il a lancé. */
 export async function geste(x: Element_, nom: string, plus: Record<string, unknown> = {}) {
   let monte = true;

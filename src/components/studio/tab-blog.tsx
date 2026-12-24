@@ -215,10 +215,10 @@ export default function TabBlog() {
                   <span className="line-clamp-3 font-medium [overflow-wrap:anywhere]">{a.title}</span>
                   <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
                     <span className="sm:hidden"><Badge tone={STATUS[a.status].tone}>{t(STATUS[a.status].fr, STATUS[a.status].en)}</Badge></span>
-                    <span>{formatDate(a.updatedAt, { day: "numeric", month: "short", year: "numeric" })}</span>
-                    <span>· {t(`${a.words} mot${a.words > 1 ? "s" : ""}`, `${a.words} word${a.words === 1 ? "" : "s"}`)}</span>
-                    <span className="uppercase">· {a.language}</span>
-                    {a.placeholders > 0 && <span className="text-warn">· {t(`${a.placeholders} à compléter`, `${a.placeholders} to complete`)}</span>}
+                    <span>{formatDate(a.updatedAt, { day: "numeric", month: "short", year: "numeric" })} ·</span>
+                    <span>{t(`${a.words} mot${a.words > 1 ? "s" : ""}`, `${a.words} word${a.words === 1 ? "" : "s"}`)} ·</span>
+                    <span className="uppercase">{a.language}{a.placeholders > 0 && " ·"}</span>
+                    {a.placeholders > 0 && <span className="text-warn">{t(`${a.placeholders} à compléter`, `${a.placeholders} to complete`)}</span>}
                   </span>
                 </span>
                 <span className="hidden shrink-0 sm:inline-flex"><Badge tone={STATUS[a.status].tone}>{t(STATUS[a.status].fr, STATUS[a.status].en)}</Badge></span>

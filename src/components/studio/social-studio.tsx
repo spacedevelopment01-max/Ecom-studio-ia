@@ -707,8 +707,8 @@ function PostEditorV2({ postId, data, onClose, onChanged, onOuvrir, onPublier, o
       <div className="grid min-w-0 grid-cols-1 gap-5" data-post-editor={p.id}>
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <Badge tone={etat.ton}>{t(etat.fr, etat.en)}</Badge>
-          <Dot n={p.network} /> {NET[p.network]?.label} · {t(...(FORMATS[p.format] ?? [p.format, p.format]))}
-          {p.pillar && <span className="text-muted">· {p.pillar}</span>}
+          <Dot n={p.network} /> {NET[p.network]?.label} · {t(...(FORMATS[p.format] ?? [p.format, p.format]))}{p.pillar && " ·"}
+          {p.pillar && <span className="text-muted">{p.pillar}</span>}
         </div>
         {p.blocking.length > 0 && p.blocking.length === (p.aRegarder ?? 0) && !locked && <p className="rounded-2xl bg-paper-2 p-4 text-sm" data-a-regarder>{f.media[0]?.kind === "video" ? t("Regardez la vidéo. Elle vous va ? Validez. Sinon, refaites-la ou choisissez-en une autre.", "Watch the video. Happy with it? Approve it. Otherwise, remake it or choose another one.") : t("Regardez l'image. Elle vous va ? Validez. Sinon, refaites-la ou choisissez-en une autre.", "Look at the image. Happy with it? Approve it. Otherwise, remake it or choose another one.")}</p>}
         {p.blocking.length > (p.aRegarder ?? 0) && !locked && (

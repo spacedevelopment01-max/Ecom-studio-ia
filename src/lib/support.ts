@@ -21,6 +21,8 @@ const client=(userId:string)=>one<{name:string;email:string}>('SELECT name,email
 export function supportRequests(user:User,queue=false){if(queue&&user.role!=='admin')throw new HttpError(403,L('Accès réservé à l’administration.','Administrator access only.'));
  // L'équipe voit d'abord ce qui attend : une demande clôturée hier ne passe pas devant une demande ouverte depuis trois jours.
  return all<Ticket>(`SELECT * FROM support_tickets ${queue?"ORDER BY status='closed',updated_at DESC":'WHERE user_id=? ORDER BY updated_at DESC'} LIMIT 50`,...(queue?[]:[user.id])).map(t=>({...view(t),...(queue?{client:client(t.user_id)}:{})}));}
+/** Ses dernières créations, pour dire de laquelle il parle : l'assistance lui demandait une « référence de tâche » qu'aucun écran ne montre. */
+export function creationsRecentes(user:User){return all<{id:string;label:string;status:string;created_at:number;projet:string|null}>("SELECT j.id,j.label,j.status,j.created_at,p.name projet FROM jobs j LEFT JOIN projects p ON p.id=j.project_id WHERE j.user_id=? AND trim(j.label)<>'' ORDER BY j.created_at DESC LIMIT 15",user.id).map(j=>({id:j.id,nom:j.label,projet:j.projet,le:j.created_at,ratee:j.status==='failed'}));}
 /** Une demande attendait que quelqu'un pense à ouvrir cette page, et sa réponse aussi (24 décembre 2026) : la cloche prévient l'autre côté, dans sa langue. */
 function prevenir(t:Ticket,auteur:User,quoi:'nouvelle'|'message'|Ticket['status']){
  const dire=(a:string,titre:[string,string],texte:string,lien:string)=>runWithLang({ui:userLang(a)},()=>notify(a,null,L(...titre),texte,'info',lien));

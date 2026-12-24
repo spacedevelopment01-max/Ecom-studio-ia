@@ -89,6 +89,17 @@ describe("Mon compte", () => {
     expect(replySupport(client, { id, text: "Merci !", requestKey: `cle-${uniq()}` }).status).toBe("open");
     expect(lire("src/components/support-panel.tsx")).toContain("t(...SUJETS[ticket.category])");
   });
+
+  it("la création dont il parle se choisit dans la liste des siennes, jamais dans celles d'un autre", async () => {
+    const { createSupportRequest, creationsRecentes, supportRequests } = await import("@/lib/support"), { account, project } = await import("./conversation209-fixtures"), client = await account(), voisin = await compte();
+    const pid = project(client) as string, tache = (u: { id: string }, label: string, status: string, at: number, p: string | null = null) => { const cle = uniq(); run("INSERT INTO jobs(id,user_id,project_id,type,status,label,run_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)", cle, u.id, p, "essai", status, label, at, at, at); return cle; };
+    const ratee = tache(client, "Vidéo pour Instagram", "failed", 20, pid), faite = tache(client, "Photo du produit", "done", 10); tache(client, "", "done", 30); const autre = tache(voisin, "Affiche", "failed", 40);
+    expect(creationsRecentes(client)).toEqual([expect.objectContaining({ id: ratee, nom: "Vidéo pour Instagram", ratee: true }), expect.objectContaining({ id: faite, nom: "Photo du produit", projet: null, ratee: false })]);
+    createSupportRequest(client, { subject: "Ma vidéo", category: "generation", text: "Elle ne part pas.", requestKey: `cle-${uniq()}`, jobId: ratee });
+    expect(supportRequests(client)[0]).toMatchObject({ projectId: pid, diagnostic: { id: ratee, status: "failed" } });
+    expect(() => createSupportRequest(client, { subject: "Pas à moi", category: "generation", text: "Essai.", requestKey: `cle-${uniq()}`, jobId: autre })).toThrow(/introuvable/);
+    expect(lire("src/components/support-panel.tsx")).not.toMatch(/Référence de tâche|relance IA/);
+  });
 });
 
 describe("connexion, inscription et langue", () => {

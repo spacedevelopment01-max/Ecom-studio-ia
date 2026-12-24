@@ -40,6 +40,20 @@ describe("chaque onglet s'ouvre bien aligné", () => {
     expect(lire("src/components/studio/contenus-commun.tsx")).toContain("@xl:max-w-72 @xl:justify-end @3xl:max-w-none");
   });
 
+  it("dans le calcul de marge, deux cases côte à côte restent à la même hauteur", () => {
+    const src = lire("src/components/studio/gestion/marges.tsx");
+    expect(src.match(/className=\{grille \+ CASES_A_NIVEAU\}/g)).toHaveLength(3); expect(src).toContain('CASES_A_NIVEAU = " items-end"'); expect(src).not.toContain("className={grille}");
+  });
+
+  it("une ligne de détails qui se replie ne commence jamais par un point", () => {
+    // Dans une rangée qui se replie, chaque morceau peut ouvrir la ligne suivante : le point se met au bout de celui d'avant.
+    for (const f of ["social-suivi.tsx", "social-studio.tsx", "tab-blog.tsx"]) {
+      const rangees = lire(`src/components/studio/${f}`).match(/className="[^"]*flex[^"]*flex-wrap[^"]*text-(?:xs|sm)[^"]*">[\s\S]*?<\/(?:div|span)>\n(?: {8,})<\/|<span className="flex flex-wrap items-center gap-x-1\.5[^\n]*/g) ?? [];
+      expect(rangees.length, f).toBeGreaterThan(0);
+      expect(rangees.flatMap((r) => r.match(/<span[^>]*>\s*·[^<]*/g) ?? []), f).toEqual([]);
+    }
+  });
+
   it("la flèche des listes est dans la case", () => {
     const css = lire("src/app/globals.css"), regle = css.match(/^select:not\(\.appearance-none, \[multiple\], \[size\]\) \{([^}]*)\}/m)?.[1] ?? "";
     expect(regle).toMatch(/appearance: none/); expect(regle).toMatch(/padding-right: 2rem/); expect(regle).toMatch(/right \.7rem center/);
