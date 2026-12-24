@@ -52,12 +52,14 @@ export default async function DiscoveryPage() {
     : [];
   // Aperçu anglais (« .en.jpg ») seulement s'il existe : sinon l'aperçu de base (jamais d'image cassée).
   const themes = directionCards(lang).map((c) => ({ ...c, preview: webpOf(localMedia(c.preview.replace(/\.en(\.\w+)$/, "$1"), lang)) }));
+  // Une démonstration sans vidéo ne s'y montre pas : tant qu'aucune n'en a, la partie et son onglet attendent, au lieu d'un titre et rien dessous.
+  const completes = list.filter(fullDemo);
   const tabs = [
     ["marque", T("Marque", "Brand")],
     ["boutique", T("Boutique", "Store")],
     ["themes", T("Thèmes", "Themes")],
     ["modeles", T("Modèles de pages", "Page templates")],
-    ["images", T("Images", "Images")],
+    ...(completes.length ? [["images", T("Images", "Images")] as const] : []),
     ["publicites", T("Publicités", "Ads")],
     ["textes", T("Textes", "Copy")],
     ["calendrier", T("Calendrier", "Calendar")],
@@ -106,7 +108,7 @@ export default async function DiscoveryPage() {
             ))}
           </ul>
         </section>
-        <section id="images" className={section}>{h(T("Images et vidéos", "Images and videos"), T("Détourages, packshots, scènes, visuels sociaux et vidéos des démonstrations.", "Cutouts, packshots, scenes, social visuals and videos from the demos."))}<DemoTabs demos={list.filter(fullDemo)} /></section>
+        {completes.length > 0 && <section id="images" className={section}>{h(T("Images et vidéos", "Images and videos"), T("Détourages, packshots, scènes, visuels sociaux et vidéos des démonstrations.", "Cutouts, packshots, scenes, social visuals and videos from the demos."))}<DemoTabs demos={completes} /></section>}
         {hero && <section id="publicites" className={section}>{h(T("Publicités", "Ads"), T("Déplacez le texte, changez les couleurs : l'éditeur de publicités en miniature.", "Move the text, change the colors: the ad editor in miniature."))}<AdEditorDemo cutout={img(/détourage|cutout/i)} logo={hero.logo} palette={hero.palette} brand={hero.brand} /></section>}
         <section id="textes" className={section}>{h(T("Textes et SEO", "Copy and SEO"), T("Des documents modifiables ; une information inconnue reste « à compléter ».", "Editable documents; unknown information stays \"to complete\"."))}<SeoDocDemo docs={docs} /></section>
         <section id="calendrier" className={section}>{h(T("Calendrier social", "Social calendar"), T("Publications d'exemple réparties dans la semaine. En démonstration, rien n'est programmé ni publié.", "Sample posts spread across the week. In the demo, nothing is scheduled or posted."))}<SocialCalendarDemo posts={posts} /></section>
