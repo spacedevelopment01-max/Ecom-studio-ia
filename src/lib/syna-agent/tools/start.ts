@@ -25,7 +25,7 @@ import { addWordingRule, loadWordingRules } from "../../client-wording";
 import { stableHash } from "../../brain/hash";
 import { DOMAINS } from "../memory-domains";
 import { getRun, pendingOf } from "../store";
-import { GENRES, PORTEES, addNotes, ficheOf, notesDuProjet, notesPubliques, type NoteInput } from "../fiche";
+import { GENRES, PORTEES, addNotes, ficheOf, journeyDuProjet, notesDuProjet, notesPubliques, type NoteInput } from "../fiche";
 import { entendu, estDit } from "../cerveau/paroles";
 import { relierLActivite } from "../relier-activite";
 import {
@@ -445,6 +445,23 @@ function reporterDansLeProjet(pid: string, cid: string, j: Journey, champs?: rea
   if (/anglais|english/i.test(lang) && !/fran[çc]ais|french/i.test(lang)) setProjectLanguage(pid, "en");
   if (/anglais|english/i.test(lang) && /fran[çc]ais|french/i.test(lang)) remember(pid, { kind: "decision", key: "syna.langues", value: "Site voulu en français ET en anglais (étape 0).", source: "user" } as any);
   if (!champs || champs.some((f) => f === "offer" || f === "difference")) relierLActivite(pid, cid);
+}
+
+/**
+ * Une réponse qu'il corrige lui-même dans sa fiche (« Ce que SINA sait de toi ») : le projet suit, comme quand il la redonne à SINA. De ses coordonnées, seul
+ * ce qu'il vient de changer : le téléphone corrigé depuis dans « Votre entreprise » ne redevient pas celui du premier jour.
+ */
+export function reponseCorrigee(pid: string, champ: StartField, avant: string): void {
+  const jp = journeyDuProjet(pid);
+  if (!jp || jp.j.steps[0]?.status !== "done") return;
+  const dit = jp.j.start[champ]?.value ?? "";
+  if (champ === "contact") {
+    const a = companyFromText(avant), change = Object.fromEntries(Object.entries(companyFromText(dit)).filter(([k, v]) => v !== a[k as keyof typeof a]));
+    if (Object.keys(change).length) saveCompany(pid, change);
+    return;
+  }
+  if (champ === "language" && /fran[çc]ais|french/i.test(dit) && !/anglais|english/i.test(dit)) setProjectLanguage(pid, "fr");
+  reporterDansLeProjet(pid, jp.cid, jp.j, [champ]);
 }
 
 const confirmTool: AgentTool<{}> = {

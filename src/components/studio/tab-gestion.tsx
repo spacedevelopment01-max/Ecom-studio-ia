@@ -2,7 +2,7 @@
 import { useAdresse } from "./adresse";
 import { useALEcran } from "./a-l-ecran";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Calculator, Inbox, UsersRound, Files, Building2, RefreshCw } from "lucide-react";
 import { Button, Spinner, useApi, api, useToast, cx } from "../ui";
 import { useProject } from "./project-context";
@@ -31,21 +31,23 @@ function GestionProjet({ id }: { id: string }) {
     { data: g, reload, error } = useApi<Gestion>(url);
   const [busy, setBusy] = useState(false),
     lock = useRef(false);
-  // Un avis noté, un « Ne plus contacter », une relance envoyée depuis un message prêt : la fiche et le document le montrent aussitôt.
-  useRelecture(() => void reload(), /\/(?:carnet|messages)$/);
+  // Un avis noté, un « Ne plus contacter », une demande effacée, une relance envoyée depuis un message prêt : la fiche et le document le montrent aussitôt.
+  useRelecture(() => void reload(), /\/(?:carnet|messages|site-publication)$/);
   const { data: projet } = useProject();
   // Une entreprise de services commence par ses devis, une boutique par ses marges ; un lien peut ouvrir une rubrique.
   const services = projet?.business === "services";
   const [choisi, choisir] = useState("");
   // Lu après l'affichage : le serveur ne connaît pas la rubrique demandée, et les deux dessins doivent être les mêmes.
-  useAdresse((u) => {
+  useAdresse((u, rubrique) => {
     const v = u.get("vue"), d = u.get("document"), c = u.get("client");
-    if (v && RUBRIQUES.includes(v)) choisir(v); else if (d) choisir("documents"); else if (c) choisir("clients");
-    if (c) choisirPersonne(c);
-    // Un devis préparé par SINA s'ouvre directement, même quand la Gestion est déjà devant lui.
-    if (d) selectionner(d);
+    if (v && RUBRIQUES.includes(v)) choisir(v); else if (d) choisir("documents"); else if (c) choisir("clients"); else if (RUBRIQUES.includes(rubrique)) choisir(rubrique);
+    // Un devis préparé par SINA s'ouvre directement, même quand la Gestion est déjà devant lui. Pas encore dans la liste : elle se relit d'abord.
+    const inconnu = !!g && ((!!d && !g.documents.some((x) => x.id === d)) || (!!c && !g.clients.some((x) => x.id === c)));
+    if (c || d) void (inconnu ? reload() : Promise.resolve()).then(() => { if (c) choisirPersonne(c); if (d) selectionner(d); });
     return ["vue", "document", "client"].filter((k) => u.has(k));
   });
+  // La rubrique ouverte reste dans l'adresse, après « # » : la page rechargée la rouvre au lieu de revenir à la première.
+  useEffect(() => { if (choisi && window.location.hash !== `#${choisi}`) history.replaceState(null, "", `#${choisi}`); });
   const onglet = choisi || (services ? "documents" : "marges");
   const [vues, ouvrir] = useState<string[]>([]);
   const visites = vues.includes(onglet) ? vues : [...vues, onglet];
@@ -75,7 +77,10 @@ function GestionProjet({ id }: { id: string }) {
       if (a.op !== "lien") toast("ok", t("Enregistré.", "Saved."));
       return r.id;
     } catch (e) {
-      const msg = (e as Error).message;
+      // Changée ailleurs pendant ce temps (SINA, une autre fenêtre) : la fiche se relit toute seule, et ce qu'il a écrit reste à l'écran.
+      const change = (e as { code?: string }).code === "version_conflict";
+      if (change) await reload();
+      const msg = change ? t("Cette fiche a changé ailleurs entre-temps. La voici à jour, avec ce que vous aviez écrit : vérifiez, puis recommencez.", "This record changed elsewhere in the meantime. Here it is up to date, with what you had written: check it, then try again.") : (e as Error).message;
       alerte(msg);
       toast("bad", msg);
       return null;
@@ -146,7 +151,7 @@ function GestionProjet({ id }: { id: string }) {
           {/* Les saisies restent disponibles quand on ouvre une autre rubrique, par exemple pour compléter une adresse. */}
           {visites.map((v) => (
             <div
-              key={v === "entreprise" ? v + props.g.entreprise.version : v}
+              key={v}
               hidden={v !== onglet}
               className="min-w-0"
               data-gestion={v}

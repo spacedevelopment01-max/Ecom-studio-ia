@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Button, Input, Modal, Textarea } from "../../ui";
 import { useT, useLang } from "../../i18n";
 import { euros } from "@/lib/gestion/marges";
+import { nombreEcrit, valeurEcrite } from "@/lib/nombre-ecrit";
 import type { Action, Gestion, Fiche } from "@/lib/gestion/modele";
 
 export type Props = { g: Gestion; enregistrer: (a: Action) => Promise<string | null>; busy: boolean };
@@ -71,11 +72,10 @@ export function Nombre({
   // Un montant en euros s'écrit avec ses centimes entiers : 74,90 et non 74,9.
   const format = (n: number) => (n === 0 ? "" : (unite === "€" && dec === 2 && n % 100 ? (n / 100).toFixed(2) : String(n / facteur)).replace(".", t(",", ".")));
   const [raw, setRaw] = useState(format(v));
-  const parse = (s: string) => Math.round(Number(s.replace(",", ".")) * facteur);
+  const parse = (s: string) => Math.round(valeurEcrite(s) * facteur);
   useEffect(() => {
     if (parse(raw) !== v) setRaw(format(v));
   }, [v]);
-  const motif = dec ? "[0-9]*([.,][0-9]{0," + dec + "})?" : "[0-9]*";
   return (
     <label className={classe}>
       {nom}
@@ -90,9 +90,9 @@ export function Nombre({
           onFocus={(e) => e.target.select()}
           onBlur={() => setRaw(format(v))}
           onChange={(e) => {
-            const s = e.target.value;
-            if (!new RegExp("^" + motif + "$").test(s)) return;
-            const n = s === "," || s === "." ? 0 : parse(s);
+            const s = nombreEcrit(e.target.value, dec);
+            if (s === null) return;
+            const n = parse(s);
             if (n <= max) {
               setRaw(s);
               set(n);

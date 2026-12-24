@@ -6,7 +6,7 @@ import { aReprendre, carnet, corriger, effacer, noter, noterAccord, promouvoir, 
 import { creerLienSignature, preuve } from "../suivi/devis";
 import { lesPassages, passagesParPersonne, rangerLesPassages } from "../suivi/passages";
 import { suiviAllume } from "../suivi/reglages";
-import { companyOf } from "../syna-agent/activity";
+import { companyOf, corrigerCompany } from "../syna-agent/activity";
 import { listProducts } from "../products/catalog";
 import { loadProject } from "../projects";
 import { markRequestRead, siteRequests } from "../sites/requests";
@@ -33,6 +33,7 @@ import {
 } from "./modele";
 import { objetDeLaDemande } from "./dire";
 import { controler, devis, mentions, verifier } from "./mentions";
+import { aReporter, PARTAGES, pourSesDocuments, type Partage } from "./meme-entreprise";
 import { mentionsAnciennes } from "./mentions-anciennes";
 import { ajouterAuRegistre, archives, etatDuRegistre, reprendreLesReglements } from "./registre";
 import { mailConfigured } from "../mail";
@@ -64,6 +65,7 @@ function conflit(): never {
   throw new HttpError(
     409,
     L("Cette fiche a changé entre-temps. Actualisez avant de continuer.", "This record has changed. Refresh before continuing."),
+    "version_conflict",
   );
 }
 function enregistrer<T>(pid: string, g: Groupe, key: string, v: number, value: T) {
@@ -85,27 +87,21 @@ function retirer(pid: string, g: Groupe, key: string, v: number) {
     conflit();
   return key;
 }
-const VIDES_A_REPRENDRE = new Set(["nom", "adresse", "siret", "email", "telephone", "forme", "mediateur"]);
+/** `vides` : les cases qu'il a vidées lui-même ; elles restent vides, même si « Votre entreprise » les remplit. */
+type FicheEntreprise = Partial<Entreprise> & { vides?: Partage[] };
+const ficheEntreprise = (pid: string) => fiches<FicheEntreprise>(pid, "entreprise", pid)[0];
 function societe(pid: string): Fiche<Entreprise> {
-  const fiche = fiches<Partial<Entreprise>>(pid, "entreprise", pid)[0];
-  const e = companyOf(pid);
+  const fiche = ficheEntreprise(pid);
   const base: Entreprise = {
-    nom: e.legalName ?? "",
-    adresse: e.address ?? "",
-    siret: (e.siret ?? "").replace(/\D/g, "").slice(0, 14),
-    email: e.email ?? "",
-    telephone: e.phone ?? "",
     // Sa forme, son capital, son registre et sa TVA donnés pour ses mentions légales servent aussi ici : jamais demandés deux fois.
-    forme: [e.forme, e.capital && `capital ${e.capital}`, e.registre].filter(Boolean).join(", ").slice(0, 400),
+    ...pourSesDocuments(companyOf(pid)),
     conditions: "",
-    tva: (e.tva ?? "").slice(0, 40),
     debits: false,
     penalites: PENALITES,
     exemption: "",
     escompte: "Aucun escompte pour paiement anticipé.",
     factureTva: null,
     plateforme: "",
-    mediateur: e.mediateur ?? "",
     iban: "",
     assurance: "",
     assureur: "",
@@ -114,9 +110,32 @@ function societe(pid: string): Fiche<Entreprise> {
     sapNumero: "",
     sapMode: "",
   };
+  if (!fiche) return { id: pid, version: 0, valeur: base };
   // Une fiche d'avant garde tout ce qu'elle a ; les champs nouveaux prennent leur valeur de départ, et une case restée vide, ce qu'il a donné depuis à SINA.
-  const ecrit = fiche ? Object.fromEntries(Object.entries(fiche.valeur).filter(([k, v]) => !(v === "" && (VIDES_A_REPRENDRE.has(k) || (k === "tva" && fiche.valeur.factureTva !== false))))) : {};
-  return fiche ? { ...fiche, valeur: { ...base, ...ecrit } } : { id: pid, version: 0, valeur: base };
+  const { vides = [], ...garde } = fiche.valeur,
+    aReprendre = (k: string) => !vides.includes(k as Partage) && (k === "tva" ? garde.factureTva !== false : PARTAGES.includes(k as Partage));
+  return { ...fiche, valeur: { ...base, ...Object.fromEntries(Object.entries(garde).filter(([k, v]) => v !== "" || !aReprendre(k))) } };
+}
+/** Sa fiche enregistrée depuis Gestion : une case vidée le reste, et « Votre entreprise » suit là où elle disait la même chose. */
+function changerEntreprise(pid: string, a: Extract<Action, { op: "entreprise" }>) {
+  const avant = societe(pid);
+  if (a.id !== pid || avant.version !== a.version) conflit();
+  const deja = ficheEntreprise(pid)?.valeur.vides ?? [],
+    vides = PARTAGES.filter((k) => !a.valeur[k].trim() && (avant.valeur[k] || deja.includes(k)));
+  enregistrer(pid, "entreprise", pid, a.version, { ...a.valeur, vides });
+  const reporte = aReporter(avant.valeur, a.valeur, companyOf(pid));
+  if (Object.keys(reporte).length) corrigerCompany(pid, reporte);
+  return pid;
+}
+/**
+ * Son accord pour des offres se lit dans le carnet, le seul qui sache qu'elle l'a retiré (« Ne plus contacter ») ou donné depuis (une case cochée sur le
+ * site). La copie gardée ici le remontrait après son retrait, et enregistrer la fiche pour une adresse le lui rendait ; ou effaçait celui du site.
+ */
+function accordDe(f: ReturnType<typeof carnet>[number], notees?: Client["offres"]): Client["offres"] {
+  if (!f.accord_offre_at) return aucuneOffre;
+  const dits = f.accord_moyens?.split(",") ?? (["courriel", "sms", "telephone"] as const).filter((m) => notees?.[m]),
+    par = (m: "courriel" | "sms" | "telephone") => (dits.length ? dits.includes(m) : m === "courriel");
+  return { courriel: par("courriel"), sms: par("sms"), telephone: par("telephone"), le: jour(f.accord_offre_at), source: f.accord_source ?? "" };
 }
 function contacts(pid: string): Gestion["clients"] {
   const c = carnet(pid);
@@ -139,11 +158,7 @@ function contacts(pid: string): Gestion["clients"] {
         tva: "",
         facturation: "",
         ...i?.valeur,
-        offres: {
-          ...aucuneOffre,
-          ...i?.valeur.offres,
-          ...(f.accord_offre_at && !i?.valeur.offres ? { courriel: true, le: jour(f.accord_offre_at), source: f.accord_source ?? "" } : {}),
-        },
+        offres: accordDe(f, i?.valeur.offres),
       },
       ...(f.refus_at ? { refus: jour(f.refus_at) } : {}),
       origine: f.origine,
@@ -365,10 +380,7 @@ export function modifier(pid: string, a: Action) {
   return tx(() => {
     const auj = jour();
     if (a.op === "client" || a.op === "effacer-client") return changerClient(pid, a);
-    if (a.op === "entreprise") {
-      if (a.id !== pid || societe(pid).version !== a.version) conflit();
-      return enregistrer(pid, "entreprise", pid, a.version, a.valeur);
-    }
+    if (a.op === "entreprise") return changerEntreprise(pid, a);
     if (a.op === "demande") return depuisUneDemande(pid, a.id, a.devis);
     if (a.op === "supprimer-marge") return retirer(pid, "marge", a.id, a.version);
     if (a.op === "marge") {

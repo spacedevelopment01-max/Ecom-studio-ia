@@ -245,7 +245,7 @@ export function proModifyReservation(projectId: string, number: string, change: 
 
 /** Annulation par le restaurant (studio) : la réservation libère ses couverts. */
 export function proCancelReservation(projectId: string, number: string, at = now()): Reservation {
-  liveRestaurant(projectId);
+  ensureTables();
   return tx(() => {
     const res = byNumber(projectId, number);
     if (res.status === "canceled") return res;

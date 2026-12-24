@@ -18,15 +18,19 @@ import {
   type DocumentCommercial,
 } from "@/lib/gestion/modele";
 import { conseils } from "@/lib/gestion/conseils";
+import { useSaisie } from "../saisie";
 import { Avis, Choix, Texte, Nombre, LigneInfo, grille, classe, cadre, identite, useConfirmation, useEuros, type Props } from "./champs";
 
 function ligne(tva = 2000): Ligne {
   return { libelle: "", unite: "unité", milli: 1000, prixHT: 0, tva, remise: 0 };
 }
 const TAUX = [2000, 1000, 550, 210, 0];
-function TauxTva({ v, set }: { v: number; set: (n: number) => void }) {
+export function TauxTva({ v, set }: { v: number; set: (n: number) => void }) {
   const t = useT();
-  const [autre, saisir] = useState(!TAUX.includes(v));
+  // Un taux hors de la liste se montre toujours tel quel : une ligne retirée au-dessus de lui faisait lire « 20 % » pendant que le total en comptait un autre.
+  const [ecrit, saisir] = useState(false),
+    autre = ecrit || !TAUX.includes(v);
+  if (autre && !ecrit) saisir(true);
   if (autre) return <Nombre nom={t("TVA", "VAT")} unite="%" max={10000} v={v} set={set} />;
   return (
     <label className={classe}>
@@ -154,13 +158,16 @@ export default function Edition({
   const t = useT(),
     eur = useEuros();
   const { demander, fenetre } = useConfirmation();
-  const [d, changer] = useState(fiche.valeur);
+  // Le brouillon du moment : SINA peut le compléter pendant qu'il l'écrit. Parti de l'ancienne version, « Enregistrer » était refusé à chaque fois.
+  const actuel = g.documents.find((x) => x.id === fiche.id && !x.valeur.numero),
+    serveur = actuel ? preparer(g, fiche.valeur.type, actuel) : fiche;
+  const { saisie: d, changer: set, change } = useSaisie(serveur.valeur, fiche.id);
   const e = g.entreprise.valeur,
     nette = e.factureTva === false,
     client = g.clients.find((c) => c.id === d.clientId)?.valeur;
   async function fermer() {
     if (
-      JSON.stringify(d) === JSON.stringify(fiche.valeur) ||
+      !change ||
       (await demander({
         titre: t("Fermer sans enregistrer ?", "Close without saving?"),
         texte: t("Ce que vous venez d’écrire sera perdu.", "What you just wrote will be lost."),
@@ -170,7 +177,6 @@ export default function Edition({
     )
       fin();
   }
-  const set = (v: Partial<Brouillon>) => changer({ ...d, ...v });
   const setL = (i: number, v: Partial<Ligne>) => set({ lignes: d.lignes.map((l, n) => (n === i ? { ...l, ...v } : l)) });
   const w = d.travail;
   const setT = (v: Partial<typeof w>) => set({ travail: { ...w, ...v } });
@@ -189,7 +195,7 @@ export default function Edition({
       className={cadre}
       onSubmit={async (e) => {
         e.preventDefault();
-        const id = await enregistrer({ op: "brouillon", ...identite(fiche), valeur: d });
+        const id = await enregistrer({ op: "brouillon", ...identite(serveur), valeur: d });
         if (id) fin(id);
       }}
     >
@@ -259,7 +265,7 @@ export default function Edition({
                   if (p)
                     setL(i, {
                       libelle: p.nom,
-                      ...(p.prix ? { prixHT: Math.round((p.prix * 10000) / (10000 + (nette ? 0 : l.tva))) } : {}),
+                      ...(p.prix ? { prixHT: Math.round((p.prix * 10000) / (10000 + (nette ? 0 : l.tva))), offert: undefined } : {}),
                     });
                 }}
               >

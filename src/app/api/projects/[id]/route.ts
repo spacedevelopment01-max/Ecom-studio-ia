@@ -6,7 +6,9 @@ import { notifyAdmins, stripeKeys } from "@/lib/payments";
 import { setProjectCancellation } from "@/lib/payments-v2";
 import {SERVICE_CONTACT_LIMITS,checkedServiceContact} from '@/lib/service-contact-validation';
 import {stateOf} from '@/lib/preparation/store';
-import { syncBookingAddress } from "@/lib/contenus/prestations";
+import { neReservePlus, syncBookingAddress } from "@/lib/contenus/prestations";
+import { pareil } from "@/lib/gestion/meme-entreprise";
+import { companyOf, corrigerCompany } from "@/lib/syna-agent/activity";
 import { contenusDuProjet } from "@/lib/metier-du-projet";
 import { z } from "zod";
 import { all, json, now, one, run,tx } from "@/lib/db";
@@ -80,6 +82,21 @@ export const GET = handle(async (_req: Request, ctx: Ctx) => {
   });
 });
 
+/**
+ * Vidé dans ses informations, un téléphone ou un e-mail se lisait toujours sur son site : la fiche de l'entreprise le portait encore. Il en part aussi,
+ * si c'était le même. Son adresse, elle, reste dans ses mentions légales, où la loi la demande : elle n'est plus montrée ailleurs, et y revient s'il la réécrit.
+ */
+function retirerDuSite(projectId: string, avant: { phone: string; email: string; address: string }, apres: { phone: string; email: string; address: string }) {
+  const c = companyOf(projectId), vide = (k: "phone" | "email" | "address") => !!avant[k].trim() && !apres[k].trim(), discrete = pareil("adresse", c.address, avant.address.trim() ? avant.address : apres.address);
+  // En une seule fois : « Votre entreprise » remplit aussitôt une case vide des informations de ce qu'elle dit encore.
+  const change = {
+    ...(vide("phone") && pareil("telephone", c.phone, avant.phone) ? { phone: "" } : {}),
+    ...(vide("email") && pareil("email", c.email, avant.email) ? { email: "" } : {}),
+    ...(discrete && !c.addressDiscreet && vide("address") ? { addressDiscreet: true } : discrete && c.addressDiscreet && !avant.address.trim() && apres.address.trim() ? { addressDiscreet: false } : {}),
+  };
+  if (Object.keys(change).length) corrigerCompany(projectId, change);
+}
+
 export const PATCH = handle(async (req: Request, ctx: Ctx) => {
   const { user, project: p } = await projectFromCtx(ctx);
   const b = await body(
@@ -145,6 +162,8 @@ export const PATCH = handle(async (req: Request, ctx: Ctx) => {
     },b.servicesVersion);
     // Adresse unique : la réservation intégrée du site reprend l'adresse du profil (nouvelle version du site).
     if (sv.address.trim() !== profile.services.address.trim()) syncBookingAddress(p.id, sv.address);
+    retirerDuSite(p.id, profile.services, sv);
+    neReservePlus(p.id, profile.services.services.filter((x) => x.key && !keys.includes(x.key)).map((x) => x.name));
   }
   if (b.activity) {
     const prod = { ...profile.product };

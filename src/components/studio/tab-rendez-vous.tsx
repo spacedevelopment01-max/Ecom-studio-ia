@@ -5,7 +5,8 @@
  * intervenants (source unique : la section de réglages du thème, ouverte ici dans son éditeur) ; liaison des boutons du
  * site au service réel du studio. Tout est vérifié côté serveur (créneau libre, aucune double réservation).
  */
-import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
 import { CalendarDays, Copy, ExternalLink, Link2, UserPlus, Plus, Settings2, XCircle, MoveRight } from "lucide-react";
 import { api, Badge, Button, Card, Field, Input, Select, useApi, useToast, Empty, Modal } from "../ui";
 import { useProject } from "./project-context";
@@ -14,8 +15,8 @@ import { useLang, useT } from "../i18n";
 import { SectionSettingsPanel } from "./section-settings";
 import { PrestationsEditor } from "./prestations-editor";
 import { fermetureDite, fermetures, heureDite } from "@/lib/contenus/horaires-dits";
-import { nouveauClient } from "@/lib/gestion/modele";
 import { useConfirmation } from "./gestion/champs";
+import { copier } from "./publications-commun";
 import { premierDuMois } from "@/lib/i18n";
 import { ferieDit, type JourFerie } from "@/lib/jours-feries";
 
@@ -32,13 +33,13 @@ const iso = (d: Date) => d.toISOString().slice(0, 10);
 const majuscule = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
 export default function TabRendezVous() {
-  const { id, data: projet } = useProject();
+  const { id, data: projet, reload: relireLeProjet } = useProject(), router = useRouter();
   const t = useT();
   const { lang } = useLang();
   const toast = useToast();
   const [from, setFrom] = useState(() => iso(new Date(Date.now() - 7 * 86400000)));
   const [to, setTo] = useState(() => iso(new Date(Date.now() + 60 * 86400000)));
-  const { data, reload } = useApi<View>(`/api/projects/${id}/rendez-vous?du=${from}&au=${to}`);
+  const { data, reload, error } = useApi<View>(`/api/projects/${id}/rendez-vous?du=${from}&au=${to}`);
   const [editing, setEditing] = useState(false);
   const [advanced, setAdvanced] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -46,12 +47,20 @@ export default function TabRendezVous() {
   const [busy, setBusy] = useState<string | null>(null);
   const { demander, fenetre } = useConfirmation();
   const [showCanceled, setShowCanceled] = useState(false);
-  const act = async (key: string, body: Record<string, unknown>, ok: string) => {
+  type Reponse = { prevenu?: "envoye" | "sans-email" | "non-regle" | "echec" };
+  /** Ce qui s'est vraiment passé, dit après coup : un e-mail qui n'est pas parti ne s'annonce pas parti. */
+  const prevenu = (r: Reponse) => (r.prevenu === "envoye" ? t("Un e-mail prévient votre client.", "An email tells your customer.") : r.prevenu === "echec" ? t("L'e-mail n'est pas parti : prévenez votre client vous-même.", "The email wasn't sent: let your customer know yourself.") : t("Prévenez votre client : aucun e-mail ne lui est envoyé.", "Tell your customer: no email is sent."));
+  /** Un rendez-vous posé hors de la période affichée se voit quand même : elle s'étend jusqu'à lui. */
+  const montrer = (date: unknown) => { if (typeof date !== "string" || !date) return; if (from && date < from) setFrom(date); if (to && date > to) setTo(date); };
+  const act = async (key: string, body: Record<string, unknown>, ok: string | ((r: Reponse) => string)) => {
     setBusy(key);
     try {
-      await api(`/api/projects/${id}/rendez-vous`, { method: "POST", body });
-      toast("ok", ok);
-      reload();
+      const r = await api<Reponse>(`/api/projects/${id}/rendez-vous`, { method: "POST", body });
+      toast("ok", typeof ok === "string" ? ok : ok(r));
+      montrer(body.action === "move" || body.action === "create" ? body.date : "");
+      // Ouvrir ou fermer change aussi la façon de le contacter, dans Activité.
+      if (body.action === "live") void relireLeProjet();
+      await reload();
       return true;
     } catch (e) {
       toast("bad", (e as Error).message);
@@ -60,16 +69,16 @@ export default function TabRendezVous() {
       setBusy(null);
     }
   };
-  /** Le client du rendez-vous rejoint le carnet de la Gestion, prêt pour un devis ou une facture. */
+  /** Sa fiche dans la Gestion, prête pour un devis ou une facture. Elle s'y est rangée en réservant : la créer encore était refusé à chaque fois. */
   async function fiche(b: Booking) {
     setBusy(`fiche-${b.number}`);
     try {
-      await api(`/api/projects/${id}/gestion`, { method: "POST", body: { op: "client", id: crypto.randomUUID(), version: 0, valeur: { ...nouveauClient, nom: b.client.name, email: b.client.email, telephone: b.client.phone ?? "" } } });
-      toast("ok", t(`${b.client.name} est dans vos clients (onglet Gestion).`, `${b.client.name} is in your customers (Business tab).`));
+      const r = await api<{ client: string }>(`/api/projects/${id}/rendez-vous`, { method: "POST", body: { action: "fiche", number: b.number } });
+      router.push(`/studio/${id}/gestion?vue=clients&client=${r.client}`);
     } catch (e) { toast("bad", (e as Error).message); } finally { setBusy(null); }
   }
   const list = useMemo(() => (data && data.kind ? data.bookings.filter((b) => showCanceled || b.status === "confirmed") : []), [data, showCanceled]);
-  if (!data) return <div className="skeleton h-72 rounded-3xl" />;
+  if (!data) return error ? <Empty title={t("Vos rendez-vous ne se sont pas chargés", "Your appointments didn't load")} action={<Button onClick={() => void reload()}>{t("Réessayer", "Try again")}</Button>}>{error}</Empty> : <div className="skeleton h-72 rounded-3xl" />;
   if (!data.kind)
     return (
       <Card className="p-6" data-rdv-empty>
@@ -125,7 +134,7 @@ export default function TabRendezVous() {
             <p className="break-all text-ink-2">{data.page}</p>
             <div className="flex flex-wrap gap-2">
               <a className="inline-flex h-9 items-center gap-2 rounded-full border border-line bg-card px-4 text-[13px] font-medium" href={data.page} target="_blank" rel="noreferrer"><ExternalLink className="size-4" />{t("Ouvrir la page", "Open the page")}</a>
-              <Button size="sm" variant="secondary" icon={<Copy className="size-4" />} onClick={() => { navigator.clipboard?.writeText(data.page!).then(() => toast("ok", t("Lien copié.", "Link copied.")), () => toast("bad", t("Copie impossible : sélectionnez le lien à la main.", "Copy failed: select the link by hand."))); }}>{t("Copier le lien", "Copy link")}</Button>
+              <Button size="sm" variant="secondary" icon={<Copy className="size-4" />} onClick={async () => ((await copier(data.page!)) ? toast("ok", t("Lien copié.", "Link copied.")) : toast("bad", t("Copie impossible : sélectionnez le lien à la main.", "Copy failed: select the link by hand.")))}>{t("Copier le lien", "Copy link")}</Button>
             </div>
             <p className="text-xs text-muted">{t("Le bouton « Prendre rendez-vous » est ajouté dans le bas de votre site monté par SINA. Publiez votre site pour qu'il apparaisse en ligne. Vous pouvez aussi envoyer ce lien par message.", "A “Book an appointment” button is added at the bottom of the site SINA built. Publish your site for it to appear online. You can also send this link by message.")}</p>
           </div>
@@ -209,7 +218,7 @@ export default function TabRendezVous() {
                           <Button size="sm" variant="ghost" icon={<MoveRight className="size-4" />} onClick={() => setMoving(b)}>{t("Déplacer", "Move")}</Button>
                           <Button size="sm" variant="ghost" icon={<XCircle className="size-4" />} loading={busy === `cancel-${b.number}`} onClick={async () => {
                             const oui = await demander({ titre: t("Annuler ce rendez-vous ?", "Cancel this appointment?"), texte: t(`${b.client.name}, ${jourLong(b.date, lang)} à ${b.start}. Le moment redevient libre. ${previent(b) ? "Un e-mail prévient votre client." : "Le Studio ne peut pas prévenir ce client : appelez-le ou écrivez-lui."}`, `${b.client.name}, ${jourLong(b.date, lang)} at ${b.start}. The time becomes free again. ${previent(b) ? "An email tells your customer." : "The Studio can't tell this customer: call or write to them."}`), bouton: t("Annuler le rendez-vous", "Cancel the appointment"), danger: true });
-                            if (oui) void act(`cancel-${b.number}`, { action: "cancel", number: b.number }, t("Rendez-vous annulé : le moment est libre.", "Appointment canceled: the time is free."));
+                            if (oui) void act(`cancel-${b.number}`, { action: "cancel", number: b.number }, (r) => `${t("Rendez-vous annulé : le moment est libre.", "Appointment canceled: the time is free.")} ${prevenu(r)}`);
                           }}>{t("Annuler", "Cancel")}</Button>
                         </>}
                         <Button size="sm" variant="ghost" icon={<UserPlus className="size-4" />} loading={busy === `fiche-${b.number}`} onClick={() => fiche(b)}>{t("Fiche client", "Customer")}</Button>
@@ -231,11 +240,11 @@ export default function TabRendezVous() {
               <p className="mb-3 text-sm text-ink-2">{t("Réglages avancés de la section du thème (adresse, délais, textes, cookies…). Les prestations et horaires se règlent plus simplement dans le formulaire.", "Advanced settings of the theme section (address, delays, texts, cookies…). Services and hours are simpler to set in the form.")}</p>
               <SectionSettingsPanel projectId={id} target={{ template: data.section.template, section: data.section.id }} onClose={() => { setEditing(false); reload(); }} onChanged={reload} />
             </>
-          ) : <PrestationsEditor projectId={id} onSaved={reload} />}
+          ) : <PrestationsEditor projectId={id} onSaved={() => { void reload(); void relireLeProjet(); }} />}
           {!studio && <button type="button" className="mt-4 text-xs underline" onClick={() => setAdvanced(!advanced)}>{advanced ? t("Revenir au formulaire", "Back to the form") : t("Réglages avancés (délais, adresse, textes)", "Advanced settings (delays, address, texts)")}</button>}
         </Modal>
       )}
-      {moving && <MoveModal kind={data.kind} booking={moving} staff={r.staff} busy={busy === "move"} onClose={() => setMoving(null)} onSave={async (c) => { if (await act("move", { action: "move", number: moving.number, ...c }, previent(moving) ? t("Rendez-vous déplacé. Un e-mail prévient votre client.", "Appointment moved. An email tells your customer.") : t("Rendez-vous déplacé. Prévenez votre client : aucun e-mail ne lui est envoyé.", "Appointment moved. Tell your customer: no email is sent."))) setMoving(null); }} />}
+      {moving && <MoveModal kind={data.kind} booking={moving} staff={r.staff} busy={busy === "move"} onClose={() => setMoving(null)} onSave={async (c) => { if (await act("move", { action: "move", number: moving.number, ...c }, (r) => `${t("Rendez-vous déplacé.", "Appointment moved.")} ${prevenu(r)}`)) setMoving(null); }} />}
       {adding && <AddModal kind={data.kind} rules={r} busy={busy === "add"} onClose={() => setAdding(false)} onSave={async (c) => { if (await act("add", { action: "create", ...c }, t("Réservation enregistrée.", "Booking saved."))) setAdding(false); }} />}
     </div>
   );

@@ -41,7 +41,8 @@ export async function envoyerLesRappels(at = now(), envoyer: typeof sendMail = s
       const vivant = one<{ archived: number }>("SELECT archived FROM projects WHERE id=?", pid);
       if (!vivant || vivant.archived) continue;
       const src = rdvSource(pid);
-      if (src?.kind !== kind || src.section.settings?.booking_mode !== "live") continue;
+      // Réservations fermées dans l'agenda du Studio : les rendez-vous déjà pris sont gardés, leur rappel aussi. Un thème en démonstration, lui, n'en a pas de vrais.
+      if (src?.kind !== kind || (src.origine === "site" && src.section.settings?.booking_mode !== "live")) continue;
       const projet = loadProject(pid), nom = projet.brand?.name || projet.name, adresse = String(src.section.settings?.address ?? "").trim(), tel = projet.services?.phone?.trim();
       const email = String(src.section.settings?.notify_email ?? "").trim();
       for (const r of listBookings(pid, kind, demain, demain)) {

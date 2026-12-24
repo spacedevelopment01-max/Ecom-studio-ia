@@ -241,7 +241,11 @@ export async function fixerObjectif(p: Project, a: { but: But; cible: number }, 
   requirePlan(null, p.id);
   const vu = butsDuProjet(p).find((b) => b.but === a.but);
   if (!vu || vu.empeche) throw new HttpError(409, L(`Je ne peux pas compter ce but : ${vu?.empeche ?? "il ne correspond pas à ton activité"}.`, `I can't count this goal: ${vu?.empeche ?? "it doesn't match your business"}.`), "but_impossible");
-  if (!Number.isInteger(a.cible) || a.cible < 1 || a.cible > CIBLE_MAX[a.but]) throw new HttpError(400, L("Écris un nombre plus grand que zéro.", "Enter a number greater than zero."), "cible");
+  if (a.cible > CIBLE_MAX[a.but]) {
+    const max = (a.but === "argent" ? CIBLE_MAX.argent / 100 : CIBLE_MAX[a.but]), euros = a.but === "argent";
+    throw new HttpError(400, L(`C'est trop pour un mois. Écris un nombre jusqu'à ${max.toLocaleString("fr-FR")}${euros ? " €" : ""}.`, `That's too much for one month. Enter a number up to ${euros ? "€" : ""}${max.toLocaleString("en-GB")}.`), "cible");
+  }
+  if (!Number.isInteger(a.cible) || a.cible < 1) throw new HttpError(400, L("Écris un nombre plus grand que zéro.", "Enter a number greater than zero."), "cible");
   const month = moisCourant(p, at), c = await compter(p, a.but, month), resto = estRestaurant(p.id);
   if (c.valeur == null) throw new HttpError(409, L(`Je ne peux pas compter pour l'instant : ${c.raison}. Réessaie dans un moment.`, `I can't count right now: ${c.raison}. Try again in a moment.`), "illisible");
   if (c.valeur >= a.cible) throw new HttpError(400, L(`Tu en es déjà à ${enMots(a.but, c.valeur, resto)} ce mois-ci : vise plus haut.`, `You're already at ${enMots(a.but, c.valeur, resto)} this month: aim higher.`), "deja");

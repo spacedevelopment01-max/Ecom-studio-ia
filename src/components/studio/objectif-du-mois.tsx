@@ -12,6 +12,7 @@ import { api, Button, cx, inputCls } from "../ui";
 import { useAgentPanel, useAgentUi } from "./agent-ui-context";
 import { useLang, useT } from "../i18n";
 import type { ObjectifFixe, ObjectifVue } from "@/lib/suivi/objectif";
+import { nombreEcrit, valeurEcrite } from "@/lib/nombre-ecrit";
 
 const geste = "inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line px-3 text-xs font-medium hover:border-ink disabled:opacity-50";
 const lien = "min-h-9 text-xs font-medium text-muted underline-offset-4 hover:text-ink hover:underline disabled:opacity-50";
@@ -82,7 +83,7 @@ function PasEncore({ o, projectId, ouvert }: { o: ObjectifVue; projectId: string
 }
 
 /** Il choisit ce qu'il vise, puis son nombre : celui que SINA propose est déjà écrit, il écrit le sien s'il veut. */
-function Choisir({ o, projectId, fini }: { o: ObjectifVue; projectId: string; /** Refermer, quand il change un objectif déjà fixé. */ fini?: () => void }) {
+function Choisir({ o, projectId, fini }: { o: ObjectifVue; projectId: string; /** Refermer, quand il l'a ouvert lui-même : un objectif à changer, ou finalement voulu ce mois-ci. */ fini?: () => void }) {
   const t = useT(), { lang } = useLang(), router = useRouter(), champ = useId(), possibles = o.buts.filter((b) => !b.empeche);
   const [but, setBut] = useState(o.fixe?.but ?? possibles[0]?.but), [ecrits, setEcrits] = useState<Record<string, string>>({}), [erreur, setErreur] = useState(""), [envoi, setEnvoi] = useState(false), [arret, setArret] = useState(false), [suite, relire] = useTransition();
   const b = possibles.find((x) => x.but === but) ?? possibles[0];
@@ -96,8 +97,8 @@ function Choisir({ o, projectId, fini }: { o: ObjectifVue; projectId: string; /*
     setEnvoi(false);
   };
   const fixer = () => {
-    const n = Number(nombre.replace(/[\s\u00a0\u202f€]/g, "").replace(",", "."));
-    if (!Number.isFinite(n) || n <= 0 || (!argent && !Number.isInteger(n))) return setErreur(t("Écris un nombre plus grand que zéro.", "Enter a number greater than zero."));
+    const ecrit = nombreEcrit(nombre, argent ? 2 : 0), n = ecrit === null ? 0 : valeurEcrite(ecrit);
+    if (n <= 0) return setErreur(argent ? t("Écris un montant plus grand que zéro.", "Enter an amount greater than zero.") : t("Écris un nombre entier, plus grand que zéro.", "Enter a whole number greater than zero."));
     void envoyer({ action: "fixer", but: b.but, cible: argent ? Math.round(n * 100) : n });
   };
   return (
@@ -124,7 +125,7 @@ function Choisir({ o, projectId, fini }: { o: ObjectifVue; projectId: string; /*
         </div>
         <div className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2">
           <Button type="submit" loading={occupe} disabled={occupe}>{o.fixe ? t("Enregistrer", "Save") : t("Fixer cet objectif", "Set this goal")}</Button>
-          {o.fixe ? <button type="button" className={lien} onClick={fini} disabled={occupe}>{t("Annuler", "Cancel")}</button> : o.etat === "propose" && <button type="button" className={lien} onClick={() => void envoyer({ action: "arreter" })} disabled={occupe}>{t("Pas ce mois-ci", "Not this month")}</button>}
+          {fini ? <button type="button" className={lien} onClick={fini} disabled={occupe}>{t("Annuler", "Cancel")}</button> : o.etat === "propose" && <button type="button" className={lien} onClick={() => void envoyer({ action: "arreter" })} disabled={occupe}>{t("Pas ce mois-ci", "Not this month")}</button>}
         </div>
       </div>
       <p id={`${champ}p`} className="mt-2 text-xs text-muted">{b.pourquoi} {t(`Je compte ${b.aide}.`, `I count ${b.aide}.`)}</p>

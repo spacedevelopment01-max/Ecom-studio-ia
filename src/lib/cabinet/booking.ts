@@ -344,7 +344,8 @@ export function proMoveAppointment(projectId: string, number: string, change: { 
 
 /** Annulation par le cabinet (studio) : le créneau ou la place d'atelier est rendu. */
 export function proCancelAppointment(projectId: string, number: string, at = now()) {
-  const r = liveCabinet(projectId);
+  const r = cabinetOf(projectId);
+  ensureTables();
   return tx(() => {
     const a = byNumber(projectId, number);
     if (a.status === "canceled") return publicView(a, r);

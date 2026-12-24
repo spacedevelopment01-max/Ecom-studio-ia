@@ -248,7 +248,8 @@ function constatsDesManques(pages: Map<string, { manques: string[] }>, bloquants
     const ou = plusieurs ? [L(`Sur ${n} ${biens ? "biens" : "pages"} (${dits})`, `On ${n} ${biens ? "properties" : "pages"} (${dits})`), L(`Sur ${n} ${biens ? "biens" : "pages"} de mon site (${dits})`, `On ${n} ${biens ? "properties" : "pages"} of my site (${dits})`)] : [L(`Sur ${dits}`, `On ${dits}`), L(`Sur ${noms.length > 1 ? "mes pages" : "ma page"} ${dits}`, `On my page${noms.length > 1 ? "s" : ""} ${dits}`)];
     pose(chemins[0], ou as [string, string], biens ? "biens" : "boutique", quoi);
   }
-  if (fiche.length) pose("fiche", [L("Dans tes informations légales", "In your legal information"), L("Dans mes informations légales", "In my legal information")], "gestion?vue=entreprise", fiche);
+  // « Votre entreprise » a toutes ces cases ; la fiche de Gestion n'a ni directeur de la publication, ni capital à part.
+  if (fiche.length) pose("fiche", [L("Dans tes informations légales", "In your legal information"), L("Dans mes informations légales", "In my legal information")], "boutique?entreprise=1", fiche);
   // Ce qui empêcherait son site de partir et qui ne se lit pas comme un manque : un texte d'exemple resté, une photo de produit à importer.
   const exemples = new Map<string, string[]>();
   for (const b of bloquants.filter((x) => !/à compléter/i.test(x))) {

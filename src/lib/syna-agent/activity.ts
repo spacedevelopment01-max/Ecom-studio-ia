@@ -16,6 +16,8 @@ import { stateOf } from "../preparation/store";
 import type { Journey } from "./journey";
 import { noterUnFait } from "../faits-changes";
 import { hebergeurADemander, hebergeurDuSite } from "../sites/hebergeur";
+import { suivreDansLAgenda } from "../agenda";
+import { suivreDansGestion } from "../gestion/meme-entreprise";
 import { replaceInCustomTheme } from "./custom-theme/theme";
 
 /** Fiche de l'entreprise (coordonnées du site et de ses pages légales), avec les mots du client. */
@@ -77,6 +79,9 @@ export function saveCompany(projectId: string, fields: Company): Company {
     if (Object.keys(suit).length) try { saveServices(projectId, { ...s, ...suit }, undefined, { coordonneesDejaNotees: true }); } catch { /* fiche modifiée ailleurs au même instant : la bande « l'ancien se lit encore » le proposera */ }
   }
   noterUnFait(projectId, "email", "email", before.email, company.email); noterUnFait(projectId, "telephone", "telephone", before.phone, company.phone); noterUnFait(projectId, "adresse", "adresse", before.address, company.address);
+  // Ses devis et ses factures disent la même chose que son site ; la page où l'on réserve ne montre pas une adresse qu'il ne veut plus montrer.
+  suivreDansGestion(projectId, before, company);
+  if (company.address && !!before.addressDiscreet !== !!company.addressDiscreet) suivreDansLAgenda(projectId, { address: company.addressDiscreet ? company.address : "" }, { address: company.addressDiscreet ? "" : company.address });
   return company;
 }
 
@@ -200,12 +205,14 @@ export function companyLater(projectId: string, keys: CompanyField[], toutes = f
   return allowed;
 }
 
+/** Ce qu'il a lui-même retiré de sa fiche : Gestion ou ses informations d'activité ne le remettent pas à sa place (`ficheLegale`). */
+export const videDuSite = (projectId: string): string[] => { const v = (loadProject(projectId).settings as { companyVides?: unknown }).companyVides; return Array.isArray(v) ? v as string[] : []; };
 /** Le client corrige sa fiche lui-même : une case vidée par LUI est vidée, tout le reste passe par « saveCompany » (le site suit). */
 export function corrigerCompany(projectId: string, fields: Partial<Record<CompanyField, string>> & { addressDiscreet?: boolean }): Company {
   const vides = Object.entries(fields).filter(([, v]) => typeof v === "string" && !v.trim()).map(([k]) => k);
   if (vides.length) {
-    const p = loadProject(projectId), company = Object.fromEntries(Object.entries(companyOf(projectId)).filter(([k]) => !vides.includes(k)));
-    run("UPDATE projects SET settings_json=?, updated_at=? WHERE id=?", JSON.stringify({ ...json<Record<string, unknown>>(p.row.settings_json, {}), company }), Date.now(), projectId);
+    const p = loadProject(projectId), company = Object.fromEntries(Object.entries(companyOf(projectId)).filter(([k]) => !vides.includes(k))), companyVides = [...new Set([...videDuSite(projectId), ...vides])];
+    run("UPDATE projects SET settings_json=?, updated_at=? WHERE id=?", JSON.stringify({ ...json<Record<string, unknown>>(p.row.settings_json, {}), company, companyVides }), Date.now(), projectId);
   }
   return saveCompany(projectId, fields as Company);
 }

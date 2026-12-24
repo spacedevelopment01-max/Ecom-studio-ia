@@ -1,7 +1,8 @@
 "use client";
-/** « Votre entreprise » : la fiche que lisent les mentions légales, les conditions de vente et les coordonnées du site. S'ouvre avec l'événement « studio:entreprise ». */
+/** « Votre entreprise » : la fiche que lisent les mentions légales, les conditions de vente et les coordonnées du site. S'ouvre avec l'événement « studio:entreprise », ou par un lien. */
 import { useEffect, useState } from "react";
 import { api, Badge, Button, Field, Input, Modal, Spinner, Textarea, useToast } from "../ui";
+import { useAdresse } from "./adresse";
 import { useT } from "../i18n";
 
 type Fiche = { champs: string[]; hebergeurDe?: "client" | "studio" | "shopify" | null; valeurs: Record<string, string>; adresseDiscrete: boolean; services: boolean };
@@ -13,11 +14,13 @@ export function FenetreEntreprise({ projectId, onSaved }: { projectId: string; o
   const [erreur, setErreur] = useState<string | null>(null), [occupe, setOccupe] = useState(false);
   const lire = () => { setErreur(null); setF(null); api<Fiche>(`/api/projects/${projectId}/entreprise`).then((r) => { setF(r); setV(r.valeurs); setDiscrete(r.adresseDiscrete); }).catch((e) => setErreur((e as Error).message)); };
   useEffect(() => { const ouvrir = () => { setOpen(true); lire(); }; window.addEventListener("studio:entreprise", ouvrir); return () => window.removeEventListener("studio:entreprise", ouvrir); }, [projectId]); // eslint-disable-line react-hooks/exhaustive-deps
+  // « Dans tes informations légales, il manque… » : le lien du tableau de bord l'ouvre directement (`boutique?entreprise=1`).
+  useAdresse((u) => { if (!u.has("entreprise")) return; setOpen(true); lire(); return ["entreprise"]; });
   const individuel = /individuel|\bei\b|micro|auto-?entrepreneur/i.test(v.forme ?? ""), societe = /\b(sarl|eurl|sasu?|sa|snc|sca|scs|selarl|selas)\b/i.test((v.forme ?? "").replace(/\./g, ""));
   const LIB: Record<string, { nom: string; aide?: string; ex?: string; facultatif?: boolean }> = {
     legalName: { nom: t("Nom officiel de l'entreprise", "Official business name"), aide: t("La raison sociale, ou votre prénom et votre nom si vous êtes entrepreneur individuel.", "The company name, or your own name if you are a sole trader.") },
     forme: { nom: t("Forme de l'entreprise", "Business type"), ex: t("Entreprise individuelle, SARL, SAS…", "Sole trader, limited company…") },
-    capital: { nom: t("Capital de la société", "Share capital"), ex: "1 000 €", facultatif: !societe },
+    capital: { nom: t("Capital de la société", "Share capital"), ex: "1 000 €", facultatif: !societe || /capital/i.test(v.forme ?? "") },
     siret: { nom: t("Numéro SIRET", "SIRET number"), aide: t("14 chiffres, écrits sur votre avis de situation.", "14 digits, on your registration notice.") },
     registre: { nom: t("Registre et ville", "Register and city"), ex: "RCS Lyon", facultatif: true },
     tva: { nom: t("Numéro de TVA", "VAT number"), facultatif: true },

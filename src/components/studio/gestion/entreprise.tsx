@@ -1,17 +1,17 @@
 "use client";
-import { useState } from "react";
 import { Save } from "lucide-react";
 import { Button, Select } from "../../ui";
 import { useT } from "../../i18n";
 import type { Entreprise } from "@/lib/gestion/modele";
 import { PENALITES } from "@/lib/gestion/textes";
+import { useSaisie } from "../saisie";
 import { Avis, Choix, Texte, cadre, classe, grille, identite, type Props } from "./champs";
 
 type Cle = { [K in keyof Entreprise]: Entreprise[K] extends string ? K : never }[keyof Entreprise];
 export default function FicheEntreprise({ g, enregistrer, busy }: Props) {
   const t = useT();
-  const [e, changer] = useState(g.entreprise.valeur);
-  const set = (v: Partial<Entreprise>) => changer({ ...e, ...v });
+  // Relue pendant qu'il la remplit, elle garde ce qu'il écrit et prend le reste : son téléphone corrigé ailleurs n'est pas remis à l'ancien.
+  const { saisie: e, changer: set, envoi } = useSaisie(g.entreprise.valeur, g.entreprise.id);
   const champ = (cle: Cle, nom: string, max = 240, o: { exemple?: string; large?: boolean; type?: string } = {}) => (
     <Texte
       nom={nom}
@@ -35,9 +35,10 @@ export default function FicheEntreprise({ g, enregistrer, busy }: Props) {
     <form
       id="entreprise-gestion"
       className="grid min-w-0 gap-4"
-      onSubmit={(x) => {
+      onSubmit={async (x) => {
         x.preventDefault();
-        void enregistrer({ op: "entreprise", ...identite(g.entreprise), valeur: e });
+        const garde = envoi();
+        if (await enregistrer({ op: "entreprise", ...identite(g.entreprise), valeur: e })) garde();
       }}
     >
       <section className={cadre}>
@@ -187,7 +188,7 @@ export default function FicheEntreprise({ g, enregistrer, busy }: Props) {
           )}
         </div>
       </section>
-      <section className={cadre}>
+      <section id="facture-electronique" className={cadre}>
         <h2 className="text-xl font-semibold">{t("La facture électronique", "Electronic invoicing")}</h2>
         <ReceptionElectronique />
         {champ("plateforme", t("Ma plateforme agréée", "My approved platform"), 160, {

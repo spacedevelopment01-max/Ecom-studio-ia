@@ -3,7 +3,7 @@ import { estAlcoolise } from "../products/alcool";
 import { all, json } from "../db";
 import { loadProject } from "../projects";
 import { listProducts } from "../products/catalog";
-import { companyOf } from "../syna-agent/activity";
+import { companyOf, videDuSite, type CompanyField } from "../syna-agent/activity";
 import type { ThemeSpec } from "../theme/spec";
 import { hebergeurDuSite } from "./hebergeur";
 import { resiliationUrl, vendUnAbonnement } from "./resiliation";
@@ -16,8 +16,10 @@ export function ficheLegale(projectId: string): ContexteLegal {
   const p = loadProject(projectId), c = companyOf(projectId), services = p.business === "services";
   // Gestion garde la même entreprise pour ses factures : ce qui n'est écrit que là-bas sert ici aussi, jamais demandé deux fois.
   const g = (() => { try { return json<Record<string, string>>(all<{ valeur: string }>("SELECT valeur FROM gestion_fiches WHERE project_id=? AND groupe='entreprise' AND id=?", projectId, projectId)[0]?.valeur ?? "{}", {}); } catch { return {}; } })();
-  const alcool = !services && vendDeLAlcool(projectId);
-  return { ...c, hebergeur: hebergeurDuSite(projectId, c.hebergeur)?.texte, legalName: c.legalName || g.nom, address: c.address || g.adresse || (services ? p.services?.address : null), email: c.email || g.email || (services ? p.services?.email : null), phone: c.phone || g.telephone || p.services?.phone, siret: c.siret || g.siret, forme: c.forme || g.forme, tva: c.tva || g.tva, services, alcool, retractation: services ? null : retractationUrl(projectId) };
+  // Sauf ce qu'il a lui-même retiré de « Votre entreprise » : vidée, une case se remplissait aussitôt de ce que Gestion en disait.
+  const vides = videDuSite(projectId), dit = (k: CompanyField, ...sinon: (string | null | undefined)[]) => c[k] || (vides.includes(k) ? null : sinon.find((x) => x?.trim()));
+  const alcool = !services && vendDeLAlcool(projectId), sv = services ? p.services : null;
+  return { ...c, hebergeur: hebergeurDuSite(projectId, c.hebergeur)?.texte, legalName: dit("legalName", g.nom), address: dit("address", g.adresse, sv?.address), email: dit("email", g.email, sv?.email), phone: dit("phone", g.telephone, p.services?.phone), siret: dit("siret", g.siret), forme: dit("forme", g.forme), tva: dit("tva", g.tva), mediateur: dit("mediateur", g.mediateur), services, alcool, retractation: services ? null : retractationUrl(projectId) };
 }
 const vendDeLAlcool = (projectId: string) => { try { return listProducts(projectId).some((p) => p.status === "active" && estAlcoolise(p.data)); } catch { return false; } };
 

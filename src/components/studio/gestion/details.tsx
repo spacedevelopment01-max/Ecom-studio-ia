@@ -22,6 +22,7 @@ import { conseils } from "@/lib/gestion/conseils";
 import { quantiteDite } from "@/lib/gestion/dire";
 import { messageEnvoi, messageRelance } from "@/lib/gestion/messages";
 import { insecables } from "@/lib/typographie";
+import { copier } from "../publications-commun";
 import { Avis, Indicateur, Nombre, Texte, cadre, classe, grille, identite, useConfirmation, useEuros, type Props } from "./champs";
 import { Dates, Somme } from "./edition";
 
@@ -90,20 +91,23 @@ export default function Details({
         `${nues.join(", ")}: ${nues.length > 1 ? "these lines have" : "this line has"} no price. Tap “Edit” to give it, or to tick “Free of charge”: this document can’t be issued without it.`,
       )
     : "";
-  /** Un geste réussi referme son panneau. */
+  /** Un geste réussi referme son panneau, et la fois d'après repart à neuf. Refusé, il laisse à l'écran tout ce qu'il a écrit. */
   const finir = async (a: Parameters<typeof enregistrer>[0]) => {
     const id = await enregistrer(a);
-    if (id) montrer("");
+    if (id) {
+      montrer("");
+      set(vierge);
+      rendre({});
+      ecrire("");
+      retoucher({});
+      choisir(null);
+    }
     return id;
   };
   const [dates, changer] = useState({ echeance: decalage(g.jour, 30), execution: d.execution && d.execution <= g.jour ? d.execution : g.jour });
   const [taux, setTaux] = useState(d.acompte || 3000);
-  const [paiement, set] = useState({
-    date: g.jour,
-    montant: 0,
-    mode: "virement" as (typeof modes)[number],
-    reference: "",
-  });
+  const vierge = { date: g.jour, montant: 0, mode: "virement" as (typeof modes)[number], reference: "" };
+  const [paiement, set] = useState({ ...vierge, montant: panneau === "paiement" ? s.reste : panneau === "remboursement" ? s.aRendre : 0 });
   const possible = facture ? aCrediter(d) : [];
   const [rendu, rendre] = useState<Record<number, number>>({});
   const [motif, ecrire] = useState("");
@@ -320,7 +324,8 @@ export default function Details({
               </p>
               <label className={classe}>
                 {t("Votre message", "Your message")}
-                <Textarea autoGrow rows={8} value={texte} maxLength={3000} onChange={(e) => retoucher({ ...retouches, [sorte]: e.target.value })} data-message-gestion={sorte} />
+                {/* Le lien de signature est en train de s'y écrire : un mot tapé à cet instant partait avec lui. */}
+                <Textarea autoGrow rows={8} readOnly={busy && aLier} value={texte} maxLength={3000} onChange={(e) => retoucher({ ...retouches, [sorte]: e.target.value })} data-message-gestion={sorte} />
               </label>
               {lien && s.statut === "ouvert" && (
                 <p className="text-xs text-muted">
@@ -342,11 +347,10 @@ export default function Details({
                 <Button
                   variant="secondary"
                   icon={<Copy size={15} />}
-                  onClick={() =>
-                    navigator.clipboard?.writeText(texte).then(
-                      () => toast("ok", t("Message copié.", "Message copied.")),
-                      () => toast("bad", t("Copie impossible : sélectionnez le texte à la main.", "Copy failed: select the text by hand.")),
-                    )
+                  onClick={async () =>
+                    (await copier(texte))
+                      ? toast("ok", t("Message copié.", "Message copied."))
+                      : toast("bad", t("Copie impossible : sélectionnez le texte à la main.", "Copy failed: select the text by hand."))
                   }
                 >
                   {t("Copier", "Copy")}

@@ -8,6 +8,7 @@ import { Check, Copy, Mail, MessageCircle, Smartphone } from "lucide-react";
 import type { Canal, MessagePret } from "@/lib/suivi/messages";
 import { appareilDe, liensEnvoiBruts, numeroDit } from "@/lib/suivi/liens-envoi";
 import { api, Button, useToast } from "../ui";
+import { copier as copierLeTexte } from "./publications-commun";
 import { useLang, useT } from "../i18n";
 import { premierDuMois } from "@/lib/i18n";
 import { insecables } from "@/lib/typographie";
@@ -21,14 +22,15 @@ export function MessagePretCarte({ projectId, message, envoiGeste, onChange }: {
   const [m, setM] = useState(message), [texte, setTexte] = useState(insecables(message.texte)), [essai, setEssai] = useState<Canal | null>(null), [busy, setBusy] = useState(false);
   const [appareil, setAppareil] = useState<ReturnType<typeof appareilDe>>("ordinateur");
   const champ = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => { setM(message); setTexte(insecables(message.texte)); }, [message]);
+  // Relue à l'identique, la carte garde sa retouche : seul un message qui a vraiment changé (repris par SINA, noté envoyé) la remplace.
+  useEffect(() => { setM(message); setTexte(insecables(message.texte)); }, [message.id, message.texte, message.envoyeLe]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setAppareil(appareilDe(navigator.userAgent)); }, []);
   // La zone suit la longueur du message : il le lit en entier, sans barre dans la carte.
   useEffect(() => { const c = champ.current; if (c) { c.style.height = "auto"; c.style.height = `${c.scrollHeight + 2}px`; } }, [texte, m.envoyeLe]);
   const liens = liensEnvoiBruts(texte, { email: m.email, telephone: m.telephone, sujet: m.objet, appareil });
   const par = (k: Exclude<Canal, "copie">) => m.moyens.includes(k);
   // Le texte est aussi copié : si le téléphone ouvre un message vide, il n'a qu'à le coller.
-  const partir = (k: Canal) => { setEssai(k); if (k !== "email") void navigator.clipboard?.writeText(texte.trim()).then(() => toast("ok", t("Message copié aussi : s'il n'apparaît pas, collez-le.", "Message copied too: if it doesn't show, paste it.")), () => {}); };
+  const partir = (k: Canal) => { setEssai(k); if (k !== "email") void copierLeTexte(texte.trim()).then((ok) => { if (ok) toast("ok", t("Message copié aussi : s'il n'apparaît pas, collez-le.", "Message copied too: if it doesn't show, paste it.")); }); };
   const jour = (at: number) => premierDuMois(new Date(at).toLocaleDateString(lang === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "long" }));
 
   async function noter(body: object, dit: string) {
@@ -37,8 +39,10 @@ export function MessagePretCarte({ projectId, message, envoiGeste, onChange }: {
   }
   const envoye = (canal: Canal) => noter({ action: "envoye", id: m.id, canal, texte }, t("C'est noté.", "Noted."));
   async function copier() {
-    try { await navigator.clipboard.writeText(texte.trim()); toast("ok", t("Message copié.", "Message copied.")); setEssai("copie"); }
-    catch { champ.current?.select(); toast("bad", t("Copie impossible : le texte est sélectionné, copiez-le à la main.", "Copy failed: the text is selected, copy it by hand.")); }
+    if (await copierLeTexte(texte.trim())) toast("ok", t("Message copié.", "Message copied."));
+    else { champ.current?.select(); toast("bad", t("Copie impossible : le texte est sélectionné, copiez-le à la main.", "Copy failed: the text is selected, copy it by hand.")); }
+    // Copié à la main, il part aussi : « Oui, c'est envoyé » se propose dans les deux cas.
+    setEssai("copie");
   }
   if (m.envoyeLe) return (
     <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-card px-4 py-3 text-sm" data-message-pret={m.id} data-envoye="1">

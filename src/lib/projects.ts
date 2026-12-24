@@ -14,6 +14,8 @@ import { storedText } from "./step-notes";
 import { normalizeMemory, oppositeKey } from "./brain/memory-norm";
 import { applyWordingDeep, loadWordingRules } from "./client-wording";
 import { montantsDe, noterUnFait, seSuitALaLettre } from "./faits-changes";
+import { suivreDansGestion } from "./gestion/meme-entreprise";
+import { suivreDansLAgenda } from "./agenda";
 
 export type Project = {
   row: ProjectRow;
@@ -85,6 +87,7 @@ export function saveServices(projectId: string, services: ServiceProfile, expect
   // Téléphone, e-mail, adresse, horaires ou zone changés : le site déjà composé les dit aussi, tout de suite.
   const paires=(["phone","email","address","hours","area"] as const).filter(k=>avant?.[k]?.trim()&&services[k]?.trim()&&avant[k]!.trim()!==services[k]!.trim()).map(k=>(k==="hours"||k==="area"?[avant![k]!,services[k]!,"entier"]:[avant![k]!,services[k]!]) as Paire);
   if(avant)try{coordonneesDansLeTheme(projectId,paires,{avant:avant.services,apres:loadProject(projectId).services.services});}catch{/* aucun thème du Studio */}
+  if(avant)suivreDansLAgenda(projectId,avant,loadProject(projectId).services);
   return version;
 }
 function enregistrerServices(projectId: string, services: ServiceProfile, expectedVersion: number|undefined, dejaNote: boolean) {
@@ -111,7 +114,7 @@ function enregistrerServices(projectId: string, services: ServiceProfile, expect
       if(!n||(c&&c!==a)){noterUnFait(projectId,quoi,"activite",a,n);continue;}
       company[k]=n;suit=true;noterUnFait(projectId,quoi,quoi,a,n);
     }
-    if(suit)run("UPDATE projects SET settings_json=? WHERE id=?",JSON.stringify({...json<Record<string,unknown>>(current.row.settings_json,{}),company}),projectId);
+    if(suit){run("UPDATE projects SET settings_json=? WHERE id=?",JSON.stringify({...json<Record<string,unknown>>(current.row.settings_json,{}),company}),projectId);suivreDansGestion(projectId,reglages.company??{},company);}
     for(const s of services.services){
       const old=previous.find(x=>x.key===s.key);
       if(!old||!s.key)continue;

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { handle } from "@/lib/http";
 import { HttpError, ownedProject, requireUser } from "@/lib/auth";
 import { L } from "@/lib/i18n-server";
+import { pareil } from "@/lib/gestion/meme-entreprise";
 import { loadProject, saveServices } from "@/lib/projects";
 import { projectFromCtx, type Ctx } from "@/lib/route-helpers";
 import { ficheLegale } from "@/lib/sites/fiche-legale";
@@ -30,9 +31,11 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
   if (v.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.email)) throw new HttpError(422, L("Cette adresse e-mail n'est pas valable.", "This email address isn't valid."), "email");
   if (v.phone && v.phone.replace(/\D/g, "").length < 8) throw new HttpError(422, L("Ce numéro de téléphone est trop court.", "This phone number is too short."), "phone");
   if (v.siret && ![9, 14].includes(v.siret.replace(/\D/g, "").length)) throw new HttpError(422, L("Un SIRET compte 14 chiffres (ou 9 pour le SIREN).", "A SIRET has 14 digits (or 9 for the SIREN)."), "siret");
+  const avant = companyOf(project.id);
   corrigerCompany(project.id, { ...v, ...(lu.data.adresseDiscrete === undefined ? {} : { addressDiscreet: lu.data.adresseDiscrete }) });
-  // Un site de services lit aussi ces coordonnées dans le profil de l'activité : une seule vérité, changée partout.
-  const p = loadProject(project.id);
-  if (p.business === "services" && p.services) saveServices(project.id, { ...p.services, ...Object.fromEntries((["phone", "email", "address"] as const).filter((k) => v[k] !== undefined).map((k) => [k, v[k]])) });
+  // Un site de services lit aussi ces coordonnées dans le profil de l'activité : une seule vérité, changée partout. Sauf l'adresse qu'il ne veut que dans
+  // ses mentions légales : elle ne remplace pas celle où il reçoit ses clients (l'ancienne adresse discrète, elle, suit).
+  const p = loadProject(project.id), aPart = companyOf(project.id).addressDiscreet === true && !(avant.addressDiscreet && p.services?.address.trim() && pareil("adresse", p.services.address, avant.address));
+  if (p.business === "services" && p.services) saveServices(project.id, { ...p.services, ...Object.fromEntries((["phone", "email", "address"] as const).filter((k) => v[k] !== undefined && !(k === "address" && aPart)).map((k) => [k, v[k]])) });
   return Response.json(fiche(project.id));
 });

@@ -144,7 +144,7 @@ function Fiche({ data, open }: { data: DashboardData; open: boolean }) {
       <dl className="divide-y divide-line px-4">
         {data.fiche.map((f) => {
           const r = answers.get(f.fr) ?? answers.get(f.en);
-          return <Line key={f.fr} projectId={data.projectId} label={t(f.fr, f.en)} value={f.value} muted={f.later} edit={r ? { type: "reponse", champ: r.champ, value: r.status === "answered" ? r.value : "" } : null} />;
+          return <Line key={f.fr} projectId={data.projectId} label={t(f.fr, f.en)} value={f.value} muted={f.later} edit={r && r.champ !== "keep" ? { type: "reponse", champ: r.champ, value: r.status === "answered" ? r.value : "" } : null} />;
         })}
         {v ? groups.map((g) => notes.filter((x) => x.genre === g.genre).length > 0 && (
           <div key={g.genre} className="py-2.5" data-dashboard-genre={g.genre}>
@@ -216,6 +216,7 @@ function Line({ projectId, label, value, tag, muted, corrected, edit, note }: { 
             </select>
           </label>}
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} className="w-full rounded-xl border border-line bg-paper px-3 py-2 text-sm" aria-label={t(`Corriger : ${label}`, `Fix: ${label}`)} />
+          {!text.trim() && <p className="mt-1 text-xs text-muted">{edit?.type === "note" ? t("Une ligne vide ne s'enregistre pas. Pour l'enlever, annule, puis touche « Effacer ».", "An empty line can't be saved. To remove it, cancel, then tap “Delete”.") : t("Une ligne vide ne s'enregistre pas.", "An empty line can't be saved.")}</p>}
           <div className="mt-1.5 flex flex-wrap gap-2">
             <button type="button" disabled={busy || !text.trim()} onClick={save} className="rounded-full bg-ink px-3.5 py-1.5 text-xs font-medium text-paper disabled:opacity-50">{t("Enregistrer", "Save")}</button>
             <button type="button" disabled={busy} onClick={() => { setEditing(false); setText(edit?.value ?? ""); if (edit?.type === "note") setDomain(edit.domaine); }} className="rounded-full border border-line px-3.5 py-1.5 text-xs">{t("Annuler", "Cancel")}</button>

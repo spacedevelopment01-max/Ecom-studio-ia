@@ -16,6 +16,7 @@ import { HttpError } from "../auth";
 import { C, contentLang, L } from "../i18n-server";
 import { assetUrl, DERNIERE_VERSION, getAsset, type Asset } from "../library";
 import type { Project } from "../projects";
+import { ficheLegale } from "../sites/fiche-legale";
 import { adressePubliqueDuSite } from "../sites/store";
 import { companyOf } from "../syna-agent/activity";
 import { calendarView, publicationsDatees, readCalendar, vueDeLaDatee, type ItemView } from "../syna-agent/calendar";
@@ -76,7 +77,8 @@ function horaires(p: Project, lang: "fr" | "en"): { texte: string; exceptionnels
 const gardes = (projectId: string) => new Map(all<Garde>("SELECT cle, sur_google, colle_at, a_lui FROM fiche_google WHERE project_id=?", projectId).map((x) => [x.cle, x]));
 /** Tout ce qu'il a à coller, dans l'ordre où Google le demande. */
 export function morceaux(p: Project): Morceau[] {
-  const c = companyOf(p.id), services = p.business === "services", sv = p.services, lang = contentLang(), g = gardes(p.id), out: Morceau[] = [], activite = services ? "produit" : "gestion?vue=entreprise";
+  // Son téléphone et son adresse écrits seulement dans Gestion comptent aussi : c'est là que ces lignes l'envoient les remplir.
+  const c = companyOf(p.id), dit = essai<{ phone?: string | null; address?: string | null }>(() => ficheLegale(p.id), c), services = p.business === "services", sv = p.services, lang = contentLang(), g = gardes(p.id), out: Morceau[] = [], activite = services ? "produit" : "gestion?vue=entreprise";
   const pose = (cle: string, nom: string, texte: string, o: Partial<Pick<Morceau, "max" | "aide" | "manque" | "aLui" | "lignes">> = {}) => {
     const q = g.get(cle), t = texte.trim();
     if (!t && !o.manque) return;
@@ -88,10 +90,10 @@ export function morceaux(p: Project): Morceau[] {
   const h = horaires(p, lang);
   pose("horaires", L("Les horaires", "The opening hours"), h.texte, { aide: h.autres && h.autres !== h.texte ? L(`Ce sont les heures de vos réservations. Votre fiche Activité dit « ${h.autres} » : si ce n'est pas la même chose, corrigez-la.`, `These are your booking hours. Your Business tab says “${h.autres}”: if they differ, correct it.`) : L("À saisir jour par jour dans Google, à la rubrique « Horaires ».", "Enter them day by day in Google, under “Hours”."), manque: { dit: L("Vos horaires ne sont pas dans le Studio. Une fiche sans horaires fait venir des gens devant une porte fermée.", "Your hours aren't in the Studio. A profile without hours brings people to a closed door."), onglet: services ? "produit" : activite } });
   pose("exceptionnels", L("Les fermetures à venir", "Upcoming closures"), h.exceptionnels, { aide: L("Dans Google : « Horaires exceptionnels ».", "In Google: “Special hours”.") });
-  pose("telephone", L("Le téléphone", "The phone number"), net(c.phone) || (services ? net(sv.phone) : ""), { manque: { dit: L("Votre téléphone n'est pas dans le Studio.", "Your phone number isn't in the Studio."), onglet: "gestion?vue=entreprise" } });
+  pose("telephone", L("Le téléphone", "The phone number"), net(dit.phone), { manque: { dit: L("Votre téléphone n'est pas dans le Studio.", "Your phone number isn't in the Studio."), onglet: "gestion?vue=entreprise" } });
   if (c.addressDiscreet) pose("zone", L("La zone desservie", "The service area"), services ? net(sv.area) : "", { aide: L("Votre adresse est discrète : dans Google, masquez-la et n'indiquez que cette zone.", "Your address is discreet: hide it in Google and only enter this area."), manque: { dit: L("Votre adresse est discrète : ajoutez votre zone, c'est elle que Google montrera.", "Your address is discreet: add your area, that's what Google will show."), onglet: "produit" } });
   else {
-    pose("adresse", L("L'adresse", "The address"), net(c.address) || (services ? net(sv.address) : ""), { manque: { dit: L("Votre adresse n'est pas dans le Studio.", "Your address isn't in the Studio."), onglet: "gestion?vue=entreprise" } });
+    pose("adresse", L("L'adresse", "The address"), net(dit.address), { manque: { dit: L("Votre adresse n'est pas dans le Studio.", "Your address isn't in the Studio."), onglet: "gestion?vue=entreprise" } });
     if (services) pose("zone", L("La zone desservie", "The service area"), net(sv.area), { aide: L("Une ville par ligne dans Google, vingt au plus.", "One town per line in Google, twenty at most.") });
   }
   const site = essai(() => adressePubliqueDuSite(p.id), null) ?? essai(() => { const x = cibleDuCode(p.id); return x?.sorte === "donnee" ? x.adresse : null; }, null);

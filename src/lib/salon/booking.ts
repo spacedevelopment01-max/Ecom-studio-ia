@@ -504,9 +504,9 @@ export function proMoveAppointment(projectId: string, number: string, change: { 
   });
 }
 
-/** Annulation par le salon (studio) : le créneau est libéré ; aucun délai ne s'impose au salon. */
+/** Annulation par le salon (studio) : le créneau est libéré ; aucun délai ne s'impose au salon, même quand ses réservations sont fermées. */
 export function proCancelAppointment(projectId: string, number: string, at = now()) {
-  liveSalon(projectId);
+  ensureTables();
   return tx(() => {
     const a = byNumber(projectId, number);
     if (a.status === "canceled") return publicView(a);

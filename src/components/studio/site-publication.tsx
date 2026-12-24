@@ -163,6 +163,8 @@ export function SitePublication({ open, onClose, projectId, focusRequest, reques
       if (action === "publish") setReasons(null);
       if (done) toast("ok", done);
       await reload();
+      // Une demande traitée ou effacée change aussi le carnet et l'histoire de la personne, ouverts à côté dans Gestion.
+      window.dispatchEvent(new CustomEvent("studio:ecrit", { detail: url }));
       return true;
     } catch { toast("bad", t("La connexion a été coupée. Vérifiez votre réseau, puis réessayez.", "The connection dropped. Check your network, then try again.")); return false; }
     finally { setBusy(null); }
