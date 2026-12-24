@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Plus, X } from "lucide-react";
 import { Button, cx, Input, Select } from "../ui";
 import { useLang, useT } from "../i18n";
-import { creneaux, creneauxEntre, ecrireCreneaux, ecrireFermetures, ecrirePlages, fermetures, fermetureDite, heureDite, plages, type Plage } from "@/lib/contenus/horaires-dits";
+import { creneaux, creneauxEntre, ecrireCreneaux, ecrireFermetures, ecrirePlages, fermetures, fermetureDite, heureDite, plages, type Fermeture, type Plage } from "@/lib/contenus/horaires-dits";
 
 const PASTILLE = "inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-card pl-3.5 pr-1 text-sm";
 function Croix({ nom, onClick }: { nom: string; onClick: () => void }) {

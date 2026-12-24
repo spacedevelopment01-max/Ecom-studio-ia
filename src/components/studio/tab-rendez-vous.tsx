@@ -245,7 +245,7 @@ export default function TabRendezVous() {
         </Modal>
       )}
       {moving && <MoveModal kind={data.kind} booking={moving} staff={r.staff} busy={busy === "move"} onClose={() => setMoving(null)} onSave={async (c) => { if (await act("move", { action: "move", number: moving.number, ...c }, (r) => `${t("Rendez-vous déplacé.", "Appointment moved.")} ${prevenu(r)}`)) setMoving(null); }} />}
-      {adding && <AddModal kind={data.kind} rules={r} busy={busy === "add"} onClose={() => setAdding(false)} onSave={async (c) => { if (await act("add", { action: "create", ...c }, t("Réservation enregistrée.", "Booking saved."))) setAdding(false); }} />}
+      {adding && <AddModal kind={data.kind} rules={r} busy={busy === "add"} onClose={() => setAdding(false)} onSave={async (c) => { if (await act("add", { action: "create", ...c }, t("Réservation enregistrée. Aucune confirmation ne part par e-mail quand vous l'ajoutez vous-même : prévenez votre client.", "Booking saved. No confirmation email is sent when you add it yourself: let your customer know."))) setAdding(false); }} />}
     </div>
   );
 }

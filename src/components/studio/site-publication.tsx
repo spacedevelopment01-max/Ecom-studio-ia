@@ -13,6 +13,7 @@ import { appareilDe, liensEnvoiBruts, TROU, trousDe } from "@/lib/suivi/liens-en
 import type { Canal, MessagePret } from "@/lib/suivi/messages";
 import { AssistanteDuSite } from "./assistante-du-site";
 import { MessagePretCarte } from "./message-pret";
+import { copier as copierLeTexte } from "./publications-commun";
 import { useAgentPanel, useAgentUi } from "./agent-ui-context";
 import { useConfirmation } from "./gestion/champs";
 import { insecables } from "@/lib/typographie";
@@ -69,11 +70,13 @@ function DemandeTriee({ r, projectId, envoiGeste, onChange }: { r: Overview["req
     if (trous.length) { e.preventDefault(); versLeTrou(); return toast("bad", t(`Complétez d'abord : ${trous[0]}.`, `Fill this in first: ${trous[0]}.`)); }
     setEssai(canal);
     // Le texte est aussi copié : si le téléphone ouvre un message vide, il n'y a qu'à le coller.
-    if (canal !== "email") void navigator.clipboard?.writeText(liens.copier).then(() => toast("ok", t("Réponse copiée aussi : si elle n'apparaît pas, collez-la.", "Reply copied too: if it doesn't show, paste it.")), () => {});
+    if (canal !== "email") void copierLeTexte(liens.copier).then((ok) => { if (ok) toast("ok", t("Réponse copiée aussi : si elle n'apparaît pas, collez-la.", "Reply copied too: if it doesn't show, paste it.")); });
   };
   const copier = async () => {
-    try { await navigator.clipboard.writeText(liens.copier); toast("ok", trous.length ? t("Réponse copiée : elle reste à compléter.", "Reply copied: it still needs filling in.") : t("Réponse copiée.", "Reply copied.")); if (!trous.length) setEssai("copie"); }
-    catch { champ.current?.select(); toast("bad", t("Copie impossible : sélectionnez le texte à la main.", "Copy failed: select the text by hand.")); }
+    if (await copierLeTexte(liens.copier)) toast("ok", trous.length ? t("Réponse copiée : elle reste à compléter.", "Reply copied: it still needs filling in.") : t("Réponse copiée.", "Reply copied."));
+    else { champ.current?.select(); toast("bad", t("Copie impossible : sélectionnez le texte à la main.", "Copy failed: select the text by hand.")); }
+    // Copiée à la main, elle part aussi : il doit pouvoir dire « Oui, c'est envoyé ».
+    if (!trous.length) setEssai("copie");
   };
   const envoyee = async () => {
     setBusy(true);

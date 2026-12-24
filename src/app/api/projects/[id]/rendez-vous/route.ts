@@ -22,6 +22,17 @@ export const GET = handle(async (req: Request, ctx: Ctx) => {
   return ok(rdvOverview(p.id, day(u.searchParams.get("du"), -7), day(u.searchParams.get("au"), 60)));
 });
 
+/** Ce qu'il faut reprendre, nommé : « informations incomplètes ou créneau invalide » ne disait pas si c'était la date, le nom ou l'e-mail. */
+const CHAMPS: Record<string, [string, string]> = {
+  service: ["la prestation", "the service"], staff: ["la personne qui reçoit", "the staff member"], modality: ["sur place ou en visio", "in person or by video"], party: ["le nombre de personnes", "the number of guests"],
+  date: ["la date (jour fermé, déjà passé ou trop loin)", "the date (closed, already past or too far ahead)"], time: ["l'heure", "the time"], firstName: ["le prénom", "the first name"], lastName: ["le nom", "the last name"],
+  email: ["l'adresse e-mail", "the email address"], phone: ["le téléphone", "the phone number"], contact: ["une adresse e-mail complète ou un téléphone", "a complete email address or a phone number"],
+};
+const aReprendre = (e: unknown) => {
+  const l = (e as { details?: { fields?: unknown } }).details?.fields;
+  return [...new Set((Array.isArray(l) ? l : []).map((x) => String(x).replace(/^date_.*/, "date")))].filter((k) => Object.hasOwn(CHAMPS, k)).map((k) => L(...CHAMPS[k]));
+};
+
 const Time = z.string().regex(/^\d{2}:\d{2}$/);
 const Date_ = z.string().regex(DATE);
 const Schema = z.discriminatedUnion("action", [
@@ -67,6 +78,8 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
       not_movable: ["Une place d'atelier ne se déplace pas : annulez-la puis réservez un autre atelier.", "A workshop seat can't be moved: cancel it, then book another workshop."],
       invalid: ["Informations incomplètes ou créneau invalide.", "Incomplete information or invalid slot."],
     };
+    const champs = code === "invalid" ? aReprendre(e) : [];
+    if (champs.length) throw new HttpError(400, L(`À reprendre : ${champs.join(", ")}. Rien n'a été changé.`, `To fix: ${champs.join(", ")}. Nothing was changed.`), code);
     if (msg[code]) throw new HttpError(status >= 400 && status < 500 ? status : 409, L(msg[code][0], msg[code][1]), code);
     throw e;
   }

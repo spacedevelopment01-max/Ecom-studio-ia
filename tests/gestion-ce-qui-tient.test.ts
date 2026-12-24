@@ -205,6 +205,18 @@ describe("ses rendez-vous", () => {
     expect([r.status, (await r.json()).prevenu]).toEqual([200, "non-regle"]);
     expect(rdvOverview(pid, jourOuvert(), jourOuvert())).toMatchObject({ bookings: [{ number: numero, status: "canceled" }] });
   });
+  it("un rendez-vous refusé dit ce qu'il faut reprendre : le jour fermé, la personne sans e-mail ni téléphone", async () => {
+    const service = readPrestations(pid)!.services[0].id, jour = new Date(`${jourOuvert()}T12:00:00Z`);
+    while (jour.getUTCDay()) jour.setUTCDate(jour.getUTCDate() + 1);
+    const dimanche = jour.toISOString().slice(0, 10), base = { action: "create", service, date: jourOuvert(), time: "15:00", firstName: "Sami", lastName: "", email: "", phone: "0600000002" };
+    const refus = async (v: object) => { const r = await rdv({ ...base, ...v }); return [r.status, (await r.json()).error]; };
+    expect(await refus({ date: dimanche })).toEqual([400, "À reprendre : la date (jour fermé, déjà passé ou trop loin). Rien n'a été changé."]);
+    expect(await refus({ phone: "" })).toEqual([400, "À reprendre : une adresse e-mail complète ou un téléphone. Rien n'a été changé."]);
+    expect(await refus({ firstName: "  " })).toEqual([400, "À reprendre : le prénom. Rien n'a été changé."]);
+    const deplace = await rdv({ action: "move", number: numero, date: dimanche, time: "10:00" });
+    expect([deplace.status, (await deplace.json()).error]).toEqual([400, expect.stringContaining("la date (jour fermé")]);
+    expect((await rdv(base)).status).toBe(200);
+  });
   it("l'adresse vidée dans l'agenda (« je me déplace ») reste vide quand celle de son activité change", async () => {
     saveServices(pid, { ...loadProject(pid).services, address: "7 rue de Test, 69002 Lyon" });
     savePrestations(pid, { address: "" });

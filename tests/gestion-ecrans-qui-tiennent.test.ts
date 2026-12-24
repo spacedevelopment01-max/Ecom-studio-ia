@@ -91,7 +91,7 @@ describe("une fiche ouverte à l'écran", () => {
     expect(source("message-pret.tsx")).toContain("[message.id, message.texte, message.envoyeLe]");
   });
   it("copier marche aussi quand le navigateur ferme son presse-papiers", () => {
-    for (const f of ["gestion/details.tsx", "tab-rendez-vous.tsx", "message-pret.tsx"]) expect(source(f), f).not.toContain("navigator.clipboard");
+    for (const f of ["gestion/details.tsx", "tab-rendez-vous.tsx", "message-pret.tsx", "site-publication.tsx"]) expect(source(f), f).not.toContain("navigator.clipboard");
   });
   it("un taux de TVA hors de la liste se lit tel quel, jamais « 20 % »", () => {
     const h = renderToString(createElement(TauxTva, { v: 850, set: () => {} }));
