@@ -9,6 +9,7 @@ import type { Demande, EtatDesImprimes, SupportId, VueImprime } from "@/lib/impr
 import { fermetureDite } from "@/lib/contenus/horaires-dits";
 import { nomDeLOnglet } from "@/lib/studio-nav";
 import { api, Button, Card, cx, Empty, Field, Input, LinkButton, Textarea, useApi, useToast } from "../ui";
+import { studioFetch } from "@/lib/studio-fetch";
 import { useLang, useT } from "../i18n";
 import { useAdresse } from "./adresse";
 import { useAgentPanel, useAgentUi } from "./agent-ui-context";
@@ -33,7 +34,7 @@ function useTelecharger() {
       const a = document.createElement("a"), lien = URL.createObjectURL(await r.blob());
       a.href = lien; a.download = /filename="([^"]+)"/.exec(r.headers.get("content-disposition") ?? "")?.[1] ?? "imprime"; a.click();
       setTimeout(() => URL.revokeObjectURL(lien), 60_000);
-    } catch (e) { toast("bad", (e as Error).message); } finally { setEnCours(null); }
+    } catch (e) { toast("bad", e instanceof TypeError ? t("La connexion a coupé. Il faut réessayer dans un instant.", "The connection dropped. Check your network, then try again.") : (e as Error).message); } finally { setEnCours(null); }
   } };
 }
 
@@ -41,14 +42,16 @@ export default function TabImprimes() {
   const t = useT(), { id } = useProject(), { setOpen: ouvrirSina } = useAgentPanel();
   const { data: e, reload, error } = useApi<EtatDesImprimes>(`/api/projects/${id}/imprimes`);
   const [ouvert, setOuvert] = useState<{ support: SupportId; /** Ce qu'un lien demande de changer d'abord. */ d?: Demande; moment?: Demande } | null>(null), [v, setV] = useState(1);
-  const haut = useRef<HTMLDivElement>(null);
-  const ouvrir = (x: typeof ouvert) => { setOuvert(x); requestAnimationFrame(() => haut.current?.scrollIntoView({ block: "start" })); };
+  const haut = useRef<HTMLDivElement>(null), fois = useRef(0);
+  const ouvrir = (x: typeof ouvert) => { fois.current++; setOuvert(x); requestAnimationFrame(() => haut.current?.scrollIntoView({ block: "start" })); };
   // Un lien d'ailleurs (SINA, une fête à venir) ouvre le bon support, avec ses mots à lui.
   useAdresse((u) => {
     const s = u.get("support") as SupportId | null;
     if (!s) return;
     const mots = Object.fromEntries(["titre", "phrase", "date"].flatMap((k) => (u.get(k) ? [[k, u.get(k)!]] : []))), photo = u.get("photo"), modele = u.get("modele"), taille = u.get("taille");
     const d: Demande = { support: s, ...(photo ? { photo } : {}), ...(modele ? { modele } : {}), ...(taille ? { taille } : {}) };
+    // Compté : le même support déjà ouvert se rouvre avec ce que demande ce lien, au lieu de rester tel quel.
+    fois.current++;
     setOuvert({ support: s, ...(mots.titre ? { moment: { ...d, mots } } : photo || modele || taille ? { d: { ...d, ...(photo && !modele ? { modele: s === "comptoir" ? "produit" : "photo" } : {}) } } : {}) });
     return ["support", "titre", "phrase", "date", "photo", "modele", "taille"];
   });
@@ -58,7 +61,7 @@ export default function TabImprimes() {
   return (
     <div className="@container scroll-mt-24 space-y-8" ref={haut} data-imprimes>
       {ouvert && vue
-        ? <Atelier key={`${ouvert.support}-${ouvert.moment ? "moment" : "tous"}`} depart={vue} d={ouvert.d} moment={ouvert.moment} code={e.code.pret} onFermer={() => { ouvrir(null); setV((x) => x + 1); void reload(); }} />
+        ? <Atelier key={`${ouvert.support}-${fois.current}`} depart={vue} d={ouvert.d} moment={ouvert.moment} code={e.code.pret} onFermer={() => { ouvrir(null); setV((x) => x + 1); void reload(); }} />
         : <>
           <CodeAScanner e={e} onChange={reload} />
           <section>
@@ -131,32 +134,70 @@ function CodeAScanner({ e, onChange }: { e: EtatDesImprimes; onChange: () => Pro
 function Atelier({ depart, d: demandee, moment, code, onFermer }: { depart: VueImprime; d?: Demande; moment?: Demande; code: boolean; onFermer: () => void }) {
   const t = useT(), { id } = useProject(), sina = useAgentUi(), { offer } = useAgentPanel(), { enCours, telecharger } = useTelecharger();
   const [r, setR] = useState<Reponse | null>(null), [saisies, setSaisies] = useState<Record<string, string>>(moment?.mots ?? {}), [occupe, setOccupe] = useState(true), [erreur, setErreur] = useState(""), [v, setV] = useState(1);
-  const [photo, setPhoto] = useState<string | null>(null), [lignes, setLignes] = useState<{ nom: string; prix: string }[] | null>(null);
-  const tour = useRef(0), attente = useRef<ReturnType<typeof setTimeout> | undefined>(undefined), ici = useRef<Demande>(moment ?? demandee ?? { support: depart.id });
+  const [photo, setPhoto] = useState<string | null>(null), [lignes, setLignes] = useState<{ nom: string; prix: string }[] | null>(null), [centre, setCentre] = useState<{ x: number; y: number } | null>(null);
+  const tour = useRef(0), attente = useRef<ReturnType<typeof setTimeout> | undefined>(undefined), ici = useRef<Demande>(moment ?? demandee ?? { support: depart.id }), file = useRef<Promise<unknown>>(Promise.resolve());
   const vue = r?.vue ?? depart;
-  /** Compose, et garde ce qu'il a changé (jamais pour l'affiche d'un moment). La dernière demande partie est la seule montrée. */
-  const composer = useCallback(async (d: Demande): Promise<Reponse | null> => {
+  /**
+   * Compose, et garde ce qu'il a changé (jamais pour l'affiche d'un moment). Les demandes partent dans l'ordre de ses gestes : deux à la fois, la plus
+   * lente remettait la mise en page d'avant. Rend null si elle est refusée, rien si un geste plus récent l'a remplacée.
+   */
+  const composer = useCallback((d: Demande): Promise<Reponse | null | undefined> => {
     const n = ++tour.current;
     setOccupe(true);
-    try {
-      const x = await api<Reponse>(`/api/projects/${id}/imprimes`, { body: { action: "composer", garder: !moment, ...d } });
-      if (n !== tour.current) return null;
-      setR(x); setErreur(""); setV((k) => k + 1); setLignes(x.vue.lignes);
-      return x;
-    } catch (e) { if (n === tour.current) setErreur((e as Error).message); return null; } finally { if (n === tour.current) setOccupe(false); }
+    const envoi = file.current.then(async () => {
+      if (n !== tour.current) return undefined;
+      try {
+        const x = await api<Reponse>(`/api/projects/${id}/imprimes`, { body: { action: "composer", garder: !moment, ...d } });
+        if (n !== tour.current) return undefined;
+        setR(x); setErreur(""); setV((k) => k + 1); setLignes((avant) => lignesAMontrer(avant, ici.current.lignes, x.vue.lignes));
+        return x;
+      } catch (e) { if (n === tour.current) setErreur((e as Error).message); return null; } finally { if (n === tour.current) setOccupe(false); }
+    });
+    file.current = envoi;
+    return envoi;
   }, [id, moment]);
-  useEffect(() => { void composer(ici.current); return () => clearTimeout(attente.current); }, [composer]);
+  /** Ce qui attendait la fin de sa frappe part maintenant. Faux quand le Studio l'a refusé : la raison est à l'écran, on n'en sort pas tout de suite. */
+  const finir = useCallback(async (): Promise<boolean> => {
+    const attend = attente.current !== undefined;
+    clearTimeout(attente.current); attente.current = undefined;
+    if (attend && !moment) return (await composer(ici.current)) !== null;
+    await file.current;
+    return true;
+  }, [composer, moment]);
+  useEffect(() => { void composer(ici.current); return () => void finir(); }, [composer, finir]);
+  // La page se recharge ou se ferme avant la fin du délai : son dernier mot part quand même.
+  useEffect(() => {
+    const partir = () => {
+      if (moment || attente.current === undefined) return;
+      clearTimeout(attente.current); attente.current = undefined;
+      void studioFetch(`/api/projects/${id}/imprimes`, { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "composer", garder: true, ...ici.current }) }).catch(() => undefined);
+    };
+    window.addEventListener("pagehide", partir);
+    return () => window.removeEventListener("pagehide", partir);
+  }, [id, moment]);
   /** Un geste qui se voit tout de suite (une mise en page, une photo) part sans attendre ; un mot, quand il s'arrête de taper. */
-  const changer = (d: Partial<Demande>, plusTard = false) => { ici.current = { ...ici.current, ...d }; clearTimeout(attente.current); if (plusTard) attente.current = setTimeout(() => void composer(ici.current), 450); else void composer(ici.current); };
+  const changer = (d: Partial<Demande>, plusTard = false) => {
+    ici.current = { ...ici.current, ...d }; clearTimeout(attente.current); attente.current = undefined;
+    if (plusTard) attente.current = setTimeout(() => { attente.current = undefined; void composer(ici.current); }, 450); else void composer(ici.current);
+  };
   const ecrire = (cle: string, mot: string) => { setSaisies((x) => ({ ...x, [cle]: mot })); changer({ mots: { ...ici.current.mots, [cle]: mot } }, true); };
   const choisirModele = async (modele: string) => {
     // Ses mots sont gardés : la mise en page suivante repart des siens, pas de ceux de la précédente.
-    if (!moment) { setSaisies({}); ici.current = { support: depart.id }; }
+    if (!moment) { if (!(await finir())) return; setSaisies({}); setCentre(null); ici.current = { support: depart.id }; }
     ici.current = { ...ici.current, modele };
     const x = await composer(ici.current);
     if (x && x.vue.modele !== modele) setPhoto(modele);
   };
-  const demande: Demande = { support: vue.id, modele: vue.modele, taille: vue.taille, mots: Object.fromEntries(vue.champs.map((c) => [c.cle, saisies[c.cle] ?? c.valeur])), ...(vue.photo ? { photo: vue.photo.id, centre: vue.photo.centre } : {}), ...(lignes ? { lignes: lignes.filter((l) => l.nom.trim() && l.prix.trim()) } : {}) };
+  const remettre = () => {
+    clearTimeout(attente.current); attente.current = undefined; setSaisies({}); setCentre(null); ici.current = { support: depart.id }; setOccupe(true);
+    const n = ++tour.current;
+    file.current = file.current.then(async () => {
+      try { const x = await api<Reponse>(`/api/projects/${id}/imprimes`, { body: { action: "remettre", support: depart.id } }); if (n === tour.current) { setR(x); setLignes(x.vue.lignes); setErreur(""); setV((k) => k + 1); } }
+      catch (x) { if (n === tour.current) setErreur((x as Error).message); } finally { if (n === tour.current) setOccupe(false); }
+    });
+  };
+  const fermer = async () => { if (await finir()) onFermer(); };
+  const demande: Demande = { support: vue.id, modele: vue.modele, taille: vue.taille, mots: Object.fromEntries(vue.champs.map((c) => [c.cle, saisies[c.cle] ?? c.valeur])), ...(vue.photo ? { photo: vue.photo.id, centre: centre ?? vue.photo.centre } : {}), ...(lignes ? { lignes: lignes.filter((l) => l.nom.trim() && l.prix.trim()) } : {}) };
   const bloque = vue.soucis.some((s) => s.bloque), vide = !vue.modeles.find((m) => m.id === vue.modele)?.photo;
   const conseil: Record<SupportId, string> = {
     carte: t("Recto et verso, à la vraie taille, avec 3 mm de fond perdu et les traits de coupe. Demandez un papier épais, autour de 350 g.", "Front and back, at true size, with 3 mm bleed and crop marks. Ask for thick paper, around 350 gsm."),
@@ -167,7 +208,7 @@ function Atelier({ depart, d: demandee, moment, code, onFermer }: { depart: VueI
   };
   return (
     <section data-imprime-ouvert={vue.id} data-modele={vue.modele}>
-      <button type="button" onClick={onFermer} className="inline-flex min-h-10 items-center gap-2 text-sm font-medium"><ArrowLeft className="size-4" aria-hidden />{t("Tous mes imprimés", "All my prints")}</button>
+      <button type="button" onClick={() => void fermer()} className="inline-flex min-h-10 items-center gap-2 text-sm font-medium"><ArrowLeft className="size-4" aria-hidden />{t("Tous mes imprimés", "All my prints")}</button>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0"><h2 className="font-display text-3xl font-semibold">{vue.nom}</h2><p className="text-sm text-muted">{moment ? t("Une affiche pour ce moment : celle de tous les jours garde ses mots.", "A poster for this occasion: your everyday one keeps its words.") : vue.dit}</p></div>
         {vue.tailles.length > 1 && <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={t("Taille", "Size")}>{vue.tailles.map((x) => <button key={x.id} type="button" role="radio" aria-checked={x.id === vue.taille} data-taille={x.id} onClick={() => changer({ taille: x.id })} className={cx(CHOIX, x.id === vue.taille ? "border-ink bg-ink text-paper" : "border-line bg-card hover:border-ink")}>{x.nom}</button>)}</div>}
@@ -202,17 +243,23 @@ function Atelier({ depart, d: demandee, moment, code, onFermer }: { depart: VueI
             ? <div key={c.cle}><p className="mb-1.5 text-sm font-medium">{c.nom}</p><div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={c.nom}>{c.choix.map((x) => <button key={x.id} type="button" role="radio" aria-checked={valeur === x.id} onClick={() => { setSaisies((q) => ({ ...q, [c.cle]: x.id })); changer({ mots: { ...ici.current.mots, [c.cle]: x.id } }); }} className={cx(CHOIX, valeur === x.id ? "border-ink bg-ink text-paper" : "border-line bg-card hover:border-ink")}>{x.nom}</button>)}</div></div>
             : <Field key={c.cle} label={c.nom} hint={c.aide}>{c.haut ? <Textarea autoGrow rows={2} value={valeur} maxLength={c.max} onChange={(x) => ecrire(c.cle, x.target.value)} data-champ={c.cle} /> : <Input value={valeur} maxLength={c.max} onChange={(x) => ecrire(c.cle, x.target.value)} data-champ={c.cle} />}</Field>; })}
           {lignes && <Prix lignes={lignes} onChange={(l) => { setLignes(l); changer({ lignes: l.filter((x) => x.nom.trim() && x.prix.trim()) }, true); }} onReprendre={() => changer({ lignes: null })} />}
-          {!vide && vue.photo && <Photo photo={vue.photo} onChanger={() => setPhoto(vue.modele)} onCentre={(centre) => changer({ photo: vue.photo!.id, centre }, true)} />}
+          {!vide && vue.photo && <Photo photo={{ ...vue.photo, centre: centre ?? vue.photo.centre }} onChanger={() => setPhoto(vue.modele)} onCentre={(c) => { setCentre(c); changer({ photo: vue.photo!.id, centre: c }, true); }} />}
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-line pt-4 text-sm">
             {sina && <button type="button" className="inline-flex min-h-10 items-center gap-1.5 font-medium underline underline-offset-4" onClick={() => offer({ projectId: id, text: t(`Relis les mots de mon imprimé « ${vue.nom} » et propose-moi mieux.`, `Reread the words on my print “${vue.nom}” and suggest something better.`) })}><MessageCircle className="size-4" aria-hidden />{t("Demander d'autres mots à SINA", "Ask SINA for other words")}</button>}
-            {!moment && <button type="button" className="inline-flex min-h-10 items-center gap-1.5 text-muted underline underline-offset-4" onClick={async () => { setSaisies({}); ici.current = { support: depart.id }; const n = ++tour.current; setOccupe(true); try { const x = await api<Reponse>(`/api/projects/${id}/imprimes`, { body: { action: "remettre", support: depart.id } }); if (n === tour.current) { setR(x); setLignes(x.vue.lignes); setErreur(""); setV((k) => k + 1); } } catch (x) { setErreur((x as Error).message); } finally { setOccupe(false); } }}><RotateCcw className="size-4" aria-hidden />{t("Remettre comme au départ", "Reset to the start")}</button>}
+            {!moment && <button type="button" className="inline-flex min-h-10 items-center gap-1.5 text-muted underline underline-offset-4" onClick={remettre}><RotateCcw className="size-4" aria-hidden />{t("Remettre comme au départ", "Reset to the start")}</button>}
           </div>
         </div>
       </div>
-      <MediaPicker open={photo !== null} onClose={() => setPhoto(null)} kinds={["image"]} title={t("Choisir la photo à imprimer", "Choose the photo to print")} onPick={([a]) => { if (a) changer({ modele: photo ?? vue.modele, photo: a.id, centre: { x: 0.5, y: 0.5 } }); setPhoto(null); }} />
+      <MediaPicker open={photo !== null} onClose={() => setPhoto(null)} kinds={["image"]} title={t("Choisir la photo à imprimer", "Choose the photo to print")} onPick={([a]) => { if (a) { setCentre(null); changer({ modele: photo ?? vue.modele, photo: a.id, centre: { x: 0.5, y: 0.5 } }); } setPhoto(null); }} />
     </section>
   );
 }
+
+/**
+ * Les prix à l'écran. Ceux qu'il est en train d'écrire restent les siens : la réponse ne rend que les lignes complètes, et la ligne qu'il venait
+ * d'ajouter disparaissait avant qu'il ait écrit son prix. Sans changement de sa part, ou « Reprendre mes prix », ceux de sa fiche.
+ */
+export const lignesAMontrer = <T,>(aLEcran: T[] | null, siennes: T[] | null | undefined, rendues: T[] | null): T[] | null => (rendues && Array.isArray(siennes) ? aLEcran ?? rendues : rendues);
 
 /** La vignette d'une mise en page ; quand il lui manque une photo, elle le dit au lieu d'une image cassée. */
 function Vignette({ src }: { src: string }) {
@@ -231,6 +278,7 @@ function Prix({ lignes, onChange, onReprendre }: { lignes: { nom: string; prix: 
       <Input value={l.nom} maxLength={60} aria-label={t("Nom", "Name")} onChange={(x) => poser(i, { nom: x.target.value })} /><Input value={l.prix} maxLength={20} aria-label={t("Prix", "Price")} onChange={(x) => poser(i, { prix: x.target.value })} className="!px-3 text-right" />
       <button type="button" className="grid size-10 place-items-center rounded-full text-muted hover:bg-paper-2 hover:text-ink" aria-label={t(`Retirer ${l.nom || "cette ligne"}`, `Remove ${l.nom || "this line"}`)} onClick={() => onChange(lignes.filter((_, k) => k !== i))}><X className="size-4" /></button>
     </li>)}</ul>
+    {lignes.some((l) => !l.nom.trim() !== !l.prix.trim()) && <p className="mt-2 text-xs text-warn" role="status">{t("Une ligne sans nom ou sans prix ne s'imprime pas.", "A line without a name or a price isn't printed.")}</p>}
     <div className="mt-2 flex flex-wrap gap-x-4">{lignes.length < 10 && <button type="button" className="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium" onClick={() => onChange([...lignes, { nom: "", prix: "" }])}><Plus className="size-4" aria-hidden />{t("Ajouter une ligne", "Add a line")}</button>}<button type="button" className="min-h-10 text-sm text-muted underline underline-offset-4" onClick={onReprendre}>{t("Reprendre mes prix", "Use my prices again")}</button></div>
   </div>;
 }
