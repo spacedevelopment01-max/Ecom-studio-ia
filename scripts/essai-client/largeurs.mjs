@@ -5,7 +5,7 @@
  *
  *   node scripts/essai-client/largeurs.mjs <ESSAI_DIR> <client> <dossier des images> [--ecran=1280x720,820x1180,1440x900r] [--onglet=blog,marque] [--sans-fenetres]
  *
- * « r » après la taille : SINA repliée. Sort une ligne par défaut, et l'image de l'écran où il se voit. Studio d'essai seulement.
+ * « r » après la taille : SINA repliée. --grand : avec « Taille du texte : Grande ». Sort une ligne par défaut, et l'image de l'écran où il se voit. Studio d'essai seulement.
  */
 import path from "node:path";
 import { createRequire } from "node:module";
@@ -20,6 +20,8 @@ const noms = (page, sel) => page.locator(sel).evaluateAll((l) => l.map((b, i) =>
 
 for (const taille of lu("ecran") ?? ["1280x720"]) {
   const [, l, h, replie] = taille.match(/^(\d+)x(\d+)(r?)$/), ctx = await contexte(browser, dir, client.email, {});
+  const texte = (textSize) => ctx.request.put(`${e.origine}/api/studio/ui-prefs`, { data: { scope: "account", prefs: { textSize }, fusion: true }, headers: { origin: e.origine } });
+  if (reste.includes("--grand")) await texte("large");
   let ecrans = 0, n = 0;
   const regarder = async (page, ou) => {
     ecrans++; const d = await miseEnPage(page); if (!d.length) return;
@@ -59,7 +61,7 @@ for (const taille of lu("ecran") ?? ["1280x720"]) {
     }
     if (!p.page.isClosed()) await p.page.close();
   }
-  console.log(`— ${cle} ${taille} : ${ecrans} écrans regardés`); await ctx.close();
+  console.log(`— ${cle} ${taille} : ${ecrans} écrans regardés`); if (reste.includes("--grand")) await texte("normal"); await ctx.close();
 }
 console.log(trouves.size ? `${trouves.size} défaut(s) de mise en page.` : "Rien de coupé, de serré ni de superposé.");
 await browser.close();
