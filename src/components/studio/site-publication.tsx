@@ -152,7 +152,9 @@ export function SitePublication({ open, onClose, projectId, focusRequest, reques
   }
 
   async function act(action: string, extra: Record<string, unknown> = {}, done?: string) {
-    setBusy(action);
+    // Ouvrir une demande la note comme lue : ses gestes, juste dessous, se touchent aussitôt.
+    const discret = action === "request-read";
+    if (!discret) setBusy(action);
     try {
       const r = await studioFetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, ...extra }) });
       const body = await r.json().catch(() => ({}));
@@ -170,7 +172,7 @@ export function SitePublication({ open, onClose, projectId, focusRequest, reques
       window.dispatchEvent(new CustomEvent("studio:ecrit", { detail: url }));
       return true;
     } catch { toast("bad", t("La connexion a été coupée. Vérifiez votre réseau, puis réessayez.", "The connection dropped. Check your network, then try again.")); return false; }
-    finally { setBusy(null); }
+    finally { if (!discret) setBusy(null); }
   }
 
   const studio = data?.addresses.find((a) => a.kind === "studio");

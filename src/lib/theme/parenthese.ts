@@ -82,7 +82,8 @@ const html = (s: string) => (s && !/^\s*</.test(s) ? `<p>${s.replace(/&/g, "&amp
 
 /** « 60 € » → 60 ; sinon null (jamais un tarif deviné). */
 export function paPrice(text?: string | null): number | null {
-  const m = /(\d+(?:[.,]\d{1,2})?)\s*(?:€|eur)/i.exec(text ?? "") ?? /^\s*(\d+(?:[.,]\d{1,2})?)\s*$/.exec(text ?? "");
+  const x = (text ?? "").replace(/(\d)[\s.](?=\d{3}(?!\d))/g, "$1"); // « 1 200 € » vaut 1200, pas 200
+  const m = /(\d+(?:[.,]\d{1,2})?)\s*(?:€|eur)/i.exec(x) ?? /^\s*(\d+(?:[.,]\d{1,2})?)\s*$/.exec(x);
   return m ? Number(m[1].replace(",", ".")) : null;
 }
 /** « 60 min », « 1 h 15 », « 1h30 » → minutes ; sinon null. */

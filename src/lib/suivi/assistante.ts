@@ -68,7 +68,7 @@ export function ficheAssistante(projectId: string): Fait[] {
   }
   const m = sans(() => tenueMetiers(projectId), { biens: [], carte: [], reseaux: [] } as unknown as ReturnType<typeof tenueMetiers>);
   for (const r of m.carte ?? []) for (const x of r.items) pose(`${r.title}, ${x.name}`, x.price ? prix(x.price) : sansPrix, x.description, x.vegetarian && L("végétarien", "vegetarian"), x.allergens?.trim() ? L(`allergènes : ${x.allergens}`, `allergens: ${x.allergens}`) : L("allergènes : à demander à l'équipe", "allergens: ask the team"));
-  for (const x of (m.biens ?? []).slice(0, 40)) pose(`${x.title} (${x.type}, ${x.city})`, x.price != null ? prix(`${x.price} €`) : x.rent != null ? L(`loyer : ${x.rent} €`, `rent: €${x.rent}`) : sansPrix, x.surface != null && `${x.surface} m²`, x.rooms != null && L(`${x.rooms} pièces`, `${x.rooms} rooms`), x.fees, x.availability, x.dpe && `DPE ${x.dpe}`);
+  for (const x of (m.biens ?? []).slice(0, 40)) pose(`${x.title} (${[x.type, x.address, x.city].filter(Boolean).join(", ")})`, x.price != null ? prix(`${x.price} €`) : x.rent != null ? L(`loyer : ${x.rent} €`, `rent: €${x.rent}`) : sansPrix, x.surface != null && `${x.surface} m²`, x.rooms != null && L(`${x.rooms} pièces`, `${x.rooms} rooms`), x.fees, x.availability, x.dpe && `DPE ${x.dpe}`);
   pose(L("Horaires", "Opening hours"), s.hours);
   pose(L("Zone où il se déplace", "Area served"), s.area);
   pose(L("Téléphone", "Phone"), s.phone || c.phone);

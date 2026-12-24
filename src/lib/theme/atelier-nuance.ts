@@ -80,7 +80,8 @@ const html = (s: string) => (s && !/^\s*</.test(s) ? `<p>${s.replace(/&/g, "&amp
 
 /** « 45 € », « à partir de 120 € » → { price, from } ; sinon null (jamais un prix deviné). */
 export function parsePrice(text?: string | null): { price: number; from: boolean } | null {
-  const m = /(\d+(?:[.,]\d{1,2})?)\s*(?:€|eur)/i.exec(text ?? "") ?? /^\s*(\d+(?:[.,]\d{1,2})?)\s*$/.exec(text ?? "");
+  const x = (text ?? "").replace(/(\d)[\s.](?=\d{3}(?!\d))/g, "$1"); // « 1 200 € » vaut 1200, pas 200
+  const m = /(\d+(?:[.,]\d{1,2})?)\s*(?:€|eur)/i.exec(x) ?? /^\s*(\d+(?:[.,]\d{1,2})?)\s*$/.exec(x);
   if (!m) return null;
   return { price: Number(m[1].replace(",", ".")), from: /partir|from|dès/i.test(text ?? "") };
 }

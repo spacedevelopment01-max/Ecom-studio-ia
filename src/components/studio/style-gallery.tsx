@@ -4,7 +4,7 @@
  * modèle de la bibliothèque, par famille ; un clic applique le modèle, puis le client affine les couleurs (schéma)
  * et le traitement de la photo. Chaque changement est une nouvelle version (l'ancienne reste restaurable). Gratuit.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { LayoutTemplate } from "lucide-react";
 import { api, Button, cx, Modal, useToast } from "../ui";
 import { useT } from "../i18n";
@@ -34,20 +34,26 @@ export function StyleGallery({ projectId, docKey, onApplied, compact }: { projec
   const [busy, setBusy] = useState<string | null>(null);
   const [expectedVersion,setExpectedVersion]=useState<number|null>(null);
   const [chosen, setChosen] = useState<Item | null>(null);
+  const [rate, setRate] = useState("");
   const url = `/api/projects/${projectId}/ads/docs/${encodeURIComponent(docKey)}`;
+  // Une famille quittée répond parfois après la suivante : seule la dernière demandée s'affiche.
+  const demande = useRef(0), vue = useRef(family); vue.current = family;
   const load = useCallback(
     async (f: string) => {
-      setItems(null);setExpectedVersion(null);
+      const n = ++demande.current;
+      setItems(null);setExpectedVersion(null);setRate("");
       try {
         const r = await api<{version:number; families: string[]; items: Item[] }>(url, { body: { action: "gallery", family: f } });
+        if (n !== demande.current) return;
         setFamilies(r.families);
         setItems(r.items);setExpectedVersion(r.version);
       } catch (e) {
-        toast("bad", (e as Error).message);
+        if (n !== demande.current) return;
+        setRate((e as Error).message);
         setItems([]);
       }
     },
-    [url, toast],
+    [url],
   );
   useEffect(() => {
     if (open) load(family);
@@ -58,7 +64,7 @@ export function StyleGallery({ projectId, docKey, onApplied, compact }: { projec
       await api(url, { body: { action: "restyle",expectedVersion:expectedVersion??undefined,...body } });
       toast("ok", t("Modèle appliqué (nouvelle version : l'ancienne reste restaurable dans l'éditeur).", "Template applied (new version: the previous one can be restored in the editor)."));
       onApplied?.();
-      await load(family);
+      await load(vue.current);
     } catch (e) {
       toast("bad", (e as Error).message);
     } finally {
@@ -98,6 +104,8 @@ export function StyleGallery({ projectId, docKey, onApplied, compact }: { projec
           )}
           {!items ? (
             <p className="text-sm text-muted" aria-live="polite">{t("Préparation des aperçus avec votre publication…", "Preparing previews with your post…")}</p>
+          ) : rate ? (
+            <p role="alert" className="text-sm">{rate} <button type="button" className="font-medium underline underline-offset-4" onClick={() => void load(family)}>{t("Réessayer", "Try again")}</button></p>
           ) : items.length === 0 ? (
             <p className="text-sm text-muted">{t("Aucun modèle de cette famille pour cette publication.", "No template of this family for this post.")}</p>
           ) : (

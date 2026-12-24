@@ -70,9 +70,10 @@ async function load(req: Request, ctx: P):Promise<LoadedPreview> {
     const cur = currentTheme(id);
     if (!model || !cur) throw new HttpError(404, L("Modèle introuvable.", "Template not found."));
     const q = new URL(req.url).searchParams;
-    const r = previewModelSpec(cur.spec as ThemeSpec, loadProject(id), model, { productHandle: q.get("produit") ?? undefined, service: q.get("prestation") ?? undefined });
+    // Les produits du Catalogue d'abord : le modèle s'essaie sur la vraie fiche (posés après, ils effaçaient sa mise en page, et l'aperçu était introuvable).
+    const r = previewModelSpec(withStudioProducts(cur.spec as ThemeSpec, id), loadProject(id), model, { productHandle: q.get("produit") ?? undefined, service: q.get("prestation") ?? undefined });
     // Le chemin demandé est celui de la page du modèle ; les liens internes de l'aperçu mènent au site actuel.
-    return { id, vid, spec: withStudioProducts(withContenus(r.spec, id, { bien: new URL(req.url).searchParams.get("es_bien"), plat: new URL(req.url).searchParams.get("es_plat"), realisation: new URL(req.url).searchParams.get("es_realisation") }), id), segs: path?.length ? path : r.path.split("/").filter(Boolean), base: `/preview/${id}/v/${seg}`, redirect };
+    return { id, vid, spec: withContenus(r.spec, id, { bien: new URL(req.url).searchParams.get("es_bien"), plat: new URL(req.url).searchParams.get("es_plat"), realisation: new URL(req.url).searchParams.get("es_realisation") }), segs: path?.length ? path : r.path.split("/").filter(Boolean), base: `/preview/${id}/v/${seg}`, redirect };
   }
   const v = vid === "current" ? currentTheme(id) : themeVersion(id, vid);
   if (!v) throw new HttpError(404, L("Version de boutique introuvable.", "Store version not found."));

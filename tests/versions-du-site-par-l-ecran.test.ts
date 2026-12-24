@@ -64,6 +64,7 @@ describe("les versions du site, depuis l'onglet", () => {
   it("aucun geste ne s'approprie le numéro de la version affichée, et l'écran l'envoie en dernier", () => {
     for (const g of E.GESTE.options) expect(Object.keys((g as unknown as { shape: object }).shape), JSON.stringify(Object.keys((g as unknown as { shape: object }).shape))).not.toContain("rev");
     const ecran = readFileSync("src/components/studio/custom-theme-boutique.tsx", "utf8");
-    expect(ecran).toContain("{ ...extra, action, rev: etat.rev }");
+    // La version du dernier geste répondu : deux gestes de suite partent chacun de la leur (24 décembre 2026).
+    expect(ecran).toContain("{ ...extra, action, rev: version.current }");
   });
 });

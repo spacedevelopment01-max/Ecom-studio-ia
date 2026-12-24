@@ -7,7 +7,7 @@
 {%- assign st = style | default: 'grid' -%}
 {%- assign cover = bien.couverture.value -%}
 {%- assign is_rent = false -%}{%- if bien.transaction.value == 'location' -%}{%- assign is_rent = true -%}{%- endif -%}
-<article class="re-card re-card--{{ st }}{% unless bien.disponible.value %} is-closed{% endunless %}" data-re-card data-ref="{{ bien.reference.value | escape }}" data-transaction="{{ bien.transaction.value }}" data-type="{{ bien.type_bien.value }}" data-city="{{ bien.ville.value | downcase | escape }}" data-price="{% if is_rent %}{{ bien.loyer_hc.value }}{% else %}{{ bien.prix.value }}{% endif %}" data-surface="{{ bien.surface.value }}" data-rooms="{{ bien.pieces.value }}" data-bedrooms="{{ bien.chambres.value }}" data-tags="{{ bien.filtres.value }}" data-x="{{ bien.carte_x.value }}" data-y="{{ bien.carte_y.value }}" data-title="{{ bien.titre.value | escape }}" data-url="{{ bien.system.url }}" data-amount="{% if is_rent %}{{ bien.loyer_hc_texte.value }} / mois{% else %}{{ bien.prix_texte.value }}{% endif %}">
+<article class="re-card re-card--{{ st }}{% unless bien.disponible.value %} is-closed{% endunless %}" data-re-card data-ref="{{ bien.reference.value | escape }}" data-transaction="{{ bien.transaction.value }}" data-type="{{ bien.type_bien.value }}" data-city="{{ bien.ville.value | downcase | escape }}{% if bien.secteur.value != blank %} {{ bien.secteur.value | downcase | escape }}{% endif %}" data-price="{% if is_rent %}{{ bien.loyer_hc.value }}{% else %}{{ bien.prix.value }}{% endif %}" data-surface="{{ bien.surface.value }}" data-rooms="{{ bien.pieces.value }}" data-bedrooms="{{ bien.chambres.value }}" data-tags="{{ bien.filtres.value }}" data-x="{{ bien.carte_x.value }}" data-y="{{ bien.carte_y.value }}" data-title="{{ bien.titre.value | escape }}" data-url="{{ bien.system.url }}" data-amount="{% if is_rent %}{{ bien.loyer_hc_texte.value }} / mois{% else %}{{ bien.prix_texte.value }}{% endif %}">
   <div class="re-card__media">
     <a class="re-card__photo" href="{{ bien.system.url }}" tabindex="-1" aria-hidden="true">
       {%- assign img_loading = loading | default: 'lazy' -%}{%- if cover -%}{% render 'es-image', asset: cover.file, alt: cover.alt, class: 're-card__img', loading: img_loading %}{%- endif -%}
@@ -24,10 +24,10 @@
       </div>
       {%- if is_rent and bien.charges.value -%}<p class="re-card__charges">+ {{ bien.charges_texte.value }} de charges</p>{%- endif -%}
       <h3 class="re-card__title"><a href="{{ bien.system.url }}">{{ bien.titre.value }}</a></h3>
-      <p class="re-card__place">{{ bien.localisation.value }}</p>
+      {%- if bien.localisation.value != blank -%}<p class="re-card__place">{{ bien.localisation.value }}</p>{%- endif -%}
     {%- else -%}
       <h3 class="re-card__title"><a href="{{ bien.system.url }}">{{ bien.titre.value }}</a></h3>
-      <p class="re-card__place">{{ bien.localisation.value }}</p>
+      {%- if bien.localisation.value != blank -%}<p class="re-card__place">{{ bien.localisation.value }}</p>{%- endif -%}
       <p class="re-card__price">{% if is_rent %}{{ bien.loyer_hc_texte.value }}<small> / mois</small>{% else %}{{ bien.prix_texte.value }}{% endif %}</p>
       {%- if is_rent and bien.charges.value -%}<p class="re-card__charges">+ {{ bien.charges_texte.value }} de charges</p>{%- endif -%}
     {%- endif -%}

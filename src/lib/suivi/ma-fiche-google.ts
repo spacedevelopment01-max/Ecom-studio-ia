@@ -124,13 +124,13 @@ export function ecrireDescription(p: Project, texte: string): void {
 export const changementsGoogle = (p: Project): Morceau[] => morceaux(p).filter((m) => m.etat === "change");
 
 // ---------------------------------------------------------------- ses photos
-export type PhotoConseillee = { id: string; url: string; download: string; dit: string };
+export type PhotoConseillee = { id: string; url: string; download: string; dit: string; /** Son logo : il ne compte pas comme une vraie photo. */ logo?: true };
 /** Ses vraies photos seulement : ses clients doivent reconnaître l'endroit et ce qu'il vend. Une image créée n'y a pas sa place. */
 export function photosConseillees(p: Project): PhotoConseillee[] {
   const vraies = all<Asset>(`SELECT * FROM assets WHERE project_id=? AND kind='image' AND deleted_at IS NULL AND status!='rejected' AND origin IN ('upload','site','link') AND role NOT LIKE 'logo%' AND role NOT LIKE 'brand%' AND MIN(COALESCE(width,0),COALESCE(height,0))>=500 AND ${DERNIERE_VERSION} ORDER BY starred DESC, created_at DESC LIMIT 120`, p.id).filter((a) => !deCote(json(a.meta, {})));
   const vue = (a: Asset, dit: string): PhotoConseillee => ({ id: a.id, url: assetUrl(a), download: assetUrl(a, { download: true }), dit }), prises = new Set<string>(), prendre = (a: Asset | undefined, dit: string) => { if (a && !prises.has(a.id)) { prises.add(a.id); out.push(vue(a, dit)); } };
   const out: PhotoConseillee[] = [], logo = one<{ id: string }>("SELECT id FROM assets WHERE project_id=? AND role='social-avatar' AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 1", p.id)?.id ?? p.brand?.logo?.assetId, l = logo ? getAsset(logo) : undefined;
-  if (l && !l.deleted_at) prendre(l, L("Votre logo, carré", "Your logo, square"));
+  if (l && !l.deleted_at) { prendre(l, L("Votre logo, carré", "Your logo, square")); out[0].logo = true; }
   prendre(vraies.find((a) => (a.width ?? 0) >= 1024 && (a.width ?? 0) / (a.height ?? 1) >= 1.3), L("La photo de couverture, en largeur", "The cover photo, wide"));
   const produits = p.business === "services" ? [] : essai(() => all<{ i: string }>("SELECT json_extract(data_json,'$.images[0].assetId') i FROM studio_products WHERE project_id=? AND status='active' ORDER BY position LIMIT 4", p.id).map((x) => x.i), []);
   for (const i of produits) prendre(vraies.find((a) => a.id === i), L("Ce que vous vendez", "What you sell"));

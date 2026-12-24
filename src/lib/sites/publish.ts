@@ -82,11 +82,15 @@ export async function renderSite(spec: ThemeSpec, origin: string): Promise<Rende
   const files = compileTheme(spec);
   const opts = { spec, base: "", files, cart: [], publicOrigin: origin };
   const pages = new Map<string, string>();
+  // « Brouillon (hors menu, non publiée) » : la page ne part pas en ligne, et ses textes à compléter ne retiennent pas les autres. Un bouton qui y mène
+  // encore conduit à l'accueil, jamais à une page introuvable.
+  const brouillons = new Set(spec.store.pages.filter((p) => p.status === "draft").map((p) => `/pages/${p.handle}`));
+  const sansBrouillon = (html: string) => (brouillons.size ? html.replace(/(\shref=")(\/pages\/[^"#?]*)([^"]*)"/g, (m, a: string, u: string) => (brouillons.has(decodeURI(u)) ? `${a}/"` : m)) : html);
   const queue = ["/", ...spec.store.pages.map((p) => `/pages/${p.handle}`), ...spec.store.policies.map((p) => `/policies/${p.handle}`), ...(spec.store.articles?.length ? [CHEMIN_DU_JOURNAL, ...spec.store.articles.map((a) => `${CHEMIN_DU_JOURNAL}/${a.handle}`)] : [])];
   const seen = new Set<string>();
   while (queue.length) {
     const pathname = queue.shift()!;
-    if (seen.has(pathname) || SKIPPED.test(pathname)) continue;
+    if (seen.has(pathname) || brouillons.has(pathname) || SKIPPED.test(pathname)) continue;
     seen.add(pathname);
     const details = [...pages.keys()].filter(isDetail).length;
     if (isDetail(pathname) ? details >= DETAIL_LIMIT : pages.size - details >= LIMITS.pages) throw new PublishBlocked([isDetail(pathname)
@@ -94,17 +98,18 @@ export async function renderSite(spec: ThemeSpec, origin: string): Promise<Rende
       : L(`Le site dépasse ${LIMITS.pages} pages : réduisez-le avant de le publier.`, `The site exceeds ${LIMITS.pages} pages: reduce it before publishing.`)]);
     const r = await renderPage(opts, pathname, new URLSearchParams());
     if (r.status !== 200) continue;
-    pages.set(pathname, r.html);
-    for (const link of internalLinks(r.html)) if (!seen.has(link) && !link.startsWith("/assets/") && !link.startsWith("/__fonts/")) queue.push(link);
+    const html = sansBrouillon(r.html);
+    pages.set(pathname, html);
+    for (const link of internalLinks(html)) if (!seen.has(link) && !link.startsWith("/assets/") && !link.startsWith("/__fonts/")) queue.push(link);
   }
   // État « demande envoyée » des pages à formulaire de contact, servi après un envoi sans le script du thème.
   const posted = new Map<string, string>();
   for (const [pathname, html] of pages) {
     if (!html.includes('action="/contact#contact_form"')) continue;
     const r = await renderPage(opts, pathname, new URLSearchParams("contact_posted=true"));
-    if (r.status === 200 && r.html !== html) posted.set(pathname, r.html);
+    if (r.status === 200 && r.html !== html) posted.set(pathname, sansBrouillon(r.html));
   }
-  const notFound = (await renderPage(opts, "/__page-introuvable__", new URLSearchParams())).html;
+  const notFound = sansBrouillon((await renderPage(opts, "/__page-introuvable__", new URLSearchParams())).html);
   // Fichiers référencés par les pages, puis par les feuilles de style et scripts eux-mêmes.
   const out = new Map<string, { data: Buffer; type: string }>();
   const missing: string[] = [];

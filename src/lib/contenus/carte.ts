@@ -158,15 +158,21 @@ export function hasCarte(projectId: string) {
   return !!one("SELECT 1 FROM carte_items WHERE project_id = ? AND status = 'published'", projectId);
 }
 
+/** La carte est tenue dans l'onglet dès qu'un plat y a été mis en ligne, même si plus aucun ne se montre (tout est épuisé, ou tout est retiré). */
+const carteTenue = (projectId: string) => hasCarte(projectId) || (!!one("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'carte_items'") && !!one("SELECT 1 FROM carte_items WHERE project_id = ? AND status = 'withdrawn'", projectId));
+
 /**
  * Copie du thème avec la carte du projet dans `ts-menu` (catégories et plats) et `ts-dishes` (sélection du moment,
  * plats mis en avant avec photo, 6 au plus) ; la page de la carte cesse d'être un brouillon. Thème enregistré intact.
+ * Une carte tenue dont plus aucun plat ne se montre laisse la page sans plat : les plats d'origine du thème, que le
+ * restaurant ne sert pas, ne reviennent jamais.
  */
 export function withCarte(spec: ThemeSpec, projectId: string, opts: { preview?: string | null } = {}): ThemeSpec {
-  if (!hasCarte(projectId) && !opts.preview) return spec;
+  const tenue = carteTenue(projectId);
+  if (!tenue && !opts.preview) return spec;
   const { categories, items } = listCarte(projectId);
-  const shown = items.filter((i) => visible(i, opts.preview));
-  if (!shown.length) return spec;
+  const shown = items.filter((i) => visible(i, opts.preview)), enLigne = hasCarte(projectId) || !!shown.length;
+  if (!shown.length && !tenue) return spec;
   const files: Record<string, string> = {};
   const photoFile = (assetId: string) => { const mime = one<{ mime: string }>("SELECT mime FROM assets WHERE id = ?", assetId)?.mime ?? "image/jpeg"; const name = `es-carte-${assetId}.${ext(mime)}`; files[name] = assetId; return name; };
   const templates = { ...spec.templates };
@@ -185,7 +191,7 @@ export function withCarte(spec: ThemeSpec, projectId: string, opts: { preview?: 
           blocks.push([`es-cat-${c.id}`, { type: "category", settings: { ...(prev?.settings ?? { image_asset: "", image_side: "right" }), title: c.title, anchor: "" } }]);
           for (const i of its) blocks.push([`es-plat-${i.id}`, { type: "item", settings: { name: i.name, description: describe(i), price: carteprice(i), vegetarian: i.vegetarian } }]);
         }
-        sections[sid] = { ...sec, disabled: false, blocks: Object.fromEntries(blocks) as never, block_order: blocks.map(([k]) => k) };
+        sections[sid] = { ...sec, disabled: !blocks.length, blocks: Object.fromEntries(blocks) as never, block_order: blocks.map(([k]) => k) };
         changed = true;
       }
       if (sec.type === "ts-dishes") {
@@ -199,7 +205,7 @@ export function withCarte(spec: ThemeSpec, projectId: string, opts: { preview?: 
     }
     if (changed) templates[key] = { ...tpl, sections };
   }
-  const pages = spec.store.pages.map((p) => (p.template_suffix === "ts-carte" && p.status === "draft" ? { ...p, status: "published" as const } : p));
+  const pages = spec.store.pages.map((p) => (enLigne && p.template_suffix === "ts-carte" && p.status === "draft" ? { ...p, status: "published" as const } : p));
   return { ...spec, templates, files: { ...spec.files, ...files }, store: { ...spec.store, pages } };
 }
 

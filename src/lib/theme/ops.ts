@@ -99,6 +99,7 @@ function insertAt(order: string[], id: string, pos?: { after?: string; before?: 
   return without;
 }
 
+const settingDef = (spec: ThemeSpec, type: string, blockType: string | null, key: string) => { const s = sectionSchema(spec, type); return (blockType ? s?.blocks.find((b) => b.type === blockType)?.settings : s?.settings)?.find((d) => d.id === key); };
 function validateSettings(spec: ThemeSpec, type: string, blockType: string | null, values: Record<string, unknown> | undefined): { settings: Record<string, unknown>; errors: string[] } {
   const schema = sectionSchema(spec, type);
   const defs = blockType ? schema?.blocks.find((b) => b.type === blockType)?.settings ?? [] : schema?.settings ?? [];
@@ -354,6 +355,14 @@ export function applyOps(input: ThemeSpec, ops: ThemeOp[], ctx: ApplyContext = {
           const target = op.block ? s.blocks?.[op.block] : s;
           if (!target) {
             reject(L(`bloc ${op.block} introuvable`, `block ${op.block} not found`));
+            break;
+          }
+          // Vidé, un nombre ou une couleur reprend sa valeur d'origine : « rien » n'est ni zéro ni noir.
+          if (op.op === "set_setting" && (value === null || value === "") && /^(number|range|color)$/.test(settingDef(spec, s.type, op.block ? target.type : null, key)?.type ?? "")) {
+            if (!Object.hasOwn(target.settings, key)) break;
+            const { [key]: _vide, ...reste } = target.settings;
+            target.settings = reste;
+            applied.push(L(`${op.block ? `Bloc ${op.block}` : `Section ${op.section}`} : « ${key} » comme à l'origine`, `${op.block ? `Block ${op.block}` : `Section ${op.section}`}: "${key}" back to the original`));
             break;
           }
           const v = validateSettings(spec, s.type, op.block ? target.type : null, { [key]: value });

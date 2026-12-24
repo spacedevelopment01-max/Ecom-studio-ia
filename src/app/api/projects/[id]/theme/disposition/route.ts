@@ -25,15 +25,16 @@ import { containerOf, sectionSchema, themeLang } from "@/lib/theme/spec";
  */
 export const POST = handle(async (req: Request, ctx: Ctx) => {
   const { project: p } = await projectFromCtx(ctx);
-  const cur = currentTheme(p.id);
-  if (!cur) throw new HttpError(409, L("Aucune boutique.", "No store yet."));
-  if (cur.spec.imported) throw new HttpError(400, L("Thème importé : ses dispositions se règlent dans l'éditeur de la plateforme.", "Imported theme: its layouts are set in the platform's editor."));
   const b = await body(req, z.object({
     template: z.string().max(80).optional(),
     section: z.string().max(120).optional(),
     disposition: z.string().regex(/^[a-z0-9-]{1,40}$/).optional(),
     chrome: z.object({ part: z.enum(["header", "footer"]), preset: z.string().regex(/^[a-z0-9-]{1,40}$/) }).optional(),
   }));
+  // Le site de maintenant, lu après l'envoi (voir theme/ops) : deux gestes au même instant ne s'effacent pas.
+  const cur = currentTheme(p.id);
+  if (!cur) throw new HttpError(409, L("Aucune boutique.", "No store yet."));
+  if (cur.spec.imported) throw new HttpError(400, L("Thème importé : ses dispositions se règlent dans l'éditeur de la plateforme.", "Imported theme: its layouts are set in the platform's editor."));
   const kind = projectKind(p);
   const lang = themeLang(cur.spec);
   let ops, summary: string, targeted: Set<string>;

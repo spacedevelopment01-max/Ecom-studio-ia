@@ -7,9 +7,10 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Check, ChevronDown, ChevronRight, Eye, EyeOff, Film, Image as ImageIcon, Loader2, Lock, Plus, Trash2, X } from "lucide-react";
-import { api, Button, cx, useToast } from "../ui";
+import { api, Button, cx, lireAJour, useToast } from "../ui";
 import { useT } from "../i18n";
 import type { AssetView } from "./common";
+import { deplace, useChoixFini, useGestes } from "./gestes";
 import type { FamilyPanel } from "@/lib/theme/family-ops";
 import { thumbSvg } from "@/lib/theme/family-gallery";
 
@@ -21,8 +22,11 @@ export type SectionData = {
   settings: Record<string, unknown>; blocks: Block[]; schema: { settings: Setting[]; blocks: BlockSchema[]; max_blocks?: number }; schemes: { id: string; label: string }[]; files: string[]; videos?: string[]; versionId: string;
   /** Bibliothèque par famille : fonction et dispositions de la section, ou dispositions de l'en-tête / du pied de page. */
   family?: FamilyPanel | null;
+  /** Ce qu'un réglage peut désigner (un produit, une collection, un menu, une page), par son nom. */
+  choix?: Partial<Record<string, { value: string; label: string }[]>>;
 };
 type Op = Record<string, unknown>;
+type Choix = { value: string; label: string }[];
 
 const isAssetField = (s: Setting) => s.type === "text" && !!s.id && (s.id === "image_asset" || /_asset$/.test(s.id));
 /** Nature du fichier attendu par un réglage `*_asset` : vidéo (`video_asset`, `day_video_asset`…) ou image (dont les posters). */
@@ -45,6 +49,34 @@ export function essentiels(settings: Setting[], valeurs: Record<string, unknown>
     return s.type === "url" && rempli(`${id.replace(/_?(link|url)$/, "")}_label`);
   }).map((s, i) => ({ s, i })).sort((a, b) => rang(a.s.id!) - rang(b.s.id!) || a.i - b.i).map((x) => x.s);
 }
+const plat = (v: string) => v.normalize("NFD").replace(/\p{M}/gu, "").replace(/\s+/g, " ").trim().toLowerCase();
+/** Ce que le site montre pour ce réglage : la valeur gardée, sinon celle d'origine du thème (la case restait vide, et ce texte ne pouvait plus se retirer). */
+export const valeurMontree = (s: Setting, valeur: unknown): string => String(valeur ?? s.default ?? "");
+/** La même, dans les mots du client : le nom du produit ou du menu, jamais son identifiant ; un nombre avec la virgule de sa langue. */
+export const texteMontre = (s: Setting, valeur: unknown, choix?: Choix, virgule = ","): string => { const v = valeurMontree(s, valeur); return s.type === "number" ? v.replace(".", virgule) : choix?.find((x) => x.value === v)?.label ?? v; };
+/** Ce que le client a écrit, prêt à enregistrer. `null` : vidé, la valeur d'origine revient. `refus` : ce qui a été écrit ne se garde pas, et cela se dit. */
+export function valeurEcrite(s: Setting, texte: string, choix?: Choix): { valeur: unknown } | { refus: "nombre" | "couleur" | "inconnu" } {
+  const brut = texte.trim();
+  if (s.type === "number" || s.type === "range") { const n = Number(brut.replace(/\s/g, "").replace(",", ".")); return !brut ? { valeur: null } : Number.isFinite(n) ? { valeur: n } : { refus: "nombre" }; }
+  if (s.type === "color") {
+    if (!brut) return { valeur: null };
+    const c = /^#?(?:([0-9a-f]{6})|([0-9a-f])([0-9a-f])([0-9a-f]))$/i.exec(brut);
+    return c ? { valeur: `#${c[1] ?? [2, 3, 4].map((i) => c[i] + c[i]).join("")}`.toUpperCase() } : { refus: "couleur" };
+  }
+  if (choix) { const x = brut && (choix.find((y) => plat(y.label) === plat(brut)) ?? choix.find((y) => y.value === brut)); return !brut ? { valeur: "" } : x ? { valeur: x.value } : { refus: "inconnu" }; }
+  return { valeur: texte };
+}
+/** La section telle qu'elle sera une fois le geste enregistré : l'écran la montre tout de suite, et le geste suivant repart de là. */
+export function apresGeste(d: SectionData, op: Op): SectionData {
+  if (op.op === "toggle_section") return { ...d, disabled: !!op.disabled };
+  if (op.op === "set_setting") {
+    const pose = <T extends { settings: Record<string, unknown> }>(x: T): T => ({ ...x, settings: { ...x.settings, [String(op.key)]: op.value } });
+    return op.block ? { ...d, blocks: d.blocks.map((b) => (b.id === op.block ? pose(b) : b)) } : pose(d);
+  }
+  if (op.op === "remove_block") return { ...d, blocks: d.blocks.filter((b) => b.id !== op.block) };
+  if (op.op === "move_block") { const i = d.blocks.findIndex((b) => b.id === op.block), j = (op.position as { index: number }).index; return { ...d, blocks: (Math.abs(j - i) === 1 && deplace(d.blocks, i, (j - i) as -1 | 1)) || d.blocks }; }
+  return d;
+}
 const nu = (v: unknown) => String(v ?? "").replace(/<[^>]+>|\[\/?[a-z]\]/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
 
 /** `version` : identifiant de la version courante du thème ; quand elle change ailleurs (discussion, historique), le panneau
@@ -54,20 +86,28 @@ export function SectionSettingsPanel({ projectId, target, version, onClose, onCh
   const toast = useToast();
   const [data, setData] = useState<SectionData | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
   const [openBlocks, setOpenBlocks] = useState<Record<string, boolean>>({});
+  const lecture = useRef(0);
   const load = useCallback(async () => {
-    try { setError(null); setData(await api<SectionData>(`/api/projects/${projectId}/theme/section?template=${encodeURIComponent(target.template)}&section=${encodeURIComponent(target.section)}`)); }
-    catch (e) { setError((e as Error).message); }
-  }, [projectId, target.template, target.section]);
-  useEffect(() => { void load(); }, [load, version]);
+    const n = ++lecture.current, courante = () => n === lecture.current;
+    try { const d = await lireAJour<SectionData>(`/api/projects/${projectId}/theme/section?template=${encodeURIComponent(target.template)}&section=${encodeURIComponent(target.section)}&v=${encodeURIComponent(version ?? "")}`, courante); if (courante()) { setError(null); setData(d); } }
+    catch (e) { if (courante()) { setError((e as Error).message); if ((e as { status?: number }).status === 404) setData(null); } }
+  }, [projectId, target.template, target.section, version]);
+  // Les gestes partent l'un après l'autre, sans éteindre le panneau : éteint, il avalait ce que le client tapait dans la case suivante.
+  const { busy, faire } = useGestes(async () => { await load(); onChanged(); });
+  const occupe = useRef(false);
+  occupe.current = busy !== null;
+  useEffect(() => { if (!occupe.current) void load(); }, [load]);
   const racine = useRef<HTMLDivElement>(null), montre = useRef(false);
   useEffect(() => {
     if (!data || montre.current || (!target.block && !target.text)) return;
     montre.current = true;
     const mot = nu(target.text).slice(0, 80), dit = (v: unknown) => { const x = nu(v); return !!x && !!mot && (x.includes(mot) || mot.includes(x)) && Math.min(x.length, mot.length) > 1; };
-    const bloc = data.blocks.find((b) => b.id === target.block) ?? data.blocks.find((b) => Object.values(b.settings).some(dit));
-    const cle = Object.entries((bloc ?? data).settings).find(([, v]) => dit(v))?.[0];
+    // Ce que montre le site : un texte d'origine du thème, jamais modifié, se retrouve aussi.
+    const quiDit = (x: { settings: Record<string, unknown> }, reglages: Setting[] | undefined) => reglages?.find((s) => s.id && dit(valeurMontree(s, x.settings[s.id])))?.id;
+    const duBloc = (b: Block) => data.schema.blocks.find((x) => x.type === b.type)?.settings;
+    const bloc = data.blocks.find((b) => b.id === target.block) ?? data.blocks.find((b) => quiDit(b, duBloc(b)));
+    const cle = bloc ? quiDit(bloc, duBloc(bloc)) : quiDit(data, data.schema.settings);
     if (bloc) setOpenBlocks((o) => ({ ...o, [bloc.id]: true }));
     const id = window.setTimeout(() => {
       const boite = bloc ? racine.current?.querySelector(`[data-block="${CSS.escape(bloc.id)}"]`) : racine.current;
@@ -78,13 +118,11 @@ export function SectionSettingsPanel({ projectId, target, version, onClose, onCh
     }, 60);
     return () => window.clearTimeout(id);
   }, [data, target.block, target.text]);
-  const apply = useCallback(async (ops: Op[], summary: string) => {
-    setBusy(true);
-    try { await api(`/api/projects/${projectId}/theme/ops`, { body: { ops, summary } }); await load(); onChanged(); }
-    catch (e) { toast("bad", (e as Error).message); }
-    finally { setBusy(false); }
-  }, [projectId, load, onChanged, toast]);
-  if (error) return <div className="grid justify-items-start gap-3 p-4 text-sm text-bad" role="alert">{error}<span className="flex gap-2"><Button size="sm" variant="secondary" onClick={() => void load()}>{t("Réessayer", "Retry")}</Button><Button size="sm" variant="ghost" onClick={onClose}>{t("← Parties de la page", "← Parts of the page")}</Button></span></div>;
+  const apply = (ops: Op[], summary: string, cle = "reglage") => {
+    setData((d) => d && ops.reduce(apresGeste, d));
+    faire(cle, () => api(`/api/projects/${projectId}/theme/ops`, { body: { ops, summary } })).catch((e) => toast("bad", (e as Error).message));
+  };
+  if (error && !data) return <div className="grid justify-items-start gap-3 p-4 text-sm text-bad" role="alert">{error}<span className="flex gap-2"><Button size="sm" variant="secondary" onClick={() => void load()}>{t("Réessayer", "Retry")}</Button><Button size="sm" variant="ghost" onClick={onClose}>{t("← Parties de la page", "← Parts of the page")}</Button></span></div>;
   if (!data) return <div className="grid h-40 place-items-center text-sm text-muted"><Loader2 className="size-4 animate-spin" /></div>;
   const base = { template: data.template, section: data.id };
   const label = (s: Setting) => s.label ?? s.id ?? "";
@@ -93,6 +131,7 @@ export function SectionSettingsPanel({ projectId, target, version, onClose, onCh
   const avant = essentiels(data.schema.settings, data.settings), reste = data.schema.settings.filter((s) => !avant.includes(s));
   const champ = (s: Setting, i: number) => <Field key={s.id ?? `h${i}`} setting={s} value={data.settings[s.id ?? ""]} data={data} projectId={projectId} onApply={(v) => setSetting(s, v)} onMedia={(assetId) => useMedia(s, assetId)} />;
   const canAdd = !data.schema.max_blocks || data.blocks.length < data.schema.max_blocks;
+  const plein = canAdd ? undefined : t(`Cette partie accepte ${data.schema.max_blocks} éléments au plus : supprimez-en un pour en ajouter un autre.`, `This section takes ${data.schema.max_blocks} items at most: delete one to add another.`);
   return (
     <div ref={racine} className="h-full overflow-y-auto overflow-x-hidden p-4" data-section-settings={data.type}>
       <div className="mb-3 flex items-start justify-between gap-2">
@@ -106,7 +145,7 @@ export function SectionSettingsPanel({ projectId, target, version, onClose, onCh
         </div>
       </div>
       {data.locked && <p className="mb-3 flex items-center gap-2 rounded-xl bg-warn-soft px-3 py-2 text-xs text-warn"><Lock className="size-3.5" /> {t("Section validée (verrouillée) : déverrouillez-la dans le menu « … » pour la modifier.", "Approved (locked) section: unlock it from the “…” menu to edit it.")}</p>}
-      {avant.length > 0 && <fieldset disabled={busy || data.locked} className="grid min-w-0 gap-3 disabled:opacity-60" data-essentiels>
+      {avant.length > 0 && <fieldset disabled={data.locked} className="grid min-w-0 gap-3 disabled:opacity-60" data-essentiels>
         {avant.map(champ)}
       </fieldset>}
       {data.schema.blocks.length > 0 && (
@@ -124,12 +163,12 @@ export function SectionSettingsPanel({ projectId, target, version, onClose, onCh
                       {open ? <ChevronDown className="size-3.5 shrink-0" /> : <ChevronRight className="size-3.5 shrink-0" />}
                       <span className="min-w-0"><span className="block truncate font-medium">{b.name}</span>{preview && !open && <span className="block truncate text-[11px] text-muted">{preview}</span>}</span>
                     </button>
-                    <button type="button" disabled={busy || data.locked || i === 0} onClick={() => apply([{ op: "move_block", ...base, block: b.id, position: { index: i - 1 } }], t(`${b.name} remonté`, `${b.name} moved up`))} className="grid size-8 place-items-center rounded-full hover:bg-paper-2 disabled:opacity-30" aria-label={t("Monter l'élément", "Move block up")}><ArrowUp className="size-3.5" /></button>
-                    <button type="button" disabled={busy || data.locked || i === data.blocks.length - 1} onClick={() => apply([{ op: "move_block", ...base, block: b.id, position: { index: i + 1 } }], t(`${b.name} descendu`, `${b.name} moved down`))} className="grid size-8 place-items-center rounded-full hover:bg-paper-2 disabled:opacity-30" aria-label={t("Descendre l'élément", "Move block down")}><ArrowDown className="size-3.5" /></button>
-                    <button type="button" disabled={busy || data.locked} onClick={() => { if (confirm(t(`Supprimer l'élément « ${b.name} » ? (une version précédente reste restaurable)`, `Delete block “${b.name}”? (a previous version stays restorable)`))) void apply([{ op: "remove_block", ...base, block: b.id }], t(`${b.name} supprimé`, `${b.name} removed`)); }} className="grid size-8 place-items-center rounded-full text-bad hover:bg-paper-2 disabled:opacity-30" aria-label={t("Supprimer le bloc", "Delete block")}><Trash2 className="size-3.5" /></button>
+                    <button type="button" disabled={data.locked || i === 0} onClick={() => apply([{ op: "move_block", ...base, block: b.id, position: { index: i - 1 } }], t(`${b.name} remonté`, `${b.name} moved up`))} className="grid size-8 place-items-center rounded-full hover:bg-paper-2 disabled:opacity-30" aria-label={t("Monter l'élément", "Move block up")}><ArrowUp className="size-3.5" /></button>
+                    <button type="button" disabled={data.locked || i === data.blocks.length - 1} onClick={() => apply([{ op: "move_block", ...base, block: b.id, position: { index: i + 1 } }], t(`${b.name} descendu`, `${b.name} moved down`))} className="grid size-8 place-items-center rounded-full hover:bg-paper-2 disabled:opacity-30" aria-label={t("Descendre l'élément", "Move block down")}><ArrowDown className="size-3.5" /></button>
+                    <button type="button" disabled={data.locked} onClick={() => { if (confirm(t(`Supprimer l'élément « ${b.name} » ? (une version précédente reste restaurable)`, `Delete block “${b.name}”? (a previous version stays restorable)`))) apply([{ op: "remove_block", ...base, block: b.id }], t(`${b.name} supprimé`, `${b.name} removed`)); }} className="grid size-8 place-items-center rounded-full text-bad hover:bg-paper-2 disabled:opacity-30" aria-label={t("Supprimer le bloc", "Delete block")}><Trash2 className="size-3.5" /></button>
                   </div>
                   {open && schema?.settings?.length ? (
-                    <fieldset disabled={busy || data.locked} className="grid gap-3 border-t border-line p-3 disabled:opacity-60">
+                    <fieldset disabled={data.locked} className="grid gap-3 border-t border-line p-3 disabled:opacity-60">
                       {schema.settings.map((s, k) => <Field key={s.id ?? `h${k}`} setting={s} block={schema} value={b.settings[s.id ?? ""]} data={data} projectId={projectId} onApply={(v) => setSetting(s, v, b)} onMedia={(assetId) => useMedia(s, assetId, b)} />)}
                     </fieldset>
                   ) : null}
@@ -137,21 +176,19 @@ export function SectionSettingsPanel({ projectId, target, version, onClose, onCh
               );
             })}
           </ul>
-          <AddBlock schemas={data.schema.blocks} disabled={busy || data.locked || !canAdd} onAdd={(type) => { const schema = data.schema.blocks.find((x) => x.type === type); const settings = Object.fromEntries((schema?.settings ?? []).filter((s) => s.id && s.default !== undefined).map((s) => [s.id!, s.default])); void apply([{ op: "add_block", ...base, type, settings }], t(`« ${schema?.name ?? type} » ajouté`, `Block “${schema?.name ?? type}” added`)); }} />
+          <AddBlock schemas={data.schema.blocks} disabled={busy === "ajout" || data.locked || !canAdd} raison={plein} onAdd={(type) => { const schema = data.schema.blocks.find((x) => x.type === type); const settings = Object.fromEntries((schema?.settings ?? []).filter((s) => s.id && s.default !== undefined).map((s) => [s.id!, s.default])); apply([{ op: "add_block", ...base, type, settings }], t(`« ${schema?.name ?? type} » ajouté`, `Block “${schema?.name ?? type}” added`), "ajout"); }} />
         </section>
       )}
       <div className="mt-5" />
-      {data.family && <Dispositions family={data.family} disabled={busy || data.locked} onPick={async (choice) => {
-        setBusy(true);
-        try {
-          const r = await api<{ unchanged?: boolean }>(`/api/projects/${projectId}/theme/disposition`, { body: choice.chrome ? { chrome: choice.chrome } : { template: data.template, section: data.id, disposition: choice.disposition } });
-          if (!r.unchanged) { await load(); onChanged(); }
-        } catch (e) { toast("bad", (e as Error).message); }
-        finally { setBusy(false); }
+      {data.family && <Dispositions family={data.family} disabled={data.locked} onPick={(choice) => {
+        // La vignette choisie se marque tout de suite ; un refus la remet comme avant.
+        const voulue = <T extends { id: string; current: boolean }>(x: T): T => ({ ...x, current: x.id === (choice.chrome?.preset ?? choice.disposition) });
+        setData((d) => d && d.family ? { ...d, family: { ...d.family, ...(d.family.chrome ? { chrome: { ...d.family.chrome, presets: d.family.chrome.presets.map(voulue) } } : {}), ...(d.family.dispositions ? { dispositions: d.family.dispositions.map(voulue) } : {}) } } : d);
+        faire("disposition", () => api(`/api/projects/${projectId}/theme/disposition`, { body: choice.chrome ? { chrome: choice.chrome } : { template: data.template, section: data.id, disposition: choice.disposition } })).catch((e) => toast("bad", (e as Error).message));
       }} />}
       {reste.length > 0 && <details className="group rounded-2xl border border-line" open={avant.length === 0 && !data.schema.blocks.length} data-plus-de-reglages>
         <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5 text-sm font-medium"><span>{t("Plus de réglages", "More settings")}<span className="block text-[11px] font-normal text-muted">{t("Mise en page, tailles, couleurs, version téléphone", "Layout, sizes, colours, phone version")}</span></span><ChevronDown className="size-4 shrink-0 transition-transform group-open:rotate-180" /></summary>
-        <fieldset disabled={busy || data.locked} className="grid min-w-0 gap-3 border-t border-line p-3 disabled:opacity-60">{reste.map(champ)}</fieldset>
+        <fieldset disabled={data.locked} className="grid min-w-0 gap-3 border-t border-line p-3 disabled:opacity-60">{reste.map(champ)}</fieldset>
       </details>}
       <p className="mt-5 text-[11px] leading-relaxed text-muted">{t("Chaque changement est enregistré aussitôt. Pour revenir en arrière, ouvrez les versions du site.", "Each change is saved at once. To go back, open the site versions.")}</p>
     </div>
@@ -184,14 +221,14 @@ function Dispositions({ family, disabled, onPick }: { family: FamilyPanel; disab
   );
 }
 
-function AddBlock({ schemas, disabled, onAdd }: { schemas: BlockSchema[]; disabled: boolean; onAdd: (type: string) => void }) {
+function AddBlock({ schemas, disabled, raison, onAdd }: { schemas: BlockSchema[]; disabled: boolean; /** Pourquoi le bouton est éteint. */ raison?: string; onAdd: (type: string) => void }) {
   const t = useT();
   const [type, setType] = useState(schemas[0]?.type ?? "");
   if (!schemas.length) return null;
   return (
     <div className="mt-2 flex items-center gap-2">
       {schemas.length > 1 && <select value={type} onChange={(e) => setType(e.target.value)} disabled={disabled} className="h-8 min-w-0 flex-1 rounded-full border border-line bg-card px-3 text-xs" aria-label={t("Que voulez-vous ajouter ?", "Block type")}>{schemas.map((b) => <option key={b.type} value={b.type}>{b.name ?? b.type}</option>)}</select>}
-      <Button size="sm" variant="secondary" icon={<Plus className="size-3.5" />} disabled={disabled} onClick={() => onAdd(type || schemas[0].type)}>{schemas.length > 1 ? t("Ajouter", "Add") : t(`Ajouter « ${schemas[0].name ?? schemas[0].type} »`, `Add “${schemas[0].name ?? schemas[0].type}”`)}</Button>
+      <Button size="sm" variant="secondary" icon={<Plus className="size-3.5" />} disabled={disabled} title={raison} onClick={() => onAdd(type || schemas[0].type)}>{schemas.length > 1 ? t("Ajouter", "Add") : t(`Ajouter « ${schemas[0].name ?? schemas[0].type} »`, `Add “${schemas[0].name ?? schemas[0].type}”`)}</Button>
     </div>
   );
 }
@@ -199,13 +236,22 @@ function AddBlock({ schemas, disabled, onAdd }: { schemas: BlockSchema[]; disabl
 /** Un réglage du schéma rendu avec le contrôle adapté à son type ; la valeur s'applique à la validation (Entrée, perte du focus, choix). */
 function Field({ setting: s, block, value, data, projectId, onApply, onMedia }: { setting: Setting; block?: BlockSchema; value: unknown; data: SectionData; projectId: string; onApply: (v: unknown) => void; onMedia: (assetId: string) => void }) {
   const t = useT();
-  const id = s.id ?? "";
-  const [draft, setDraft] = useState<string>(value === undefined || value === null ? "" : String(value));
-  useEffect(() => { setDraft(value === undefined || value === null ? "" : String(value)); }, [value]);
+  const id = s.id ?? "", choix = data.choix?.[s.type], dire = (v: unknown) => texteMontre(s, v, choix, t(",", ".")), montre = dire(value);
+  const [draft, setDraft] = useState(montre), [refus, setRefus] = useState<string | null>(null), avant = useRef(montre);
+  // La case suit ce que dit le site, sauf si le client a déjà continué d'écrire dedans.
+  useEffect(() => { setDraft((d) => (d === avant.current ? montre : d)); avant.current = montre; }, [montre]);
   const name = s.label ?? id;
   const info = s.info ? <span className="block text-[11px] font-normal text-muted">{s.info}</span> : null;
-  const dirty = draft !== (value === undefined || value === null ? "" : String(value));
-  const commitText = () => { if (!dirty) return; let v: unknown = draft; if (s.type === "richtext" && v && !/^\s*</.test(String(v))) v = `<p>${String(v).trim().split(/\n{2,}/).join("</p><p>")}</p>`; if (s.type === "number" || s.type === "range") v = Number(v); onApply(v); };
+  const dirty = draft !== montre;
+  const garder = (texte: string) => {
+    if (texte === montre) return setRefus(null);
+    const v = valeurEcrite(s, texte, choix);
+    if ("refus" in v) return setRefus(v.refus === "nombre" ? t("Écrivez un nombre, par exemple 12,5.", "Write a number, e.g. 12.5.") : v.refus === "couleur" ? t("Écrivez une couleur comme #336699.", "Write a colour such as #336699.") : t(`Rien ne porte ce nom. À choisir : ${choix!.slice(0, 6).map((x) => x.label).join(", ")}${choix!.length > 6 ? "…" : ""}`, `Nothing has this name. Choose from: ${choix!.slice(0, 6).map((x) => x.label).join(", ")}${choix!.length > 6 ? "…" : ""}`));
+    setRefus(null); setDraft(dire(v.valeur));
+    if (v.valeur === null ? value != null : v.valeur !== (value ?? s.default ?? "")) onApply(v.valeur);
+  };
+  const commitText = () => garder(draft), choixFini = useChoixFini(garder);
+  const faute = refus && <span role="alert" className="text-[11px] text-bad">{refus}</span>;
   if (s.type === "header") return <h4 data-setting={id} className="mt-2 border-b border-line pb-1 text-xs font-semibold uppercase tracking-[.12em] text-muted">{s.label ?? ""}</h4>;
   if (s.type === "paragraph") return <p data-setting={id} className="text-[11px] leading-relaxed text-muted">{s.label ?? ""}</p>;
   if (s.type === "checkbox") {
@@ -219,11 +265,11 @@ function Field({ setting: s, block, value, data, projectId, onApply, onMedia }: 
   }
   if (s.type === "range") {
     const n = Number(draft || s.default || s.min || 0);
-    return <div data-setting={id} className="grid gap-1 text-sm"><span className="flex items-center justify-between text-xs font-medium text-ink-2"><span>{name}{info}</span><span className="tabular-nums text-muted">{n}{s.unit ?? ""}</span></span><input type="range" min={s.min ?? 0} max={s.max ?? 100} step={s.step ?? 1} value={n} onChange={(e) => setDraft(e.target.value)} onPointerUp={commitText} onKeyUp={(e) => { if (/Arrow|Home|End|Page/.test(e.key)) commitText(); }} onBlur={commitText} aria-label={name} className="accent-signal" /></div>;
+    return <div data-setting={id} className="grid gap-1 text-sm"><span className="flex items-center justify-between text-xs font-medium text-ink-2"><span>{name}{info}</span><span className="tabular-nums text-muted">{n}{s.unit ?? ""}</span></span><input type="range" min={s.min ?? 0} max={s.max ?? 100} step={s.step ?? 1} value={n} ref={choixFini} onChange={(e) => setDraft(e.target.value)} aria-label={name} className="accent-signal" /></div>;
   }
   if (s.type === "color") {
     const hex = /^#[0-9a-f]{6}$/i.test(draft) ? draft : "#000000";
-    return <label data-setting={id} className="grid gap-1 text-sm"><span className="text-xs font-medium text-ink-2">{name}{info}</span><span className="flex items-center gap-2"><input type="color" value={hex} onChange={(e) => setDraft(e.target.value.toUpperCase())} onBlur={commitText} aria-label={name} className="h-9 w-12 cursor-pointer rounded-lg border border-line bg-card p-0.5" /><input value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={commitText} onKeyDown={(e) => { if (e.key === "Enter") commitText(); }} className="h-9 min-w-0 flex-1 rounded-xl border border-line bg-card px-3 font-mono text-xs" placeholder="#RRGGBB" />{dirty && <Check className="size-4 text-signal" aria-hidden />}</span></label>;
+    return <label data-setting={id} className="grid gap-1 text-sm"><span className="text-xs font-medium text-ink-2">{name}{info}</span><span className="flex items-center gap-2"><input type="color" ref={choixFini} value={hex} onChange={(e) => setDraft(e.target.value.toUpperCase())} aria-label={name} className="h-9 w-12 cursor-pointer rounded-lg border border-line bg-card p-0.5" /><input value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={commitText} onKeyDown={(e) => { if (e.key === "Enter") commitText(); }} className="h-9 min-w-0 flex-1 rounded-xl border border-line bg-card px-3 font-mono text-xs" placeholder="#RRGGBB" />{dirty && <Check className="size-4 text-signal" aria-hidden />}</span>{faute}</label>;
   }
   if (s.type === "image_picker") {
     const pair = `${(s.id ?? "image").replace(/^image$/, "image")}_asset`;
@@ -234,13 +280,13 @@ function Field({ setting: s, block, value, data, projectId, onApply, onMedia }: 
     const sibling = (block?.settings ?? data.schema.settings).find((x) => isAssetField(x) && assetKind(x) === "video") ?? null;
     return <div data-setting={id} className="grid gap-1 text-sm"><span className="text-xs font-medium text-ink-2">{name}{info}</span><p className="rounded-xl border border-dashed border-line px-3 py-2 text-[11px] text-muted">{sibling ? t("Vidéo de la boutique installée (choisie dans l'éditeur de la plateforme). Dans le studio, choisissez le fichier vidéo ci-dessous.", "Store video (chosen in the platform's editor). In the studio, pick the video file below.") : t("Vidéo de la boutique installée : se choisit dans l'éditeur de la plateforme après l'export.", "Store video: chosen in the platform's editor after export.")}</p></div>;
   }
-  if (isAssetField(s)) { const kind = assetKind(s); return <AssetField id={id} name={name} info={info} kind={kind} value={String(value ?? "")} files={kind === "video" ? data.videos ?? [] : data.files} projectId={projectId} onApply={onApply} onMedia={onMedia} />; }
-  if (s.type === "richtext" || (s.type === "inline_richtext" && /<[a-z]/i.test(String(value ?? "")))) return <TexteRiche id={id} name={name} info={info} value={String(value ?? "")} enLigne={s.type === "inline_richtext"} fige={data.locked} onApply={onApply} />;
+  if (isAssetField(s)) { const kind = assetKind(s); return <AssetField id={id} name={name} info={info} kind={kind} value={valeurMontree(s, value)} files={kind === "video" ? data.videos ?? [] : data.files} projectId={projectId} onApply={onApply} onMedia={onMedia} />; }
+  if (s.type === "richtext" || (s.type === "inline_richtext" && /<[a-z]/i.test(valeurMontree(s, value)))) return <TexteRiche id={id} name={name} info={info} value={valeurMontree(s, value)} enLigne={s.type === "inline_richtext"} fige={data.locked} onApply={onApply} />;
   if (s.type === "textarea") {
     return <label data-setting={id} className="grid gap-1 text-sm"><span className="flex items-center justify-between text-xs font-medium text-ink-2"><span>{name}{info}</span>{dirty && <button type="button" onClick={commitText} className="inline-flex items-center gap-1 rounded-full bg-signal px-2 py-0.5 text-[11px] font-medium text-signal-ink"><Check className="size-3" /> {t("Appliquer", "Apply")}</button>}</span><textarea value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={commitText} rows={3} placeholder={s.placeholder} className="rounded-xl border border-line bg-card px-3 py-2 text-sm leading-relaxed" /></label>;
   }
   if (TEXT_LIKE.has(s.type)) {
-    return <label data-setting={id} className="grid gap-1 text-sm"><span className="flex items-center justify-between text-xs font-medium text-ink-2"><span>{name}{info}</span>{dirty && <button type="button" onClick={commitText} className="inline-flex items-center gap-1 rounded-full bg-signal px-2 py-0.5 text-[11px] font-medium text-signal-ink"><Check className="size-3" /> {t("Appliquer", "Apply")}</button>}</span><input value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={commitText} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commitText(); } }} placeholder={s.placeholder} type={s.type === "number" ? "number" : "text"} className="h-9 rounded-xl border border-line bg-card px-3 text-sm" /></label>;
+    return <label data-setting={id} className="grid gap-1 text-sm"><span className="flex items-center justify-between text-xs font-medium text-ink-2"><span>{name}{info}</span>{dirty && <button type="button" onClick={commitText} className="inline-flex items-center gap-1 rounded-full bg-signal px-2 py-0.5 text-[11px] font-medium text-signal-ink"><Check className="size-3" /> {t("Appliquer", "Apply")}</button>}</span><input value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={commitText} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commitText(); } }} placeholder={s.placeholder} inputMode={s.type === "number" ? "decimal" : undefined} list={choix ? `choix-${data.id}-${id}` : undefined} className="h-9 rounded-xl border border-line bg-card px-3 text-sm" />{choix && <datalist id={`choix-${data.id}-${id}`}>{choix.map((x) => <option key={x.value} value={x.label} />)}</datalist>}{faute}</label>;
   }
   return <p className="text-[11px] text-muted">{name} · {t("réglage non modifiable ici", "setting not editable here")} ({s.type})</p>;
 }
@@ -262,7 +308,8 @@ export function texteRicheNet(html: string, enLigne = false): string {
 function TexteRiche({ id, name, info, value, enLigne, fige, onApply }: { id: string; name: string; info: React.ReactNode; value: string; enLigne: boolean; fige: boolean; onApply: (v: unknown) => void }) {
   const t = useT();
   const boite = useRef<HTMLDivElement>(null), [touche, setTouche] = useState(false);
-  useEffect(() => { if (boite.current && boite.current.innerHTML !== value) boite.current.innerHTML = value; setTouche(false); }, [value]);
+  // Un texte équivalent n'est pas réécrit : le curseur du client sauterait au début pendant qu'il continue.
+  useEffect(() => { const b = boite.current; if (b && (!b.innerHTML || texteRicheNet(b.innerHTML, enLigne) !== texteRicheNet(value, enLigne))) b.innerHTML = value; setTouche(false); }, [value, enLigne]);
   const valider = () => { const v = texteRicheNet(boite.current?.innerHTML ?? "", enLigne); setTouche(false); if (v !== texteRicheNet(value, enLigne)) onApply(v); };
   return <div data-setting={id} className="grid gap-1 text-sm">
     <span className="flex items-center justify-between text-xs font-medium text-ink-2"><span>{name}{info}</span>{touche && <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={valider} className="inline-flex items-center gap-1 rounded-full bg-signal px-2 py-0.5 text-[11px] font-medium text-signal-ink"><Check className="size-3" /> {t("Appliquer", "Apply")}</button>}</span>
@@ -278,9 +325,9 @@ function TexteRiche({ id, name, info, value, enLigne, fige, onApply }: { id: str
 function AssetField({ id, name, info, kind = "image", value, files, projectId, onApply, onMedia }: { id: string; name: string; info: React.ReactNode; kind?: "image" | "video"; value: string; files: string[]; projectId: string; onApply: (v: unknown) => void; onMedia: (assetId: string) => void }) {
   const t = useT();
   const [open, setOpen] = useState(false);
-  const [assets, setAssets] = useState<AssetView[] | null>(null);
+  const [assets, setAssets] = useState<AssetView[] | null>(null), [echec, setEchec] = useState(false), [limite, setLimite] = useState(48);
   const video = kind === "video";
-  useEffect(() => { if (!open || assets) return; api<{ assets: AssetView[] }>(`/api/projects/${projectId}/files?kind=${video ? "video" : "image"}&latest=1`).then((r) => setAssets(r.assets.filter((a) => a.status !== "rejected"))).catch(() => setAssets([])); }, [open, assets, projectId, video]);
+  useEffect(() => { if (!open || assets) return; setEchec(false); api<{ assets: AssetView[] }>(`/api/projects/${projectId}/files?kind=${video ? "video" : "image"}&latest=1`).then((r) => setAssets(r.assets.filter((a) => a.status !== "rejected"))).catch(() => setEchec(true)); }, [open, assets, projectId, video]);
   const options = useMemo(() => (value && !files.includes(value) ? [value, ...files] : files), [files, value]);
   return (
     <div data-setting={id} className="grid min-w-0 gap-1 text-sm">
@@ -291,19 +338,20 @@ function AssetField({ id, name, info, kind = "image", value, files, projectId, o
       </div>
       {open && (
         <div className="rounded-xl border border-line bg-paper-2 p-2">
-          {!assets ? <p className="p-2 text-xs text-muted"><Loader2 className="inline size-3 animate-spin" /> {t("Chargement…", "Loading…")}</p> : !assets.length ? <p className="p-2 text-xs text-muted">{video ? t("Aucune vidéo dans ce projet (onglet Vidéos ou import dans Mes fichiers).", "No video in this project yet (Videos tab or upload in My files).") : t("Aucune image dans ce projet.", "No image in this project yet.")}</p> : video ? (
+          {echec ? <p role="alert" className="p-2 text-xs text-bad">{t("Vos fichiers n'ont pas pu être lus. Fermez, puis rouvrez dans un instant.", "Your files couldn't be read. Close, then open again in a moment.")}</p> : !assets ? <p className="p-2 text-xs text-muted"><Loader2 className="inline size-3 animate-spin" /> {t("Chargement…", "Loading…")}</p> : !assets.length ? <p className="p-2 text-xs text-muted">{video ? t("Aucune vidéo dans ce projet (onglet Vidéos ou import dans Mes fichiers).", "No video in this project yet (Videos tab or upload in My files).") : t("Aucune image dans ce projet.", "No image in this project yet.")}</p> : video ? (
             <ul className="grid gap-1" role="list">
-              {assets.slice(0, 48).map((a) => (
+              {assets.slice(0, limite).map((a) => (
                 <li key={a.id}><button type="button" onClick={() => { onMedia(a.id); setOpen(false); }} className="flex w-full items-center gap-2 rounded-lg border border-line bg-card px-2 py-1.5 text-left text-xs hover:border-signal" title={a.name} aria-label={t(`Utiliser « ${a.name} »`, `Use “${a.name}”`)}>{a.thumbUrl ? <img src={a.thumbUrl} alt="" className="size-9 shrink-0 rounded object-cover" loading="lazy" /> : <Film className="size-4 shrink-0 text-muted" />}<span className="min-w-0"><span className="block truncate font-medium">{a.name}</span><span className="block text-[10px] text-muted">{a.mime}{a.size ? ` · ${Math.round(a.size / 1024)} ko` : ""}</span></span></button></li>
               ))}
             </ul>
           ) : (
             <ul className="grid grid-cols-4 gap-1.5" role="list">
-              {assets.slice(0, 48).map((a) => (
+              {assets.slice(0, limite).map((a) => (
                 <li key={a.id}><button type="button" onClick={() => { onMedia(a.id); setOpen(false); }} className="block aspect-square w-full overflow-hidden rounded-lg border border-line bg-card hover:border-signal" title={a.name} aria-label={t(`Utiliser « ${a.name} »`, `Use “${a.name}”`)}><img src={a.thumbUrl ?? a.url} alt="" className="size-full object-cover" loading="lazy" /></button></li>
               ))}
             </ul>
           )}
+          {!!assets && assets.length > limite && <button type="button" onClick={() => setLimite((n) => n + 48)} className="mr-3 mt-1.5 text-[11px] underline">{t(`Voir la suite (${assets.length - limite})`, `See more (${assets.length - limite})`)}</button>}
           <button type="button" onClick={() => setOpen(false)} className="mt-1.5 inline-flex items-center gap-1 text-[11px] text-muted hover:text-ink"><X className="size-3" /> {t("Fermer", "Close")}</button>
         </div>
       )}

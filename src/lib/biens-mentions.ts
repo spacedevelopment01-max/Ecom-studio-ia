@@ -41,23 +41,23 @@ export function lignesMentions(transaction: "vente" | "location", d: Pick<Fiche,
 export const descriptionAvecMentions = (transaction: "vente" | "location", d: Pick<Fiche, "type" | "demo" | "mentions"> & { description: string }) => [d.description, ...lignesMentions(transaction, d)].filter(Boolean).join("\n\n");
 
 /** Ce qu'il manque pour une annonce en règle (vide : rien). Un bien d'exemple, annoncé comme tel, en est dispensé. */
-export function mentionsManquantes(transaction: "vente" | "location", d: Fiche): string[] {
+export function mentionsManquantes(transaction: "vente" | "location", d: Fiche, /** La langue de l'écran. */ dire: (fr: string, en: string) => string = (fr) => fr): string[] {
   if (d.demo) return [];
   const { honoraires: h, energie: e, copropriete: c } = d.mentions, out: string[] = [];
   if (transaction === "vente") {
-    if (!h.charge) out.push("qui paie les honoraires");
-    else if (h.charge === "acquereur" && pourcentageHonoraires(d.price, h.prixHors) == null) out.push("le prix hors honoraires");
+    if (!h.charge) out.push(dire("qui paie les honoraires", "who pays the agency fees"));
+    else if (h.charge === "acquereur" && pourcentageHonoraires(d.price, h.prixHors) == null) out.push(dire("le prix hors honoraires", "the price without fees"));
   }
   if (d.type !== "terrain" && !e.nonSoumis) {
-    if (!d.dpe || !d.ges) out.push("les classes énergie et climat");
-    if (e.min == null || e.max == null || e.annee == null || e.max < e.min) out.push("le montant estimé des dépenses d'énergie et l'année des prix");
+    if (!d.dpe || !d.ges) out.push(dire("les classes énergie et climat", "the energy and climate classes"));
+    if (e.min == null || e.max == null || e.annee == null || e.max < e.min) out.push(dire("le montant estimé des dépenses d'énergie et l'année des prix", "the estimated energy cost and the year of the prices"));
   }
   if (transaction === "vente") {
-    if (c.concerne == null && EN_IMMEUBLE.has(d.type)) out.push("si le bien est en copropriété");
+    if (c.concerne == null && EN_IMMEUBLE.has(d.type)) out.push(dire("si le bien est en copropriété", "whether the property is in a co-ownership"));
     if (c.concerne) {
-      if (c.lots == null) out.push("le nombre de lots de la copropriété");
-      if (c.charges == null) out.push("les charges annuelles moyennes");
-      if (c.procedure == null) out.push("si une procédure est en cours contre la copropriété");
+      if (c.lots == null) out.push(dire("le nombre de lots de la copropriété", "the number of lots in the co-ownership"));
+      if (c.charges == null) out.push(dire("les charges annuelles moyennes", "the average yearly charges"));
+      if (c.procedure == null) out.push(dire("si une procédure est en cours contre la copropriété", "whether a procedure is under way against the co-ownership"));
     }
   }
   return out;

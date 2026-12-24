@@ -11,6 +11,8 @@ import { ArrowDown, ArrowUp, CalendarClock, Copy, Eye, FileText, LayoutTemplate,
 import { api, Badge, Button, cx, Field, Input, Modal, Select, Toggle, useApi, useToast } from "../ui";
 import { useT } from "../i18n";
 import { contient } from "@/lib/recherche";
+import { Rate } from "./contenus-commun";
+import { deplace, useGestes } from "./gestes";
 
 type Model = { id: string; kind: "page" | "product"; category: string; name: string; description: string; usage: string };
 type PageRow = { handle: string; title: string; url: string; model: string | null; status: "draft" | "published"; inNav: boolean; protected: boolean; seo: { title: string; description: string }; service: string | null; booking: string | null; template: string };
@@ -32,39 +34,48 @@ type Data = {
 };
 
 const SERVICE_MODELS = new Set(["prestation-rendez-vous"]);
+/** Ces gestes se répètent exprès (le menu, l'ordre, une mise en page) ; pour les autres, un double clic ne compte qu'une fois. */
+const SE_REPETE = /^(nav-|reorder|assign-|activity)/;
 
 export function PagesManager({ open, onClose, projectId, sandbox, onOpenPage, onChanged }: { open: boolean; onClose: () => void; projectId: string; sandbox?: string; onOpenPage: (path: string) => void; onChanged: () => void }) {
   const t = useT();
   const toast = useToast();
-  const { data, setData, reload } = useApi<Data>(open ? `/api/projects/${projectId}/theme/pages` : null);
+  const { data, setData, reload, error } = useApi<Data>(open ? `/api/projects/${projectId}/theme/pages` : null);
   const [tab, setTab] = useState<"pages" | "add" | "products">("pages");
   const [q, setQ] = useState("");
-  const [busy, setBusy] = useState<string | null>(null);
+  const { busy, faire } = useGestes(() => {}), version = useRef(""), enAttente = useRef(0);
+  useEffect(() => { if (data) version.current = data.version; }, [data]);
   const [edit, setEdit] = useState<PageRow | null>(null);
   const [remove, setRemove] = useState<{ page: PageRow; deps: { menu: boolean; buttons: number; booking: number } } | null>(null);
   const [changeModel, setChangeModel] = useState<{ page: PageRow; model: string } | null>(null);
   const [previewing, setPreviewing] = useState<{ model: Model; product?: string; service?: string } | null>(null);
   const [create, setCreate] = useState<Model | null>(null);
 
-  /** Action serveur : version de référence jointe ; conflit (autre onglet, double clic) → liste rechargée. */
-  const act = async (key: string, body: Record<string, unknown>, done?: string) => {
-    if (!data) return null;
-    setBusy(key);
+  /**
+   * Action serveur : version de référence jointe ; conflit (autre onglet) → liste rechargée. Chaque geste attend le précédent et part de la version qu'il a
+   * laissée. `aLEcran` : ce qu'il change se voit tout de suite, et le geste suivant repart de là.
+   */
+  const act = async (key: string, body: Record<string, unknown>, done?: string, aLEcran?: (d: Data) => Data) => {
+    if (!data || (busy === key && !SE_REPETE.test(key))) return null;
+    if (aLEcran) setData((d) => d && aLEcran(d));
+    enAttente.current++;
     try {
-      const r = await api<Data & { handle?: string; confirmNeeded?: boolean; deps?: any; needsCalendar?: boolean; kept?: number }>(`/api/projects/${projectId}/theme/pages`, { body: { version: data.version, ...body } });
-      if (!r.confirmNeeded) {
-        setData(r);
-        onChanged();
-        if (done) toast("ok", done);
-      }
-      return r;
+      return await faire(key, async () => {
+        const r = await api<Data & { handle?: string; confirmNeeded?: boolean; deps?: any; needsCalendar?: boolean; kept?: number }>(`/api/projects/${projectId}/theme/pages`, { body: { version: version.current, ...body } });
+        if (!r.confirmNeeded) {
+          version.current = r.version;
+          // La réponse du milieu ne sait rien du geste suivant : seule la dernière remplace ce que montre l'écran.
+          if (enAttente.current === 1) setData(r);
+          onChanged();
+          if (done) toast("ok", done);
+        }
+        return r;
+      });
     } catch (e) {
       toast("bad", (e as Error).message);
       reload();
       return null;
-    } finally {
-      setBusy(null);
-    }
+    } finally { enAttente.current--; }
   };
 
   const pages = useMemo(() => (data?.pages ?? []).filter((p) => contient(`${p.title} ${p.url}`, q)), [data, q]);
@@ -74,7 +85,7 @@ export function PagesManager({ open, onClose, projectId, sandbox, onOpenPage, on
   return (
     <Modal open={open} onClose={onClose} title={t("Pages du site", "Site pages")} xl>
       {!data ? (
-        <div className="skeleton h-64 rounded-2xl" aria-busy="true" />
+        error ? <Rate message={error} reessayer={reload} /> : <div className="skeleton h-64 rounded-2xl" aria-busy="true" />
       ) : (
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5">
           <div className="flex flex-wrap items-end justify-between gap-3">
@@ -85,7 +96,7 @@ export function PagesManager({ open, onClose, projectId, sandbox, onOpenPage, on
             </div>
             <label className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
               <span className="text-muted">{t("Votre activité :", "Your business:")}</span>
-              <Select className="h-10 w-auto text-sm" value={data.activity.value} onChange={(e) => act("activity", { action: "set_activity", activity: e.target.value }, t("Activité enregistrée : les modèles proposés s'adaptent.", "Business saved: the suggested templates adapt."))} aria-label={t("Catégorie d'activité", "Business category")}>
+              <Select className="h-10 w-auto text-sm" value={data.activity.value} onChange={(e) => act("activity", { action: "set_activity", activity: e.target.value }, t("Activité enregistrée : les modèles proposés s'adaptent.", "Business saved: the suggested templates adapt."), (d) => ({ ...d, activity: { ...d.activity, value: e.target.value } }))} aria-label={t("Catégorie d'activité", "Business category")}>
                 {data.activities.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
               </Select>
               {!data.activity.confirmed && <Badge tone="warn">{t("à confirmer", "to confirm")}</Badge>}
@@ -118,7 +129,7 @@ export function PagesManager({ open, onClose, projectId, sandbox, onOpenPage, on
                         {(SERVICE_MODELS.has(p.model ?? "") || p.service) && <BookingLine page={p} data={data} busy={busy} onSet={(url) => act(`booking-${p.handle}`, { action: "set_booking", handle: p.handle, url }, t("Bouton de réservation mis à jour.", "Booking button updated."))} />}
                       </div>
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <Toggle checked={p.inNav} disabled={p.status === "draft" || !!busy} onChange={(v) => act(`nav-${p.handle}`, { action: "set_nav", handle: p.handle, show: v })} label={t("Menu", "Menu")} />
+                        <Toggle checked={p.inNav} disabled={p.status === "draft"} onChange={(v) => act(`nav-${p.handle}`, { action: "set_nav", handle: p.handle, show: v }, undefined, (d) => ({ ...d, pages: d.pages.map((x) => (x.handle === p.handle ? { ...x, inNav: v } : x)) }))} label={t("Menu", "Menu")} />
                         <Button size="sm" variant="secondary" onClick={() => (onOpenPage(p.url), onClose())}>{t("Ouvrir", "Open")}</Button>
                         <Button size="sm" variant="ghost" icon={<Pencil className="size-3.5" />} onClick={() => setEdit(p)}>{t("Réglages", "Settings")}</Button>
                         <Button size="sm" variant="ghost" icon={<Copy className="size-3.5" />} disabled={locked || !!busy} title={locked ? lockNote : undefined} onClick={() => act(`dup-${p.handle}`, { action: "duplicate_page", handle: p.handle }, t("Copie créée en brouillon.", "Copy created as a draft."))}>{t("Dupliquer", "Duplicate")}</Button>
@@ -132,7 +143,7 @@ export function PagesManager({ open, onClose, projectId, sandbox, onOpenPage, on
                   );
                 })}
               </ul>
-              <MenuOrder data={data} busy={busy} onMove={(urls) => act("reorder", { action: "reorder_nav", urls }, t("Menu réorganisé.", "Menu reordered."))} />
+              <MenuOrder data={data} onMove={(l) => act("reorder", { action: "reorder_nav", urls: l.map((x) => x.url) }, t("Menu réorganisé.", "Menu reordered."), (d) => ({ ...d, navigation: l }))} />
             </div>
           )}
 
@@ -141,7 +152,7 @@ export function PagesManager({ open, onClose, projectId, sandbox, onOpenPage, on
           )}
 
           {tab === "products" && (
-            <ProductLayouts data={data} busy={busy} locked={locked} lockNote={lockNote} onPreview={(m, product) => setPreviewing({ model: m, product })} onAssign={(product, layout) => act(`assign-${product}`, { action: "assign_layout", product, layout }, t("Mise en page enregistrée.", "Layout saved."))} onCreate={async (product, model) => {
+            <ProductLayouts data={data} busy={busy} locked={locked} lockNote={lockNote} onPreview={(m, product) => setPreviewing({ model: m, product })} onAssign={(product, layout) => act(`assign-${product}`, { action: "assign_layout", product, layout }, t("Mise en page enregistrée.", "Layout saved."), (d) => ({ ...d, products: d.products.map((x) => (x.handle === product ? { ...x, layout } : x)) }))} onCreate={async (product, model) => {
               const r = await act(`layout-${product}`, { action: "add_product_layout", product, model }, t("Mise en page créée pour ce produit.", "Layout created for this product."));
               if (r) (onOpenPage(`/products/${product}`), onClose());
             }} />
@@ -219,20 +230,15 @@ function BookingLine({ page, data, busy, onSet }: { page: PageRow; data: Data; b
       <div className="flex flex-wrap items-center gap-1.5">
         {internal.map((u) => <Button key={u} size="sm" variant="secondary" disabled={!!busy} onClick={() => onSet(u)}>{t(`Calendrier du site (${u})`, `Site calendar (${u})`)}</Button>)}
         <div className="w-56"><Input className="h-9 text-xs" type="url" placeholder="https://…" value={url} onChange={(e) => setUrl(e.target.value)} aria-label={t("Lien de votre calendrier", "Your calendar link")} /></div>
-        <Button size="sm" disabled={!url || !!busy} onClick={() => onSet(url)}>{t("Configurer mon calendrier", "Set up my calendar")}</Button>
+        <Button size="sm" disabled={(!url.trim() && !page.booking) || !!busy} onClick={() => onSet(url.trim() || null)}>{t("Configurer mon calendrier", "Set up my calendar")}</Button>
       </div>
     </div>
   );
 }
 
-function MenuOrder({ data, busy, onMove }: { data: Data; busy: string | null; onMove: (urls: string[]) => void }) {
+function MenuOrder({ data, onMove }: { data: Data; onMove: (liens: Data["navigation"]) => void }) {
   const t = useT();
-  const urls = data.navigation.map((l) => l.url);
-  const move = (i: number, d: -1 | 1) => {
-    const next = [...urls];
-    [next[i], next[i + d]] = [next[i + d], next[i]];
-    onMove(next);
-  };
+  const move = (i: number, d: -1 | 1) => { const l = deplace(data.navigation, i, d); if (l) onMove(l); };
   if (!data.navigation.length) return null;
   return (
     <div>
@@ -242,8 +248,8 @@ function MenuOrder({ data, busy, onMove }: { data: Data; busy: string | null; on
           <li key={l.url + i} className="flex items-center justify-between gap-2 rounded-xl border border-line px-3 py-1.5 text-sm">
             <span className="min-w-0 truncate">{l.title} <span className="text-xs text-muted">{l.url}</span></span>
             <span className="flex shrink-0 gap-1">
-              <button className="grid size-8 place-items-center rounded-full hover:bg-paper-2 disabled:opacity-30" disabled={i === 0 || !!busy} onClick={() => move(i, -1)} aria-label={t("Monter", "Move up")}><ArrowUp className="size-4" /></button>
-              <button className="grid size-8 place-items-center rounded-full hover:bg-paper-2 disabled:opacity-30" disabled={i === urls.length - 1 || !!busy} onClick={() => move(i, 1)} aria-label={t("Descendre", "Move down")}><ArrowDown className="size-4" /></button>
+              <button className="grid size-8 place-items-center rounded-full hover:bg-paper-2 disabled:opacity-30" disabled={i === 0} onClick={() => move(i, -1)} aria-label={t("Monter", "Move up")}><ArrowUp className="size-4" /></button>
+              <button className="grid size-8 place-items-center rounded-full hover:bg-paper-2 disabled:opacity-30" disabled={i === data.navigation.length - 1} onClick={() => move(i, 1)} aria-label={t("Descendre", "Move down")}><ArrowDown className="size-4" /></button>
             </span>
           </li>
         ))}
@@ -404,7 +410,7 @@ function ProductLayouts({ data, busy, locked, lockNote, onPreview, onAssign, onC
                 <p className="text-xs text-muted">{p.layout ? t(`Mise en page propre : ${p.layout}`, `Own layout: ${p.layout}`) : t("Fiche produit commune", "Shared product page")}</p>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
-                <Select className="h-9 w-auto text-sm" value={p.layout ?? ""} disabled={!!busy} onChange={(e) => onAssign(p.handle, e.target.value || null)} aria-label={t(`Mise en page de ${p.title}`, `Layout of ${p.title}`)}>
+                <Select className="h-9 w-auto text-sm" value={p.layout ?? ""} onChange={(e) => onAssign(p.handle, e.target.value || null)} aria-label={t(`Mise en page de ${p.title}`, `Layout of ${p.title}`)}>
                   <option value="">{t("Fiche commune", "Shared page")}</option>
                   {data.layouts.map((l) => <option key={l.suffix} value={l.suffix} disabled={locked && l.suffix !== p.layout}>{l.suffix}</option>)}
                 </Select>
