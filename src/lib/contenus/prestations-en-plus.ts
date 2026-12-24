@@ -17,7 +17,8 @@ import { allSections, loadCustomTheme, newUid, saveCustomTheme, sectionHtml, typ
 import { pageName } from "../syna-agent/custom-theme/to-shopify";
 import { journeyDuProjet } from "../syna-agent/fiche";
 import { activiteDe, fichesPour } from "../syna-agent/metiers";
-import { addPage, setNavigation } from "../theme/pages";
+import { etatDuSite, modifierSonSite } from "../syna-agent/custom-theme/edition";
+import { addPage, removePage, setNavigation } from "../theme/pages";
 import type { ThemeSpec } from "../theme/spec";
 
 export const GENRES = ["entretien", "cadeau"] as const;
@@ -151,6 +152,20 @@ export function ajouterEnPlus(p: Project, brut: unknown): { nom: string; prix: s
   // La liste d'abord : la page se pose dans le projet relu, avec la prestation déjà dedans.
   const q = loadProject(p.id), sien = loadCustomTheme(p.id), page = sien ? dansLeSiteDeSina(q, sien, d) : dansLeTheme(q, d);
   return { nom: d.nom, prix: item.price, page: page && { nom: page.nom, adresse: page.adresse }, nouvelle: i < 0 };
+}
+
+/**
+ * Il a retiré la prestation de sa liste : sa page la proposait toujours, seule au menu. Elle ne part pas dans son dos ; l'écran le dit et l'offre d'un geste, qui
+ * s'annule comme toute version de son site.
+ */
+export function retirerSaPage(p: Project, genre: Genre): void {
+  if (laSienne(p, genre)) throw new HttpError(409, L("Cette prestation est encore dans votre liste : retirez-la d'abord.", "This service is still in your list: remove it first."));
+  const un = vueEnPlus(p).genres.find((g) => g.genre === genre);
+  if (!un?.page) return;
+  const etat = etatDuSite(p.id);
+  if (loadCustomTheme(p.id) && etat) { modifierSonSite(p.id, { action: "page-retirer", page: un.page }, etat.rev); return; }
+  const cur = currentTheme(p.id)!;
+  saveThemeVersion(p.id, removePage(cur.spec as ThemeSpec, un.page, true).spec, L("Page retirée", "Page removed"), "user", undefined, cur.version.id);
 }
 
 /** Le contrat ou la carte déjà dans sa liste : posé d'ici, sinon écrit de sa main. */

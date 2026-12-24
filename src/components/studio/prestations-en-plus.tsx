@@ -19,6 +19,13 @@ type Fait = { nom: string; prix: string; page: { nom: string; adresse: string } 
 export function PrestationsEnPlus({ projectId, enAttente, fait }: { projectId: string; /** Il a des changements non enregistrés sur cet écran : la liste ne se touche pas dans son dos. */ enAttente: boolean; fait: () => void }) {
   const t = useT(), url = `/api/projects/${projectId}/prestations-en-plus`, { data, reload, error } = useApi<VueEnPlus>(url);
   const [ouvert, setOuvert] = useState<Genre | null>(null), [dernier, setDernier] = useState<Fait | null>(null);
+  const toast = useToast(), [retrait, setRetrait] = useState<Genre | null>(null);
+  const retirer = async (genre: Genre) => {
+    setRetrait(genre);
+    try { await api(url, { method: "DELETE", body: { genre } }); await reload(); toast("ok", t("Page retirée de votre site. Vos visiteurs ne la verront plus à votre prochaine mise en ligne.", "Page removed from your site. Your visitors won't see it after you next go online.")); }
+    catch (e) { toast("bad", (e as Error).message); }
+    finally { setRetrait(null); }
+  };
   if (error && !data) return <p role="alert" className="text-sm text-bad">{error}</p>;
   if (!data?.possible) return null;
   const MOTS: Record<Genre, { icone: typeof Gift; nom: string; dit: string }> = {
@@ -38,6 +45,7 @@ export function PrestationsEnPlus({ projectId, enAttente, fait }: { projectId: s
           <h3 className="mt-2.5 font-semibold">{deja?.nom || m.nom}</h3>
           {deja?.prix && <p className="mt-0.5 text-sm">{insecables(deja.prix)}</p>}
           <p className="mt-1 text-sm text-muted">{deja ? (page ? t("Dans vos prestations, avec sa page sur votre site.", "In your services, with its page on your site.") : t("Dans vos prestations. Elle n'a pas encore sa page.", "In your services. It doesn't have its page yet.")) : m.dit}</p>
+          {!deja && page && <div className="mt-3 grid gap-2 rounded-xl bg-warn-soft p-3 text-sm" data-page-restee><p>{t("Elle n'est plus dans vos prestations, mais sa page est encore sur votre site.", "It's no longer in your services, but its page is still on your site.")}</p><Button className="justify-self-start" size="sm" variant="secondary" loading={retrait === genre} disabled={enAttente} onClick={() => void retirer(genre)}>{t("Retirer sa page", "Remove its page")}</Button></div>}
           <Button className="mt-4 self-start" size="sm" variant={deja ? "secondary" : "primary"} disabled={enAttente} onClick={() => { setDernier(null); setOuvert(genre); }}>{deja ? (page ? t("Modifier", "Edit") : t("Écrire sa page", "Write its page")) : genre === "cadeau" ? t("La préparer", "Prepare it") : t("Le préparer", "Prepare it")}</Button>
         </li>;
       })}</ul>

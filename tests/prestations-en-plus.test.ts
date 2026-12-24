@@ -111,6 +111,36 @@ describe("un site monté par SINA", () => {
   });
 });
 
+describe("la prestation retirée de sa liste", () => {
+  const retirer = async (u: { id: string }, pid: string, genre: string) => {
+    jar.token = id() + id(); run("INSERT INTO sessions(id,user_id,expires_at,created_at) VALUES(?,?,?,?)", sha256(jar.token), u.id, now() + 86_400_000, now());
+    const r = await fr(() => route.DELETE(new NextRequest(`https://studio.test/api/projects/${pid}/prestations-en-plus`, { method: "DELETE", headers: { "content-type": "application/json", origin: "https://studio.test", host: "studio.test" }, body: JSON.stringify({ genre }) }), { params: Promise.resolve({ id: pid }) } as never));
+    return [r.status, await r.json()] as const;
+  };
+  const oter = (pid: string, garder: (k: string | undefined) => boolean) => { const s = loadProject(pid).services; saveServices(pid, { ...s, services: s.services.filter((x) => garder(x.key)) }); };
+  const vu = (pid: string, genre: string) => fr(() => vueEnPlus(loadProject(pid))).genres.find((g) => g.genre === genre)!;
+
+  it("site de SINA : sa page restait au menu, elle se retire d'un geste ; jamais tant que la prestation est dans sa liste", async () => {
+    const { u, pid } = await siteDeSina(); fr(() => { ajouterEnPlus(loadProject(pid), ENTRETIEN); ajouterEnPlus(loadProject(pid), CADEAU); });
+    const [refus, dit] = await retirer(u, pid, "cadeau"); expect(refus).toBe(409); expect(JSON.stringify(dit)).toContain("retirez-la d'abord");
+    oter(pid, (k) => k !== "cadeau");
+    expect(vu(pid, "cadeau")).toMatchObject({ deja: null, page: "cadeau" }); expect(JSON.stringify(S.loadCustomTheme(pid)!.menu)).toContain('"cadeau"');
+    const [fait, rendu] = await retirer(u, pid, "cadeau"); expect(fait).toBe(200); expect(rendu.vue.genres.find((g: { genre: string }) => g.genre === "cadeau")).toMatchObject({ deja: null, page: null });
+    const t = S.loadCustomTheme(pid)!; expect(t.pages.some((x) => x.key === "cadeau")).toBe(false); expect(JSON.stringify([t.menu, t.pages])).not.toMatch(/"to":"cadeau"|pages\/cadeau/);
+    expect(t.pages.some((x) => x.key === "entretien")).toBe(true); expect(JSON.stringify(t.menu)).toContain('"entretien"');
+    // Rien à retirer de plus : redemander ne casse rien, et la carte se prépare à nouveau.
+    const rev = t.rev; expect((await retirer(u, pid, "cadeau"))[0]).toBe(200); expect(S.loadCustomTheme(pid)!.rev).toBe(rev);
+    expect(fr(() => ajouterEnPlus(loadProject(pid), CADEAU))).toMatchObject({ nouvelle: true, page: { adresse: "/pages/cadeau" } });
+  }, 60_000);
+  it("site né d'un thème : la page et ses liens au menu et en pied de page partent ensemble", async () => {
+    const u = await payingUser("theme-retire"), { pid } = await fr(() => servicesSite(u.id, "aplat")); fr(() => ajouterEnPlus(loadProject(pid), ENTRETIEN));
+    oter(pid, (k) => k !== "entretien"); expect(vu(pid, "entretien")).toMatchObject({ deja: null, page: "contrat-d-entretien" });
+    expect((await retirer(u, pid, "entretien"))[0]).toBe(200);
+    const spec = currentTheme(pid)!.spec as ThemeSpec; expect(spec.store.pages.some((x) => /entretien/.test(x.handle))).toBe(false); expect(JSON.stringify(spec.store.menus)).not.toContain("contrat-d-entretien");
+    expect(vu(pid, "entretien")).toMatchObject({ deja: null, page: null });
+  }, 60_000);
+});
+
 describe("les autres cas", () => {
   it("un site né d'un thème : sa page dans le menu, et la demande par sa page de contact", async () => {
     const u = await payingUser("theme"), { pid } = await fr(() => servicesSite(u.id, "aplat")), r = fr(() => ajouterEnPlus(loadProject(pid), ENTRETIEN));
