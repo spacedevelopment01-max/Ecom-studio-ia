@@ -11,6 +11,7 @@ import { api, Button, useToast } from "../ui";
 import { useLang, useT } from "../i18n";
 import { premierDuMois } from "@/lib/i18n";
 import { insecables } from "@/lib/typographie";
+import { useBrouillon } from "./garde";
 
 const GESTE = "inline-flex min-h-9 items-center gap-2 rounded-full border border-line bg-card px-3.5 text-sm font-medium transition hover:border-ink";
 const PREMIER = "inline-flex min-h-9 items-center gap-2 rounded-full bg-ink px-4 text-sm font-medium text-paper transition hover:opacity-90";
@@ -27,6 +28,8 @@ export function MessagePretCarte({ projectId, message, envoiGeste, onChange }: {
   useEffect(() => { const c = champ.current; if (c) { c.style.height = "auto"; c.style.height = `${c.scrollHeight + 2}px`; } }, [texte, m.envoyeLe]);
   const liens = liensEnvoiBruts(texte, { email: m.email, telephone: m.telephone, sujet: m.objet, appareil });
   const par = (k: Exclude<Canal, "copie">) => m.moyens.includes(k);
+  // Sa retouche l'attend : un détour par un autre onglet remettait le message tel que SINA l'avait écrit.
+  useBrouillon(`message:${message.id}`, { depart: message.texte, valeur: texte, modifie: !m.envoyeLe && texte !== insecables(message.texte), remettre: setTexte });
   // Le texte est aussi copié : si le téléphone ouvre un message vide, il n'a qu'à le coller.
   const partir = (k: Canal) => { setEssai(k); if (k !== "email") void navigator.clipboard?.writeText(texte.trim()).then(() => toast("ok", t("Message copié aussi : s'il n'apparaît pas, collez-le.", "Message copied too: if it doesn't show, paste it.")), () => {}); };
   const jour = (at: number) => premierDuMois(new Date(at).toLocaleDateString(lang === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "long" }));

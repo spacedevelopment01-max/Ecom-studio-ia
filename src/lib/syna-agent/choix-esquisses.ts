@@ -8,6 +8,8 @@ export function messageDuChoix(numeros: readonly number[], lang: "fr" | "en" = "
   if (lang === "en") return n.length === 1 ? `I choose sketch ${n[0]}` : `I choose sketches ${n.slice(0, -1).join(", ")} and ${n[n.length - 1]}`;
   return n.length === 1 ? `Je choisis l'esquisse ${n[0]}` : `Je choisis les esquisses ${n.slice(0, -1).join(", ")} et ${n[n.length - 1]}`;
 }
+/** Combien il en faut : chacune devient une identité, et une proposition de marque en compte deux au moins. Une seule suffit pour refaire le logo d'une planche (`max` : 1). */
+export const auMoinsDEsquisses = (max: number, montrees: number): number => Math.min(2, max, montrees);
 /** La sélection après un clic : décocher, ou cocher tant qu'il reste de la place (jamais plus de `max`). */
 export function basculer(selection: readonly number[], numero: number, max: number): number[] {
   if (selection.includes(numero)) return selection.filter((x) => x !== numero);

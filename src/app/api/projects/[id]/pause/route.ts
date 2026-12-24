@@ -3,6 +3,7 @@ import { all } from "@/lib/db";
 import { body, handle, ok } from "@/lib/http";
 import { pauseJob, resumeJob } from "@/lib/jobs";
 import { projectFromCtx, type Ctx } from "@/lib/route-helpers";
+import { reponduDansLeSuivi } from "@/lib/syna-agent/loop";
 
 /**
  * Pause ou reprise de toutes les créations en cours d'un projet.
@@ -18,6 +19,6 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
     return ok({ paused: jobs.length });
   }
   const jobs = all<{ id: string; type: string }>("SELECT id, type FROM jobs WHERE project_id = ? AND status = 'paused'", p.id);
-  jobs.forEach((j) => resumeJob(j.id));
+  jobs.forEach((j) => { resumeJob(j.id); reponduDansLeSuivi(j.id); });
   return ok({ resumed: jobs.length });
 });

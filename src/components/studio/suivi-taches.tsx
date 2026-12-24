@@ -44,11 +44,13 @@ export function SuiviTaches({ onFermer }: { onFermer?: () => void }) {
   const faire = async (geste: () => Promise<unknown>) => {
     if (occupe) return;
     setOccupe(true); setErreur(null);
-    try { await geste(); setAConfirmer(null); await reload(); await lire(0); }
+    // La conversation se relit aussi : « Reprendre » et « Annuler » répondent à sa question « je continue ? ».
+    try { await geste(); setAConfirmer(null); window.dispatchEvent(new CustomEvent("syna:refresh")); await reload(); await lire(0); }
     catch (e) { setErreur((e as Error).message); }
     finally { if (vivant.current) setOccupe(false); }
   };
   const tout = (action: "pause" | "resume") => faire(() => api(`/api/projects/${id}/pause`, { body: { action } }));
+  const reprendre = (jid: string) => faire(() => api(`/api/jobs/${jid}`, { body: { action: "resume" } }));
   const confirmer = (g: Geste) => faire(() => api(`/api/jobs/${g.id}`, { body: { action: g.quoi } }));
   const toutEnPause = active.length > 0 && active.every((j) => j.status === "paused");
 
@@ -78,7 +80,13 @@ export function SuiviTaches({ onFermer }: { onFermer?: () => void }) {
                 </div>
                 {j.message && <p className="mt-0.5 text-xs text-muted">{j.message}</p>}
                 <Progress value={j.progress} className="mt-2" />
-                {annulable(j.status) && aConfirmer?.id !== j.id && <button type="button" className={petit + " mt-2"} onClick={() => setAConfirmer({ id: j.id, quoi: "cancel" })}><X className="size-3.5" aria-hidden />{t("Annuler", "Cancel")}</button>}
+                {annulable(j.status) && aConfirmer?.id !== j.id && (
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {/* Le Studio renvoie ici pour « Reprendre » : le bouton est là même quand une autre tâche tourne. */}
+                    {j.status === "paused" && !toutEnPause && <button type="button" disabled={occupe} className={petit} onClick={() => reprendre(j.id)}><Play className="size-3.5" aria-hidden />{t("Reprendre", "Resume")}</button>}
+                    <button type="button" className={petit} onClick={() => setAConfirmer({ id: j.id, quoi: "cancel" })}><X className="size-3.5" aria-hidden />{t("Annuler", "Cancel")}</button>
+                  </div>
+                )}
                 {confirmation(j, "cancel")}
               </li>
             ))}

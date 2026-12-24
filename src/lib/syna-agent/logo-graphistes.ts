@@ -37,6 +37,7 @@ import { ROUTES_BY_PLAN } from "./brand-routes";
 import { METIER_SYSTEM, MetierSchema, controleDuMetier, demandeDuMetier, type Metier } from "./logo-recherche";
 import { REMPLACEMENTS_MAX, RELECTEUR_DES_ESQUISSES, RelectureEsquissesSchema, demandeAuRelecteurDesEsquisses, rechercheDesEsquisses, type ResultatDeRecherche } from "./esquisses";
 import { DEMANDE_AU_REDACTEUR, RELECTEUR_DU_LOGO_FINI, RelectureDuLogoSchema, TexteDeFinalisationSchema, finaliserUneEsquisse, type Finalisation, type FinalisationDeps, type RelectureDuLogo } from "./logo-finalisation";
+import { auMoinsDEsquisses } from "./choix-esquisses";
 import { couleursDuLogo, type PaletteDuLogo } from "./couleurs-du-logo";
 import { LIGNES_MAX, PHRASE_MAX, deLignes, lignesDe, lignesDuTexte, type PhraseChoisie, type PhraseDeLEsquisse, type PhraseVoulue } from "./phrase-sous-le-nom";
 
@@ -139,7 +140,7 @@ export function controleDuChoix(etat: Pick<EtatGraphistes, "esquisses" | "max">,
   const inconnus = uniques.filter((n) => !connus.has(n));
   if (inconnus.length) return L(`Esquisse ${inconnus.map((n) => `n°${n}`).join(", ")} inconnue : elle n'a pas été montrée (une esquisse refusée n'est jamais montrée).`, `Unknown sketch ${inconnus.join(", ")}.`);
   // Une proposition de marque compte au moins deux identités (forfaits validés : 2, 3 et 4 identités proposées).
-  if (uniques.length < Math.min(2, etat.esquisses.length)) return L("Choisis au moins deux esquisses : chacune devient une identité de ta marque.", "Choose at least two sketches.");
+  if (uniques.length < auMoinsDEsquisses(etat.max, etat.esquisses.length)) return L("Choisis au moins deux esquisses : chacune devient une identité de ta marque.", "Choose at least two sketches.");
   if (uniques.length > etat.max) return L(`Ton forfait permet ${etat.max} esquisses au plus ; tu en as choisi ${uniques.length}.`, `Your plan allows ${etat.max} sketches at most.`);
   return null;
 }

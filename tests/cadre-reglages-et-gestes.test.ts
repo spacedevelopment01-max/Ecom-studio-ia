@@ -298,9 +298,26 @@ describe("ce qui n'a pas pu être lu ou fait se dit", () => {
   });
 });
 
+describe("la page des projets", () => {
+  it("sans projet, « Nouveau projet » a un retour ; sur une tablette tactile, « Supprimer » se voit", () => {
+    const page = ecran("home.tsx");
+    expect(page).toMatch(/<Button variant="ghost" onClick=\{\(\) => setCreating\(false\)\}>\{projects\.length > 0 \? t\("← Retour à mes projets"[^\n]*: t\("← Retour", "← Back"\)\}/);
+    expect(page).toContain("sm:group-hover:opacity-100 pointer-coarse:opacity-100");
+  });
+});
+
 describe("le choix d'un fichier et le suivi des tâches", () => {
+  it("un autre guide choisi en bas de la fenêtre s'ouvre à son début, pas au milieu", () => {
+    expect(ecran("tutorial.tsx")).toContain('useEffect(() => { list.current?.closest("[role=dialog]")?.scrollTo(0, 0); }, [id]);');
+  });
   it("refermée, la fenêtre des fichiers oublie : rouverte ailleurs, elle posait la photo cochée puis annulée", () => {
     expect(ecran("common.tsx")).toContain('if (!open) { setSel([]); setQ(""); setFamille(null); setError(""); setConseils([]); }');
+  });
+  it("une tâche en pause se reprend même quand une autre tourne : SINA et les publicités renvoient à ce bouton", () => {
+    const suivi = ecran("suivi-taches.tsx");
+    expect(suivi).toMatch(/\{j\.status === "paused" && !toutEnPause && <button[^\n]*reprendre\(j\.id\)[^\n]*"Reprendre"/);
+    expect(suivi).toMatch(/api\(`\/api\/jobs\/\$\{jid\}`, \{ body: \{ action: "resume" \} \}\)/);
+    expect(suivi).toMatch(/await geste\(\);[^\n]*new CustomEvent\("syna:refresh"\)/);
   });
   it("une tâche qui finit s'ajoute en haut sans replier les plus anciennes ; celle qu'il relance quitte l'historique", async () => {
     const { fondreLHistorique } = await import("@/lib/suivi-taches"), l = (...x: string[]) => x.map((id) => ({ id }));

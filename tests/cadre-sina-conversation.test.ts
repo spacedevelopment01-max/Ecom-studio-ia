@@ -4,6 +4,8 @@
  */
 import fs from "node:fs";
 import sharp from "sharp";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { dit, fournisseur } from "./sina-cerveau-fournisseur";
 import { parseSynaUiCommand } from "@/lib/syna-ui/ui-commands";
@@ -97,6 +99,32 @@ describe("la conversation tient", async () => {
     expect(ecran("syna-thread.tsx")).toContain("Ta création est en pause.");
   });
 
+  it("« Reprendre » et « Annuler » dans le suivi répondent à sa question « je continue ? » : la carte se referme, et elle suit la tâche", async () => {
+    const { user, pid, cid } = await depart(), r = await fr(() => dire(user as never, cid, "Vas-y, crée ma marque.")), { mettreEnAttenteDAccord } = await import("@/lib/jobs");
+    jar.token = `suivi-${cid}`;
+    run("INSERT INTO sessions (id, user_id, expires_at, created_at) VALUES (?,?,?,?)", sha256(jar.token), (user as { id: string }).id, Date.now() + 3600_000, Date.now());
+    const jid = enqueue({ userId: (user as { id: string }).id, projectId: pid, type: "syna.brand", label: "Ta marque", payload: { projectId: pid, annonceMicro: 1_000_000 } }).id, muette = { reason: async () => { throw new Error("aucune réflexion attendue"); } };
+    const tache = await import("@/app/api/jobs/[jid]/route"), toutes = await import("@/app/api/projects/[id]/pause/route"), poste = (corps: unknown) => new Request("http://x/api", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps) });
+    run("UPDATE syna_runs SET status='waiting_jobs', waiting_jobs=? WHERE id=?", JSON.stringify([jid]), r.id);
+    // Elle s'arrête avant de dépasser ce qu'elle avait annoncé, et pose sa question.
+    const demander = async () => { mettreEnAttenteDAccord(jid, { depenseMicro: 1_900_000, annonceMicro: 1_000_000 }); await fr(() => runAgent(r.id, getRun(r.id)!.job_id!, muette as never)); expect(getRun(r.id)!.status).toBe("waiting_confirmation"); };
+    const suivie = async () => { expect(getJob(jid)!.status).toBe("queued"); expect(threadView(user, cid).run).toMatchObject({ status: "queued" }); await fr(() => runAgent(r.id, getRun(r.id)!.job_id!, muette as never)); expect(getRun(r.id)!).toMatchObject({ status: "waiting_jobs", waiting_jobs: JSON.stringify([jid]), pending_json: null }); };
+    await demander();
+    expect((await tache.POST(poste({ action: "resume" }), { params: Promise.resolve({ jid }) })).status).toBe(200);
+    await suivie();
+    await demander();
+    expect((await toutes.POST(poste({ action: "resume" }), { params: Promise.resolve({ id: pid }) } as never)).status).toBe(200);
+    await suivie();
+    // Mettre en pause une autre fois ne répond à rien ; annuler vaut non.
+    await demander();
+    expect((await toutes.POST(poste({ action: "pause" }), { params: Promise.resolve({ id: pid }) } as never)).status).toBe(200);
+    expect(getRun(r.id)!.status).toBe("waiting_confirmation");
+    expect((await tache.POST(poste({ action: "cancel" }), { params: Promise.resolve({ jid }) })).status).toBe(200);
+    expect(evenements(cid).map((e) => e.kind).filter((k) => k === "approved" || k === "declined")).toEqual(["approved", "approved", "declined"]);
+    expect(getRun(r.id)!.status).toBe("queued");
+    expect(getJob(jid)!.status).toBe("cancelled");
+  });
+
   it("« Arrêter » pendant une pause retire aussi sa tâche du suivi", async () => {
     const { user, cid } = await depart(), r = await fr(() => dire(user as never, cid, "Bonjour."));
     pauseJob(r.job_id!); await fr(() => stopRun(user, cid));
@@ -165,6 +193,22 @@ describe("rien ne se perd et rien n'échoue en silence, à l'écran", () => {
     expect(fil).toMatch(/if \(occupee\.current && !busy\) void reload\(\)/);
     expect(fil).toContain('if (!v) return err ? <p');
     expect(fil).toContain("if (!(await copier(i.copyText)))");
+  });
+  it("la carte des esquisses demande le nombre que le Studio accepte, et garde ses cases et sa phrase", async () => {
+    const { auMoinsDEsquisses } = await import("@/lib/syna-agent/choix-esquisses"), { controleDuChoix } = await import("@/lib/syna-agent/logo-graphistes"), { EsquissesCards } = await import("@/components/studio/syna-thread");
+    const carte = (max: number, n: number) => renderToStaticMarkup(createElement(EsquissesCards, { esquisses: { max, choix: [], logos: [], list: Array.from({ length: n }, (_, i) => ({ numero: i + 1, href: `/a/${i + 1}.png`, piste: "" })) }, busy: false, onChoose: () => undefined }));
+    for (const [max, n] of [[2, 4], [3, 6], [4, 12], [1, 4], [3, 1]]) {
+      const etat = { max, esquisses: Array.from({ length: n }, (_, i) => ({ numero: i + 1, assetId: `a${i}`, modele: "m", piste: "", tour: 1, recherche: 1, requestId: null })) }, auMoins = auMoinsDEsquisses(max, n);
+      // Le bouton s'allume exactement quand le Studio accepte.
+      expect(controleDuChoix(etat, etat.esquisses.slice(0, auMoins).map((e) => e.numero)), `${max}/${n}`).toBeNull();
+      if (auMoins > 1) expect(controleDuChoix(etat, [1])).toMatch(/au moins deux/);
+      expect(carte(max, n)).toContain(auMoins > 1 ? "Coche au moins deux esquisses" : "Coche une esquisse");
+    }
+    expect(fil).toContain("disabled={busy || sel.length < auMoins}");
+    expect(fil).toMatch(/useBrouillon\(`esquisses:\$\{esquisses\.list\[0\]\?\.href \?\? ""\}`, \{ depart: choisies, valeur: \{ sel, phr \}/);
+  });
+  it("sa retouche d'un message préparé par SINA l'attend, tant que le message n'est pas parti et que SINA ne l'a pas réécrit", () => {
+    expect(ecran("message-pret.tsx")).toContain("useBrouillon(`message:${message.id}`, { depart: message.texte, valeur: texte, modifie: !m.envoyeLe && texte !== insecables(message.texte), remettre: setTexte });");
   });
   it("une commande dite dans la conversation se confirme, et s'annule, là où le client se retrouve", () => {
     expect(cadre).toContain("confirmation={{ mot: cmdFeedback, dire: setCmdFeedback }}");

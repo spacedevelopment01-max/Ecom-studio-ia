@@ -3,6 +3,7 @@ import { body, handle, ok } from "@/lib/http";
 import { HttpError, requireUser, requireAdmin } from "@/lib/auth";
 import { cancelJob, getJob, pauseJob, publicJob, resumeJob, retryJob } from "@/lib/jobs";
 import { L } from "@/lib/i18n-server";
+import { reponduDansLeSuivi } from "@/lib/syna-agent/loop";
 
 async function jobOf(ctx: { params: Promise<{ jid: string }> }) {
   const user = await requireUser();
@@ -22,5 +23,6 @@ export const POST = handle(async (req: Request, ctx: { params: Promise<{ jid: st
   else if (b.action === "pause") pauseJob(j.id);
   else if (b.action === "resume") resumeJob(j.id);
   else retryJob(j.id);
+  if (b.action === "cancel" || b.action === "resume") reponduDansLeSuivi(j.id);
   return ok({ job: publicJob(getJob(j.id)!) });
 });
