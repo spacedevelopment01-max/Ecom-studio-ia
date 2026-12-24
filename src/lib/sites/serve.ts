@@ -3,6 +3,7 @@
  * rendu Liquid, aucune session : seul ce qui a été figé à la publication est servi. Le studio n'est jamais servi sous
  * un nom de site ; un nom inconnu, désactivé ou non vérifié reçoit 404.
  */
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { one } from "../db";
@@ -164,12 +165,15 @@ export async function serveSite(req: Request, hostname: string, pathname: string
   }
   const page = pageFile(pathname);
   const file = manifest.files[page] ? artifactPath(pub, page) : null;
-  if (req.headers.get("if-none-match") === etag && file) return new Response(null, { status: 304, headers: { ETag: etag } });
   const status = file ? 200 : 404;
   const raw = fs.readFileSync(file ?? artifactPath(pub, "404.html")!);
   const html = status === 200 ? Buffer.from(avecAssistante(avecMentionMesure(avecCanonique(raw.toString("utf8"), `${origin}${pathname === "/" ? "/" : pathname}`), pathname), pub.project_id)) : raw;
+  // Le repère de la page telle qu'elle est servie, pas celui de la mise en ligne : l'assistante allumée ou éteinte depuis changeait la page, et le visiteur
+  // déjà venu gardait l'ancienne jusqu'à la publication suivante.
+  const vue = `"${crypto.createHash("sha256").update(html).digest("base64url").slice(0, 22)}"`;
+  if (file && req.headers.get("if-none-match") === vue) return new Response(null, { status: 304, headers: { ETag: vue } });
   recordTraffic(pub.project_id, html.length);
   // Les pages vues, comptées sans traceur (exemption de la CNIL) : jamais une erreur de compte ne gêne la page.
   if (status === 200 && aCompter(req)) { try { compterVue(pub.project_id, pathname); } catch { /* compte perdu, page servie */ } }
-  return new Response(req.method === "HEAD" ? null : new Uint8Array(html), { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": status === 200 ? "public, max-age=60, must-revalidate" : "no-store", ETag: etag, ...SECURITY } });
+  return new Response(req.method === "HEAD" ? null : new Uint8Array(html), { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": status === 200 ? "public, max-age=60, must-revalidate" : "no-store", ETag: vue, ...SECURITY } });
 }

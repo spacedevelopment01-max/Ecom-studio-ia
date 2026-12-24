@@ -123,7 +123,7 @@ export function missingForPublication(transaction: BienTransaction, d: BienData,
   if (!d.surface) miss.push(L("la surface", "the floor area"));
   if (transaction === "vente" && d.price == null) miss.push(L("le prix de vente", "the sale price"));
   if (transaction === "location" && d.rent == null) miss.push(L("le loyer hors charges", "the rent excluding charges"));
-  return status === "sold" || status === "rented" ? miss : [...miss, ...mentionsManquantes(transaction, d)];
+  return status === "sold" || status === "rented" ? miss : [...miss, ...mentionsManquantes(transaction, d, L)];
 }
 
 /** Prochaine référence libre : V-0001 (vente) ou L-0001 (location). */
@@ -191,6 +191,10 @@ export const VISIBLE_STATUSES: BienStatus[] = ["published", "sold", "rented"];
 
 const ext = (mime: string) => (mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : mime === "image/svg+xml" ? "svg" : "jpg");
 
+/** Ce que le client accepte de montrer de l'adresse (« Adresse affichée sur le site ») : rien, la ville et le secteur, ou l'adresse entière. */
+export const lieuMontre = (d: BienData): Pick<BienData, "city" | "postalCode" | "sector" | "address"> =>
+  d.addressVisibility === "masquee" ? { city: "", postalCode: "", sector: "", address: "" } : { city: d.city, postalCode: d.postalCode, sector: d.sector, address: d.addressVisibility === "exacte" ? d.address : "" };
+
 /** Les biens visibles du projet, prêts pour le thème, et les fichiers de leurs photos (nom → média du projet). */
 export function storeBiens(projectId: string, opts: { preview?: string | null } = {}): { biens: StoreBien[]; files: Record<string, string> } {
   const files: Record<string, string> = {};
@@ -201,7 +205,7 @@ export function storeBiens(projectId: string, opts: { preview?: string | null } 
     const d = b.data;
     return {
       ref: b.ref, handle: b.handle, transaction: b.transaction, status: b.status, type: d.type, title: d.title, headline: d.headline, summary: d.summary, description: descriptionAvecMentions(b.transaction, d),
-      city: d.city, postalCode: d.postalCode, sector: d.sector, address: d.addressVisibility === "exacte" ? d.address : "", price: d.price, rent: d.rent, charges: d.charges,
+      ...lieuMontre(d), price: d.price, rent: d.rent, charges: d.charges,
       deposit: d.deposit, fees: ligneHonoraires(b.transaction, d), surface: d.surface, land: d.land, rooms: d.rooms, bedrooms: d.bedrooms, floor: d.floor, furnished: d.furnished, exteriors: d.exteriors,
       pool: d.pool, features: d.features, availability: d.availability, dpe: d.dpe, ges: d.ges, propertyTax: d.propertyTax, photos: d.photos.map(file), plan: d.plan ? file(d.plan) : null,
       neighborhood: { text: d.neighborhood.text, photos: d.neighborhood.photos.map(file), places: d.neighborhood.places }, map: d.map, featured: d.featured, exceptional: d.exceptional, demo: d.demo, ...(d.mentions.energie.nonSoumis ? { sansDiagnostic: true } : {}),

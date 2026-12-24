@@ -21,9 +21,10 @@ const memoire = new Map<string, { etat: string; fiches: Fiche[] }>();
 /** Les fiches du projet, en ne relisant que ce qui a changé (`loadProject` est appelé partout). */
 export function fichesDuCatalogue(projectId: string): Fiche[] {
   if (!table && !(table = !!one("SELECT 1 FROM sqlite_master WHERE type='table' AND name='studio_products'"))) return [];
-  const e = one<{ n: number; v: number; u: number }>("SELECT COUNT(*) n, COALESCE(SUM(version),0) v, COALESCE(MAX(updated_at),0) u FROM studio_products WHERE project_id=?", projectId)!;
+  // Les places comptent aussi : l'ordre qu'il vient de changer dans « Catalogue » restait l'ancien partout ailleurs.
+  const e = one<{ n: number; v: number; u: number; p: string }>("SELECT COUNT(*) n, COALESCE(SUM(version),0) v, COALESCE(MAX(updated_at),0) u, COALESCE(GROUP_CONCAT(position),'') p FROM studio_products WHERE project_id=?", projectId)!;
   if (!e.n) { memoire.delete(projectId); return []; }
-  const etat = `${e.n}:${e.v}:${e.u}`, deja = memoire.get(projectId);
+  const etat = `${e.n}:${e.v}:${e.u}:${e.p}`, deja = memoire.get(projectId);
   if (deja?.etat === etat) return deja.fiches;
   const fiches = all<Fiche>(`SELECT id, status, json_extract(data_json,'$.contentTarget') cible, json_extract(data_json,'$.title') titre, json_extract(data_json,'$.price') prix, json_extract(data_json,'$.compareAt') barre,
     json_extract(data_json,'$.categories[0]') rayon, json_extract(data_json,'$.productType') genre, substr(json_extract(data_json,'$.description_html'),1,6000) texte, json_extract(data_json,'$.images[0].assetId') photo

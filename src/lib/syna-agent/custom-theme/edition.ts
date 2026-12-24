@@ -360,9 +360,10 @@ export function modifierSonSite(projectId: string, g: Geste, rev: number): { rev
     const pg = t.pages.find((p) => p.key === g.page);
     if (!pg) throw new HttpError(404, L("Cette page n'est plus dans votre site.", "This page is no longer on your site."));
     const vieux = pg.label; pg.label = g.label; page = pg.key;
-    const suivre = (m: { label: string; to: string }) => { if (m.to === pg.key && m.label === vieux) m.label = g.label; };
+    const autres = new Set<string>(), suivre = (m: { label: string; to: string }) => { if (m.to === pg.key && m.label === vieux) m.label = g.label; else if (m.to === pg.key && m.label !== g.label) autres.add(m.label); };
     for (const m of t.menu ?? []) { suivre(m); for (const c of m.children ?? []) { suivre(c); (c.items ?? []).forEach(suivre); } }
-    dit = L("Page renommée, dans le menu aussi.", "Page renamed, in the menu too.");
+    // Un lien que le client avait nommé autrement garde son nom : le dire, plutôt que d'annoncer un menu changé.
+    dit = autres.size ? L(`Page renommée. Dans le menu, son lien garde le nom que vous lui aviez donné : « ${[...autres].join(" », « ")} ».`, `Page renamed. In the menu, its link keeps the name you gave it: “${[...autres].join("”, “")}”.`) : L("Page renommée, dans le menu aussi.", "Page renamed, in the menu too.");
   } else if (g.action === "page-retirer") {
     const pg = t.pages.find((p) => p.key === g.page);
     if (!pg) throw new HttpError(404, L("Cette page n'est plus dans votre site.", "This page is no longer on your site."));
@@ -380,7 +381,7 @@ export function modifierSonSite(projectId: string, g: Geste, rev: number): { rev
     t.menu = validMenu(t, proposeMenu(t, menuProducts(projectId), loadProject(projectId).business === "services" ? "services" : "products")).menu;
     dit = L("Menu refait d'après vos pages et votre catalogue.", "Menu rebuilt from your pages and catalogue.");
   }
-  const s = saveCustomTheme(projectId, t, { motif: dit.replace(/[ .:].*« Annuler ».*$|\.$/g, "").split(/[.:]/)[0].trim() });
+  const s = saveCustomTheme(projectId, t, { motif: dit.split(/[.:]/)[0].trim() });
   return { rev: s.rev, dit, ...(nouvelle ? { uid: nouvelle } : {}), ...(page ? { page } : {}) };
 }
 

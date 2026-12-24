@@ -23,7 +23,7 @@
       <div class="re-feature__panel">
         {%- if s.eyebrow != blank -%}<p class="re-eyebrow">{{ s.eyebrow | escape }}</p>{%- endif -%}
         <h2 class="re-feature__title">{{ bien.titre.value }}</h2>
-        <p class="re-feature__place">{% render 'mh-icon', name: 'pin' %}<span>{{ bien.localisation.value }}</span></p>
+        {%- if bien.localisation.value != blank -%}<p class="re-feature__place">{% render 'mh-icon', name: 'pin' %}<span>{{ bien.localisation.value }}</span></p>{%- endif -%}
         <p class="re-feature__price">{% if bien.transaction.value == 'location' %}{{ bien.loyer_cc_texte.value }}<small> / mois</small>{% else %}{{ bien.prix_texte.value }}{% endif %}</p>
         <ul class="re-facts" role="list">
           {%- if bien.surface.value -%}<li>{% render 'mh-icon', name: 'surface' %}<span>{{ bien.surface_texte.value }}</span></li>{%- endif -%}

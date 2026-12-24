@@ -7,6 +7,8 @@ import { libraryEntry, structural } from "@/lib/theme/section-library";
 import { containerOf, sectionSchema } from "@/lib/theme/spec";
 import { familyPanel } from "@/lib/theme/family-ops";
 import { projectKind } from "@/lib/theme/project-kind";
+import { storeProducts } from "@/lib/theme/store-products";
+import { withStudioProducts } from "@/lib/products/catalog";
 
 /**
  * Panneau « Réglages » d'une section : son schéma (libellés dans la langue de l'interface), ses réglages actuels et ses
@@ -36,7 +38,17 @@ export const GET = handle(async (req: Request, ctx: Ctx) => {
   const files = Object.keys(cur.spec.files ?? {}).filter((f) => /\.(webp|jpe?g|png|avif|gif|svg)$/i.test(f)).sort();
   // Fichiers vidéo du thème (réglages « video_asset », « *_video_asset ») : même principe.
   const videos = Object.keys(cur.spec.files ?? {}).filter((f) => /\.(mp4|webm|mov|m4v)$/i.test(f)).sort();
+  // Ce qu'un réglage peut désigner (un produit, une collection, un menu, une page), par son nom : taper « Tapis en liège » ne faisait rien, la case
+  // attendait son identifiant.
+  const { store } = withStudioProducts(cur.spec, p.id);
+  const choix = {
+    product: store.business === "services" ? [] : storeProducts({ store }).filter((x) => x?.handle).map((x) => ({ value: x.handle, label: x.title || x.handle })),
+    collection: (store.collections ?? []).map((x) => ({ value: x.handle, label: x.title || x.handle })),
+    link_list: Object.entries(store.menus ?? {}).map(([value, m]) => ({ value, label: m.title || value })),
+    page: store.pages.map((x) => ({ value: x.handle, label: x.title || x.handle })),
+  };
   return ok({
+    choix,
     template, id, type: s.type, name: entry?.name ?? schema.name, disabled: !!s.disabled, locked: cur.spec.locks.includes(`${template}:${id}`), structural: structural(s.type),
     settings: s.settings ?? {}, blocks, schema: { settings: schema.settings, blocks: schema.blocks, max_blocks: schema.max_blocks }, schemes, files, videos,
     // Bibliothèque par famille (issue #141) : fonction de la section et ses dispositions, ou les cinq dispositions de

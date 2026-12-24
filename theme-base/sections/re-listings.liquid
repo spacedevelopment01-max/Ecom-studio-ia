@@ -22,7 +22,8 @@
       {%- if mode == 'similar' and metaobject != blank -%}
         {%- assign here = metaobject.ville.value | split: ' ' | first -%}
         {%- if metaobject.transaction.value == 'location' -%}{%- assign tr = 'à louer' -%}{%- else -%}{%- assign tr = 'à vendre' -%}{%- endif -%}
-        {%- assign title = title | replace: '[ville]', here | replace: '[transaction]', tr -%}
+        {%- if here == blank -%}{%- assign title = title | replace: ' à [ville]', '' | replace: ' in [ville]', '' | replace: '[ville]', '' -%}{%- endif -%}
+        {%- assign title = title | replace: '[transaction]', tr -%}{%- if here != blank -%}{%- assign title = title | replace: '[ville]', here -%}{%- endif -%}
       {%- endif -%}
       {%- if title != blank -%}<{{ s.heading_tag | default: 'h2' }} class="re-title">{{ title | escape }}</{{ s.heading_tag | default: 'h2' }}>{%- endif -%}
       <div class="re-head__aside">
@@ -87,7 +88,7 @@
             {%- if bien.carte_x.value == nil or bien.carte_y.value == nil -%}{%- continue -%}{%- endif -%}
             {%- if mode == 'vente' and bien.transaction.value != 'vente' -%}{%- continue -%}{%- endif -%}
             {%- if mode == 'location' and bien.transaction.value != 'location' -%}{%- continue -%}{%- endif -%}
-            <a class="re-pin" href="{{ bien.system.url }}" data-re-pin="{{ bien.reference.value | escape }}" style="left:{{ bien.carte_x.value }}%;top:{{ bien.carte_y.value }}%;">{% render 'mh-icon', name: 'pin' %}<span>{% if bien.transaction.value == 'location' %}{{ bien.loyer_hc_texte.value }}{% else %}{{ bien.prix_texte.value }}{% endif %}</span><span class="visually-hidden"> — {{ bien.titre.value | escape }}, {{ bien.localisation.value | escape }}</span></a>
+            <a class="re-pin" href="{{ bien.system.url }}" data-re-pin="{{ bien.reference.value | escape }}" style="left:{{ bien.carte_x.value }}%;top:{{ bien.carte_y.value }}%;">{% render 'mh-icon', name: 'pin' %}<span>{% if bien.transaction.value == 'location' %}{{ bien.loyer_hc_texte.value }}{% else %}{{ bien.prix_texte.value }}{% endif %}</span><span class="visually-hidden"> — {{ bien.titre.value | escape }}{% if bien.localisation.value != blank %}, {{ bien.localisation.value | escape }}{% endif %}</span></a>
           {%- endfor -%}
         </div>
         <p class="re-map__label">{{ s.map_label | default: 'Carte illustrative' | escape }}</p>
@@ -108,7 +109,7 @@
           {%- if metaobject == blank -%}{%- continue -%}{%- endif -%}
           {%- if bien.system.handle == metaobject.system.handle or bien.transaction.value != metaobject.transaction.value or bien.disponible.value != true -%}{%- continue -%}{%- endif -%}
           {%- assign bien_city = bien.ville.value | split: ' ' | first -%}{%- assign here_city = metaobject.ville.value | split: ' ' | first -%}
-          {%- if s.same_city and bien_city != here_city -%}{%- continue -%}{%- endif -%}
+          {%- if s.same_city and here_city != blank and bien_city != here_city -%}{%- continue -%}{%- endif -%}
         {%- endif -%}
         {%- if limit > 0 and shown >= limit -%}{%- break -%}{%- endif -%}
         {%- assign shown = shown | plus: 1 -%}

@@ -7,6 +7,7 @@ import { currentTheme, saveSettings, saveThemeVersion, ThemeConflict, type Proje
 import { projectFromCtx, type Ctx } from "@/lib/route-helpers";
 import { validateSpec } from "@/lib/theme/ops";
 import { storeProducts, type ThemeSpec } from "@/lib/theme/spec";
+import { listProducts, updateProduct, withStudioProducts } from "@/lib/products/catalog";
 import { assertPageModels, planOfProject } from "@/lib/plan-gates";
 import { PLANS } from "@/lib/plans";
 import { ACTIVITY_LABEL, activityOf, bookingTarget, buildContext, buildModelTemplate, contactUrl, modelById, PAGE_MODELS, suggestedModels } from "@/lib/theme/page-templates";
@@ -27,7 +28,8 @@ function view(p: Project, spec: ThemeSpec, version: string) {
   const lang = uiLang();
   const plan = planOfProject(p.id);
   const activity = activityOf(p);
-  const layouts = productLayouts(spec);
+  // Les produits du Catalogue, tels que le site les montre : la fenêtre parlait de ceux du thème d'origine, et choisir leur mise en page ne changeait rien.
+  const montre = withStudioProducts(spec, p.id), layouts = productLayouts(montre);
   const booking = bookingTarget(spec, p.services);
   return {
     version,
@@ -51,7 +53,7 @@ function view(p: Project, spec: ThemeSpec, version: string) {
       template: pg.template_suffix ? `page.${pg.template_suffix}` : "page",
     })),
     navigation: (spec.store.menus["main-menu"]?.links ?? []).map((l) => ({ title: l.title, url: l.url })),
-    products: storeProducts(spec).map((x) => ({ handle: x.handle, title: x.title, layout: x.template_suffix && spec.templates[`product.${x.template_suffix}`] ? x.template_suffix : null })),
+    products: storeProducts(montre).map((x) => ({ handle: x.handle, title: x.title, layout: x.template_suffix && spec.templates[`product.${x.template_suffix}`] ? x.template_suffix : null })),
     layouts,
     services: (p.services.services ?? []).map((s) => s.name).filter(Boolean),
     booking,
@@ -100,6 +102,9 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
   let next: ThemeSpec;
   let summary: string;
   let extra: Record<string, unknown> = {};
+  // Un produit du Catalogue porte lui-même sa mise en page : c'est sur sa fiche que le site la lit.
+  const fiche = "product" in b ? listProducts(p.id).find((x) => x.handle === b.product) ?? null : null;
+  let sienne: string | null = null;
   try {
     switch (b.action) {
       case "add_page": {
@@ -114,21 +119,24 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
       }
       case "add_product_layout": {
         if (model!.kind !== "product") throw new PageError(L("Ce modèle s'applique à une page.", "This template applies to a page."));
-        const c = buildContext(spec, p, { productHandle: b.product });
+        const montre = withStudioProducts(spec, p.id), c = buildContext(montre, p, { productHandle: b.product });
         if (!c.product) throw new PageError(L("Produit introuvable.", "Product not found."), 404);
-        const r = addProductLayout(spec, b.product, buildModelTemplate(spec, p, model!, c), `${model!.id}-${b.product}`);
+        const r = addProductLayout(spec, b.product, buildModelTemplate(montre, p, model!, c), `${model!.id}-${b.product}`, !!fiche);
         next = r.spec;
+        sienne = r.suffix;
         extra = { layout: r.suffix };
         summary = L(`Mise en page « ${model!.name.fr} » pour ${c.product.title}`, `"${model!.name.en}" layout for ${c.product.title}`);
         break;
       }
       case "assign_layout":
-        next = assignProductLayout(spec, b.product, b.layout).spec;
+        next = assignProductLayout(spec, b.product, b.layout, !!fiche).spec;
+        sienne = b.layout ?? "";
         summary = b.layout ? L("Page choisie pour un produit", "Page chosen for a product") : L("Produit remis sur la fiche produit commune", "Product back on the shared product page");
         break;
       case "duplicate_layout": {
-        const r = duplicateProductLayout(spec, b.from, b.product);
+        const r = duplicateProductLayout(spec, b.from, b.product, !!fiche);
         next = r.spec;
+        sienne = r.suffix;
         extra = { layout: r.suffix };
         summary = L("Mise en page produit copiée", "Product layout copied");
         break;
@@ -185,6 +193,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
   if (problems.length) throw new HttpError(400, problems.join(" ; "));
   try {
     const v = saveThemeVersion(p.id, next!, summary!, "user", undefined, cur.version.id);
+    if (fiche && sienne !== null) updateProduct(p.id, fiche.id, { templateSuffix: sienne });
     return ok({ ...view(p, next!, v.id), ...extra });
   } catch (e) {
     if (e instanceof ThemeConflict) throw conflict();

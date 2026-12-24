@@ -24,9 +24,10 @@ const familyName = (key: string, lang: "fr" | "en") => { const e = entryByKey(ke
  */
 export const POST = handle(async (req: Request, ctx: Ctx) => {
   const { project: p } = await projectFromCtx(ctx);
+  const raw = await body(req, z.object({ type: z.string().max(120), template: z.string().max(80), index: z.number().int().min(0).optional(), replace: z.string().max(120).optional() }));
+  // Le site de maintenant, lu après l'envoi (voir theme/ops) : deux gestes au même instant ne s'effacent pas.
   const cur = currentTheme(p.id);
   if (!cur) throw new HttpError(409, L("Aucune boutique.", "No store yet."));
-  const raw = await body(req, z.object({ type: z.string().max(120), template: z.string().max(80), index: z.number().int().min(0).optional(), replace: z.string().max(120).optional() }));
   // Élément de galerie (« fam:<fonction>~<disposition> » ou « own:<section>~<disposition> ») : section et réglages.
   if(!cur.spec.imported)assertLibrarySelection(p.id,raw.type,raw.replace?cur.spec.templates[raw.template]?.sections[raw.replace]?.type:undefined);
   const lib = resolveLibraryType(raw.type, (t) => sectionSchema(cur.spec, t, uiLang()), uiLang());

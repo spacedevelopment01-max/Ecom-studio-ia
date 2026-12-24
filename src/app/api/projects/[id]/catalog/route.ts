@@ -6,7 +6,7 @@ import { body, handle, ok, readForm } from "@/lib/http";
 import { enqueue } from "@/lib/jobs";
 import { saveAsset } from "@/lib/library";
 import { loadProject, saveCatalog } from "@/lib/projects";
-import { archiveProduct, updateProduct } from "@/lib/products/catalog";
+import { archiveProduct, moveProduct, updateProduct } from "@/lib/products/catalog";
 import { ficheDeLaCle } from "@/lib/products/catalogue-du-projet";
 import { enHtml } from "@/lib/products/texte-description";
 import { projectFromCtx, type Ctx } from "@/lib/route-helpers";
@@ -80,11 +80,13 @@ const ItemPatch = z.object({
 export const PATCH = handle(async (req: Request, ctx: Ctx) => {
   const { user, project: p } = await projectFromCtx(ctx);
   const b = await body(req, z.object({ storeType: z.enum(["mono", "multi", "niche"]).optional(), item: ItemPatch.optional(), remove: z.string().optional(), move: z.object({ key: z.string(), dir: z.enum(["up", "down"]) }).optional(), rebuild: z.boolean().optional() }));
-  let catalog = p.catalog;
+  // Le catalogue de maintenant : lu avant l'envoi, il effacerait un changement fait au même instant (un prix tapé, puis « Monter »).
+  let catalog = loadProject(p.id).catalog;
   // Un produit qui a sa fiche se change dans sa fiche : une seule façon, un seul prix.
-  const cle = b.item?.key ?? b.remove, fiche = cle ? ficheDeLaCle(p.id, cle, json<CatalogItem[]>(p.row.catalog_json, [])) : null;
+  const cle = b.item?.key ?? b.remove ?? b.move?.key, fiche = cle ? ficheDeLaCle(p.id, cle, json<CatalogItem[]>(p.row.catalog_json, [])) : null;
   if (fiche) {
-    if (b.remove) archiveProduct(p.id, fiche);
+    if (b.move) moveProduct(p.id, fiche, b.move.dir);
+    else if (b.remove) archiveProduct(p.id, fiche);
     else { const { key: _k, name, category, description, features: _f, ...prix } = b.item!; updateProduct(p.id, fiche, { ...prix, ...(name ? { title: name } : {}), ...(category !== undefined ? { categories: category ? [category] : [] } : {}), ...(description !== undefined ? { description_html: enHtml(description) } : {}) }); }
     return ok({ storeType: p.storeType, items: loadProject(p.id).catalog.map((i) => view(p.id, i)), jobId: null });
   }

@@ -23,7 +23,7 @@ import { avecPhraseDesFormulaires, avecTextesLegauxCt, type ContexteLegal } from
 import { withStructuredInfos } from "./theme";
 import { detailDePrestation, prixDePrestation, coupe, markMissing, repere, type TenuePrestation, type TenueProduct } from "./tenue";
 import { assetUrl } from "../../library";
-import { listBiens, VISIBLE_STATUSES } from "../../biens";
+import { lieuMontre, listBiens, VISIBLE_STATUSES } from "../../biens";
 import { allergenesRemplis, ligneAllergenes } from "../../allergenes";
 import { carteprice, listCarte } from "../../contenus/carte";
 import { hasRealisations, listRealisations } from "../../contenus/realisations";
@@ -480,7 +480,7 @@ export function withTenueResultats(html: string, d: TenueSite): string {
 
 /** Un bien immobilier visible sur le site (rubrique Biens) : ses photos sont des adresses de médias du projet. */
 export type TenueBien = {
-  ref: string; title: string; type: string; transaction: "vente" | "location"; status: string; city: string; sector: string;
+  ref: string; title: string; type: string; transaction: "vente" | "location"; status: string; city: string; sector: string; /** Seulement si le client a choisi de la montrer. */ address?: string;
   price: number | null; rent: number | null; charges: number | null; deposit: number | null; fees: string;
   surface: number | null; land: number | null; rooms: number | null; bedrooms: number | null; floor: string; furnished: boolean | null;
   exteriors: string[]; pool: boolean; features: string[]; availability: string; dpe: string | null; ges: string | null; propertyTax: string;
@@ -589,7 +589,7 @@ export function withTenueBienFiche(html: string, biens: TenueBien[]): string {
   const piece = /\sdata-tn-bien="(galerie|caracteristiques|energie|quartier|visite|description|surfaces|equipements|frais)"/.exec(html)?.[1], b = ficheBien(biens);
   if (!piece || !b) return html;
   const inner = (rx: RegExp, value: string | null) => (h: string) => (value == null ? h : h.replace(rx, (_m, a: string, z: string) => `${a}${value}${z}`));
-  const prix = bienPrix(b), lieu = bienLieu(b);
+  const prix = bienPrix(b), lieu = [b.address?.trim(), bienLieu(b)].filter(Boolean).join(", ");
   let out = html;
   if (piece === "galerie") {
     out = inner(/(<small class="tn-sur">)[\s\S]*?(<\/small>)/, esc([bienType(b), bienStatut(b), lieu].filter(Boolean).join(" · ")))(out);
@@ -646,7 +646,7 @@ export function withTenueBienFiche(html: string, biens: TenueBien[]): string {
   } else {
     if (b.photos[0]) out = out.replace(/(<div class="tn-rappel"><div class="tn-ph tn-cadre")[^>]*>/, (_m, a: string) => `${a}${pic(b.photos[0])}>`);
     out = inner(/(<b class="tn-nom-b">)[\s\S]*?(<\/b>)/, esc(b.title))(out);
-    out = inner(/(<span class="tn-lieu-b">)[\s\S]*?(<\/span>)/, lieu ? esc([bienType(b), lieu].join(" · ")) : null)(out);
+    out = inner(/(<span class="tn-lieu-b">)[\s\S]*?(<\/span>)/, esc([bienType(b), lieu].filter(Boolean).join(" · ")))(out);
     out = inner(/(<em class="tn-prix-bien">)[\s\S]*?(<\/em>)/, bienParti(b) ? bienStatut(b) : prix ? esc(prix) : null)(out);
     // On ne propose à la visite que les biens encore à vendre ou à louer ; celui de la fiche est choisi d'avance.
     const libres = biens.filter((x) => !bienParti(x)).slice(0, 60);
@@ -1199,9 +1199,9 @@ export function tenueMetiers(projectId: string): Pick<TenueSite, "biens" | "cart
   const biens = (() => {
     try {
       return listBiens(projectId).filter((b) => VISIBLE_STATUSES.includes(b.status)).map((b): TenueBien => {
-        const d = b.data;
+        const d = b.data, { city, sector, address } = lieuMontre(d);
         return {
-          ref: b.ref, title: d.headline || d.title, type: d.type, transaction: b.transaction, status: b.status, city: d.city, sector: d.sector,
+          ref: b.ref, title: d.headline || d.title, type: d.type, transaction: b.transaction, status: b.status, city, sector, address,
           price: d.price, rent: d.rent, charges: d.charges, deposit: d.deposit, fees: ligneHonoraires(b.transaction, d), surface: d.surface, land: d.land, rooms: d.rooms, bedrooms: d.bedrooms,
           floor: d.floor, furnished: d.furnished, exteriors: d.exteriors, pool: d.pool, features: d.features, availability: d.availability, dpe: d.dpe, ges: d.ges,
           propertyTax: d.propertyTax, summary: d.summary, description: descriptionAvecMentions(b.transaction, d), photos: d.photos.map((x) => url(x.assetId)), featured: d.featured,

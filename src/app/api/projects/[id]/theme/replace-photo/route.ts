@@ -12,9 +12,10 @@ export const runtime = "nodejs";
 /** Remplace une photo du site (photo libre de droits signalée) par une image de la bibliothèque, partout où elle apparaît. */
 export const POST = handle(async (req: Request, ctx: Ctx) => {
   const { project: p } = await projectFromCtx(ctx);
+  const b = await body(req, z.object({ file: z.string().min(1).max(200), assetId: z.string().min(1).max(64) }));
+  // Le site de maintenant, lu après l'envoi (voir theme/ops) : deux gestes au même instant ne s'effacent pas.
   const cur = currentTheme(p.id);
   if (!cur) throw new HttpError(409, L("Aucun site.", "No website yet."));
-  const b = await body(req, z.object({ file: z.string().min(1).max(200), assetId: z.string().min(1).max(64) }));
   const a = getAsset(b.assetId);
   const r = replaceThemeFile(cur.spec, b.file, a && a.project_id === p.id ? a : null, uiLang());
   if ("error" in r) throw new HttpError(400, r.error);

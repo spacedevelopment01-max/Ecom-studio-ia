@@ -63,7 +63,8 @@ export const previewTools = (lang: Lang, business: "products" | "services" = "pr
     if(sub && sub.name==='checkout'){ e.preventDefault(); alert(${JSON.stringify(t("Aperçu : le paiement est géré par Shopify sur la boutique réelle.", "Preview: checkout is handled by Shopify on the live store."))}); }
     if(f && f.dataset.demoContact!=='true' && /contact|account/.test(f.getAttribute('action')||'')){ e.preventDefault(); alert(${JSON.stringify(t("Aperçu : les formulaires sont traités par Shopify sur la boutique réelle.", "Preview: forms are processed by Shopify on the live store."))}); }
   }, true);
-  document.addEventListener('keydown', function(e){ if(picking && e.key==='Escape'){ picking=false; clearHover(); post({type:'pick-cancel'}); } });
+  /* Échap annule la désignation en cours ; sinon le Studio la reçoit et quitte le plein écran. */
+  document.addEventListener('keydown', function(e){ if(e.key!=='Escape') return; if(picking){ picking=false; clearHover(); post({type:'pick-cancel'}); } else post({type:'echap'}); });
   window.addEventListener('message', function(e){
     var d=e.data||{}; if(d.source!=='es-studio') return;
     if(d.type==='pick'){ picking=!!d.on; if(!picking) clearHover(); }

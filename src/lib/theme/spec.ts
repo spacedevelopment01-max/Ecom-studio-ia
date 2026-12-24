@@ -64,6 +64,8 @@ export type StorePage = {
   status?: "draft" | "published";
   /** Prestation présentée par la page (nom dans le profil de services) ; destination du bouton « Prendre rendez-vous ». */
   links?: { service?: string; booking?: string };
+  /** Page en brouillon : sa place dans chaque menu (`dans` : le lien sous lequel elle était rangée), rendue quand elle est republiée. */
+  places?: { menu: string; dans?: string; rang: number; lien: MenuLink }[];
 };
 
 /** Origine des parties de fiche : une retouche du client ne devient pas un nouveau contenu généré. */

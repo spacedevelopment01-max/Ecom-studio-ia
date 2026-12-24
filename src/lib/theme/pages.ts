@@ -89,6 +89,25 @@ function removeLinks(links: MenuLink[], url: string): MenuLink[] {
   return links.filter((l) => l.url !== url).map((l) => (l.links ? { ...l, links: removeLinks(l.links, url) } : l));
 }
 
+/** Les listes de liens d'un menu : la première, et celles rangées sous un lien (`dans` : l'adresse de ce lien, son nom quand il ne mène nulle part). */
+const listes = (links: MenuLink[], dans?: string): { dans?: string; links: MenuLink[] }[] => [{ dans, links }, ...links.flatMap((l) => (l.links ? listes(l.links, /^#?$/.test(l.url) ? l.title : l.url) : []))];
+/** Une page mise en brouillon quitte tous les menus et retient sa place dans chacun ; republiée, elle la retrouve. */
+function rangerLaPage(spec: ThemeSpec, p: StorePage) {
+  const url = pageUrl(p.handle), places: NonNullable<StorePage["places"]> = [];
+  for (const [nom, m] of Object.entries(spec.store.menus)) {
+    for (const l of listes(m.links)) l.links.forEach((lien, rang) => { if (lien.url === url) places.push({ menu: nom, ...(l.dans ? { dans: l.dans } : {}), rang, lien: JSON.parse(JSON.stringify(lien)) }); });
+    m.links = removeLinks(m.links, url);
+  }
+  if (places.length) p.places = places;
+}
+function remettreLaPage(spec: ThemeSpec, p: StorePage) {
+  for (const x of p.places ?? []) {
+    const l = spec.store.menus[x.menu] && listes(spec.store.menus[x.menu].links).find((y) => y.dans === x.dans);
+    if (l && !l.links.some((y) => y.url === x.lien.url && y.title === x.lien.title)) l.links.splice(Math.min(x.rang, l.links.length), 0, x.lien);
+  }
+  delete p.places;
+}
+
 export function setNavigation(spec: ThemeSpec, handle: string, show: boolean) {
   const p = findPage(spec, handle);
   const m = menu(spec);
@@ -132,7 +151,10 @@ function rewriteLinks(spec: ThemeSpec, from: string, to: string) {
     }
   }
   for (const m of Object.values(spec.store.menus)) walk(m.links, (l) => l.url === from && (l.url = to));
-  for (const p of spec.store.pages) if (p.links?.booking === from) p.links.booking = to;
+  for (const p of spec.store.pages) {
+    if (p.links?.booking === from) p.links.booking = to;
+    for (const x of p.places ?? []) { if (x.lien.url === from) x.lien.url = to; if (x.dans === from) x.dans = to; }
+  }
 }
 
 // ---------------------------------------------------------------- opérations
@@ -158,7 +180,8 @@ export function duplicatePage(input: ThemeSpec, handle: string) {
   const h = uniqueHandle(spec, `${src.handle}-copie`);
   const suffix = uniqueSuffix(spec, "page", h);
   spec.templates[`page.${suffix}`] = JSON.parse(JSON.stringify(spec.templates[templateKey(src)] ?? { sections: {}, order: [] }));
-  spec.store.pages.push({ ...JSON.parse(JSON.stringify(src)), handle: h, title, template_suffix: suffix, status: "draft" });
+  const { places: _places, ...copie } = JSON.parse(JSON.stringify(src)) as StorePage;
+  spec.store.pages.push({ ...copie, handle: h, title, template_suffix: suffix, status: "draft" });
   addToV2Plan(spec, h, title, suffix, false);
   return { spec, handle: h };
 }
@@ -170,10 +193,15 @@ export function updatePage(input: ThemeSpec, handle: string, o: { title?: string
   if (o.title !== undefined) {
     const title = o.title.trim().slice(0, 120);
     if (!title) throw new PageError(L("Le nom de la page est vide.", "The page name is empty."));
-    walk(menu(spec).links, (l) => l.url === pageUrl(p.handle) && l.title === p.title && (l.title = title));
+    // Le nouveau nom suit partout où l'ancien était écrit : le menu, le pied de page, la place gardée d'un brouillon, la liste des pages.
+    const suivre = (l: MenuLink) => { if (l.url === pageUrl(p.handle) && l.title === p.title) l.title = title; };
+    for (const m of Object.values(spec.store.menus)) walk(m.links, suivre);
+    for (const x of p.places ?? []) suivre(x.lien);
+    for (const e of (spec.meta?.v2?.plan as { handle?: string; title?: string }[] | undefined) ?? []) if (e.handle === p.handle && e.title === p.title) e.title = title;
     p.title = title;
   }
   let finalHandle = p.handle;
+  if (o.handle !== undefined && !/[a-z0-9]/i.test(o.handle.normalize("NFD"))) throw new PageError(L("Une page a besoin d'une adresse : écrivez-la en lettres ou en chiffres, ou remettez celle d'avant.", "A page needs an address: write it with letters or digits, or put the previous one back."));
   if (o.handle !== undefined && slugify(o.handle) !== p.handle) {
     const next = slugify(o.handle);
     // Contact et pages légales : adresse fixe (sinon une page renommée perdrait sa protection et pourrait être supprimée).
@@ -189,7 +217,7 @@ export function updatePage(input: ThemeSpec, handle: string, o: { title?: string
   if (o.status) {
     p.status = o.status;
     // Un brouillon n'apparaît dans aucun menu (pas de lien vers une page non publiée).
-    if (o.status === "draft") for (const m of Object.values(spec.store.menus)) m.links = removeLinks(m.links, pageUrl(finalHandle));
+    if (o.status === "draft") rangerLaPage(spec, p); else remettreLaPage(spec, p);
   }
   return { spec, handle: finalHandle };
 }
@@ -291,30 +319,30 @@ export function productLayouts(spec: ThemeSpec) {
 }
 
 /** Crée la mise en page propre à un produit (copie indépendante) et la lui affecte. */
-export function addProductLayout(input: ThemeSpec, productHandle: string, template: TemplateJson, name: string) {
+export function addProductLayout(input: ThemeSpec, productHandle: string, template: TemplateJson, name: string, /** Le produit vit dans le Catalogue : c'est sa fiche qui porte sa mise en page (la route l'y écrit). */ auCatalogue = false) {
   const spec = cloneSpec(input);
-  const prod = storeProducts(spec).find((p) => p.handle === productHandle);
-  if (!prod) throw new PageError(L("Produit introuvable.", "Product not found."), 404);
+  if (!auCatalogue && !storeProducts(spec).some((p) => p.handle === productHandle)) throw new PageError(L("Produit introuvable.", "Product not found."), 404);
   const suffix = uniqueSuffix(spec, "product", name || productHandle);
   spec.templates[`product.${suffix}`] = JSON.parse(JSON.stringify(template));
-  setProductSuffix(spec, productHandle, suffix);
+  if (!auCatalogue) setProductSuffix(spec, productHandle, suffix);
   return { spec, suffix };
 }
 
 /** Affecte une mise en page existante (ou la fiche commune avec null) ; la mise en page n'est jamais supprimée ici. */
-export function assignProductLayout(input: ThemeSpec, productHandle: string, suffix: string | null) {
+export function assignProductLayout(input: ThemeSpec, productHandle: string, suffix: string | null, auCatalogue = false) {
   const spec = cloneSpec(input);
   if (suffix && !spec.templates[`product.${suffix}`]) throw new PageError(L("Mise en page introuvable.", "Layout not found."), 404);
+  if (auCatalogue) return { spec };
   if (!storeProducts(spec).some((p) => p.handle === productHandle)) throw new PageError(L("Produit introuvable.", "Product not found."), 404);
   setProductSuffix(spec, productHandle, suffix);
   return { spec };
 }
 
 /** Copie indépendante de la mise en page d'un produit pour un autre produit. */
-export function duplicateProductLayout(input: ThemeSpec, fromSuffix: string, toProduct: string) {
+export function duplicateProductLayout(input: ThemeSpec, fromSuffix: string, toProduct: string, auCatalogue = false) {
   const src = input.templates[`product.${fromSuffix}`];
   if (!src) throw new PageError(L("Mise en page introuvable.", "Layout not found."), 404);
-  return addProductLayout(input, toProduct, src, `${fromSuffix}-${toProduct}`);
+  return addProductLayout(input, toProduct, src, `${fromSuffix}-${toProduct}`, auCatalogue);
 }
 
 function setProductSuffix(spec: ThemeSpec, handle: string, suffix: string | null) {

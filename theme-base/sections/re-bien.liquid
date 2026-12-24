@@ -13,7 +13,8 @@
 {%- assign photos = b.photos.value -%}
 {%- assign count = b.photos_count.value -%}
 {%- assign base_city = b.ville.value | split: ' ' | first -%}
-{%- capture place -%}{{ b.localisation.value }}{% if b.secteur.value != blank %}{{ ' – ' }}{{ b.secteur.value }}{% elsif b.demo.value %}{{ ' — secteur de démonstration' }}{% endif %}{%- endcapture -%}
+{%- comment -%} « Adresse affichée sur le site » (fiche du bien) : l'adresse entière, la ville et le secteur, ou rien. {%- endcomment -%}
+{%- capture place -%}{% if b.adresse.value != blank %}{{ b.adresse.value | escape }}{{ ', ' }}{% endif %}{{ b.localisation.value }}{% if b.secteur.value != blank %}{{ ' – ' }}{{ b.secteur.value }}{% elsif b.demo.value and b.localisation.value != blank %}{{ ' — secteur de démonstration' }}{% endif %}{%- endcapture -%}
 {%- capture amount -%}{%- if kind == 'location' -%}{{ b.loyer_cc_texte.value }}{%- else -%}{{ b.prix_texte.value }}{%- endif -%}{%- endcapture -%}
 {%- capture fav_button -%}<button type="button" class="re-action" data-re-fav="{{ b.reference.value | escape }}" aria-pressed="false" aria-label="Ajouter aux favoris : {{ b.titre.value | escape }}">{% render 'mh-icon', name: 'heart' %}<span data-re-fav-text data-on="Dans vos favoris" data-off="Ajouter aux favoris">Ajouter aux favoris</span></button>{%- endcapture -%}
 {%- capture share_button -%}<button type="button" class="re-action" data-re-share data-title="{{ b.titre_fiche.value | escape }}">{% render 'mh-icon', name: 'share' %}<span>{{ s.share_label | default: 'Partager' | escape }}</span></button>{%- endcapture -%}
@@ -26,7 +27,7 @@
       <nav aria-label="Fil d'Ariane"><ol>
         <li><a href="{{ routes.root_url }}">Accueil</a></li>
         {%- if kind == 'location' -%}<li><a href="{{ s.rent_url | default: routes.root_url }}">Louer</a></li>{%- else -%}<li><a href="{{ s.buy_url | default: routes.root_url }}">Acheter</a></li>{%- endif -%}
-        <li><a href="{% if kind == 'location' %}{{ s.rent_url | default: routes.root_url }}{% else %}{{ s.buy_url | default: routes.root_url }}{% endif %}?ville={{ base_city | url_encode }}">{{ base_city }}</a></li>
+        {%- if base_city != blank -%}<li><a href="{% if kind == 'location' %}{{ s.rent_url | default: routes.root_url }}{% else %}{{ s.buy_url | default: routes.root_url }}{% endif %}?ville={{ base_city | url_encode }}">{{ base_city }}</a></li>{%- endif -%}
         <li aria-current="page">{{ b.titre_fiche.value }}</li>
       </ol></nav>
       {%- if b.demo.value -%}<p class="re-note">{% if kind == 'location' %}Loyer et charges de démonstration{% else %}Biens et prix de démonstration{% endif %}</p>{%- endif -%}
@@ -39,7 +40,7 @@
         {%- if b.demo.value and kind == 'location' -%}<span class="re-chip re-chip--soft">Biens et prix de démonstration</span>{%- endif -%}
       </div>
       <h1 class="re-bien__title">{{ b.titre_fiche.value }}</h1>
-      <p class="re-bien__place">{% if kind == 'location' %}{% render 'mh-icon', name: 'pin' %}{% endif %}<span>{{ place }}</span></p>
+      {%- if place != blank -%}<p class="re-bien__place">{% if kind == 'location' %}{% render 'mh-icon', name: 'pin' %}{% endif %}<span>{{ place }}</span></p>{%- endif -%}
       {%- if kind == 'location' and b.accroche.value != blank -%}<p class="re-bien__lede">{{ b.accroche.value }}</p>{%- endif -%}
     {%- endcapture -%}
 
@@ -172,7 +173,7 @@
         <div class="re-bien__row re-bien__row--place">
           <details class="re-acc re-bien__block" open data-re-acc>
             <summary class="re-bien__h2">Localisation</summary>
-            <p class="re-muted re-bien__where">{{ place }}</p>
+            {%- if place != blank -%}<p class="re-muted re-bien__where">{{ place }}</p>{%- endif -%}
             <div class="re-locate">
               <div class="re-locate__map">
                 {%- if s.map_image != blank or s.map_asset != blank -%}{% render 'ed-media', image: s.map_image, asset: s.map_asset, alt: s.map_alt, loading: 'lazy' %}{%- endif -%}
@@ -280,7 +281,7 @@
     {%- form 'contact', class: 're-form' -%}
       <button type="button" class="re-dialog__close" data-re-close aria-label="Fermer">{% render 'mh-icon', name: 'close' %}</button>
       <h2 class="re-dialog__title" id="Demande-{{ section.id }}" data-re-dialog-title data-visite="{{ visit_label | escape }}" data-rappel="{{ s.callback_label | default: 'Être rappelé' | escape }}" data-dossier="{{ s.file_label | default: 'Préparer mon dossier' | escape }}">{{ visit_label }}</h2>
-      <p class="re-muted re-dialog__bien">{{ b.titre_fiche.value }} · {{ b.localisation.value }} · Réf. {{ b.reference.value }}</p>
+      <p class="re-muted re-dialog__bien">{{ b.titre_fiche.value }} · {% if b.localisation.value != blank %}{{ b.localisation.value }} · {% endif %}Réf. {{ b.reference.value }}</p>
       <input type="hidden" name="contact[bien]" value="{{ b.reference.value | escape }} — {{ b.titre_fiche.value | escape }}">
       <input type="hidden" name="contact[demande]" value="visite" data-re-mode>
       <div class="re-form__grid">
