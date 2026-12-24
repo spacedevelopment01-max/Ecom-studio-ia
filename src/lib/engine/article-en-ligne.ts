@@ -7,7 +7,8 @@ import { HttpError } from "../auth";
 import { json, now, run } from "../db";
 import { L } from "../i18n-server";
 import { CHEMIN_DU_JOURNAL } from "../contenus/articles";
-import { pushBlogArticle, shopifyConnection } from "../integrations/shopify";
+import { pushBlogArticle } from "../integrations/shopify";
+import { boutiqueDuProjet } from "../integrations/boutique-du-projet";
 import { PermanentError } from "../jobs";
 import { getAsset } from "../library";
 import { loadProject } from "../projects";
@@ -58,7 +59,7 @@ export async function articleSurShopify(projectId: string, userId: string, artic
   const p = loadProject(projectId), a = article(projectId, articleId);
   // Repasser en brouillon un article en ligne le retire du blog public : seulement sur demande explicite.
   if (!o.publier && a.published_url && !o.retirer) throw dit("Cet article est en ligne : l'envoyer en brouillon le retirerait de votre blog. Utilisez « Mettre à jour sur Shopify », ou « Retirer du blog » pour le dépublier.", "This post is live: sending it as a draft would remove it from your blog. Use “Update on Shopify”, or “Remove from blog” to unpublish it.");
-  const c = shopifyConnection(userId, projectId);
+  const c = boutiqueDuProjet(userId, projectId);
   if (!c) throw dit("Connectez votre boutique Shopify dans l'onglet Connexions, ou exportez l'article.", "Connect your Shopify store in the Connections tab, or export the post.");
   const trous = placeholders(`${a.title}\n${a.excerpt}\n${a.body_html}`);
   if (o.publier && trous.length) throw dit(`Complétez d'abord ${trous.length} passage(s) « [À compléter : …] » : un article publié ne doit rien contenir d'incomplet. Vous pouvez l'envoyer en brouillon.`, `First fill in ${trous.length} “[To complete: …]” passage(s): a published post must not contain anything incomplete. You can send it as a draft.`);

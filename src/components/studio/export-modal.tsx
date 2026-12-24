@@ -15,8 +15,8 @@ export function ExportModal({ open, onClose, projectId, versionId, fingerprint, 
   const [others, setOthers] = useState(false);
   const [checked, setChecked] = useState(0), [telecharge, setTelecharge] = useState(false);
   const { data: conns } = useApi<{ connections: { id: string; provider: string; name: string; linked: boolean; status: string }[]; publicUrl: boolean }>(open && platform === "shopify" ? `/api/connections?project=${projectId}` : null);
-  // Seule une connexion active compte (comme côté serveur, shopifyConnection) : sinon « Export », jamais « Connecté ».
-  const shop = conns?.connections.find((c) => c.provider === "shopify" && c.status === "active");
+  // Seule compte une liaison active, et celle de CE projet (comme côté serveur, boutiqueDuProjet) : sinon « Export », jamais « Connecté ».
+  const shop = conns?.connections.find((c) => c.provider === "shopify" && c.status === "active" && c.linked);
   const svc = business === "services";
   const q = versionId ? `&version=${versionId}` : "";
   // Fichier principal de chaque plateforme, plus le CSV des produits pour une boutique.

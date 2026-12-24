@@ -5,7 +5,8 @@
  *  - EXPORT INSTALLABLE : WooCommerce, PrestaShop — contenu HTML + métadonnées + JSON-LD à coller ou importer ;
  *  - KIT DE REPRISE : Wix, Squarespace — textes et instructions pour le client.
  */
-import { SEO_MECHANISM, shopifyConnection } from "../integrations/shopify";
+import { SEO_MECHANISM } from "../integrations/shopify";
+import { boutiqueDuProjet } from "../integrations/boutique-du-projet";
 import type { Project } from "../projects";
 import { toHtml, toMarkdown } from "./doc";
 import type { ContentDoc } from "./types";
@@ -14,7 +15,7 @@ export type CmsMode = "connected" | "export" | "handover";
 export type CmsTarget = { platform: "shopify" | "woocommerce" | "prestashop" | "wix" | "squarespace"; mode: CmsMode; seo: string; verified: boolean; note: string };
 
 export function cmsTargets(p: Project): CmsTarget[] {
-  const connected = !!shopifyConnection(p.userId, p.id);
+  const connected = !!boutiqueDuProjet(p.userId, p.id);
   return [
     connected
       ? { platform: "shopify", mode: "connected", seo: SEO_MECHANISM, verified: false, note: "Boutique reliée : articles envoyés en brouillon ou publiés ; titre et description SEO envoyés par une méthode NON VÉRIFIÉE (à contrôler dans l'administration Shopify)." }

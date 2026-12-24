@@ -11,7 +11,7 @@
 import { one } from "../db";
 import { L } from "../i18n-server";
 import type { Connection } from "../social/publish";
-import { boutiqueDuProjet } from "../integrations/shopify";
+import { boutiqueDuProjet } from "../integrations/boutique-du-projet";
 import type { Ventes } from "../integrations/ventes";
 import { listStores, wooCredentials } from "../products/sync";
 import { chiffres as chiffresDeGestion } from "../gestion/store";

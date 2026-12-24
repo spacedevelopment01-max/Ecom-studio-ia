@@ -7,7 +7,7 @@
  */
 import { all, logError, now, one } from "../db";
 import { L } from "../i18n-server";
-import { boutiqueDuProjet } from "../integrations/shopify";
+import { boutiqueDuProjet } from "../integrations/boutique-du-projet";
 import type { Commande, Lecture } from "../integrations/ventes";
 import { projectPlan } from "../project-billing";
 import { wooCredentials } from "../products/sync";

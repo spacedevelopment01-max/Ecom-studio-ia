@@ -34,7 +34,8 @@ import { localCopy } from "../src/lib/engine/local-copy";
 import { assetData, getAsset, saveAsset, sortProjectFiles, addUsage, type Asset } from "../src/lib/library";
 import { publishPost, alreadyPublished, connectionFor, markConnection, type PostRow } from "../src/lib/social/publish";
 import { sendToCanva, importFromCanva } from "../src/lib/integrations/canva";
-import { lireForfait, publierSurLaBoutique, pushCatalog, pushMenus, pushPages, pushPolicies, pushTheme, seoSummary, shopifyConnection, type SeoPushResult } from "../src/lib/integrations/shopify";
+import { lireForfait, publierSurLaBoutique, pushCatalog, pushMenus, pushPages, pushPolicies, pushTheme, seoSummary, type SeoPushResult } from "../src/lib/integrations/shopify";
+import { boutiqueDuProjet } from "../src/lib/integrations/boutique-du-projet";
 import { forfaitRefuse, jetonFrais } from "../src/lib/integrations/shopify-app";
 import { hasStudioProducts, withStudioProducts } from "../src/lib/products/catalog";
 import { syncProducts } from "../src/lib/products/sync";
@@ -536,7 +537,7 @@ export const handlers: Record<string, Handler> = {
 
   "shopify.push": async (ctx) => {
     const { projectId, parts } = ctx.payload as { projectId: string; parts: ("theme" | "product" | "pages")[] };
-    const c0 = shopifyConnection(ctx.job.user_id, projectId);
+    const c0 = boutiqueDuProjet(ctx.job.user_id, projectId);
     if (!c0) throw new PermanentError(L("Connectez votre boutique Shopify dans l'onglet Connexions.", "Connect your Shopify store in the Connections tab."));
     // Boutique reliée par l'application du client : un jeton frais avant l'envoi (recherche 04, 22 novembre 2026).
     const c = await jetonFrais(c0 as typeof c0 & { expires_at?: number | null; meta?: string | null });

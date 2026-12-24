@@ -42,22 +42,6 @@ function userErrors(d: any, key: string) {
   if (errs.length) throw new Error(L(`Shopify : ${errs.map((e: any) => e.message).join(" ; ")}`, `Shopify: ${errs.map((e: any) => e.message).join("; ")}`));
 }
 
-export function shopifyConnection(userId: string, projectId: string): Connection | undefined {
-  return one<Connection>(
-    "SELECT c.* FROM connections c JOIN project_connections pc ON pc.connection_id = c.id WHERE c.user_id = ? AND pc.project_id = ? AND c.provider = 'shopify' AND c.status = 'active' ORDER BY c.updated_at DESC LIMIT 1",
-    userId,
-    projectId,
-  ) ?? one<Connection>("SELECT * FROM connections WHERE user_id = ? AND provider = 'shopify' AND status = 'active' ORDER BY updated_at DESC LIMIT 1", userId);
-}
-
-/**
- * La boutique de CE projet, pour lire ses chiffres et ses acheteurs : celle qui lui est reliée ; à défaut, une boutique d'avant, reliée à aucun
- * projet. Jamais celle d'un autre de ses projets : ses ventes et ses clients se mélangeraient.
- */
-export const boutiqueDuProjet = (userId: string, projectId: string): Connection | undefined => one<Connection>(
-  "SELECT c.* FROM connections c LEFT JOIN project_connections pc ON pc.connection_id = c.id AND pc.project_id = ? WHERE c.user_id = ? AND c.provider = 'shopify' AND c.status = 'active' AND (pc.project_id IS NOT NULL OR NOT EXISTS (SELECT 1 FROM project_connections x WHERE x.connection_id = c.id)) ORDER BY pc.project_id IS NULL, c.updated_at DESC LIMIT 1",
-  projectId, userId);
-
 async function stagedUpload(c: Connection, filename: string, mime: string, data: Buffer): Promise<string> {
   const d = await gql(c, `mutation($input:[StagedUploadInput!]!){ stagedUploadsCreate(input:$input){ stagedTargets{ url resourceUrl parameters{ name value } } userErrors{ field message } } }`, {
     input: [{ resource: "IMAGE", filename, mimeType: mime, httpMethod: "POST", fileSize: String(data.length) }],

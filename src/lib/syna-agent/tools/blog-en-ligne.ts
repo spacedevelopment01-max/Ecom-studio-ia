@@ -9,7 +9,7 @@ import { HttpError } from "../../auth";
 import { articleSurLeSite, articleSurShopify } from "../../engine/article-en-ligne";
 import { articleView, getArticle, listArticles } from "../../engine/blog";
 import { L } from "../../i18n-server";
-import { shopifyConnection } from "../../integrations/shopify";
+import { boutiqueDuProjet } from "../../integrations/boutique-du-projet";
 import { siteFreshness } from "../../sites/publish";
 import { livePublication } from "../../sites/store";
 import type { AgentTool, ToolContext } from "../types";
@@ -20,7 +20,7 @@ type Args = z.infer<typeof args>;
 const ETAT: Record<string, [string, string]> = { draft: ["brouillon", "draft"], ready: ["prêt, pas encore en ligne", "ready, not online yet"], published: ["en ligne", "online"] };
 /** D'autres changements de son site partiraient avec l'article : la carte le dit avant son accord. */
 const autres = (pid: string, business: string) => business === "services" && !!livePublication(pid) && siteFreshness(pid).themeChanged;
-const boutiqueReliee = (ctx: ToolContext, pid: string, business: string) => business !== "services" && !!shopifyConnection(ctx.user.id, pid);
+const boutiqueReliee = (ctx: ToolContext, pid: string, business: string) => business !== "services" && !!boutiqueDuProjet(ctx.user.id, pid);
 
 const enLigneTool: AgentTool<Args> = {
   name: "blog.enligne", module: "blog", kind: "write", needsProject: true, natif: true, sensitive: (a) => a.action !== "voir",

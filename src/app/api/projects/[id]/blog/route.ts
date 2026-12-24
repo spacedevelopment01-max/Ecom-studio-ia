@@ -6,7 +6,7 @@ import { body, handle, ok } from "@/lib/http";
 import { enqueue } from "@/lib/jobs";
 import { projectFromCtx, type Ctx } from "@/lib/route-helpers";
 import { aiReady } from "@/lib/ai/llm";
-import { shopifyConnection } from "@/lib/integrations/shopify";
+import { boutiqueDuProjet } from "@/lib/integrations/boutique-du-projet";
 import { articleView, blogAccess, countTrashed, blogPlanReason, INTENTS, getArticle, listArticles, storeLinks, uniqueSlug } from "@/lib/engine/blog";
 import { L,contentLang } from "@/lib/i18n-server";
 import { gateBlogPlan, gateBlogWrite } from "./gate";
@@ -26,7 +26,7 @@ export const GET = handle(async (req: Request, ctx: Ctx) => {
     trash: trash ? listArticles(p.id, true).map(articleView) : undefined,
     trashCount: countTrashed(p.id),
     access: { allowed: a.allowed, admin: a.admin, plan: a.plan, reason: blogPlanReason(user.id, p.id) },
-    shopify: !!shopifyConnection(user.id, p.id),
+    shopify: !!boutiqueDuProjet(user.id, p.id),
     ai: aiReady().llm,
     links: storeLinks(p.id),
     // Le site du client : l'article s'y lit dans l'aperçu ; un site hébergé par le Studio le reçoit d'un geste.

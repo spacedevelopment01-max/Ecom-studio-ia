@@ -10,7 +10,7 @@ import { id, now, run } from "@/lib/db";
 import { runWithLang } from "@/lib/i18n-server";
 import { DROITS_A_COLLER, DROITS_LIAISON_DIRECTE, DROITS_SHOPIFY } from "@/lib/integrations/droits-shopify";
 import * as A from "@/lib/integrations/shopify-app";
-import { boutiqueDuProjet } from "@/lib/integrations/shopify";
+import { boutiqueDuProjet } from "@/lib/integrations/boutique-du-projet";
 import * as V from "@/lib/integrations/ventes";
 import { loadProject } from "@/lib/projects";
 import { encrypt } from "@/lib/secrets";
@@ -52,7 +52,7 @@ describe("une seule liste de droits", () => {
     const ecran = readFileSync("src/components/studio/tab-connexions.tsx", "utf8");
     expect(ecran).toContain("copier(DROITS_A_COLLER)");
     // Sans le droit de lire les commandes, l'écran ne dit pas qu'il les lit.
-    expect(ecran).toContain('comptes.some((c) => !c.missing.includes("read_orders"))');
+    expect(ecran).toContain('comptes.some((c) => c.linked && !c.missing.includes("read_orders"))');
     expect(ecran + readFileSync("src/lib/social/oauth.ts", "utf8") + readFileSync("src/lib/integrations/shopify-app.ts", "utf8")).not.toMatch(/"write_themes/);
   });
 });
@@ -125,8 +125,12 @@ describe("ses acheteurs, dans son carnet", () => {
     // Reliée à un projet, elle n'est jamais lue pour un autre projet du même compte.
     run("UPDATE projects SET user_id=? WHERE id=?", user.id, autre);
     expect(boutiqueDuProjet(user.id, autre)).toBeUndefined();
+    // Une liaison d'avant, notée avec aucun projet : elle ne sert que si le compte n'a qu'un projet ; sinon il dit lui-même lequel.
     const vieille = relier("ancienne", null);
+    expect(boutiqueDuProjet(user.id, autre)).toBeUndefined();
+    run("UPDATE projects SET archived=1 WHERE id=?", pid);
     expect(boutiqueDuProjet(user.id, autre)?.id).toBe(vieille);
+    run("UPDATE projects SET archived=0 WHERE id=?", pid);
     let noeud: object = { name: "#77", createdAt: "2026-12-01T10:00:00Z", updatedAt: "2026-12-03T10:00:00Z", cancelledAt: null, displayFinancialStatus: "PAID", email: "awa@exemple.fr", phone: null, billingAddress: { name: "Awa Diop", phone: "+33 6 00 00 00 01" }, shippingAddress: null, currentTotalPriceSet: { shopMoney: { amount: "34.00", currencyCode: "EUR" } }, lineItems: { nodes: [{ title: "Bougie", quantity: 1, currentQuantity: 1 }] }, fulfillments: [{ createdAt: "2026-12-02T10:00:00Z", deliveredAt: "2026-12-04T10:00:00Z" }] };
     A.shopifyAppDeps.fetch = (async () => json({ data: { orders: { nodes: [noeud], pageInfo: { hasNextPage: false, endCursor: null } } } })) as never;
     expect(await lireLesAcheteurs({ id: pid, userId: user.id })).toMatchObject({ rangees: 1 });

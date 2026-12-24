@@ -39,7 +39,7 @@ import { isPublicAppUrl, publicMediaUrl } from "../public-url";
 import { createProduct, findByRemote, findLink, getProduct, linksOf, listProducts, productFileName, saveLink, setVariantStock, type StudioProduct } from "./catalog";
 import { descriptionComplete, sansBloc } from "./infos-obligatoires";
 import { avecPrixProuve, comparaison } from "./prix-prouve";
-import type { Connection } from "../social/publish";
+import { boutiqueDuProjet } from "../integrations/boutique-du-projet";
 import { wooConnector } from "./connectors/woocommerce";
 import { prestaConnector } from "./connectors/prestashop";
 import { shopifyConnector } from "./connectors/shopify";
@@ -75,11 +75,9 @@ type Acces = { key?: string; secret?: string; token?: string; /** L'identifiant 
 const accesDe = (r: Pick<StoreRow, "credentials">): Acces => json<Acces>(decrypt(r.credentials), {});
 
 const view = (r: StoreRow): StoreView => ({ id: r.id, platform: r.platform, url: r.url, store: r.store, status: r.status, lastSyncAt: r.last_sync_at, lastReport: json(r.last_report, null), linked: linksOf(r.project_id, r.platform, r.store).filter((l) => l.kind === "product").length, ...(accesDe(r).connexion ? { parConnexion: true } : {}) });
-/** La boutique Shopify de CE projet reliée dans Connexions (même règle que `boutiqueDuProjet` : jamais celle d'un autre de ses projets). */
-const connexionShopify = (projectId: string): Connection | undefined => one<Connection>("SELECT c.* FROM connections c JOIN projects p ON p.id = ? AND p.user_id = c.user_id LEFT JOIN project_connections pc ON pc.connection_id = c.id AND pc.project_id = p.id WHERE c.provider = 'shopify' AND c.status = 'active' AND (pc.project_id IS NOT NULL OR NOT EXISTS (SELECT 1 FROM project_connections x WHERE x.connection_id = c.id)) ORDER BY pc.project_id IS NULL, c.updated_at DESC LIMIT 1", projectId);
 /** Reliée dans Connexions, une boutique Shopify reçoit aussi les produits ; débranchée là-bas, elle quitte la liste (ses correspondances restent). */
 function rattacherLaConnexion(projectId: string): void {
-  const c = connexionShopify(projectId), shop = c?.external_id?.trim().toLowerCase() ?? "", droits = new Set(String(c?.scopes ?? "").split(/[\s,]+/));
+  const sien = one<{ user_id: string }>("SELECT user_id FROM projects WHERE id = ?", projectId)?.user_id, c = sien ? boutiqueDuProjet(sien, projectId) : undefined, shop = c?.external_id?.trim().toLowerCase() ?? "", droits = new Set(String(c?.scopes ?? "").split(/[\s,]+/));
   for (const r of all<StoreRow>("SELECT * FROM platform_stores WHERE project_id = ? AND platform = 'shopify'", projectId)) { const x = accesDe(r).connexion; if (x && (x !== c?.id || r.store !== shop)) run("DELETE FROM platform_stores WHERE id = ?", r.id); }
   if (!c || !/^[a-z0-9][a-z0-9-]*\.myshopify\.com$/.test(shop) || !droits.has("write_products")) return;
   run("INSERT OR IGNORE INTO platform_stores (id, project_id, user_id, platform, url, store, credentials, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)", newId(), projectId, c.user_id, "shopify", `https://${shop}`, shop, encrypt(JSON.stringify({ connexion: c.id } satisfies Acces))!, now(), now());

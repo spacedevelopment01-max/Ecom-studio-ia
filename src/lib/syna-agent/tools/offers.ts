@@ -17,7 +17,8 @@ import { listProducts } from "../../products/catalog";
 import { listStores } from "../../products/sync";
 import { storeFetch } from "../../products/connectors/transport";
 import { assertStoreUrl } from "../../products/connectors/types";
-import { droitsRemises, etatRemisesShopify, shopifyConnection } from "../../integrations/shopify";
+import { droitsRemises, etatRemisesShopify } from "../../integrations/shopify";
+import { boutiqueDuProjet } from "../../integrations/boutique-du-projet";
 import { gardePreuveRemises, offreDuSite } from "../custom-theme/install";
 import { allSections, loadCustomTheme } from "../custom-theme/theme";
 import { guideRemisesShopify, lirePreuveRemises, remisesConfirmees, type PreuveRemises } from "../custom-theme/remises";
@@ -116,7 +117,7 @@ const discountsTool: AgentTool<Record<string, never>> = {
     const guide = plateforme === "shopify" ? guideRemisesShopify(offre, titres) : [];
     let preuve: PreuveRemises;
     if (plateforme === "shopify") {
-      const c = shopifyConnection(ctx.user.id, p.id);
+      const c = boutiqueDuProjet(ctx.user.id, p.id);
       if (!c) return { ok: true, summary: L("La boutique Shopify du client n'est pas reliée au Studio : les remises ne peuvent pas être vérifiées. Elles sont à créer dans Shopify, pas à pas.", "The Shopify store is not connected."), data: { confirmees: false, relie: false, guide }, hint: "Donne au client le pas à pas (data.guide), une étape à la fois, avec ses mots. Tant que ce n'est pas vérifié, le site n'affiche ni prix de lot ni cadeau." };
       const droits = droitsRemises(c);
       preuve = await discountsDeps.shopify(c, offre);

@@ -37,7 +37,7 @@ export default function TabConnexions() {
   const toast = useToast();
   const t = useT();
   const { lang } = useLang();
-  const { data, error, reload } = useApi<{ providers: Provider[]; connections: Conn[]; publicUrl: boolean }>(`/api/connections?project=${id}`);
+  const { data, error, reload } = useApi<{ providers: Provider[]; connections: Conn[]; publicUrl: boolean; plusieursProjets?: boolean }>(`/api/connections?project=${id}`);
   const { data: magasins, error: errMagasins, reload: relire } = useApi<{ stores: Reliee[]; acheteurs: { lueLe: number | null; souci: string | null } }>(`/api/projects/${id}/products/stores`);
   const [relier, setRelier] = useState<Plateforme | null>(null);
   const [quitter, setQuitter] = useState<{ nom: string; fr: string; en: string; url: string } | null>(null);
@@ -81,7 +81,8 @@ export default function TabConnexions() {
       {c.missing.length > 0 && <p className="text-sm text-warn" data-droits-manquants>{p.key === "shopify"
         ? t(`Le Studio n'a pas encore le droit de : ${DROITS_SHOPIFY.filter((d) => c.missing.includes(d.droit) && !(d.droit === "read_all_orders" && c.missing.includes("read_orders"))).map((d) => d.pourquoi).join(", ")}. Reliez votre boutique de nouveau : le guide donne la liste complète des droits.`, `The Studio doesn't have these permissions yet: ${c.missing.join(", ")}. Link your store again: the guide gives the full list.`)
         : t("Il manque une autorisation. Reliez ce compte de nouveau en acceptant tout.", "A permission is missing. Link this account again and accept everything.")}</p>}
-      {p.networks.length > 0 && <Toggle checked={c.linked} disabled={busy === c.id} onChange={(v) => patch(c.id, { projectId: id, linked: v })} label={t("Utiliser pour ce projet", "Use for this project")} />}
+      {/* Avec plusieurs projets, il dit lequel se sert de cette boutique : le site de l'un ne part jamais chez l'autre. */}
+      {(p.networks.length > 0 || (p.key === "shopify" && data.plusieursProjets)) && <Toggle checked={c.linked} disabled={busy === c.id} onChange={(v) => patch(c.id, { projectId: id, linked: v })} label={t("Utiliser pour ce projet", "Use for this project")} />}
       {c.provider === "pinterest" && c.boards && <Field label={t("Tableau où publier", "Board to post on")} htmlFor={`b-${c.id}`}><Select id={`b-${c.id}`} value={c.boardId ?? ""} onChange={(e) => patch(c.id, { boardId: e.target.value })}><option value="">{t("Choisir un tableau…", "Choose a board…")}</option>{c.boards.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select></Field>}
       {c.provider === "youtube" && <Field label={t("Qui voit vos vidéos", "Who sees your videos")} htmlFor={`y-${c.id}`}><Select id={`y-${c.id}`} value={c.privacy ?? "private"} onChange={(e) => patch(c.id, { privacy: e.target.value })}><option value="private">{t("Vous seul", "Only you")}</option><option value="unlisted">{t("Ceux qui ont le lien", "Anyone with the link")}</option><option value="public">{t("Tout le monde", "Everyone")}</option></Select></Field>}
       <div className="flex flex-wrap gap-2">
@@ -107,7 +108,7 @@ export default function TabConnexions() {
                   <Button variant={oui ? "secondary" : "primary"} icon={<Plug className="size-4" />} onClick={() => setRelier(cle)} data-relier={cle}>{oui ? t("Relier une autre boutique", "Link another store") : t("Relier", "Link")}</Button>
                 </div>
                 {comptes.map((c) => compte(c, shopify!))}
-                {(comptes.some((c) => !c.missing.includes("read_orders")) || (cle === "woocommerce" && ici.length > 0)) && <p className={"text-sm " + (magasins.acheteurs?.souci ? "text-warn" : "text-ink-2")} data-acheteurs>
+                {(comptes.some((c) => c.linked && !c.missing.includes("read_orders")) || (cle === "woocommerce" && ici.length > 0)) && <p className={"text-sm " + (magasins.acheteurs?.souci ? "text-warn" : "text-ink-2")} data-acheteurs>
                   {t("Une fois par jour, le Studio lit vos commandes, sans rien y changer : elles font vos chiffres, et vos acheteurs se rangent dans vos ", "Once a day, the Studio reads your orders, without changing anything: they make your figures, and your buyers are added to your ")}
                   <Link href={`/studio/${id}/gestion?vue=clients`} className="font-medium text-ink underline underline-offset-4">{t("Clients", "Customers")}</Link>.
                   {magasins.acheteurs?.souci ? " " + t(`À savoir : ${magasins.acheteurs.souci}.`, `Note: ${magasins.acheteurs.souci}.`) : magasins.acheteurs?.lueLe ? t(` Dernière lecture le ${new Date(magasins.acheteurs.lueLe).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}.`, ` Last read on ${new Date(magasins.acheteurs.lueLe).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}.`) : ""}
