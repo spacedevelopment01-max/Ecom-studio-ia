@@ -174,6 +174,18 @@ export function liveSalon(projectId: string): Salon {
   return r;
 }
 
+/** L'agenda du Studio a déjà pris des rendez-vous pour ce projet. */
+export const aDesRendezVous = (projectId: string): boolean => (ensureTables(), !!one("SELECT 1 FROM salon_appointments WHERE project_id = ? LIMIT 1", projectId));
+/**
+ * Réservations fermées dans l'agenda du Studio : un rendez-vous déjà pris se lit et s'annule toujours (24 décembre 2026 : « Gérer votre rendez-vous » menait à
+ * une page introuvable). Rien de nouveau ne se prend. Un thème en démonstration, lui, n'a pas de vrais rendez-vous.
+ */
+export function salonQuiGarde(projectId: string): Salon {
+  if (!/^[\w-]{1,64}$/.test(projectId)) throw new BookingError("not_found", 404);
+  const r = salonOf(projectId);
+  return r.mode === "live" || r.accountPath === `/rdv/${projectId}` ? r : liveSalon(projectId);
+}
+
 /** Agenda occupé d'une date (rendez-vous confirmés), en excluant éventuellement un rendez-vous (déplacement). */
 export function busyFor(projectId: string, date: string, exceptId = ""): Busy {
   ensureTables();
@@ -309,7 +321,7 @@ function appointmentsFor(t: Token): Appointment[] {
 
 /** Espace client : informations (jeton client) et rendez-vous à venir / passés. */
 export function me(projectId: string, token: string, at = now()) {
-  liveSalon(projectId);
+  salonQuiGarde(projectId);
   const t = tokenOf(projectId, token, at);
   const r = salonOf(projectId);
   const nowIn = core.nowIn(r.config.timezone, at);
@@ -378,7 +390,7 @@ export function moveAppointment(projectId: string, token: string, number: string
 
 /** Annulation explicite : le rendez-vous n'est plus actif et libère son créneau. Refusée dans le délai réglé par le salon. */
 export function cancelAppointment(projectId: string, token: string, number: string, at = now()) {
-  const r = liveSalon(projectId);
+  const r = salonQuiGarde(projectId);
   return tx(() => {
     const t = tokenOf(projectId, token, at);
     const a = ownedAppointment(projectId, t, number);

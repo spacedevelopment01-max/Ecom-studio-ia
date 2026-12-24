@@ -11,7 +11,7 @@ import { premierDuMois } from "@/lib/i18n";
 type Prestation = { id: string; nom: string; detail: string; duree: number; prix: number | null; des: boolean };
 type Rdv = { number: string; status: string; service: string; serviceName: string; staff: string; date: string; time: string; duration: number; price: number | null };
 type Langue = "fr" | "en";
-type Props = { pid: string; /** La langue du projet : celle dans laquelle l'entreprise parle à ses clients. */ langue?: Langue; nom: string; adresse: string; telephone: string; delai: number; horizon: number; fuseau: string; prestations: Prestation[]; equipe: { id: string; nom: string; titre: string }[] };
+type Props = { pid: string; /** Plus aucune réservation en ligne : un rendez-vous déjà pris se retrouve et s'annule, rien d'autre. */ ferme?: boolean; /** La langue du projet : celle dans laquelle l'entreprise parle à ses clients. */ langue?: Langue; nom: string; adresse: string; telephone: string; delai: number; horizon: number; fuseau: string; prestations: Prestation[]; equipe: { id: string; nom: string; titre: string }[] };
 
 const duree = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, "0")}` : ""}`);
 const ERREURS: Record<string, [string, string]> = {
@@ -102,7 +102,8 @@ export function Reserver(p: Props) {
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([t], { type: "text/calendar" })); a.download = "rendez-vous.ics"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
   const s = p.prestations.find((x) => x.id === (deplace ? mien?.service : prestation));
-  const choix = !!s && (!mien || deplace);
+  const choix = !p.ferme && !!s && (!mien || deplace);
+  const joindre = p.telephone ? t(`appelez le ${p.telephone}`, `call ${p.telephone}`) : t("contactez directement l'entreprise", "contact the business directly");
   const reste = mien ? minutesAvant(mien, p.fuseau) : 0, passe = !!mien && reste < 0;
   /** Trop près du rendez-vous : on le dit d'emblée au lieu de laisser essayer (la même règle que le serveur). */
   const fige = !!mien && reste <= p.delai * 60;
@@ -134,18 +135,20 @@ export function Reserver(p: Props) {
               <>
                 <div className="flex flex-wrap gap-2">
                   <button type="button" className={bouton} onClick={agenda}><Download className="size-4" />{t("Ajouter à mon agenda", "Add to my calendar")}</button>
-                  {!fige && <button type="button" className={discret} onClick={() => { setDeplace(true); setMoment(null); setErreur(""); }}>{t("Déplacer", "Move")}</button>}
+                  {!fige && !p.ferme && <button type="button" className={discret} onClick={() => { setDeplace(true); setMoment(null); setErreur(""); }}>{t("Déplacer", "Move")}</button>}
                   {!fige && <button type="button" className={discret} onClick={() => setSur(true)}>{t("Annuler", "Cancel")}</button>}
                 </div>
                 {sur && <div className="grid gap-3 rounded-2xl bg-[#f7f6f3] p-4 text-sm"><p>{t("Voulez-vous vraiment annuler ce rendez-vous ?", "Do you really want to cancel this appointment?")}</p><div className="flex flex-wrap gap-2"><button type="button" className={bouton} disabled={envoi} onClick={annuler}>{t("Oui, annuler", "Yes, cancel it")}</button><button type="button" className={discret} onClick={() => setSur(false)}>{t("Non, le garder", "No, keep it")}</button></div></div>}
                 {fige ? <p className="text-sm text-black/70">{t(`Il a lieu dans moins de ${p.delai} heures. Pour le changer, ${p.telephone ? `appelez le ${p.telephone}` : "contactez directement l'entreprise"}.`, `It takes place in less than ${p.delai} hours. To change it, ${p.telephone ? `call ${p.telephone}` : "contact the business directly"}.`)}</p> : p.delai > 0 && <p className="text-xs text-black/60">{t(`Vous pouvez le changer ici jusqu'à ${p.delai} heures avant.`, `You can change it here up to ${p.delai} hours before.`)}</p>}
               </>
             )}
-            {mien.status === "canceled" && <button type="button" className={`${bouton} justify-self-start`} onClick={() => { setMien(null); setJeton(""); setMoment(null); cle.current = ""; window.history.replaceState(null, "", window.location.pathname); }}>{t("Prendre un autre rendez-vous", "Book another appointment")}</button>}
+            {p.ferme && mien.status === "confirmed" && !passe && !fige && <p className="text-sm text-black/70">{t(`Pour changer de moment, ${joindre} : les réservations en ligne sont fermées.`, `To change the time, ${joindre}: online booking is closed.`)}</p>}
+            {mien.status === "canceled" && !p.ferme && <button type="button" className={`${bouton} justify-self-start`} onClick={() => { setMien(null); setJeton(""); setMoment(null); cle.current = ""; window.history.replaceState(null, "", window.location.pathname); }}>{t("Prendre un autre rendez-vous", "Book another appointment")}</button>}
           </section>
         )}
 
-        {!mien && (
+        {!mien && p.ferme && <p className="rounded-2xl bg-white p-5 shadow-sm" data-rdv-ferme>{t(`Les réservations en ligne sont fermées pour le moment. Pour un rendez-vous, ${joindre}.`, `Online booking is closed for now. For an appointment, ${joindre}.`)}</p>}
+        {!mien && !p.ferme && (
           <section className="grid gap-3">
             <h2 className="text-lg font-semibold">{t("De quoi avez-vous besoin ?", "What do you need?")}</h2>
             {!p.prestations.length && <p className="text-sm">{t("Aucune prestation n'est ouverte à la réservation pour le moment.", "No service is open for booking right now.")}</p>}

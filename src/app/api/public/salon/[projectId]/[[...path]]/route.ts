@@ -17,7 +17,7 @@
  */
 import { prevenirLeProfessionnel } from "@/lib/rdv-messages";
 import { accordParLaPersonne } from "@/lib/suivi/carnet";
-import { BookingError, availability, cancelAppointment, createAppointment, liveSalon, login, logout, lookup, me, monthAvailability, moveAppointment, publicView, register, saveRequest, sendConfirmation, tokenOf, updateMe } from "@/lib/salon/booking";
+import { BookingError, availability, cancelAppointment, createAppointment, liveSalon, login, logout, lookup, me, monthAvailability, moveAppointment, publicView, register, salonQuiGarde, saveRequest, sendConfirmation, tokenOf, updateMe } from "@/lib/salon/booking";
 import { one } from "@/lib/db";
 import { clientIp, rateTake } from "@/lib/rate-limit";
 
@@ -75,7 +75,7 @@ export async function GET(req: Request, ctx: Ctx) {
       return json(monthAvailability(projectId, { ...slot, month: q.get("month") ?? "", exceptId: exceptId(req, projectId, q.get("except")) }));
     }
     if (path.length === 1 && path[0] === "me") {
-      liveSalon(projectId);
+      salonQuiGarde(projectId);
       if (limited(req, projectId, "me", 120)) return json({ error: "rate" }, 429);
       return json(me(projectId, token(req)));
     }
@@ -117,7 +117,7 @@ export async function POST(req: Request, ctx: Ctx) {
       return json({ ok: true });
     }
     if (path.length === 3 && path[0] === "appointments" && (path[2] === "move" || path[2] === "cancel")) {
-      liveSalon(projectId);
+      (path[2] === "cancel" ? salonQuiGarde : liveSalon)(projectId);
       if (limited(req, projectId, "change", 30)) return json({ error: "rate" }, 429);
       const appointment = path[2] === "cancel" ? cancelAppointment(projectId, token(req), path[1]) : moveAppointment(projectId, token(req), path[1], { date: s("date"), time: s("time") });
       prevenirLeProfessionnel(projectId, appointment, path[2] === "cancel" ? "annule" : "deplace");

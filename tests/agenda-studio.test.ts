@@ -153,6 +153,27 @@ describe("chacun est prévenu", () => {
   });
 });
 
+describe("les réservations fermées", () => {
+  it("un rendez-vous déjà pris se retrouve et s'annule ; rien de nouveau ne se prend, et la page le dit", async () => {
+    const { renderToStaticMarkup } = await import("react-dom/server"), Page = (await import("@/app/rdv/[projectId]/page")).default, { GET, POST } = await import("@/app/api/public/salon/[projectId]/[[...path]]/route");
+    const page = async (projectId: string) => renderToStaticMarkup((await Page({ params: Promise.resolve({ projectId }) })) as never);
+    const pid = await ouvert(), jamais = await ouvert(), { appointment, clientToken } = createAppointment(pid, client()), path = (...x: string[]) => ({ params: Promise.resolve({ projectId: pid, path: x }) }) as never, jeton = { "x-client-token": clientToken!, "content-type": "application/json" };
+    setRdvLive(pid, false); setRdvLive(jamais, false);
+    expect((await (await GET(new Request("http://studio.test/x", { headers: jeton }), path("me"))).json()).upcoming[0].number).toBe(appointment.number);
+    const geste = (quoi: string, corps: object) => POST(new Request("http://studio.test/x", { method: "POST", headers: jeton, body: JSON.stringify(corps) }), path("appointments", appointment.number, quoi));
+    expect((await geste("move", { date: mardi, time: "11:00" })).status).toBe(403);
+    expect((await (await geste("cancel", {})).json()).appointment.status).toBe("canceled");
+    expect(() => createAppointment(pid, client({ time: "11:00" }))).toThrow("not_live");
+    const html = await page(pid);
+    expect(html).toContain("Les réservations en ligne sont fermées pour le moment.");
+    expect(html).not.toContain("De quoi avez-vous besoin");
+    // Une page qui n'a jamais servi à personne reste introuvable.
+    await expect(page(jamais)).rejects.toThrow();
+    setRdvLive(pid, true);
+    expect(await page(pid)).toContain("De quoi avez-vous besoin");
+  });
+});
+
 describe("« recevoir les nouvelles », coché en réservant", () => {
   it("se lit dans le carnet du professionnel, se retire quand la personne le décoche, et ne touche pas ce qu'il a noté lui-même", async () => {
     const { prevenirLeProfessionnel } = await import("@/lib/rdv-messages"), { accordParLaPersonne, noterAccord, refuse } = await import("@/lib/suivi/carnet");
