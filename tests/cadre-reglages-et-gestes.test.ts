@@ -307,6 +307,12 @@ describe("la page des projets", () => {
 });
 
 describe("le choix d'un fichier et le suivi des tâches", () => {
+  it("un fichier ajouté qui ne va pas à cet endroit le dit ; ce qu'il prépare pour un appel l'attend jusqu'à la réservation", () => {
+    expect(ecran("common.tsx")).toMatch(/const ailleurs = r\.assets\.find\(\(a\) => !ok\.includes\(a\)\);\s*setError\(\[ailleurs && t\(`« \$\{ailleurs\.name\} » est rangé dans vos fichiers, mais ne peut pas servir ici\.`/);
+    const appels = ecran("calls.tsx");
+    expect(appels).toMatch(/useBrouillon\("rendez-vous", \{ depart: "", valeur: \{ topic, phone \}/);
+    expect(appels).toMatch(/"\/api\/calls", \{ body: \{ projectId: project\.id[^\n]*\n\s*setTopic\(""\); setPhone\(""\);/);
+  });
   it("un autre guide choisi en bas de la fenêtre s'ouvre à son début, pas au milieu", () => {
     expect(ecran("tutorial.tsx")).toContain('useEffect(() => { list.current?.closest("[role=dialog]")?.scrollTo(0, 0); }, [id]);');
   });

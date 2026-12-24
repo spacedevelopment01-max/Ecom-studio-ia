@@ -127,7 +127,10 @@ export function MediaPicker({ open, onClose, onPick, multiple, kinds, title }: {
       setQ(""); setConseils(r.conseils ?? []);
       const ok = r.assets.filter((a) => !kinds || kinds.includes(a.kind as any));
       setSel((s) => (multiple ? [...s, ...ok] : ok.slice(0, 1)));
-      if (multiple && files.length > 30) setError(t("30 fichiers au plus à la fois : ajoutez les suivants maintenant.", "30 files at most at a time: add the next ones now."));
+      // Une vidéo choisie pour une photo partait dans Fichiers sans un mot : la fenêtre restait vide.
+      const ailleurs = r.assets.find((a) => !ok.includes(a));
+      setError([ailleurs && t(`« ${ailleurs.name} » est rangé dans vos fichiers, mais ne peut pas servir ici.`, `“${ailleurs.name}” is saved in your files, but can't be used here.`),
+        multiple && files.length > 30 && t("30 fichiers au plus à la fois : ajoutez les suivants maintenant.", "30 files at most at a time: add the next ones now.")].filter(Boolean).join(" "));
       await reload();
     } catch (e) { setError((e as Error).message); } finally { setSending(false); }
   };
