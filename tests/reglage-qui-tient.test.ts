@@ -2,6 +2,7 @@
  * Un réglage qui vient d'être fait ne se défait pas (24 décembre 2026, le propriétaire : « tu dois impérativement corriger tout ce genre de défauts »).
  * La page se relit toute seule pendant que le client règle quelque chose : une lecture partie avant son geste raconte l'état d'avant.
  */
+import fs from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, lireAJour } from "@/components/ui";
 import { enregistrementEnCours } from "@/lib/studio-fetch";
@@ -66,4 +67,12 @@ describe("un réglage qui vient d'être fait", () => {
       await longue;
     } finally { vi.useRealTimers(); }
   });
+});
+
+it("ce que SINA vient de finir se voit sur l'écran ouvert, dans tous les onglets", () => {
+  const ui = fs.readFileSync("src/components/ui.tsx", "utf8"), lecture = ui.slice(ui.indexOf("export function useApi"), ui.indexOf("// ---------------------------------------------------------------- notifications"));
+  expect(lecture).toMatch(/endsWith\("\/tache-finie"\)\) void load\(true\)/);
+  expect(lecture).toMatch(/setData\(\(vu\) => \(memeContenu\(vu, d\) \? vu : d\)\)/);
+  // Le projet annonce la fin d'une tâche (la réponse de SINA en est une) : c'est lui qui prévient les écrans.
+  expect(fs.readFileSync("src/components/studio/project-context.tsx", "utf8")).toMatch(/new CustomEvent\("studio:ecrit", \{ detail: `\/api\/projects\/\$\{id\}\/tache-finie` \}\)/);
 });
