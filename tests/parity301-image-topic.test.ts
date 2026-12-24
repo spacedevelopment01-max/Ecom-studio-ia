@@ -33,7 +33,7 @@ it('des instructions seules remplacent aussi la scène fermée concurrente',asyn
 });
 it('deux sujets natifs identiques sur160caractères gardent leur fin et des empreintes distinctes',async()=>{
  const f=await fixture(),prefix='Un atelier de céramique vide et lumineux. '.repeat(4).slice(0,160),a=prefix+'A'.repeat(40),b=prefix+'B'.repeat(40),ba=buildBrief(f.p,{kind:'ambiance',topic:a}),bb=buildBrief(f.p,{kind:'ambiance',topic:b});
- expect(a).toHaveLength(200);expect(ba.subject).toContain(a);expect(ba.fr!.subject).toContain(a);expect(generationPrompt(ba)).toContain(a);expect(generationPrompt(bb)).toContain(b);expect(briefHash(ba)).not.toBe(briefHash(bb));expect(NativeImageRequestSchema.safeParse({topic:a}).success).toBe(true);expect(NativeImageRequestSchema.safeParse({topic:a+'x'}).success).toBe(false);
+ expect(a).toHaveLength(200);expect(ba.subject).toContain(a);expect(ba.fr!.subject).toContain(a);expect(generationPrompt(ba)).toContain(a);expect(generationPrompt(bb)).toContain(b);expect(briefHash(ba)).not.toBe(briefHash(bb));expect(NativeImageRequestSchema.safeParse({topic:a}).success).toBe(true);expect(NativeImageRequestSchema.safeParse({topic:a.repeat(3)}).success).toBe(true);expect(NativeImageRequestSchema.safeParse({topic:a.repeat(3)+'x'}).success).toBe(false);
 });
 it('sans demande explicite le prompt et la version du brief fermé restent identiques',async()=>{
  const f=await fixture(),b=buildBrief(f.p,{kind:'ambiance',aspect:'16:9'},{peopleAllowed:false});expect(b.version).toBe(BRIEF_VERSION);expect(b.fr!.scene).toBeTruthy();expect(generationPrompt(b)).toBe(stillLifePrompt(b.fr!.scene!,{aspect:b.format.aspect,zone:b.format.textZone}));
