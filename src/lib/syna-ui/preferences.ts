@@ -71,6 +71,10 @@ export function sanitizeSynaPrefs(input: unknown): Partial<SynaUiPrefs> {
   return out;
 }
 
+/** L'apparence encore choisie quand une portée (le compte ou ce projet) est effacée ; `null` : c'est de nouveau l'appareil qui décide. */
+export const apparenceQuiReste = (s: { account: Partial<SynaUiPrefs>; project: Partial<SynaUiPrefs> | null }, effacee: "account" | "project"): SynaAppearance | null =>
+  (effacee === "account" ? s.project?.appearance : s.account.appearance) ?? null;
+
 export type ResolvedSynaPrefs = SynaUiPrefs & { accent: SynaAccent; convoWidth: number; source: Record<keyof SynaUiPrefs, "project" | "account" | "default"> };
 
 /** Réglages effectifs : projet > compte > défaut, champ par champ, avec l'origine de chaque valeur. */

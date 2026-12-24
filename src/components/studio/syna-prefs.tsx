@@ -12,7 +12,7 @@ import { studioFetch } from "@/lib/studio-fetch";
  *   personne l'a choisie ; sinon le choix déjà fait sur l'appareil est respecté.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { resolveSynaPrefs, sanitizeSynaPrefs, type ResolvedSynaPrefs, type SynaUiPrefs } from "@/lib/syna-ui/preferences";
+import { apparenceQuiReste, resolveSynaPrefs, sanitizeSynaPrefs, type ResolvedSynaPrefs, type SynaUiPrefs } from "@/lib/syna-ui/preferences";
 import { serialQueue } from "@/lib/syna-ui/serial-queue";
 
 export type StoredSynaPrefs = { account: Partial<SynaUiPrefs>; project: Partial<SynaUiPrefs> | null; updatedAt: number };
@@ -138,8 +138,18 @@ export function SynaPrefsProvider({ projectId, initial, children }: { projectId:
     write(t, { ...(t === "account" ? cur.account : cur.project ?? {}), ...patch });
   }, [scope, write]);
 
-  const resetAccount = useCallback(() => write("account", {}), [write]);
-  const clearProject = useCallback(() => { write("project", {}); setScope("account"); }, [write]);
+  // Une portée effacée emporte son apparence : sans cela, le sombre choisi restait retenu sur l'appareil et le Studio ne revenait
+  // jamais au réglage par défaut (24 décembre 2026). Elle ne bouge pas si l'autre portée en a choisi une.
+  const effacer = useCallback((target: SynaPrefsScope) => {
+    if (!apparenceQuiReste(storedRef.current, target)) {
+      delete document.documentElement.dataset.theme;
+      try { localStorage.removeItem("ecs-theme"); } catch { /* stockage indisponible */ }
+      setDeviceTheme(null);
+    }
+    write(target, {});
+  }, [write]);
+  const resetAccount = useCallback(() => effacer("account"), [effacer]);
+  const clearProject = useCallback(() => { effacer("project"); setScope("account"); }, [effacer]);
 
   // Apparence : seulement si elle a été choisie (sinon on respecte le choix déjà fait avec le bouton clair / sombre).
   const chosen = stored.project?.appearance ?? stored.account.appearance;
