@@ -163,7 +163,7 @@
   /* « Tout remettre comme au début », depuis la barre de la visite. */
   window.addEventListener("message", function (e) {
     if (e.source !== window.parent || !e.data || e.data.visite !== "remettre") return;
-    var finir = function () { try { Object.keys(localStorage).forEach(function (k) { if (/^(visite|ecs|sina|es-wait|syna)/.test(k)) localStorage.removeItem(k); }); sessionStorage.removeItem("visite-page"); } catch (x) { /* rien */ } window.parent.postMessage({ visite: "remise" }, "*"); };
+    var finir = function () { try { Object.keys(localStorage).forEach(function (k) { if (/^(visite|ecs|sina|es-wait|syna)/.test(k)) localStorage.removeItem(k); }); Object.keys(sessionStorage).forEach(function (k) { if (/^(visite|ecs-)/.test(k)) sessionStorage.removeItem(k); }); } catch (x) { /* rien */ } window.parent.postMessage({ visite: "remise" }, "*"); };
     ouvrirLeFil().then(function () { return dansLeFil("remettre"); }).then(finir, finir);
   });
   try { navigator.sendBeacon = function () { return true; }; } catch (e) { /* lecture seule */ }
