@@ -37,6 +37,11 @@ export const short = (s: string, n = 40) => {
   t = t.slice(0, Math.max(t.lastIndexOf(" "), 8));
   return t.replace(/\s+(de|des|du|la|le|les|d'|l'|et|à|au|aux|en|pour|of|the|and|to)$/i, "").replace(/[\s,;:–·•|-]+$/, "");
 };
+/** Le titre d'une question : « Café torréfié à Nantes : comment l'utiliser » trop long garde sa question (« Comment l'utiliser ? »), jamais « … : comment ». */
+export const titreDeQuestion = (s: string, n = 40): string => {
+  const t = strip(s), tail = t.split(" : ").slice(1).join(" : "), fin = (x: string) => (isQuestion(x) ? `${x}${/^(how|why|what|which|when)(?!\p{L})/iu.test(x) ? "?" : " ?"}` : x);
+  return t.length > n && tail && tail.length <= n && isQuestion(tail) ? fin(cap(tail)) : short(s, n);
+};
 /** Vraie question (« Comment l'entretenir », « Quel prix prévoir ») et non un nom ou une prestation. */
 export const isQuestion = (s: string) => /\?\s*$/.test(s.trim()) || /:\s*(comment|pourquoi|quel(le)?s?|combien|où|quand|how|why|what|which|when)(?!\p{L})/iu.test(s) || /^(?:(?:comment|pourquoi|quel(le)?s?|combien|où|quand|faut-il|peut-on|est-ce|qui|que|à quoi|de quoi|how|why|what|which|when|where|who|can|do|does|is|are|should)(?!\p{L})|qu['’])/iu.test(s.trim());
 /** Titre tiré d'une question : garde son point d'interrogation (« En quelle matière ? ») ; jamais de « ? » ajouté à
@@ -250,7 +255,8 @@ function missing(pillar: Pillar, lang: string, n: number): { hook: string; body:
   return { hook: list[n % list.length], body: "", headline: short(pillar.title) };
 }
 
-const MOTS_CREUX = /^(?:produits?|services?|offres?|marques?|activites?|prestations?|publications?|besoins?|preuves?|reponses?|questions?|nouveautes?|votre|notre|products?|brands?|offers?|needs?|proofs?|answers?|news|your|what|this)$/;
+/** Les seules rubriques dont le nom aide à être trouvé. « Question fréquente », « Idée reçue » ou « Cas d'utilisation » donnaient « #frequente », « #idee », « #utilisation ». */
+const RUBRIQUES_UTILES = /^(?:coulisses|cuisine|kitchen|atelier|workshop|rituel|ritual|quartier|recettes?|chantiers?|entretien)$/;
 export function hashtagsFor(f: VerifiedFacts, archetype: Archetype, pillar: Pillar, atom: Atom | null): string[] {
   const words = (s: string) => fold(s).split(/[^a-z0-9]+/).filter((w) => w.length > 3 && !/^(pour|avec|dans|des|les|une|and|the|with)$/.test(w));
   const out = new Set<string>();
@@ -262,8 +268,7 @@ export function hashtagsFor(f: VerifiedFacts, archetype: Archetype, pillar: Pill
     const w = words(atom.a).slice(0, 2).join("");
     if (w && w.length <= 24) out.add(cleanTag(w));
   }
-  // « #produit » ou « #service » n'aident personne à le trouver : le nom d'une rubrique ne sert que s'il dit quelque chose.
-  const pil = words(pillar.title).find((w) => !MOTS_CREUX.test(w));
+  const pil = /savoir-faire/i.test(pillar.title) ? "savoirfaire" : words(pillar.title).find((w) => RUBRIQUES_UTILES.test(w));
   if (pil) out.add(cleanTag(pil));
   out.add(cleanTag(fold(f.brand).replace(/[^a-z0-9]/g, "")));
   // De 0 à 3 mots-dièse par légende (décision du 22 novembre 2026 ; avant : 5).

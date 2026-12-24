@@ -274,7 +274,7 @@ export function nomOutil(id: string, lg: "fr" | "en"): string {
   if (o) return o.nom[lg === "fr" ? 0 : 1];
   if (id === "studio:photo-animee") return lg === "fr" ? "Photo animée par le Studio" : "Photo animated by the Studio";
   const provider = id.split(":")[0];
-  const noms: Record<string, [string, string]> = { studio: ["Le Studio (montage gratuit)", "The Studio (free edit)"], "studio-video": ["Vidéo guidée du Studio", "Studio guided video"], openai: ["Mon outil habituel", "My usual tool"] };
+  const noms: Record<string, [string, string]> = { studio: ["Le Studio (montage gratuit)", "The Studio (free edit)"], "studio-video": ["Vidéo guidée du Studio", "Studio guided video"], openai: ["L'outil habituel de SINA", "SINA's usual tool"] };
   // Un outil hors de la liste (ancienne création) : un mot simple, jamais le nom d'une société.
   return (noms[provider] ?? ["Un autre outil", "Another tool"])[lg === "fr" ? 0 : 1];
 }

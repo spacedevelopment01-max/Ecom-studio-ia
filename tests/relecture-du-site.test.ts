@@ -16,7 +16,7 @@ import { assetUrl, saveAsset } from "@/lib/library";
 import { currentTheme, loadProject, saveServices, saveThemeVersion } from "@/lib/projects";
 import { sha256 } from "@/lib/secrets";
 import { aCompleter, publishSite } from "@/lib/sites/publish";
-import { descriptionDepuis, ecrirePourGoogle, lireLaPage, LOURD, planifierRelectures, relectureDite, relectureDuMois, runRelectureJob, vueDeLaRelecture, type Relecture } from "@/lib/sites/relecture";
+import { descriptionDepuis, ecrirePourGoogle, lireLaPage, LOURD, planifierRelectures, relectureDite, relectureDuMois, retoursContraires, runRelectureJob, vueDeLaRelecture, type Relecture } from "@/lib/sites/relecture";
 import { compterVue } from "@/lib/sites/visites";
 import { customThemeExport } from "@/lib/syna-agent/custom-theme/install";
 import { pageName } from "@/lib/syna-agent/custom-theme/to-shopify";
@@ -123,6 +123,16 @@ describe("un site propre, puis chaque défaut trouvé", () => {
     expect(r.plusLourde).toBeGreaterThan(LOURD);
   }, 60_000);
 
+  it("deux réponses sur les frais de retour se disent ; une page qui explique la règle et son exception, non", () => {
+    // Vu sur l'exemple de la visite (24 décembre 2026) : la fiche disait « à notre charge », la page Questions « à ta charge ».
+    const lire = (o: Record<string, string>) => fr(() => retoursContraires(new Map(Object.entries(o).map(([k, texte]) => [k, { texte }])), (k) => k));
+    const fiche = "690 € Ajouter au panier Livraison à domicile en 3 semaines, 49 € Retours sous 14 jours, à notre charge Fabricant et sécurité";
+    const [x] = lire({ Fiche: fiche, Questions: "Qui paie le retour ? Le retour est à ta charge. Ta réponse n'est pas là ?" });
+    expect(x.dit).toBe("Ton site donne deux réponses sur les frais de retour : « Fiche » les prend à ta charge, « Questions » les laisse à ton client. Il peut exiger la première.");
+    expect(lire({ Fiche: fiche, Questions: "Qui paie le retour ? C'est nous, pendant 14 jours." })).toEqual([]);
+    expect(lire({ Conditions: "Le retour est à votre charge, sauf si l'article a un défaut : le retour est alors à notre charge.", Questions: "Le retour est à votre charge." })).toEqual([]);
+    expect(lire({ Fiche: "Livraison offerte dès 60 €. Retours sous 14 jours.", Questions: "Le retour est à votre charge." })).toEqual([]);
+  });
   it("une page que la loi demande et qui a disparu, un numéro qu'on ne peut pas toucher", async () => {
     const { pid } = await sitePropre(), spec = structuredClone(currentTheme(pid)!.spec) as ThemeSpec;
     spec.store.pages = spec.store.pages.filter((x) => !/mentions|confidentialite|cookies/.test(x.handle)); spec.store.policies = [];

@@ -345,7 +345,7 @@ export function QuickSearch({ projectId, business }: { projectId: string; busine
 }
 
 /** La largeur de chaque onglet quand ce n'est pas 6xl : la phrase qui l'ouvre s'aligne sur ce qu'il montre, à gauche comme à droite. */
-export const LARGEUR_DE_L_ONGLET: Partial<Record<TabId, string>> = { marque: "max-w-none", imprimes: "max-w-none", boutique: "max-w-none", atelier: "max-w-7xl", images: "max-w-7xl", videos: "max-w-7xl", publications: "max-w-7xl", calendrier: "max-w-7xl", publicites: "max-w-7xl", fichiers: "max-w-7xl", blog: "max-w-5xl", prompts: "max-w-5xl", carte: "max-w-5xl", realisations: "max-w-5xl", connexions: "max-w-4xl" };
+export const LARGEUR_DE_L_ONGLET: Partial<Record<TabId, string>> = { marque: "max-w-none", imprimes: "max-w-none", boutique: "max-w-none", atelier: "max-w-7xl", images: "max-w-7xl", videos: "max-w-7xl", publications: "max-w-7xl", calendrier: "max-w-7xl", publicites: "max-w-7xl", fichiers: "max-w-7xl", blog: "max-w-5xl", prompts: "max-w-5xl", carte: "max-w-5xl", realisations: "max-w-5xl", connexions: "max-w-4xl", "rendez-vous": "max-w-none" };
 
 /**
  * Repère en haut de chaque espace : une ligne discrète qui dit à quoi il sert. S'il manque quelque chose ICI, elle le dit ;

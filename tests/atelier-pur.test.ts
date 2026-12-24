@@ -349,7 +349,7 @@ describe("SINA en direct dans l'atelier (point 7) et « Mes créations » (point
   it("trois façons de faire ; le conseil d'outil en une phrase ; l'avertissement avant un risque sur l'étiquette", () => {
     expect(MODES.map((m) => m.id)).toEqual(["sina", "ensemble", "moi"]);
     const l = outilsPour("fond", tous);
-    expect(conseilOutil("fond", l, "fr")).toMatch(/^Outil conseillé pour « changer le fond » : mon outil habituel\. /);
+    expect(conseilOutil("fond", l, "fr")).toMatch(/^Outil conseillé pour « changer le fond » : l'outil habituel de SINA\. /);
     // Le client ne lit jamais le nom d'une société ni d'un modèle (22 décembre 2026) : noms des outils, règles de l'atelier.
     const lus = [...OUTILS.flatMap((o) => [...o.nom, ...o.mieux]), ...CONDITIONS.flat()].join("\n");
     expect(lus).not.toMatch(/OpenAI|GPT|Google|Veo|Flux|Black Forest|Kling|Seedance|BytePlus|Alibaba|Wan\b|Runware/i);

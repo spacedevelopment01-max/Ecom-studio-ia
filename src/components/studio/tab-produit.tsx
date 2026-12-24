@@ -115,8 +115,8 @@ function TabProduit() {
               ))}
             </ul>
           </div>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <Button variant="secondary" size="sm" icon={<Plus className="size-4" />} onClick={() => (setFacts([...facts, { key: `custom_${Date.now()}`, label: "", value: "", status: "confirmed", source: "user" }]), setDirty(true))}>{t("Ajouter une information", "Add information")}</Button>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <Button variant="secondary" icon={<Plus className="size-4" />} onClick={() => (setFacts([...facts, { key: `custom_${Date.now()}`, label: "", value: "", status: "confirmed", source: "user" }]), setDirty(true))}>{t("Ajouter une information", "Add information")}</Button>
             <Button onClick={save} loading={busy} disabled={!dirty}>{t("Enregistrer", "Save")}</Button>
           </div>
         </Card>

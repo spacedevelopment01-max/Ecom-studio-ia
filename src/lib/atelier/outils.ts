@@ -40,7 +40,7 @@ export type Outil = {
 export const OUTILS: Outil[] = [
   {
     id: "openai:gpt-image-2.6-flare", provider: "openai", model: "gpt-image-2.6-flare", kind: "image",
-    nom: ["Mon outil habituel", "My usual tool"],
+    nom: ["L'outil habituel de SINA", "SINA's usual tool"],
     mieux: ["Les plus belles scènes, la lumière et l'ombre justes ; l'outil de SINA.", "The most beautiful scenes, with accurate light and shadow; SINA's tool."],
     gestes: ["scene", "fond", "story", "carre", "retirer", "lot"], redessine: false,
     rang: { scene: 1, fond: 1, story: 1, carre: 1, retirer: 1, lot: 1 },

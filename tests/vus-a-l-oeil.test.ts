@@ -20,7 +20,7 @@ describe("chaque onglet s'ouvre bien aligné", () => {
     // Le cadre de chaque onglet : la première largeur centrée que son écran se donne. Marque, Imprimés et Boutique prennent toute la place.
     const cadre: Partial<Record<string, string>> = { publications: "src/components/studio/social-studio.tsx", calendrier: "src/components/studio/social-studio.tsx" }, faux: string[] = [];
     for (const { id } of SPACES) {
-      if (id === "pilote" || id === "rendez-vous") continue;
+      if (id === "pilote") continue;
       const src = lire(cadre[id] ?? `src/components/studio/tab-${id}.tsx`), large = [...src.matchAll(/"[^"\n]*mx-auto[^"\n]*"/g)].map((m) => m[0].match(/max-w-([4-7]xl)/)?.[1]).filter(Boolean);
       const attendu = LARGEUR_DE_L_ONGLET[id]?.replace("max-w-", "") ?? "6xl";
       if (attendu === "none" ? large.length : !large.includes(attendu)) faux.push(`${id} : la phrase est large de ${attendu}, l'onglet de ${large.join(" ou ") || "?"}`);

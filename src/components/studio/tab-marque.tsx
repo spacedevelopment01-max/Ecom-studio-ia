@@ -237,7 +237,7 @@ export default function TabMarque() {
 
       {!!shots.length && <section>
         <SectionTitle title={t("Votre marque en situation", "Your brand in real life")} />
-        <div className="grid grid-cols-2 gap-3 @lg:grid-cols-3" data-brand-shots>
+        <div className={cx("grid grid-cols-2 gap-3", shots.length === 4 ? "@4xl:grid-cols-4" : "@lg:grid-cols-3")} data-brand-shots>
           {shots.map((x, i) => <a key={i} href={x.url} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-2xl border border-line"><img src={x.url} alt="" className="h-full w-full object-cover" loading="lazy" /></a>)}
         </div>
       </section>}

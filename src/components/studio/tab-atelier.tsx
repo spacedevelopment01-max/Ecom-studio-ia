@@ -487,7 +487,7 @@ export function VideosSection({ etat, onChoisir }: { etat: Etat; onChoisir: (m: 
         </div>
         <span className="rounded-full border border-line bg-card px-3 py-1.5 text-[13px]" data-atelier-plafond>{plafond}</span>
       </div>
-      <div className="mt-4 grid grid-cols-2 gap-3 @xl:gap-4 @4xl:grid-cols-4">
+      <div className={cx("mt-4 grid grid-cols-2 gap-3 @xl:gap-4 @4xl:grid-cols-4", etat.modelesVideos.length === 5 && "@6xl:grid-cols-5")}>
         {etat.modelesVideos.map((m, k) => {
           const photo = photos.length ? photos[k % photos.length] : null;
           const mv = MOUVEMENT_APERCU[m.geste] ?? MOUVEMENT_APERCU.fixe;

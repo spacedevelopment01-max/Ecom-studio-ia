@@ -281,6 +281,15 @@ function pagesQuiManquent(p: Project, pages: Map<string, PageLue>, nom: (c: stri
 const SANS_GOOGLE = /mentions|l[ée]gal|confidentialit|cookies|\bcgv\b|conditions|donnees-et|privacy|connexion|mon-compte|mot-de-passe|commande|confirmation|envoyee|merci|favoris|alertes|mon-espace|mes-adresses|informations-personnelles|retrouver|panier/i;
 const phrasesDe = (x: string) => x.match(/[^.!?…]+(?:[.!?…]+(?=\s|$)|$)/g)?.map((y) => y.trim()).filter(Boolean) ?? [];
 /** Une description faite de ses propres phrases, entières : jamais une phrase coupée ni inventée, jamais la même que celle d'une autre page (`prises`). */
+const RETOUR_NOUS = /(?:retours?|renvoi|returns?)\b[^.!?]{0,60}?(?:à notre charge|à nos frais|at our (?:own )?(?:expense|cost))|\bretours? (?:est |sont )?(?:gratuits?|offerts?)\b|\bfree returns?\b/i;
+const RETOUR_LUI = /(?:retours?|renvoi|returns?)\b[^.!?]{0,60}?(?:à (?:ta|votre) charge|à (?:tes|vos) frais|at your (?:own )?(?:expense|cost))/i;
+/** Deux réponses sur les frais de retour : l'acheteur retient celle qui l'arrange, et il peut l'exiger. Une page qui dit les deux (« à votre charge, sauf défaut ») explique une règle : elle ne compte pas. */
+export function retoursContraires(pages: Map<string, Pick<PageLue, "texte">>, nom: (cle: string) => string): Point[] {
+  const lues = [...pages].map(([cle, x]) => ({ cle, nous: RETOUR_NOUS.test(x.texte), lui: RETOUR_LUI.test(x.texte) })), nous = lues.find((x) => x.nous && !x.lui), lui = lues.find((x) => x.lui && !x.nous);
+  if (!nous || !lui) return [];
+  return [{ cle: "retours:deux-reponses", genre: "manque", onglet: null, dit: L(`Ton site donne deux réponses sur les frais de retour : ${g(nom(nous.cle))} les prend à ta charge, ${g(nom(lui.cle))} les laisse à ton client. Il peut exiger la première.`, `Your site gives two answers about return costs: ${g(nom(nous.cle))} says you pay, ${g(nom(lui.cle))} says the customer pays. They can hold you to the first.`), demande: L("Mon site dit deux choses sur les frais de retour. Rappelle-moi ce que j'ai décidé, puis écris la même réponse partout.", "My site says two things about return costs. Remind me what I decided, then write the same answer everywhere.") }];
+}
+
 export function descriptionDepuis(page: Pick<PageLue, "phrases">, prises: ReadonlySet<string> = new Set()): string {
   const l = page.phrases.filter((x) => x.length >= 30 && !/\[|À compléter|\d{5}/i.test(x)).flatMap(phrasesDe);
   for (let debut = 0; debut < l.length; debut++) {
@@ -436,6 +445,7 @@ async function relire(p: Project, at: number): Promise<Relecture | null> {
   if (lues.some((x) => { const ecrits = x.texte.replace(/\D/g, ""); return numeros.some((n) => ecrits.includes(n)); }) && !lues.some((x) => x.liens.some((l) => /^tel:/i.test(l.href)))) aCorriger.push({ cle: "lien:telephone", genre: "lien", onglet: null, dit: L("Ton numéro est écrit sur ton site, mais il ne s'appelle pas d'un doigt sur un téléphone.", "Your number is written on your site, but people can't tap it to call on a phone."), demande: L("Fais que mon numéro de téléphone s'appelle d'un doigt partout sur mon site.", "Make my phone number tappable everywhere on my site.") });
   aCorriger.push(...constatsDesManques(pages, s.bloquants, nom, net(s.spec.store.shopName || p.name)));
   aCorriger.push(...pagesQuiManquent(p, pages, nom));
+  if (boutique) aCorriger.push(...retoursContraires(pages, nom));
 
   const photos = await peser(s.spec, pages), lourdes = photos.filter((x) => x.poids > LOURD).sort((a, b) => b.poids - a.poids), perdues = [...new Map(photos.filter((x) => x.poids < 0).map((x) => [x.nom, x])).values()];
   if (perdues.length) aCorriger.push({ cle: "photo:perdue", genre: "photo", onglet: "boutique", dit: perdues.length > 1 ? L(`${perdues.length} photos ne s'affichent plus (${liste([...new Set(perdues.map((x) => nom(x.page)))], 3)}).`, `${perdues.length} photos no longer show (${liste([...new Set(perdues.map((x) => nom(x.page)))], 3)}).`) : L(`Sur ${g(nom(perdues[0].page))}, une photo ne s'affiche plus.`, `On ${g(nom(perdues[0].page))}, a photo no longer shows.`), demande: L(`Remplace les photos qui ne s'affichent plus sur ${liste([...new Set(perdues.map((x) => nom(x.page)))], 5)}.`, `Replace the photos that no longer show on ${liste([...new Set(perdues.map((x) => nom(x.page)))], 5)}.`) });

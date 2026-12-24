@@ -11,7 +11,7 @@
  * La rotation d'une semaine à l'autre vient de la mémoire éditoriale (`memory.ts`) : produit présenté, matière et
  * tournure avancent à chaque passage.
  */
-import type { Atom, Tpl } from "./copy";
+import { short, titreDeQuestion, type Atom, type Tpl } from "./copy";
 import { fold } from "../seo-v2/lang";
 import type { Objective, Pillar } from "./strategy";
 import type { PostFormat } from "./platforms";
@@ -42,12 +42,6 @@ const fold2 = (s: string) => fold(s).replace(/[^a-z0-9]/g, "");
 const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 const low = (s: string) => (s ? s.charAt(0).toLowerCase() + s.slice(1) : s);
 const strip = (s: string) => s.trim().replace(/[.!?\s]+$/, "");
-const short = (s: string, n = 40) => {
-  const t = cap(strip(s));
-  if (t.length <= n) return t;
-  const cut = t.slice(0, n + 1);
-  return cut.slice(0, Math.max(cut.lastIndexOf(" "), 8)).replace(/\s+(de|des|du|la|le|les|et|à|au|en|pour|of|the|and|to)$/i, "");
-};
 /** Nom d'un produit ou d'une prestation : jamais mis en minuscule (« Sérum Éclat », « Mâcon »). */
 const nm = (x: Atom) => (x.kind === "item" || x.kind === "offer" ? strip(x.a) : low(strip(x.a)));
 /** Valeur confirmée (souvent un nom propre ou une mesure) : telle quelle. */
@@ -167,18 +161,18 @@ export const BANKS: Record<string, T> = {
   },
   faq: {
     fr: [
-      (x) => ({ hook: `Question fréquente : ${isQ(x) ? `${low(strip(x.a))} ?` : `${low(strip(x.a))}.`}`, body: body(x, "votre réponse", "your answer", "fr"), headline: short(x.a) }),
-      (x) => ({ hook: `On nous demande souvent : ${isQ(x) ? `${low(strip(x.a))} ?` : `${low(strip(x.a))}.`}`, body: body(x, "votre réponse en deux phrases", "your two-sentence answer", "fr"), headline: short(x.a) }),
-      (x) => ({ hook: isQ(x) ? `${q(x)} On vous répond.` : `${cap(strip(x.a))} : on vous répond.`, body: body(x, "votre réponse", "your answer", "fr"), headline: short(x.a) }),
+      (x) => ({ hook: `Question fréquente : ${isQ(x) ? `${low(strip(x.a))} ?` : `${low(strip(x.a))}.`}`, body: body(x, "votre réponse", "your answer", "fr"), headline: titreDeQuestion(x.a) }),
+      (x) => ({ hook: `On nous demande souvent : ${isQ(x) ? `${low(strip(x.a))} ?` : `${low(strip(x.a))}.`}`, body: body(x, "votre réponse en deux phrases", "your two-sentence answer", "fr"), headline: titreDeQuestion(x.a) }),
+      (x) => ({ hook: isQ(x) ? `${q(x)} On vous répond.` : `${cap(strip(x.a))} : on vous répond.`, body: body(x, "votre réponse", "your answer", "fr"), headline: titreDeQuestion(x.a) }),
     ],
-    en: [(x) => ({ hook: `FAQ: ${low(strip(x.a))}${isQ(x) ? "?" : "."}`, body: body(x, "", "your answer", "en"), headline: short(x.a) })],
+    en: [(x) => ({ hook: `FAQ: ${low(strip(x.a))}${isQ(x) ? "?" : "."}`, body: body(x, "", "your answer", "en"), headline: titreDeQuestion(x.a) })],
   },
   myth: {
     fr: [
-      (x) => ({ hook: isQ(x) ? `${q(x)} Une idée reçue à corriger.` : `Idée reçue : ${low(strip(x.a))}.`, body: body(x, "l'idée reçue et la réalité", "the misconception and the reality", "fr"), headline: short(x.a) }),
-      (x) => ({ hook: isQ(x) ? `${q(x)} Vrai ou faux ?` : `Vrai ou faux : ${low(strip(x.a))} ?`, body: body(x, "la bonne réponse", "the right answer", "fr"), headline: short(x.a) }),
+      (x) => ({ hook: isQ(x) ? `${q(x)} Une idée reçue à corriger.` : `Idée reçue : ${low(strip(x.a))}.`, body: body(x, "l'idée reçue et la réalité", "the misconception and the reality", "fr"), headline: titreDeQuestion(x.a) }),
+      (x) => ({ hook: isQ(x) ? `${q(x)} Vrai ou faux ?` : `Vrai ou faux : ${low(strip(x.a))} ?`, body: body(x, "la bonne réponse", "the right answer", "fr"), headline: titreDeQuestion(x.a) }),
     ],
-    en: [(x) => ({ hook: isQ(x) ? `${q(x)} A misconception to fix.` : `Misconception: ${low(strip(x.a))}.`, body: body(x, "", "the misconception and the reality", "en"), headline: short(x.a) })],
+    en: [(x) => ({ hook: isQ(x) ? `${q(x)} A misconception to fix.` : `Misconception: ${low(strip(x.a))}.`, body: body(x, "", "the misconception and the reality", "en"), headline: titreDeQuestion(x.a) })],
   },
   technical: {
     fr: [

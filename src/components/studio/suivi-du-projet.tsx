@@ -60,11 +60,15 @@ export function PublicationAEnvoyer({ x, projectId, deja = false }: { x: Journee
     catch (e) { setEtat(""); setErreur((e as Error).message); }
   };
   return (
-    <li className="flex gap-3 py-3" data-a-publier>
-      {image && <img src={image.thumb} alt="" className="h-24 w-auto max-w-28 shrink-0 self-start rounded-xl bg-paper-2 object-contain" />}
-      <div className="min-w-0 flex-1">
+    <li className="@container py-3" data-a-publier>
+      {/* Au téléphone, les gestes passent sous l'image, sur toute la largeur : à côté d'elle, ils s'empilaient un par ligne. */}
+      <div className={cx("grid gap-x-3", image && "grid-cols-[auto_minmax(0,1fr)]")}>
+      {image && <img src={image.thumb} alt="" className="h-24 w-auto max-w-28 self-start rounded-xl bg-paper-2 object-contain @md:row-span-2" />}
+      <div className="min-w-0">
         <p className="text-sm">{x.time ? <><span className="font-medium">{x.time.replace(":", " h ")}</span> · {x.networkLabel}</> : <span className="font-medium">{x.networkLabel}</span>}</p>
         {x.title && <p className="mt-0.5 text-sm text-ink-2 [overflow-wrap:anywhere]">{x.title}</p>}
+      </div>
+      <div className={cx("min-w-0", image && "col-span-2 @md:col-span-1 @md:col-start-2")}>
         <div className="mt-2 flex flex-wrap gap-2">
           {envoi.pret && !parti && <button type="button" onClick={envoyer} className={cx(geste, "border-ink bg-ink text-paper")} data-envoyer><Share2 className="size-3.5" aria-hidden />{t(`Envoyer vers ${x.networkLabel}`, `Send to ${x.networkLabel}`)}</button>}
           {image && !envoi.pret && <button type="button" onClick={() => void enregistrerTout(x.files.map((f) => ({ url: f.href, nom: f.fileName })))} className={geste} data-prendre><Download className="size-3.5" aria-hidden />{video ? t("Prendre la vidéo", "Get the video") : x.files.length > 1 ? t(`Prendre les ${x.files.length} images`, `Get the ${x.files.length} images`) : t("Prendre l'image", "Get the image")}</button>}
@@ -74,6 +78,7 @@ export function PublicationAEnvoyer({ x, projectId, deja = false }: { x: Journee
         </div>
         {envoi.pret && x.copyText && <p className="mt-1.5 text-xs text-muted">{copie ? t("Ton texte est copié : colle-le dans l'application.", "Your text is copied: paste it in the app.") : t("Ton texte se copie tout seul : il te reste à le coller.", "Your text copies itself: just paste it.")}</p>}
         {erreur && <p role="alert" className="mt-1 text-xs text-bad">{erreur}</p>}
+      </div>
       </div>
     </li>
   );

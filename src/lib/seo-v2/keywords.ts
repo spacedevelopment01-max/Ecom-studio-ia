@@ -11,6 +11,7 @@ import type { Project } from "../projects";
 import { resolveProductCategory } from "../image-v2/categories";
 import { metierCherche, tradeOf } from "../brain/trade";
 import { fold, langPack } from "./lang";
+import { enPhrase } from "../typographie";
 import { tradeTopics, topicLabel } from "./trade-topics";
 import type { ContentLang, Keyword, KeywordCluster, KeywordMetrics, KeywordResearch, PageRef, SearchIntent } from "./types";
 
@@ -68,7 +69,7 @@ export function researchKeywords(p: Project, lang: ContentLang, pages: PageRef[]
       theme: label,
       primary: kw(loc(label.toLowerCase()), city ? "local" : "commercial", "métier + ville de la zone saisie"),
       variants: [kw(loc(prix(label)), "transactional", "métier + prix"), ...(city ? [kw(`${label} ${L.modifiers.review} ${city}`, "commercial", "avis locaux")] : [])],
-      questions: [L.questions.choose(label.toLowerCase()), L.questions.price(label.toLowerCase())],
+      questions: [L.questions.choose(enPhrase(label)), L.questions.price(enPhrase(label))],
       page: pageOf("home"),
     });
     // Une page par prestation déclarée ; ses spécialités du métier (déclarées) deviennent des variantes.
@@ -79,7 +80,7 @@ export function researchKeywords(p: Project, lang: ContentLang, pages: PageRef[]
         theme: s.name.trim(),
         primary: kw(loc(s.name.trim().toLowerCase()), city ? "local" : "commercial", "prestation déclarée + ville"),
         variants: [...sub.map((t) => kw(loc(topicLabel(t, lang)), city ? "local" : "commercial", "spécialité du métier présente dans la prestation")), kw(`${s.name.trim().toLowerCase()} ${L.modifiers.price}`, "transactional", "prestation + prix")],
-        questions: [...(lang === "fr" ? sub.flatMap((t) => t.questionsFr) : []), L.questions.time(s.name.trim().toLowerCase())].slice(0, 5),
+        questions: [...(lang === "fr" ? sub.flatMap((t) => t.questionsFr) : []), L.questions.time(enPhrase(s.name.trim()))].slice(0, 5),
         page: pageOf("service", s.name),
       });
     }
@@ -102,14 +103,14 @@ export function researchKeywords(p: Project, lang: ContentLang, pages: PageRef[]
       theme: name,
       primary: kw(base, "commercial", "catégorie du produit"),
       variants: [kw(`${L.modifiers.buy} ${base}`, "transactional", "achat"), kw(prix(base), "transactional", "prix"), kw(name, "navigational", "nom du produit (recherche de marque)")],
-      questions: [...p.product.questions.filter((q) => q.answer).map((q) => q.question.trim().replace(/\s*\?\s*$/, "").toLowerCase()), L.questions.how(subject.toLowerCase())].slice(0, 5),
+      questions: [...p.product.questions.filter((q) => q.answer).map((q) => enPhrase(q.question.trim().replace(/\s*\?\s*$/, ""))), L.questions.how(enPhrase(subject))].slice(0, 5),
       page: pageOf("product", name),
     });
     const cats = [...new Set(p.catalog.map((c) => c.category.trim()).filter(Boolean))];
-    for (const c of cats) clusters.push({ id: `cat-${id(c)}`, theme: c, primary: kw(c, "commercial", "collection du catalogue"), variants: [kw(`${L.modifiers.buy} ${c}`, "transactional", "achat"), kw(L.questions.choose(c.toLowerCase()), "informational", "critères de choix")], questions: [L.questions.which(c.toLowerCase())], page: pageOf("collection", c) });
+    for (const c of cats) clusters.push({ id: `cat-${id(c)}`, theme: c, primary: kw(c, "commercial", "collection du catalogue"), variants: [kw(`${L.modifiers.buy} ${c}`, "transactional", "achat"), kw(L.questions.choose(enPhrase(c)), "informational", "critères de choix")], questions: [L.questions.which(enPhrase(c))], page: pageOf("collection", c) });
     // Information (blog) : choisir, utiliser, entretenir — la page produit garde l'achat (pas de cannibalisation).
-    clusters.push({ id: `guide-${id(base)}`, theme: `${L.headings.criteria} — ${base}`, primary: kw(L.questions.choose(base.toLowerCase()), "informational", "guide de choix"), variants: [kw(L.questions.which(base.toLowerCase()), "informational", "choix")], questions: [L.questions.why(subject.toLowerCase())], page: null });
-    clusters.push({ id: `usage-${id(base)}`, theme: `${L.headings.usage} — ${base}`, primary: kw(L.questions.how(subject.toLowerCase()), "informational", "usage"), variants: [kw(L.questions.maintain(base.toLowerCase()), "informational", "entretien")], questions: [], page: null });
+    clusters.push({ id: `guide-${id(base)}`, theme: `${L.headings.criteria} — ${base}`, primary: kw(L.questions.choose(enPhrase(base)), "informational", "guide de choix"), variants: [kw(L.questions.which(enPhrase(base)), "informational", "choix")], questions: [L.questions.why(enPhrase(subject))], page: null });
+    clusters.push({ id: `usage-${id(base)}`, theme: `${L.headings.usage} — ${base}`, primary: kw(L.questions.how(enPhrase(subject)), "informational", "usage"), variants: [kw(L.questions.maintain(enPhrase(base)), "informational", "entretien")], questions: [], page: null });
     if (!faitsConfirmes(p).length) opportunities.push(lang === "fr" ? "Ajoutez des caractéristiques confirmées : sans elles, la fiche produit reste générique." : "Add confirmed specifications: without them the product page stays generic.");
   }
 

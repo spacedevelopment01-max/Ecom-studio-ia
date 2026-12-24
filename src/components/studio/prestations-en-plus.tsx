@@ -34,11 +34,11 @@ export function PrestationsEnPlus({ projectId, enAttente, fait }: { projectId: s
   };
   return (
     <Card className="min-w-0 p-5 sm:p-7" data-en-plus>
-      <SectionTitle title={t("Gagner autrement", "Another way to earn")}>{t("Deux prestations à votre prix, chacune avec sa page sur votre site, où l'on vous la demande. Vous encaissez comme d'habitude.", "Two services at your price, each with its own page on your site, where people ask you for it. You get paid as usual.")}</SectionTitle>
+      <SectionTitle title={t("Gagner autrement", "Another way to earn")}>{data.genres.length > 1 ? t("Deux prestations à votre prix, chacune avec sa page sur votre site, où l'on vous la demande. Vous encaissez comme d'habitude.", "Two services at your price, each with its own page on your site, where people ask you for it. You get paid as usual.") : t("Une prestation à votre prix, avec sa page sur votre site, où l'on vous la demande. Vous encaissez comme d'habitude.", "One service at your price, with its own page on your site, where people ask you for it. You get paid as usual.")}</SectionTitle>
       {dernier && <p role="status" className="mb-3 flex items-start gap-2 rounded-2xl bg-ok-soft px-4 py-3 text-sm"><Check className="mt-0.5 size-4 shrink-0 text-ok" aria-hidden /><span>{dernier.page
         ? <>{t(`« ${dernier.nom} » est dans vos prestations, et sa page dans votre site. Vos visiteurs la verront à votre prochaine mise en ligne.`, `“${dernier.nom}” is in your services, and its page on your site. Your visitors will see it next time you go online.`)} <Link href={`/studio/${projectId}/boutique`} className="font-medium underline underline-offset-4">{t("Voir mon site", "See my site")}</Link></>
         : t(`« ${dernier.nom} » est dans vos prestations. Sa page se posera quand votre site sera monté : rouvrez-la d'ici.`, `“${dernier.nom}” is in your services. Its page will be added once your site is built: open it again from here.`)}</span></p>}
-      <ul className="grid gap-3 @2xl:grid-cols-2">{data.genres.map(({ genre, deja, page }) => {
+      <ul className={data.genres.length > 1 ? "grid gap-3 @2xl:grid-cols-2" : "grid gap-3"}>{data.genres.map(({ genre, deja, page }) => {
         const m = MOTS[genre], Icone = m.icone;
         return <li key={genre} className="flex flex-col rounded-2xl border border-line bg-paper p-4" data-genre={genre} data-deja={deja ? "1" : "0"}>
           <Icone className="size-5 text-ink-2" aria-hidden />

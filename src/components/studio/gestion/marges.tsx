@@ -81,7 +81,8 @@ export default function Marges({ g, enregistrer, busy }: Props) {
         </Avis>
       )}
       <div className="flex flex-wrap items-end gap-3">
-        <label className={classe + " min-w-0 flex-1 basis-52"}>
+        {/* Au téléphone, la liste prend toute la ligne : « Nouveau » et la corbeille restent ensemble dessous. */}
+        <label className={classe + " min-w-0 flex-1 basis-full @md:basis-52"}>
           {t("Mes calculs", "My calculations")}
           <Select value={f?.id ?? ""} onChange={(e) => ouvrir(e.target.value)}>
             <option value="">{t("Nouveau calcul", "New calculation")}</option>

@@ -179,7 +179,7 @@ export function dejaRepondu(p: Project, genre: Genre): Reponses {
   return { ...r, nom: x.name, ...(prix && prix !== montantsDits(r.montants ?? [""], langueDesClients(p.id) !== "en", 60) ? { montants: prix.split(/,\s*|\s+(?:ou|or)\s+/).filter(Boolean) } : {}) };
 }
 export type VueEnPlus = { possible: boolean; genres: { genre: Genre; deja: { nom: string; prix: string } | null; page: string | null; reponses: Reponses }[] };
-/** Les deux, dans l'ordre de son métier : ce qui s'entretient d'abord pour un artisan, ce qui s'offre d'abord pour un salon ou une table. */
+/** Ce qui va à son métier : le contrat puis la carte pour un artisan ; la carte seule pour un salon, une table, un coach ou un photographe, chez qui rien ne s'entretient (un contrat déjà posé reste à sa place). */
 export function vueEnPlus(p: Project): VueEnPlus {
   const fiches = (() => { try { return fichesPour({ business: "services", activite: activiteDe(p, journeyDuProjet(p.id)?.j ?? null) }).map((f) => f.nom).join(" "); } catch { return ""; } })();
   if (p.business !== "services" || /Agence immobilière/.test(fiches)) return { possible: false, genres: [] };
@@ -188,5 +188,6 @@ export function vueEnPlus(p: Project): VueEnPlus {
     const x = laSienne(p, genre), y = sien ? sien.pages.find((s) => s.key === PAGE[genre]) : pages.find((s) => s.handle === (genre === "entretien" ? "contrat-d-entretien" : "carte-cadeau"));
     return { genre, deja: x ? { nom: x.name, prix: x.price ?? "" } : null, page: y ? (sien ? PAGE[genre] : (y as { handle: string }).handle) : null, reponses: dejaRepondu(p, genre) };
   };
-  return { possible: true, genres: (/Coiffure|Restaurant|Coach|Photographe/.test(fiches) && !/Bâtiment|Réparation/.test(fiches) ? ["cadeau", "entretien"] as const : GENRES).map(un) };
+  const genres = (/Coiffure|Restaurant|Coach|Photographe/.test(fiches) && !/Bâtiment|Réparation/.test(fiches) ? ["cadeau", "entretien"] as const : GENRES).map(un);
+  return { possible: true, genres: genres[0].genre === "cadeau" ? genres.filter((g) => g.genre === "cadeau" || g.deja || g.page) : genres };
 }

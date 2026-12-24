@@ -161,9 +161,9 @@ describe("les autres cas", () => {
     expect(() => fr(() => ajouterEnPlus(loadProject(boutique), CADEAU))).toThrow(/comme un produit, chez votre plateforme/);
     expect(fr(() => vueEnPlus(loadProject(boutique)))).toEqual({ possible: false, genres: [] });
   });
-  it("dans l'ordre de son métier : ce qui s'offre d'abord pour un salon, ce qui s'entretient d'abord pour un dépanneur, rien pour une agence immobilière", async () => {
+  it("ce qui va à son métier : la carte seule pour un salon ou une table (rien ne s'y entretient), le contrat puis la carte pour un dépanneur, rien pour une agence immobilière", async () => {
     const pour = async (metier: string) => { const u = await payingUser("metier"), pid = seedHoldout(u.id, 2, "Essai"); run("UPDATE projects SET product_json=json_set(product_json,'$.category',?,'$.name',?,'$.summary','') WHERE id=?", metier, metier, pid); const s = loadProject(pid).services; run("UPDATE projects SET business_json=? WHERE id=?", JSON.stringify({ ...s, services: [] }), pid); return fr(() => vueEnPlus(loadProject(pid))); };
-    expect((await pour("Salon de coiffure")).genres.map((g) => g.genre)).toEqual(["cadeau", "entretien"]);
+    for (const metier of ["Salon de coiffure", "Restaurant", "Photographe"]) expect((await pour(metier)).genres.map((g) => g.genre), metier).toEqual(["cadeau"]);
     expect((await pour("Plomberie et chauffage")).genres.map((g) => g.genre)).toEqual(["entretien", "cadeau"]);
     expect((await pour("Agence immobilière")).possible).toBe(false);
   });
