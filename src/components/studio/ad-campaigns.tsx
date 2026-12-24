@@ -8,7 +8,7 @@ import { AiWait } from "../wait-time";
 import { useState,useRef } from "react";
 import { useEffect } from "react";
 import { Download, Megaphone, Plus, Trash2, Wand2, X } from "lucide-react";
-import { api, Badge, Button, Card, Empty, Field, Input, Modal, Select, Textarea, useApi, useToast } from "../ui";
+import { api, Badge, Button, Card, Empty, Field, Input, Modal, Select, Textarea, useApi, useQuestion, useToast } from "../ui";
 import { useProject } from "./project-context";
 import { coutProbableVous as coutProbableTexte } from "@/lib/budget-pct";
 import { AssetThumb, MediaPicker, type AssetView } from "./common";
@@ -76,6 +76,7 @@ export function CampaignsPanel({ autoNew = false }: { autoNew?: boolean } = {}) 
   const [angleId,setAngleId]=useCommunicationAngle();
   const { id, data } = useProject();
   const toast = useToast();
+  const demander = useQuestion();
   const t = useT();
   const projectLang: Lang = data?.settings.language ?? "fr";
   const svc = data?.business === "services";
@@ -85,7 +86,7 @@ export function CampaignsPanel({ autoNew = false }: { autoNew?: boolean } = {}) 
   const { data: list, error: listError, reload } = useApi<{ campaigns: Campaign[]; siteUrl?: string | null }>(`/api/projects/${id}/campaigns`);
   const remove = async (c: Campaign) => {
     const posts = c.posts.length ? t(c.posts.length > 1 ? ` Ses ${c.posts.length} publications sont gardées.` : " Sa publication est gardée.", c.posts.length > 1 ? ` Its ${c.posts.length} posts are kept.` : " Its post is kept.") : "";
-    if (!window.confirm(t(`Supprimer la campagne « ${c.name} » ? Elle ne pourra pas être retrouvée. Pour la garder de côté, rangez-la plutôt.`, `Delete the “${c.name}” campaign? It can't be recovered. To keep it aside, archive it instead.`) + posts)) return;
+    if (!(await demander({ titre: t(`Supprimer la campagne « ${c.name} » ?`, `Delete the “${c.name}” campaign?`), texte: t("Elle ne pourra pas être retrouvée. Pour la garder de côté, rangez-la plutôt.", "It can't be recovered. To keep it aside, archive it instead.") + posts, bouton: t("Supprimer la campagne", "Delete the campaign"), danger: true }))) return;
     try {
       await api(`/api/projects/${id}/campaigns`, { method: "DELETE", body: { id: c.id } });
       toast("ok", t("Campagne supprimée.", "Campaign deleted."));
@@ -105,7 +106,7 @@ export function CampaignsPanel({ autoNew = false }: { autoNew?: boolean } = {}) 
   const ouverture = useRef(0);
   const setEdit = (e: Campaign | null | ((x: Campaign | null) => Campaign | null)) => { setModifie(true); setEditBrut(e); };
   const ouvrir = (c: Campaign | null) => { ouverture.current++; setModifie(false); setEditBrut(c && structuredClone(c)); };
-  const fermer = () => { if (modifie && !window.confirm(t("Fermer sans enregistrer ? Vos changements seront perdus.", "Close without saving? Your changes will be lost."))) return; ouvrir(null); };
+  const fermer = async () => { if (modifie && !(await demander({ titre: t("Fermer sans enregistrer ?", "Close without saving?"), texte: t("Vos changements seront perdus.", "Your changes will be lost."), bouton: t("Fermer sans enregistrer", "Close without saving"), danger: true }))) return; ouvrir(null); };
   useAdresse((u) => { const voulue = u.get("campaignId"), c = voulue ? list?.campaigns.find((x) => x.id === voulue) : null; if (!c) return; ouvrir(c); return ["campaignId"]; }, list);
   const [picker, setPicker] = useState<number | null>(null);
   const [drafting, setDrafting] = useState(false);

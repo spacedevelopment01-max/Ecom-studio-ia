@@ -153,6 +153,37 @@ export function useChoix<T>(garde: T, enregistrer: (v: T) => Promise<unknown>): 
   return [choisi ? choisi.v : garde, (v) => void tenir(v, enregistrer)];
 }
 
+// ---------------------------------------------------------------- une question avant un geste
+
+export type Question = { titre: string; texte?: ReactNode; /** Le geste lui-même (« Supprimer »), jamais « OK ». */ bouton: string; danger?: boolean; /** Une réponse à écrire avant de confirmer : le nom de la case. */ raison?: string; exemple?: string; max?: number };
+const QuestionCtx = createContext<(q: Question) => Promise<string | null>>(async () => null);
+/**
+ * UNE QUESTION DU STUDIO, AVANT CE QUI NE SE RATTRAPE PAS (24 décembre 2026). Celles du navigateur (`window.confirm`) ne s'ouvrent ni dans une page contenue dans une
+ * autre, ni dans l'application de certains téléphones, ni après « ne plus afficher » : elles répondent « non » toutes seules, et le bouton ne faisait rien, sans un mot.
+ * Rend « ok » (ou la réponse écrite) s'il confirme, null s'il renonce.
+ */
+export const useQuestion = () => useContext(QuestionCtx);
+function LaQuestion({ children }: { children: ReactNode }) {
+  const t = useT(), [q, setQ] = useState<Question | null>(null), [ecrit, setEcrit] = useState(""), suite = useRef<(r: string | null) => void>(() => {}), id = useId();
+  const poser = useCallback((x: Question) => new Promise<string | null>((r) => { suite.current(null); suite.current = r; setEcrit(""); setQ(x); }), []);
+  const finir = (r: string | null) => { setQ(null); suite.current(r); suite.current = () => {}; };
+  return (
+    <QuestionCtx.Provider value={poser}>
+      {children}
+      <Modal open={!!q} onClose={() => finir(null)} title={q?.titre ?? ""}>
+        {q && <form className="grid gap-4" data-question onSubmit={(e) => { e.preventDefault(); if (!q.raison || ecrit.trim()) finir(q.raison ? ecrit.trim() : "ok"); }}>
+          {q.texte && <div className="grid gap-2 text-sm leading-relaxed text-ink-2">{q.texte}</div>}
+          {q.raison && <Field label={q.raison} htmlFor={`${id}-r`}><Input id={`${id}-r`} value={ecrit} maxLength={q.max ?? 180} placeholder={q.exemple} required onChange={(e) => setEcrit(e.target.value)} /></Field>}
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button type="button" variant="secondary" onClick={() => finir(null)}>{t("Annuler", "Cancel")}</Button>
+            <Button type="submit" variant={q.danger ? "danger" : "primary"} disabled={!!q.raison && !ecrit.trim()}>{q.bouton}</Button>
+          </div>
+        </form>}
+      </Modal>
+    </QuestionCtx.Provider>
+  );
+}
+
 // ---------------------------------------------------------------- notifications
 
 type ToastItem = { id: number; kind: "ok" | "bad" | "info"; text: string };
@@ -174,7 +205,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, []);
   return (
     <ToastCtx.Provider value={push}>
-      {children}
+      <LaQuestion>{children}</LaQuestion>
       <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-[100] lg:bottom-4 flex flex-col items-center gap-2 px-4" role="status" aria-live="polite">
         {items.map((t) => (
           <div key={t.id} className={cx("pointer-events-auto flex w-full max-w-lg items-start gap-2 break-words rounded-2xl px-4 py-3 text-sm shadow-soft", t.kind === "bad" ? "bg-bad text-white" : t.kind === "ok" ? "bg-ink text-paper" : "bg-card text-ink border border-line")}>

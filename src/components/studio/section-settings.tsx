@@ -7,7 +7,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Check, ChevronDown, ChevronRight, Eye, EyeOff, Film, Image as ImageIcon, Loader2, Lock, Plus, Trash2, X } from "lucide-react";
-import { api, Button, cx, lireAJour, useToast } from "../ui";
+import { api, Button, cx, lireAJour, useQuestion, useToast } from "../ui";
 import { useT } from "../i18n";
 import type { AssetView } from "./common";
 import { deplace, useChoixFini, useGestes } from "./gestes";
@@ -82,6 +82,7 @@ const nu = (v: unknown) => String(v ?? "").replace(/<[^>]+>|\[\/?[a-z]\]/g, " ")
 /** `version` : identifiant de la version courante du thème ; quand elle change ailleurs (discussion, historique), le panneau
  * relit ses données SANS être remonté : blocs dépliés, défilement et champ en cours restent en place. */
 export function SectionSettingsPanel({ projectId, target, version, onClose, onChanged }: { projectId: string; /** `block`, `text` : l'élément désigné dans l'aperçu ; son champ s'ouvre et vient sous les yeux. */ target: { template: string; section: string; block?: string; text?: string }; version?: string; onClose: () => void; onChanged: () => void }) {
+  const demander = useQuestion();
   const t = useT();
   const toast = useToast();
   const [data, setData] = useState<SectionData | null>(null);
@@ -165,7 +166,7 @@ export function SectionSettingsPanel({ projectId, target, version, onClose, onCh
                     </button>
                     <button type="button" disabled={data.locked || i === 0} onClick={() => apply([{ op: "move_block", ...base, block: b.id, position: { index: i - 1 } }], t(`${b.name} remonté`, `${b.name} moved up`))} className="grid size-8 place-items-center rounded-full hover:bg-paper-2 disabled:opacity-30" aria-label={t("Monter l'élément", "Move block up")}><ArrowUp className="size-3.5" /></button>
                     <button type="button" disabled={data.locked || i === data.blocks.length - 1} onClick={() => apply([{ op: "move_block", ...base, block: b.id, position: { index: i + 1 } }], t(`${b.name} descendu`, `${b.name} moved down`))} className="grid size-8 place-items-center rounded-full hover:bg-paper-2 disabled:opacity-30" aria-label={t("Descendre l'élément", "Move block down")}><ArrowDown className="size-3.5" /></button>
-                    <button type="button" disabled={data.locked} onClick={() => { if (confirm(t(`Supprimer l'élément « ${b.name} » ? (une version précédente reste restaurable)`, `Delete block “${b.name}”? (a previous version stays restorable)`))) apply([{ op: "remove_block", ...base, block: b.id }], t(`${b.name} supprimé`, `${b.name} removed`)); }} className="grid size-8 place-items-center rounded-full text-bad hover:bg-paper-2 disabled:opacity-30" aria-label={t("Supprimer le bloc", "Delete block")}><Trash2 className="size-3.5" /></button>
+                    <button type="button" disabled={data.locked} onClick={async () => { if (await demander({ titre: t(`Supprimer « ${b.name} » ?`, `Delete “${b.name}”?`), texte: t("Vous pourrez revenir à la version précédente.", "You can go back to the previous version."), bouton: t("Supprimer", "Delete"), danger: true })) apply([{ op: "remove_block", ...base, block: b.id }], t(`${b.name} supprimé`, `${b.name} removed`)); }} className="grid size-8 place-items-center rounded-full text-bad hover:bg-paper-2 disabled:opacity-30" aria-label={t("Supprimer le bloc", "Delete block")}><Trash2 className="size-3.5" /></button>
                   </div>
                   {open && schema?.settings?.length ? (
                     <fieldset disabled={data.locked} className="grid gap-3 border-t border-line p-3 disabled:opacity-60">

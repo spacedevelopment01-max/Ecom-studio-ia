@@ -9,7 +9,7 @@ import {useSearchParams} from "next/navigation";
 import { startPolling } from "@/lib/poll";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Bold, Download, Eye, FileText, Italic, Link2, MessageCircle, MessageSquare, Plus, RotateCcw, Save, Sparkles, Trash2 } from "lucide-react";
-import { api, Badge, Button, Card, cx, Field, formatDate, Input, Select, Spinner, Textarea, useApi, useToast } from "../ui";
+import { api, Badge, Button, Card, cx, Field, formatDate, Input, Select, Spinner, Textarea, useApi, useQuestion, useToast } from "../ui";
 import { useT } from "../i18n";
 import { useProject } from "./project-context";
 import { JobProgress } from "./common";
@@ -64,6 +64,7 @@ const VERDICT: Record<string, ["ok" | "info" | "warn" | "bad", string, string]> 
 
 export function ContentPanel({ types, title }: { types: string[]; title?: string }) {
   const { id, data: projectData } = useProject();
+  const demander = useQuestion();
   const t = useT();
   const toast = useToast();
   // La langue de son projet d'abord ; il peut en choisir une autre pour ce texte.
@@ -76,7 +77,7 @@ export function ContentPanel({ types, title }: { types: string[]; title?: string
   const [job, setJob] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null), nonEnregistre = useRef(false);
   /** Changer de texte n'emporte jamais ce qui vient d'être écrit sans le demander. */
-  const ouvrir = (cle: string | null) => { if (nonEnregistre.current && cle !== open && !window.confirm(t("Fermer sans enregistrer vos modifications ?", "Close without saving your changes?"))) return false; nonEnregistre.current = false; setOpen(cle); return true; };
+  const ouvrir = async (cle: string | null) => { if (nonEnregistre.current && cle !== open && !(await demander({ titre: t("Fermer sans enregistrer ?", "Close without saving?"), texte: t("Ce que vous avez changé dans ce texte sera perdu.", "What you changed in this text will be lost."), bouton: t("Fermer sans enregistrer", "Close without saving"), danger: true }))) return; nonEnregistre.current = false; setOpen(cle); };
   const search=useSearchParams(),openedLink=useRef<string|null>(null),requestedContent=search.get('content');
   useEffect(()=>{if(!requestedContent||!data?.contents.some(c=>c.docKey===requestedContent&&types.includes(c.type)))return;const key=id+':'+requestedContent;if(openedLink.current===key)return;openedLink.current=key;ouvrir(requestedContent);},[id,data,requestedContent,types]);
   const sina = useAgentUi(), { offer } = useAgentPanel();
@@ -215,6 +216,7 @@ export function ContentPanel({ types, title }: { types: string[]; title?: string
 }
 
 function DocEditor({ projectId, docKey, onSaved, onEcrit }: { projectId: string; docKey: string; onSaved: () => void; /** Il reste (ou non) quelque chose à enregistrer. */ onEcrit: (oui: boolean) => void }) {
+  const demander = useQuestion();
   const t = useT();
   const toast = useToast();
   const base = `/api/projects/${projectId}/content/v2/${encodeURIComponent(docKey)}`;
@@ -259,7 +261,7 @@ function DocEditor({ projectId, docKey, onSaved, onEcrit }: { projectId: string;
     return { ...d, blocks };
   });
   // Mise en forme du texte sélectionné dans un paragraphe (aucune IA).
-  const wrap = (id: string, kind: "bold" | "italic" | "link") => {
+  const wrap = async (id: string, kind: "bold" | "italic" | "link") => {
     const b = doc.blocks.find((x) => x.id === id);
     if (!b || !("text" in b)) return;
     // Passage sélectionné dans le paragraphe (la sélection reste dans le champ quand on clique sur le bouton).
@@ -271,7 +273,7 @@ function DocEditor({ projectId, docKey, onSaved, onEcrit }: { projectId: string;
     if (kind === "bold") out = `**${sel}**`;
     else if (kind === "italic") out = `*${sel}*`;
     else {
-      const url = window.prompt(t("Adresse de la page (ex. /products/mon-produit) :", "Page address (e.g. /products/my-product):"));
+      const url = await demander({ titre: t("Où mène ce lien ?", "Where does this link go?"), raison: t("Adresse de la page", "Page address"), exemple: t("/products/mon-produit", "/products/my-product"), max: 500, bouton: t("Poser le lien", "Add the link") });
       if (!url) return;
       if (!/^\/(?!\/)\S*$|^https:\/\/\S+$/.test(url)) return toast("bad", t("Cette adresse n'est pas possible : une page du site (« /… ») ou une adresse qui commence par https://.", "This address isn't possible: a page of the site (\"/…\") or an address starting with https://."));
       out = `[${sel}](${url})`;
@@ -320,7 +322,7 @@ function DocEditor({ projectId, docKey, onSaved, onEcrit }: { projectId: string;
     }
   };
   const restore = async (v: number) => {
-    if (busy || (dirty && !window.confirm(t("Cette version remplacera vos modifications non enregistrées. Continuer ?", "This version will replace your unsaved changes. Continue?")))) return;
+    if (busy || (dirty && !(await demander({ titre: t("Abandonner vos modifications ?", "Discard your changes?"), texte: t("Cette version remplacera ce que vous n'avez pas enregistré.", "This version will replace what you haven't saved."), bouton: t("Revenir à cette version", "Go back to this version"), danger: true })))) return;
     setBusy(true);
     try {
       recevoir(await api<DocView>(base, { body: { action: "restore", version: v } }), doc);

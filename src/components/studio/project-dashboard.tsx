@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
-import { api, cx } from "../ui";
+import { api, cx, useQuestion } from "../ui";
 import { useT } from "../i18n";
 import { DOMAINS, DOMAIN_LABELS, domainOf, type Domain } from "@/lib/syna-agent/memory-domains";
 import { ProjectConstellation, type VieVue } from "./project-constellation";
@@ -191,9 +191,10 @@ function Fiche({ data, open }: { data: DashboardData; open: boolean }) {
 
 /** Un mot corrigé une fois vaut pour toujours, sauf s'il change d'avis : personne, pas même SINA, ne pouvait l'effacer (24 décembre 2026). */
 function MotRetenu({ projectId, mot }: { projectId: string; mot: { avoid: string; use: string } }) {
+  const demander = useQuestion();
   const t = useT(), router = useRouter(), [envoi, setEnvoi] = useState(false), [suite, relire] = useTransition(), [err, setErr] = useState("");
   const effacer = async () => {
-    if (!window.confirm(t(`Effacer cette consigne ? « ${mot.avoid} » pourra de nouveau s'écrire.`, `Delete this rule? "${mot.avoid}" may be written again.`))) return;
+    if (!(await demander({ titre: t("Effacer cette consigne ?", "Delete this rule?"), texte: t(`« ${mot.avoid} » pourra de nouveau s'écrire.`, `"${mot.avoid}" may be written again.`), bouton: t("Effacer", "Delete"), danger: true }))) return;
     setEnvoi(true); setErr("");
     try { await api(`/api/projects/${projectId}/wording`, { body: { avoid: mot.avoid, remove: true } }); relire(() => router.refresh()); }
     catch (e) { setErr((e as Error).message); } finally { setEnvoi(false); }
@@ -210,6 +211,7 @@ function MotRetenu({ projectId, mot }: { projectId: string; mot: { avoid: string
 type Edit = { type: "reponse"; champ: string; value: string } | { type: "note"; sujet: string; value: string; domaine:Domain } | { type: "fait"; sujet: string; produit?: string; value: string };
 /** Une ligne de la fiche : le client la corrige (ou l'efface, pour une note) ; la page se relit ensuite. */
 function Line({ projectId, label, value, tag, muted, corrected, edit, note }: { projectId: string; label: string; value: string; tag?: string; muted?: boolean; corrected?: boolean; edit: Edit | null; note?: boolean }) {
+  const demander = useQuestion();
   const t = useT(), router = useRouter();
   const [domain,setDomain] = useState<Domain>(edit?.type === "note" ? edit.domaine : "entreprise");
   const [editing, setEditing] = useState(false), [text, setText] = useState(edit?.value ?? ""), [envoi, setEnvoi] = useState(false), [suite, relire] = useTransition(), [err, setErr] = useState(""), busy = envoi || suite;
@@ -249,7 +251,7 @@ function Line({ projectId, label, value, tag, muted, corrected, edit, note }: { 
             <span className="flex shrink-0 gap-2 text-xs">
               <button type="button" onClick={corriger} className="text-ink-2 underline underline-offset-2">{t("Corriger", "Fix")}</button>
               {edit.type === "fait" && <button type="button" disabled={busy} onClick={() => void send({ type: "fait", sujet: edit.sujet, ...(edit.produit ? { produit: edit.produit } : {}), value: null })} className="text-muted underline underline-offset-2">{t("Ne pas le montrer", "Don't show it")}</button>}
-              {edit.type === "note" && <button type="button" disabled={busy} onClick={() => { if (window.confirm(t("Effacer cette ligne de ta fiche ?", "Delete this line from your file?"))) void send({ type: "note", sujet: edit.sujet, value: null }); }} className="text-muted underline underline-offset-2">{t("Effacer", "Delete")}</button>}
+              {edit.type === "note" && <button type="button" disabled={busy} onClick={async () => { if (await demander({ titre: t("Effacer cette ligne de ta fiche ?", "Delete this line from your file?"), bouton: t("Effacer", "Delete"), danger: true })) void send({ type: "note", sujet: edit.sujet, value: null }); }} className="text-muted underline underline-offset-2">{t("Effacer", "Delete")}</button>}
             </span>
           )}
         </dd>

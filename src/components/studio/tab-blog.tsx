@@ -13,7 +13,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Bold, Check, ClipboardCopy, Download, ExternalLink, Eye, Heading2, Heading3, ImageIcon, Lightbulb, Link2, List, Newspaper, Pencil, RefreshCw, RotateCcw, Send, Sparkles, Trash2, TriangleAlert, Wand2, X,
 } from "lucide-react";
-import { api, Badge, Button, Card, cx, Empty, Field, formatDate, Input, LinkButton, Modal, Spinner, Textarea, useApi, useToast } from "../ui";
+import { api, Badge, Button, Card, cx, Empty, Field, formatDate, Input, LinkButton, Modal, Spinner, Textarea, useApi, useQuestion, useToast } from "../ui";
 import { useLang, useT } from "../i18n";
 import { useDireASina } from "./contenus-commun";
 import { useProject } from "./project-context";
@@ -412,6 +412,7 @@ const LIGNE_VIDE = "<p><br></p>";
 /** Éditeur simple : titre, extrait, corps (mise en forme de base) avec aperçu, méta SEO repliées. */
 function ArticleEditor({ article, data, busy, confirm, onClose, onChanged, onStarted }: { article: Article; data: BlogData; busy: boolean; confirm: Confirm; onClose: () => void; onChanged: () => Promise<void> | void; onStarted: (jobId: string) => void }) {
   const { id } = useProject();
+  const demander = useQuestion();
   const t = useT();
   const toast = useToast();
   const [a, setA] = useState(article);
@@ -489,8 +490,8 @@ function ArticleEditor({ article, data, busy, confirm, onClose, onChanged, onSta
     }
   };
 
-  const close = () => {
-    if (dirty && !window.confirm(t("Fermer sans enregistrer vos modifications ?", "Close without saving your changes?"))) return;
+  const close = async () => {
+    if (dirty && !(await demander({ titre: t("Fermer sans enregistrer ?", "Close without saving?"), texte: t("Ce que vous avez changé dans cet article sera perdu.", "What you changed in this post will be lost."), bouton: t("Fermer sans enregistrer", "Close without saving"), danger: true }))) return;
     onClose();
   };
 
@@ -501,7 +502,7 @@ function ArticleEditor({ article, data, busy, confirm, onClose, onChanged, onSta
 
   const publish = async (live: boolean) => {
     // Repasser en brouillon un article en ligne le retire du blog public : confirmation explicite.
-    if (!live && online && !window.confirm(t("Retirer cet article de votre blog Shopify ? Il ne sera plus visible en ligne (il reste en brouillon dans Shopify et ici).", "Remove this post from your Shopify blog? It will no longer be visible online (it stays as a draft in Shopify and here)."))) return;
+    if (!live && online && !(await demander({ titre: t("Retirer cet article de votre blog Shopify ?", "Remove this post from your Shopify blog?"), texte: t("Il ne sera plus visible en ligne. Il reste en brouillon, dans Shopify et ici.", "It will no longer be visible online. It stays as a draft, in Shopify and here."), bouton: t("Retirer l'article", "Remove the post"), danger: true }))) return;
     setPublishing(live ? "live" : "draft");
     try {
       if (dirty && !(await save())) return;
@@ -526,7 +527,7 @@ function ArticleEditor({ article, data, busy, confirm, onClose, onChanged, onSta
   /** Site hébergé par le Studio : l'article y paraît, ou s'en retire, et le site public est remis à jour aussitôt. */
   const surMonSite = async (montrer: boolean, avecLesAutres = false, demande = true): Promise<boolean> => {
     if (publishing) return false;
-    if (!montrer && !avecLesAutres && demande && online && !window.confirm(t("Retirer cet article de votre site ? Il reste ici, en brouillon.", "Remove this post from your site? It stays here as a draft."))) return false;
+    if (!montrer && !avecLesAutres && demande && online && !(await demander({ titre: t("Retirer cet article de votre site ?", "Remove this post from your site?"), texte: t("Il reste ici, en brouillon.", "It stays here as a draft."), bouton: t("Retirer l'article", "Remove the post"), danger: true }))) return false;
     setPublishing(montrer ? "live" : "draft");
     try {
       if (montrer && dirty && !(await save())) return false;
@@ -535,7 +536,7 @@ function ArticleEditor({ article, data, busy, confirm, onClose, onChanged, onSta
       toast("ok", !montrer ? t("L'article n'est plus sur votre site.", "The post is no longer on your site.") : !data.site.heberge ? t("L'article est visible sur l'aperçu de votre site.", "The post now shows on your site preview.") : r.enLigne ? t("L'article est en ligne sur votre site.", "The post is live on your site.") : t("L'article est prêt : il paraîtra dès que votre site sera en ligne.", "The post is ready: it will appear as soon as your site is live."));
     } catch (e) {
       const x = e as Error & { code?: string };
-      if (x.code === "autres_changements" && window.confirm(`${x.message} ${t("Tout mettre en ligne maintenant ?", "Put everything live now?")}`)) { setPublishing(null); return surMonSite(montrer, true); }
+      if (x.code === "autres_changements" && await demander({ titre: t("Tout mettre en ligne maintenant ?", "Put everything live now?"), texte: x.message, bouton: t("Tout mettre en ligne", "Put everything live") })) { setPublishing(null); return surMonSite(montrer, true); }
       if (x.code !== "autres_changements") toast("bad", x.message);
       return false;
     } finally { setPublishing(null); }
@@ -553,7 +554,7 @@ function ArticleEditor({ article, data, busy, confirm, onClose, onChanged, onSta
 
   const rewriteOperation=useRef<NativeBlogOperation["current"]>(null);
   const rewrite = async () => {
-    if (dirty && !window.confirm(t("La réécriture remplacera vos modifications non enregistrées. Continuer ?", "Rewriting will replace your unsaved changes. Continue?"))) return;
+    if (dirty && !(await demander({ titre: t("Abandonner vos modifications ?", "Discard your changes?"), texte: t("La réécriture remplacera ce que vous n'avez pas enregistré.", "Rewriting will replace what you haven't saved."), bouton: t("Réécrire quand même", "Rewrite anyway"), danger: true }))) return;
     try {
       const url=`/api/projects/${id}/blog/${a.id}/rewrite`;
       const r=await startNativeBlog(url,{instruction:instruction.trim()||undefined},rewriteOperation,confirm,body=>api(url,{body}));
@@ -574,12 +575,12 @@ function ArticleEditor({ article, data, busy, confirm, onClose, onChanged, onSta
   const remove = async () => {
     // Le site hébergé par le Studio est entre nos mains : l'article en part vraiment. Sur Shopify, c'est à lui de l'y supprimer.
     const surNotreSite = online && data.site.heberge, surShopify = online && !data.site.heberge;
-    const msg = surNotreSite
-      ? t("Mettre cet article à la corbeille ? Il disparaît aussi de votre site. Vous pourrez le restaurer.", "Move this post to the trash? It also disappears from your site. You can restore it.")
+    const texte = surNotreSite
+      ? t("Il disparaît aussi de votre site. Vous pourrez le restaurer.", "It also disappears from your site. You can restore it.")
       : surShopify
-      ? t("Mettre cet article à la corbeille ? Vous pourrez le restaurer. Il reste en ligne sur Shopify tant que vous ne l'y supprimez pas.", "Move this post to the trash? You can restore it. It stays live on Shopify until you delete it there.")
-      : t("Mettre cet article à la corbeille ? Vous pourrez le restaurer.", "Move this post to the trash? You can restore it.");
-    if (!window.confirm(msg)) return;
+      ? t("Vous pourrez le restaurer. Il reste en ligne sur Shopify tant que vous ne l'y supprimez pas.", "You can restore it. It stays live on Shopify until you delete it there.")
+      : t("Vous pourrez le restaurer.", "You can restore it.");
+    if (!(await demander({ titre: t("Mettre cet article à la corbeille ?", "Move this post to the trash?"), texte, bouton: t("Mettre à la corbeille", "Move to the trash"), danger: true }))) return;
     if (surNotreSite && !(await surMonSite(false, false, false))) return;
     try {
       await api(`/api/projects/${id}/blog/${a.id}`, { method: "DELETE" });

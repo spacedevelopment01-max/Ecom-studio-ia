@@ -6,7 +6,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, Copy, Heart, Pencil, Search } from "lucide-react";
-import { api, Button, Card, cx, Input, Select, Textarea, useApi, useToast } from "../ui";
+import { api, Button, Card, cx, Input, Select, Textarea, useApi, useQuestion, useToast } from "../ui";
 import { useProject } from "./project-context";
 import { useAgentPanel, useAgentUi } from "./agent-ui-context";
 import { useLang, useT } from "../i18n";
@@ -99,7 +99,8 @@ export default function TabPrompts() {
 }
 
 /** Sa version à lui : il la change, l'envoie, la copie, ou la garde dans « Mes demandes ». */
-function MaVersion({ d, onEcrire, onCopier, onFini }: { d: DemandeAffichee; onEcrire: (texte: string) => void; onCopier: (texte: string) => void; onFini: () => void }) {
+export function MaVersion({ d, onEcrire, onCopier, onFini }: { d: DemandeAffichee; onEcrire: (texte: string) => void; onCopier: (texte: string) => void; onFini: () => void }) {
+  const demander = useQuestion();
   const t = useT(), toast = useToast();
   const [titre, setTitre] = useState(d.titre), [texte, setTexte] = useState(d.texte), [busy, setBusy] = useState(false);
   const agir = async (f: () => Promise<unknown>, dit: string) => {
@@ -109,7 +110,7 @@ function MaVersion({ d, onEcrire, onCopier, onFini }: { d: DemandeAffichee; onEc
   const garder = () => agir(() => d.mienne
     ? api(`/api/prompts/${encodeURIComponent(d.id)}`, { method: "PATCH", body: { title: titre.trim(), body: texte } })
     : api("/api/prompts", { body: { title: titre.trim(), sector: "", category: d.groupe, target: d.onglet, body: texte, basedOn: d.id } }), t("Gardée dans « Mes demandes ».", "Kept in “My requests”."));
-  const supprimer = () => window.confirm(t(`Supprimer « ${d.titre} » ?`, `Delete “${d.titre}”?`)) && agir(() => api(`/api/prompts/${encodeURIComponent(d.id)}`, { method: "DELETE" }), t("Demande supprimée.", "Request deleted."));
+  const supprimer = async () => (await demander({ titre: t(`Supprimer « ${d.titre} » ?`, `Delete “${d.titre}”?`), bouton: t("Supprimer", "Delete"), danger: true })) && agir(() => api(`/api/prompts/${encodeURIComponent(d.id)}`, { method: "DELETE" }), t("Demande supprimée.", "Request deleted."));
   const manque = titre.trim().length < 2 ? t("Donnez-lui un nom pour la garder.", "Give it a name to keep it.") : texte.trim().length < 10 ? t("Écrivez votre demande en quelques mots pour la garder.", "Write your request in a few words to keep it.") : "";
   return <form className="grid gap-3 border-t border-line p-4" onSubmit={(e) => { e.preventDefault(); void garder(); }} data-ma-version>
     <label className="grid gap-1.5 text-sm font-medium">{t("Son nom", "Its name")}<Input value={titre} maxLength={120} onChange={(e) => setTitre(e.target.value)} /></label>

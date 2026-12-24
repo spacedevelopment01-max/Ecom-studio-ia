@@ -13,7 +13,7 @@ import { useALEcran } from "../a-l-ecran";
 import { coutProbableVous as coutProbableTexte } from "@/lib/budget-pct";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, ChevronLeft, Circle, Download, Hand, History as HistoryIcon, ImagePlus, Layers, Maximize2, Minus, MoreHorizontal, Plus, Redo2, Save, Send, SlidersHorizontal, Square, Type, Undo2, X, Copy, Ratio, PenLine, Play, Sparkles } from "lucide-react";
-import { api, Button, cx, Modal, Portail, Spinner, useToast } from "../../ui";
+import { api, Button, cx, Modal, Portail, Spinner, useQuestion, useToast } from "../../ui";
 import { hauteurDuRang, prendreRang } from "../../fenetres";
 import { useLang, useT } from "../../i18n";
 import { JobProgress, MediaPicker } from "../common";
@@ -58,6 +58,7 @@ function useIsMobile() {
 
 
 export function AdEditor({ projectId, docKey: initialKey, onClose }: { projectId: string; docKey: string; onClose: () => void }) {
+  const demander = useQuestion();
   const t = useT();
   const { lang } = useLang();
   const toast = useToast();
@@ -440,7 +441,7 @@ export function AdEditor({ projectId, docKey: initialKey, onClose }: { projectId
         const result=await requestCreativeVersion(body=>api(`/api/projects/${projectId}/campaigns/v2`,{body}),quote=>{
           // Le coût probable seul (26 novembre 2026 : « Il faut arrêter de montrer des plafond aussi haut ça va faire peur aux
           // clients ») : la borne de la demande reste en coulisses, dans sa réservation.
-          return window.confirm(t(`Une nouvelle proposition s’ajoutera sans modifier cette création, avec ${quote.images} ${quote.images > 1 ? "images" : "image"}. Coût probable : ${coutProbableTexte(quote.estimatePct!, "fr")}. Continuer ?`.replace("ton budget", "votre budget"),`A new proposal will be added without changing this creative, with ${quote.images} image${quote.images === 1 ? "" : "s"}. Likely cost: ${coutProbableTexte(quote.estimatePct!, "en")}. Continue?`));
+          return demander({ titre: t("Créer une autre proposition ?", "Create another proposal?"), texte: t(`Elle s’ajoutera sans modifier cette création, avec ${quote.images} ${quote.images > 1 ? "images" : "image"}. Coût probable : ${coutProbableTexte(quote.estimatePct!, "fr")}.`.replace("ton budget", "votre budget"),`It will be added without changing this creative, with ${quote.images} image${quote.images === 1 ? "" : "s"}. Likely cost: ${coutProbableTexte(quote.estimatePct!, "en")}.`), bouton: t("Créer la proposition", "Create the proposal") }).then(Boolean);
         },creativeOperation);
         if(!result)return;
         toast("ok", t("Nouvelle proposition en préparation : elle apparaîtra dans vos créations.", "New proposal in progress: it will appear in your creatives."));
@@ -461,7 +462,7 @@ export function AdEditor({ projectId, docKey: initialKey, onClose }: { projectId
     setPanel(null);
   };
   const restore = async (version: number) => {
-    if (dirty && !window.confirm(t("Des modifications ne sont pas enregistrées : les abandonner pour restaurer cette version ?", "Some changes are not saved: discard them to restore this version?"))) return;
+    if (dirty && !(await demander({ titre: t("Abandonner vos modifications ?", "Discard your changes?"), texte: t("Elles ne sont pas enregistrées : revenir à cette version les efface.", "They aren't saved: going back to this version erases them."), bouton: t("Revenir à cette version", "Go back to this version"), danger: true }))) return;
     try {
       await api(base, { body: { action: "restore", version,expectedVersion:view?.version.version } });
       await load();
@@ -510,8 +511,8 @@ export function AdEditor({ projectId, docKey: initialKey, onClose }: { projectId
       toast("bad", `${(e as Error).message} ${t("Vérifiez les créations enregistrées avant de réessayer : la copie peut avoir été créée si la réponse a été perdue.", "Check the saved creatives before retrying: the copy may have been created if the response was lost.")}`);
     }
   };
-  const close = () => {
-    if (dirty && !window.confirm(t("Des modifications ne sont pas enregistrées. Copiez-les avant de fermer : la reprise locale n'est pas garantie. Fermer quand même ?", "Some changes are not saved. Copy them before closing: local recovery is not guaranteed. Close anyway?"))) return;
+  const close = async () => {
+    if (dirty && !(await demander({ titre: t("Fermer sans enregistrer ?", "Close without saving?"), texte: t("Vos dernières modifications ne sont pas enregistrées, et rien ne garantit de les retrouver.", "Your latest changes aren't saved, and there's no guarantee you'll find them again."), bouton: t("Fermer quand même", "Close anyway"), danger: true }))) return;
     onClose();
   };
 

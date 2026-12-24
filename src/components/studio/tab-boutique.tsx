@@ -7,7 +7,7 @@ import type { ThemeRecommendationContract } from "@/lib/theme/theme-recommendati
 import type { StoreKindVerdict } from "@/lib/theme/store-kind";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Copy, Globe, SlidersHorizontal, FileStack, Crosshair, Replace, Maximize2, Minimize2, PanelTop, Palette, Download, Eye, EyeOff, ExternalLink, History, Image as ImageIcon, Laptop, Layers, Lock, MessageSquare, Monitor, Paperclip, RotateCcw, Send, Smartphone, Sparkles, Tablet, Unlock, Upload, X, Store, Loader2, Plus, Trash2, MoreHorizontal } from "lucide-react";
-import { api, Badge, Button, Card, cx, Empty, formatDate, LinkButton, Modal, Select, Spinner, useApi, useToast } from "../ui";
+import { api, Badge, Button, Card, cx, Empty, formatDate, LinkButton, Modal, Select, Spinner, useApi, useQuestion, useToast } from "../ui";
 import { useProject } from "./project-context";
 import { useAgentPanel, useAgentUi } from "./agent-ui-context";
 import { useAdresse } from "./adresse";
@@ -174,6 +174,7 @@ function Boutique() {
   const { id, data, reload: reloadProject } = useProject();
   const isServices = data?.business === "services";
   const toast = useToast();
+  const demander = useQuestion();
   const t = useT();
   const { data: theme, reload, setData: setTheme, error: erreurTheme } = useApi<ThemeData>(`/api/projects/${id}/theme`);
   // Les textes écrits dans la boutique suivent la langue du thème (sinon celle du projet), sauf choix contraire.
@@ -684,7 +685,7 @@ function Boutique() {
     </div>
   ) : (
     <div className="h-full overflow-y-auto p-4">
-      {theme.v2 && <V2Panel key={theme.v2.language} v2={theme.v2} busy={!!chatJobs.some((j) => j.type === "shop.build")} onPage={(url) => { setPage(url); setView("preview"); }} onRebuild={async (language) => { if (!confirm(t("Recomposer le site dans ce langage visuel ? Une nouvelle version est créée (gratuite, sans IA) ; l'actuelle reste restaurable.", "Recompose the website in this visual language? A new version is created (free, no AI); the current one stays restorable."))) return; try { await api(`/api/projects/${id}/theme/build`, { body: { engine: "v2", language }, lang: cl.lang }); toast("ok", t("La nouvelle mise en page est lancée.", "The new layout has started.")); reloadProject(); } catch (e) { toast("bad", (e as Error).message); } }} />}
+      {theme.v2 && <V2Panel key={theme.v2.language} v2={theme.v2} busy={!!chatJobs.some((j) => j.type === "shop.build")} onPage={(url) => { setPage(url); setView("preview"); }} onRebuild={async (language) => { if (!(await demander({ titre: t("Refaire la mise en page du site ?", "Redo the site's layout?"), texte: t("Une nouvelle version est créée, gratuitement et sans IA. Vous pourrez revenir à celle d'aujourd'hui.", "A new version is created, free and without AI. You can go back to today's."), bouton: t("Refaire la mise en page", "Redo the layout") }))) return; try { await api(`/api/projects/${id}/theme/build`, { body: { engine: "v2", language }, lang: cl.lang }); toast("ok", t("La nouvelle mise en page est lancée.", "The new layout has started.")); reloadProject(); } catch (e) { toast("bad", (e as Error).message); } }} />}
       {theme.adaptation && <ThemeAdaptationPanel plan={theme.adaptation} projectId={id} versionId={cur.versionId} busy={!!chatJobs.length} onSection={(template,section)=>{setSettingsFor({template,section});}} onRefresh={async()=>{try{await api(`/api/projects/${id}/theme/build`,{body:{direction:cur.direction,useAi:false}});reloadProject();toast("info",t("Reprise locale demandée ; aucune génération payante automatique.","Local resume requested; no automatic paid generation."));}catch(e){toast("bad",(e as Error).message);}}} />}
       {!theme.adaptation && chosenTheme && cur.direction === chosenTheme && !chatJobs.some((j) => j.type === "shop.direction") && <ThemeChosenGuide hidden={cur.structure.filter((tp) => !tp.template.startsWith("group:")).flatMap((tp) => tp.sections.filter((s) => s.disabled).map((s) => ({ page: pages.find((p) => pageTemplate(p.path, theme) === tp.template)?.label ?? tp.template, name: theme.library.find((l) => l.type === s.type)?.name ?? s.name })))} onClose={() => setChosenTheme(null)} />}
       <p className="mb-4 text-xs leading-relaxed text-muted">{t("Glissez les sections par la poignée pour les réordonner. Le « + » entre deux sections en ajoute une à cet endroit.", "Drag sections by their handle to reorder them. The “+” between two sections adds one at that spot.")}</p>
@@ -732,7 +733,7 @@ function Boutique() {
                                 {isPage && !s.type.startsWith("main-") && item(<Copy className="size-4" />, t("Dupliquer", "Duplicate"), () => ops([{ op: "duplicate_section", template: tp.template, section: s.id }], t(`${s.name} dupliquée`, `${s.name} duplicated`)))}
                                 {isPage && !s.type.startsWith("main-") && item(<Replace className="size-4" />, t("Remplacer par une autre section", "Replace with another section"), () => setLibTarget({ template: tp.template, label: t(`Remplacer « ${s.name} » (titres, textes et images repris)`, `Replace “${s.name}” (headings, text and images kept)`), replace: s.id }))}
                                 {isPage && <div className="my-1 border-t border-line" />}
-                                {isPage && item(<Trash2 className="size-4" />, t("Supprimer la section", "Delete section"), () => { if (confirm(t(`Supprimer la section « ${s.name} » ? Vous pourrez revenir à la version précédente.`, `Delete the “${s.name}” section? You can go back to the previous version.`))) ops([{ op: "remove_section", template: tp.template, section: s.id }], t(`${s.name} supprimée`, `${s.name} deleted`)); }, { danger: true })}
+                                {isPage && item(<Trash2 className="size-4" />, t("Supprimer la section", "Delete section"), async () => { if (await demander({ titre: t(`Supprimer la section « ${s.name} » ?`, `Delete the “${s.name}” section?`), texte: t("Vous pourrez revenir à la version précédente.", "You can go back to the previous version."), bouton: t("Supprimer", "Delete"), danger: true })) ops([{ op: "remove_section", template: tp.template, section: s.id }], t(`${s.name} supprimée`, `${s.name} deleted`)); }, { danger: true })}
                               </>
                             );
                           })()}

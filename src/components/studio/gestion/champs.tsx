@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
-import { Button, Input, Modal, Textarea } from "../../ui";
+import { Input, Textarea, useQuestion } from "../../ui";
 import { useT, useLang } from "../../i18n";
 import { euros } from "@/lib/gestion/marges";
 import { nombreEcrit, valeurEcrite } from "@/lib/nombre-ecrit";
@@ -183,48 +183,5 @@ export function Choix<T extends string>({
     </fieldset>
   );
 }
-type Question = {
-  titre: string;
-  texte: ReactNode;
-  bouton: string;
-  danger?: boolean;
-  /** Une raison à écrire avant de confirmer. */
-  raison?: string;
-};
-/** Une confirmation claire, dans le Studio ; rend la raison écrite (ou « ok »), ou null si l'on renonce. */
-export function useConfirmation() {
-  const t = useT();
-  const [q, poser] = useState<(Question & { suite: (r: string | null) => void }) | null>(null);
-  const [raison, ecrire] = useState("");
-  const finir = (r: string | null) => {
-    q?.suite(r);
-    poser(null);
-    ecrire("");
-  };
-  const demander = (question: Question) => new Promise<string | null>((suite) => poser({ ...question, suite }));
-  const fenetre = (
-    <Modal open={!!q} onClose={() => finir(null)} title={q?.titre ?? ""}>
-      {q && (
-        <form
-          className="grid gap-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            finir(q.raison ? raison.trim() : "ok");
-          }}
-        >
-          <div className="grid gap-2 text-sm leading-relaxed text-ink-2">{q.texte}</div>
-          {q.raison && <Texte nom={q.raison} v={raison} set={ecrire} max={180} requis />}
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button type="button" variant="secondary" onClick={() => finir(null)}>
-              {t("Annuler", "Cancel")}
-            </Button>
-            <Button variant={q.danger ? "danger" : "primary"} disabled={!!q.raison && !raison.trim()}>
-              {q.bouton}
-            </Button>
-          </div>
-        </form>
-      )}
-    </Modal>
-  );
-  return { demander, fenetre };
-}
+/** Une confirmation claire, dans le Studio ; rend la raison écrite (ou « ok »), ou null si l'on renonce. La fenêtre est celle de tout le Studio (`useQuestion`, ui.tsx). */
+export const useConfirmation = () => ({ demander: useQuestion(), fenetre: null });

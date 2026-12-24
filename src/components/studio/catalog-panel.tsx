@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { ArrowDown, ArrowUp, ImagePlus, Plus, RefreshCw, Trash2, Link2 } from "lucide-react";
-import { api, Badge, Button, Card, cx, Empty, Field, Input, Modal, Textarea, useApi, useToast } from "../ui";
+import { api, Badge, Button, Card, cx, Empty, Field, Input, Modal, Textarea, useApi, useQuestion, useToast } from "../ui";
 import { useProject } from "./project-context";
 import { SectionTitle } from "./common";
 import { Rate } from "./contenus-commun";
@@ -22,6 +22,7 @@ const toCents = (s: string) => {
 export function CatalogPanel({ auCatalogue = false }: { /** Les produits ont déjà leurs fiches dans « Catalogue » : la liste ne se montre pas deux fois. */ auCatalogue?: boolean }) {
   const { id, data: project, reload: reloadProject } = useProject();
   const toast = useToast();
+  const demander = useQuestion();
   const t = useT();
   const { lang } = useLang();
   const { data, reload, error, setData } = useApi<{ storeType: StoreType; items: ItemView[] }>(`/api/projects/${id}/catalog`);
@@ -91,7 +92,7 @@ export function CatalogPanel({ auCatalogue = false }: { /** Les produits ont dé
                         <button disabled={n === 0} onClick={() => ranger(n, -1)} className="grid size-8 place-items-center rounded-full hover:bg-paper-2 disabled:opacity-30" aria-label={t(`Monter ${i.name}`, `Move ${i.name} up`)} title={t("Monter", "Move up")}><ArrowUp className="size-4 text-muted" /></button>
                         <button disabled={n === data.items.length - 1} onClick={() => ranger(n, 1)} className="grid size-8 place-items-center rounded-full hover:bg-paper-2 disabled:opacity-30" aria-label={t(`Descendre ${i.name}`, `Move ${i.name} down`)} title={t("Descendre", "Move down")}><ArrowDown className="size-4 text-muted" /></button>
                       </span>
-                      <button onClick={() => confirm(t(`Retirer « ${i.name} » du catalogue ?`, `Remove “${i.name}” from the catalog?`)) && patch(i.key, { remove: i.key }, t("Produit retiré du catalogue.", "Product removed from the catalog."))} className="grid size-8 place-items-center rounded-full hover:bg-paper-2" aria-label={t(`Retirer ${i.name}`, `Remove ${i.name}`)}><Trash2 className="size-4 text-muted" /></button>
+                      <button onClick={async () => (await demander({ titre: t(`Retirer « ${i.name} » du catalogue ?`, `Remove “${i.name}” from the catalog?`), bouton: t("Retirer", "Remove"), danger: true })) && patch(i.key, { remove: i.key }, t("Produit retiré du catalogue.", "Product removed from the catalog."))} className="grid size-8 place-items-center rounded-full hover:bg-paper-2" aria-label={t(`Retirer ${i.name}`, `Remove ${i.name}`)}><Trash2 className="size-4 text-muted" /></button>
                     </div>
                   </div>
                 </li>
