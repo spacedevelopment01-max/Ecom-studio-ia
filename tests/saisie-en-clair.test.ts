@@ -31,6 +31,10 @@ describe("ce qui est à corriger se comprend à la première lecture", () => {
     ["deux à la fois", z.object({ name: z.string().min(1), price: z.number() }), { name: "" }, "Des informations sont à corriger. Nom : à remplir ; prix : à remplir."],
     ["notre propre phrase reste", z.object({ x: z.string().refine(() => false, "Choisir au moins une photo.") }), { x: "a" }, "Une information est à corriger. Choisir au moins une photo."],
     ["un nom donné par une fiche", z.object({ name: z.string().min(1, "nom du plat") }), { name: "" }, "Une information est à corriger. Nom du plat : à remplir."],
+    ["un numéro d'entreprise mal tapé", z.object({ siret: z.string().regex(/^\d{9}$/) }), { siret: "53" }, "Une information est à corriger. SIREN ou SIRET : 9 ou 14 chiffres, sans espace."],
+    ["un téléphone avec des lettres", z.object({ telephone: z.string().regex(/^\d+$/) }), { telephone: "abc" }, "Une information est à corriger. Téléphone : un numéro, comme 06 12 34 56 78."],
+    ["une date qui n'existe pas", z.object({ echeance: z.string().refine(() => false) }), { echeance: "2026-02-31" }, "Une information est à corriger. Échéance : une date valable."],
+    ["une règle à nous, sans phrase", z.object({ iban: z.string().refine(() => false) }), { iban: "x" }, "Une information est à corriger. IBAN : ce n'est pas écrit comme attendu."],
     ["un champ que personne ne tape", z.object({ approvedMicro: z.object({}) }).strict(), { approvedMicro: 3, autre: 1 }, "La demande n'a pas été comprise. Recharger la page, puis recommencer."],
   ];
   it.each(CAS)("%s", (_n, schema, valeur, attendu) => {
@@ -38,6 +42,13 @@ describe("ce qui est à corriger se comprend à la première lecture", () => {
     expect(phrase(schema, valeur)).not.toMatch(ANGLAIS);
     // L'écran anglais n'a jamais un mot de français, sauf une phrase écrite telle quelle dans la règle.
     if (!/notre propre/.test(_n)) expect(phrase(schema, valeur, "en")).not.toMatch(/[éèàêç]|\b(?:au moins|corriger|remplir)\b/);
+  });
+
+  it("chaque champ d'une fiche que remplit un client a un nom : un refus dit toujours lequel corriger", () => {
+    // Ce que l'écran remplit lui-même (identifiants, dates du serveur, coches) : jamais une faute de frappe.
+    const DE_LA_PAGE = new Set("id cle clientId assetId type version op valeur mode accord gratuit offert pro debits repartition intact ht d a le sms courriel offres devis versions entreprise mime file x y s n avant variantId".split(" "));
+    const sans = ["src/lib/gestion/modele.ts", "src/lib/gestion/marges.ts"].flatMap((f) => [...readFileSync(f, "utf8").matchAll(/(?<![\w.])(\w+): (?:txt|requis|identifiant|date|argent|z\.(?:string|number|enum|union))\b/g)].map((m) => m[1]).filter((k) => !DE_LA_PAGE.has(k) && !new RegExp(`\\b${k}: \\["`).test(readFileSync("src/lib/saisie-en-clair.ts", "utf8"))));
+    expect([...new Set(sans)]).toEqual([]);
   });
 
   it("une panne reste une panne", () => { expect(soucisDeSaisie(new Error("x"))).toBeNull(); expect(soucisDeSaisie({ issues: "x" })).toBeNull(); });
