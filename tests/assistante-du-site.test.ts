@@ -50,7 +50,8 @@ describe("ce qu'elle sait", () => {
 
 describe("ce qu'elle ne sait pas", () => {
   it("la question l'attend, une seule fois même posée trois fois ; il est prévenu une fois par jour ; il répond, et elle le redit", async () => {
-    const t = now();
+    // Hier à midi : passé minuit, deux heures en arrière tombaient la veille, et « une fois par jour » en comptait deux.
+    const jour = 86_400_000, t = Math.floor(now() / jour) * jour - jour / 2;
     const r = await poser("Vous travaillez le samedi ?", t - 2 * 3_600_000);
     expect(r).toMatchObject({ transmettre: true, formulaire: true, raison: "hors fiche" });
     expect(r.reponse).toContain("votre question y sera déjà écrite");
