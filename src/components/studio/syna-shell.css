@@ -430,6 +430,21 @@ body:has(.syna-ui .ss-panel.is-overlay:not([hidden])) [data-tuto-nudge] { visibi
   .syna-ui[data-syna-density="compact"] .ss-grid .ss-link { min-height: 44px; }
 }
 
+/* Téléphone couché : l'en-tête, l'étape, les idées, la case et la barre du bas ne laissaient voir qu'une ligne de la conversation. SINA prend toute la hauteur, ce qui
+   n'est pas la conversation s'efface, et la case tient sur une rangée avec ses boutons. Elle se referme par sa croix. */
+@media (max-height: 480px) and (max-width: 1023px) {
+  body:has(.syna-ui .ss-panel.is-overlay:not([hidden])) .syna-ui :is(.ss-tabbar, .ss-cmd-zone) { display: none; }
+  .syna-ui[data-syna-mode] .ss-panel.is-overlay { bottom: var(--ss-kb, 0px); max-height: none; }
+  .syna-ui[data-syna-mode="plein"] .ss-panel.is-overlay { bottom: calc(var(--ss-kb, 0px) + 8px); max-height: calc(100dvh - var(--ss-kb, 0px) - 16px); }
+  .syna-ui[data-syna-mode] .ss-panel-h { padding-block: 2px; }
+  .syna-ui .ss-panel.is-overlay :is([data-syna-journey], [data-sina-ici]) { display: none; }
+  .syna-ui .ss-panel.is-overlay [data-sina-saisie] { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; padding-block: 4px; }
+  .syna-ui .ss-panel.is-overlay [data-sina-saisie] > * { flex: 0 0 100%; }
+  .syna-ui .ss-panel.is-overlay [data-sina-saisie] > textarea { flex: 1 1 0; min-width: 0; max-height: 30dvh; }
+  .syna-ui .ss-panel.is-overlay [data-sina-saisie] > div:last-child { flex: none; order: 1; margin: 0; }
+  .syna-ui .ss-panel.is-overlay [data-sina-saisie] > p { order: 2; }
+}
+
 /* Téléphone étroit : le titre de l'onglet se lit en entier (« Publicati… » à 360 points), quel que soit l'affichage choisi. Au plus étroit, le guide reste à portée
    dans le menu « … ». Tout à la fin : ces règles passent après celles de chaque affichage. */
 @container (max-width: 385px) {

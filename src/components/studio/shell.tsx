@@ -17,6 +17,7 @@ import { advancedOpen, navSpace, nomDeLOnglet, space, spacePurpose, spaceVisible
 import { etapeDeLEspace, projectProgress } from "@/lib/project-progress";
 import { SuiviTaches } from "./suivi-taches";
 import { oublierLesBrouillons, useGarde } from "./garde";
+import { useDansLEcran } from "./dans-l-ecran";
 import { insecables } from "@/lib/typographie";
 
 export const TABS = [
@@ -138,7 +139,7 @@ export function ActiveJobs() {
   const t = useT();
   const { data } = useProject();
   const [open, setOpen] = useState(false);
-  const box = useFermeture(open, () => setOpen(false));
+  const box = useFermeture(open, () => setOpen(false)), fenetre = useDansLEcran<HTMLDivElement>(open);
   const active = data?.active ?? [];
   const allPaused = active.length > 0 && active.every((j) => j.status === "paused");
   const mots = !active.length ? t("Suivi", "Tasks") : allPaused ? t("En pause", "Paused") : t(`${active.length} tâche${active.length > 1 ? "s" : ""}`, `${active.length} task${active.length > 1 ? "s" : ""}`);
@@ -151,7 +152,7 @@ export function ActiveJobs() {
         {active.length > 0 && <span className="ss-tool-nombre tabular-nums" aria-hidden>{active.length}</span>}
       </button>
       {open && (
-        <div className="absolute right-0 top-full z-50 mt-2 max-h-[min(70vh,40rem)] w-96 overflow-y-auto rounded-2xl border border-line bg-card p-4 shadow-soft" role="group" aria-label={titre}>
+        <div ref={fenetre} className="absolute right-0 top-full z-50 mt-2 max-h-[min(70vh,40rem)] w-96 overflow-y-auto rounded-2xl border border-line bg-card p-4 shadow-soft" role="group" aria-label={titre}>
           <SuiviTaches onFermer={() => setOpen(false)} />
         </div>
       )}
@@ -168,7 +169,7 @@ export function Notifications() {
   const { data, error, reload } = useApi<{ items: Notification[] }>("/api/notifications", { poll: 30000 });
   // Ce qui est nouveau à l'ouverture, ou arrive pendant, reste marqué tant que la fenêtre est ouverte ; à l'ouverture d'après, c'est lu.
   const [nouvelles, setNouvelles] = useState<ReadonlySet<string>>(new Set());
-  const box = useFermeture(open, () => setOpen(false));
+  const box = useFermeture(open, () => setOpen(false)), fenetre = useDansLEcran<HTMLDivElement>(open);
   const items = data?.items ?? [], nonLues = items.filter((n) => !n.read_at), unread = nonLues.length, lesquelles = nonLues.map((n) => n.id).join();
   const ouvrir = () => { if (!open) setNouvelles(new Set()); setOpen(!open); };
   useEffect(() => {
@@ -184,16 +185,16 @@ export function Notifications() {
         {unread > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-signal px-1 text-[10px] font-bold text-signal-ink">{unread > 9 ? "9+" : unread}</span>}
       </button>
       {open && (
-        <div className="fixed inset-x-3 top-[calc(4.25rem+env(safe-area-inset-top))] z-50 max-h-[70vh] overflow-y-auto rounded-2xl border border-line bg-card p-2 shadow-soft sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:max-h-96 sm:w-80">
+        <div ref={fenetre} className="fixed inset-x-3 top-[calc(4.25rem+env(safe-area-inset-top))] z-50 max-h-[70vh] overflow-y-auto rounded-2xl border border-line bg-card p-2 shadow-soft sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:max-h-96 sm:w-80">
           {!data ? (error ? <p className="p-3 text-sm text-muted">{error}</p> : <div className="skeleton m-1 h-12 rounded-xl" />) : items.length === 0 && <p className="p-3 text-sm text-muted">{t("Aucune notification.", "No notifications.")}</p>}
           {items.map((n) => {
             const dedans = (
               <>
                 <span className="flex items-start gap-2 text-sm font-medium">
                   <span className={cx("mt-1.5 size-2 shrink-0 rounded-full", nouvelles.has(n.id) ? TON_DE_NOTIFICATION[n.level] ?? "bg-signal" : "bg-line")} aria-hidden />
-                  <span className="min-w-0 break-words">{n.title}{nouvelles.has(n.id) && <span className="sr-only">{t(" (nouvelle)", " (new)")}</span>}</span>
+                  <span className="min-w-0 break-words">{insecables(n.title)}{nouvelles.has(n.id) && <span className="sr-only">{t(" (nouvelle)", " (new)")}</span>}</span>
                 </span>
-                {n.body && <span className="mt-0.5 block whitespace-pre-line break-words pl-4 text-xs text-muted">{n.body}</span>}
+                {n.body && <span className="mt-0.5 block whitespace-pre-line break-words pl-4 text-xs text-muted">{insecables(n.body)}</span>}
                 <span className="mt-1 block pl-4 text-[11px] text-muted">{formatDate(n.created_at)}</span>
               </>
             );
@@ -215,7 +216,7 @@ export function MobileMenu({ tab, business, isAdmin, billing, onCustomize }: { t
   const t = useT(), deconnecter = useDeconnexion();
   const [open, setOpen] = useState(false);
   // Le lecteur de tutoriels s'ouvre dans un portail : un clic dedans ne ferme pas le menu (il le démonterait).
-  const box = useFermeture(open, () => setOpen(false));
+  const box = useFermeture(open, () => setOpen(false)), fenetre = useDansLEcran<HTMLDivElement>(open);
   const item = "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-ink-2 hover:bg-paper-2 hover:text-ink";
   return (
     <div ref={box} className="relative lg:hidden">
@@ -223,7 +224,7 @@ export function MobileMenu({ tab, business, isAdmin, billing, onCustomize }: { t
         <MoreHorizontal className="size-4" />
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 top-full z-50 mt-2 grid w-64 gap-0.5 rounded-2xl border border-line bg-card p-1.5 shadow-soft">
+        <div ref={fenetre} role="menu" className="absolute right-0 top-full z-50 mt-2 grid w-64 gap-0.5 rounded-2xl border border-line bg-card p-1.5 shadow-soft">
           {/* Téléphone : l'utilisation de l'IA du forfait, en tête du menu (l'en-tête n'a pas la place). */}
           {billing?.ai && <div onClick={() => setOpen(false)} className="mb-1 border-b border-line px-3 pb-3 pt-2"><AiUsageBar billing={billing} variant="full" /></div>}
           <Link role="menuitem" href="/studio" onClick={() => setOpen(false)} className={item}><LayoutGrid className="size-4 shrink-0" /> {t("Mes projets", "My projects")}</Link>

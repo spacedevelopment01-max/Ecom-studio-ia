@@ -19,6 +19,7 @@ export function useDansLEcran<T extends HTMLElement>(ouverte: boolean): RefObjec
     const x = ref.current;
     if (!ouverte || !x) return;
     const poser = () => {
+      const ou = x.scrollTop;
       x.style.translate = x.style.maxHeight = x.style.overflowY = "";
       const r = x.getBoundingClientRect();
       if (!r.width) return;
@@ -26,12 +27,15 @@ export function useDansLEcran<T extends HTMLElement>(ouverte: boolean): RefObjec
       for (let p = x.parentElement; p && p !== document.body; p = p.parentElement) if (getComputedStyle(p).overflowX !== "visible") { const q = p.getBoundingClientRect(); min = Math.max(min, q.left + 4); max = Math.min(max, q.right - 4); }
       const d = decalageDansLEcran(r.left, r.right, min, max);
       if (d) x.style.translate = `${Math.round(d)}px`;
-      const barre = document.querySelector(".ss-cmd-zone")?.getBoundingClientRect(), h = hauteurDansLEcran(r.top, r.height, barre?.height ? barre.top : window.innerHeight);
-      if (h && h < r.height) { x.style.maxHeight = `${h}px`; x.style.overflowY = "auto"; }
+      // La barre du bas, quel que soit l'affichage choisi : téléphone couché, « Déconnexion » se cachait dessous.
+      const barre = [...document.querySelectorAll(".ss-cmd-zone, .ss-tabbar")].map((b) => b.getBoundingClientRect()).find((b) => b.height), h = hauteurDansLEcran(r.top, r.height, barre ? barre.top : window.innerHeight);
+      if (h && h < r.height) { x.style.maxHeight = `${h}px`; x.style.overflowY = "auto"; x.scrollTop = ou; }
     };
     poser();
+    // Elle grandit quand son contenu arrive (les notifications) : elle se remesure.
+    const o = typeof ResizeObserver === "function" ? new ResizeObserver(poser) : null; o?.observe(x);
     window.addEventListener("resize", poser);
-    return () => window.removeEventListener("resize", poser);
+    return () => { o?.disconnect(); window.removeEventListener("resize", poser); };
   }, [ouverte]);
   return ref;
 }

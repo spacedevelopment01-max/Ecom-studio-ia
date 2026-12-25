@@ -159,6 +159,18 @@ describe("un nom se lit en entier", () => {
   });
 });
 
+it("téléphone couché : la conversation prend la hauteur, et le menu « … » reste au-dessus de la barre du bas", () => {
+  // À 360 points de haut, SINA ne montrait qu'une ligne de la conversation, et « Déconnexion » se cachait sous la barre.
+  const css = lire("src/components/studio/syna-shell.css"), couche = css.slice(css.indexOf("@media (max-height: 480px) and (max-width: 1023px)"));
+  expect(couche).toContain(".ss-panel.is-overlay :is([data-syna-journey], [data-sina-ici]) { display: none; }"); expect(couche).toContain("[data-sina-saisie] > textarea { flex: 1 1 0;");
+  // La barre du bas passait devant la case où l'on écrit.
+  expect(couche).toContain("body:has(.syna-ui .ss-panel.is-overlay:not([hidden])) .syna-ui :is(.ss-tabbar, .ss-cmd-zone) { display: none; }");
+  const shell = lire("src/components/studio/shell.tsx");
+  // Le suivi, les notifications, le menu : chaque petite fenêtre de l'en-tête se mesure à l'écran.
+  expect(shell.match(/useDansLEcran<HTMLDivElement>\(open\)/g)).toHaveLength(3); expect(shell.match(/<div ref=\{fenetre\}/g)).toHaveLength(3);
+  expect(lire("src/components/studio/dans-l-ecran.ts")).toContain('".ss-cmd-zone, .ss-tabbar"');
+});
+
 it("la fenêtre de SINA garde sa largeur, quels que soient la taille du texte et l'affichage", () => {
   // En grande taille à 360 points, « une mémoire pour tout le Studio » l'élargissait : la zone d'écriture et les messages passaient sous le bord droit.
   const css = lire("src/components/studio/syna-shell.css");

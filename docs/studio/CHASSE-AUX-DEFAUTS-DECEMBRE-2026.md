@@ -85,6 +85,8 @@ de deux mille écrans regardés en plus, et tous les textes qui finissent par «
   d'une section, d'une page, d'un article, d'une écriture comptable, et les phrases que SINA propose. Une quarantaine d'endroits : ils passent à la ligne. Le long nom d'un fichier ne pousse plus la croix
   de sa fenêtre hors de l'écran.
 - **Un bouton hors de sa carte** : « Demander à SINA », à côté d'une idée d'article.
+- **Téléphone couché** : SINA ne laissait voir qu'une ligne de la conversation ; elle prend maintenant toute la hauteur, avec sa case sur une seule rangée. Le menu « … » et les notifications passaient sous
+  la barre du bas : « Déconnexion » y était introuvable.
 - **La recherche rapide** avait perdu sa loupe, et son contour bleu était coupé en haut.
 - **La ponctuation seule au début ou à la fin d'une ligne** (« touchez « » d'un côté, « Publier » de l'autre) dans les guides, les demandes prêtes, le tableau de bord et une centaine d'autres textes. « 1 % utilisés ».
 - **La visite** ne rangeait ce qu'on y change qu'après sept dixièmes de seconde : recharger la page aussitôt, pour vérifier, le perdait. Et rouverte, elle repassait deux secondes en clair avant le sombre. « Enregistré »

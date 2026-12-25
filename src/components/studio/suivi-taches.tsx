@@ -11,6 +11,7 @@ import { useLang, useT } from "../i18n";
 import { useProject, type JobView } from "./project-context";
 import { useAgentPanel, useAgentUi } from "./agent-ui-context";
 import { annulable, dureeDeTache, etatDeTache, fondreLHistorique, ouVoirLaTache, raisonDeLArret, repriseDe } from "@/lib/suivi-taches";
+import { insecables } from "@/lib/typographie";
 
 type Tache = Omit<JobView, "result">;
 type Geste = { id: string; quoi: "cancel" | "retry" };
@@ -78,7 +79,7 @@ export function SuiviTaches({ onFermer }: { onFermer?: () => void }) {
                   <span className="min-w-0 break-words font-medium">{j.label || t("Tâche du Studio", "Studio task")}</span>
                   <span className="shrink-0 text-xs tabular-nums text-muted">{j.status === "running" ? t(`${Math.round(j.progress * 100)} %`, `${Math.round(j.progress * 100)}%`) : t(...etatDeTache(j.status).mots)}</span>
                 </div>
-                {j.message && <p className="mt-0.5 text-xs text-muted">{j.message}</p>}
+                {j.message && <p className="mt-0.5 text-xs text-muted">{insecables(j.message)}</p>}
                 <Progress value={j.progress} className="mt-2" />
                 {annulable(j.status) && aConfirmer?.id !== j.id && (
                   <div className="mt-2 flex flex-wrap gap-2">
@@ -102,7 +103,7 @@ export function SuiviTaches({ onFermer }: { onFermer?: () => void }) {
         )}
       </section>
 
-      {erreur && <p role="alert" className="rounded-xl bg-bad/10 p-3 text-sm text-bad">{erreur}</p>}
+      {erreur && <p role="alert" className="rounded-xl bg-bad/10 p-3 text-sm text-bad">{insecables(erreur)}</p>}
 
       <section aria-label={t("Historique", "History")}>
         <h3 className="text-sm font-semibold">{t("Historique", "History")}</h3>
@@ -118,7 +119,7 @@ export function SuiviTaches({ onFermer }: { onFermer?: () => void }) {
                     <Badge tone={etat.ton} className="shrink-0">{t(...etat.mots)}</Badge>
                   </div>
                   <p className="mt-0.5 text-xs text-muted">{formatDate(j.finishedAt ?? j.updatedAt ?? j.createdAt)}{duree && ` · ${duree}`}</p>
-                  {raison && <p className="mt-1 text-xs text-ink-2">{raison}</p>}
+                  {raison && <p className="mt-1 text-xs text-ink-2">{insecables(raison)}</p>}
                   {(ou || reprise) && aConfirmer?.id !== j.id && (
                     <div className="mt-2 flex flex-wrap gap-2">
                       {ou && <Link href={`/studio/${id}/${ou}`} onClick={onFermer} className={petit}>{t("Voir le résultat", "See the result")}<ArrowRight className="size-3.5" aria-hidden /></Link>}

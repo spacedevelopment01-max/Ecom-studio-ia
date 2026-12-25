@@ -11,6 +11,7 @@ import { AssetThumb } from "./common";
 import { aFaire, Dot, estRelie, ETATS, etatDe, FORMATS, NET, type Etat } from "./publications-commun";
 import type { Data, PostV } from "./social-studio";
 import { contient } from "@/lib/recherche";
+import { insecables } from "@/lib/typographie";
 
 const JOUR = 86_400_000;
 /** Les chiffres qu'il a notés sous une publication en ligne ; null quand il n'en a noté aucun. */
@@ -30,7 +31,7 @@ function Rangee({ p, e, tz, onOpen, onPublier, coche }: { p: PostV; e: Etat; tz:
           <span className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted"><Dot n={p.network} />{NET[p.network]?.label} · {t(...(FORMATS[p.format] ?? [p.format, p.format]))} ·{quand ? <span className="tabular-nums">{formatInTimeZone(quand, tz, lang === "en" ? "EEE, MMM d, HH:mm" : "EEE d MMM à HH:mm", { locale: lang === "en" ? enUS : fr })}</span> : <span>{t("sans date", "no date")}</span>}</span>
           {p.status === "published" && chiffresLus(p) && <span className="text-xs font-medium tabular-nums" data-chiffres>{chiffresLus(p)!.map(([n, fr, en]) => `${n.toLocaleString(lang === "en" ? "en-GB" : "fr-FR")} ${t(fr, en)}`).join(" · ")}</span>}
           {p.blocking.length > 0 && p.status !== "published" && <span className="line-clamp-2 text-xs text-warn first-letter:uppercase">{p.blocking[0]}</span>}
-          {["uncertain", "failed"].includes(p.status) && p.error && <span className="line-clamp-2 text-xs text-bad">{p.error}</span>}
+          {["uncertain", "failed"].includes(p.status) && p.error && <span className="line-clamp-2 text-xs text-bad">{insecables(p.error)}</span>}
         </span>
       </button>
       <span className="hidden shrink-0 sm:block"><Badge tone={e.ton}>{t(e.fr, e.en)}</Badge></span>
