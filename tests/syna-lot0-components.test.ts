@@ -103,7 +103,7 @@ describe("puce de sélection", () => {
   it("annoncée comme élément désigné ; « retirer » seulement s'il agit, avec un nom explicite", () => {
     expect(html(h(SynaSelectionChip, { kind: "Section", name: "En-tête", where: "Accueil" }))).not.toContain("<button");
     const out = html(h(SynaSelectionChip, { kind: "Section", name: "En-tête", onClear: noop }));
-    expect(out).toContain("Élément désigné :");
+    expect(out).toContain("Élément désigné\u00a0:");
     expect(out).toContain('aria-label="Retirer la sélection : En-tête"');
   });
 });
