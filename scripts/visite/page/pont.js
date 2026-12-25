@@ -78,8 +78,27 @@
   new MutationObserver(function (l) { l.forEach(function (m) { m.addedNodes.forEach(revoir); }); }).observe(document.documentElement, { childList: true, subtree: true });
 
   /* ---- Le vrai Studio, dans un fil à côté de l'écran. */
-  var fil = null, numero = 0, attendus = {}, ouverture = null, etat = null, garde = false, MARQUE = "visite-gardee";
-  try { garde = localStorage.getItem(MARQUE) === R.version; } catch (e) { /* pas de mémoire ici */ }
+  var fil = null, numero = 0, attendus = {}, ouverture = null, etat = null, garde = false, ancienne = "", MARQUE = "visite-gardee";
+  try { ancienne = localStorage.getItem(MARQUE) || ""; garde = ancienne === R.version; } catch (e) { /* pas de mémoire ici */ }
+  /* Un geste parti quand la page se ferme n'a pas de réponse : il est noté en partant, effacé dès qu'il est rangé, et sinon refait à la réouverture. */
+  var GESTES = "visite-gestes", gestes = function () { try { return JSON.parse(localStorage.getItem(GESTES) || "[]").filter(function (g) { return g.v === R.version; }); } catch (e) { return []; } }, restes = gestes();
+  function poserGestes(l) { try { if (l.length) localStorage.setItem(GESTES, JSON.stringify(l)); else localStorage.removeItem(GESTES); } catch (e) { /* pas de mémoire ici */ } }
+  function noterLeGeste(u, m, h, b) { var g = { cle: D.now() + "-" + Math.random().toString(36).slice(2), v: R.version, u: u.pathname + u.search, m: m, h: [...h], b: b == null ? null : b }; if (b == null || (typeof b === "string" && b.length < 2e5)) poserGestes(gestes().concat([g])); return g.cle; }
+  function gesteRange(cle) { var l = gestes(), r = l.filter(function (g) { return g.cle !== cle; }); if (r.length !== l.length) poserGestes(r); }
+  /* Ses réglages d'affichage. La page gardée d'avance repart d'un compte vierge : rouverte, elle prend tout de suite ceux que le Studio a retenus sur l'appareil, sans
+     repasser un instant par ceux de l'exemple ni attendre que la base s'ouvre. Et si l'exemple a été refait depuis sa dernière visite, eux restent. */
+  var COPIE = "ecs-syna-prefs:" + PID, AFFICHAGE = "/api/studio/ui-prefs", racine = document.documentElement, tenus = [], vite = false;
+  function copie() { try { var c = JSON.parse(localStorage.getItem(COPIE)); return c && c.account ? c : null; } catch (e) { return null; } }
+  function retenir(v, tout) { try { var c = copie() || {}; localStorage.setItem(COPIE, JSON.stringify({ account: v.account, project: tout || v.project ? v.project : c.project || null, updatedAt: v.updatedAt })); } catch (e) { /* pas de mémoire ici */ } }
+  if (!garde && ancienne && copie()) {
+    [["account", copie().account], ["project", copie().project]].forEach(function (x) { if (x[1] && Object.keys(x[1]).length) noterLeGeste(new URL(AFFICHAGE, origine), "PUT", [["content-type", "application/json"]], JSON.stringify({ scope: x[0], projectId: PID, prefs: x[1] })); });
+    if ((restes = gestes()).length) { garde = true; try { localStorage.setItem(MARQUE, R.version); } catch (e) { /* pas de mémoire ici */ } }
+  }
+  if (garde && copie()) {
+    [["theme", /^(light|dark)$/], ["texte", /^large$/], ["bleu", /^(cobalt|prusse)$/]].forEach(function (x) { try { var v = localStorage.getItem("ecs-" + x[0] + ":" + PID) || localStorage.getItem("ecs-" + x[0]) || ""; if (x[1].test(v)) { racine.dataset[x[0]] = v; tenus.push([x[0], v]); } } catch (e) { /* pas de mémoire ici */ } });
+    if (tenus.length) new MutationObserver(function () { tenus.forEach(function (x) { if (racine.dataset[x[0]] !== x[1]) racine.dataset[x[0]] = x[1]; }); }).observe(racine, { attributes: true, attributeFilter: ["data-theme", "data-texte", "data-bleu"] });
+  }
+  function refaire() { var l = restes; restes = []; return l.reduce(function (p, g) { return p.then(function () { return dansLeFil("demande", { cle: g.cle, url: origine + g.u, method: g.m, headers: ENTETES.concat([["origin", origine]], g.h), body: g.b == null ? null : g.b }); }).then(function () { gesteRange(g.cle); }); }, Promise.resolve(l.length > 0)).then(function () { return l.length > 0; }); }
   function dansLeFil(quoi, o, t) { return new Promise(function (oui) { attendus[++numero] = oui; fil.postMessage(Object.assign({ n: numero, quoi: quoi }, o || {}), t || []); }); }
   function ouvrirLeFil() {
     return ouverture || (ouverture = new Promise(function (oui, non) {
@@ -92,9 +111,13 @@
         lui.onmessage = function (e) { var d = e.data; repondu = true; if (d.aide) return rendreUnDessin(d); if (d.n === 0) return non(new Error(d.erreur)); var f = attendus[d.n]; delete attendus[d.n]; if (f) f(d); };
         dansLeFil("ouvrir", { version: R.version, instant: R.instant, temoin: R.temoin, env: R.env, fichiers: R.rangement }).then(function (d) {
           if (d.erreur || !d.ouvert) return non(new Error(d.erreur || "connexion"));
-          avance += Math.max(0, d.maintenant - maintenant()); etat = d; oui(d);
-          // Une visite reprise : l'écran s'est ouvert sur la page d'origine, il se relit aussitôt.
-          if (d.reprise) (function relire(n) { if (window.next && window.next.router) window.next.router.refresh(); else if (n) setTimeout(relire, 200, n - 1); })(60);
+          return refaire().then(function (refait) {
+            avance += Math.max(0, d.maintenant - maintenant()); etat = d; oui(d);
+            // Les réglages pris sur l'appareil se relisent dans la base, comme quand un autre onglet les change.
+            if (vite) try { var canal = new BroadcastChannel("ecs-syna-prefs-bus"); canal.postMessage(1); setTimeout(function () { canal.close(); }, 1000); } catch (e) { /* ancien navigateur */ }
+            // Une visite reprise : l'écran s'est ouvert sur la page d'origine, il se relit aussitôt.
+            if (d.reprise || refait) (function relire(n) { if (window.next && window.next.router) window.next.router.refresh(); else if (n) setTimeout(relire, 200, n - 1); })(60);
+          });
         });
       })(false);
     }));
@@ -134,15 +157,17 @@
       return x.split("\n").map(function (l) { if (l.indexOf('"suivi":') < 0 && l.indexOf('"lecture":') < 0) return l; var i = l.indexOf(":"), v; try { v = JSON.parse(l.slice(i + 1)); } catch (e) { return l; } va(v); return l.slice(0, i + 1) + JSON.stringify(v); }).join("\n");
     });
   }
-  function auFil(u, m, q, d) {
+  function auFil(u, m, q, d, cle) {
     return ouvrirLeFil().then(function () {
       if (m === "GET") return { h: ENTETES };
       try { localStorage.setItem(MARQUE, R.version); } catch (e) { /* pas de mémoire ici */ } garde = true;
       return q.arrayBuffer().then(function (b) { return { h: ENTETES.concat([["origin", origine]], [].slice.call([...q.headers])), b: b }; });
-    }).then(function (x) { return dansLeFil("demande", { url: u.href, method: m, headers: x.h, body: x.b && x.b.byteLength ? x.b : null }); }).then(function (r) {
+    }).then(function (x) { return dansLeFil("demande", { cle: cle, url: u.href, method: m, headers: x.h, body: x.b && x.b.byteLength ? x.b : null }); }).then(function (r) {
+      if (cle) gesteRange(cle);
       var tete = {}; (r.headers || []).forEach(function (x) { tete[x[0]] = x[1]; });
       if (r.erreur || tete["x-absente"] || (m === "GET" && r.status >= 500)) { var y = m === "GET" && trouver(d, u); if (y) return rendre(y, "application/json", u.href); if (r.erreur) console.warn("visite", u.pathname, r.erreur); (window.__absents = window.__absents || []).push(m + " " + u.pathname + u.search); return refus(m === "GET" ? HORS : /\/api\/syna\//.test(u.pathname) ? MOTS.sina : MOTS.dehors, u.href, m === "GET" ? 404 : 409); }
       var type = tete["content-type"] || "application/json", corps = /json|text|html/.test(type) ? new TextDecoder().decode(r.corps).split("/api/syna/fonts/").join("p/") : r.corps;
+      if (u.pathname === AFFICHAGE && r.status === 200) retenir(JSON.parse(corps), m === "GET");
       return rendre(r.status === 204 ? null : corps, type, u.href, r.status);
     });
   }
@@ -151,6 +176,9 @@
     if (u.origin !== origine) return reel(entree, o);
     var fichier = /^\/api\/files\/[a-z0-9]{16}/.test(u.pathname) && !R.images[u.pathname.split("/")[3]] ? u.pathname + u.search : chemin(u.pathname + u.search); if (m === "GET" && fichier !== u.pathname + u.search && fichier !== VIDE) return reel(fichier);
     if (!/^\/(api|studio)(\/|$)/.test(u.pathname) && u.pathname !== "/") return reel(entree, o);
+    var cle = m === "GET" || m === "HEAD" ? "" : noterLeGeste(u, m, h, q || (o && o.body)), c = u.pathname === AFFICHAGE && !cle && !etat && garde && copie();
+    if (u.pathname === AFFICHAGE) setTimeout(function () { tenus = []; }, 300);
+    if (c) { vite = true; ouvrirLeFil().catch(function () {}); return Promise.resolve(rendre(JSON.stringify(c), "application/json", u.href)); }
     return donnees.then(function (d) {
       if (h.get("rsc")) {
         var a = u.pathname.replace(/\/$/, "") || "/", avant = h.get("next-router-prefetch") ? "|pre" : "|rsc", x = d.lu[a + avant] || d.lu[a + "|rsc"] || d.lu[a + "|pre"]; u.searchParams.delete("_rsc"); if (!x) return refus(HORS, u.href, 404);
@@ -160,7 +188,7 @@
       // Tant que le fil s'ouvre et que rien n'a changé, la réponse gardée d'avance est la bonne.
       if (m === "GET" && !etat && !garde) { ouvrirLeFil().catch(function () {}); var y = trouver(d, u); if (y) return rendre(y, "application/json", u.href); }
       var complete = q || new Request(u.href, { method: m, headers: h, body: m === "GET" || m === "HEAD" ? undefined : o && o.body });
-      return auFil(u, m, complete, d).catch(function (e) { console.warn("visite", String(e && e.message || e)); var y = m === "GET" && trouver(d, u); return y ? rendre(y, "application/json", u.href) : refus(m === "GET" ? HORS : MOTS.ecrire, u.href, m === "GET" ? 404 : 503); });
+      return auFil(u, m, complete, d, cle).catch(function (e) { if (cle) gesteRange(cle); console.warn("visite", String(e && e.message || e)); var y = m === "GET" && trouver(d, u); return y ? rendre(y, "application/json", u.href) : refus(m === "GET" ? HORS : MOTS.ecrire, u.href, m === "GET" ? 404 : 503); });
     });
   };
   window.addEventListener("pagehide", function () { if (etat) fil.postMessage({ quoi: "garder", n: -1 }); });

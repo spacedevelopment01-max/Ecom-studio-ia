@@ -24,5 +24,10 @@ aucun réseau (sauf le moteur SQLite du navigateur, `sql.js`, pris une fois sur 
 ## La contrôler
 
     node scripts/essai-client/tient.mjs x alcove <sortie.jsonl> --visite=<adresse de la visite> --onglet=gestion
+    node scripts/visite/aussitot.mjs <adresse de index.html>
+
+La seconde fait un geste puis recharge la page dans l'instant. « Enregistré » veut dire rangé pour de bon : le fil ne répond qu'une fois la base gardée sur
+l'appareil ; un geste sans réponse (la page s'est fermée pendant ce temps) est noté par le pont et refait à la réouverture ; les réglages d'affichage sont là dès la
+première image, et restent quand l'exemple est refait.
 
 La page contient le code du Studio, consignes de SINA comprises : elle reste privée.

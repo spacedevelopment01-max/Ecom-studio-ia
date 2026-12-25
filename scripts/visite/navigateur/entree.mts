@@ -59,14 +59,20 @@ const pourReact = (x: unknown): unknown => (x === undefined ? "$undefined" : typ
 /* ---- La mémoire de l'appareil : la base et les fichiers ajoutés, gardés d'une visite à l'autre. */
 const RANGEMENT = "studio-visite";
 const ouvrirRangement = () => new Promise<IDBDatabase>((oui, non) => { const r = indexedDB.open(RANGEMENT, 1); r.onupgradeneeded = () => r.result.createObjectStore("etat"); r.onsuccess = () => oui(r.result); r.onerror = () => non(r.error); });
-const ranger = async (cle: string, v: unknown) => { const d = await ouvrirRangement(); await new Promise<void>((oui, non) => { const t = d.transaction("etat", "readwrite"); if (v === null) t.objectStore("etat").clear(); else t.objectStore("etat").put(v, cle); t.oncomplete = () => oui(); t.onerror = () => non(t.error); }); d.close(); };
+const ranger = async (quoi: Record<string, unknown> | null) => { const d = await ouvrirRangement(); await new Promise<void>((oui, non) => { const t = d.transaction("etat", "readwrite"), e = t.objectStore("etat"); if (!quoi) e.clear(); else for (const [k, v] of Object.entries(quoi)) e.put(v, k); t.oncomplete = () => oui(); t.onerror = t.onabort = () => non(t.error); }).finally(() => d.close()); };
 const relire = async (cle: string) => { const d = await ouvrirRangement(), v = await new Promise<any>((oui) => { const r = d.transaction("etat").objectStore("etat").get(cle); r.onsuccess = () => oui(r.result); r.onerror = () => oui(undefined); }); d.close(); return v; };
 
 /** L'export referme les instructions préparées et oublie nos fonctions : elles se reposent. */
 const exporter = (): Uint8Array => { const b = G.__baseSql.export(); G.__reposer?.(); return b; };
 // Garder referme et rouvre la base : jamais au milieu d'une demande, toujours à son tour dans la file.
-let version = "", attente: ReturnType<typeof setTimeout> | null = null, ecrite = false;
-const garder = async () => { attente = null; if (!ecrite) return; ecrite = false; const F: Map<string, Uint8Array> = G.__fichiers, ajoutes = [...F].filter(([k]) => k.startsWith("/studio/data/") && !G.__lus?.has(k)); await ranger("visite", { version, le: Date.now(), base: exporter(), fichiers: ajoutes }).catch(() => {}); }; // eslint-disable-line
+let version = "", attente: ReturnType<typeof setTimeout> | null = null, ecrite = false, faits: string[] = [], ranges = new Map<string, Uint8Array>();
+const garder = async () => {
+  if (attente) clearTimeout(attente);
+  attente = null; if (!ecrite) return; ecrite = false;
+  // Les photos ajoutées ne se rangent de nouveau que si l'une a changé.
+  const F: Map<string, Uint8Array> = G.__fichiers, ajoutes = new Map([...F].filter(([k]) => k.startsWith("/studio/data/") && !G.__lus?.has(k))), memes = ajoutes.size === ranges.size && [...ajoutes].every(([k, v]) => ranges.get(k) === v);
+  await ranger({ visite: { version, le: Date.now(), base: exporter(), faits }, ...(memes ? {} : { fichiers: [...ajoutes] }) }).then(() => { ranges = ajoutes; }, () => {});
+};
 
 type Ouvrir = { version: string; instant: number; temoin: Record<string, string>; env: Record<string, string>; fichiers: Record<string, string> };
 async function ouvrir(o: Ouvrir) {
@@ -75,7 +81,8 @@ async function ouvrir(o: Ouvrir) {
   // La même journée pour l'exemple ; une visite reprise continue là où elle s'était arrêtée.
   const D = Date, debut = D.now(), depart = Math.max(o.instant, reprise ? reprise.le + 60_000 : 0), maintenant = () => depart + D.now() - debut;
   G.Date = new Proxy(D, { construct: (t, a, n) => Reflect.construct(t, a.length ? a : [maintenant()], n === G.Date ? t : n), apply: () => new D(maintenant()).toString(), get: (t, k) => (k === "now" ? maintenant : Reflect.get(t, k)) });
-  G.__fichiers ??= new Map(); for (const [k, v] of reprise?.fichiers ?? []) G.__fichiers.set(k, v);
+  faits = reprise?.faits ?? []; const photos: [string, Uint8Array][] = reprise ? (await relire("fichiers").catch(() => undefined)) ?? [] : [];
+  G.__fichiers ??= new Map(); for (const [k, v] of photos) G.__fichiers.set(k, v); ranges = new Map(photos);
   G.__fichiersDuClient = o.fichiers;
   for (const k of Object.keys(o.fichiers)) if (!G.__depot.has(k)) G.__depot.set(k, 1);
   const SQL = await G.__moteur(); G.__baseSql = reprise ? new SQL.Database(reprise.base) : await G.__baseDeDepart(SQL); G.__temoins = new Map(Object.entries(o.temoin)); Object.assign(process.env, o.env);
@@ -100,9 +107,14 @@ G.onmessage = (e: MessageEvent) => {
   void enFile(async () => {
     if (quoi === "ouvrir") return rendre(await ouvrir(o as unknown as Ouvrir));
     if (quoi === "tableau") { const t = await tableau(o.projet, o.lang === "en" ? "en" : "fr"); return rendre({ props: t ? JSON.stringify(pourReact(t)) : null }); }
-    if (quoi === "remettre") { if (attente) clearTimeout(attente); attente = null; ecrite = false; await ranger("visite", null); return rendre({ fait: true }); }
+    if (quoi === "remettre") { if (attente) clearTimeout(attente); attente = null; ecrite = false; await ranger(null); return rendre({ fait: true }); }
     if (quoi === "garder") { await garder(); return rendre({ fait: true }); }
     if (quoi === "lus") return rendre({ lus: [...G.__lus], absents: [...(G.__fichiersAbsents ?? [])] });
-    const r = await demande(o.url, o), corps = await r.arrayBuffer(); rendre({ status: r.status, headers: [...r.headers], corps }, [corps]);
+    // Refait à la réouverture, alors qu'il avait eu le temps d'être rangé : une fois suffit.
+    if (o.cle && faits.includes(o.cle)) return rendre({ status: 204, headers: [], corps: new ArrayBuffer(0) });
+    const r = await demande(o.url, o), corps = await r.arrayBuffer();
+    // « Enregistré » veut dire rangé pour de bon : la page peut se fermer aussitôt après (un réglage changé, la page rechargée tout de suite, et il était perdu).
+    if (o.cle) { faits = [...faits, o.cle as string].slice(-40); await garder(); }
+    rendre({ status: r.status, headers: [...r.headers], corps }, [corps]);
   }).catch((x) => rendre({ erreur: String(x?.stack ?? x).slice(0, 600) }));
 };
