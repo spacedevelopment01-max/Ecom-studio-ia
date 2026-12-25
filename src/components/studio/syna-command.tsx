@@ -99,7 +99,7 @@ export function SynaCommandBar({ projectId, agentUi, onOpenSyna, working, workin
 
   const placeholder = !agentUi
     ? T("Commande d'affichage, ex. « SINA à côté »", "Display command, e.g. “SINA alongside”")
-    : T("Demande à SINA…", "Ask SINA…");
+    : T("Écris à SINA…", "Ask SINA…");
   return (
     <div className="ss-cmd" data-variant="bar" data-working={working ? "" : undefined}>
       <form className="ss-cmd-form" onSubmit={submit} role="search" aria-label={T("Commande SINA", "SINA command")}>

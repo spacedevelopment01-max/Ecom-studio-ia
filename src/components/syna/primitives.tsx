@@ -267,7 +267,7 @@ export function SynaSelectionChip({ kind, name, where, onClear, lang = "fr" }: S
     <span className="sy-chip">
       <TargetIcon />
       <span className="sy-chip-text">
-        <span className="sy-sr">{synaText("selection", lang)} :</span>
+        <span className="sy-sr">{synaText("selection", lang)}&nbsp;:</span>
         <span className="sy-chip-kind">{kind}</span>
         <span className="sy-chip-name">{name}</span>
         {where ? <span className="sy-chip-where">· {where}</span> : null}
@@ -346,7 +346,7 @@ export function SynaTrigger({ variant, expanded, status = "idle", statusText, co
 export function SynaMessage({ from, children, lang = "fr" }: { from: "syna" | "user"; children: ReactNode; lang?: Lang }) {
   return (
     <div className="sy-msg" data-from={from}>
-      {from === "syna" ? <span className="sy-who">Sina</span> : <span className="sy-sr">{lang === "en" ? "You" : "Vous"} :</span>}
+      {from === "syna" ? <span className="sy-who">Sina</span> : <span className="sy-sr">{lang === "en" ? "You" : "Vous"}&nbsp;:</span>}
       {children}
     </div>
   );

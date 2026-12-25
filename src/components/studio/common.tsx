@@ -2,7 +2,7 @@
 /** Éléments partagés entre les espaces du studio. */
 import { useEffect, useRef, useState } from "react";
 import { Check, Search, Film, FileText, Sparkles, Upload } from "lucide-react";
-import { api, Badge, Button, cx, formatBytes, Input, Modal, Progress, Spinner, useApi } from "../ui";
+import { api, Badge, Button, coupable, cx, formatBytes, Input, Modal, Progress, Spinner, useApi } from "../ui";
 import { useProject, type JobView } from "./project-context";
 import { currentLang, useLang, useT } from "../i18n";
 import { useBilling } from "../billing-client";
@@ -148,7 +148,7 @@ export function MediaPicker({ open, onClose, onPick, multiple, kinds, title }: {
         {[null, ...presentes].map((f) => <button key={f ?? "tout"} type="button" aria-pressed={choisie === f} onClick={() => setFamille(f)} className={cx("min-h-9 rounded-full border px-3.5 text-sm", choisie === f ? "border-ink bg-ink text-paper" : "border-line bg-card hover:border-ink")}>{f ? nomDe[f] : t("Tout", "All")}</button>)}
       </div>}
       {error && <p role="alert" className="mb-3 text-sm text-bad">{error}</p>}
-      {conseils.length > 0 && <ul className="mb-3 space-y-1 rounded-xl bg-paper-2 px-3.5 py-2.5 text-sm" data-conseils-photo>{conseils.slice(0, 4).map((c) => <li key={c.id}><span className="font-display text-base text-signal">Sina</span> <b className="font-medium">{c.nom}</b> : {c.conseil}</li>)}</ul>}
+      {conseils.length > 0 && <ul className="mb-3 space-y-1 rounded-xl bg-paper-2 px-3.5 py-2.5 text-sm" data-conseils-photo>{conseils.slice(0, 4).map((c) => <li key={c.id}><span className="font-display text-base text-signal">Sina</span> <b className="font-medium">{c.nom}</b>&nbsp;: {c.conseil}</li>)}</ul>}
       {loading && !data ? (
         <div className="grid place-items-center py-16"><Spinner /></div>
       ) : (
@@ -158,7 +158,7 @@ export function MediaPicker({ open, onClose, onPick, multiple, kinds, title }: {
             return (
               <button key={a.id} onClick={() => toggle(a)} className={cx("relative overflow-hidden rounded-2xl border-2 text-left transition", on ? "border-signal" : "border-transparent hover:border-line")} aria-pressed={on}>
                 <AssetThumb a={a} className="aspect-square w-full" />
-                <span className="block truncate px-1.5 py-1 text-[11px] text-muted">{roleLabel(a.role, lang) ?? a.name}</span>
+                <span className="mx-1.5 my-1 line-clamp-3 text-[11px] leading-snug text-muted [overflow-wrap:anywhere]">{roleLabel(a.role, lang) ?? coupable(a.name)}</span>
                 {on && <span className="absolute right-1.5 top-1.5 grid size-6 place-items-center rounded-full bg-signal text-signal-ink"><Check className="size-3.5" /></span>}
               </button>
             );

@@ -8,6 +8,7 @@ import { Copy, Wand2 } from "lucide-react";
 import { api, Button, cx, Ligne, useToast } from "../ui";
 import { useT } from "../i18n";
 import { useBudgetPct } from "../billing-client";
+import { insecables } from "@/lib/typographie";
 
 const ASPECTS = [
   "4:5",
@@ -185,7 +186,7 @@ export function AiImageActions({
       </Button>
       {ko && <p className="text-[11px] text-bad" role="alert">{ko}</p>}
       {quote?.reason && (
-        <p className="text-[11px] text-muted">{quote.reason}</p>
+        <p className="text-[11px] text-muted">{insecables(quote.reason ?? "")}</p>
       )}
       <p className="text-[11px] text-muted">
         {quote && !quote.ai

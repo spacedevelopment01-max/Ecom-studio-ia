@@ -131,7 +131,7 @@ function DiscoveryCard({ loggedIn }: { loggedIn?: boolean }) {
   return (
     <article id="forfait-decouverte" className="relative flex scroll-mt-28 flex-col rounded-[1.75rem] border border-line bg-card p-6 sm:p-7">
       <h3 className="font-display text-2xl font-semibold">{t("Découverte", "Discovery")}</h3>
-      <p className="mt-2 text-[15px] leading-snug text-ink-2">« {t("Découvrez toute la puissance du studio, gratuitement.", "Discover the full power of the studio, for free.")} »</p>
+      <p className="mt-2 text-[15px] leading-snug text-ink-2">«&nbsp;{t("Découvrez toute la puissance du studio, gratuitement.", "Discover the full power of the studio, for free.")}&nbsp;»</p>
       <div className="mt-5">
         <p className="font-display text-5xl font-semibold leading-none tracking-tight">{t("Gratuit", "Free")}</p>
         <p className="mt-2 h-5 text-sm text-ink-2">{t("Sans carte bancaire", "No credit card")}</p>
@@ -189,7 +189,7 @@ export function PricingCards({ loggedIn, current: currentIn, initialBilling, sel
                   {featured && <span className="rounded-full bg-[#7C9CFF] px-2.5 py-1 text-xs font-semibold text-[#04060F]">{t("Notre recommandation", "Our recommendation")}</span>}
                   {mine && <span className="rounded-full bg-ok-soft px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-ok">{t("Votre forfait", "Your plan")}</span>}
                 </div>
-                <p className="text-[15px] leading-snug text-[#A3ADD6]">« {p.pitch[lang]} »</p>
+                <p className="text-[15px] leading-snug text-[#A3ADD6]">«&nbsp;{p.pitch[lang]}&nbsp;»</p>
                 <p className="inline-flex w-fit rounded-full border border-[rgba(157,180,255,.3)] px-3 py-1 text-xs font-semibold text-[#C9D3FF]">{t("1 projet inclus par abonnement", "1 project included per subscription")}</p>
                 <PriceTag plan={p} billing={billing} dark serif />
                 <ul className="grid gap-2 text-[15px] leading-snug text-[#A3ADD6]">
@@ -208,7 +208,7 @@ export function PricingCards({ loggedIn, current: currentIn, initialBilling, sel
                 {featured && <span className="rounded-full bg-signal px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-signal-ink">{t("Notre recommandation", "Our recommendation")}</span>}
                 {mine && <span className="rounded-full bg-ok-soft px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-ok">{t("Votre forfait", "Your plan")}</span>}
               </div>
-              <p className="mt-2 text-[15px] leading-snug text-ink-2">« {p.pitch[lang]} »</p>
+              <p className="mt-2 text-[15px] leading-snug text-ink-2">«&nbsp;{p.pitch[lang]}&nbsp;»</p>
               <p className="mt-3 inline-flex w-fit rounded-full bg-signal-soft px-3 py-1 text-xs font-semibold text-signal">{t("1 projet inclus par abonnement", "1 project included per subscription")}</p>
               <div className="mt-5">
                 <PriceTag plan={p} billing={billing} />

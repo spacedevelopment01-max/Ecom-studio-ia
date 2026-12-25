@@ -17,6 +17,7 @@ import { createElement, useEffect, useId, useState, type CSSProperties, type Rea
 import { Button, cx, Portail } from "../ui";
 import { useT } from "../i18n";
 import { sontLesPublicationsDeLaMethode } from "@/lib/media/bande-publications";
+import { insecables } from "@/lib/typographie";
 
 type Face = { family: string; file: string; weight: number } | null;
 type Shape = { d: string; tone: "main" | "accent"; paint: "fill" | "stroke"; width?: number; rule?: "nonzero" | "evenodd"; transform?: string; part?: "note" };
@@ -562,7 +563,7 @@ function Planche({ x, label, chosen, faded, canChoose, busy, onChoose }: { x: Bo
           </div>
           <div className="bb-tile" data-voice-micro>
             <ul className="bb-micro">
-              {b.voice.micro?.length ? b.voice.micro.map((m, i) => <li key={i}><small>{m.where}</small>{m.text}</li>)
+              {b.voice.micro?.length ? b.voice.micro.map((m, i) => <li key={i}><small>{m.where}</small>{insecables(m.text)}</li>)
                 : b.voice.thisNotThat.map((q, i) => <li key={i}><small>{t("Elle dit", "It says")}</small>{q.yes}<span className="bb-note">{t("Jamais\u00a0:", "Never:")} {q.no}</span></li>)}
             </ul>
           </div>
@@ -573,11 +574,11 @@ function Planche({ x, label, chosen, faded, canChoose, busy, onChoose }: { x: Bo
           </div>
           {!!b.voice.micro?.length && <div className="bb-tile"><ul className="bb-micro">{b.voice.thisNotThat.map((q, i) => <li key={i}><small>{t("Elle dit", "It says")}</small>{q.yes}<span className="bb-note">{t("Jamais\u00a0:", "Never:")} {q.no}</span></li>)}</ul></div>}
         </div>
-        <div className="bb-lines">{b.lines.map((l, i) => <span key={i} className="bb-line" style={{ fontWeight: headWeight }} data-line>{l}</span>)}</div>
+        <div className="bb-lines">{b.lines.map((l, i) => <span key={i} className="bb-line" style={{ fontWeight: headWeight }} data-line>{insecables(l)}</span>)}</div>
 
         <div className="bb-tile bb-prove" data-to-prove>
           <b>{t("Ce qui reste à prouver", "What is still to prove")}</b>
-          <ul>{b.toProve.map((l, i) => <li key={i}>{l}</li>)}</ul>
+          <ul>{b.toProve.map((l, i) => <li key={i}>{insecables(l)}</li>)}</ul>
         </div>
       </div>
       <div className="flex h-5 border-y border-black/10" aria-label={t("Palette", "Palette")}>

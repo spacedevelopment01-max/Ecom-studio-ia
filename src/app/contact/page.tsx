@@ -29,13 +29,13 @@ export default async function Page() {
     <LegalPage title="Contact" intro="Une question sur le studio, une demande sur vos données ou votre abonnement : écrivez-nous, nous répondons à chaque message.">
       <section>
         <h2>Nous écrire</h2>
-        <p>E-mail : {COMPANY.email}</p>
-        <p>Téléphone : {COMPANY.phone}</p>
-        <p>Adresse : {COMPANY.legalName}, {COMPANY.address}</p>
+        <p>E-mail&nbsp;: {COMPANY.email}</p>
+        <p>Téléphone&nbsp;: {COMPANY.phone}</p>
+        <p>Adresse&nbsp;: {COMPANY.legalName}, {COMPANY.address}</p>
       </section>
       <section>
-        <h2>Déjà client ?</h2>
-        <p>Votre forfait, vos recharges IA et vos factures se gèrent depuis l'espace « Mon compte » du studio.</p>
+        <h2>Déjà client&nbsp;?</h2>
+        <p>Votre forfait, vos recharges IA et vos factures se gèrent depuis l'espace «&nbsp;Mon compte&nbsp;» du studio.</p>
       </section>
     </LegalPage>
   );

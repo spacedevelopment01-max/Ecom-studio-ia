@@ -74,6 +74,23 @@ d'écrans, tous corrigés :
 
 `tests/cases-au-telephone.test.ts` les garde : il refuse une case d'une ligne où l'on écrit une phrase, une aide trop longue et une petite fenêtre qui sort de l'écran.
 
+### Et un quatrième, réglages combinés
+
+« Taille du texte : Grande » sur un téléphone de 360 points, « La barre de SINA », la tablette, SINA à côté sur un petit ordinateur : chaque réglage tenait seul, pas toujours avec les autres. Plus
+de deux mille écrans regardés en plus, et tous les textes qui finissent par « … » passés un par un :
+
+- **La fenêtre de SINA débordait à droite** avec le texte en « Grande » et « La barre de SINA » : elle s'élargissait avec la plus longue de ses phrases, et la zone d'écriture passait sous le bord. Elle
+  garde maintenant sa largeur dans tous les affichages, de 320 à 1440 points.
+- **Des noms coupés** : « Publicatio… » dans la barre du bas, « Publicat… » dans la feuille des espaces dès qu'un chiffre s'y ajoutait, le nom d'une photo, d'un client et son adresse e-mail, d'un fichier,
+  d'une section, d'une page, d'un article, d'une écriture comptable, et les phrases que SINA propose. Une quarantaine d'endroits : ils passent à la ligne. Le long nom d'un fichier ne pousse plus la croix
+  de sa fenêtre hors de l'écran.
+- **Un bouton hors de sa carte** : « Demander à SINA », à côté d'une idée d'article.
+- **La recherche rapide** avait perdu sa loupe, et son contour bleu était coupé en haut.
+- **La ponctuation seule au début ou à la fin d'une ligne** (« touchez « » d'un côté, « Publier » de l'autre) dans les guides, les demandes prêtes, le tableau de bord et une centaine d'autres textes. « 1 % utilisés ».
+- **La visite** ne rangeait ce qu'on y change qu'après sept dixièmes de seconde : recharger la page aussitôt, pour vérifier, le perdait. Et rouverte, elle repassait deux secondes en clair avant le sombre. « Enregistré »
+  y veut maintenant dire rangé pour de bon, un geste interrompu est refait, et les réglages sont là dès la première image, même quand la visite a été refaite entre-temps
+  (`scripts/visite/aussitot.mjs`).
+
 ## Ce qui vaut maintenant dans tout le Studio
 
 - Un choix se voit tout de suite, tient pendant qu'il s'enregistre, et ne revient en arrière que si l'enregistrement a échoué, avec la raison.

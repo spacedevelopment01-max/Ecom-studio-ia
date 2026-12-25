@@ -5,10 +5,11 @@
  */
 import fs from "node:fs";
 import { createElement as h, useState } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push() {}, refresh() {} }), usePathname: () => "/", useSearchParams: () => new URLSearchParams() }));
 import { afficher, ecrire, geste, proprietes } from "./ecran-sans-navigateur";
-import { Ligne } from "@/components/ui";
+import { coupable, Ligne } from "@/components/ui";
 import { ScenarioVideo, type ScenarioLu } from "@/components/studio/scenario-video";
 import { decalageDansLEcran, hauteurDansLEcran } from "@/components/studio/dans-l-ecran";
 import { parseSocialAsk } from "@/lib/social-v2/intent";
@@ -129,6 +130,45 @@ it("le titre de l'onglet se lit en entier sur un téléphone étroit", () => {
   expect(lire("src/components/studio/shell.tsx")).toContain("<TutorialsMenuLink");
 });
 
+it("dans la barre du bas, le nom de l'onglet ouvert n'est jamais coupé", () => {
+  // « Publicatio… » en grande taille à 360 points : quatre parts égales, sans regarder le mot.
+  const css = lire("src/components/studio/syna-shell.css"), onglet = /\.syna-ui \.ss-tab \{([^}]*)\}/.exec(css)![1];
+  expect(onglet).toContain("min-width: max-content"); expect(css).toMatch(/\.ss-tabbar > \* \{ flex: 1 1 0; \}/);
+});
+
+describe("un nom se lit en entier", () => {
+  it("un texte qui finit par « … » est un choix, jamais un oubli", () => {
+    // Sur un téléphone, rien ne montre la fin d'un texte coupé. Seuls le sont : une adresse technique ou un lien, une case du calendrier du mois, l'imitation d'un
+    // résultat de Google ou d'une publication, une barre toujours visible, et ce qui se lit en entier juste à côté.
+    const choisis: Record<string, number> = { "admin.tsx": 1, "ad-editor.tsx": 1, "panels.tsx": 1, "brand-boards.tsx": 1, "custom-theme.tsx": 1, "dessins-du-site.tsx": 1, "element-designe.tsx": 1, "relecture-du-site.tsx": 1, "section-settings.tsx": 2, "shell.tsx": 3, "sina-conversation.tsx": 1, "sina-parcours.tsx": 1, "social-autopilot.tsx": 1, "social-calendrier.tsx": 2, "social-studio.tsx": 1, "theme-demo-viewer.tsx": 2 };
+    const vus = Object.fromEntries(ecrans.filter((f) => !/landing-client|files-sorter/.test(f)).map((f) => [f.split("/").pop()!, (lire(f).match(/\btruncate\b/g) ?? []).length] as const).filter(([, n]) => n));
+    expect(vus).toEqual(choisis);
+  });
+  it("un nom de fichier passe à la ligne après un trait ou un point, et laisse la croix de la fenêtre à sa place", () => {
+    const rendu = (x: string) => renderToStaticMarkup(h("i", null, coupable(x)));
+    expect(rendu("24_article_eclairage.webp")).toBe("<i>24_<wbr/>article_<wbr/>eclairage.<wbr/>webp</i>"); expect(rendu("Rendez-vous de demain")).toBe("<i>Rendez-vous de demain</i>");
+    expect(lire("src/components/ui.tsx")).toContain('<h2 className="min-w-0 font-display text-2xl [overflow-wrap:anywhere]">{coupable(title)}</h2>');
+  });
+  it("ce que SINA propose de lui demander se lit en entier, même la phrase la plus longue", () => {
+    const src = lire("src/components/studio/sina-conversation.tsx"), ici = src.slice(src.indexOf("export function SinaIci"), src.indexOf("data-sina-ici") + 900);
+    expect(ici).not.toMatch(/truncate|className="h-8 max-w-full/); expect(ici).toContain("el.style.height = `${premiere.offsetHeight}px`");
+  });
+  it("Blog : les deux boutons d'une idée d'article passent l'un sous l'autre au lieu de sortir de la carte", () => {
+    const src = lire("src/components/studio/tab-blog.tsx"); expect(src).toContain('<span className="flex min-w-0 flex-wrap gap-2">');
+    expect(ecrans.filter((f) => /className="[^"]*\bflex shrink-0 flex-wrap\b/.test(lire(f)))).toEqual([]);
+  });
+});
+
+it("la fenêtre de SINA garde sa largeur, quels que soient la taille du texte et l'affichage", () => {
+  // En grande taille à 360 points, « une mémoire pour tout le Studio » l'élargissait : la zone d'écriture et les messages passaient sous le bord droit.
+  const css = lire("src/components/studio/syna-shell.css");
+  expect(css).toMatch(/\.syna-ui \.ss-panel \{ display: grid; grid-template: auto minmax\(0, 1fr\) \/ minmax\(0, 1fr\);/); expect(css).toMatch(/\.syna-ui \.ss-custom \{[^}]*grid-template: auto minmax\(0, 1fr\) auto \/ minmax\(0, 1fr\);/);
+  // Aucune autre règle ne redonne une colonne à la largeur de son contenu.
+  for (const f of ["syna-shell.css", "syna-focus.css"]) for (const m of lire(`src/components/studio/${f}`).matchAll(/([^{}]*\.ss-panel(?:\.is-\w+)?[^{}\w-]*)\{([^}]*)\}/g)) expect(m[2], m[1].trim()).not.toMatch(/grid-template-columns:\s*(?:auto|1fr|max-content)/);
+  // Faute de place, sa petite phrase s'efface en entier ; et le nom de l'étape reste sur sa ligne tant que les traits peuvent se resserrer.
+  expect(css).toContain('@container tete-sina (max-width: 325px) { .syna-ui[data-syna-text="large"] .ss-panel-mark .sy-small { display: none; } }'); expect(lire("src/components/studio/sina-conversation.tsx")).toContain("min-w-[4.5rem] shrink-[100000]");
+});
+
 it("dans une annonce remplie, chaque case dit encore ce qu'elle est", () => {
   const src = lire("src/components/studio/ad-campaigns.tsx");
   for (const nom of ["À qui parle cette annonce", "La première phrase", "Le texte", "Le titre", "La petite ligne dessous", "Le bouton"]) expect(src, nom).toContain(`t("${nom}"`);
@@ -161,3 +201,16 @@ it("Administration, au téléphone : une clé se colle dans une case entière, e
   expect(admin).toMatch(/<Card className="grid grid-cols-1 gap-4 p-5">\s*<div[^>]*>\s*<p[^>]*>Stripe<\/p>/);
   expect(admin).toContain('[overflow-wrap:anywhere]">{t("Adresse à coller dans Stripe');
 });
+
+it("la ponctuation française ne commence jamais une ligne, même écrite directement dans une balise", async () => {
+  // « Publier », dites le guide… et le guillemet restait seul en bout de ligne. `t()` le fait pour toute l'interface ; ici, ce qui ne passe pas par lui.
+  const ts = (await import("typescript")).default, trouves: string[] = [];
+  for (const f of [...ecrans, ...fs.globSync("src/app/**/*.tsx")]) {
+    const s = lire(f); if (!/ [;:!?»%€]|« /.test(s)) continue;
+    const voir = (x: import("typescript").Node) => { if (x.kind === ts.SyntaxKind.JsxText && /(?<=\S|^) [;:!?»%€](?=\s|$|[.,)])|« /.test(s.slice(x.pos, x.end))) trouves.push(`${f} : ${s.slice(x.pos, x.end).trim().slice(0, 60)}`); ts.forEachChild(x, voir); };
+    voir(ts.createSourceFile(f, s, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX));
+  }
+  expect(trouves, "écrire &nbsp; devant la ponctuation").toEqual([]);
+  // Les textes rangés à part (guides, phrases des onglets, demandes prêtes, tableau de bord) passent par `insecables`.
+  for (const [f, x] of [["tutorial.tsx", "insecables(s[L])"], ["shell.tsx", "insecables(purpose)"], ["tab-prompts.tsx", "insecables(d.texte)"], ["suivi-du-projet.tsx", "insecables(j.message)"], ["objectif-du-mois.tsx", "insecables(a.texte)"], ["tab-blog.tsx", "insecables(x.title)"]]) expect(lire(`src/components/studio/${f}`), f).toContain(x);
+}, 60_000);

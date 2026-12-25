@@ -133,7 +133,7 @@ export function PlatformExportDetails({ projectId, platform, reloadKey }: { proj
           <ul className="mt-2 grid gap-1.5">
             {data.exports.map((e) => (
               <li key={e.id} className="flex flex-wrap items-center gap-2">
-                <a href={`/api/files/${e.id}?download=1`} className="inline-flex min-w-0 items-center gap-1 underline underline-offset-2"><Download className="size-3 shrink-0" aria-hidden /><span className="truncate">{e.name}</span></a>
+                <a href={`/api/files/${e.id}?download=1`} className="inline-flex min-w-0 items-center gap-1 underline underline-offset-2"><Download className="size-3 shrink-0" aria-hidden /><span className="min-w-0 [overflow-wrap:anywhere]">{e.name}</span></a>
                 <Badge tone={VERDICT_TONE[e.verdict ?? ""] ?? "neutral"}>{L.verdict[e.verdict ?? ""] ?? "—"}</Badge>
                 <span className="text-muted">{formatDate(e.createdAt)}</span>
               </li>

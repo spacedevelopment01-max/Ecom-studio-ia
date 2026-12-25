@@ -9,6 +9,7 @@ import { CheckCircle2, Lock, Pause, Play, TriangleAlert, Wand2 } from "lucide-re
 import Link from "next/link";
 import { api, Button, cx, Modal, Progress, Spinner, useApi, useToast } from "../ui";
 import { useT } from "../i18n";
+import { insecables } from "@/lib/typographie";
 
 type JobView = { id: string; status: string; progress: number; message: string; error: string | null; result: any };
 export type CustomThemeStatus = {
@@ -130,7 +131,7 @@ export function CustomThemeButton({ projectId, status, reload, onDone }: { proje
               {locked ? (
                 <div className="grid gap-2">
                   <Button disabled icon={<Lock className="size-4" />}>{status.blocked === "plan" ? t("Inclus dans le forfait Dominer", "Included in the Dominate plan") : t("Limite du mois atteinte", "Monthly limit reached")}</Button>
-                  <p className="text-xs text-muted">{status.reason}</p>
+                  <p className="text-xs text-muted">{insecables(status.reason ?? "")}</p>
                   {status.blocked === "plan" && <Link href="/studio/compte#forfaits" className="text-xs font-medium text-signal underline underline-offset-2">{t("Voir les forfaits dans « Mon compte »", "See the plans in “My account”")}</Link>}
                 </div>
               ) : status.imported ? (

@@ -15,6 +15,7 @@ import { EsquissesCards } from "./syna-thread";
 import { Rate } from "./contenus-commun";
 import { BrandPropagationCard } from "./brand-propagation-card";
 import { copier, useEnCours } from "./publications-commun";
+import { insecables } from "@/lib/typographie";
 
 const ROLE: Record<string, { fr: string; en: string }> = {
   light: { fr: "Fond", en: "Background" }, dark: { fr: "Texte", en: "Text" }, primary: { fr: "Bouton", en: "Button" },
@@ -221,7 +222,7 @@ export default function TabMarque() {
         <SectionTitle title={t("Vos polices", "Your fonts")} />
         <div className={POLICES} data-brand-fonts>
           {s.fonts.heading && <Card className="p-5"><p className="text-xs text-muted">{t("Pour vos titres", "For your headings")} · {s.fonts.heading.family}</p><p className="mt-2 text-3xl leading-tight [overflow-wrap:anywhere]" style={{ fontFamily: head, fontWeight: s.fonts.heading.weight }}>{s.slogan ?? s.name}</p><LigneDePolice f={s.fonts.heading} /></Card>}
-          {s.fonts.body && <Card className="p-5"><p className="text-xs text-muted">{t("Pour vos textes", "For your texts")} · {s.fonts.body.family}</p><p className="mt-2 text-base leading-relaxed" style={{ fontFamily: body }}>{s.promise ?? s.slogan ?? s.name}</p><LigneDePolice f={s.fonts.body} /></Card>}
+          {s.fonts.body && <Card className="p-5"><p className="text-xs text-muted">{t("Pour vos textes", "For your texts")} · {s.fonts.body.family}</p><p className="mt-2 text-base leading-relaxed" style={{ fontFamily: body }}>{insecables(s.promise ?? s.slogan ?? s.name ?? "")}</p><LigneDePolice f={s.fonts.body} /></Card>}
         </div>
       </section>}
 
@@ -231,7 +232,7 @@ export default function TabMarque() {
           {!!s.tone.length && <p><b>{t("Son ton\u00a0:", "Its tone:")}</b> {s.tone.join(", ")}.</p>}
           {!!s.houseWords.length && <p><b>{t("Ses mots\u00a0:", "Its words:")}</b> {s.houseWords.join(", ")}.</p>}
           {!!s.bannedWords.length && <p><b>{t("Jamais\u00a0:", "Never:")}</b> {s.bannedWords.join(", ")}.</p>}
-          {!!s.lines.length && <div className="flex flex-wrap gap-2 pt-1">{s.lines.map((l, i) => <span key={i} className="rounded-full border border-line px-3 py-1.5" style={{ fontFamily: head }}>{l}</span>)}</div>}
+          {!!s.lines.length && <div className="flex flex-wrap gap-2 pt-1">{s.lines.map((l, i) => <span key={i} className="rounded-full border border-line px-3 py-1.5" style={{ fontFamily: head }}>{insecables(l)}</span>)}</div>}
         </Card>
       </section>}
 

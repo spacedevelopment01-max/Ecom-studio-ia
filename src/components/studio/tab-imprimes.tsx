@@ -16,6 +16,7 @@ import { useAgentPanel, useAgentUi } from "./agent-ui-context";
 import { MediaPicker, SectionTitle } from "./common";
 import { Rate } from "./contenus-commun";
 import { useProject } from "./project-context";
+import { insecables } from "@/lib/typographie";
 
 type Page = { nom: string; l: number; h: number; svg: string };
 type Reponse = { vue: VueImprime; pages: Page[] };
@@ -97,7 +98,7 @@ function CodeAScanner({ e, onChange }: { e: EtatDesImprimes; onChange: () => Pro
   </form>;
   if (!code.pret) return (
     <Card className="p-5 @xl:p-7" data-code-a-scanner="attend">
-      <div className="flex items-start gap-4"><span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-paper-2"><ScanLine className="size-6" aria-hidden /></span><div className="min-w-0"><h2 className="font-display text-2xl font-semibold">{t("Votre code à scanner", "Your scan code")}</h2><p className="mt-1 max-w-2xl text-sm text-muted">{code.pourquoi}</p></div></div>
+      <div className="flex items-start gap-4"><span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-paper-2"><ScanLine className="size-6" aria-hidden /></span><div className="min-w-0"><h2 className="font-display text-2xl font-semibold">{t("Votre code à scanner", "Your scan code")}</h2><p className="mt-1 max-w-2xl text-sm text-muted">{insecables(code.pourquoi ?? "")}</p></div></div>
       {code.raison === "rien-en-ligne" && <>
         <div className="mt-4 flex flex-wrap gap-2"><LinkButton href={`/studio/${id}/boutique`}>{t(`Ouvrir l'onglet ${site}`, `Open the ${site} tab`)}</LinkButton>{!ailleurs && <Button variant="secondary" onClick={() => setAilleurs(true)}>{t("Mon site est ailleurs", "My site is elsewhere")}</Button>}</div>
         {ailleurs && autre}

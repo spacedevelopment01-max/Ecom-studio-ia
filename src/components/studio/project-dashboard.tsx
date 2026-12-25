@@ -20,6 +20,7 @@ import { stepLabel } from "./journey-labels";
 import type { DashboardData, DashboardStep } from "@/lib/syna-agent/dashboard";
 import type { SuiviVue } from "@/lib/syna-agent/rendez-vous";
 import type { SaisonDuProjet } from "@/lib/saison/campagnes";
+import { insecables } from "@/lib/typographie";
 
 export function ProjectDashboard({ data, suivi = null, saison = null, vie = null, nouveautes }: { data: DashboardData; suivi?: SuiviVue | null; saison?: SaisonDuProjet | null; vie?: VieVue | null; /** Les nouveautés déjà vues par ce compte ; sans elles, aucune ne s'affiche. */ nouveautes?: string[] }) {
   const t = useT(), router = useRouter();
@@ -171,7 +172,7 @@ function Fiche({ data, open }: { data: DashboardData; open: boolean }) {
         {!!v?.choix.length && (
           <div className="py-2.5" data-dashboard-choix>
             <p className="text-xs font-medium text-ink-2">{t("Tes choix", "Your choices")}</p>
-            <ul className="mt-1 space-y-0.5 text-sm">{v.choix.map((c) => <li key={c}>{c}</li>)}</ul>
+            <ul className="mt-1 space-y-0.5 text-sm">{v.choix.map((c) => <li key={c}>{insecables(c)}</li>)}</ul>
             <p className="mt-1 text-xs text-muted">{t("Validés par toi : SINA n'y touche que si tu le lui demandes.", "Approved by you: SINA only changes them if you ask.")}</p>
           </div>
         )}
@@ -246,7 +247,7 @@ function Line({ projectId, label, value, tag, muted, corrected, edit, note }: { 
         </dd>
       ) : (
         <dd className="mt-0.5 flex items-start gap-3">
-          <span className={cx("min-w-0 flex-1 whitespace-pre-wrap text-sm [overflow-wrap:anywhere]", muted && "text-muted")}>{value}</span>
+          <span className={cx("min-w-0 flex-1 whitespace-pre-wrap text-sm [overflow-wrap:anywhere]", muted && "text-muted")}>{insecables(value)}</span>
           {edit && (
             <span className="flex shrink-0 gap-2 text-xs">
               <button type="button" onClick={corriger} className="text-ink-2 underline underline-offset-2">{t("Corriger", "Fix")}</button>

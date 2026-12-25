@@ -26,7 +26,7 @@ export async function mettreALaCorbeille(ids: string[], confirme = false) {
 export function OuIlSertListe({ sert }: { sert: Sert[] }) {
   const { id } = useProject(); const t = useT();
   const uniques = sert.filter((s, i) => sert.findIndex((x) => x.page === s.page && x.label === s.label) === i);
-  return <ul className="grid gap-1" data-sert>{uniques.slice(0, 8).map((s) => <li key={s.page + s.label}><Link href={`/studio/${id}/${s.page}`} className="flex min-h-11 items-center gap-3 rounded-xl bg-paper-2 px-3 py-2 text-sm hover:text-signal"><span className="shrink-0 text-muted">{t(...TYPES[s.type])}</span><span className="min-w-0 flex-1 truncate font-medium">{s.label}</span><ArrowRight className="size-4 shrink-0" aria-hidden /></Link></li>)}{uniques.length > 8 && <li className="px-3 text-sm text-muted">{t(`et ${uniques.length - 8} autres`, `and ${uniques.length - 8} more`)}</li>}</ul>;
+  return <ul className="grid gap-1" data-sert>{uniques.slice(0, 8).map((s) => <li key={s.page + s.label}><Link href={`/studio/${id}/${s.page}`} className="flex min-h-11 items-center gap-3 rounded-xl bg-paper-2 px-3 py-2 text-sm hover:text-signal"><span className="shrink-0 text-muted">{t(...TYPES[s.type])}</span><span className="min-w-0 flex-1 font-medium [overflow-wrap:anywhere]">{s.label}</span><ArrowRight className="size-4 shrink-0" aria-hidden /></Link></li>)}{uniques.length > 8 && <li className="px-3 text-sm text-muted">{t(`et ${uniques.length - 8} autres`, `and ${uniques.length - 8} more`)}</li>}</ul>;
 }
 
 export function FichierUtilise({ sert, nombre, busy, onClose, onConfirme }: { sert: Sert[]; nombre: number; busy: boolean; onClose: () => void; onConfirme: () => void }) {

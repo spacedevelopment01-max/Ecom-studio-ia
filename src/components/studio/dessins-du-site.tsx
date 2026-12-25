@@ -37,8 +37,8 @@ export function DessinsDuSite({ images, onPage }: { images: readonly DessinVu[];
   const suivante = pages[i + 1], avant = pages[i - 1];
   const passer = pages.length > 1 && (
     <div className="flex items-center justify-between gap-2 text-sm">
-      <button type="button" disabled={!avant} onClick={() => aller(avant)} className="inline-flex min-h-11 min-w-0 items-center gap-1 rounded-full px-2 hover:bg-paper-2 disabled:invisible"><ChevronLeft className="size-4 shrink-0" aria-hidden /><span className="truncate">{avant}</span></button>
-      <button type="button" disabled={!suivante} onClick={() => aller(suivante)} className="inline-flex min-h-11 min-w-0 items-center gap-1 rounded-full px-2 font-medium hover:bg-paper-2 disabled:invisible" data-dessins-suivante><span className="truncate">{suivante}</span><ChevronRight className="size-4 shrink-0" aria-hidden /></button>
+      <button type="button" disabled={!avant} onClick={() => aller(avant)} className="inline-flex min-h-11 min-w-0 items-center gap-1 rounded-full px-2 hover:bg-paper-2 disabled:invisible"><ChevronLeft className="size-4 shrink-0" aria-hidden /><span className="min-w-0 break-words text-left leading-tight">{avant}</span></button>
+      <button type="button" disabled={!suivante} onClick={() => aller(suivante)} className="inline-flex min-h-11 min-w-0 items-center gap-1 rounded-full px-2 font-medium hover:bg-paper-2 disabled:invisible" data-dessins-suivante><span className="min-w-0 break-words text-right leading-tight">{suivante}</span><ChevronRight className="size-4 shrink-0" aria-hidden /></button>
     </div>);
   return (
     <div className="@container min-w-0 space-y-3" data-dessins-du-site>

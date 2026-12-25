@@ -13,6 +13,7 @@ import { useAgentPanel, useAgentUi } from "./agent-ui-context";
 import { useLang, useT } from "../i18n";
 import type { ObjectifFixe, ObjectifVue } from "@/lib/suivi/objectif";
 import { nombreEcrit, valeurEcrite } from "@/lib/nombre-ecrit";
+import { insecables } from "@/lib/typographie";
 
 const geste = "inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line px-3 text-xs font-medium hover:border-ink disabled:opacity-50";
 const lien = "min-h-9 text-xs font-medium text-muted underline-offset-4 hover:text-ink hover:underline disabled:opacity-50";
@@ -55,8 +56,8 @@ function LePlan({ f, projectId }: { f: ObjectifFixe; projectId: string }) {
             <span className={cx("mt-px grid size-5 shrink-0 place-items-center rounded-full border", a.etat === "fait" ? "border-ok bg-ok text-card" : "border-muted/50 text-muted")} aria-hidden>{a.etat === "fait" ? <Check className="size-3" strokeWidth={3.2} /> : a.etat === "passe" ? <Minus className="size-3" /> : null}</span>
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
               {a.etat === "a_faire"
-                ? <><span className="min-w-0 flex-1 basis-56">{a.texte}{a.suivi && <span className="mt-0.5 block text-xs text-muted">{a.suivi}</span>}</span><Gestes projectId={projectId} demande={a.demande} onglet={a.onglet} /></>
-                : <span className="text-muted first-letter:uppercase">{a.court}<span className="sr-only">{a.etat === "fait" ? t(" : fait", ": done") : ""}</span>{a.etat === "passe" && t(" : ce n'est plus d'actualité", ": no longer relevant")}</span>}
+                ? <><span className="min-w-0 flex-1 basis-56">{insecables(a.texte)}{a.suivi && <span className="mt-0.5 block text-xs text-muted">{insecables(a.suivi)}</span>}</span><Gestes projectId={projectId} demande={a.demande} onglet={a.onglet} /></>
+                : <span className="text-muted first-letter:uppercase">{insecables(a.court)}<span className="sr-only">{a.etat === "fait" ? t(" : fait", ": done") : ""}</span>{a.etat === "passe" && t(" : ce n'est plus d'actualité", ": no longer relevant")}</span>}
             </div>
           </li>
         ))}
@@ -73,7 +74,7 @@ function PasEncore({ o, projectId, ouvert }: { o: ObjectifVue; projectId: string
     <ul className="mt-1 divide-y divide-line">
       {l.map((b) => (
         <li key={b.but} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5 text-sm" data-pas-encore={b.but}>
-          <span className="min-w-0 flex-1 basis-56"><b className="font-medium">{b.nom}</b><span className="block text-xs text-muted first-letter:uppercase">{b.empeche}</span></span>
+          <span className="min-w-0 flex-1 basis-56"><b className="font-medium">{b.nom}</b><span className="block text-xs text-muted first-letter:uppercase">{insecables(b.empeche ?? "")}</span></span>
           {b.ou && <Link href={`/studio/${projectId}/${b.ou.onglet}`} className={geste}>{b.ou.libelle}<ArrowRight className="size-3.5" aria-hidden /></Link>}
         </li>
       ))}
@@ -128,7 +129,7 @@ function Choisir({ o, projectId, fini }: { o: ObjectifVue; projectId: string; /*
           {fini ? <button type="button" className={lien} onClick={fini} disabled={occupe}>{t("Annuler", "Cancel")}</button> : o.etat === "propose" && <button type="button" className={lien} onClick={() => void envoyer({ action: "arreter" })} disabled={occupe}>{t("Pas ce mois-ci", "Not this month")}</button>}
         </div>
       </div>
-      <p id={`${champ}p`} className="mt-2 text-xs text-muted">{b.pourquoi} {t(`Je compte ${b.aide}.`, `I count ${b.aide}.`)}</p>
+      <p id={`${champ}p`} className="mt-2 text-xs text-muted">{insecables(b.pourquoi)} {t(`Je compte ${b.aide}.`, `I count ${b.aide}.`)}</p>
       {erreur && <p role="alert" className="mt-2 text-sm text-bad">{erreur}</p>}
       {o.fixe && (arret
         ? <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">{t("Arrêter cet objectif pour ce mois-ci ?", "Stop this goal for this month?")}<button type="button" className={geste} onClick={() => void envoyer({ action: "arreter" })} disabled={occupe}>{t("Oui, l'arrêter", "Yes, stop it")}</button><button type="button" className={lien} onClick={() => setArret(false)}>{t("Non, je le garde", "No, keep it")}</button></p>
@@ -144,7 +145,7 @@ function LesMoisDAvant({ o }: { o: ObjectifVue }) {
     <details className="mt-2 text-sm" data-mois-d-avant>
       <summary className="w-fit cursor-pointer py-1.5 text-xs text-muted">{t("Les mois d'avant", "Previous months")}</summary>
       <ul className="mt-1 space-y-1.5">
-        {o.avant.map((m) => <li key={m.month} className="flex items-center gap-2.5"><Lune part={m.part} className="size-5 shrink-0" /><span className="min-w-0"><span className="first-letter:uppercase">{m.mois}</span><span className="text-muted"> · {m.texte}</span><span className="sr-only">{m.atteint ? t(" Atteint.", " Reached.") : t(" Pas atteint.", " Not reached.")}</span></span></li>)}
+        {o.avant.map((m) => <li key={m.month} className="flex items-center gap-2.5"><Lune part={m.part} className="size-5 shrink-0" /><span className="min-w-0"><span className="first-letter:uppercase">{m.mois}</span><span className="text-muted"> · {insecables(m.texte)}</span><span className="sr-only">{m.atteint ? t(" Atteint.", " Reached.") : t(" Pas atteint.", " Not reached.")}</span></span></li>)}
       </ul>
     </details>
   );
@@ -163,15 +164,15 @@ export function ObjectifDuMois({ o, projectId }: { o: ObjectifVue; projectId: st
         <div className="mt-3 flex items-center gap-4">
           <Lune part={f.part} className="size-14 shrink-0" />
           <div className="min-w-0 flex-1">
-            <p className="flex flex-wrap items-baseline gap-x-2"><b className="font-display text-3xl font-semibold leading-none tabular-nums">{f.grand}</b><span className="text-sm">{f.petit}</span></p>
+            <p className="flex flex-wrap items-baseline gap-x-2"><b className="font-display text-3xl font-semibold leading-none tabular-nums">{f.grand}</b><span className="text-sm">{insecables(f.petit)}</span></p>
             <p className="mt-1 text-sm text-muted">{f.jours ? t(`Il reste ${f.jours} jour(s).`, `${f.jours} day(s) left.`) : t("C'est le dernier jour.", "It's the last day.")}</p>
           </div>
         </div>
         <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-line" role="progressbar" aria-label={t("Où tu en es", "Where you are")} aria-valuenow={Math.round(f.part * 100)} aria-valuemin={0} aria-valuemax={100} aria-valuetext={f.phrase}>
           <div className={cx("h-full rounded-full transition-[width] duration-700 motion-reduce:transition-none", f.rythme === "atteint" ? "bg-ok" : "bg-signal")} style={{ width: `${f.fait ? Math.max(2, f.part * 100) : 0}%` }} />
         </div>
-        <p className={cx("mt-2.5 text-sm font-medium", f.rythme === "insuffisant" ? "text-warn" : f.rythme === "debut" ? "" : "text-ok")}>{f.suite}</p>
-        <p className="mt-0.5 text-xs text-muted first-letter:uppercase">{f.pasRelu ?? `${f.source}.`}</p>
+        <p className={cx("mt-2.5 text-sm font-medium", f.rythme === "insuffisant" ? "text-warn" : f.rythme === "debut" ? "" : "text-ok")}>{insecables(f.suite)}</p>
+        <p className="mt-0.5 text-xs text-muted first-letter:uppercase">{insecables(f.pasRelu ?? `${f.source}.`)}</p>
         <LePlan f={f} projectId={projectId} />
       </>}
 

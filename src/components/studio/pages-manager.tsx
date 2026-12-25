@@ -125,7 +125,7 @@ export function PagesManager({ open, onClose, projectId, sandbox, onOpenPage, on
                           {p.status === "draft" && <Badge tone="warn">{t("Brouillon", "Draft")}</Badge>}
                           {p.protected && <Badge>{t("Indispensable", "Essential")}</Badge>}
                         </p>
-                        <p className="truncate text-xs text-muted">{p.url}{model ? ` · ${model.name}` : ""}{p.service ? ` · ${p.service}` : ""}</p>
+                        <p className="text-xs text-muted [overflow-wrap:anywhere]">{p.url}{model ? ` · ${model.name}` : ""}{p.service ? ` · ${p.service}` : ""}</p>
                         {(SERVICE_MODELS.has(p.model ?? "") || p.service) && <BookingLine page={p} data={data} busy={busy} onSet={(url) => act(`booking-${p.handle}`, { action: "set_booking", handle: p.handle, url }, t("Bouton de réservation mis à jour.", "Booking button updated."))} />}
                       </div>
                       <div className="flex flex-wrap items-center gap-1.5">
@@ -246,7 +246,7 @@ function MenuOrder({ data, onMove }: { data: Data; onMove: (liens: Data["navigat
       <ol className="grid grid-cols-[minmax(0,1fr)] gap-1.5">
         {data.navigation.map((l, i) => (
           <li key={l.url + i} className="flex items-center justify-between gap-2 rounded-xl border border-line px-3 py-1.5 text-sm">
-            <span className="min-w-0 truncate">{l.title} <span className="text-xs text-muted">{l.url}</span></span>
+            <span className="min-w-0 [overflow-wrap:anywhere]">{l.title} <span className="text-xs text-muted">{l.url}</span></span>
             <span className="flex shrink-0 gap-1">
               <button className="grid size-8 place-items-center rounded-full hover:bg-paper-2 disabled:opacity-30" disabled={i === 0} onClick={() => move(i, -1)} aria-label={t("Monter", "Move up")}><ArrowUp className="size-4" /></button>
               <button className="grid size-8 place-items-center rounded-full hover:bg-paper-2 disabled:opacity-30" disabled={i === data.navigation.length - 1} onClick={() => move(i, 1)} aria-label={t("Descendre", "Move down")}><ArrowDown className="size-4" /></button>

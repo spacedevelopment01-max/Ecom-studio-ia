@@ -309,7 +309,7 @@ function ReportView({ report }: { report: Report }) {
         <div key={i} className="rounded-xl border border-line p-3">
           <p className="font-medium">{l.title} — <span className={l.action === "error" ? "text-bad" : ""}>{action[l.action]}</span>{l.remoteId ? ` (n° ${l.remoteId.split("/").pop()})` : ""}</p>
           {l.error && <p className="text-bad">{l.error}</p>}
-          {l.stock.filter((s) => s.rule !== "same" && s.rule !== "untracked").map((s, k) => <p key={k} className="text-muted">{s.variant} : {t("studio", "studio")} {s.studio ?? "—"} · {t("boutique", "store")} {s.store ?? "—"} → {s.result ?? "—"} ({rule[s.rule] ?? s.rule})</p>)}
+          {l.stock.filter((s) => s.rule !== "same" && s.rule !== "untracked").map((s, k) => <p key={k} className="text-muted">{s.variant}&nbsp;: {t("studio", "studio")} {s.studio ?? "—"} · {t("boutique", "store")} {s.store ?? "—"} → {s.result ?? "—"} ({rule[s.rule] ?? s.rule})</p>)}
           {l.warnings.map((w, k) => <p key={k} className="text-warn">{w}</p>)}
         </div>
       ))}

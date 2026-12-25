@@ -479,7 +479,7 @@ function CreatePanel({ data, onDone, onGo, reload }: { data: Data; onDone: () =>
           <div className="grid grid-cols-2 gap-x-4 gap-y-3 xl:grid-cols-4">
             {(["image", "carousel", "video", "text"] as const).map((k) => (
               <label key={k} className="grid min-w-0 gap-1 text-xs">
-                <span>{t({ image: "Images", carousel: "Carrousels", video: "Vidéos", text: "Textes" }[k], { image: "Images", carousel: "Carousels", video: "Videos", text: "Text" }[k])} : {f.mix[k]} %</span>
+                <span>{t({ image: "Images", carousel: "Carrousels", video: "Vidéos", text: "Textes" }[k], { image: "Images", carousel: "Carousels", video: "Videos", text: "Text" }[k])}&nbsp;: {f.mix[k]} %</span>
                 <input type="range" className="w-full" min={0} max={100} step={5} value={f.mix[k]} onChange={(e) => setF({ mix: { ...f.mix, [k]: Number(e.target.value) } })} />
               </label>
             ))}

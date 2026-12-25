@@ -78,7 +78,7 @@
 .syna-ui .ss-head-logo { flex: none; }
 .syna-ui .ss-head-t { display: grid; gap: 3px; min-width: min(11rem, 100%); flex: 1 1 12rem; }
 .syna-ui .ss-crumb { display: flex; flex-wrap: wrap; gap: 0 10px; overflow: hidden; }
-.syna-ui .ss-crumb-p { max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--sy-ink2); }
+.syna-ui .ss-crumb-p { max-width: min(32ch, 100%); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--sy-ink2); }
 .syna-ui .ss-crumb-g::before { content: "·"; margin-right: 10px; color: var(--sy-muted); }
 .syna-ui .ss-title-row { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .syna-ui .ss-h1 { margin: 0; min-width: 0; font: 500 24px/1.12 var(--sy-f-voice); letter-spacing: -.012em; color: var(--sy-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -146,7 +146,8 @@
 .syna-ui .ss-rail { height: 100%; background: var(--sy-sheet); border-left: 1px solid var(--sy-rule); }
 .syna-ui .ss-rail .sy-trigger[data-variant="rail"] { border-right: 0; width: 44px; min-height: 220px; padding-top: 22px; }
 .syna-ui .ss-rail .sy-wordmark { font-size: 23px; }
-.syna-ui .ss-panel { display: grid; grid-template-rows: auto minmax(0, 1fr); background: var(--sy-sheet); color: var(--sy-ink); }
+/* Sa largeur est celle de la fenêtre, jamais celle du plus long de ses textes : en grande taille, la zone d'écriture et les messages passaient sous le bord droit. */
+.syna-ui .ss-panel { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); background: var(--sy-sheet); color: var(--sy-ink); }
 .syna-ui .ss-panel[hidden] { display: none; }
 .syna-ui .ss-panel.is-docked { width: var(--sy-convo-w); height: 100dvh; border-left: 1px solid var(--sy-rule); }
 @media (min-width: 1024px) and (max-width: 1279px) {
@@ -159,9 +160,12 @@
   animation: ss-slide var(--sy-dur-slow) var(--sy-ease);
 }
 @keyframes ss-slide { from { transform: translateX(24px); opacity: 0; } }
-.syna-ui .ss-panel-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 14px 12px 20px; border-bottom: 1px solid var(--sy-rule); }
+.syna-ui .ss-panel-h { container: tete-sina / inline-size; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 14px 12px 20px; border-bottom: 1px solid var(--sy-rule); }
 .syna-ui .ss-panel-mark { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
 .syna-ui .ss-panel-mark .sy-small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Faute de place, la petite phrase à côté de son nom s'efface en entier : jamais coupée. */
+@container tete-sina (max-width: 303px) { .syna-ui .ss-panel-mark .sy-small { display: none; } }
+@container tete-sina (max-width: 325px) { .syna-ui[data-syna-text="large"] .ss-panel-mark .sy-small { display: none; } }
 .syna-ui .ss-panel.has-sky { grid-template-columns:minmax(0,1fr); }
 .syna-ui .ss-panel.has-sky .ss-panel-h { container: sky-header / inline-size; }
 @container sky-header (max-width:430px) {
@@ -190,9 +194,10 @@
   background: color-mix(in srgb, var(--sy-sheet) 94%, transparent); border-top: 1px solid var(--sy-rule);
   -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
 }
+/* Quatre parts égales, mais le nom de l'onglet ouvert prend la place qu'il lui faut (« Publicatio… » en grande taille à 360 points) : les autres se serrent. */
 .syna-ui .ss-tabbar > * { flex: 1 1 0; }
 .syna-ui .ss-tab {
-  position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; min-width: 0; min-height: 52px; padding: 6px 4px;
+  position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; min-width: max-content; min-height: 52px; padding: 6px 4px;
   border: 0; border-radius: var(--sy-r); background: transparent; color: var(--sy-ink2); font: 500 12px/1.1 var(--sy-f-ui); cursor: pointer;
 }
 .syna-ui .ss-tab[aria-current="page"], .syna-ui .ss-tab[aria-expanded="true"] { color: var(--sy-accent); background: var(--sy-accent-soft); }
@@ -217,6 +222,8 @@
 .syna-ui .ss-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 6px; }
 .syna-ui .ss-grid .ss-link { min-height: 48px; padding: 0 12px; background: var(--sy-sheet); box-shadow: inset 0 0 0 1px var(--sy-rule); }
 .syna-ui .ss-grid .ss-link[aria-current="page"] { box-shadow: inset 0 0 0 1px var(--sy-accent-line); }
+/* Le compte se pose sur le coin : à côté du nom, il le coupait (« Publicat… 5 »). */
+.syna-ui .ss-grid .ss-badge { position: absolute; top: -7px; right: -5px; }
 
 @media (prefers-reduced-motion: reduce) {
   .syna-ui .ss-panel.is-overlay, .syna-ui .ss-sheet, .syna-ui .ss-scrim { animation: none; }
@@ -324,7 +331,7 @@ body:has(.syna-ui .ss-panel.is-overlay:not([hidden])) [data-tuto-nudge] { visibi
 /* ——— Personnaliser l'interface ——— */
 .syna-ui.ss-custom-scope { position: relative; z-index: 96; }
 .syna-ui .ss-custom {
-  position: fixed; z-index: 96; top: 16px; right: 16px; bottom: 16px; width: min(420px, calc(100vw - 32px)); display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+  position: fixed; z-index: 96; top: 16px; right: 16px; bottom: 16px; width: min(420px, calc(100vw - 32px)); display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
   border-radius: var(--sy-r-lg); background: var(--sy-paper); color: var(--sy-ink); box-shadow: var(--sy-shadow-lg), inset 0 0 0 1px var(--sy-rule); overflow: hidden;
   animation: ss-slide var(--sy-dur-slow) var(--sy-ease);
 }
@@ -427,8 +434,10 @@ body:has(.syna-ui .ss-panel.is-overlay:not([hidden])) [data-tuto-nudge] { visibi
    dans le menu « … ». Tout à la fin : ces règles passent après celles de chaque affichage. */
 @container (max-width: 385px) {
   .syna-ui[data-syna-mode] .ss-h1 { font-size: 17px; }
+  .syna-ui[data-syna-mode] .ss-crumb { font-size: 11px; letter-spacing: .04em; }
   .syna-ui[data-syna-mode] .ss-head { column-gap: 8px; }
   .syna-ui[data-syna-mode] .ss-tools { gap: 4px; }
 }
-@media (max-width: 385px) { .syna-ui[data-syna-text="large"] .ss-cmd-input { font-size: 17px; } }
+/* Au plus étroit, la pastille laisse sa place à « Écris à SINA… » ; elle revient quand SINA travaille. */
+@media (max-width: 345px) { .syna-ui .ss-cmd:not([data-working]) .ss-cmd-dot { display: none; } }
 @container (max-width: 345px) { .syna-ui[data-syna-mode] .ss-tools .tuto-bouton { display: none; } }

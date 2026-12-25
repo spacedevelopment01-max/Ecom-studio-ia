@@ -39,7 +39,7 @@ export function TauxTva({ v, set }: { v: number; set: (n: number) => void }) {
       <Select value={String(v)} onChange={(e) => (e.target.value === "autre" ? saisir(true) : set(+e.target.value))}>
         {TAUX.map((x) => (
           <option key={x} value={x}>
-            {String(x / 100).replace(".", t(",", "."))} %
+            {String(x / 100).replace(".", t(",", "."))}&nbsp;%
           </option>
         ))}
         <option value="autre">{t("Autre taux", "Other rate")}</option>
@@ -90,7 +90,7 @@ export function Somme({ d, nette, avoir }: { d: Montants; nette: boolean; avoir?
         <>
           <LigneInfo nom={t("Total HT", "Subtotal")}>{eur(total.ht)}</LigneInfo>
           {brut.map((x) => (
-            <LigneInfo key={x.taux} nom={t("TVA ", "VAT ") + String(x.taux / 100).replace(".", t(",", ".")) + " %"}>
+            <LigneInfo key={x.taux} nom={t("TVA ", "VAT ") + String(x.taux / 100).replace(".", t(",", ".")) + "\u00a0%"}>
               {eur(x.tva)}
             </LigneInfo>
           ))}

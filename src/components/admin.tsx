@@ -523,7 +523,7 @@ function Routes({ data, post }: { data: Overview; post: PostFn }) {
         <p className="font-display text-lg font-semibold">{t("Tarifs des fournisseurs (USD)", "Provider prices (USD)")}</p>
         <div className="grid gap-1 text-sm text-ink-2">
           <p>{t("Coûts internes en dollars, hors remises et contrats particuliers. Sélectionnez une ligne pour modifier son tarif.", "Internal USD costs before discounts and custom agreements. Select a row to edit its price.")}</p>
-          <p>{t("Catalogue du ", "Catalogue dated ")}{new Date(PRICE_CATALOG_DATE).toLocaleDateString(lang === "fr" ? "fr-FR" : "en-GB", { timeZone: "UTC" })} · 1 $ = {data.usdToEur.toLocaleString(lang, { maximumFractionDigits: 8 })} € · <a href={FX_SOURCE} target="_blank" rel="noopener noreferrer" className="underline">{t("Référence BCE", "ECB reference")}</a></p>
+          <p>{t("Catalogue du ", "Catalogue dated ")}{new Date(PRICE_CATALOG_DATE).toLocaleDateString(lang === "fr" ? "fr-FR" : "en-GB", { timeZone: "UTC" })} · 1 $ = {data.usdToEur.toLocaleString(lang, { maximumFractionDigits: 8 })}&nbsp;€ · <a href={FX_SOURCE} target="_blank" rel="noopener noreferrer" className="underline">{t("Référence BCE", "ECB reference")}</a></p>
           <p>{t("Seedance se compte à la longueur de la vidéo reçue. Les prix à la seconde sont des estimations pour les réglages du Studio. Pour Kling, vérifiez le prix de l'unité dans votre forfait.", "Seedance is counted by the length of the video received. Per-second prices are estimates for the Studio's settings. For Kling, check the unit price in your plan.")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -775,11 +775,11 @@ function DashboardView({ d, onClients }: { d: Dashboard; onClients: () => void }
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <div className="min-w-0">
               <p className="text-xs font-semibold text-ink-2">{t("Risque de départ (aucune création en 30 j)", "Churn risk (no creation in 30 d)")}</p>
-              <ul className="mt-1.5 grid gap-1 text-sm">{d.atRisk.length ? d.atRisk.map((r) => <li key={r.email} className="flex min-w-0 justify-between gap-2"><span className="min-w-0 truncate" title={r.email}>{r.email}</span><span className="shrink-0 text-xs text-muted">{ago(r.lastActive)}</span></li>) : <li className="text-muted">{t("Aucun", "None")}</li>}</ul>
+              <ul className="mt-1.5 grid gap-1 text-sm">{d.atRisk.length ? d.atRisk.map((r) => <li key={r.email} className="flex min-w-0 justify-between gap-2"><span className="min-w-0 [overflow-wrap:anywhere]">{r.email}</span><span className="shrink-0 text-xs text-muted">{ago(r.lastActive)}</span></li>) : <li className="text-muted">{t("Aucun", "None")}</li>}</ul>
             </div>
             <div className="min-w-0">
               <p className="text-xs font-semibold text-ink-2">{t("À relancer pour un pack (budget du mois presque utilisé)", "To follow up for a pack (monthly budget almost used)")}</p>
-              <ul className="mt-1.5 grid gap-1 text-sm">{d.nearLimit.length ? d.nearLimit.map((r) => <li key={r.email} className="flex min-w-0 justify-between gap-2"><span className="min-w-0 truncate" title={r.email}>{r.email}</span><span className="shrink-0 text-xs text-muted">{pctTxt(lang, Math.round(r.usedPct))}</span></li>) : <li className="text-muted">{t("Aucun", "None")}</li>}</ul>
+              <ul className="mt-1.5 grid gap-1 text-sm">{d.nearLimit.length ? d.nearLimit.map((r) => <li key={r.email} className="flex min-w-0 justify-between gap-2"><span className="min-w-0 [overflow-wrap:anywhere]">{r.email}</span><span className="shrink-0 text-xs text-muted">{pctTxt(lang, Math.round(r.usedPct))}</span></li>) : <li className="text-muted">{t("Aucun", "None")}</li>}</ul>
             </div>
           </div>
         </Card>
@@ -816,7 +816,7 @@ function DashboardView({ d, onClients }: { d: Dashboard; onClients: () => void }
           <table className="mt-3 w-full text-sm">
             <tbody className="divide-y divide-line">
               {d.lastPayments.length ? d.lastPayments.map((p) => (
-                <tr key={p.id}><td className="py-1.5 pr-2"><span className="block max-w-[16rem] truncate sm:max-w-none">{p.email}</span><span className="text-xs text-muted">{p.kind === "subscription" ? t("Abonnement", "Subscription") : p.kind === "pack" ? t("Pack", "Pack") : t("Recharge (ancienne offre)", "Top-up (former offer)")} · {formatDate(p.at)}</span></td><td className="text-right tabular-nums">{eur2(p.amountEur)}</td><td className="pl-2 text-right"><Badge tone={p.status === "paid" ? "ok" : "warn"}>{p.status === "paid" ? t("payé", "paid") : p.status}</Badge></td></tr>
+                <tr key={p.id}><td className="py-1.5 pr-2"><span className="block min-w-[9rem] max-w-[16rem] sm:max-w-none [overflow-wrap:anywhere]">{p.email}</span><span className="text-xs text-muted">{p.kind === "subscription" ? t("Abonnement", "Subscription") : p.kind === "pack" ? t("Pack", "Pack") : t("Recharge (ancienne offre)", "Top-up (former offer)")} · {formatDate(p.at)}</span></td><td className="text-right tabular-nums">{eur2(p.amountEur)}</td><td className="pl-2 text-right"><Badge tone={p.status === "paid" ? "ok" : "warn"}>{p.status === "paid" ? t("payé", "paid") : p.status}</Badge></td></tr>
               )) : <tr><td className="py-2 text-muted">{t("Aucun paiement pour l'instant.", "No payments yet.")}</td></tr>}
             </tbody>
           </table>

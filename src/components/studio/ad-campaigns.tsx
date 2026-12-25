@@ -362,7 +362,7 @@ export function StrategyPanel({ s }: { s: AdStrategy }) {
           <p className="mt-1">{s.budget.rule}</p>
           <p className="mt-1 text-xs text-muted">{s.budget.note}</p>
         </div>
-        {s.tests.length > 0 && <div><p className="font-medium text-ink">{t("Ce qu'on teste", "What we test")}</p><ul className="mt-1 list-disc space-y-1 pl-5">{s.tests.map((x, i) => <li key={i}><strong className="text-ink">{x.variable}</strong> : {x.hypothesis}</li>)}</ul></div>}
+        {s.tests.length > 0 && <div><p className="font-medium text-ink">{t("Ce qu'on teste", "What we test")}</p><ul className="mt-1 list-disc space-y-1 pl-5">{s.tests.map((x, i) => <li key={i}><strong className="text-ink">{x.variable}</strong>&nbsp;: {x.hypothesis}</li>)}</ul></div>}
         {s.kpis.length > 0 && <p><span className="font-medium text-ink">{t("Indicateurs : ", "Metrics: ")}</span>{s.kpis.join(" · ")}</p>}
         {s.quality && !s.quality.passed && s.quality.remaining.length > 0 && <div className="rounded-xl bg-paper-2 p-3 text-xs"><p className="font-medium text-ink">{t("Points à revoir avant de lancer", "Points to review before launch")}</p><ul className="mt-1 list-disc pl-5">{s.quality.remaining.map((x, i) => <li key={i}>{x}</li>)}</ul></div>}
       </div>

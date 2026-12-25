@@ -12,6 +12,7 @@ import { useAgentPanel, useAgentUi } from "./agent-ui-context";
 import { useLang, useT } from "../i18n";
 import { TABS, tabLabel } from "./shell";
 import type { DemandeAffichee } from "@/lib/demandes-du-projet";
+import { insecables } from "@/lib/typographie";
 
 type Vue = { demandes: DemandeAffichee[]; groupes: { id: string; nom: string }[]; favorites: string[] };
 const plat = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -77,8 +78,8 @@ export default function TabPrompts() {
               <Card className={cx("p-0", d.attend && "bg-transparent")}>
                 <div className="flex items-stretch">
                   <button type="button" onClick={() => ecrire(d.texte)} className="group min-w-0 flex-1 rounded-l-[inherit] p-4 text-left" data-demande={d.id}>
-                    <span className="flex items-center gap-2 font-medium">{d.titre}<ArrowRight className="size-4 shrink-0 text-muted transition group-hover:translate-x-0.5 group-hover:text-ink" aria-hidden /></span>
-                    <span className="mt-1 block text-sm text-ink-2 [overflow-wrap:anywhere]">{d.texte}</span>
+                    <span className="flex items-center gap-2 font-medium">{insecables(d.titre)}<ArrowRight className="size-4 shrink-0 text-muted transition group-hover:translate-x-0.5 group-hover:text-ink" aria-hidden /></span>
+                    <span className="mt-1 block text-sm text-ink-2 [overflow-wrap:anywhere]">{insecables(d.texte)}</span>
                     {d.attend && <span className="mt-2 block text-xs text-muted">{d.attend === "marque" ? t("Dès que votre marque sera choisie.", "As soon as your brand is chosen.") : svc ? t("Dès que votre site sera créé.", "As soon as your website is created.") : t("Dès que votre boutique sera créée.", "As soon as your store is created.")}</span>}
                     {!d.attend && !!nomOnglet(d.onglet) && d.onglet !== "pilote" && d.onglet !== "prompts" && <span className="mt-2 block text-xs text-muted">{t(`Le résultat arrive dans l'onglet ${nomOnglet(d.onglet)}.`, `The result lands in the ${nomOnglet(d.onglet)} tab.`)}</span>}
                   </button>

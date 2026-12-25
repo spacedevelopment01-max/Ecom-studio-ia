@@ -4,7 +4,7 @@ import { enregistrementEnCours, finDesEnregistrements, nombreDEcritures, nombreD
 import { startPolling } from "@/lib/poll";
 import Link from "next/link";
 import { createPortal } from "react-dom";
-import { cloneElement, createContext, isValidElement, useCallback, useContext, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Fragment, cloneElement, createContext, isValidElement, useCallback, useContext, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Moon, Sun, X, Loader2, Check, AlertTriangle, Info } from "lucide-react";
 import { currentLang, useLang, useT } from "./i18n";
 import { insecables } from "@/lib/typographie";
@@ -441,6 +441,9 @@ export function Portail({ children }: { children: ReactNode }) {
 /** Un vrai texte du client dans une fenêtre : ni une recherche, ni une case, ni un curseur. */
 export const texteDuClient = (x: { matches(s: string): boolean; getAttribute(n: string): string | null }) => x.matches("textarea, input:not([type=search], [type=checkbox], [type=radio], [type=range], [type=color], [type=file])") && !/cherch|search/i.test(`${x.getAttribute("placeholder") ?? ""} ${x.getAttribute("aria-label") ?? ""}`);
 
+/** Un nom de fichier ou une adresse est un seul mot, parfois long : il passe à la ligne après un trait ou un point, jamais au milieu d'un mot, et ne pousse rien hors de l'écran. */
+export const coupable = (nom: string): ReactNode => (/\S{18,}/.test(nom) ? nom.split(/([_.@-])/).map((x, i) => (i % 2 ? <Fragment key={i}>{x}<wbr /></Fragment> : x)) : nom);
+
 export function Modal({ open, onClose, title, children, wide, xl }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean; xl?: boolean }) {
   const t = useT(), dire = useToast();
   const ref = useRef<HTMLDivElement>(null);
@@ -487,7 +490,7 @@ export function Modal({ open, onClose, title, children, wide, xl }: { open: bool
     <div style={{ zIndex: hauteurDuRang(rang) }} className="fixed inset-0 flex items-end justify-center bg-black/40 p-0 backdrop-blur-sm sm:items-center sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && quitter.current()}>
       <div ref={ref} role="dialog" aria-modal="true" data-rang={rang} aria-label={title} className={cx("@container max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl border border-line bg-card p-5 shadow-soft sm:rounded-3xl sm:p-7", xl ? "sm:max-w-6xl" : wide ? "sm:max-w-4xl" : "sm:max-w-lg")}>
         <div className="mb-4 flex items-start justify-between gap-4">
-          <h2 className="font-display text-2xl">{title}</h2>
+          <h2 className="min-w-0 font-display text-2xl [overflow-wrap:anywhere]">{coupable(title)}</h2>
           <button type="button" onClick={() => closeRef.current()} className="grid size-9 shrink-0 place-items-center rounded-full hover:bg-paper-2" aria-label={t("Fermer", "Close")}>
             <X className="size-5" />
           </button>

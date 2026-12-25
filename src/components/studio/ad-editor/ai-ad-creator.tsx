@@ -219,7 +219,7 @@ function ProjectAdCreator({ onDone }: { onDone?: () => void }) {
                     : t("Calcul du prix…", "Calculating the price…")
                   : t(
                       <>
-                        Coût probable : <strong>{budget.label(quote)}</strong>.
+                        Coût probable&nbsp;: <strong>{budget.label(quote)}</strong>.
                         Si le contrôle demande un nouvel essai, il est décompté
                         et vous êtes prévenu.
                       </>,
@@ -262,7 +262,7 @@ function ProjectAdCreator({ onDone }: { onDone?: () => void }) {
               />
               <div className="flex items-center justify-between gap-2 p-3">
                 <p
-                  className="truncate text-xs text-muted"
+                  className="line-clamp-3 min-w-0 break-words text-xs text-muted"
                   title={a.pour ?? a.request ?? ""}
                 >
                   {[a.pour ?? a.subject, a.aspect].filter(Boolean).join(" · ")}

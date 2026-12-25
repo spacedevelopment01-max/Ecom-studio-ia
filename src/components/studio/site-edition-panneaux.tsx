@@ -48,7 +48,7 @@ export function PanneauElement({ projectId, d, ou, etat, lire, agir, occupe, dem
   return (
     <div className="grid gap-4 p-4" data-ct-picked>
       <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0"><p className="font-semibold">{genres[d.kind] ?? d.kind}</p><p className="truncate text-xs text-muted">{[section?.titre, ou || section?.place].filter(Boolean).join(" · ")}</p></div>
+        <div className="min-w-0"><p className="font-semibold">{genres[d.kind] ?? d.kind}</p><p className="break-words text-xs text-muted">{[section?.titre, ou || section?.place].filter(Boolean).join(" · ")}</p></div>
         <button type="button" onClick={() => { parti.current = true; fermer(); }} className="grid size-8 shrink-0 place-items-center rounded-full hover:bg-paper-2" aria-label={t("Fermer", "Close")}><X className="size-4" /></button>
       </div>
       {erreur && <p role="alert" className="text-sm text-bad">{erreur} <button type="button" className="underline" onClick={relire}>{t("Réessayer", "Retry")}</button></p>}

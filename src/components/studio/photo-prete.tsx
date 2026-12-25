@@ -61,7 +61,7 @@ export function PhotoPreteCarte({ projectId, d }: { projectId: string; d: Dossie
           {attendPrix && (
             <label className="mt-3 flex flex-wrap items-center gap-2">
               <span>{t("Son prix", "Its price")}</span>
-              <span className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-paper px-3 focus-within:border-ink"><input inputMode="decimal" value={prix} onChange={(e) => setPrix(e.target.value)} className="h-10 w-24 bg-transparent text-right text-base tabular-nums outline-none" aria-label={t("Son prix en euros", "Its price in euros")} data-photo-prix /> €</span>
+              <span className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-paper px-3 focus-within:border-ink"><input inputMode="decimal" value={prix} onChange={(e) => setPrix(e.target.value)} className="h-10 w-24 bg-transparent text-right text-base tabular-nums outline-none" aria-label={t("Son prix en euros", "Its price in euros")} data-photo-prix />&nbsp;€</span>
             </label>
           )}
           {manque.length > 0 && <p className="mt-2 text-ink-2">{t("Pour la mettre en ligne, il manque : ", "Before it goes live, it needs: ")}{manque.join(", ")}. <Link href={`/studio/${projectId}/${f.onglet}`} className="underline underline-offset-2">{t("Compléter", "Complete it")}</Link></p>}

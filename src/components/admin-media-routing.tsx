@@ -147,7 +147,7 @@ export function MediaRoutingPanel({ data, post }: { data: MediaRoutingData; post
                     </td>
                     <td className="max-w-[200px] pr-2 text-xs">
                       {priceText(m.price) ? <span className="font-mono">{priceText(m.price)}</span> : <Badge tone="warn">{t("à renseigner", "to enter")}</Badge>}
-                      {m.typicalEur != null && <span className="block text-muted">≈ {m.typicalEur.toLocaleString("fr-FR")} € · {m.typicalLabel}</span>}
+                      {m.typicalEur != null && <span className="block text-muted">≈ {m.typicalEur.toLocaleString("fr-FR")}&nbsp;€ · {m.typicalLabel}</span>}
                       <span className="block text-muted">{m.priceNote}</span>
                       {m.observed && <span className="block text-muted">{t("Observé\u00a0:", "Observed:")} {m.observed.calls} · {m.observed.failures} {t("échecs", "failures")}{m.observed.avgScore != null ? ` · ${t("note", "score")} ${m.observed.avgScore}` : ""}</span>}
                     </td>

@@ -563,7 +563,7 @@ export function AdEditor({ projectId, docKey: initialKey, onClose }: { projectId
         <div key={v.id} className="flex items-center justify-between gap-3 rounded-xl border border-line p-3 text-sm">
           <div className="min-w-0">
             <p className="font-medium">{t("Version", "Version")} {v.version} · {v.source === "engine" ? t("création du studio", "studio creative") : v.source === "user" ? t("vos modifications", "your changes") : t("retouche", "edit")}</p>
-            <p className="truncate text-xs text-muted">{formatDate(v.createdAt, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}{noteDeVersion(v.note) ? ` · ${t(...noteDeVersion(v.note)!)}` : ""}</p>
+            <p className="break-words text-xs text-muted">{formatDate(v.createdAt, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}{noteDeVersion(v.note) ? ` · ${t(...noteDeVersion(v.note)!)}` : ""}</p>
           </div>
           {v.version !== view.version.version ? <Button size="sm" variant="secondary" onClick={() => restore(v.version)}>{t("Restaurer", "Restore")}</Button> : <span className="text-xs text-muted">{t("actuelle", "current")}</span>}
         </div>
@@ -599,7 +599,7 @@ export function AdEditor({ projectId, docKey: initialKey, onClose }: { projectId
     <div className="grid gap-2 text-sm" data-testid="problems">
       {problems.length ? problems.map((p, i) => (
         <button key={i} type="button" className="flex items-start gap-2 rounded-xl border border-warn/30 bg-warn-soft p-3 text-left text-warn" onClick={() => (setSelected(p.layerId), setPanel(null))}>
-          <AlertTriangle className="mt-0.5 size-4 shrink-0" /> <span><strong>{doc.layers.find((l) => l.id === p.layerId)?.name ?? p.layerId}</strong> : {p.message}</span>
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" /> <span><strong>{doc.layers.find((l) => l.id === p.layerId)?.name ?? p.layerId}</strong>&nbsp;: {p.message}</span>
         </button>
       )) : <p className="text-muted">{t("Aucun problème relevé sur la version enregistrée.", "No issue found on the saved version.")}</p>}
       <p className="text-xs text-muted">{t("Ces contrôles (lisibilité, zones de sécurité, affirmations) signalent ; vous gardez le dernier mot.", "These checks (legibility, safe areas, claims) only flag; you keep the final say.")}</p>

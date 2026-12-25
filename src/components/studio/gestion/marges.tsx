@@ -52,7 +52,7 @@ export default function Marges({ g, enregistrer, busy }: Props) {
     sansCout = !(p.achat + p.port + p.emballage + p.autres + r.temps + p.fraisFixes + p.commission + p.taxes + p.publicite + p.charges),
     valide = p.prix > 0 && p.ventes > 0 && !sansCout;
   const montant = (n: number | null) => (n === null ? "—" : eur(n));
-  const pct = (n: number) => String(n).replace(".", t(",", ".")) + " %";
+  const pct = (n: number) => String(n).replace(".", t(",", ".")) + "\u00a0%";
   const cac = (n: number) => (n < 0 ? t("Impossible", "Unattainable") : eur(n));
   async function sauver(copie: boolean) {
     const garde = envoi(),

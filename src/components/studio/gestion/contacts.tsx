@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Ban, ChevronRight, FileText, Plus, Save, Star } from "lucide-react";
-import { Badge, Button, Input, useToast } from "../../ui";
+import { Badge, Button, coupable, Input, useToast } from "../../ui";
 import { useT } from "../../i18n";
 import { nouveauClient, bilan, type Gestion } from "@/lib/gestion/modele";
 import { useSaisie } from "../saisie";
@@ -338,10 +338,11 @@ export default function Contacts({ g, enregistrer, busy, devisPour, choisi = "",
               >
                 {/* Le nom garde toute la ligne : à côté de lui, une étiquette n'en laissait lire que la moitié. */}
                 <span className="grid min-w-0 gap-1">
-                  <strong className="truncate text-sm">{x.valeur.nom}</strong>
-                  <span className="flex min-w-0 items-center gap-2">
+                  <strong className="line-clamp-2 text-sm [overflow-wrap:anywhere]">{x.valeur.nom}</strong>
+                  {/* L'adresse passe sous l'étiquette plutôt que d'être coupée. */}
+                  <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                     <Badge tone={x.refus ? "bad" : origines[x.origine].vrai && !x.pasVenu ? "ok" : "neutral"} className="shrink-0">{x.refus ? t("Ne plus contacter", "Do not contact") : origines[x.origine].nom}</Badge>
-                    <span className="truncate text-xs text-muted">{x.valeur.email || numeroDit(x.valeur.telephone)}</span>
+                    <span className="min-w-0 text-xs text-muted [overflow-wrap:anywhere]">{coupable(x.valeur.email || numeroDit(x.valeur.telephone))}</span>
                   </span>
                 </span>
                 <ChevronRight size={16} className="shrink-0 text-muted" />

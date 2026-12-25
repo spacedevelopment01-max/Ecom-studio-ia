@@ -7,7 +7,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Check, ChevronDown, ChevronRight, Eye, EyeOff, Film, Image as ImageIcon, Loader2, Lock, Plus, Trash2, X } from "lucide-react";
-import { api, Button, cx, Ligne, lireAJour, Textarea, useQuestion, useToast } from "../ui";
+import { api, Button, coupable, cx, Ligne, lireAJour, Textarea, useQuestion, useToast } from "../ui";
 import { useT } from "../i18n";
 import type { AssetView } from "./common";
 import { deplace, useChoixFini, useGestes } from "./gestes";
@@ -344,7 +344,7 @@ function AssetField({ id, name, info, kind = "image", value, files, projectId, o
           {echec ? <p role="alert" className="p-2 text-xs text-bad">{t("Vos fichiers n'ont pas pu être lus. Fermez, puis rouvrez dans un instant.", "Your files couldn't be read. Close, then open again in a moment.")}</p> : !assets ? <p className="p-2 text-xs text-muted"><Loader2 className="inline size-3 animate-spin" /> {t("Chargement…", "Loading…")}</p> : !assets.length ? <p className="p-2 text-xs text-muted">{video ? t("Aucune vidéo dans ce projet (onglet Vidéos ou import dans Mes fichiers).", "No video in this project yet (Videos tab or upload in My files).") : t("Aucune image dans ce projet.", "No image in this project yet.")}</p> : video ? (
             <ul className="grid gap-1" role="list">
               {assets.slice(0, limite).map((a) => (
-                <li key={a.id}><button type="button" onClick={() => { onMedia(a.id); setOpen(false); }} className="flex w-full items-center gap-2 rounded-lg border border-line bg-card px-2 py-1.5 text-left text-xs hover:border-signal" title={a.name} aria-label={t(`Utiliser « ${a.name} »`, `Use “${a.name}”`)}>{a.thumbUrl ? <img src={a.thumbUrl} alt="" className="size-9 shrink-0 rounded object-cover" loading="lazy" /> : <Film className="size-4 shrink-0 text-muted" />}<span className="min-w-0"><span className="block truncate font-medium">{a.name}</span><span className="block text-[10px] text-muted">{a.mime}{a.size ? ` · ${Math.round(a.size / 1024)} ko` : ""}</span></span></button></li>
+                <li key={a.id}><button type="button" onClick={() => { onMedia(a.id); setOpen(false); }} className="flex w-full items-center gap-2 rounded-lg border border-line bg-card px-2 py-1.5 text-left text-xs hover:border-signal" title={a.name} aria-label={t(`Utiliser « ${a.name} »`, `Use “${a.name}”`)}>{a.thumbUrl ? <img src={a.thumbUrl} alt="" className="size-9 shrink-0 rounded object-cover" loading="lazy" /> : <Film className="size-4 shrink-0 text-muted" />}<span className="min-w-0"><span className="block font-medium [overflow-wrap:anywhere]">{coupable(a.name)}</span><span className="block text-[10px] text-muted">{a.mime}{a.size ? ` · ${Math.round(a.size / 1024)} ko` : ""}</span></span></button></li>
               ))}
             </ul>
           ) : (

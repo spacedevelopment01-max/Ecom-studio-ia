@@ -17,6 +17,7 @@ import { advancedOpen, navSpace, nomDeLOnglet, space, spacePurpose, spaceVisible
 import { etapeDeLEspace, projectProgress } from "@/lib/project-progress";
 import { SuiviTaches } from "./suivi-taches";
 import { oublierLesBrouillons, useGarde } from "./garde";
+import { insecables } from "@/lib/typographie";
 
 export const TABS = [
   { id: "pilote", label: "Tableau de bord", labelEn: "Dashboard", icon: Compass },
@@ -231,7 +232,9 @@ export function MobileMenu({ tab, business, isAdmin, billing, onCustomize }: { t
           {isAdmin && <Link role="menuitem" href="/admin" onClick={() => setOpen(false)} className={item}><Shield className="size-4 shrink-0" /> {t("Administration", "Admin")}</Link>}
           {onCustomize && <button role="menuitem" type="button" onClick={() => { setOpen(false); onCustomize(); }} className={cx(item, "text-left sm:hidden")}><SlidersHorizontal className="size-4 shrink-0" /> {t("Personnaliser l'interface", "Customise the interface")}</button>}
           <div className="flex items-center justify-between px-3 py-1.5 text-sm text-ink-2 sm:hidden">{t("Langue", "Language")}<LangSwitch large /></div>
-          <button role="menuitem" type="button" onClick={deconnecter} className={cx(item, "border-t border-line text-left")}><LogOut className="size-4 shrink-0" /> {t("Déconnexion", "Log out")}</button>
+          {/* Un trait droit, à part : posé sur le bouton, il se recourbait avec ses coins. */}
+          <span className="mx-3 my-1 h-px bg-line" aria-hidden />
+          <button role="menuitem" type="button" onClick={deconnecter} className={cx(item, "text-left")}><LogOut className="size-4 shrink-0" /> {t("Déconnexion", "Log out")}</button>
         </div>
       )}
     </div>
@@ -313,8 +316,8 @@ export function QuickSearch({ projectId, business }: { projectId: string; busine
                   else if (e.key === "ArrowUp") (e.preventDefault(), setSel(Math.max(0, sel - 1)));
                   else if (e.key === "Enter" && items[sel]) go(items[sel].href);
                 }}
-                placeholder={t("Chercher : logo, vidéo, devis…", "Search: logo, video, quote…")}
-                className="h-12 flex-1 bg-transparent text-sm outline-none"
+                placeholder={t("Chercher : logo, devis…", "Search: logo, quote…")}
+                className="h-12 min-w-0 flex-1 bg-transparent text-sm outline-none focus-visible:!outline-none"
                 aria-label={t("Rechercher", "Search")}
               />
               <button type="button" onClick={() => setOpen(false)} className="flex h-8 items-center gap-1.5 rounded-full px-2 text-xs text-muted hover:bg-paper-2 hover:text-ink" aria-label={t("Fermer la recherche", "Close search")} data-quick-search-close>
@@ -329,8 +332,8 @@ export function QuickSearch({ projectId, business }: { projectId: string; busine
                   <button type="button" onMouseMove={() => i !== sel && setSel(i)} onClick={() => go(x.href)} className={cx("flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm", i === sel ? "bg-paper-2 text-ink" : "text-ink-2")}>
                     <x.Icon className="size-4 shrink-0" />
                     <span className="min-w-0">
-                      <span className="block truncate">{x.label}</span>
-                      {x.hint && <span className="block truncate text-xs text-muted">{x.hint}</span>}
+                      <span className="block break-words">{insecables(x.label)}</span>
+                      {x.hint && <span className="block break-words text-xs text-muted">{insecables(x.hint)}</span>}
                     </span>
                   </button>
                 </li>
@@ -365,7 +368,7 @@ export function SpaceGuide({ tab }: { projectId: string; tab: TabId }) {
   const hide = () => montrer("hidden");
   return (
     <div className={cx("mx-auto mb-4 flex items-start gap-2 text-sm text-muted", LARGEUR_DE_L_ONGLET[tab] ?? "max-w-6xl")} data-space-guide>
-      <p className="min-w-0 flex-1 pt-1">{purpose}{ici && <span className="text-ink-2"> {t("À faire ici :", "To do here:")} {(lang === "en" ? ici.action[1] : ici.action[0]).toLowerCase()}.</span>}</p>
+      <p className="min-w-0 flex-1 pt-1">{insecables(purpose)}{ici && <span className="text-ink-2"> {t("À faire ici :", "To do here:")} {(lang === "en" ? ici.action[1] : ici.action[0]).toLowerCase()}.</span>}</p>
       <button type="button" onClick={hide} className="grid size-7 shrink-0 place-items-center rounded-full hover:bg-paper-2 hover:text-ink" aria-label={t("Masquer ces explications", "Hide these explanations")} title={t("Masquer ces explications", "Hide these explanations")}>
         <X className="size-3.5" aria-hidden />
       </button>

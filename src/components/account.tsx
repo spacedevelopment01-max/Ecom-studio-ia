@@ -137,7 +137,7 @@ function Subscriptions({ paymentsOpen, data, error, reload }: { paymentsOpen: bo
             return (
               <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <div className="min-w-0">
-                  <p className="truncate font-medium">{p.brand ?? p.name}</p>
+                  <p className="font-medium [overflow-wrap:anywhere]">{p.brand ?? p.name}</p>
                   <p className="text-sm text-ink-2">
                     {PLANS[s.plan].name[lang]} · {s.billing === "year" ? t("annuel", "yearly") : t("mensuel", "monthly")}
                     {s.periodEnd ? ` · ${s.cancelAtPeriodEnd || s.status === "canceled" ? t("fin le", "ends") : t("échéance le", "renews")} ${formatDate(s.periodEnd, { day: "numeric", month: "short" })}` : ""}

@@ -8,7 +8,7 @@ import { ArrowDownRight, ChevronDown, ImageIcon } from "lucide-react";
 import { DOMAIN_LABELS, PHASE_DOMAINS, type Domain } from "@/lib/syna-agent/memory-domains";
 import type { DashboardData } from "@/lib/syna-agent/dashboard";
 import { useT } from "../i18n";
-import { Ligne } from "../ui";
+import { coupable, Ligne } from "../ui";
 
 type Company = NonNullable<DashboardData["company"]>;
 type Visual = Company["visuals"][number];
@@ -93,7 +93,7 @@ function VisualChoice({ v, pid, building }: { v: Visual; pid: string; building: 
       <summary className="flex cursor-pointer items-center gap-2">
         <img src={"/api/files/" + v.id} alt="" loading="lazy" className="size-12 shrink-0 rounded-lg bg-white object-contain" />
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-medium">{v.name}</span>
+          <span className="block font-medium [overflow-wrap:anywhere]">{coupable(v.name)}</span>
           <span className="text-muted">{t(choices[v.choice][0], choices[v.choice][1])}</span>
         </span>
         <ChevronDown size={14} />

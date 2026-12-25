@@ -614,8 +614,8 @@ function Boutique() {
         {(selection || attachments.length > 0) && (
           <div className="mb-2 flex flex-wrap items-center gap-2">
             {selection && (
-              <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full bg-signal-soft px-3 py-1 text-xs text-signal">
-                <Crosshair className="size-3.5 shrink-0" /> <span className="min-w-0 truncate">{describeSelection(selection, t, theme)}</span>
+              <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-2xl bg-signal-soft px-3 py-1 text-xs text-signal">
+                <Crosshair className="size-3.5 shrink-0" /> <span className="line-clamp-2 min-w-0 [overflow-wrap:anywhere]">{describeSelection(selection, t, theme)}</span>
                 <button onClick={deselectionner} aria-label={t("Retirer la désignation", "Clear selection")}><X className="size-3.5" /></button>
               </span>
             )}

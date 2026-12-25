@@ -514,7 +514,7 @@ export function VideosSection({ etat, onChoisir }: { etat: Etat; onChoisir: (m: 
                 <h4 className="text-[15px] font-semibold leading-snug @xl:text-base">{pick(m.nom, lang)}</h4>
                 {m.planSur && <p className="mt-1.5 w-fit rounded-lg bg-warn-soft px-2 py-1 text-[11.5px] font-semibold leading-tight text-warn" data-atelier-photo-animee={m.id}>{t("Photo animée pour l'instant", "Animated photo for now")}</p>}
                 <p className="mt-1 text-[13px] leading-snug text-muted @xl:text-[13.5px]">{pick(m.planSur && m.pourLInstant ? m.pourLInstant : m.quoi, lang)}</p>
-                {m.raison && <p className="mt-2 flex items-start gap-1.5 text-xs text-muted" data-atelier-verrou={m.id}><Lock className="mt-0.5 size-3 shrink-0" aria-label={t("Réservé", "Locked")} />{m.photoManque && etat.photoManquante ? t("Il manque une photo de votre produit.", "A photo of your product is missing.") : m.raison}</p>}
+                {m.raison && <p className="mt-2 flex items-start gap-1.5 text-xs text-muted" data-atelier-verrou={m.id}><Lock className="mt-0.5 size-3 shrink-0" aria-label={t("Réservé", "Locked")} />{m.photoManque && etat.photoManquante ? t("Il manque une photo de votre produit.", "A photo of your product is missing.") : insecables(m.raison)}</p>}
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
                   {prix ? <span className={cx("rounded-full px-2.5 py-1 text-xs font-semibold", m.gratuit ? "bg-ok-soft text-ok" : "bg-[var(--or-soft)] text-[var(--or-texte)]")} data-atelier-video-prix={m.id} title={m.prix ?? undefined}>{prix}</span> : <span className="text-xs text-muted" data-atelier-video-prix={m.id}>{m.raison ? t("Fermée pour l'instant", "Closed for now") : t("Pas encore ouvert", "Not open yet")}</span>}
                   <button type="button" onClick={() => onChoisir(m)} className="inline-flex min-h-9 items-center gap-1 rounded-full px-2 py-1.5 text-[13.5px] font-semibold leading-tight hover:bg-paper-2" data-atelier-video-choisir={m.id} aria-label={`${t("Choisir :", "Choose:")} ${pick(m.nom, lang)}`}>{t("Choisir", "Choose")}<ArrowRight className="size-3.5" aria-hidden /></button>
@@ -860,7 +860,7 @@ export function MurCreations({ etat, projectId, onNouvelle }: { etat: Etat; proj
       )}
       {ratees.length > 0 && (
         <ul className="mt-3 grid gap-1 text-xs text-muted" data-atelier-ratees>
-          {ratees.map((c) => <li key={c.id} className="flex items-start gap-1.5" data-atelier-creation={c.id} data-atelier-etat="rate"><span className="mt-[5px] size-1.5 shrink-0 rounded-full bg-bad" aria-hidden /><span>{t("Ratée le", "Failed on")} {date(c.at)} : {c.costMicro > 0 ? <>{t("elle n'a pas passé la relecture, elle n'est pas montrée", "it didn't pass the check, so it isn't shown")} ({c.cout}).</> : t("rien ne vous a été compté.", "nothing was charged to you.")}</span></li>)}
+          {ratees.map((c) => <li key={c.id} className="flex items-start gap-1.5" data-atelier-creation={c.id} data-atelier-etat="rate"><span className="mt-[5px] size-1.5 shrink-0 rounded-full bg-bad" aria-hidden /><span>{t("Ratée le", "Failed on")} {date(c.at)}&nbsp;: {c.costMicro > 0 ? <>{t("elle n'a pas passé la relecture, elle n'est pas montrée", "it didn't pass the check, so it isn't shown")} ({c.cout}).</> : t("rien ne vous a été compté.", "nothing was charged to you.")}</span></li>)}
         </ul>
       )}
     </section>

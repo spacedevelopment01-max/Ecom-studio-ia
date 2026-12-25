@@ -29,6 +29,7 @@ import { adresseDeLien, apresReponse } from "./saisie-publication";
 import { SEO_DESCRIPTION_MAX, SEO_TITLE_MAX } from "@/lib/seo-limits";
 import { enMotsSimples } from "@/lib/seo-v2/mots-simples";
 import {startNativeBlog,type NativeBlogOperation} from "@/lib/native-blog-client";
+import { insecables } from "@/lib/typographie";
 
 type Article = {
   id: string;
@@ -212,7 +213,7 @@ export default function TabBlog() {
                   {a.cover ? <img src={a.cover.thumbUrl} alt="" className="size-full object-cover" /> : <Newspaper className="size-5" aria-hidden />}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="line-clamp-3 font-medium [overflow-wrap:anywhere]">{a.title}</span>
+                  <span className="line-clamp-3 font-medium [overflow-wrap:anywhere]">{insecables(a.title)}</span>
                   <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
                     <span className="sm:hidden"><Badge tone={STATUS[a.status].tone}>{t(STATUS[a.status].fr, STATUS[a.status].en)}</Badge></span>
                     <span>{formatDate(a.updatedAt, { day: "numeric", month: "short", year: "numeric" })} ·</span>
@@ -256,8 +257,8 @@ function IdeesDArticles({ titres, sina, occupe, onSina, onMoi }: { titres: strin
       <ul className="mt-4 grid gap-2">
         {idees.map((x) => (
           <li key={x.title} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-2xl border border-line p-4">
-            <span className="min-w-0 flex-1 basis-64"><span className="block font-medium">{x.title}</span>{x.why && <span className="mt-0.5 block text-xs text-muted">{x.why}</span>}</span>
-            <span className="flex shrink-0 flex-wrap gap-2">
+            <span className="min-w-0 flex-1 basis-64"><span className="block font-medium">{insecables(x.title)}</span>{x.why && <span className="mt-0.5 block text-xs text-muted">{insecables(x.why)}</span>}</span>
+            <span className="flex min-w-0 flex-wrap gap-2">
               <Button size="sm" variant="secondary" icon={<Pencil className="size-3.5" />} disabled={occupe} onClick={() => onMoi(x.title)}>{t("L'écrire", "Write it")}</Button>
               <Button size="sm" variant="signal" icon={<Sparkles className="size-3.5" />} disabled={!sina} onClick={() => onSina(x.title)}>{t("Demander à SINA", "Ask SINA")}</Button>
             </span>
@@ -383,8 +384,8 @@ function WriteDialog({ open, idee, onClose, onStarted, confirm }: { open: boolea
               return (
                 <button key={tp.title} type="button" onClick={() => (setChosen(on ? "" : tp.title), setFree(""))} aria-pressed={on} className={cx("grid gap-1 rounded-2xl border p-3 text-left text-sm transition", on ? "border-signal bg-signal-soft" : "border-line hover:border-ink")}>
                   <span className="text-[11px] font-semibold uppercase tracking-wide text-muted">{t(KIND[tp.kind].fr, KIND[tp.kind].en)}</span>
-                  <span className="font-medium">{tp.title}</span>
-                  {tp.why && <span className="text-xs text-muted">{tp.why}</span>}
+                  <span className="font-medium">{insecables(tp.title)}</span>
+                  {tp.why && <span className="text-xs text-muted">{insecables(tp.why)}</span>}
                   {tp.keyword && <span className="text-xs text-ink-2">{t("Recherche visée : ", "Target search: ")}<span className="font-medium">{t(`« ${tp.keyword} »`, `"${tp.keyword}"`)}</span></span>}
                 </button>
               );
@@ -671,7 +672,7 @@ function ArticleEditor({ article, data, busy, confirm, onClose, onChanged, onSta
             ) : (
               <article className="rounded-2xl border border-line bg-card p-5">
                 {a.cover && <img src={a.cover.url} alt="" className="mb-4 aspect-[16/9] w-full rounded-xl object-cover" />}
-                <h1 className="font-display text-3xl font-semibold leading-tight">{a.title}</h1>
+                <h1 className="font-display text-3xl font-semibold leading-tight">{insecables(a.title)}</h1>
                 {a.excerpt && <p className="mt-2 text-muted">{a.excerpt}</p>}
                 <div className={PROSE} dangerouslySetInnerHTML={{ __html: sanitizeBlogHtml(html.current) }} />
               </article>

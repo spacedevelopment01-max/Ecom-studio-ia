@@ -72,8 +72,8 @@ function TrashGrid({ assets, onRestored }: { assets: AssetView[]; onRestored: ()
       {assets.map((a) => (
         <div key={a.id} className="mb-4 break-inside-avoid overflow-hidden rounded-2xl border border-line bg-card">
           <img src={a.thumbUrl ?? a.url} alt={a.name} className="w-full opacity-70" loading="lazy" style={{ aspectRatio: a.width && a.height ? `${a.width}/${a.height}` : undefined }} />
-          <div className="flex items-center justify-between gap-2 px-3 py-2">
-            <span className="truncate text-xs">{ROLE_LABEL[a.role ?? ""] ?? a.name}</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+            <span className="min-w-0 text-xs [overflow-wrap:anywhere]">{ROLE_LABEL[a.role ?? ""] ?? a.name}</span>
             <Button size="sm" variant="secondary" onClick={() => restore(a)}>{t("Restaurer", "Restore")}</Button>
           </div>
         </div>
@@ -326,7 +326,7 @@ export default function TabImages() {
                     <span className="absolute right-2 top-2 rounded-full bg-ink/80 px-2 py-0.5 text-[10px] font-medium text-paper" data-source-badge>{src === "stock" && (a.meta?.stock?.aiGenerated || a.meta?.stock?.silhouette) ? [t("Libre", "Free"), a.meta?.stock?.aiGenerated && t("créée par l'IA", "AI-made"), a.meta?.stock?.silhouette && t("silhouette", "silhouette")].filter(Boolean).join(" · ") : t(...SOURCE_BADGE[src])}</span>
                   </div>
                   <div className="flex items-center justify-between gap-2 px-3 py-2">
-                    <span className="truncate text-xs">{ROLE_LABEL[a.role ?? ""] ?? a.name}</span>
+                    <span className="line-clamp-3 min-w-0 text-xs [overflow-wrap:anywhere]">{ROLE_LABEL[a.role ?? ""] ?? a.name}</span>
                     {a.width && a.height ? <Badge className="shrink-0">{aspectLabel(a.width, a.height)}</Badge> : null}
                   </div>
                 </button>
@@ -472,7 +472,7 @@ function CreateImage({ services, q, prixRefuse, redemander, onStarted,preparatio
         </div>
       )}
       <div className="flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm">{price ? t(<>Coût probable : <strong>{price}</strong>. Si le contrôle demande une 2e image, elle est comptée et vous êtes prévenu. Rien n'est lancé sans votre clic.</>, <>Likely cost: <strong>{price}</strong>. If the check needs a 2nd image, it is counted and you are told. Nothing starts without your click.</>) : prixRefuse ? <>{prixRefuse} <button type="button" className="underline underline-offset-2" onClick={() => void redemander()}>{t("Redemander le prix", "Ask for the price again")}</button></> : t("Calcul du prix…", "Calculating the price…")}</p>
+        <p className="text-sm">{price ? t(<>Coût probable&nbsp;: <strong>{price}</strong>. Si le contrôle demande une 2e image, elle est comptée et vous êtes prévenu. Rien n'est lancé sans votre clic.</>, <>Likely cost: <strong>{price}</strong>. If the check needs a 2nd image, it is counted and you are told. Nothing starts without your click.</>) : prixRefuse ? <>{prixRefuse} <button type="button" className="underline underline-offset-2" onClick={() => void redemander()}>{t("Redemander le prix", "Ask for the price again")}</button></> : t("Calcul du prix…", "Calculating the price…")}</p>
         <Button icon={<Wand2 className="size-4" />} loading={busy} disabled={busy || !ai || !price} onClick={go} data-bank-create-go>
           {t(`Créer · ${court ?? "…"}`, `Create · ${court ?? "…"}`)}
         </Button>

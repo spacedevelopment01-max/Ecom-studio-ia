@@ -28,7 +28,7 @@ export function JugesAdmin() {
         <p className="mt-1 text-sm text-ink-2">{a.mesure
           ? t(`Sur ${a.jugees} images que vous avez jugées, le relecteur a dit comme vous ${pct(a.part)} du temps. Il a laissé passer ${a.laissePasser} image(s) que vous refusez, et refusé ${a.tropSevere} image(s) que vous aimez.`, `Over ${a.jugees} images you judged, the reviewer agreed with you ${pct(a.part)} of the time.`)
           : t(`Accord pas encore mesuré : ${a.jugees} image(s) jugée(s) sur les 20 qu'il faut au moins. Dites oui si l'image est au niveau d'une campagne haut de gamme, non sinon.`, `Agreement not measured yet: ${a.jugees} of at least 20 images judged.`)}</p>
-        {a.parTravail.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{a.parTravail.map((x) => <Badge key={x.travail}>{x.travail} : {pct(x.part)} ({x.jugees})</Badge>)}</div>}
+        {a.parTravail.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{a.parTravail.map((x) => <Badge key={x.travail}>{x.travail}&nbsp;: {pct(x.part)} ({x.jugees})</Badge>)}</div>}
       </Card>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {data.images.length === 0 && <Card className="p-5 text-sm text-muted">{t("Aucune image relue pour l'instant.", "No reviewed image yet.")}</Card>}

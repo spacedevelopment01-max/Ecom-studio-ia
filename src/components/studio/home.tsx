@@ -259,8 +259,8 @@ function ProjectTile({ p, onManage, onDeleted }: { p: ProjectCard; onManage: () 
       </Link>
       <div className="grid flex-1 gap-3 p-4">
         <div className="min-w-0">
-          <p className="truncate font-display text-lg font-semibold">{p.brand ?? p.name}</p>
-          <p className="truncate text-xs text-muted">{p.business === "services" ? t("Services", "Services") : t("Boutique", "Store")}{p.sector ? ` · ${p.sector}` : ""}{isPlatform(p.platform) ? ` · ${platformInfo(p.platform, p.business, t).short}` : ""}</p>
+          <p className="line-clamp-2 font-display text-lg font-semibold [overflow-wrap:anywhere]">{p.brand ?? p.name}</p>
+          <p className="break-words text-xs text-muted">{p.business === "services" ? t("Services", "Services") : t("Boutique", "Store")}{p.sector ? ` · ${p.sector}` : ""}{isPlatform(p.platform) ? ` · ${platformInfo(p.platform, p.business, t).short}` : ""}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-sm">
           {s ? <span className="font-medium">{PLANS[s.plan].name[lang]}</span> : <span className="text-muted">{t("Sans abonnement", "No subscription")}</span>}

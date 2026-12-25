@@ -6,6 +6,7 @@ import { useProject } from "./project-context";
 import { SectionTitle } from "./common";
 import { useT } from "../i18n";
 import { useBudgetPct } from "../billing-client";
+import { insecables } from "@/lib/typographie";
 
 type Bi = { fr: string; en: string };
 
@@ -74,7 +75,7 @@ export function BrandPropagationCard() {
       {result && (
         <div className="mt-4 grid gap-1 text-sm" data-testid="brand-result">
           {result.updated.map((u) => <p key={u.key} className="flex items-start gap-2"><Check className="mt-0.5 size-4 shrink-0 text-ok" aria-hidden /> <span className="break-words">{u.detail}</span></p>)}
-          {result.skipped.map((s) => <p key={s.key} className="flex items-start gap-2 text-muted"><SkipForward className="mt-0.5 size-4 shrink-0" aria-hidden /> <span className="break-words">{s.reason}</span></p>)}
+          {result.skipped.map((s) => <p key={s.key} className="flex items-start gap-2 text-muted"><SkipForward className="mt-0.5 size-4 shrink-0" aria-hidden /> <span className="break-words">{insecables(s.reason)}</span></p>)}
         </div>
       )}
     </Card>

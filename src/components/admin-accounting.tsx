@@ -241,7 +241,7 @@ export function AccountingView() {
         <div className="fixed inset-x-0 bottom-20 z-[95] flex justify-center px-4" role="status">
           <div className="flex max-w-lg items-center gap-3 rounded-2xl bg-ink px-4 py-3 text-sm text-paper shadow-soft">
             <Trash2 className="size-4 shrink-0" />
-            <span className="min-w-0 truncate">{t("Mise à la corbeille :", "Moved to trash:")} {undo.label}</span>
+            <span className="line-clamp-2 min-w-0 [overflow-wrap:anywhere]">{t("Mise à la corbeille :", "Moved to trash:")} {undo.label}</span>
             <button className="shrink-0 font-semibold underline" onClick={() => restore(undo.id)}>{t("Annuler", "Undo")}</button>
             <button className="shrink-0" aria-label={t("Fermer", "Close")} onClick={() => setUndo(null)}><X className="size-4" /></button>
           </div>
@@ -340,7 +340,7 @@ function Tooltip({ x, w, title, rows }: { x: number; w: number; title: string; r
       <p className="mb-1 font-medium capitalize text-muted">{title}</p>
       {rows.map((r) => (
         <p key={r.label} className="flex items-center justify-between gap-2">
-          <span className="inline-flex min-w-0 items-center gap-1.5 text-ink-2">{r.color && <span className="h-0.5 w-3 shrink-0 rounded-full" style={{ background: r.color }} />}<span className="truncate">{r.label}</span></span>
+          <span className="inline-flex min-w-0 items-center gap-1.5 text-ink-2">{r.color && <span className="h-0.5 w-3 shrink-0 rounded-full" style={{ background: r.color }} />}<span className="min-w-0 break-words">{r.label}</span></span>
           <strong className="shrink-0 tabular-nums text-ink">{r.value}</strong>
         </p>
       ))}
@@ -471,7 +471,7 @@ function CategoryBars({ rows, total, catLabel }: { rows: Report["byCategory"]; t
           <li key={r.category} className="grid gap-1" tabIndex={0} onPointerEnter={() => setHover(r.category)} onPointerLeave={() => setHover(null)} onFocus={() => setHover(r.category)} onBlur={() => setHover(null)}
             title={t(`${r.count} écriture${r.count > 1 ? "s" : ""} · ${pct(lang, share, 1)} des dépenses`, `${r.count} entr${r.count > 1 ? "ies" : "y"} · ${pct(lang, share, 1)} of expenses`)}>
             <div className="flex items-baseline justify-between gap-2 text-sm">
-              <span className="min-w-0 truncate text-ink-2">{catLabel(r.category)}</span>
+              <span className="min-w-0 break-words text-ink-2">{catLabel(r.category)}</span>
               <span className="shrink-0 tabular-nums"><strong className="font-semibold">{money(lang, r.ht)}</strong> <span className="text-xs text-muted">{pct(lang, share)}</span></span>
             </div>
             <div className="h-2.5 w-full">
@@ -495,7 +495,7 @@ function PnlTable({ d, catLabel }: { d: Report; catLabel: (id: string) => string
   const val = (vals: number[], total: number) => (col < 0 ? total : vals[col]);
   const Row = ({ label, values, total, strong, tone }: { label: string; values: number[]; total: number; strong?: boolean; tone?: boolean }) => (
     <tr className={cx(strong && "font-semibold", strong && "border-t border-line")}>
-      <th scope="row" className={cx("sticky left-0 z-[1] max-w-[12rem] truncate bg-card py-1.5 pr-2 text-left font-normal", strong && "font-semibold")} title={label}>{label}</th>
+      <th scope="row" className={cx("sticky left-0 z-[1] max-w-[12rem] break-words bg-card py-1.5 pr-2 text-left font-normal", strong && "font-semibold")} title={label}>{label}</th>
       {values.map((v, i) => <td key={i} className={cx("whitespace-nowrap px-1.5 py-1.5 text-right tabular-nums", tone && v < 0 && "text-bad")}>{m0(v)}</td>)}
       <td className={cx("whitespace-nowrap bg-paper-2/60 px-2 py-1.5 text-right font-semibold tabular-nums", tone && total < 0 && "text-bad")}>{m0(total)}</td>
     </tr>
@@ -688,10 +688,10 @@ function Journal({ d, catLabel, onEdit, onDuplicate, onPaid, onDelete }: { d: Re
                   <tr key={e.id} className="align-middle hover:bg-paper-2/50">
                     <td className="whitespace-nowrap px-2 py-2 tabular-nums">{dateTxt(lang, e.date, { day: "2-digit", month: "2-digit", year: "2-digit" })}</td>
                     <td className="max-w-[17rem] px-2 py-2">
-                      <span className="flex items-center gap-1.5"><span className="truncate" title={e.label}>{e.label}</span><AutoBadges e={e} /></span>
-                      <span className="block truncate text-[11px] text-muted" title={e.supplier}>{e.supplier ? `${e.supplier} · ` : ""}{e.ref}</span>
+                      <span className="flex items-center gap-1.5"><span className="line-clamp-2 min-w-0 [overflow-wrap:anywhere]" title={e.label}>{e.label}</span><AutoBadges e={e} /></span>
+                      <span className="block text-[11px] text-muted [overflow-wrap:anywhere]">{e.supplier ? `${e.supplier} · ` : ""}{e.ref}</span>
                     </td>
-                    <td className="max-w-[10rem] truncate px-2 py-2 text-ink-2" title={catLabel(e.category)}>{catLabel(e.category)}</td>
+                    <td className="max-w-[10rem] break-words px-2 py-2 text-ink-2">{catLabel(e.category)}</td>
                     <td className={cx("whitespace-nowrap px-2 py-2 text-right tabular-nums", e.kind === "revenue" && e.ht >= 0 && "text-ok")}>{sign(e, e.ht)}</td>
                     <td className="whitespace-nowrap px-2 py-2 text-right tabular-nums text-ink-2">{m(e.vat)}<span className="block text-[11px] text-muted">{vatRateTxt(lang, e.vatRate)}</span></td>
                     <td className="whitespace-nowrap px-2 py-2 text-right font-medium tabular-nums">{m(e.ttc)}</td>
@@ -760,7 +760,7 @@ function RecurringList({ d, catLabel, onEdit, onToggle }: { d: Report; catLabel:
             return (
               <li key={c.id} className={cx("flex items-center justify-between gap-3 py-2.5", !c.active && "opacity-60")}>
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">{c.label}</p>
+                  <p className="text-sm font-medium [overflow-wrap:anywhere]">{c.label}</p>
                   <p className="text-xs text-muted">{catLabel(c.category)} · {t(...FREQ_LABELS[c.frequency])}{c.active && next ? ` · ${t("prochaine", "next")} ${dateTxt(lang, next.date, { day: "numeric", month: "short" })}` : !c.active ? ` · ${t("suspendue", "paused")}` : ""}</p>
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
@@ -804,7 +804,7 @@ function TrashCard({ d, catLabel, onRestore, onPurge }: { d: Report; catLabel: (
       <ul className="mt-3 divide-y divide-line">
         {d.trash.map((e) => (
           <li key={e.id} className="flex items-center justify-between gap-3 py-2">
-            <div className="min-w-0"><p className="truncate text-sm">{e.label}</p><p className="text-xs text-muted">{dateTxt(lang, e.date)} · {catLabel(e.category)} · {money(lang, e.ttc)}</p></div>
+            <div className="min-w-0"><p className="text-sm [overflow-wrap:anywhere]">{e.label}</p><p className="text-xs text-muted">{dateTxt(lang, e.date)} · {catLabel(e.category)} · {money(lang, e.ttc)}</p></div>
             <div className="flex shrink-0 gap-1">
               <IconBtn label={t("Restaurer", "Restore")} onClick={() => onRestore(e.id)}><RotateCcw className="size-4" /></IconBtn>
               <IconBtn label={t("Supprimer définitivement", "Delete permanently")} onClick={() => onPurge(e)} danger><Trash2 className="size-4" /></IconBtn>
@@ -941,7 +941,7 @@ function ExpenseModal({ init, d, onClose, onSaved, relire }: { init: { entry?: E
         <Field label={t("Justificatif (PDF, JPG, PNG, WebP · 10 Mo max.)", "Receipt (PDF, JPG, PNG, WebP · 10 MB max.)")} htmlFor="ex-file">
           {editing && e?.receipt && !dropReceipt && !file ? (
             <div className="flex items-center justify-between gap-2 rounded-2xl border border-line px-3 py-2 text-sm">
-              <a href={`/api/admin/accounting/expenses/${e.id}/receipt`} target="_blank" rel="noreferrer" className="inline-flex min-w-0 items-center gap-2 underline"><Paperclip className="size-4 shrink-0" /><span className="truncate">{e.receipt.name}</span></a>
+              <a href={`/api/admin/accounting/expenses/${e.id}/receipt`} target="_blank" rel="noreferrer" className="inline-flex min-w-0 items-center gap-2 underline"><Paperclip className="size-4 shrink-0" /><span className="min-w-0 [overflow-wrap:anywhere]">{e.receipt.name}</span></a>
               <button type="button" className="shrink-0 text-xs text-bad" onClick={() => setDropReceipt(true)}>{t("Retirer", "Remove")}</button>
             </div>
           ) : (
@@ -1084,7 +1084,7 @@ function CategoriesModal({ d, onClose, reload }: { d: Report; onClose: () => voi
       <ul className="grid max-h-[45dvh] gap-1 overflow-y-auto pr-1">
         {d.categories.map((c) => (
           <li key={c.id} className="flex items-center justify-between gap-2 rounded-xl px-2 py-1.5 hover:bg-paper-2">
-            <span className="min-w-0 truncate text-sm">{t(c.fr, c.en)} {c.custom && <Badge className="ml-1">{t("perso", "custom")}</Badge>}</span>
+            <span className="min-w-0 break-words text-sm">{t(c.fr, c.en)} {c.custom && <Badge className="ml-1">{t("perso", "custom")}</Badge>}</span>
             <span className="flex shrink-0">
               <IconBtn label={t("Renommer", "Rename")} onClick={() => setEdit({ id: c.id, fr: c.fr, en: c.en })}><Pencil className="size-4" /></IconBtn>
               {c.custom && <IconBtn danger label={t("Supprimer", "Delete")} onClick={async () => (await demander({ titre: t("Supprimer cette catégorie ?", "Delete this category?"), bouton: t("Supprimer", "Delete"), danger: true })) && save({ deleteCategory: c.id }, t("Catégorie supprimée.", "Category deleted."))}><Trash2 className="size-4" /></IconBtn>}

@@ -120,13 +120,13 @@ export function SinaEtapes({ journey }: { journey: { /** Projet d'avant SINA : e
   const total = steps.length;
   return (
     <div className="flex items-center justify-between gap-4 border-b border-line px-4 py-2.5 text-xs" data-syna-journey title={journey.mode === "refonte" && journey.keep.length ? `${t("Gardé tel quel :", "Kept as is:")} ${journey.keep.join(", ")}` : undefined}>
-      <p className="min-w-0 truncate"><span className="text-muted">{t(`Étape ${cur.n} sur ${total}`, `Step ${cur.n} of ${total}`)}</span> <span className="font-medium">{t(cur.fr, cur.en)}</span></p>
+      <p className="min-w-0 break-words"><span className="text-muted">{t(`Étape ${cur.n} sur ${total}`, `Step ${cur.n} of ${total}`)}</span> <span className="font-medium">{t(cur.fr, cur.en)}</span></p>
       {/* Les traits se resserrent avant que le nom de l'étape ne soit coupé (« La mise e… » sur un téléphone de 360 points). */}
-      <ol className="flex min-w-[4.5rem] shrink-[1000] items-center gap-1" style={{ flexBasis: `${total + 0.5}rem` }} aria-label={t("Étapes de la création", "Creation steps")}>
+      <ol className="flex min-w-[4.5rem] shrink-[100000] items-center gap-1" style={{ flexBasis: `${total + 0.5}rem` }} aria-label={t("Étapes de la création", "Creation steps")}>
         {steps.map((s) => (
           <li key={s.n} className={cx("min-w-0", s.n === cur.n ? "flex-[2]" : "flex-1")} title={`${s.n}. ${t(s.fr, s.en)}`} data-step={s.n} data-status={s.status}>
             <span className={cx("block h-1 w-full rounded-full transition-all", s.n === cur.n ? "bg-signal" : s.status === "done" ? "bg-ink" : s.status === "review" ? "bg-warn" : "bg-line")} />
-            <span className="sr-only">{s.n}. {t(s.fr, s.en)} : {s.status === "done" ? t("fait", "done") : s.status === "review" ? t("à valider", "to approve") : s.n === cur.n ? t("en cours", "in progress") : s.status === "skipped" ? t("passée", "skipped") : t("à venir", "to come")}</span>
+            <span className="sr-only">{s.n}. {t(s.fr, s.en)}&nbsp;: {s.status === "done" ? t("fait", "done") : s.status === "review" ? t("à valider", "to approve") : s.n === cur.n ? t("en cours", "in progress") : s.status === "skipped" ? t("passée", "skipped") : t("à venir", "to come")}</span>
           </li>
         ))}
       </ol>
@@ -155,14 +155,21 @@ export function SinaAccueil({ projet, idees, compact, disabled, onSend }: { /** 
 
 /** Ce qu'il peut demander ici, selon l'onglet ouvert : une ligne discrète au-dessus de la saisie, qui se masque d'un geste et revient avec « Réglages par défaut ». */
 export function SinaIci({ idees, disabled, onSend }: { idees: string[]; disabled: boolean; onSend: (texte: string) => void }) {
-  const t = useT(), [proposees, proposer] = useGarde("cadre:idees", "oui", ["oui", "non"]);
-  if (proposees === "non" || !idees.length) return null;
+  const t = useT(), [proposees, proposer] = useGarde("cadre:idees", "oui", ["oui", "non"]), rangee = useRef<HTMLDivElement>(null), montrees = proposees !== "non" && idees.length > 0;
+  // La rangée a la hauteur de sa première phrase : trop longue pour l'écran, celle-ci passe sur deux lignes au lieu de finir par « … ».
+  useLayoutEffect(() => {
+    const el = rangee.current; if (!el) return;
+    const poser = () => { const premiere = el.firstElementChild as HTMLElement | null; if (premiere?.offsetHeight) el.style.height = `${premiere.offsetHeight}px`; };
+    poser(); if (typeof ResizeObserver !== "function") return;
+    const ro = new ResizeObserver(poser); ro.observe(el); if (el.firstElementChild) ro.observe(el.firstElementChild); return () => ro.disconnect();
+  }, [montrees, idees.join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!montrees) return null;
   const masquer = () => proposer("non");
   return (
     <div className="mb-2 flex items-center gap-1.5" data-sina-ici>
-      {/* Une seule ligne, et seulement des phrases entières : celle qui ne tient pas passe dessous, cachée, jamais coupée au bord. */}
-      <div className="flex h-8 min-w-0 flex-1 flex-wrap gap-1.5 overflow-hidden">
-        {idees.slice(0, 3).map((p) => <button key={p} type="button" disabled={disabled} onClick={() => onSend(p)} className="h-8 max-w-full truncate rounded-full bg-paper-2 px-3 text-[13px] text-ink-2 transition hover:text-ink disabled:opacity-50">{p}</button>)}
+      {/* Une seule rangée, et seulement des phrases entières : celle qui ne tient pas passe dessous, cachée, jamais coupée au bord. */}
+      <div ref={rangee} className="flex h-8 min-w-0 flex-1 flex-wrap items-start gap-1.5 overflow-hidden">
+        {idees.slice(0, 3).map((p) => <button key={p} type="button" disabled={disabled} onClick={() => onSend(p)} className="min-h-8 max-w-full rounded-2xl bg-paper-2 px-3 py-1 text-left text-[13px] leading-tight text-ink-2 transition hover:text-ink disabled:opacity-50">{p}</button>)}
       </div>
       <button type="button" onClick={masquer} className="grid size-8 shrink-0 place-items-center rounded-full text-muted transition hover:bg-paper-2 hover:text-ink" aria-label={t("Ne plus proposer d'idées ici", "Stop suggesting ideas here")} title={t("Ne plus proposer d'idées ici", "Stop suggesting ideas here")}><X className="size-3.5" aria-hidden /></button>
     </div>

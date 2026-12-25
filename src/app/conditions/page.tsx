@@ -95,31 +95,31 @@ export default async function Page() {
         <ul>
           {PLAN_IDS.map((id) => (
             <li key={id}>
-              Forfait {PLANS[id].name.fr} : {eur(PLANS[id].price.month)} TTC par mois, ou {eur(PLANS[id].price.year)} TTC par an (2 mois offerts). Chaque mois : un budget d'IA pour les textes, les images et les vidéos, {PLANS[id].postsPerDay} publication{PLANS[id].postsPerDay > 1 ? "s" : ""} en images par jour{PLANS[id].videosParMois ? `, ${PLANS[id].videosParMois} vidéos` : ""}{PLANS[id].campaigns ? `, ${PLANS[id].campaigns} campagne${PLANS[id].campaigns > 1 ? "s" : ""} préparée${PLANS[id].campaigns > 1 ? "s" : ""}` : ""}.
+              Forfait {PLANS[id].name.fr}&nbsp;: {eur(PLANS[id].price.month)} TTC par mois, ou {eur(PLANS[id].price.year)} TTC par an (2 mois offerts). Chaque mois&nbsp;: un budget d'IA pour les textes, les images et les vidéos, {PLANS[id].postsPerDay} publication{PLANS[id].postsPerDay > 1 ? "s" : ""} en images par jour{PLANS[id].videosParMois ? `, ${PLANS[id].videosParMois} vidéos` : ""}{PLANS[id].campaigns ? `, ${PLANS[id].campaigns} campagne${PLANS[id].campaigns > 1 ? "s" : ""} préparée${PLANS[id].campaigns > 1 ? "s" : ""}` : ""}.
             </li>
           ))}
         </ul>
-        <p>Le budget d'IA s'affiche en pourcentage dans le studio. Il est renouvelé au début de chaque période mensuelle, y compris avec la formule à l'année ; ce qui n'est pas utilisé n'est pas reporté. Quand il est épuisé, le client peut attendre la période suivante ou acheter une recharge d'IA : {eur(TOPUP_PRICE_EUR)} TTC, pour un seul projet, sans date d'expiration. [À compléter : sort d'une recharge non utilisée à la fin de l'abonnement.]</p>
-        <p>Le paiement est effectué par carte via un prestataire de paiement sécurisé ; l'abonnement est renouvelé automatiquement à la fin de chaque période (mois ou année).</p>
+        <p>Le budget d'IA s'affiche en pourcentage dans le studio. Il est renouvelé au début de chaque période mensuelle, y compris avec la formule à l'année&nbsp;; ce qui n'est pas utilisé n'est pas reporté. Quand il est épuisé, le client peut attendre la période suivante ou acheter une recharge d'IA&nbsp;: {eur(TOPUP_PRICE_EUR)} TTC, pour un seul projet, sans date d'expiration. [À compléter&nbsp;: sort d'une recharge non utilisée à la fin de l'abonnement.]</p>
+        <p>Le paiement est effectué par carte via un prestataire de paiement sécurisé&nbsp;; l'abonnement est renouvelé automatiquement à la fin de chaque période (mois ou année).</p>
       </section>
       <section>
         <h2>4. Compte Découverte gratuit</h2>
-        <p>Sans abonnement ni carte bancaire, chaque compte inscrit par e-mail peut visiter le studio de démonstration : les thèmes en aperçu et des marques, boutiques, publicités, vidéos et calendriers d'exemple, manipulés dans le navigateur. Le compte Découverte ne permet de rien créer ni modifier : aucun projet, aucun appel à l'intelligence artificielle, aucune image, vidéo ou publication, aucun export de boutique. Pour créer un projet, il faut souscrire un abonnement payant (un abonnement par projet).</p>
+        <p>Sans abonnement ni carte bancaire, chaque compte inscrit par e-mail peut visiter le studio de démonstration&nbsp;: les thèmes en aperçu et des marques, boutiques, publicités, vidéos et calendriers d'exemple, manipulés dans le navigateur. Le compte Découverte ne permet de rien créer ni modifier&nbsp;: aucun projet, aucun appel à l'intelligence artificielle, aucune image, vidéo ou publication, aucun export de boutique. Pour créer un projet, il faut souscrire un abonnement payant (un abonnement par projet).</p>
       </section>
       <section>
         <h2>5. Changement de forfait et résiliation</h2>
-        <p>Le forfait peut être changé à tout moment depuis l'espace « Mon compte ». L'abonnement mensuel est sans engagement : il peut être résilié à tout moment depuis l'espace « Mon compte », depuis la page <a href="/resilier">Résilier votre contrat</a> (sans se connecter) ou en nous écrivant, avec effet à la fin de la période en cours. Les créations déjà téléchargées ou exportées restent au client. Une hausse de forfait est facturée tout de suite, au prorata ; une baisse s'ajuste au prorata sur les prochaines factures.</p>
+        <p>Le forfait peut être changé à tout moment depuis l'espace «&nbsp;Mon compte&nbsp;». L'abonnement mensuel est sans engagement&nbsp;: il peut être résilié à tout moment depuis l'espace «&nbsp;Mon compte&nbsp;», depuis la page <a href="/resilier">Résilier votre contrat</a> (sans se connecter) ou en nous écrivant, avec effet à la fin de la période en cours. Les créations déjà téléchargées ou exportées restent au client. Une hausse de forfait est facturée tout de suite, au prorata&nbsp;; une baisse s'ajuste au prorata sur les prochaines factures.</p>
       </section>
       <section>
         <h2>6. Satisfait ou remboursé et droit de rétractation</h2>
-        <p>Satisfait ou remboursé : le client peut demander le remboursement intégral de son abonnement dans les {REFUND_DAYS} jours suivant la souscription, en nous écrivant. [À compléter : conditions précises (premier abonnement uniquement, traitement des recharges déjà utilisées).]</p>
-        <p>Le client consommateur dispose en outre d'un délai de quatorze jours pour se rétracter. Lorsqu'il demande l'exécution immédiate du service (création lancée avant la fin de ce délai) et reconnaît perdre ce droit une fois le service pleinement exécuté, la rétractation ne s'applique plus aux prestations déjà fournies. Pour se rétracter : la page <a href="/renoncer">Renoncer au contrat ici</a>.</p>
-        <p>Le client consommateur bénéficie de la garantie légale de conformité pendant toute la durée de l'abonnement, et de la garantie contre les vices cachés. [À compléter : encadré officiel sur les garanties, à faire relire par un juriste.]</p>
+        <p>Satisfait ou remboursé&nbsp;: le client peut demander le remboursement intégral de son abonnement dans les {REFUND_DAYS} jours suivant la souscription, en nous écrivant. [À compléter&nbsp;: conditions précises (premier abonnement uniquement, traitement des recharges déjà utilisées).]</p>
+        <p>Le client consommateur dispose en outre d'un délai de quatorze jours pour se rétracter. Lorsqu'il demande l'exécution immédiate du service (création lancée avant la fin de ce délai) et reconnaît perdre ce droit une fois le service pleinement exécuté, la rétractation ne s'applique plus aux prestations déjà fournies. Pour se rétracter&nbsp;: la page <a href="/renoncer">Renoncer au contrat ici</a>.</p>
+        <p>Le client consommateur bénéficie de la garantie légale de conformité pendant toute la durée de l'abonnement, et de la garantie contre les vices cachés. [À compléter&nbsp;: encadré officiel sur les garanties, à faire relire par un juriste.]</p>
       </section>
       <section>
         <h2>7. Contenus du client et créations</h2>
-        <p>Le client garantit disposer des droits sur les photos, textes, logos et marques qu'il importe. Il reste seul responsable des produits vendus et des informations publiées (allégations, prix, délais, avis). Le studio n'invente ni avis, ni chiffres, ni promesses : les informations à confirmer restent signalées « à compléter » et le client les vérifie avant publication.</p>
-        <p>Les créations obtenues (marque, thème, images, vidéos, textes) appartiennent au client, qui peut les utiliser librement, y compris commercialement. Le studio peut ne pas garantir l'unicité d'un nom ou d'un logo proposé : il appartient au client d'en vérifier la disponibilité (marques déposées, noms de domaine) avant tout dépôt ou usage.</p>
+        <p>Le client garantit disposer des droits sur les photos, textes, logos et marques qu'il importe. Il reste seul responsable des produits vendus et des informations publiées (allégations, prix, délais, avis). Le studio n'invente ni avis, ni chiffres, ni promesses&nbsp;: les informations à confirmer restent signalées «&nbsp;à compléter&nbsp;» et le client les vérifie avant publication.</p>
+        <p>Les créations obtenues (marque, thème, images, vidéos, textes) appartiennent au client, qui peut les utiliser librement, y compris commercialement. Le studio peut ne pas garantir l'unicité d'un nom ou d'un logo proposé&nbsp;: il appartient au client d'en vérifier la disponibilité (marques déposées, noms de domaine) avant tout dépôt ou usage.</p>
       </section>
       <section>
         <h2>8. Publications et connexions</h2>
@@ -135,7 +135,7 @@ export default async function Page() {
       </section>
       <section>
         <h2>11. Litiges</h2>
-        <p>Ces conditions sont soumises au droit français. En cas de litige, le client consommateur peut recourir gratuitement au médiateur de la consommation : {COMPANY.mediator}.</p>
+        <p>Ces conditions sont soumises au droit français. En cas de litige, le client consommateur peut recourir gratuitement au médiateur de la consommation&nbsp;: {COMPANY.mediator}.</p>
       </section>
       <section>
         <h2>12. Contact</h2>

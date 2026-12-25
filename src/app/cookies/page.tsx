@@ -32,16 +32,16 @@ export default async function Page() {
       <section>
         <h2>Ce qui est utilisé</h2>
         <ul>
-          <li><strong>ecs_session</strong> : cookie de session, uniquement après connexion au studio, pour vous garder connecté (30 jours au plus). Strictement nécessaire.</li>
-          <li><strong>ecs-theme</strong> : préférence d'affichage clair ou sombre, enregistrée dans votre navigateur. Aucune donnée n'est transmise.</li>
-          <li><strong>ecs-lang</strong> : langue de l'interface choisie (français ou anglais). Nécessaire à l'affichage ; aucune donnée n'est transmise à des tiers.</li>
-          <li><strong>ecs-idee</strong> : l'idée de projet écrite sur la page d'accueil, gardée trente minutes pour la retrouver après l'inscription.</li>
-          <li><strong>Choix d'affichage</strong> (menu replié, explications masquées, nouveautés déjà vues) : gardés dans votre navigateur, jamais transmis.</li>
+          <li><strong>ecs_session</strong>&nbsp;: cookie de session, uniquement après connexion au studio, pour vous garder connecté (30 jours au plus). Strictement nécessaire.</li>
+          <li><strong>ecs-theme</strong>&nbsp;: préférence d'affichage clair ou sombre, enregistrée dans votre navigateur. Aucune donnée n'est transmise.</li>
+          <li><strong>ecs-lang</strong>&nbsp;: langue de l'interface choisie (français ou anglais). Nécessaire à l'affichage&nbsp;; aucune donnée n'est transmise à des tiers.</li>
+          <li><strong>ecs-idee</strong>&nbsp;: l'idée de projet écrite sur la page d'accueil, gardée trente minutes pour la retrouver après l'inscription.</li>
+          <li><strong>Choix d'affichage</strong> (menu replié, explications masquées, nouveautés déjà vues)&nbsp;: gardés dans votre navigateur, jamais transmis.</li>
         </ul>
       </section>
       <section>
         <h2>Vos choix</h2>
-        <p>Vous pouvez supprimer ces éléments à tout moment dans les réglages de votre navigateur ; vous serez alors simplement déconnecté du studio.</p>
+        <p>Vous pouvez supprimer ces éléments à tout moment dans les réglages de votre navigateur&nbsp;; vous serez alors simplement déconnecté du studio.</p>
       </section>
     </LegalPage>
   );

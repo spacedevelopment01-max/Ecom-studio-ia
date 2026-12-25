@@ -223,9 +223,9 @@ function MomentsAVenir({ saison, projectId, onSaison }: { saison: SaisonDuProjet
         {!!saison.deCote?.length && (
           <ul className="grid gap-x-6 gap-y-2.5 @xl:grid-cols-2" data-moments-de-cote>
             {saison.deCote.map((x) => (
-              <li key={x.cle} className="flex items-start justify-between gap-3" data-moment-de-cote={x.etat}>
-                <span className="min-w-0"><span className="block font-medium [overflow-wrap:anywhere]">{x.nom}</span><span className="block text-xs text-muted"><span className="inline-block first-letter:uppercase">{x.quand}</span> · {x.etat === "refusee" ? t("pas de campagne cette fois", "no campaign this time") : t("trop proche pour préparer sa campagne", "too close to prepare its campaign")}</span></span>
-                <span className="flex shrink-0 flex-wrap justify-end gap-2">
+              <li key={x.cle} className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2" data-moment-de-cote={x.etat}>
+                <span className="min-w-0 flex-1 basis-40"><span className="block font-medium [overflow-wrap:anywhere]">{x.nom}</span><span className="block text-xs text-muted"><span className="inline-block first-letter:uppercase">{x.quand}</span> · {x.etat === "refusee" ? t("pas de campagne cette fois", "no campaign this time") : t("trop proche pour préparer sa campagne", "too close to prepare its campaign")}</span></span>
+                <span className="flex min-w-0 flex-wrap justify-end gap-2">
                   {x.etat === "refusee" && <button type="button" className={petit} disabled={occupe} onClick={() => void envoyer({ cle: x.cle, geste: "reprendre" })} aria-label={t(`Reprendre la campagne : ${x.nom}`, `Resume the campaign: ${x.nom}`)} data-reprendre-campagne>{t("Reprendre", "Resume")}</button>}
                   {x.aLui && <button type="button" className={petit} disabled={occupe} onClick={() => void envoyer({ geste: "retirer", date: x.aLui })} aria-label={t(`Retirer ${x.nom}`, `Remove ${x.nom}`)}>{t("Retirer", "Remove")}</button>}
                 </span>

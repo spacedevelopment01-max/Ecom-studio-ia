@@ -138,7 +138,7 @@ export function SectionLibrary({
                   {g.items.map((i) => (
                     <li key={i.type}>
                       <button type="button" role="option" aria-selected={sel === i.type} disabled={!!busy} onMouseEnter={() => hover(i.type)} onFocus={() => setSel(i.type)} onClick={() => click(i.type)} className={cx("group flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm disabled:opacity-60", sel === i.type ? "bg-paper-2 font-medium text-ink" : "text-ink-2 hover:bg-paper-2")}>
-                        <span className="truncate">{i.name}</span>
+                        <span className="min-w-0 break-words">{i.name}</span>
                         {i.addable === false ? <Settings2 className="size-3.5 shrink-0 text-muted" aria-label={t("Déjà présente : réglages", "Already present: settings")} /> : busy === i.type ? <Loader2 className="size-3.5 animate-spin" /> : <Plus className={cx("size-3.5 shrink-0 text-muted", sel === i.type ? "opacity-100" : "opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100")} />}
                       </button>
                     </li>
@@ -219,7 +219,7 @@ function PreviewPane({ item, projectId, versionId, template, onAdd, adding, disa
               <li key={d.id} className="shrink-0">
                 <button type="button" role="radio" aria-checked={disp === d.id} onClick={() => setDisp(d.id)} data-disposition={d.id} className={cx("grid w-28 gap-1 rounded-xl border p-1 text-left text-[11px] leading-tight", disp === d.id ? "border-signal" : "border-line hover:border-ink")}>
                   <img src={d.preview} alt="" className="aspect-[16/10] w-full rounded-lg" />
-                  <span className="truncate px-0.5 font-medium">{d.label}</span>
+                  <span className="break-words px-0.5 font-medium">{d.label}</span>
                 </button>
               </li>
             ))}
@@ -228,7 +228,7 @@ function PreviewPane({ item, projectId, versionId, template, onAdd, adding, disa
       )}
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-card px-4 py-3">
         <div className="min-w-0">
-          <p className="truncate font-semibold">{item.name}</p>
+          <p className="break-words font-semibold">{item.name}</p>
           <p className="line-clamp-2 text-xs text-muted">{item.description}</p>
         </div>
         {item.addable === false ? (

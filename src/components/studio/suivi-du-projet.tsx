@@ -25,6 +25,7 @@ import type { IdeeDuJour } from "@/lib/suivi/idee-du-jour";
 import { Lune, ObjectifDuMois } from "./objectif-du-mois";
 import { premierDuMois } from "@/lib/i18n";
 import { SiteDansLePoint } from "./relecture-du-site";
+import { insecables } from "@/lib/typographie";
 
 /** « mardi 22 décembre » et « novembre 2026 » : jamais une date de machine. */
 export const jourEnMots = (ymd: string, lang: "fr" | "en") => premierDuMois(new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${ymd}T12:00:00Z`)));
@@ -94,7 +95,7 @@ function LesPlusUtiles({ liste, projectId, titre }: { liste: ChoseAFaire[]; proj
       <ul className="mt-1 divide-y divide-line">
         {liste.map((x) => (
           <li key={x.cle} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5 text-sm" data-chose={x.cle}>
-            <span className="min-w-0 flex-1 basis-64">{x.texte}</span>
+            <span className="min-w-0 flex-1 basis-64">{insecables(x.texte)}</span>
             <span className="flex flex-wrap gap-2">
               {agentUi && <button type="button" className={geste} onClick={() => offer({ projectId, text: x.demande })}><MessageCircle className="size-3.5" aria-hidden />{t("Avec SINA", "With SINA")}</button>}
               {x.onglet && <Link href={`/studio/${projectId}/${x.onglet}`} className={geste}>{t("Ouvrir", "Open")}<ArrowRight className="size-3.5" aria-hidden /></Link>}
@@ -111,7 +112,7 @@ function LIdeeDuJour({ idee, projectId }: { idee: IdeeDuJour; projectId: string 
   const t = useT(), agentUi = useAgentUi(), { offer } = useAgentPanel();
   return (
     <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-paper-2 px-3.5 py-3 text-sm" data-idee-du-jour={idee.cle}>
-      <div className="min-w-0 flex-1 basis-64"><h3 className="flex items-center gap-1.5 text-xs font-medium text-muted"><Lightbulb className="size-3.5" aria-hidden />{t("L'idée du jour", "Idea of the day")}</h3><p className="mt-1">{idee.texte}</p></div>
+      <div className="min-w-0 flex-1 basis-64"><h3 className="flex items-center gap-1.5 text-xs font-medium text-muted"><Lightbulb className="size-3.5" aria-hidden />{t("L'idée du jour", "Idea of the day")}</h3><p className="mt-1">{insecables(idee.texte)}</p></div>
       {agentUi && <button type="button" className={cx(geste, "bg-card")} onClick={() => offer({ projectId, text: idee.demande })}><MessageCircle className="size-3.5" aria-hidden />{t("Avec SINA", "With SINA")}</button>}
     </div>
   );
@@ -123,7 +124,7 @@ function NonDisponibles({ chiffres }: { chiffres: { cle: string; libelle: string
   return (
     <details className="mt-3 text-xs text-muted">
       <summary className="cursor-pointer">{t("Ce que je ne peux pas encore compter", "What I can't count yet")}</summary>
-      <ul className="mt-1.5 space-y-1">{l.map((c) => <li key={c.cle}>{c.libelle} : {c.raison}</li>)}</ul>
+      <ul className="mt-1.5 space-y-1">{l.map((c) => <li key={c.cle}>{insecables(`${c.libelle} : ${c.raison}`)}</li>)}</ul>
     </details>
   );
 }
@@ -138,7 +139,7 @@ function CeQuiAMarche({ dit, liste, projectId }: { dit: string; liste: Reussite[
       <ul className="mt-1 divide-y divide-line">
         {liste.map((x) => (
           <li key={x.cle} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5 text-sm" data-reussite={x.cle}>
-            <span className="min-w-0 flex-1 basis-64">{x.phrase}</span>
+            <span className="min-w-0 flex-1 basis-64">{insecables(x.phrase)}</span>
             {agentUi && <button type="button" className={geste} onClick={() => offer({ projectId, text: x.demande })}><MessageCircle className="size-3.5" aria-hidden />{t("Avec SINA", "With SINA")}</button>}
           </li>
         ))}
@@ -163,7 +164,7 @@ function CeQuiRevient({ sujets, lus, mois, projectId }: { sujets: SujetVu[]; lus
               <span className="min-w-0 flex-1 basis-64">
                 <b className="block font-medium first-letter:uppercase">{x.nom}</b>
                 <span className={cx("text-xs", x.genre === "reproche" ? "text-warn" : "text-muted")}>{x.genre === "absent" ? t(`${x.personnes} personnes t'en demandent, et tu n'en proposes pas`, `${x.personnes} people ask you for it, and you don't offer it`) : t(`${x.personnes} personnes`, `${x.personnes} people`)}</span>
-                <span className="mt-0.5 block">{x.propose}</span>
+                <span className="mt-0.5 block">{insecables(x.propose)}</span>
               </span>
               {agentUi && <button type="button" className={geste} onClick={() => offer({ projectId, text: x.demande })}><MessageCircle className="size-3.5" aria-hidden />{t("Avec SINA", "With SINA")}</button>}
             </div>
@@ -186,8 +187,8 @@ function ObjectifDuPoint({ b }: { b: NonNullable<NonNullable<SuiviVue["point"]>[
   const t = useT();
   return (
     <div className={cx("mt-3 rounded-xl px-3.5 py-3 text-sm", b.atteint ? "bg-ok-soft" : "bg-paper-2")} data-objectif-du-point={b.atteint ? "atteint" : "pas-atteint"}>
-      <div className="flex items-center gap-3"><Lune part={b.fait == null ? 0 : b.fait / b.cible} className="size-8 shrink-0" /><p className="min-w-0 font-medium">{b.phrase}</p></div>
-      {b.faits.length > 0 && <><p className="mt-2 text-xs text-muted">{t("Ce que disent les chiffres", "What the figures say")}</p><ul className="mt-1 space-y-0.5">{b.faits.map((x) => <li key={x}>{x}</li>)}</ul></>}
+      <div className="flex items-center gap-3"><Lune part={b.fait == null ? 0 : b.fait / b.cible} className="size-8 shrink-0" /><p className="min-w-0 font-medium">{insecables(b.phrase)}</p></div>
+      {b.faits.length > 0 && <><p className="mt-2 text-xs text-muted">{t("Ce que disent les chiffres", "What the figures say")}</p><ul className="mt-1 space-y-0.5">{b.faits.map((x) => <li key={x}>{insecables(x)}</li>)}</ul></>}
     </div>
   );
 }
@@ -196,9 +197,9 @@ export function SuiviDuProjet({ suivi, projectId, children }: { suivi: SuiviVue;
   const t = useT(), { lang } = useLang();
   const { journee: j, point: p, objectif: o } = suivi;
   const bloc: Record<string, ReactNode> = p ? {
-    lignes: p.lignes?.length ? <ul key="lignes" className="mt-3 space-y-1 text-sm">{p.lignes.map((l) => <li key={l} className="first-letter:uppercase">{l}</li>)}</ul> : null,
-    raison: p.etat?.etat === "faible" ? <p key="raison" className="mt-3 text-sm text-ink-2 first-letter:uppercase">{p.etat.raison}</p> : null,
-    bilan: p.ecrit ? <p key="bilan" className="mt-3 text-sm">{p.ecrit.bilan}</p> : null,
+    lignes: p.lignes?.length ? <ul key="lignes" className="mt-3 space-y-1 text-sm">{p.lignes.map((l) => <li key={l} className="first-letter:uppercase">{insecables(l)}</li>)}</ul> : null,
+    raison: p.etat?.etat === "faible" ? <p key="raison" className="mt-3 text-sm text-ink-2 first-letter:uppercase">{insecables(p.etat.raison)}</p> : null,
+    bilan: p.ecrit ? <p key="bilan" className="mt-3 text-sm">{insecables(p.ecrit.bilan)}</p> : null,
     mieux: p.ecrit?.mieux || p.reussites?.length ? <CeQuiAMarche key="mieux" dit={p.ecrit?.mieux ?? ""} liste={p.reussites ?? []} projectId={projectId} /> : null,
     // Les siennes, ou celles que le code a choisies pour ce mois-là ; ce que sa journée dit déjà juste au-dessus n'est pas répété.
     actions: <LesPlusUtiles key="actions" titre={t("À faire ce mois-ci", "To do this month")} projectId={projectId} liste={p.ecrit ? p.ecrit.actions.map((x) => ({ cle: x, texte: x, onglet: null, demande: t(`On fait ce que tu me proposes dans le point du mois : « ${x} »`, `Let's do what you suggest in the monthly report: “${x}”`) })) : (p.actions ?? (j ? [] : p.aFaire ?? [])).map((x) => ({ cle: x.texte, texte: x.texte, onglet: x.onglet ?? null, demande: x.demande })).filter((x) => !j?.aFaire?.some((y) => y.texte === x.texte))} />,
@@ -210,11 +211,11 @@ export function SuiviDuProjet({ suivi, projectId, children }: { suivi: SuiviVue;
       <div className={cx("grid items-start gap-3", j && o && "@4xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]")}>
       {j && <div className="rounded-2xl border border-line bg-card px-4 py-4 sm:px-5" data-journee>
         <h2 className="font-display text-lg font-semibold">{t("Ta journée", "Your day")}<span className="ml-2 text-sm font-normal tracking-normal text-muted">{jourEnMots(j.ymd, lang)}</span></h2>
-        <p className="mt-1.5 text-sm">{j.message}</p>
+        <p className="mt-1.5 text-sm">{insecables(j.message)}</p>
         {j.aPublier.length > 0 && <ul className="mt-2 divide-y divide-line border-y border-line">{j.aPublier.map((x) => <PublicationAEnvoyer key={x.entryId} x={x} projectId={projectId} />)}</ul>}
         {(j.aCorriger?.length ?? 0) > 0 && <ul className="mt-2 grid gap-2" data-a-corriger>{j.aCorriger.map((x) => (
           <li key={x.postId} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-warn-soft px-3 py-2.5 text-sm">
-            <span className="min-w-0 flex-1 basis-52"><b className="font-medium">{x.networkLabel}, {x.time.replace(":", " h ")}</b>{x.title ? ` · ${x.title}` : ""}<span className="block text-xs text-warn first-letter:uppercase">{x.raison}</span></span>
+            <span className="min-w-0 flex-1 basis-52"><b className="font-medium">{x.networkLabel}, {x.time.replace(":", " h ")}</b>{x.title ? ` · ${x.title}` : ""}<span className="block text-xs text-warn first-letter:uppercase">{insecables(x.raison)}</span></span>
             <Link href={`/studio/${projectId}/publications?post=${x.postId}`} className={geste}>{t("Corriger", "Fix it")}<ArrowRight className="size-3.5" aria-hidden /></Link>
           </li>))}</ul>}
         <LesPlusUtiles liste={j.aFaire ?? []} projectId={projectId} titre={t("Le plus utile maintenant", "Most useful right now")} />

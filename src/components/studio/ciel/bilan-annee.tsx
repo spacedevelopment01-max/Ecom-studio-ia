@@ -48,7 +48,7 @@ export function Feuille({ b, nom, image }: { b: BilanAnnee; nom: string; image: 
               <li key={m.month} className="flex min-w-0 flex-1 flex-col items-center gap-1.5 text-xs text-muted">
                 {m.part === null ? <span className="aspect-square w-full max-w-9 rounded-full border border-dashed border-muted/50" aria-hidden /> : <Lune part={m.atteint ? 1 : Math.min(m.part, 0.97)} className="w-full max-w-9" />}
                 <span aria-hidden>{lettre(m.month, lang, false)}</span>
-                <span className="sr-only">{lettre(m.month, lang, true)} : {m.part === null ? t("pas d'objectif", "no goal") : m.atteint ? t("objectif atteint", "goal reached") : t(`${Math.round(m.part * 100)} % de l'objectif`, `${Math.round(m.part * 100)}% of the goal`)}</span>
+                <span className="sr-only">{lettre(m.month, lang, true)}&nbsp;: {m.part === null ? t("pas d'objectif", "no goal") : m.atteint ? t("objectif atteint", "goal reached") : t(`${Math.round(m.part * 100)} % de l'objectif`, `${Math.round(m.part * 100)}% of the goal`)}</span>
               </li>
             ))}
           </ol>

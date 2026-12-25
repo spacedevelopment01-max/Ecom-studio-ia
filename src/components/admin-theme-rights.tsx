@@ -57,7 +57,7 @@ export function ThemeRightsAdmin() {
               <th className="py-2 pr-3 font-semibold">{t("Thème", "Theme")}</th>
               {PLAN_IDS.map((p) => (
                 <th key={p} className="px-3 py-2 text-center font-semibold">
-                  {PLANS[p].name[lang]} <span className="font-normal text-muted">({PLANS[p].price.month} €)</span>
+                  {PLANS[p].name[lang]} <span className="font-normal text-muted">({PLANS[p].price.month}&nbsp;€)</span>
                   <div className="mt-1">{decided(p) ? <Badge tone="ok">{t(`${listOf(p)!.length} choisi(s)`, `${listOf(p)!.length} chosen`)}</Badge> : <Badge tone="warn">{t("Répartition à choisir", "To choose")}</Badge>}</div>
                 </th>
               ))}

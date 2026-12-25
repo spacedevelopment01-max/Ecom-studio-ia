@@ -197,7 +197,7 @@ export function ContentPanel({ types, title }: { types: string[]; title?: string
               <button type="button" aria-expanded={open === c.docKey} onClick={() => ouvrir(open === c.docKey ? null : c.docKey)} className={cx("flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left hover:border-ink", open === c.docKey ? "border-ink" : "border-line")}>
                 <FileText className="size-4 shrink-0 text-muted" aria-hidden />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">{c.title}</span>
+                  <span className="line-clamp-2 break-words font-medium">{c.title}</span>
                   <span className="text-xs text-muted">{t(TYPE_LABEL[c.type]?.[0] ?? c.type, TYPE_LABEL[c.type]?.[1] ?? c.type)} · {t(`version ${c.version}`, `version ${c.version}`)}{c.lang !== "fr" ? ` · ${c.lang.toUpperCase()}` : ""}{c.source !== "engine" ? t(" · modifié par vous", " · edited by you") : ""}</span>
                 </span>
                 {c.verdict && VERDICT[c.verdict] && <Badge tone={VERDICT[c.verdict][0]}>{t(VERDICT[c.verdict][1], VERDICT[c.verdict][2])}</Badge>}
@@ -453,7 +453,7 @@ function DocEditor({ projectId, docKey, onSaved, onEcrit }: { projectId: string;
           <ul className="mt-2 grid max-h-56 gap-1.5 overflow-auto">
             {data.versions.map((v) => (
               <li key={v.version} className="flex items-center gap-2">
-                <span className="min-w-0 flex-1 truncate">{t(`Version ${v.version}`, `Version ${v.version}`)} · {formatDate(v.createdAt, { day: "numeric", month: "short" })} · {v.source === "engine" ? t("écrite par le Studio", "written by the Studio") : t("changée par vous", "changed by you")}</span>
+                <span className="min-w-0 flex-1 break-words">{t(`Version ${v.version}`, `Version ${v.version}`)} · {formatDate(v.createdAt, { day: "numeric", month: "short" })} · {v.source === "engine" ? t("écrite par le Studio", "written by the Studio") : t("changée par vous", "changed by you")}</span>
                 {v.version !== data.version.version && <Button size="sm" variant="secondary" icon={<RotateCcw className="size-3.5" />} onClick={() => restore(v.version)}>{t("Restaurer", "Restore")}</Button>}
               </li>
             ))}

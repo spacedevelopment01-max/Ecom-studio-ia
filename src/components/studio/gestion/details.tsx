@@ -187,7 +187,7 @@ export default function Details({
               <span className="text-muted">
                 · {quantiteDite(l.milli / 1000, l.unite, t("fr", "en") as "fr" | "en")}
                 {l.prixHT > 0 ? " × " + eur(l.prixHT) : ""}
-                {l.remise > 0 ? " (−" + l.remise / 100 + " %)" : ""}
+                {l.remise > 0 ? " (−" + l.remise / 100 + "\u00a0%)" : ""}
               </span>
             </span>
             <span className={"tabular-nums " + (brouillon && sansPrix(l) ? "text-warn" : "")}>
@@ -655,7 +655,7 @@ export default function Details({
                     nom={
                       (nette
                         ? t("Montant à rendre", "Amount to credit")
-                        : t("À rendre TTC, sur la part à ", "To credit incl. VAT, on the part at ") + String(r.taux / 100).replace(".", t(",", ".")) + " %") +
+                        : t("À rendre TTC, sur la part à ", "To credit incl. VAT, on the part at ") + String(r.taux / 100).replace(".", t(",", ".")) + "\u00a0%") +
                       " (" + t("au plus ", "up to ") + eur(r.ht + r.tva) + ")"
                     }
                     v={rendu[r.taux] ?? 0}

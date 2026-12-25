@@ -12,6 +12,7 @@ import { cleanVariants, MAX_PRODUCT_OPTIONS, valeursSaisies, type Fact } from "@
 import { useLang, useT } from "../i18n";
 import type { Lang } from "@/lib/i18n";
 import { cutoutReasonText, PHOTO_KINDS, type PhotoKind } from "@/lib/cutout-reasons";
+import { insecables } from "@/lib/typographie";
 
 const SOURCE: Record<string, { fr: string; en: string }> = { user: { fr: "vous", en: "you" }, photo: { fr: "votre photo", en: "your photo" }, link: { fr: "votre site", en: "your site" }, ai: { fr: "la lecture de SINA", en: "SINA's reading" }, description: { fr: "votre description", en: "your description" } };
 
@@ -242,7 +243,7 @@ function ProductPhotosCard() {
               <div className="grid grid-cols-2 gap-2">
                 <figure className="overflow-hidden rounded-lg border border-line">
                   <AssetThumb a={o} className="aspect-square w-full" />
-                  <figcaption className="truncate px-1.5 py-1 text-[10px] text-muted">{kind ? t(PHOTO_KINDS[kind].fr, PHOTO_KINDS[kind].en) : t("Photo d'origine", "Original photo")}</figcaption>
+                  <figcaption className="break-words px-1.5 py-1 text-[10px] leading-snug text-muted">{kind ? t(PHOTO_KINDS[kind].fr, PHOTO_KINDS[kind].en) : t("Photo d'origine", "Original photo")}</figcaption>
                 </figure>
                 {c ? (
                   <figure className={cx("overflow-hidden rounded-lg border", c.status === "rejected" ? "border-bad/40" : "border-line")}>
@@ -255,7 +256,7 @@ function ProductPhotosCard() {
                   </div>
                 )}
               </div>
-              {typeof o.meta?.conseilPhoto === "string" && <p className="mt-2 rounded-lg bg-paper-2 px-2.5 py-2 text-xs" data-conseil-photo><span className="font-display text-sm text-signal">Sina</span> {o.meta.conseilPhoto as string}</p>}
+              {typeof o.meta?.conseilPhoto === "string" && <p className="mt-2 rounded-lg bg-paper-2 px-2.5 py-2 text-xs" data-conseil-photo><span className="font-display text-sm text-signal">Sina</span> {insecables(o.meta.conseilPhoto as string)}</p>}
               {st && (
                 <p className="mt-2 text-xs">
                   <Badge tone={st.tone}>{st.label}</Badge>
@@ -331,7 +332,7 @@ function VariantsCard() {
         {rows.map((r, i) => (
           <li key={i} className="grid gap-2 rounded-xl border border-line p-2">
             <div className="flex items-center gap-2">
-              <Input value={r.name} onChange={(e) => edit(i, { name: e.target.value })} placeholder={t("Nom (ex. Coloris, Taille)", "Name (e.g. Color, Size)")} className="h-9 min-w-0 flex-1 text-sm" aria-label={t(`Nom de la variante ${i + 1}`, `Variant ${i + 1} name`)} />
+              <Input value={r.name} onChange={(e) => edit(i, { name: e.target.value })} placeholder={t("Nom (ex. Taille)", "Name (e.g. Size)")} className="h-9 min-w-0 flex-1 text-sm" aria-label={t(`Nom de la variante ${i + 1}`, `Variant ${i + 1} name`)} />
               <button type="button" onClick={() => (setRows(rows.filter((_, k) => k !== i)), setDirty(true))} className="grid size-9 shrink-0 place-items-center rounded-full hover:bg-paper-2" aria-label={t(`Supprimer la variante ${r.name || i + 1}`, `Delete variant ${r.name || i + 1}`)}><Trash2 className="size-4 text-muted" /></button>
             </div>
             <Ligne petite value={r.values} onChange={(e) => edit(i, { values: e.target.value })} placeholder={t("Rouge, Bleu, Vert", "Red, Blue, Green")} aria-label={t(`Valeurs de la variante ${i + 1}`, `Variant ${i + 1} values`)} />
@@ -353,7 +354,7 @@ function VariantsCard() {
                   <span className={cx("grid size-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-paper-2", !ph && "text-[10px] text-muted")}>
                     {ph ? <img src={ph.url} alt={t(`Photo ${val}`, `${val} photo`)} className="size-full object-cover" /> : t("Photo", "Photo")}
                   </span>
-                  <span className="min-w-0 flex-1 truncate text-sm">{val}</span>
+                  <span className="min-w-0 flex-1 text-sm [overflow-wrap:anywhere]">{val}</span>
                   <Button size="sm" variant="secondary" icon={<ImagePlus className="size-4" />} loading={envoi === val} disabled={!!envoi} onClick={() => (setTarget(val), file.current?.click())}>{ph ? t("Changer", "Change") : t("Photo", "Photo")}</Button>
                 </li>
               );
@@ -431,7 +432,7 @@ function LifestyleCard() {
           {data!.assets.map((a, i) => (
             <figure key={a.id} className="overflow-hidden rounded-xl border border-line">
               <AssetThumb a={a} className="aspect-square w-full" />
-              <figcaption className="truncate px-1.5 py-1 text-[10px] text-muted">{i === 0 ? t("En ouverture", "At the top") : t("Galerie", "Gallery")}</figcaption>
+              <figcaption className="break-words px-1.5 py-1 text-[10px] leading-snug text-muted">{i === 0 ? t("En ouverture", "At the top") : t("Galerie", "Gallery")}</figcaption>
             </figure>
           ))}
         </div>

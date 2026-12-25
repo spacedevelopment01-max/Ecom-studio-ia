@@ -9,6 +9,7 @@ import { Button, Card, LinkButton } from "../ui";
 import { useT } from "../i18n";
 import { useAgentPanel, useAgentUi } from "./agent-ui-context";
 import { useProject } from "./project-context";
+import { insecables } from "@/lib/typographie";
 
 export function EtreTrouve({ vue, siteDeSina }: { vue: Vue; siteDeSina: boolean }) {
   const { id, data } = useProject(), t = useT(), sina = useAgentUi(), { offer } = useAgentPanel();
@@ -35,7 +36,7 @@ export function EtreTrouve({ vue, siteDeSina }: { vue: Vue; siteDeSina: boolean 
           <ul className="mt-2 grid gap-2">
             {vue.manque.map((m) => (
               <li key={m.dit} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl bg-paper-2 px-4 py-3 text-sm">
-                <span className="min-w-0 flex-1 basis-60">{m.dit}</span>
+                <span className="min-w-0 flex-1 basis-60">{insecables(m.dit)}</span>
                 {sina && <button type="button" onClick={() => dire(m.demande)} className="inline-flex min-h-9 shrink-0 items-center gap-1.5 font-medium underline underline-offset-4"><MessageCircle className="size-4" aria-hidden />{t("Le dire à SINA", "Tell SINA")}</button>}
               </li>
             ))}

@@ -155,7 +155,7 @@ describe("la feuille à lire et à imprimer", () => {
     expect(vu).toMatch(/demandes reçues<\/dt><dd[^>]*>1<\/dd><dd[^>]*>les formulaires de ton site/);
     expect(vu).toMatch(/commandes et leur montant<\/span> : non disponible <span[^>]*>\(aucune boutique reliée/);
     expect(vu.match(/<li class="flex min-w-0 flex-1 flex-col/g)).toHaveLength(12);
-    expect(vu).toContain("octobre 2026 : objectif atteint");
+    expect(vu).toContain("octobre 2026\u00a0: objectif atteint");
     expect(now()).toBe(ANNIV);
   });
 });

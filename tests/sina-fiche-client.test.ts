@@ -133,7 +133,7 @@ describe("SINA — la fiche du client", async () => {
     expect(html).toContain("Ce que tu refuses");
     expect(html).toContain("pas de goutte d&#x27;eau");
     expect(html).toContain("pour le logo");
-    expect(html).toContain("Angle choisi : « Le dimanche sans fuite », le 21 novembre 2026.");
+    expect(html).toContain("Angle choisi\u00a0: «\u00a0Le dimanche sans fuite\u00a0», le 21 novembre 2026.");
     expect(html).toContain("SINA n&#x27;y touche que si tu le lui demandes");
     expect(html).toContain(">Corriger<");
     expect(html).toContain(">Effacer<");

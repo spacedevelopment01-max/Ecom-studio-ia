@@ -9,7 +9,7 @@ const AgentPanel = createContext({
   setOpen: (_value: boolean) => {},
   suggestion: null as Suggestion | null,
   offer: (_draft: Suggestion | null) => {},
-  /** Une demande déjà validée ailleurs (barre « Demande à SINA… ») : la conversation s'ouvre et l'envoie. */
+  /** Une demande déjà validée ailleurs (barre « Écris à SINA… ») : la conversation s'ouvre et l'envoie. */
   demande: null as Suggestion | null,
   demander: (_demande: Suggestion | null) => {},
 });

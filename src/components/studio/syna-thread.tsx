@@ -177,7 +177,7 @@ function CalendarCard({ projectId, refreshKey }: { projectId: string; refreshKey
                     {i.files[0] && <a href={i.files[0].href} download={i.files[0].fileName} title={t("Télécharger", "Download")}><img src={i.files[0].thumb} alt={i.files[0].fileName} className="h-14 w-14 rounded object-cover" loading="lazy" /></a>}
                     <div className="min-w-0 flex-1">
                       <p className="text-xs"><b>{i.time}</b> · {i.action}</p>
-                      {i.title && <p className="truncate text-xs text-muted">{i.title}</p>}
+                      {i.title && <p className="break-words text-xs text-muted">{i.title}</p>}
                       <div className="mt-1 flex flex-wrap gap-2 text-xs">
                         {i.files.map((f) => <a key={f.assetId} className="underline" href={f.href} download={f.fileName}>{f.fileName}</a>)}
                         {!!i.copyText && <button type="button" className="underline" onClick={() => copy(i)}>{copied === i.entryId ? t("Texte copié", "Text copied") : t("Copier le texte", "Copy the text")}</button>}
@@ -551,7 +551,7 @@ function ActivityCard({ a, busy, onValidate }: { a: Activity; busy: boolean; onV
   return (
     <div className="mt-2 space-y-3 rounded-xl border border-line bg-card p-4 text-xs" data-syna-activity>
       <h4 className="text-base font-semibold">{t("Ton activité", "Your business")}</h4>
-      {block(t("L'entreprise", "The company"), <dl className="grid grid-cols-1 gap-x-4 gap-y-0.5 sm:grid-cols-2">{COMPANY_LABELS.map(([k, label]) => <div key={k}><dt className="inline font-semibold">{label} : </dt><dd className={cx("inline", !a.company[k] && a.missing.some((m) => m.key === k) && "text-warn", !a.company[k] && !a.missing.some((m) => m.key === k) && "text-muted")}>{a.company[k] || (a.missing.some((m) => m.key === k) ? t("à compléter", "to complete") : (a.none ?? []).includes(k) ? t("pas sur le site", "not on the site") : t("plus tard", "later"))}</dd></div>)}</dl>)}
+      {block(t("L'entreprise", "The company"), <dl className="grid grid-cols-1 gap-x-4 gap-y-0.5 sm:grid-cols-2">{COMPANY_LABELS.map(([k, label]) => <div key={k}><dt className="inline font-semibold">{label}&nbsp;: </dt><dd className={cx("inline", !a.company[k] && a.missing.some((m) => m.key === k) && "text-warn", !a.company[k] && !a.missing.some((m) => m.key === k) && "text-muted")}>{a.company[k] || (a.missing.some((m) => m.key === k) ? t("à compléter", "to complete") : (a.none ?? []).includes(k) ? t("pas sur le site", "not on the site") : t("plus tard", "later"))}</dd></div>)}</dl>)}
       {a.angle && block(t("Angle principal", "Main angle"), <div><p className="text-sm font-semibold">{a.angle.title}{a.angle.goal ? <span className="font-normal text-muted"> — {a.angle.goal}</span> : null}</p>{!!a.angle.message && <p className="italic">«&nbsp;{a.angle.message}&nbsp;»</p>}{!!a.angle.cta && <p>{t("Appel à l'action\u00a0:", "Call to action:")} {a.angle.cta}</p>}{!!a.angle.others.length && <p className="text-muted">{t("Aussi retenus\u00a0:", "Also selected:")} {a.angle.others.join(", ")}</p>}</div>)}
       {!!a.keyMessages.length && block(t("Messages clés", "Key messages"), <ul className="list-disc pl-4">{a.keyMessages.map((m) => <li key={m}>{m}</li>)}</ul>)}
       {!!a.objections.length && block(t("Objections et réponses", "Objections and answers"), <ul className="space-y-1">{a.objections.map((o) => <li key={o.objection}><span className="font-semibold">«&nbsp;{o.objection}&nbsp;»</span> — {o.answer}</li>)}</ul>)}
@@ -626,7 +626,7 @@ function JourneyBar({ journey, compact }: { journey: NonNullable<View["journey"]
           <li key={s.n} className="min-w-0 flex-1" title={`${s.n}. ${t(s.fr, s.en)} — ${stepLabel(s, journey.current, t)}`} data-step={s.n} data-status={s.status}>
             <span className={cx("block h-1.5 rounded-full",
               s.status === "done" ? "bg-ink" : s.status === "doing" ? "bg-signal" : s.n === journey.current && s.status === "todo" ? "bg-signal opacity-40" : s.status === "review" ? "bg-warn" : s.status === "skipped" ? "bg-line opacity-50" : "bg-line")} />
-            <span className="sr-only">{s.n}. {t(s.fr, s.en)} : {stepLabel(s, journey.current, t)}</span>
+            <span className="sr-only">{s.n}. {t(s.fr, s.en)}&nbsp;: {stepLabel(s, journey.current, t)}</span>
           </li>
         ))}
       </ol>
@@ -811,7 +811,7 @@ export function SynaThread({ projectId, compact = false, subscriptionKey, confir
       return true;
     } catch (e: any) { setError(e.message); return false; } finally { setBusy(false); }
   }
-  // Une demande validée dans la barre « Demande à SINA… » : elle part dès que le fil est prêt, même si SINA travaille (elle la
+  // Une demande validée dans la barre « Écris à SINA… » : elle part dès que le fil est prêt, même si SINA travaille (elle la
   // lit en route) ; avec l'ancien cerveau, elle attend dans la zone de saisie, visible, plutôt que de se perdre.
   useEffect(() => {
     if (!demande || demande.projectId !== projectId || !v || busy) return;
@@ -1133,7 +1133,7 @@ function ToolResult({ m, projectId, onChoose, busy, natif = false, parle = false
         ? !pourSinaSeule(c.summary) && <p className="flex items-start gap-1.5 text-[13px] leading-snug text-muted">{c.ok && <Check className="mt-0.5 size-3.5 shrink-0 text-signal" aria-hidden />}<span className="min-w-0 [overflow-wrap:anywhere]">{c.summary}</span></p>
         : <p className={cx("text-xs font-medium", c.ok ? "text-muted" : "text-bad")}>{c.ok ? "✓" : "✕"} {c.summary}</p>}
       {detail && <details className="text-[13px] text-muted" data-syna-changements><summary className="w-fit cursor-pointer underline underline-offset-2 hover:text-ink">{t(changes.length > 1 ? `Voir les ${changes.length} changements` : "Voir le changement", changes.length > 1 ? `See the ${changes.length} changes` : "See the change")}</summary>
-        <ul className="mt-2 space-y-1.5">{changes.map((x, i) => <li key={i} data-syna-change={x.module} className="[overflow-wrap:anywhere]"><b className="font-medium text-ink">{x.object}</b> : {x.summary}{x.verified ? "" : ` (${t("pas encore vérifié", "not checked yet")})`}</li>)}</ul></details>}
+        <ul className="mt-2 space-y-1.5">{changes.map((x, i) => <li key={i} data-syna-change={x.module} className="[overflow-wrap:anywhere]"><b className="font-medium text-ink">{x.object}</b>&nbsp;: {x.summary}{x.verified ? "" : ` (${t("pas encore vérifié", "not checked yet")})`}</li>)}</ul></details>}
       {!natif && !!changes.length && <ul className="mt-1 space-y-0.5 text-xs">{changes.map((x, i) => <li key={i} data-syna-change={x.module}><b className="font-semibold">{x.module}</b> · {x.object} — {x.summary}{x.verified ? " ✓" : ` (${t("non vérifié", "not verified")})`}</li>)}</ul>}
       {mockups && projectId && <div className="mt-2 grid grid-cols-1 gap-2" data-syna-mockups>{mockups.filter((x) => x.versionId).map((x) => (
         <div key={x.versionId} className="overflow-hidden rounded-lg border border-line bg-card">

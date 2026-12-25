@@ -9,6 +9,7 @@ import { guide, TUTORIAL_IDS, tutorialFile, tutorialFor, tutorialTab, type Tutor
 import { spaceVisible } from "@/lib/studio-nav";
 import { useOptionalProject } from "./project-context";
 import { contactModesOf } from "@/lib/project-types";
+import { insecables } from "@/lib/typographie";
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 /** « Chaque écran a son guide » se dit une seule fois par appareil : une bulle à chaque nouvel onglet fatiguerait. */
@@ -159,7 +160,7 @@ export function TutorialPlayer({ id, business, onPick, onClose }: { id: Tutorial
               <li key={i} data-step={i}>
                 <button type="button" aria-current={current === i ? "step" : undefined} onClick={() => seek(i)} disabled={!timing} className={cx("flex w-full gap-3 rounded-xl border p-2.5 text-left text-sm transition", current === i ? "border-signal bg-signal-soft" : "border-transparent hover:bg-paper-2", !timing && "cursor-default")}>
                   <span className={cx("grid size-6 shrink-0 place-items-center rounded-full text-xs font-bold", current === i ? "bg-signal text-signal-ink" : "bg-paper-2 text-ink-2")}>{i + 1}</span>
-                  <span className="min-w-0 flex-1 leading-snug">{s[L]}</span>
+                  <span className="min-w-0 flex-1 leading-snug">{insecables(s[L])}</span>
                   {timing && <span className="shrink-0 text-xs tabular-nums text-muted">{fmt(timing.steps[i])}</span>}
                 </button>
               </li>
@@ -174,8 +175,8 @@ export function TutorialPlayer({ id, business, onPick, onClose }: { id: Tutorial
           <div className="grid gap-2 md:grid-cols-2">
             {def.faq.map((f, i) => (
               <details key={i} className="group rounded-2xl border border-line p-4">
-                <summary className="cursor-pointer list-none text-sm font-semibold">{f.q[L]}</summary>
-                <p className="mt-2 text-sm leading-relaxed text-ink-2">{f.a[L]}</p>
+                <summary className="cursor-pointer list-none text-sm font-semibold">{insecables(f.q[L])}</summary>
+                <p className="mt-2 text-sm leading-relaxed text-ink-2">{insecables(f.a[L])}</p>
               </details>
             ))}
           </div>

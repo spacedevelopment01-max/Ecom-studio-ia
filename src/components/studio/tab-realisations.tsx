@@ -150,7 +150,7 @@ function RealModal({ real, onClose, onSave }: { real: Partial<Real>; onClose: ()
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="grid gap-1 text-sm">{t("Type de travaux", "Type of work")}<Input placeholder={t("ex. Peinture", "e.g. Painting")} value={f.category} onChange={set("category")} maxLength={40} /></label>
           <label className="grid gap-1 text-sm">{t("Lieu (si vous voulez)", "Location or area (optional)")}<Input placeholder={t("ex. Lyon", "e.g. Leeds")} value={f.location} onChange={set("location")} maxLength={80} /></label>
-          <label className="grid gap-1 text-sm">{t("Date (si vous voulez)", "Date (optional)")}<Input placeholder={t("ex. Mars 2026", "e.g. March 2026")} value={f.period} onChange={set("period")} maxLength={40} /></label>
+          <label className="grid gap-1 text-sm">{t("Date (si vous voulez)", "Date (optional)")}<Input placeholder={t("Mars 2026", "March 2026")} value={f.period} onChange={set("period")} maxLength={40} /></label>
         </div>
         <div className="grid gap-2 text-sm">
           <span>{t("Photos (la première est celle qu'on voit en grand)", "Photos (the first one is shown large)")}</span>
