@@ -9,11 +9,11 @@ import { useLayoutEffect, useRef, type RefObject } from "react";
 export const decalageDansLEcran = (gauche: number, droite: number, min: number, max: number): number =>
   gauche < min || droite - gauche > max - min ? min - gauche : droite > max ? max - droite : 0;
 
-/** La hauteur à lui laisser quand elle descend sous la barre du bas ; null si elle tient. Jamais moins de 200 points : la page, elle, défile. */
-export const hauteurDansLEcran = (haut: number, hauteur: number, bas: number): number | null => (haut + hauteur > bas - 8 ? Math.max(200, Math.floor(bas - 8 - haut)) : null);
+/** La hauteur à lui laisser quand elle descend sous la barre du bas ; null si elle tient. Dans la page, jamais moins de 200 points : elle défile avec elle. Dans l'en-tête, qui ne bouge pas, 120. */
+export const hauteurDansLEcran = (haut: number, hauteur: number, bas: number, auMoins = 200): number | null => (haut + hauteur > bas - 8 ? Math.max(auMoins, Math.floor(bas - 8 - haut)) : null);
 
 /** À poser sur la petite fenêtre. Ce qui la rogne (l'écran, ou un cadre qui coupe ce qui dépasse) lui sert de limite. */
-export function useDansLEcran<T extends HTMLElement>(ouverte: boolean): RefObject<T | null> {
+export function useDansLEcran<T extends HTMLElement>(ouverte: boolean, auMoins?: number): RefObject<T | null> {
   const ref = useRef<T>(null);
   useLayoutEffect(() => {
     const x = ref.current;
@@ -28,7 +28,7 @@ export function useDansLEcran<T extends HTMLElement>(ouverte: boolean): RefObjec
       const d = decalageDansLEcran(r.left, r.right, min, max);
       if (d) x.style.translate = `${Math.round(d)}px`;
       // La barre du bas, quel que soit l'affichage choisi : téléphone couché, « Déconnexion » se cachait dessous.
-      const barre = [...document.querySelectorAll(".ss-cmd-zone, .ss-tabbar")].map((b) => b.getBoundingClientRect()).find((b) => b.height), h = hauteurDansLEcran(r.top, r.height, barre ? barre.top : window.innerHeight);
+      const barre = [...document.querySelectorAll(".ss-cmd-zone, .ss-tabbar")].map((b) => b.getBoundingClientRect()).find((b) => b.height), h = hauteurDansLEcran(r.top, r.height, barre ? barre.top : window.innerHeight, auMoins);
       if (h && h < r.height) { x.style.maxHeight = `${h}px`; x.style.overflowY = "auto"; x.scrollTop = ou; }
     };
     poser();
@@ -36,6 +36,6 @@ export function useDansLEcran<T extends HTMLElement>(ouverte: boolean): RefObjec
     const o = typeof ResizeObserver === "function" ? new ResizeObserver(poser) : null; o?.observe(x);
     window.addEventListener("resize", poser);
     return () => { o?.disconnect(); window.removeEventListener("resize", poser); };
-  }, [ouverte]);
+  }, [ouverte, auMoins]);
   return ref;
 }

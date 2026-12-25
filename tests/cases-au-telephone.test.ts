@@ -90,6 +90,7 @@ describe("une petite fenêtre accrochée à son bouton se voit en entier", () =>
     expect(hauteurDansLEcran(373, 460, 715)).toBe(334);
     expect(hauteurDansLEcran(373, 200, 715)).toBeNull();
     expect(hauteurDansLEcran(650, 460, 715), "bouton tout en bas : assez pour lire, la page défile").toBe(200);
+    expect(hauteurDansLEcran(59, 400, 240, 120), "dans l'en-tête, qui ne défile pas").toBe(173);
   });
   it("au doigt, rien n'attend le passage d'une souris pour se montrer", () => {
     const caches = ecrans.flatMap((f) => [...lire(f).matchAll(/["`][^"`]*(?<!:)opacity-0[^"`]*hover:opacity-100[^"`]*["`]/g)].map((m) => m[0]).filter((x) => !x.includes("pointer-coarse:opacity-100")).map((x) => `${f} : ${x.slice(0, 100)}`));
@@ -167,7 +168,7 @@ it("téléphone couché : la conversation prend la hauteur, et le menu « … »
   expect(couche).toContain("body:has(.syna-ui .ss-panel.is-overlay:not([hidden])) .syna-ui :is(.ss-tabbar, .ss-cmd-zone) { display: none; }");
   const shell = lire("src/components/studio/shell.tsx");
   // Le suivi, les notifications, le menu : chaque petite fenêtre de l'en-tête se mesure à l'écran.
-  expect(shell.match(/useDansLEcran<HTMLDivElement>\(open\)/g)).toHaveLength(3); expect(shell.match(/<div ref=\{fenetre\}/g)).toHaveLength(3);
+  expect(shell.match(/useDansLEcran<HTMLDivElement>\(open, 120\)/g)).toHaveLength(3); expect(shell.match(/<div ref=\{fenetre\}/g)).toHaveLength(3);
   expect(lire("src/components/studio/dans-l-ecran.ts")).toContain('".ss-cmd-zone, .ss-tabbar"');
 });
 

@@ -139,7 +139,7 @@ export function ActiveJobs() {
   const t = useT();
   const { data } = useProject();
   const [open, setOpen] = useState(false);
-  const box = useFermeture(open, () => setOpen(false)), fenetre = useDansLEcran<HTMLDivElement>(open);
+  const box = useFermeture(open, () => setOpen(false)), fenetre = useDansLEcran<HTMLDivElement>(open, 120);
   const active = data?.active ?? [];
   const allPaused = active.length > 0 && active.every((j) => j.status === "paused");
   const mots = !active.length ? t("Suivi", "Tasks") : allPaused ? t("En pause", "Paused") : t(`${active.length} tâche${active.length > 1 ? "s" : ""}`, `${active.length} task${active.length > 1 ? "s" : ""}`);
@@ -169,7 +169,7 @@ export function Notifications() {
   const { data, error, reload } = useApi<{ items: Notification[] }>("/api/notifications", { poll: 30000 });
   // Ce qui est nouveau à l'ouverture, ou arrive pendant, reste marqué tant que la fenêtre est ouverte ; à l'ouverture d'après, c'est lu.
   const [nouvelles, setNouvelles] = useState<ReadonlySet<string>>(new Set());
-  const box = useFermeture(open, () => setOpen(false)), fenetre = useDansLEcran<HTMLDivElement>(open);
+  const box = useFermeture(open, () => setOpen(false)), fenetre = useDansLEcran<HTMLDivElement>(open, 120);
   const items = data?.items ?? [], nonLues = items.filter((n) => !n.read_at), unread = nonLues.length, lesquelles = nonLues.map((n) => n.id).join();
   const ouvrir = () => { if (!open) setNouvelles(new Set()); setOpen(!open); };
   useEffect(() => {
@@ -216,7 +216,7 @@ export function MobileMenu({ tab, business, isAdmin, billing, onCustomize }: { t
   const t = useT(), deconnecter = useDeconnexion();
   const [open, setOpen] = useState(false);
   // Le lecteur de tutoriels s'ouvre dans un portail : un clic dedans ne ferme pas le menu (il le démonterait).
-  const box = useFermeture(open, () => setOpen(false)), fenetre = useDansLEcran<HTMLDivElement>(open);
+  const box = useFermeture(open, () => setOpen(false)), fenetre = useDansLEcran<HTMLDivElement>(open, 120);
   const item = "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-ink-2 hover:bg-paper-2 hover:text-ink";
   return (
     <div ref={box} className="relative lg:hidden">

@@ -23,6 +23,8 @@ main { position: relative; flex: 1; min-height: 0; }
 iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #04060F; }
 #v-studio { color-scheme: light dark; background: Canvas; }
 iframe[hidden] { display: none; }
+/* Téléphone couché : une seule rangée, la hauteur est pour le Studio. */
+@media (max-height: 480px) { body { display: grid; grid-template: auto minmax(0, 1fr) / auto minmax(0, 1fr); } nav { padding: 2px 6px; } nav button { min-height: 40px; padding: 0 14px; } #mot { justify-content: flex-end; padding: 0 6px; } #mot button { height: 40px; } #mot .dit { display: none; } main { grid-column: 1 / -1; } }
 </style>
 </head>
 <body>
@@ -30,7 +32,7 @@ iframe[hidden] { display: none; }
   <button type="button" role="tab" id="t-accueil" aria-controls="v-accueil" data-vue="accueil">L'accueil</button>
   <button type="button" role="tab" id="t-studio" aria-controls="v-studio" data-vue="studio">Le Studio d'un client</button>
 </nav>
-<p id="mot" hidden><span>Alcôve est un client inventé. Ce que vous changez ici est gardé sur cet appareil. <button type="button" id="remettre">Tout remettre comme au début</button></span><button type="button" id="fermer" aria-label="Fermer ce mot">×</button></p>
+<p id="mot" hidden><span><span class="dit">Alcôve est un client inventé. Ce que vous changez ici est gardé sur cet appareil. </span><button type="button" id="remettre">Tout remettre comme au début</button></span><button type="button" id="fermer" aria-label="Fermer ce mot">×</button></p>
 <main></main>
 <script>
 {
