@@ -15,6 +15,10 @@ for f in sorted(E.glob('*.png')):
     if memo.get(f.stem, {}).get('age') == age and (S / f'{f.stem}.webp').exists() and f.stem not in sys.argv: fiches[f.stem] = memo[f.stem]['fiche']; continue
     if f.stem.startswith('decor-'):   # un décor en vraies couleurs : rangé tel quel
         im = Image.open(f).convert('RGB'); im.save(S / f'{f.stem}.webp', quality=86, method=5); fiches[f.stem] = {'l': im.width, 'h': im.height, 'r': False}; memo[f.stem] = {'age': age, 'fiche': fiches[f.stem]}; continue
+    if f.stem.startswith('piece-'):   # le fond d'une pièce (interieurs.py), déjà flou : la moitié des points suffit
+        im = Image.open(f).convert('RGB'); im.save(S / f'{f.stem}.webp', quality=84, method=6); fiches[f.stem] = {'l': im.width, 'h': im.height, 'r': False}; memo[f.stem] = {'age': age, 'fiche': fiches[f.stem]}; continue
+    if f.stem.startswith('table-'):   # le plan de travail où l'objet est posé, en vraies couleurs : seulement la bande où il se voit
+        im = Image.open(f).convert('RGBA'); b = im.getchannel('A').point(lambda v: 255 if v > 3 else 0).getbbox(); im.crop((0, b[1], im.width, b[3])).save(S / f'{f.stem}.webp', quality=86, method=6); fiches[f.stem] = {'l': im.width, 'h': b[3] - b[1], 'r': False, 'y': b[1]}; memo[f.stem] = {'age': age, 'fiche': fiches[f.stem]}; continue
     im = cv2.imread(str(f), cv2.IMREAD_UNCHANGED).astype(np.float32); im /= 65535 if im.max() > 255 else 255
     L = im[..., :3] @ np.array([0.0722, 0.7152, 0.2126], np.float32); A = im[..., 3] if im.shape[2] == 4 else np.ones_like(L); r = f.with_name(f.stem + '-r.png'); fiche = json.loads(f.with_suffix('.json').read_text()) if f.with_suffix('.json').exists() else {}
     R0 = cv2.imread(str(r), cv2.IMREAD_UNCHANGED)[..., [2, 1, 0]].astype(np.float32) / 255 if r.exists() else None
@@ -44,5 +48,5 @@ for f in sorted(E.glob('*.png')):
         else: d[c] = v
     fiches[f.stem] = d; memo[f.stem] = {'age': age, 'fiche': d}
 MEMO.write_text(json.dumps(memo))
-T = '// Écrit par atelier3d/ranger.py : la place de chaque pièce en vraie 3D dans son image (en points). Ne se modifie pas à la main.\nexport type FichePiece = {l: number; h: number; r: boolean; face?: number[]; dedans?: number[]; coins?: number[]; cadran?: number[]; dome?: number[]; pied?: number[]; dessus?: number | number[]; large?: number[]; pointe?: number[]; boule?: number[]};\nexport const PIECES: Record<string, FichePiece> = {\n' + ''.join(f"\t'{k}': {json.dumps(v)},\n" for k, v in sorted(fiches.items())) + '};\n'
+T = '// Écrit par atelier3d/ranger.py : la place de chaque pièce en vraie 3D dans son image (en points). Ne se modifie pas à la main.\nexport type FichePiece = {l: number; h: number; r: boolean; face?: number[]; dedans?: number[]; coins?: number[]; cadran?: number[]; dome?: number[]; pied?: number[]; dessus?: number | number[]; large?: number[]; pointe?: number[]; boule?: number[]; y?: number};\nexport const PIECES: Record<string, FichePiece> = {\n' + ''.join(f"\t'{k}': {json.dumps(v)},\n" for k, v in sorted(fiches.items())) + '};\n'
 (K / 'src' / 'pieces.ts').write_text(T); print(len(fiches), 'pieces,', sum(f.stat().st_size for f in S.glob('*.webp')) // 1024, 'Ko')

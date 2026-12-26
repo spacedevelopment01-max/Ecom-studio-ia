@@ -26,13 +26,24 @@ export const EnMatiere: React.FC<{m?: Matiere; children?: React.ReactNode}> = ({
 
 type Marge = number | [number, number, number, number];
 export type {Matiere};
+/** l'ombre de tout le dessin sur ce qui est derrière lui : [vers la droite, vers le bas, son flou, sa force]. Peinte dans la toile : le même effet demandé au navigateur (un filtre) se referait à chaque image, et prendrait un tiers du montage */
+export type Portee = [number, number, number, number];
+let OMBRE: HTMLCanvasElement | null = null;
+const tomber = (c: HTMLCanvasElement, [dx, dy, flou, force]: Portee, res: number) => {
+	const r = Math.min(1, 3 / Math.max(1, flou * res)), L = Math.max(1, Math.ceil(c.width * r)), H = Math.max(1, Math.ceil(c.height * r)), o = OMBRE || (OMBRE = document.createElement('canvas')); o.width = L; o.height = H;
+	const g = o.getContext('2d')!; g.filter = `blur(${(flou * res * r).toFixed(2)}px)`; g.drawImage(c, 0, 0, L, H); g.filter = 'none'; g.globalCompositeOperation = 'source-in'; g.fillStyle = '#1a0a08'; g.fillRect(0, 0, L, H);
+	const q = c.getContext('2d')!; q.save(); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'destination-over'; q.globalAlpha = force; q.imageSmoothingEnabled = true; q.drawImage(o, dx * res, dy * res, c.width, c.height); q.restore();
+};
+/** tout le dessin passé une fois dans un bain de couleur (« sepia(.6) » : une vieille photo) : une seule fois par dessin, au lieu d'un filtre refait par le navigateur à chaque image */
+const teindre = (c: HTMLCanvasElement, bain: string) => { const o = OMBRE || (OMBRE = document.createElement('canvas')); o.width = c.width; o.height = c.height; o.getContext('2d')!.drawImage(c, 0, 0); const q = c.getContext('2d')!; q.save(); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'copy'; q.filter = bain; q.drawImage(o, 0, 0); q.restore(); };
 /**
  * Un dessin montré en pâte à modeler. Mêmes unités et même place qu'un `<svg viewBox width height>` ; le dessin se donne en enfants ou, tout
  * fait, dans `html`. `fond` : la couleur derrière un dessin plein écran. `marge` : ce qui peut dépasser du cadre (haut, droite, bas, gauche, en pixels). `gros` : l'épaisseur la plus grande.
+ * `portee` : l'ombre de tout le dessin sur ce qui est derrière lui. `bain` : un filtre de couleur (« sepia(.6) »).
  * `elan` : [agrandissement, x, y] que le dessin ne subit qu'un instant (l'arrivée et le départ d'un plan) : rien n'est resculpté pour lui.
  * Dans le dessin, `data-argile` sur un élément : "rien" (pas sculpté du tout), "plat" (peint à plat), "fin" (à peine en relief : un motif sur un mur, une affiche), "verre" (brillant).
  */
-export const Argile: React.FC<{viewBox: string; largeur: number; hauteur: number; marge?: Marge; html?: string; gros?: number; ombre?: number; fond?: string; fixe?: boolean; elan?: [number, number, number] | null; matiere?: Matiere; style?: React.CSSProperties; styleToile?: React.CSSProperties; children?: React.ReactNode}> = ({viewBox, largeur, hauteur, marge = 0, html, gros, ombre, fond, fixe, elan, matiere: voulue, style, styleToile, children}) => {
+export const Argile: React.FC<{viewBox: string; largeur: number; hauteur: number; marge?: Marge; html?: string; gros?: number; ombre?: number; portee?: Portee; bain?: string; fond?: string; fixe?: boolean; elan?: [number, number, number] | null; matiere?: Matiere; style?: React.CSSProperties; styleToile?: React.CSSProperties; children?: React.ReactNode}> = ({viewBox, largeur, hauteur, marge = 0, html, gros, ombre, portee, bain, fond, fixe, elan, matiere: voulue, style, styleToile, children}) => {
 	const donnee = useContext(MatiereCtx), matiere = voulue || donnee || MATIERE;
 	const dessin = useRef<SVGSVGElement>(null), toile = useRef<HTMLCanvasElement>(null), [, refaire] = useState(0); useCurrentFrame();
 	const [h, d, b, g] = typeof marge === 'number' ? [marge, marge, marge, marge] : marge;
@@ -50,10 +61,10 @@ export const Argile: React.FC<{viewBox: string; largeur: number; hauteur: number
 		const L = Math.round(l * res), H = Math.round(v * res);
 		// rien n'a bougé dans le dessin depuis la dernière fois (un titre posé, un décor immobile) : la toile est déjà bonne
 		let polices = 0; document.fonts.forEach((f) => { if (f.status === 'loaded') polices++; });
-		const cle = [L, H, x0, y0, polices, gros, ombre, fond, elan, matiere, viewBox].join('|'); if (guet.current && guet.current.takeRecords().length) fait.current = ''; if (fait.current === cle) return;
+		const cle = [L, H, x0, y0, polices, gros, ombre, portee, bain, fond, elan, matiere, viewBox].join('|'); if (guet.current && guet.current.takeRecords().length) fait.current = ''; if (fait.current === cle) return;
 		if (c.width !== L || c.height !== H) { c.width = L; c.height = H; } c.style.left = `${x0}px`; c.style.top = `${y0}px`; c.style.width = `${l}px`; c.style.height = `${v}px`;
 		const manque = new Set<string>(), prendre = (u: string | null) => { if (!u) return null; const i = IMAGES.get(u); if (i === undefined) manque.add(u); return i || null; };
-		const k = kk * res, ok = modeler(s, c, {res: k, dx: -x0 * res - vb[0] * k, dy: -y0 * res - vb[1] * k, gros, ombre, fond, elan, matiere, polices, manque, html: true, images: prendre, objet: (e) => prendre(objetDe(e))});
+		const k = kk * res, ok = modeler(s, c, {res: k, dx: -x0 * res - vb[0] * k, dy: -y0 * res - vb[1] * k, gros, ombre, fond, elan, matiere, polices, manque, html: true, images: prendre, objet: (e) => prendre(objetDe(e))}); if (ok && bain) teindre(c, bain); if (ok && portee) tomber(c, portee, res);
 		// un morceau de page posé dans le dessin (`foreignObject`) reste à l'écran, par-dessus : seules les formes se cachent
 		const page = ok && s.querySelector('foreignObject') !== null; if (page) regleTri(); s.toggleAttribute('data-tri', page); s.style.opacity = ok && !page ? '0' : '1'; s.style.filter = ok && !page ? '' : String(styleToile?.filter || ''); c.style.display = ok ? 'block' : 'none';
 		if (manque.size) { const a = delayRender('les objets du dessin'); Promise.all([...manque].map(demander)).then(() => { refaire((n) => n + 1); requestAnimationFrame(() => continueRender(a)); }); }

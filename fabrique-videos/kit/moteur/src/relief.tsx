@@ -148,7 +148,7 @@ export const Debout: React.FC<{e: string; h: number; l?: number; ombre?: number;
 		</>
 	);
 };
-/** un objet 3D, centré sur (0, 0) de son bloc ; `pose` : son ombre au sol, sous lui */
+/** un objet 3D : un carré de `taille` de côté, posé comme un bloc ordinaire (pour le centrer sur un point : `Debout`, ou `left` et `top` à −taille / 2) ; `pose` : son ombre au sol, sous lui */
 export const Emo: React.FC<{e: string; taille: number; pose?: boolean; style?: React.CSSProperties; secours?: React.ReactNode}> = ({e, taille, pose, style, secours}) => {
 	const f = fichierEmo(e);
 	return (
@@ -213,9 +213,11 @@ const GENERIQUES = /^(sans-serif|serif|monospace|system-ui|Georgia|Arial|Helveti
 const policeLa = (n: string) => { if (GENERIQUES.test(n)) return true; let la = false; document.fonts.forEach((f) => { if (f.family.replace(/["']/g, '') === n) la = true; }); return la; };
 const policeSure = (police: string) => { const n = police.split(',')[0].replace(/["']/g, '').trim(); return policeLa(n) ? null : new Promise<void>((ok) => { const fin = Date.now() + 9000, voir = () => { if (policeLa(n) || Date.now() > fin) ok(); else setTimeout(voir, 12); }; voir(); }); };
 /** à appeler dans un dessin qui mesure ses mots : l'image attend la police, puis se refait avec les vraies largeurs */
+/** attend que la police soit là ; rend 1 dès qu'elle vient d'arriver (à mettre dans la clé de ce qui a été peint avant elle) */
 export const usePolice = (police: string) => {
-	const [, bouge] = useState(0);
+	const [venue, bouge] = useState(0);
 	useLayoutEffect(() => { const p = policeSure(police); if (!p) return undefined; const h = delayRender('police mesurée'); let vif = true; p.then(() => { if (vif) bouge(1); setTimeout(() => continueRender(h), 0); }); return () => { vif = false; }; }, [police]);
+	return venue;
 };
 let REGLE: CanvasRenderingContext2D | null = null;
 /** la largeur d'un texte, en pixels */

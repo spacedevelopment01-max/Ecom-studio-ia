@@ -1,10 +1,10 @@
 # 🗣 Les objets qui parlent (`objets`)
 
 Un objet du quotidien (le grille-pain, la chaussette, la brosse à dents, le réveil…) **raconte sa propre vie, à la première
-personne**, avec du caractère et de l'humour, et glisse 3 ou 4 faits vrais et étonnants sur lui. On le voit en grand dans
-le décor où il vit (la cuisine, la salle de bain, la table de nuit) : il a un visage vivant (ses yeux clignent et regardent,
-ses sourcils bougent, sa bouche suit la voix toute seule), des humeurs et des mouvements. Ce qui illustre les faits apparaît
-autour de lui : un souvenir sépia dessiné, une pancarte, une date qui compte, un tampon, des émojis, une étiquette.
+personne**, avec du caractère et de l'humour, et glisse 3 ou 4 faits vrais et étonnants sur lui. Il est en vrai volume, posé sur
+la table d'une vraie pièce : ses yeux clignent et regardent, sa bouche suit la voix, ses bras et ses mains gantées parlent avec
+lui, tout seuls. Ce qui illustre les faits arrive autour de lui : une photo souvenir, un post-it, une date en relief, un tampon,
+des objets, une étiquette. **Tout est modélisé et rangé dans Clap : tu choisis l'objet, la pièce, l'humeur et le moment.**
 Composants : `moteur/src/formats/objets.tsx`. Exemple complet : `exemples/styles/objets.tsx`.
 
 ## Écrire
@@ -40,62 +40,68 @@ Composants : `moteur/src/formats/objets.tsx`. Exemple complet : `exemples/styles
 - **Juste après** : le fait le plus fou de sa vie, annoncé.
 - **Leviers** : `rire`, `curiosite`, `toi`, `alerte` (un geste qu'on lui fait de travers). **Le piège** : un objet qui se présente (« Je suis le grille-pain »).
 
+## Choisir l'objet
+
+`objet` prend l'un des trois, le même dans toute la vidéo :
+1. **Un des 20 objets de l'atelier**, les plus soignés, qui savent faire leur geste (`action`, 0 à 1 ou des clés) :
+   `grille_pain` (0 : il grille, 1 : les tartines sautent ; `variante` `brule` ou `froid`), `tasse`, `bouilloire`, `cafetiere`,
+   `fer_a_repasser` (la vapeur), `reveil` (il sonne), `robinet` (l'eau coule), `brosse_a_dents` (la mousse), `ampoule` (elle
+   s'allume), `parapluie` (1 : il se ferme ; `variante` `ferme`, `retourne`), `chaussette` (`variante` `trou`), `frigo`, `micro_ondes`,
+   `machine_a_laver`, `poubelle`, `seche_cheveux`, `aspirateur`, `telecommande`, `oreiller`, `radiateur`.
+   `teinte="#3f6fb8"` change leur couleur (`teinte={['#3f6fb8', '#e2643c']}` : la deuxième aussi), pour aller avec la chaîne.
+2. **Un émoji en 3D** : `objet="🔑"`. 606 savent parler, leur visage est déjà à sa place : fruits, légumes, plats, boissons (🍞 🥕 🧀 🍌 🍕 🥚 ☕),
+   vêtements (🧦 👟 🎩 👓 🧤), maison et outils (🪑 🛏️ 🚪 🧻 🧽 🪣 🔨 🔧 🧲 💡 🕯️), école et bureau (✏️ 📏 📚 🎒 📌 ✂️), sports et jeux (⚽ 🏀 🎾 🎲 🧩), musique,
+   véhicules (🚗 🚲 🚀), plantes (🌵 🌻 🍄), organes (🧠 🫀 🫁 🦷 🦴). Un émoji qui a déjà des yeux (🧸, un animal, une personne) est refusé avec un message clair.
+3. **Un objet dessiné par toi**, quand rien ne va : Clap lui donne du relief tout seul (« Dessiner un objet », plus bas).
+
 ## Monter les plans (`import {PlanObjet, SouvenirObjet, PancarteObjet, ChiffreObjet, TamponObjet, EmojisObjet, EtiquetteObjet, FumeeObjet, FeuObjet, OBJETS} from '../formats'`)
 
-- **`<PlanObjet objet decor humeur mouvement regard action variante x taille cadrage titre accent derriere>`**, un plan par
-  phrase ou presque :
-  - `objet` : un objet prêt (`grille_pain`, `chaussette`, `brosse_a_dents`, `ampoule`, `reveil`, `parapluie`, `tasse`) ou
-    **un objet que tu dessines** (voir plus bas). Le même objet dans toute la vidéo.
-  - `decor` : `cuisine`, `salle_de_bain`, `chambre` (la nuit, sur la table de nuit), `salon`, `bureau`, `placard` (le fond
-    du tiroir, une ampoule au plafond), `pluie` (dehors, la nuit), `studio` (un fond uni de la couleur `couleur`, pour une
-    réplique forte). Celui où il vit vraiment ; au plus deux par vidéo (`studio` pour la chute ou le moment fort).
-  - `humeur` : `neutre`, `content`, `rire` (les yeux plissés), `choc` (la bouche en O), `fatigue`, `vexe`, `colere`,
+- **`<PlanObjet objet decor humeur mouvement geste regard action variante teinte x taille cadrage titre accent derriere>`**, un plan
+  par phrase ou presque :
+  - `decor` : `cuisine`, `salle_de_bain`, `chambre` (la nuit), `salon`, `bureau`, `placard` (la penderie), `frigo` (dedans, sur une étagère), `classe`,
+    `magasin`, `jardin`, `atelier`, `pluie` (dehors, la nuit), `studio` (un podium de la couleur `couleur`, pour une réplique forte).
+    Celui où il vit vraiment ; au plus deux par vidéo (`studio` pour la chute ou le moment fort).
+  - `humeur` : `neutre`, `content`, `rire` (les yeux plissés), `choc` (la bouche en O, les mains sur les joues), `fatigue`, `vexe`, `colere`,
     `malicieux` ; une valeur ou des clés `[[temps, humeur], …]` calées sur `phrases.txt` : **elle suit ce qu'il dit**
     (vexé sur la plainte, choqué sur le fait fou, rieur sur la chute).
   - `mouvement` : `repos`, `rebond` (il sautille, content), `penche` (il se balance, il réfléchit), `tremble` (la colère, la
-    peur), `saute` (un saut au moment où la clé commence : une surprise, une victoire), `fier`, `danse`. Il respire et rebondit
-    un peu quand il parle, tout seul.
-  - `regard` : -1 (il regarde à gauche) à 1 (à droite) ; **il regarde ce qui apparaît** à côté de lui (le souvenir, la
-    pancarte), puis revient vers le spectateur (0).
-  - `action` (0 à 1, ou des clés) : ce que fait l'objet. Grille-pain : 0 = il grille, 1 = les tartines ont sauté ;
-    ampoule : allumée ; réveil : il sonne ; brosse à dents : la mousse ; tasse : la vapeur ; parapluie : 1 = fermé.
-    `variante` : `brule` (grille-pain), `trou` (chaussette), `retourne` (parapluie).
-  - `x` : 540 au milieu ; **300 ou 780 pour laisser la place à une illustration** de l'autre côté, avec `taille` 0.75 à 0.85.
-    `cadrage` : 1 (plan large) à 1.8 (gros plan sur son visage) ; un gros plan, avec une clé, pour une réaction forte.
-  - `titre` (le premier plan seulement, `accent` = les mots en rouge) : ce que la vidéo promet (« Ton grille-pain a des
+    peur), `saute` (un saut au moment où la clé commence : une surprise, une victoire), `fier`, `danse`.
+  - `geste` : ses bras suivent tout seuls son humeur, son regard et sa voix (`auto`). Pour un geste précis, une valeur ou des clés :
+    `montre_gauche`, `montre_droite` (il montre ce qui est à côté de lui), `montre_haut`, `hanches`, `joues`, `ouvre`, `leve`, `pouce`, `repos`, `aucun`.
+  - `regard` : -1 (il regarde à gauche) à 1 (à droite) ; **il regarde et montre ce qui apparaît** à côté de lui (le souvenir, le
+    post-it), puis revient vers le spectateur (0).
+  - `x` : 540 au milieu ; **300 à 390 ou 690 à 780 pour laisser la place à une illustration**, avec `taille` 0.75 à 0.85 (il se resserre
+    tout seul pour rester entier). `cadrage` : 1 (plan large) à 1.8 (gros plan) ; un gros plan, avec une clé, pour une réaction forte.
+  - `titre` (le premier plan seulement, `accent` = les mots en couleur) : ce que la vidéo promet (« Ton grille-pain a des
     choses à te dire »). Il est là dès l'image 0.
-- **Les illustrations** (enfants de `PlanObjet`, en coordonnées de l'écran 1080 × 1920 ; la scène va de y = 340 à 1360,
-  **jamais sous 1400** : c'est la place des sous-titres) :
-  - `SouvenirObjet` : une photo sépia dessinée (ses enfants sont du SVG dans 600 × 440 : `FeuObjet`, ou tes propres dessins),
-    avec sa `legende` (« Avant moi… », « 1893 »). Pour ce qui s'est passé avant, ou ailleurs.
-  - `ChiffreObjet` : une date (`annee`) ou un nombre qui compte, avec sa `legende`. Il défile un demi-instant avant de
+- **Les illustrations** (enfants de `PlanObjet`, en coordonnées de l'écran 1080 × 1920), **de l'autre côté de lui, plutôt en haut** ; ce qui
+  passe au-dessus de lui reste plus haut que y = 700 quand il est à `taille` 0.8 ; rien sous y = 1400 (les sous-titres) :
+  - `SouvenirObjet` : un vrai tirage photo collé à l'écran, avec sa `legende` (« Avant moi… », « 1893 »). Ses enfants sont ton dessin, dans
+    600 × 440 (`FeuObjet` est prêt) : Clap le sculpte et le vieillit. Place-le vers y = 550.
+  - `ChiffreObjet` : une date (`annee`) ou un nombre qui compte, en relief, avec sa `legende`. Il défile un demi-instant avant de
     s'arrêter : fais-le partir **au début** de la phrase qui le dit (`debut` 0.1), pour que le bon nombre soit à l'écran
     quand la voix le prononce.
   - `PancarteObjet` : un grand post-it de 1 à 3 lignes courtes (`accent` = l'index de la ligne en rouge).
   - `TamponObjet` : un mot qui s'écrase (« CANULAR ! », « FAUX », « VRAI »).
-  - `EmojisObjet` : quelques émojis posés dans la scène, qui arrivent l'un après l'autre.
+  - `EmojisObjet` : quelques objets en 3D posés dans la scène, qui arrivent l'un après l'autre.
   - `EtiquetteObjet` : un mot et une flèche qui montre une partie de l'objet (« le ressort »).
-  - `FumeeObjet` : de la fumée qui monte (le pain qui brûle, la tasse brûlante).
-  Une illustration par plan, posée **là où l'objet n'est pas** ; elle apparaît quand la voix en parle (`debut`, d'après
-  `phrases.txt`).
+  - `FumeeObjet` : de la vraie fumée qui monte (le pain qui brûle, la tasse brûlante).
+  Une illustration par plan ; elle apparaît quand la voix en parle (`debut`, d'après `phrases.txt`).
 - `config.json` : `"sousTitres": "aucun"` (le format dessine les siens, dans une pastille blanche, le mot dit en rouge) ;
   une musique composée qui va avec son caractère (`comique` pour un râleur, `joyeuse`, `nostalgie`…), au volume 0,12 à 0,15.
 
-## Dessiner un nouvel objet
+## Dessiner un objet (un objet qui parle, ou ce qu'il y a dans un souvenir)
 
-Quand l'objet n'est pas dans la liste, dessine-le dans `plans.tsx` comme un `DessinObjet` :
-`const Sac: DessinObjet = {hauteur, largeur, visage: {x, y, taille, ecart}, paupiere: '<sa couleur>', dessin: ({t, action, variante, id}) => <g>…</g>}`,
-puis `objet={Sac}`.
-- **L'origine est au sol, sous son centre** : y négatif vers le haut (un objet de 500 de haut va de y = -500 à 0), environ
-  400 à 800 de haut, 300 à 600 de large.
-- Le niveau des objets prêts : **un contour sombre épais** (`#2a1d1a`, 7 à 9), **un dégradé** (clair en haut à gauche,
-  foncé en bas à droite), **un reflet blanc** léger, deux ou trois couleurs franches, des détails qui disent l'objet (les
-  fentes et la manette du grille-pain, les rayures et le talon de la chaussette). Les identifiants des dégradés commencent
-  par `id` (`id={`${id}xx`}`), sinon deux objets se mélangent.
-- **Le visage se pose sur la plus grande surface plate** de l'objet (`visage.y` au milieu de cette surface, `taille` 0.7 à
-  1.1 selon sa largeur) ; `paupiere` = la couleur de l'objet autour des yeux (elle sert au clignement).
-- Ce qu'il fait (`action`) se dessine avec la valeur de 0 à 1 (une porte qui s'ouvre, une lumière qui s'allume) ; `t` (en
-  secondes) pour ce qui bouge tout seul (vapeur, flammes, ondes).
+Pour un objet qui parle : `const Sac: DessinObjet = {hauteur, largeur, visage: {x, y, taille, ecart}, paupiere: '<sa couleur>', dessin: ({t, action, variante, id}) => <g>…</g>}`,
+puis `objet={Sac}`. **L'origine est au sol, sous son centre** : y négatif vers le haut (un objet de 500 de haut va de y = -500 à 0),
+environ 400 à 800 de haut, 300 à 600 de large.
+- **Dessine des formes pleines, sans contour noir** : Clap les sculpte (volume, ombres, reflets). Chaque morceau est une forme à lui, de
+  la couleur de sa matière ; ce qui est devant se dessine après et projette son ombre. Ni dégradé, ni ombre, ni reflet à la main.
+- Deux ou trois couleurs franches, des formes rondes et épaisses (jamais un trait fin pour un bras ou une poignée : au moins 24 de large), et les
+  détails qui disent l'objet (les fentes et la manette du grille-pain, les rayures et le talon de la chaussette).
+- `data-argile="plat"` sur ce qui est imprimé (une étiquette, une page web), `data-argile="creux"` sur ce qui est gravé (une rainure).
+- **Le visage se pose sur la plus grande surface lisse** (`visage.y` au milieu de cette surface, `taille` 0.7 à 1.1 selon sa largeur).
+- Ce qu'il fait (`action`) se dessine avec la valeur de 0 à 1 (une porte qui s'ouvre), en bougeant le morceau avec `transform`.
 - Regarde-le avec `outils/apercu.py` avant de monter la vidéo, et refais ce qui fait « dessin d'enfant ».
 
 ## Varier d'une vidéo à l'autre
@@ -112,5 +118,6 @@ qui apparaît.
 - Un objet sans caractère, qui récite des dates : sa vie se raconte avec son humeur.
 - Une illustration qui cache son visage, ou posée sous y = 1400 (elle passe sous les sous-titres).
 - Une humeur qui contredit la phrase (il rit en disant que ça brûle).
+- Un fond lumineux, un halo ou des rayons derrière lui : ce qui le met en valeur, c'est la pièce, le cadrage et son jeu.
 - Une marque, un logo, un personnage connu, ou un fait d'une seule source.
 - Le même gros plan deux fois de suite : on ne voit plus que lui.
