@@ -1,7 +1,8 @@
 # 🔪 La découpe satisfaisante (`decoupe`)
 
 Un objet en 3D (un oignon rouge, une pomme, une orange, un citron, une pastèque, un kiwi, un savon ou un concombre) est posé
-sur une planche en bois. Un couteau le coupe dans les trois sens, puis il s'effondre en petits cubes qui s'empilent.
+sur une planche en bois, dans une vraie cuisine. Un couteau en acier le coupe dans les trois sens, le jus gicle, puis il s'effondre en
+petits cubes qui s'empilent.
 Manche après manche, il y a de plus en plus de coupes, donc de plus en plus de cubes : quelques gros morceaux au début,
 jusqu'à près de 120 000 à la fin. Aucune attente : le tas reste moins d'une demi-seconde, puis l'objet suivant
 tombe ; tout le reste du temps va aux coupes (de plus en plus rapides). Deux compteurs, côte à côte en haut, comptent les coupes et les cubes ; ils sont justes,

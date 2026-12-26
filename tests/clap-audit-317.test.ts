@@ -155,13 +155,15 @@ describe("G. Rien d'important sous les onglets du haut de l'application", () => 
   it("le défi « Tu fais N/N ? » des jeux, la pastille de l'intrus et la mini-série commencent à 190 px ou plus", () => {
     const B = lire("moteur/src/formats/base.tsx");
     expect(B).toContain("export const BANDEAU_DEFI_HAUT = 190;");
-    expect(B).toContain("({defi, top = BANDEAU_DEFI_HAUT})");
-    for (const f of ["quiz", "emojis"]) expect(lire(`moteur/src/formats/${f}.tsx`)).not.toMatch(/<BandeauDefi defi=\{defi\} top=/);
+    expect(B).toContain("({defi, top = BANDEAU_DEFI_HAUT, encre = '#1a1030'})");
+    expect(lire("moteur/src/formats/emojis.tsx")).not.toMatch(/<BandeauDefi defi=\{defi\} top=/);
+    // 26 décembre 2026 : dans un quiz, le bandeau est posé dans la page du jeu : sa place dans la page + la sienne = 190
+    const Q = lire("moteur/src/formats/quiz.tsx"); expect(Number(Q.match(/left: 0, width: 1080, top: (\d+), height: 1385 - \1/)![1]) + Number(Q.match(/<BandeauDefi defi=\{defi\} top=\{(\d+)\}/)![1])).toBe(190);
     const I = lire("moteur/src/formats/intrus.tsx");
     expect(I).toContain("position: 'absolute', top: 190, width: 1080");
     // 3.33 : la grille commence sous la consigne, et son compte à rebours finit au-dessus des textes de l'application (y = 1515)
     const nombre = (r: RegExp) => Number(I.match(r)![1]);
-    const sommet = nombre(/sommet = (\d+);/), sous = nombre(/haut=\{sommet \+ haut \+ (\d+)\}/), chrono = nombre(/<Chrono debut=\{compteA\} duree=\{reflexion\} encre=\{encre\} taille=\{(\d+)\}/);
+    const sommet = nombre(/sommet = (\d+);/), sous = nombre(/haut=\{sommet \+ haut \+ (\d+)\}/), chrono = nombre(/<Chrono t=\{t\} debut=\{compteA\} duree=\{reflexion\} J=\{J\} taille=\{(\d+)\}/);
     expect(sommet).toBeGreaterThanOrEqual(340);
     expect(sommet + nombre(/const L = \d+, H = (\d+)/) + sous + chrono).toBeLessThanOrEqual(1515);
     const M = lire("moteur/src/formats/miniserie.tsx");

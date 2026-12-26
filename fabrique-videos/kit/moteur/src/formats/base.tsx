@@ -6,6 +6,7 @@ import {NIVEAU_SONS, REGLAGE_BRUITAGES} from '../niveau-sons';
 import {ID, POLICE_TITRE, fondsChaine, arrondiEtiquette} from '../identite';
 import {FondVivant, Muet, Reflet, TitreVivant, Trame, borne, pose, rebond, useTempsFilm} from '../vie';
 import type {Grains} from '../univers';
+import {Boite3D, Plaque} from './jeu';
 import {enRoute} from '../mouvement';
 
 export const FPS = 30;
@@ -59,16 +60,16 @@ export const chanceAuHasard = (total: number, chances: number | number[]): strin
 /** ce qui pique sous le défi « N/N ? » : la vraie chance au hasard (`chances`), ou une phrase vraie qui pique (`pique` : une
  *  vraie enquête rangée dans les faits, un piège annoncé, un pari) ; sinon la règle du jeu, en petit */
 export const PiqueDefi: React.FC<{total: number; chances?: number | number[]; pique?: string; regle: string; k: number; fond?: string; encre?: string; police?: string}> = ({total, chances, pique, regle, k, fond = '#ffd23f', encre = '#0b1020', police = INTER}) => {
-	const c = chances ? chanceAuHasard(total, chances) : null;
-	if (!c && !pique) return <div style={{marginTop: 34, fontWeight: 700, fontSize: 48, color: 'rgba(255,255,255,.9)', opacity: Math.max(0.3, k), transform: `translateY(${(1 - k) * 30}px)`}}>{regle}</div>;
+	const c = chances ? chanceAuHasard(total, chances) : null, st: React.CSSProperties = {marginTop: 34, opacity: Math.max(0.3, k), transform: `translateY(${(1 - k) * 30}px)`, fontFamily: INTER, textAlign: 'center'};
+	if (!c && !pique) return <div style={st}><Plaque teinte={encre}><span style={{fontWeight: 800, fontSize: 44, color: '#fff'}}>{regle}</span></Plaque></div>;
+	// 26 décembre 2026 : une vraie enseigne au cadre épais, plus un carton plat
 	return (
-		<div style={{marginTop: 34, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, opacity: Math.max(0.3, k), transform: `translateY(${(1 - k) * 30}px) rotate(-2deg)`}}>
-			{c && <div style={{fontFamily: INTER, fontWeight: 800, fontSize: 46, color: '#fff'}}>Au hasard, tu as</div>}
-			<div style={{background: fond, color: encre, fontFamily: police, fontWeight: 900, fontSize: c ? 84 : (pique!.length > 26 ? 50 : 62), lineHeight: 1.08, padding: '14px 40px', borderRadius: 26, maxWidth: 960, textWrap: 'balance', boxShadow: '0 14px 40px rgba(0,0,0,.4)', position: 'relative', overflow: 'hidden'} as React.CSSProperties}>
-				<Reflet t={(useT() - 0.35) % 2.4} force={0.6} />
-				{c ? (c.startsWith('1 chance') ? c : `${c} de chances`) : pique}
-			</div>
-			{c && <div style={{fontFamily: INTER, fontWeight: 800, fontSize: 46, color: '#fff'}}>d’avoir {total}/{total}</div>}
+		<div style={st}>
+			<Boite3D nom="enseigne" l={860} teintes={[fond, '#fff6e2']} e={0.8} contenu={{padding: '26px 40px 34px'}}>
+				{c && <div style={{fontWeight: 800, fontSize: 42, color: encre}}>Au hasard, tu as</div>}
+				<div style={{fontFamily: police, fontWeight: 900, fontSize: c ? 88 : (pique!.length > 26 ? 52 : 64), lineHeight: 1.08, color: encre, textWrap: 'balance'} as React.CSSProperties}>{c ? (c.startsWith('1 chance') ? c : `${c} de chances`) : pique}</div>
+				{c && <div style={{fontWeight: 800, fontSize: 42, color: encre}}>d’avoir {total}/{total}</div>}
+			</Boite3D>
 		</div>
 	);
 };
@@ -79,17 +80,17 @@ export type Defi = {total: number; texte?: string; chances?: number | number[]; 
 // 3.17 (audit) : à 190 px du haut, sous les onglets « Suivis / Pour toi » de TikTok et les boutons du haut de YouTube et
 // d'Instagram (avant : 40 à 52 px, caché par eux sur un téléphone)
 export const BANDEAU_DEFI_HAUT = 190;
-export const BandeauDefi: React.FC<{defi: Defi; top?: number}> = ({defi, top = BANDEAU_DEFI_HAUT}) => {
+export const BandeauDefi: React.FC<{defi: Defi; top?: number; encre?: string}> = ({defi, top = BANDEAU_DEFI_HAUT, encre = '#1a1030'}) => {
 	const c = defi.chances ? chanceAuHasard(defi.total, defi.chances) : null;
 	const sous = c ? (c.startsWith('1 chance') ? `${c} au hasard` : `${c} de chances au hasard`) : defi.pique;
+	// 26 décembre 2026 : une vraie plaque vissée en haut du décor (formats/jeu.tsx), plus une pastille plate
 	return (
 		<div style={{position: 'absolute', top, left: 0, width: 1080, display: 'flex', justifyContent: 'center', pointerEvents: 'none', zIndex: 5}}>
-			<div style={{display: 'flex', alignItems: 'baseline', gap: 18, background: 'rgba(8,10,24,.82)', border: `3px solid ${ID?.accent || '#ffd23f'}`, borderRadius: ID ? arrondiEtiquette(60) : 999, padding: '10px 34px', fontFamily: INTER, whiteSpace: 'nowrap', boxShadow: '0 10px 30px rgba(0,0,0,.35)', position: 'relative', overflow: 'hidden'}}>
-				<Reflet t={(useT() - 0.5) % 3.6} force={0.3} />
-				<span style={{fontWeight: 900, fontSize: 50, color: '#fff'}}>{defi.texte || 'Tu fais'} <span style={{color: ID?.accent || '#ffd23f'}}>{defi.total}/{defi.total} ?</span></span>
+			<Plaque teinte={encre} contenu={{display: 'flex', alignItems: 'center', gap: 22, padding: '8px 40px 12px'}}>
+				<span style={{fontFamily: INTER, fontWeight: 900, fontSize: 52, color: '#fff'}}>{defi.texte || 'Tu fais'} <span style={{color: ID?.accent || '#ffd23f'}}>{defi.total}/{defi.total} ?</span></span>
 				{/* la phrase qui pique rapetisse pour tenir sur la ligne, jamais coupée (essai « Émojis ») ; 40 caractères au plus */}
-				{sous && <span style={{fontWeight: 800, fontSize: Math.max(24, Math.min(32, Math.floor(560 / (sous.length * 0.56)))), color: ID?.accent || '#ffd23f'}}>{sous}</span>}
-			</div>
+				{sous && <span style={{fontFamily: INTER, fontWeight: 800, fontSize: Math.max(24, Math.min(33, Math.floor(560 / (sous.length * 0.56)))), color: '#fff', opacity: 0.88}}>{sous}</span>}
+			</Plaque>
 		</div>
 	);
 };

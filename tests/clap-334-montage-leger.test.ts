@@ -28,7 +28,8 @@ describe.skipIf(!navigateur)("3.34 : un montage léger", () => {
         trame: () => cadre(600, 400, <Trame t={window.__f / 30} pas={[40, 40]} vx={-26} vy={17} style={{background: '#fff'}} />),
         motifs: () => <>{['points', 'lignes', 'grille', 'grain'].map((m) => <div key={m} data-cadre={m} style={{position: 'absolute', inset: 0, overflow: 'hidden'}}>{MOTIF[m]('#fff', window.__f / 30, 0.1)}</div>)}</>,
         duel: () => <Duel gauche={{nom: 'Lion', couleur: '#f2b632', visuel: 'p.jpg'}} droite={{nom: 'Tigre', couleur: '#f47b20', visuel: 'p.jpg'}} criteres={[{t: 1, nom: 'Poids', gauche: 180, droite: 260, unite: 'kg', gagnant: 'droite'}]} />};
-      let r = null;
+      let r = null, peint = 0; const vrai = CanvasRenderingContext2D.prototype.drawImage; CanvasRenderingContext2D.prototype.drawImage = function (...a) { peint++; return vrai.apply(this, a); };
+      window.peintures = () => { const n = peint; peint = 0; return n; };   // combien de fois une image a été repeinte sur une toile depuis la dernière question
       const poser = (E, duree) => flushSync(() => r.render(<Sequence from={0} durationInFrames={duree ? duree * 30 : undefined}><E /></Sequence>)), page = () => { if (r) r.unmount(); document.body.innerHTML = '<div id="r" style="position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:hidden;background:#000"></div>'; r = createRoot(document.getElementById('r')); };
       window.montrer = (nom, f, duree) => { window.__f = f; page(); poser(X[nom], duree); };
       window.avancer = (nom, f, duree) => { window.__f = f; poser(X[nom], duree); };
@@ -74,8 +75,9 @@ describe.skipIf(!navigateur)("3.34 : un montage léger", () => {
 
   it("d'une image à la suivante, une photo, une lumière, une matière ou une moitié de duel ne sont pas repeintes : elles bougent", async () => {
     for (const nom of ["plein-", "petit-marche", "fond", "nuit", "matiere", "trame", "motifs", "duel", "page"]) {
-      await f("montrer", nom, 90, 9); const avant: string[] = await f("couches"); expect(avant.length, nom).toBeGreaterThan(0);
-      await f("avancer", nom, 91, 9); const apres: string[] = await f("couches"); expect(apres.length, nom).toBe(avant.length);
+      // les pièces en 3D se peignent quand leur image est arrivée : on attend qu'elles soient posées, puis on avance d'une image
+      await f("montrer", nom, 90, 9); let avant: string[] = await f("couches"); for (let i = 0; i < 60; i++) { await o.p.waitForTimeout(40); const b = await f("couches"); if (i > 4 && b.join() === avant.join()) break; avant = b; } expect(avant.length, nom).toBeGreaterThan(0);
+      await f("peintures"); await f("avancer", nom, 91, 9); const apres: string[] = await f("couches"); expect(apres.length, nom).toBe(avant.length); expect(await f("peintures"), `${nom} : aucune pièce en 3D repeinte`).toBe(0);
       apres.forEach((c, i) => expect(c === avant[i], `${nom}, couche ${i} : ${c.slice(0, 160)}`).toBe(true));
     }
   }, 30000);

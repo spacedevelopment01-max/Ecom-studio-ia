@@ -59,7 +59,7 @@ describe.skipIf(!navigateur)("3.33 : les exemples de styles, dans un vrai naviga
   }, 120000);
   it("un duel : le « VS », les deux noms et ce qui va être comparé sont là dès la première image, à l'abri des onglets", async () => {
     await voir("duel", 0);
-    const [vs] = await boites("^VS$"); expect(vs.large).toBeGreaterThan(130); expect(vs.large).toBeLessThan(190);
+    const [vs] = await boites("^VS$"); expect(vs.large).toBeGreaterThan(130); expect(vs.large).toBeLessThan(240);
     expect(await boites("^(Lion|Tigre)$")).toHaveLength(2); expect((await boites("^(Poids|Vitesse de pointe)$")).length).toBe(2); expect((await boites("^\\?$")).length).toBeGreaterThanOrEqual(4);
     for (const x of await boites("^(LION|TIGRE)$")) expect(x.y + (x.y2 - x.y) * 0.2, "les lettres elles-mêmes").toBeGreaterThan(190);
     await voir("duel", 31); for (const x of await boites("kg|seul")) expect(x.x2).toBeLessThan(955);

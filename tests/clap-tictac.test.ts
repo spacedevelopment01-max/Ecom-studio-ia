@@ -17,7 +17,9 @@ describe("le tic-tac des comptes à rebours", () => {
     expect(b).toContain("const tictac = son ? <TicTac debut={debut} duree={duree} /> : null;");
   });
   it("les comptes à rebours des émojis et de « Tu préfères » le jouent aussi", () => {
-    expect(lire("moteur/src/formats/emojis.tsx")).toContain("<TicTac debut={debut} duree={duree} />");
+    // depuis le 26 décembre 2026, le compte à rebours des jeux est un seul chronomètre en 3D (jeu.tsx), qui porte son tic-tac
+    expect(lire("moteur/src/formats/jeu.tsx")).toContain("{son && <TicTac debut={debut} duree={duree} />}");
+    for (const f of ["quiz", "emojis", "intrus"]) { expect(lire(`moteur/src/formats/${f}.tsx`), f).toMatch(/import \{[^}]*\bChrono\b[^}]*\} from '\.\/jeu';/); expect(lire(`moteur/src/formats/${f}.tsx`), f).toMatch(/<Chrono t=\{t\} debut=\{compteA\} duree=\{reflexion\}/); }
     expect(lire("moteur/src/formats/preferes.tsx")).toContain("<TicTac debut={compteA} duree={reflexion} />");
   });
   it("les sons tic et tac sont fabriqués avec les sons de base, et réparés s'ils manquent", () => {

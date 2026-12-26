@@ -5,7 +5,9 @@
 // et voix_finale.wav (le son : chaque coupe, le choc, la pluie des cubes, posés à l'image près).
 // Dans plans.tsx :  import {Decoupe} from '../formats/decoupe';   export const PLANS = [[0, <duree>, () => <Decoupe />]];
 // Rendu 3D : outils/rendu.py passe --gl=swangle tout seul quand plans.tsx importe '../formats/decoupe'.
-// Fichier autonome (react, remotion, three) : il ne dépend d'aucune nouveauté achetée.
+// Le décor, la planche, la lame et le jus viennent de cuisine.tsx ; rien ne dépend d'une nouveauté achetée.
+// 3.34 : une vraie cuisine floue derrière, une lame en acier, chaque coup ouvre la peau et fait gicler le jus, l'objet s'écrase un peu, les cubes
+// rebondissent, la caméra tourne et recule quand tout s'effondre, et la planche suivante arrive en poussant la précédente.
 import React, {useLayoutEffect, useMemo, useRef} from 'react';
 import {AbsoluteFill, useCurrentFrame, Easing} from 'remotion';
 import {ThreeCanvas} from '@remotion/three';
@@ -13,6 +15,8 @@ import {useThree} from '@react-three/fiber';
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import {useDonnees} from './physique';
+import {Cuisine, Eclabousses, LameAcier, Planche, texCube, type Coup} from './cuisine';
+import {TitreVivant, pose as elan} from '../vie';
 
 const L = 1080, H = 1920, IPS = 30;
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -161,20 +165,29 @@ function lesCubes(o: Objet, m: Manche, chute: number, teinte: string): Cube[] {
 	void chute;
 	return out;
 }
-/** le contour d'une coupe sur la peau : pour chaque angle dans le plan, le bord de la forme (cherché par dichotomie) */
-function contour(o: Objet, c: Coupe): THREE.BufferGeometry {
-	const pts: THREE.Vector3[] = [], N = 144, B = o.R[1];
-	for (let i = 0; i <= N; i++) {
-		const a = i / N * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
-		const P = (rho: number): [number, number, number] => c.axe === 'x' ? [c.v, sa * rho, ca * rho] : c.axe === 'z' ? [ca * rho, sa * rho, c.v] : [ca * rho, c.v, sa * rho];
-		let lo = 0, hi = 3;
-		if (profondeur(o, ...P(0)) > 1) continue;
-		for (let k = 0; k < 30; k++) { const mi = (lo + hi) / 2; if (profondeur(o, ...P(mi)) <= 1) lo = mi; else hi = mi; }
-		const [x, y, z] = P(lo * 1.006 + 0.004);
-		const v = c.axe === 'x' ? new THREE.Vector3(c.v, y + B, z) : c.axe === 'z' ? new THREE.Vector3(x, y + B, c.v) : new THREE.Vector3(x, c.v + B, z);
-		pts.push(v);
-	}
-	return new THREE.BufferGeometry().setFromPoints(pts);
+/** la peau, avec ses entailles : chaque coupe déjà faite creuse un sillon qui montre la chair ; la dernière s'ouvre un instant, puis se
+ *  referme. Tout est calculé à la place exacte des coupes (les mêmes que les cubes), dans la matière elle-même. */
+function matierePeau(map: THREE.Texture, rugosite: number) {
+	const uni = {uR: {value: new THREE.Vector3(1, 1, 1)}, uFait: {value: new THREE.Vector3()}, uFrais: {value: new THREE.Vector3()}, uChair: {value: new THREE.Color('#fff')}, uReflet: {value: new THREE.Color('#fff')}, uN: {value: 1}, uX: {value: 0}, uY: {value: 0}, uEc: {value: 0}, uB: {value: 1}};
+	const m = new THREE.MeshStandardMaterial({map, roughness: rugosite, side: THREE.DoubleSide});
+	m.onBeforeCompile = (sh) => {
+		Object.assign(sh.uniforms, uni);
+		sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMonde;').replace('#include <project_vertex>', '#include <project_vertex>\nvMonde = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+		sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vMonde; uniform vec3 uR, uFait, uFrais, uChair, uReflet; uniform float uN, uX, uY, uEc, uB;
+vec2 sillon(float v, float R, float fait, float frais) {
+	if (fait < 0.5) return vec2(0.0);
+	float pas = 2.0 * R / (uN + 1.0), k = clamp(floor((v + R) / pas + 0.5), 1.0, fait), d = abs(v + R - k * pas);
+	float w = min(0.0135, 0.085 * pas) * (1.0 + 2.4 * frais * step(fait - 0.5, k)), aa = max(fwidth(v), 0.0015) * 0.8;
+	return vec2(1.0 - smoothstep(w - aa, w + aa, d), d / w);
+}`).replace('#include <map_fragment>', `#include <map_fragment>
+vec3 pO = vec3((vMonde.x - uX) / (1.0 + uEc), (vMonde.y - uY) / (1.0 - uEc) - uB, vMonde.z / (1.0 + uEc));
+vec2 sX = sillon(pO.x, uR.x, uFait.x, uFrais.x), sZ = sillon(pO.z, uR.z, uFait.z, uFrais.z), sY = sillon(pO.y, uR.y, uFait.y, uFrais.y);
+vec2 sM = sX.x > sZ.x ? sX : sZ; sM = sY.x > sM.x ? sY : sM;
+diffuseColor.rgb = mix(diffuseColor.rgb, uChair * (0.62 + 0.38 * clamp(sM.y, 0.0, 1.0)), sM.x);`).replace('#include <dithering_fragment>', `#include <dithering_fragment>
+gl_FragColor.rgb += uReflet * pow(1.0 - clamp(abs(dot(normalize(vNormal), normalize(vViewPosition))), 0.0, 1.0), 3.2) * 0.42;`);
+	};
+	return {m, uni};
 }
 
 /* ---------- textures dessinées (rien d'importé) ---------- */
@@ -212,12 +225,17 @@ function remplirCoupe(o: Objet, tex: THREE.DataTexture, x: number, teinte: strin
 /* ---------- la caméra et la lumière, réglées avant chaque image ---------- */
 /** 3.33 : l'image de la planche descend un peu : l'accroche ne touche plus l'objet */
 const BAISSE = 80;
-const Camera: React.FC<{t: number; f: number; b: number}> = ({t, f, b}) => {
+/** la caméra tourne autour de l'objet pendant qu'on coupe (un côté, puis l'autre à la manche suivante) et se rapproche ; un petit coup à chaque
+ *  coupe, un grand quand tout s'effondre ; elle monte alors pour montrer le tas, et le dernier tas se regarde de tout près */
+const Camera: React.FC<{u: number; m: Manche; rang: number; derniere: boolean; premiere: boolean; coup: number; f: number; b: number; debut: number}> = ({u, m, rang, derniere, premiere, coup, f, b, debut}) => {
 	const {camera} = useThree();
 	useLayoutEffect(() => {
-		const c = camera as THREE.PerspectiveCamera;
-		c.position.set(Math.sin(t * 0.25 + b) * 0.35 * f, (3.3 + Math.sin(t * 0.4 + b) * 0.08) * f, 8.4 * f); c.fov = 33; c.near = 0.1; c.far = 100;
-		c.lookAt(0, 0.7 * f, 0); c.setViewOffset(L, H, 0, -BAISSE, L, H); c.updateProjectionMatrix(); c.updateMatrixWorld();
+		const c = camera as THREE.PerspectiveCamera, av = clamp((u - (premiere ? 0 : debut)) / (m.accord - (premiere ? 0 : debut))), chute = u - m.accord, tas = elan(chute / 0.9), cote = rang % 2 ? 1 : -1;
+		const fin = derniere ? elan((chute - m.vague - 0.3) / 2.2) : 0, az = cote * (-0.2 + 0.42 * av * av * (3 - 2 * av)) * (1 - 0.6 * tas) + Math.sin(u * 0.5 + b) * 0.03 - fin * 0.34 * cote;
+		const choc = chute >= 0 ? Math.exp(-chute / 0.16) : 0, pas = !premiere && u >= 0.42 ? Math.exp(-(u - 0.42) / 0.08) : 0, tr = coup * 0.05 / Math.sqrt(m.n / 2) + choc * 0.11 + pas * 0.07;
+		const d = 8.4 * f * (1 - 0.1 * av + 0.075 * tas - 0.13 * fin), y = (3.3 - 0.35 * av + 0.95 * tas + 0.35 * fin) * f;
+		c.position.set(Math.sin(az) * d + Math.sin(u * 67) * tr * 0.6, y + Math.sin(u * 83 + 1) * tr, Math.cos(az) * d); c.fov = 33; c.near = 0.1; c.far = 100;
+		c.lookAt(0, (0.7 - 0.12 * tas) * f - tr * 0.5, 0); c.setViewOffset(L, H, 0, -BAISSE, L, H); c.updateProjectionMatrix(); c.updateMatrixWorld();
 	});
 	return null;
 };
@@ -239,37 +257,37 @@ export function geoLame(long: number): THREE.BufferGeometry {
 const Couteau: React.FC<{o: Objet; c: Coupe; k: number}> = ({o, c, k}) => {
 	const [A, B, Cz] = o.R, long = Math.max(2.2, 2 * Math.max(A, Cz) + 0.5);
 	const lameG = useMemo(() => geoLame(long), [long]);
-	const aller = k < 0.55 ? Easing.in(Easing.quad)(k / 0.55) : 1 - Easing.out(Easing.quad)((k - 0.55) / 0.45);
-	const piece = <group>
-		<mesh geometry={lameG} castShadow><meshStandardMaterial color="#d7dce0" metalness={0.9} roughness={0.2} /></mesh>
-		<mesh position={[long + 0.55, 0.3, 0]} castShadow><boxGeometry args={[1.1, 0.2, 0.16]} /><meshStandardMaterial color="#2a1d16" roughness={0.45} /></mesh>
-		{[long + 0.3, long + 0.75].map((x) => <mesh key={x} position={[x, 0.3, 0]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.025, 0.025, 0.17, 10]} /><meshStandardMaterial color="#b8bcc0" metalness={0.9} roughness={0.25} /></mesh>)}
-	</group>;
+	const place = (q: number) => (q < 0.55 ? Easing.in(Easing.quad)(clamp(q / 0.55)) : 1 - Easing.out(Easing.quad)(clamp((q - 0.55) / 0.45)));
+	const aller = place(k), vite = Math.abs(aller - place(Math.max(0, k - 0.12)));
+	const piece = <LameAcier lame={lameG} long={long} glisse={0.2 + aller * 0.55 + c.v * 0.12} trainee={c.axe === 'y' ? [] : [[vite * 0.35, 0.3 * Math.min(1, vite * 2)], [vite * 0.75, 0.14 * Math.min(1, vite * 2)]]} manche="#2f1d13" />;
 	if (c.axe === 'y') return <group position={[mix(A + 0.6, -A - 0.15, aller), c.v + B, 0.15]} rotation={[Math.PI / 2, 0, 0]}>{piece}</group>;
-	const y = mix(2 * B + 0.35, 0.0, aller), bascule = (1 - aller) * 0.12;
+	const y = mix(2 * B + 0.35, 0.0, aller), bascule = (1 - aller) * 0.2;
 	return c.axe === 'x'
-		? <group position={[c.v, y, Cz + 0.25]} rotation={[0, Math.PI / 2, bascule]}>{piece}</group>
-		: <group position={[-A - 0.25, y, c.v]} rotation={[0, 0, bascule]}>{piece}</group>;
+		? <group position={[c.v, y, Cz + 0.25]} rotation={[0, Math.PI / 2, bascule]}><group rotation={[0.16, 0, 0]}>{piece}</group></group>
+		: <group position={[-A - 0.25, y, c.v]} rotation={[0, 0, bascule]}><group rotation={[0.1, 0, 0]}>{piece}</group></group>;
 };
 
 /* ---------- la scène d'une manche ---------- */
-const Monde: React.FC<{S: SceneDecoupe; m: Manche; u: number; premiere: boolean}> = ({S, m, u, premiere}) => {
+const Monde: React.FC<{S: SceneDecoupe; m: Manche; u: number; rang: number; premiere: boolean; derniere: boolean}> = ({S, m, u, rang, premiere, derniere}) => {
 	const o = OBJETS[S.objet] || OBJETS.oignon, [A, B, Cz] = o.R, teinte = S.teinte || TEINTES_SAVON[0];
-	const amb = AMBIANCES[S.ambiance] || AMBIANCES.noyer;
+	const nom = AMBIANCES[S.ambiance] ? S.ambiance : 'noyer', amb = AMBIANCES[nom];
 	const F = clamp(Math.max(A, Cz, B * 1.1), 1, 1.3);
 	const C_ = useMemo(() => lesCoupes(o, m, S.debutCoupes), [o, m, S.debutCoupes]);
 	const K = useMemo(() => lesCubes(o, m, S.chute, teinte), [o, m, S.chute, teinte]);
-	const lignes = useMemo(() => C_.map((c) => contour(o, c)), [o, C_]);
-	const tex = useMemo(() => ({peau: texPeau(o, teinte), bois: texBois(amb)}), [o, teinte, amb]);
+	const tex = useMemo(() => ({peau: texPeau(o, teinte), bois: texBois(amb), cube: texCube()}), [o, teinte, amb]);
 	const face = useMemo(() => { const t = new THREE.DataTexture(new Uint8Array(TF * TF * 4), TF, TF); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter; return t; }, []);
-	const matLigne = useMemo(() => new THREE.LineBasicMaterial({color: '#fbe9df', transparent: true}), []);
-	matLigne.opacity = clamp(1.6 / Math.sqrt(m.n), 0.22, 0.9);
 	const boite = useMemo(() => (o.forme === 'boite' ? new RoundedBoxGeometry(2 * A, 2 * B, 2 * Cz, 4, 0.1) : null), [o, A, B, Cz]);
+	// les gros cubes ont des bords arrondis qui accrochent la lumière ; les très nombreux restent simples (le montage reste rapide)
+	const cube = useMemo(() => (K.length <= 420 ? new RoundedBoxGeometry(1, 1, 1, 2, 0.07) : new THREE.BoxGeometry(1, 1, 1)), [K.length]);
+	// ce qui gicle : la couleur de l'intérieur, en trois nuances
+	const jus = useMemo(() => [0.3, 0.55, 0.75].map((q) => { const c: RGB = [0, 0, 0]; o.dedans(A * q * 0.8, B * q * 0.35, Cz * q * 0.4, q, 0.5, c, teinte); return '#' + new THREE.Color().setRGB(c[0], c[1], c[2], THREE.SRGBColorSpace).getHexString(); }), [o, teinte, A, B, Cz]);
+	const coups = useMemo<Coup[]>(() => C_.map((c) => ({t: c.tc, x: c.axe === 'x' ? c.v : 0, y: c.axe === 'y' ? c.v + B : B * 1.75 * Math.sqrt(Math.max(0.05, 1 - (c.v / (c.axe === 'x' ? A : Cz)) ** 2)), z: c.axe === 'z' ? c.v : c.axe === 'y' ? Cz * 0.8 : Cz * 0.35, lx: c.axe === 'x' ? 0.05 : A * 1.2, lz: c.axe === 'z' ? 0.05 : Cz * 0.9})), [C_, A, B, Cz]);
 	const inst = useRef<THREE.InstancedMesh>(null);
 	const vague = u <= m.accord ? -A - 0.2 : -A + 2 * A * clamp((u - m.accord) / m.vague);   // tout ce qui est à gauche de la vague est tombé
 	const plan = useMemo(() => new THREE.Plane(new THREE.Vector3(1, 0, 0), 0), []);
-	matLigne.clippingPlanes = [plan];
-	plan.constant = -vague;   // garde x > vague
+	// la planche suivante arrive par la droite en poussant celle-ci vers la gauche
+	const reste = m.duree - u, glisse = !premiere && u < 0.3 ? 9 * Math.pow(1 - u / 0.3, 3) : !derniere && reste < 0.2 ? -9 * Math.pow(1 - reste / 0.2, 2.4) : 0;
+	plan.constant = -vague - glisse;   // garde x > vague
 	const coupeVisible = u > m.accord && vague > -A && vague < A;
 	if (coupeVisible) remplirCoupe(o, face, vague, teinte);
 	useLayoutEffect(() => {
@@ -278,71 +296,88 @@ const Monde: React.FC<{S: SceneDecoupe; m: Manche; u: number; premiere: boolean}
 		K.forEach((c, i) => {
 			if (u < c.t) { ob.position.set(0, -50, 0); ob.scale.setScalar(0.0001); ob.rotation.set(0, 0, 0); }
 			else {
-				const k = clamp((u - c.t) / S.chute), e = Easing.in(Easing.quad)(k), e2 = Easing.out(Easing.quad)(k);
-				ob.position.set(mix(c.p.x, c.q.x, e2), mix(c.p.y, c.q.y, e), mix(c.p.z, c.q.z, e2));
-				ob.rotation.set(c.rot.x * k, c.rot.y * k, c.rot.z * k); ob.scale.setScalar(c.s);
+				const k = clamp((u - c.t) / S.chute), e = Easing.in(Easing.quad)(k), e2 = Easing.out(Easing.quad)(k), dt = u - c.t - S.chute;
+				// arrivé sur le tas, le cube rebondit une fois ou deux, puis se pose
+				const saut = dt > 0 ? c.s * 0.55 * Math.exp(-dt / 0.13) * Math.abs(Math.sin(dt * 15)) : 0;
+				ob.position.set(mix(c.p.x, c.q.x, e2), mix(c.p.y, c.q.y, e) + saut, mix(c.p.z, c.q.z, e2));
+				const tour = k + (dt > 0 ? 0.35 * Math.exp(-dt / 0.13) * Math.sin(dt * 15) : 0);
+				ob.rotation.set(c.rot.x * tour, c.rot.y * tour, c.rot.z * tour); ob.scale.setScalar(c.s);
 			}
 			ob.updateMatrix(); im.setMatrixAt(i, ob.matrix); im.setColorAt(i, c.couleur);
 		});
 		im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
 	});
 	// l'objet tombe sur la planche, s'écrase un peu, puis le couteau (à la première manche, il y est déjà : la première image est nette)
-	const yO = premiere ? 0 : u < 0.42 ? (1 - Easing.in(Easing.quad)(clamp(u / 0.42))) * 1.8 : 0;
-	const ecrase = premiere ? 0 : u >= 0.42 && u < 0.72 ? Math.sin((u - 0.42) / 0.3 * Math.PI) * 0.07 : 0;
+	const yO = premiere ? 0 : u < 0.42 ? (1 - Easing.in(Easing.quad)(clamp(u / 0.42))) * 2.6 : 0;
 	const enCours = C_.find((c) => u >= c.t0 && u < c.t0 + c.d);
-	const faites = C_.filter((c) => u >= c.tc);
+	const fait = {x: 0, y: 0, z: 0}, frais = {x: 0, y: 0, z: 0}; let coup = 0;
+	for (const c of C_) if (u >= c.tc) { fait[c.axe]++; const e = Math.exp(-(u - c.tc) / 0.075); frais[c.axe] = e; coup = Math.max(coup, e); }
+	const ecrase = (premiere || u < 0.42 ? 0 : 0.1 * Math.exp(-(u - 0.42) / 0.11) * Math.cos((u - 0.42) * 26)) + 0.03 * coup / Math.sqrt(m.n / 2);
 	const intact = u < m.accord + m.vague + 0.02;
 	const rot: [number, number, number] = o.long ? [0, 0, Math.PI / 2] : [0, 0, 0];
-	const matPeau = <meshStandardMaterial map={tex.peau} roughness={o.rugosite} clippingPlanes={[plan]} side={THREE.DoubleSide} />;
+	const peau = useMemo(() => matierePeau(tex.peau, o.rugosite), [tex.peau, o.rugosite]);
+	peau.m.clippingPlanes = [plan];
+	peau.uni.uN.value = m.n; peau.uni.uR.value.set(A, B, Cz); peau.uni.uFait.value.set(fait.x, fait.y, fait.z); peau.uni.uFrais.value.set(frais.x, frais.y, frais.z);
+	peau.uni.uX.value = glisse; peau.uni.uY.value = yO; peau.uni.uEc.value = ecrase; peau.uni.uB.value = B; peau.uni.uChair.value.set(jus[2]); peau.uni.uReflet.value.set(S.ambiance === 'ardoise' ? '#9fc8ea' : '#ffd9ae');
+	// quelques gouttes d'eau posées sur la peau : elle sort du frigo
+	const perles = useMemo(() => (o.forme === 'ell' && o.rugosite < 0.9 ? Array.from({length: 30}, (_, i) => { const a = h3(i, 1, 2) * Math.PI * 2, e = 0.12 + 1.15 * h3(i, 5, 3), x = Math.sin(e) * Math.cos(a), y = Math.cos(e), z = Math.sin(e) * Math.sin(a) + 0; return {p: [x * A * 1.004, y * B * 1.004, Math.abs(z) * Cz * 1.004] as [number, number, number], r: 0.012 + 0.026 * h3(i, 7, 9) * h3(i, 2, 8)}; }) : []), [o, A, B, Cz]);
 	return <>
-		<Camera t={u} f={F} b={S.balancement} />
+		<Camera u={u} m={m} rang={rang} derniere={derniere} premiere={premiere} coup={coup} f={F} b={S.balancement} debut={S.debutCoupes} />
 		<color attach="background" args={[amb.fond]} />
-		<hemisphereLight args={['#fff3e6', '#3a2a20', 0.9]} />
-		<ambientLight intensity={0.25} />
+		<hemisphereLight args={['#fff3e6', '#4a3426', 1.0]} />
+		<ambientLight intensity={0.22} />
 		<Lumiere />
-		<pointLight position={[3, 2.5, 3]} intensity={6} distance={12} color="#ffd6b0" />
-		<mesh position={[0, 3, -4.5]}><planeGeometry args={[40, 18]} /><meshStandardMaterial color={amb.mur} roughness={1} /></mesh>
-		<mesh position={[0, -0.16, 0]} receiveShadow><boxGeometry args={[40, 0.1, 16]} /><meshStandardMaterial color={amb.plan} roughness={0.7} /></mesh>
-		<mesh position={[0, -0.06, 0.1]} receiveShadow castShadow><boxGeometry args={[4.6 * F, 0.12, 3.1 * F]} /><meshStandardMaterial map={tex.bois} roughness={0.75} /></mesh>
-		{intact && <group position={[0, yO, 0]} scale={[1 + ecrase, 1 - ecrase, 1 + ecrase]}>
-			<group position={[0, B, 0]} scale={o.forme === 'boite' ? [1, 1, 1] : [A, B, Cz]}>
-				{o.forme === 'ell' && <mesh rotation={rot} castShadow receiveShadow><sphereGeometry args={[1, 96, 64]} />{matPeau}</mesh>}
-				{o.forme === 'cyl' && <mesh rotation={[0, 0, Math.PI / 2]} castShadow receiveShadow><cylinderGeometry args={[1, 1, 2, 72, 1]} />{matPeau}</mesh>}
-				{o.forme === 'boite' && <mesh castShadow receiveShadow geometry={boite!}>{matPeau}</mesh>}
-			</group>
-			{o.extra === 'pointe' && <mesh position={[0, 2 * B + 0.04, 0]}><coneGeometry args={[0.06, 0.16, 12]} /><meshStandardMaterial color="#d9c3a3" roughness={0.9} /></mesh>}
-			{o.extra === 'queue' && <>
-				<mesh position={[0.02, 2 * B + 0.06, 0]} rotation={[0, 0, -0.18]}><cylinderGeometry args={[0.025, 0.035, 0.28, 10]} /><meshStandardMaterial color="#5a3a1c" roughness={0.9} /></mesh>
-				<mesh position={[0.17, 2 * B + 0.1, 0]} rotation={[0, 0.3, -0.7]} scale={[0.2, 0.035, 0.1]}><sphereGeometry args={[1, 20, 12]} /><meshStandardMaterial color="#3f8a2e" roughness={0.5} /></mesh>
-			</>}
-			{o.extra === 'tige' && <mesh position={[0, 2 * B + 0.01, 0]}><cylinderGeometry args={[0.05, 0.07, 0.06, 12]} /><meshStandardMaterial color="#5f7a2a" roughness={0.8} /></mesh>}
-			{(o.extra === 'bouts' || o.extra === 'bouts-kiwi') && [-1, 1].map((s) => <mesh key={s} position={[s * (A + 0.02), B, 0]} rotation={[0, 0, -s * Math.PI / 2]}>
-				<coneGeometry args={[o.extra === 'bouts' ? 0.09 : 0.06, 0.12, 12]} /><meshStandardMaterial color={o.extra === 'bouts' ? '#e6c21f' : '#4a3520'} roughness={0.8} clippingPlanes={[plan]} /></mesh>)}
-			{coupeVisible && <mesh position={[vague + 0.003, B, 0]} rotation={[0, -Math.PI / 2, 0]}>
-				<planeGeometry args={[2 * Cz, 2 * B]} /><meshStandardMaterial map={face} roughness={0.55} transparent alphaTest={0.5} side={THREE.DoubleSide} />
-			</mesh>}
-			{faites.map((c) => (u > m.accord && c.axe === 'x' && c.v < vague) ? null : <lineLoop key={C_.indexOf(c)} geometry={lignes[C_.indexOf(c)]} material={matLigne} />)}
-		</group>}
-		<instancedMesh key={m.n} ref={inst} args={[undefined as any, undefined as any, K.length]} castShadow receiveShadow frustumCulled={false}>
-			<boxGeometry args={[1, 1, 1]} />
-			<meshStandardMaterial roughness={o.forme === 'boite' ? 0.6 : 0.5} />
-		</instancedMesh>
-		{enCours && <Couteau o={o} c={enCours} k={(u - enCours.t0) / enCours.d} />}
+		<directionalLight position={[4.5, 3.4, -5]} intensity={1.5} color={S.ambiance === 'ardoise' ? '#a9d6ff' : '#ffc890'} />
+		<Cuisine ambiance={nom} />
+		<group position={[glisse, 0, 0]}>
+			<Planche larg={4.6 * F} prof={3.1 * F} bois={tex.bois} />
+			{intact && <group position={[0, yO, 0]} scale={[1 + ecrase, 1 - ecrase, 1 + ecrase]}>
+				<group position={[0, B, 0]} scale={o.forme === 'boite' ? [1, 1, 1] : [A, B, Cz]}>
+					{o.forme === 'ell' && <mesh rotation={rot} castShadow receiveShadow material={peau.m}><sphereGeometry args={[1, 96, 64]} /></mesh>}
+					{o.forme === 'cyl' && <mesh rotation={[0, 0, Math.PI / 2]} castShadow receiveShadow material={peau.m}><cylinderGeometry args={[1, 1, 2, 72, 1]} /></mesh>}
+					{o.forme === 'boite' && <mesh castShadow receiveShadow geometry={boite!} material={peau.m} />}
+				</group>
+				{perles.map((q, i) => (q.p[0] < vague ? null : <mesh key={i} position={[q.p[0], q.p[1] + B, q.p[2]]} scale={[1, 0.8, 1]}><sphereGeometry args={[q.r, 10, 8]} /><meshStandardMaterial color="#ffffff" transparent opacity={0.42} roughness={0.05} /></mesh>))}
+				{o.extra === 'pointe' && <mesh position={[0, 2 * B + 0.04, 0]}><coneGeometry args={[0.06, 0.16, 12]} /><meshStandardMaterial color="#d9c3a3" roughness={0.9} /></mesh>}
+				{o.extra === 'queue' && <>
+					<mesh position={[0.02, 2 * B + 0.06, 0]} rotation={[0, 0, -0.18]}><cylinderGeometry args={[0.025, 0.035, 0.28, 10]} /><meshStandardMaterial color="#5a3a1c" roughness={0.9} /></mesh>
+					<mesh position={[0.17, 2 * B + 0.1, 0]} rotation={[0, 0.3, -0.7 + 0.25 * coup]} scale={[0.2, 0.035, 0.1]}><sphereGeometry args={[1, 20, 12]} /><meshStandardMaterial color="#3f8a2e" roughness={0.5} /></mesh>
+				</>}
+				{o.extra === 'tige' && <mesh position={[0, 2 * B + 0.01, 0]}><cylinderGeometry args={[0.05, 0.07, 0.06, 12]} /><meshStandardMaterial color="#5f7a2a" roughness={0.8} /></mesh>}
+				{(o.extra === 'bouts' || o.extra === 'bouts-kiwi') && [-1, 1].map((s) => <mesh key={s} position={[s * (A + 0.02), B, 0]} rotation={[0, 0, -s * Math.PI / 2]}>
+					<coneGeometry args={[o.extra === 'bouts' ? 0.09 : 0.06, 0.12, 12]} /><meshStandardMaterial color={o.extra === 'bouts' ? '#e6c21f' : '#4a3520'} roughness={0.8} clippingPlanes={[plan]} /></mesh>)}
+				{coupeVisible && <mesh position={[vague + 0.003, B, 0]} rotation={[0, -Math.PI / 2, 0]}>
+					<planeGeometry args={[2 * Cz, 2 * B]} /><meshStandardMaterial map={face} roughness={0.35} transparent alphaTest={0.5} side={THREE.DoubleSide} />
+				</mesh>}
+			</group>}
+			<instancedMesh key={m.n} ref={inst} args={[cube, undefined as any, K.length]} castShadow receiveShadow frustumCulled={false}>
+				<meshStandardMaterial map={tex.cube} roughness={o.forme === 'boite' ? 0.6 : 0.36} />
+			</instancedMesh>
+			<Eclabousses coups={coups} t={u} couleurs={o.forme === 'boite' ? [teinte, '#ffffff'] : jus} parCoup={m.n > 10 ? 9 : 14} taille={0.036} force={o.forme === 'boite' ? 0.6 : 1} brillant={o.forme !== 'boite'} />
+			{enCours && <Couteau o={o} c={enCours} k={(u - enCours.t0) / enCours.d} />}
+		</group>
 	</>;
 };
 
 /* ---------- les compteurs et l'accroche ---------- */
 /** 3.33 : les deux nombres côte à côte, en haut. Avant, celui des cubes (la réponse) était à 1460 px : la légende de TikTok le cachait.
  *  La taille vient du plus grand nombre de la manche : elle ne change jamais pendant qu'il monte. */
-const Nombre: React.FC<{v: number; max: number; mot: string; x: number; a: typeof AMBIANCES.noyer}> = ({v, max, mot, x, a}) => (
-	<div style={{position: 'absolute', top: 192, left: x, width: 450, textAlign: 'center', fontFamily: 'Inter, sans-serif'}}>
-		<div style={{fontWeight: 900, height: 132, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', fontSize: Math.min(132, 440 / (0.655 * max.toLocaleString('fr-FR').length)), color: a.texte, lineHeight: 1, textShadow: a === AMBIANCES.lin ? '0 6px 24px rgba(255,255,255,0.6)' : '0 8px 30px rgba(0,0,0,0.55)', fontVariantNumeric: 'tabular-nums'}}>{v.toLocaleString('fr-FR')}</div>
-		<div style={{fontWeight: 800, fontSize: 44, color: a.mot, letterSpacing: 8, marginTop: 4}}>{mot}</div>
+const Nombre: React.FC<{v: number; max: number; mot: string; x: number; coup: number; fete?: number; a: typeof AMBIANCES.noyer}> = ({v, max, mot, x, coup, fete = 0, a}) => {
+	const clair = a === AMBIANCES.lin;
+	return <div style={{position: 'absolute', top: 192, left: x, width: 450, textAlign: 'center', fontFamily: 'Inter, sans-serif', transformOrigin: '50% 60%', transform: `translateY(${(-7 * coup).toFixed(1)}px) scale(${(1 + 0.07 * coup + 0.12 * fete).toFixed(4)})`}}>
+		<div style={{fontWeight: 900, height: 132, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', fontSize: Math.min(132, 440 / (0.655 * max.toLocaleString('fr-FR').length)), color: a.texte, lineHeight: 1, textShadow: clair ? '0 6px 24px rgba(255,255,255,0.75), 0 2px 0 rgba(255,255,255,.6)' : '0 8px 30px rgba(0,0,0,0.6), 0 3px 0 rgba(0,0,0,.35)', fontVariantNumeric: 'tabular-nums'}}>{v.toLocaleString('fr-FR')}</div>
+		<div style={{fontWeight: 800, fontSize: 44, color: a.mot, letterSpacing: 8, marginTop: 4, textShadow: clair ? '0 2px 14px rgba(255,255,255,.8)' : '0 3px 14px rgba(0,0,0,.6)'}}>{mot}</div>
+	</div>;
+};
+/** les manches, entre les deux nombres : celle en cours se remplit */
+const Manches: React.FC<{S: SceneDecoupe; i: number; u: number; a: typeof AMBIANCES.noyer}> = ({S, i, u, a}) => (
+	<div style={{position: 'absolute', top: 214, left: L / 2 - 9, width: 18, height: 158, display: 'flex', flexDirection: 'column', gap: 10}}>
+		{S.manches.map((m, k) => <div key={k} style={{flex: 1, borderRadius: 9, overflow: 'hidden', background: a === AMBIANCES.lin ? 'rgba(60,40,25,.2)' : 'rgba(255,255,255,.22)', transform: `scaleX(${k === i ? 1.35 : 1})`}}><div style={{height: `${k < i ? 100 : k > i ? 0 : 100 * clamp(u / (m.accord + m.vague))}%`, background: a.mot, borderRadius: 9}} /></div>)}
 	</div>
 );
-const Bandeau: React.FC<{texte: string; opacite: number; a: typeof AMBIANCES.noyer}> = ({texte, opacite, a}) => opacite <= 0 ? null : (
+const Bandeau: React.FC<{texte: string; t: number; opacite: number; a: typeof AMBIANCES.noyer}> = ({texte, t, opacite, a}) => opacite <= 0 ? null : (
 	<div style={{position: 'absolute', top: 408, left: 70, width: L - 140, textAlign: 'center', fontFamily: 'Inter, sans-serif', fontWeight: 800, fontSize: 62, lineHeight: 1.12, textWrap: 'balance',
-		color: a.texte, opacity: opacite, textShadow: a === AMBIANCES.lin ? '0 4px 18px rgba(255,255,255,0.8)' : '0 6px 24px rgba(0,0,0,0.7)'}}>{texte}</div>
+		color: a.texte, opacity: opacite, textShadow: a === AMBIANCES.lin ? '0 4px 18px rgba(255,255,255,0.9), 0 0 40px rgba(255,255,255,.7)' : '0 6px 24px rgba(0,0,0,0.7)'}}><TitreVivant texte={texte} t={t} couleur={a.texte} vive={a.mot} /></div>
 );
 
 /** La vidéo entière : toutes les manches à la suite (un seul plan, de 0 à la durée de config.json). */
@@ -357,21 +392,24 @@ export const Decoupe: React.FC<{accroche?: string; fin?: string}> = ({accroche, 
 		<AbsoluteFill>
 			<ThreeCanvas width={L} height={H} shadows gl={{antialias: true, localClippingEnabled: true} as any} dpr={1} camera={{position: [0, 3, 8.4], fov: 33}}
 				onCreated={({gl}) => { gl.localClippingEnabled = true; gl.toneMapping = THREE.ACESFilmicToneMapping; }}>
-				<Monde S={S} m={m} u={u} premiere={i === 0} />
+				<Monde S={S} m={m} u={u} rang={i} premiere={i === 0} derniere={i === S.manches.length - 1} />
 			</ThreeCanvas>
 		</AbsoluteFill>
 		<AbsoluteFill style={{background: `linear-gradient(180deg, ${amb.voile}0.45) 0%, ${amb.voile}0) 26%, ${amb.voile}0) 70%, ${amb.voile}0.55) 100%)`}} />
 		<Compteurs o={o} S={S} m={m} u={u} a={amb} />
-		<Bandeau texte={accroche || S.accroche} opacite={clamp((S.manches[0].duree - 0.4 - t) / 0.4)} a={amb} />
-		{(fin || S.fin) && <Bandeau texte={(fin || S.fin)!} opacite={clamp((t - (S.duree - 2.2)) / 0.4)} a={amb} />}
+		<Manches S={S} i={i} u={u} a={amb} />
+		<Bandeau texte={accroche || S.accroche} t={t} opacite={clamp((S.manches[0].duree - 0.4 - t) / 0.4)} a={amb} />
+		{(fin || S.fin) && <Bandeau texte={(fin || S.fin)!} t={t - (S.duree - 2.2)} opacite={clamp((t - (S.duree - 2.2)) / 0.4)} a={amb} />}
 	</AbsoluteFill>;
 };
 const Compteurs: React.FC<{o: Objet; S: SceneDecoupe; m: Manche; u: number; a: typeof AMBIANCES.noyer}> = ({o, S, m, u, a}) => {
 	const C_ = useMemo(() => lesCoupes(o, m, S.debutCoupes), [o, m, S.debutCoupes]);
 	const temps = useMemo(() => lesCubes(o, m, S.chute, S.teinte || TEINTES_SAVON[0]).map((c) => c.t), [o, m, S.chute, S.teinte]);
 	const nc = C_.filter((c) => u >= c.tc).length, nk = temps.filter((x) => u >= x).length;
+	// chaque coup fait sauter le premier nombre ; le second tremble pendant la pluie de cubes, puis se pose d'un grand coup
+	const der = nc ? C_[nc - 1].tc : -9, coup = Math.exp(-Math.max(0, u - der) / 0.07) * (nc ? 1 : 0), fini = m.accord + m.vague + 0.08, pluie = nk > 0 && nk < temps.length ? 0.45 + 0.3 * Math.sin(u * 70) : 0, fete = u > fini ? Math.exp(-(u - fini) / 0.35) * Math.cos((u - fini) * 9) : 0;
 	return <>
-		<Nombre v={nc} max={C_.length} mot={nc > 1 ? 'COUPES' : 'COUPE'} x={80} a={a} />
-		<Nombre v={nk} max={temps.length} mot={nk > 1 ? 'CUBES' : 'CUBE'} x={550} a={a} />
+		<Nombre v={nc} max={C_.length} mot={nc > 1 ? 'COUPES' : 'COUPE'} x={80} coup={coup} a={a} />
+		<Nombre v={nk} max={temps.length} mot={nk > 1 ? 'CUBES' : 'CUBE'} x={550} coup={pluie} fete={fete} a={a} />
 	</>;
 };

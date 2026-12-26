@@ -2,7 +2,8 @@
 // de Clap ; le début a été refait en 3.33 : dès la première image, la zone est posée sur la ville que tout le monde connaît.
 // Vraies vues satellite faites par outils/carte.py (EOX Sentinel-2 sans nuages, CC BY 4.0, pour l'Ukraine et l'Europe ; IGN,
 // Licence Ouverte, pour l'Île-de-France). La caméra emmène le cercle de 30 km de Paris à la vraie centrale, puis le ramène.
-// Briques : moteur/src/formats/satellite.tsx. Les couches (COUCHES) viennent de medias/carte/couches.json ; les temps (T) sont écrits
+// Briques : moteur/src/formats/satellite.tsx (la carte et le cercle dans <PenteSat>, qui s'incline pendant un vol ; <CercleSat> à la vraie
+// échelle, avec son radar) et moteur/src/vie.tsx (la secousse d'un choc, les poussières dans la lumière). Les couches (COUCHES) viennent de medias/carte/couches.json ; les temps (T) sont écrits
 // par un petit script (caler.py) d'après minutage.json. La voix de cet exemple :
 //   « Si Tchernobyl était à Paris, tout ce cercle serait vidé. Versailles, évacué. Orly et Roissy, fermés. Et ce cercle existe pour de
 //   vrai, en Ukraine. Le 26 avril 1986, la centrale explose. On évacue tout, à trente kilomètres à la ronde. À Pripiat, juste à côté,
@@ -12,8 +13,9 @@
 import React from 'react';
 import {AbsoluteFill, Img} from 'remotion';
 import {media, useT, ressort, entre} from '../formats/base';
-import {mxSat, mySat, kmSat, CamSat, cameraSat, ecranSat, FondSatellite, PastilleSat, TamponSat, EpingleSat, BandeauSat, AutocollantSat,
-	TitreSujetSat, usePolicesSat, ROUGE_SAT, JAUNE_SAT, NOIR_SAT} from '../formats/satellite';
+import {mxSat, mySat, kmSat, CamSat, cameraSat, ecranSat, elanSat, FondSatellite, PenteSat, HorizonSat, CercleSat, PastilleSat, TamponSat, EpingleSat, BandeauSat,
+	AutocollantSat, TitreSujetSat, usePolicesSat, ROUGE_SAT, JAUNE_SAT, NOIR_SAT} from '../formats/satellite';
+import {pose, secousse} from '../vie';
 
 const COUCHES = {"europe": {"x0": 0.4375, "y0": 0.25, "x1": 0.65625, "y1": 0.40625, "l": 1792, "h": 1280, "ton": 1}, "couloir": {"x0": 0.5, "y0": 0.3203125, "x1": 0.59375, "y1": 0.35546875, "l": 6144, "h": 2304, "ton": 1}, "zone": {"x0": 0.58056640625, "y0": 0.3291015625, "x1": 0.58642578125, "y1": 0.3369140625, "l": 3072, "h": 4096, "ton": 1}, "ukraine": {"x0": 0.58203125, "y0": 0.331298828125, "x1": 0.585205078125, "y1": 0.3349609375, "l": 3328, "h": 3840, "ton": 1}, "idf": {"x0": 0.50146484375, "y0": 0.33935546875, "x1": 0.51171875, "y1": 0.34912109375, "l": 5376, "h": 5120, "ton": 1}};
 // moments (en secondes) : remplis d'après minutage.json par caler.py
@@ -56,10 +58,11 @@ const Film: React.FC = () => {
 	const centre = enVol ? {x: c.x, y: c.y} : P(aParis ? 'nd' : 'centrale');
 	const [cx, cy] = ecranSat(c, centre.x, centre.y, CY);
 	const r = kmSat(30, centre.y) * c.z;
-	const plein = 0.2 + 0.07 * Math.sin(t * 4), dedans = plein * Math.min(1, (430000 / c.z) ** 4);   // il bat doucement ; de très près, il ne rougit plus tout l'écran
-	const agrandi = entre(t, T.agrandie - 0.6, T.agrandie + 0.5);
-	// l'explosion : une lueur qui grandit et s'éteint sur la centrale
-	const boum = entre(t, T.explose, T.explose + 0.2) * (1 - entre(t, T.explose + 0.6, T.explose + 1.9));
+	const agrandi = entre(t, T.agrandie - 0.6, T.agrandie + 0.5), vol = elanSat(CLES, t);
+	// l'explosion : un éclair, une lueur, puis une onde qui court jusqu'au bord de la zone (elle la dessine)
+	const dB = t - T.explose, boum = entre(t, T.explose, T.explose + 0.12) * (1 - entre(t, T.explose + 0.6, T.explose + 1.9)), onde = pose((dB - 0.1) / 2.2);
+	// chaque choc fait trembler l'image : les tampons, l'explosion, la zone qui grandit
+	const choc = [[T.evacue + 0.13, 0.7], [T.fermes + 0.13, 0.7], [T.explose, 1.7], [T.heures + 0.13, 0.7], [T.sauve + 0.13, 0.7], [T.agrandie + 0.13, 1], [T.habiter + 0.13, 0.9], [VOLS[1][1], 0.5], [VOLS[0][1], 0.5]].filter(([q]) => t >= q && t < q + 0.45).map(([q, a]) => secousse(t - q, a)).join(' ');
 	const sombre = 0.78 * Math.max(entre(t, T.pripiat, T.pripiat + 0.4) * (1 - entre(t, T.retour - 0.4, T.retour)), entre(t, T.quarante, T.quarante + 0.4) * (1 - entre(t, T.toi - 0.2, T.toi + 0.1)));
 
 	const [ex, ey] = at('centrale'), [nx, ny] = at('nd'), [vx, vy] = at('versailles'), [ox, oy] = at('orly'), [rx, ry] = at('roissy'), [dx, dy] = at('disney');
@@ -68,7 +71,13 @@ const Film: React.FC = () => {
 
 	return (
 		<AbsoluteFill style={{background: '#16261c', overflow: 'hidden'}}>
-			<FondSatellite couches={COUCHES} cam={c} cy={CY} aerien={['idf']} />
+			<AbsoluteFill style={{transform: choc ? `${choc} scale(1.02)` : undefined}}>
+			<PenteSat k={vol.k} dx={vol.dx} cy={CY}>
+				<FondSatellite couches={COUCHES} cam={c} cy={CY} aerien={['idf']} />
+				<CercleSat cam={c} centre={centre} km={30} k={1} cy={CY} plein={0.22} dehors={0.3 * (1 - 0.6 * vol.k)} radar={!enVol} />
+				{agrandi > 0 && <CercleSat cam={c} centre={centre} km={30 * (1 + 0.32 * agrandi)} k={agrandi} cy={CY} plein={0.12} tirets />}
+			</PenteSat>
+			<HorizonSat k={vol.k} />
 			<svg width={1080} height={1920} style={{position: 'absolute', left: 0, top: 0}}>
 				<defs>
 					<radialGradient id="boum">
@@ -77,21 +86,19 @@ const Film: React.FC = () => {
 						<stop offset="1" stopColor="#e3262f" stopOpacity="0" />
 					</radialGradient>
 				</defs>
-				{boum > 0 && <circle cx={ex} cy={ey} r={60 + 420 * boum} fill="url(#boum)" opacity={boum} />}
-				<circle cx={cx} cy={cy} r={r} fill={ROUGE_SAT} fillOpacity={dedans} stroke={ROUGE_SAT} strokeWidth={10} />
-				<circle cx={cx} cy={cy} r={r} fill="none" stroke="#fff" strokeWidth={3} strokeOpacity={0.8} />
-				{agrandi > 0 && <><circle cx={cx} cy={cy} r={r * (1 + 0.32 * agrandi)} fill={ROUGE_SAT} fillOpacity={0.12 * agrandi} stroke="#fff" strokeWidth={16} strokeDasharray="34 22" opacity={agrandi} /><circle cx={cx} cy={cy} r={r * (1 + 0.32 * agrandi)} fill="none" stroke={ROUGE_SAT} strokeWidth={9} strokeDasharray="34 22" opacity={agrandi} /></>}
-				{aParis && ligneV > 0 && <line x1={nx} y1={ny} x2={nx + (vx - nx) * ligneV} y2={ny + (vy - ny) * ligneV} stroke="#fff" strokeWidth={6} strokeDasharray="16 12" />}
-				{ligneD > 0 && <line x1={nx} y1={ny} x2={nx + (dx - nx) * ligneD} y2={ny + (dy - ny) * ligneD} stroke="#fff" strokeWidth={6} strokeDasharray="16 12" opacity={1 - entre(t, T.sauf, T.sauf + 0.3)} />}
+				{boum > 0 && <circle cx={ex} cy={ey} r={60 + 520 * boum} fill="url(#boum)" opacity={boum} />}
+				{dB > 0 && dB < 2.6 && !aParis && [0, 1].map((n) => <circle key={n} cx={ex} cy={ey} r={Math.max(1, r * onde * (1 - 0.14 * n))} fill="none" stroke={n ? '#ffb12b' : '#fff'} strokeWidth={(n ? 26 : 12) * (1 - onde) + 3} opacity={1 - onde} />)}
+				{aParis && ligneV > 0 && <line x1={nx} y1={ny} x2={nx + (vx - nx) * ligneV} y2={ny + (vy - ny) * ligneV} stroke="#fff" strokeWidth={7} strokeDasharray="16 12" strokeDashoffset={-t * 40} />}
+				{ligneD > 0 && <line x1={nx} y1={ny} x2={nx + (dx - nx) * ligneD} y2={ny + (dy - ny) * ligneD} stroke="#fff" strokeWidth={7} strokeDasharray="16 12" strokeDashoffset={-t * 40} opacity={1 - entre(t, T.sauf, T.sauf + 0.3)} />}
 				{/* le rayon de 30 km, tracé depuis la centrale */}
-				{!aParis && !enVol && rayon > 0 && <line x1={cx} y1={cy} x2={cx + r * rayon} y2={cy} stroke="#fff" strokeWidth={6} />}
+				{!aParis && !enVol && rayon > 0 && <><line x1={cx} y1={cy} x2={cx + r * rayon} y2={cy} stroke="#fff" strokeWidth={7} /><line x1={cx + r * rayon} y1={cy - 22} x2={cx + r * rayon} y2={cy + 22} stroke="#fff" strokeWidth={7} /></>}
 			</svg>
 
 			{/* à Paris : le monument que tout le monde connaît est là dès la première image */}
 			{aParis && (
 				<>
 					<EpingleSat x={nx} y={ny} k={1} couleur={JAUNE_SAT} />
-					<div style={{position: 'absolute', left: nx - 235, top: ny - 330, width: 310, height: 310, display: 'flex', alignItems: 'flex-end', justifyContent: 'center'}}>
+					<div style={{position: 'absolute', left: nx - 235, top: ny - 330, width: 310, height: 310, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', transformOrigin: '76% 106%', transform: `scale(${(retour ? ressort(t, VOLS[1][1] - 0.1, 170, 11) : 1).toFixed(3)}) rotate(${(1.1 * Math.sin(t * 1.4)).toFixed(2)}deg)`}}>
 						<Img src={media('medias/logos/notredame.png')} style={{maxWidth: '100%', maxHeight: '100%', objectFit: 'contain'}} />
 					</div>
 					{t > T.versailles - 0.1 && <EpingleSat x={vx} y={vy} k={kV} />}
@@ -143,6 +150,8 @@ const Film: React.FC = () => {
 			<BandeauSat t={t} a={T.quarante + 0.15} b={T.toi - 0.2} lignes={['40 ANS PLUS TARD']} fond={NOIR_SAT} couleur={JAUNE_SAT} />
 			<TamponSat x={540} y={1260} t={t} a={T.habiter} fin={T.toi - 0.2} texte="INTERDIT D'Y VIVRE" taille={68} />
 			<BandeauSat t={t} a={T.toi} b={T.fin_video + 5} lignes={['ET TOI, TU SERAIS', 'DANS LE CERCLE ?']} y={200} />
+			</AbsoluteFill>
+			{dB >= 0 && dB < 0.35 && <AbsoluteFill style={{background: '#fff', opacity: 0.85 * (1 - dB / 0.35)}} />}
 		</AbsoluteFill>
 	);
 };

@@ -5,7 +5,8 @@
 import React, {createContext, useContext} from 'react';
 import {AbsoluteFill, Freeze, Internals, Sequence, interpolate, useCurrentFrame} from 'remotion';
 import {DECORS, hasard, type Tons} from './decors';
-import {REGLAGE, SIGNES, UNIV, type Grains, type PassageUnivers} from './univers';
+import {OBJETS, REGLAGE, SIGNES, UNIV, type Grains, type PassageUnivers} from './univers';
+import {Emo, fichierEmo} from './relief';
 import {ACCENT} from './identite';
 
 export {hasard} from './decors';
@@ -121,6 +122,7 @@ export const FondVivant: React.FC<{tons: [string, string, string]; motif?: React
 export type Passage = 'coupe' | 'elan' | 'signature' | 'enchaine';
 /** les styles faits de vraies images : une matière dessinée y serait posée comme un autocollant. L'image d'avant s'approche et s'efface sur la suivante */
 const VRAIES_IMAGES = new Set(['reel', 'histoire_ecran', 'avantapres']);
+export {OBJETS} from './univers';
 export type Lien = {t: number; genre: Passage; sens: number};
 /** ces styles ont leurs propres passages (la caméra du dessin animé, la page tournée, la carte qui vole), un titre qui ne bouge pas,
  *  ou une image calculée : le film n'y ajoute rien */
@@ -161,7 +163,6 @@ export const Enchaine: React.FC<{duree: number; children: React.ReactNode}> = ({
 	return (
 		<AbsoluteFill style={{opacity: 1 - doux(k), transform: `scale(${(1 + 0.34 * file(k) + 0.06 * k).toFixed(4)})`}}>
 			<Muet.Provider value={true}><Freeze frame={Math.max(0, duree - 1)}><Sequence durationInFrames={duree}>{children}</Sequence></Freeze></Muet.Provider>
-			<AbsoluteFill style={{background: `radial-gradient(90% 60% at 50% 45%, ${voile(mele(UNIV.lumiere, '#ffffff', 0.35), 0.5)}, ${voile(UNIV.lumiere, 0)})`, opacity: Math.sin(Math.PI * k)}} />
 		</AbsoluteFill>
 	);
 };
@@ -176,7 +177,6 @@ export const SignaturePassage: React.FC<{type?: PassageUnivers; sens?: number; t
 	const noirceur = REGLAGE.style === 'peur', tons: [string, string, string] = noirceur ? ['#04060a', '#121824', '#2b3547'] : donnes;   // une histoire qui fait peur : une fumée noire, sans signe ni couleur
 	const f = useCurrentFrame(), u = doux((f + 1) / (PASSAGE_AVANT + 1)), v = f < PASSAGE_AVANT ? 0 : 1 - Math.pow(1 - borne((f - PASSAGE_AVANT + 0.8) / PASSAGE_APRES), 2.4), k = tonsDe(tons), noir = mele(tons[0], '#000000', 0.45), T = f / 30;
 	const COUL = [ACCENT, k.vif, k.moyen, noir];
-	const signes = (n: number, taille = 150, coul: string[] = [mele(UNIV.lumiere, '#ffffff', 0.25), ACCENT, '#ffffff']) => N(n).map((i) => { const p = f / (PASSAGE_AVANT + PASSAGE_APRES), x = -420 + 1500 * (p * (0.9 + 0.5 * hasard(i + 3)) + (hasard(i * 3 + 11) - 0.5) * 0.85 + 0.12), y = 120 + (i + 0.5) * (1700 / n) - 260 * (p - 0.4) * (hasard(i) - 0.3), s = (taille / 100) * (0.6 + 0.9 * hasard(i + 21)); return <path key={'s' + i} d={SIGNES[UNIV.signe || 'etoile']} fillRule="evenodd" transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(p * 260 * (hasard(i + 5) - 0.5) + i * 33).toFixed(1)}) scale(${s.toFixed(2)}) translate(-50 -50)`} fill={coul[i % coul.length]} opacity={0.92 * Math.sin(Math.PI * borne(p * 1.05))} />; });
 	const balaye = (bords: number, n = 4, pas = 60, trace = ruban) => N(n).map((i) => { const de = -260 - (n - i) * 40, tete = de + (1080 + 640 + (n - i) * 90) * borne(u * 1.12 - i * 0.05), queue = -420 + (1080 + 900) * borne(v * 1.1 - (n - 1 - i) * 0.055); return <path key={i} d={trace(bord(v ? queue : -600, 7 + i * 3, bords, pas), bord(u >= 1 || v ? 1900 : tete, 31 + i * 5, bords, pas))} fill={COUL[COUL.length - n + i]} />; });
 	const corps = (): React.ReactNode => {
 		switch (type) {
@@ -189,26 +189,29 @@ export const SignaturePassage: React.FC<{type?: PassageUnivers; sens?: number; t
 				{N(26).map((i) => { const x = (i % 5) * 270 - 10 + 160 * (hasard(i) - 0.5), y = Math.floor(i / 5) * 380 + 90 * hasard(i + 3), d = 0.3 * hasard(i + 9), p = borne(u * 1.3 - d), r = 520 * (0.35 + 0.65 * doux(p)) * (1 + 0.45 * v); return <ellipse key={i} cx={x + 200 * v * (hasard(i) - 0.5)} cy={y + 130 * (1 - p) - (200 + 260 * hasard(i + 5)) * v} rx={r} ry={r * (0.62 + 0.3 * hasard(i + 12))} fill={`url(#fumee${i % 3})`} opacity={p * Math.pow(1 - v, 1.1)} />; })}
 			</g>; }
 			case 'carres': return <g>{N(66).map((i) => { const cx = i % 6, cy = Math.floor(i / 6), d = (sens > 0 ? cx : 5 - cx) * 0.055 + cy * 0.022 + hasard(i) * 0.1, a = v ? 1 - borne(v * 1.35 - d) : borne(u * 1.45 - d), s = 184 * (a >= 0.98 ? 1.01 : doux(a)); return s > 1 ? <rect key={i} x={cx * 180 + 90 - s / 2} y={cy * 180 + 60 - s / 2} width={s} height={s} fill={[noir, k.moyen, k.moyen, k.loin, k.vif][Math.floor(hasard(i + 3) * 4.4)]} /> : null; })}</g>;
-			case 'iris': { const R = v ? 1240 * v : 1240 * (1 - u); return <g><path fillRule="evenodd" fill={noir} d={`M-50 -50H1130V1970H-50zM${540 - R} 860a${R} ${R} 0 1 0 ${2 * R} 0a${R} ${R} 0 1 0 ${-2 * R} 0z`} /><circle cx={540} cy={860} r={R + 14} fill="none" stroke={ACCENT} strokeWidth={26 * (1 - v)} /><circle cx={540} cy={860} r={R + 60} fill="none" stroke={k.vif} strokeWidth={14 * (1 - v)} opacity={0.7} /></g>; }
 			case 'vitesse': return <g>{N(20).map((i) => { const d = hasard(i + 2) * 0.32, tete = -200 + 1700 * borne(u * 1.36 - d), queue = v ? -260 + 1700 * borne(v * 1.36 - d) : -300; return <path key={i} transform="translate(0 -40) skewX(-10)" d={`M${queue} ${i * 101 - 20}H${(u >= 1 || v ? 1700 : tete) + 200}v104H${queue}z`} fill={COUL[[3, 2, 3, 1, 2, 3, 0][i % 7]]} />; })}</g>;
 			case 'feuilles': return <g>{balaye(90, 3, 130, rubanRond)}{N(22).map((i) => { const p = f / 17, x = -380 + 1750 * borne(p * 1.15 + (hasard(i) - 0.5) * 0.24), y = (i / 22) * 1980 - 60; return <path key={i} d={i % 3 ? SIGNES.feuille : SIGNES.fougere} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(p * 200 * (hasard(i + 2) - 0.4) + i * 47).toFixed(1)}) scale(${(2.2 + 2.6 * hasard(i + 6)).toFixed(2)}) translate(-50 -50)`} fill={[k.moyen, k.loin, noir, mele(k.vif, noir, 0.3)][i % 4]} />; })}</g>;
 			case 'page': { const papier = mele('#f3e4c4', tons[1], 0.1); return <g><g transform={sens < 0 ? 'translate(1080 0) scale(-1 1)' : undefined}>{N(2).map((i) => { const tete = -260 + 1800 * borne(u * 1.1 - i * 0.08), queue = v ? -400 + 1900 * borne(v * 1.1 - (1 - i) * 0.07) : -600; return <path key={i} d={ruban(bord(queue, 5 + i, 15, 24), bord(u >= 1 || v ? 1900 : tete, 17 + i, 15, 24))} fill={i ? papier : mele(papier, '#5a3a1a', 0.42)} />; })}</g>{N(9).map((i) => <path key={'l' + i} d={`M${120 + 40 * hasard(i)} ${430 + i * 120}h${620 + 200 * hasard(i + 3)}`} stroke={mele(papier, '#4a2f16', 0.45)} strokeWidth={9} strokeLinecap="round" opacity={0.5 * Math.max(0, 1 - Math.abs(f - PASSAGE_AVANT) / 3)} />)}</g>; }
 			case 'rideau': { const l = v ? 560 * (1 - v) : 560 * u; return <g>{[0, 1].map((s) => <g key={s} transform={s ? 'translate(1080 0) scale(-1 1)' : undefined}>{N(8).map((i) => { const p = l / 8; return <path key={i} d={`M${i * p - 6} -20Q${i * p + p * 0.2 + 14 * Math.sin(T * 9 + i)} 960 ${i * p - 6 - 20 * (1 - l / 560)} 1960H${(i + 1) * p + 2 - 20 * (1 - l / 560)}Q${(i + 1) * p + 14 * Math.sin(T * 9 + i + 1)} 960 ${(i + 1) * p + 2} -20z`} fill={[k.moyen, mele(k.moyen, k.vif, 0.36), k.moyen, noir][i % 4]} />; })}<rect x={l - 16} y={-20} width={l > 4 ? 16 : 0} height={1980} fill={ACCENT} /></g>)}</g>; }
-			// l'accélération entre les étoiles : le vide se referme, les étoiles s'étirent, le plan suivant s'ouvre au bout du tunnel
-			case 'etoiles': { const p = Math.max(0, 1 - Math.abs(f - PASSAGE_AVANT + 0.5) / 11), R = v ? 1500 * Math.pow(v, 1.5) : 0, nuit = mele(tons[0], '#02030a', 0.6); return <g><defs><radialGradient id="tunnel" gradientUnits="userSpaceOnUse" cx={540} cy={860} r={1200}><stop offset="0" stopColor={v ? k.moyen : k.vif} /><stop offset="0.22" stopColor={mele(nuit, k.moyen, 0.55)} /><stop offset="1" stopColor={nuit} /></radialGradient></defs>
-				<path fillRule="evenodd" fill="url(#tunnel)" opacity={v ? 1 : Math.pow(u, 0.8)} d={`M-50 -50H1130V1970H-50z${R > 1 ? `M${540 - R} 860a${R} ${R} 0 1 0 ${2 * R} 0a${R} ${R} 0 1 0 ${-2 * R} 0z` : ''}`} />
-				{R > 1 && v < 0.98 && <circle cx={540} cy={860} r={R} fill="none" stroke={mele(UNIV.lumiere, '#ffffff', 0.5)} strokeWidth={30 * (1 - v)} opacity={1 - v} />}
-				{N(60).map((i) => { const an = hasard(i) * Math.PI * 2, d = 70 + 1350 * Math.pow(borne(f / 15 + hasard(i + 5) * 0.55 - 0.1), 1.5), l = 40 + 420 * p * Math.min(1, d / 600); return <path key={i} d={`M${540 + Math.cos(an) * d} ${860 + Math.sin(an) * d}l${Math.cos(an) * l} ${Math.sin(an) * l}`} stroke={i % 3 ? '#ffffff' : i % 2 ? k.vif : UNIV.lumiere} strokeWidth={2 + 8 * hasard(i + 2) * Math.min(1, d / 500)} strokeLinecap="round" opacity={0.95 * Math.min(1, p * 1.6)} />; })}</g>; }
-			case 'lumiere': { const p = Math.max(0, 1 - Math.abs(f - PASSAGE_AVANT + 0.5) / (f < PASSAGE_AVANT ? 6 : 10)); return <g><defs><radialGradient id="eclair" gradientUnits="userSpaceOnUse" cx={540 + sens * 260} cy={420} r={1700}><stop offset="0" stopColor="#ffffff" /><stop offset="0.4" stopColor={mele(UNIV.lumiere, '#ffffff', 0.4)} /><stop offset="1" stopColor={mele(UNIV.lumiere, '#ff9d3c', 0.12)} /></radialGradient></defs><rect x={-10} y={-10} width={1100} height={1940} fill="url(#eclair)" opacity={Math.pow(p, 1.15) * 0.96} /></g>; }
 			// les paupières se ferment, puis se rouvrent sur le plan suivant (le bord est doux, comme quand on cligne vraiment)
 			case 'paupieres': return <g>{N(4).map((i) => { const h = 1130 * (v ? 1 - v : u) - 46 * i, r = 250 - 150 * (v ? 1 - v : u); return h + r > -20 ? <path key={i} fill="#050305" opacity={[1, 0.62, 0.36, 0.16][3 - i]} d={`M-20 -20H1100V${h - r}Q540 ${h + r} -20 ${h - r}ZM-20 1940H1100V${1920 - h + r}Q540 ${1920 - h - r} -20 ${1920 - h + r}Z`} /> : null; })}</g>;
 			default: return <g transform="translate(-60 0) skewX(-9) translate(200 0)">{balaye(0, 4, 700)}</g>;
 		}
 	};
-	const nu = type === 'lumiere' || type === 'etoiles' || type === 'iris' || type === 'carres' || type === 'rideau';
+	const avalanche = !noirceur && ['lumiere', 'etoiles', 'iris', 'carres'].includes(type), L = OBJETS.filter((e) => fichierEmo(e)), objets = !noirceur && type !== 'paupieres' && L.length > 0;
+	// une planche épaisse de la couleur de la chaîne tombe avec les objets du sujet, cache l'écran une image, puis repart vers le bas
+	const chute = v ? 2230 * file(v) : -2230 * (1 - u), pleine = mele(k.moyen, k.vif, 0.35), tasse = v ? 0 : 0.5 - 0.5 * Math.cos(Math.PI * u);
 	return (
-		<AbsoluteFill style={{pointerEvents: 'none'}}>
-			<svg viewBox="0 0 1080 1920" style={{position: 'absolute', inset: 0, width: '100%', height: '100%', transform: sens < 0 && !['page', 'carres', 'paupieres'].includes(type) ? 'scaleX(-1)' : undefined}}>{corps()}{!noirceur && type !== 'feuilles' && type !== 'vague' && type !== 'paupieres' && signes(nu ? 7 : 9, nu ? 120 : 150)}</svg>
+		<AbsoluteFill style={{pointerEvents: 'none', overflow: 'hidden'}}>
+			{avalanche ? <div style={{position: 'absolute', left: -30, width: 1140, top: -110, height: 2140, transform: `translateY(${chute.toFixed(1)}px)`, background: `linear-gradient(160deg, ${mele(pleine, '#ffffff', 0.1)}, ${pleine} 40%, ${mele(pleine, '#0a0518', 0.22)})`, borderBottom: `54px solid ${mele(pleine, '#0a0518', 0.42)}`, borderTop: `26px solid ${mele(pleine, '#ffffff', 0.3)}`, boxShadow: '0 60px 60px rgba(10,5,24,.35)', boxSizing: 'border-box'}} />
+				: <svg viewBox="0 0 1080 1920" style={{position: 'absolute', inset: 0, width: '100%', height: '100%', transform: sens < 0 && !['page', 'paupieres'].includes(type) ? 'scaleX(-1)' : undefined}}>{corps()}</svg>}
+			{objets && N(avalanche ? 20 : 9).map((i) => {
+				const n = avalanche ? 20 : 9, t0 = 0.34 * hasard(i + 13), kk = (avalanche ? 380 : 300) * (0.72 + 0.66 * hasard(i + 4)), e = L[(i + 3 * Math.floor(i / L.length)) % L.length];
+				// l'avalanche tombe et rebondit ; les autres passages emportent les objets avec eux, de côté
+				const a = borne((u - t0) / (1 - t0)), x = avalanche ? 90 + (i % 4) * 300 + 130 * (hasard(i) - 0.5) : -360 + 1800 * borne((f + 2) / 18 * (1.05 + 0.3 * hasard(i + 3)) - 0.12 * hasard(i + 8)), y = avalanche ? 130 + Math.floor(i / 4) * 390 + 150 * (hasard(i + 7) - 0.5) + (v ? 2500 * file(borne(v * 1.25 - 0.18 * hasard(i + 2))) - 60 * Math.sin(Math.PI * borne(v * 2.4)) : -2300 * (1 - a * a)) : 120 + (i + 0.5) * (1700 / n) - 190 * Math.sin(Math.PI * borne(f / 17)) * hasard(i + 5);
+				const tour = (hasard(i + 6) - 0.5) * 60 + (avalanche ? (v ? 130 * v : 46 * (1 - a)) : 260 * (f / 17)) * (hasard(i + 9) > 0.5 ? 1 : -1), xs = sens < 0 && !avalanche ? 1080 - x : x;
+				return <div key={i} style={{position: 'absolute', left: 0, top: 0, width: 0, height: 0, transform: `translate(${xs.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${tour.toFixed(1)}deg) scale(${(1 + 0.08 * tasse * (avalanche ? 1 : 0)).toFixed(3)})`}}><Emo e={e} taille={kk} style={{position: 'absolute', left: -kk / 2, top: -kk / 2, filter: undefined}} /></div>;
+			})}
 		</AbsoluteFill>
 	);
 };

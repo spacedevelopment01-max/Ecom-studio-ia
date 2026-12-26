@@ -3,8 +3,9 @@
 Le même sujet, pays après pays : les bonbons et gâteaux, les petits-déjeuners, les façons de dire « santé », les animaux de Noël,
 les plats de Noël… La caméra survole **la vraie Terre vue du ciel** ; à chaque pays, il se colore, son nom s'affiche, et ses
 vraies choses (les vrais logos, les vrais objets, détourés comme des autocollants) se posent dessus, reliées à leur pays par
-un fil. Puis la caméra repart vers le pays suivant. On reste pour voir ce que mange, dit ou fait le pays d'après, et pour
-attendre le sien. Composants : `moteur/src/formats/satellite.tsx`. Exemple complet : `exemples/styles/chaquepays.tsx`.
+un fil. Puis la caméra repart vers le pays suivant, et quand le voyage est long, elle monte jusqu'à voir la Terre tourner dans
+l'espace. On reste pour voir ce que mange, dit ou fait le pays d'après, et pour attendre le sien. Tout le mouvement est dans un
+seul composant, `<VoyageSat>` (`moteur/src/formats/voyage.tsx`). Exemple complet : `exemples/styles/chaquepays.tsx`.
 
 ## Écrire
 
@@ -35,9 +36,8 @@ attendre le sien. Composants : `moteur/src/formats/satellite.tsx`. Exemple compl
 - **La carte** : `python3 outils/carte.py <dossier> '<couches>'` (gratuit, sources libres EOX et IGN). Une couche
   `monde` (eox, zoom 3 ou 4) en premier, puis une couche plus fine par grande région traversée (eox, zoom 5 à 7). Les crédits
   (`medias/carte/CREDITS.txt`) vont dans la description de publication.
-- **Les pays colorés** : les contours viennent de `PAYS_GEO` (`import {PAYS_GEO} from '../formats/pays'` : world-atlas
-  corrigé, la Crimée avec l'Ukraine comme le reconnaît l'ONU ; jamais `world-atlas` directement), dessinés avec `d3-geo`
-  en couleur vive semi-transparente sur le satellite.
+- **Les pays colorés** : `<VoyageSat>` les dessine lui-même à partir de `PAYS_GEO` (world-atlas corrigé, la Crimée avec
+  l'Ukraine comme le reconnaît l'ONU ; jamais `world-atlas` directement) : donne-lui le nom anglais du pays (`geo`).
 - **Les logos et les objets** : **les vrais logos** (le propriétaire le veut), trouvés sur le web en PNG détouré ou sur fond
   blanc, puis passés dans `python3 outils/autocollant.py` (il les détoure et ajoute le bord blanc d'autocollant ; crédits
   dans `autocollants.json`). Un monument ou un bâtiment dont le pied est caché (arbres, voitures) : `--bas-net`, jamais un
@@ -47,20 +47,24 @@ attendre le sien. Composants : `moteur/src/formats/satellite.tsx`. Exemple compl
   qui n'est pas détouré.
 - Pas de logo de club de sport (`recettes/categories.md`).
 
-## Monter les plans (`import {FondSatellite, cameraSat, …} from '../formats'`)
+## Monter les plans (`import {VoyageSat} from '../formats/voyage'`)
 
-- **La caméra** : une liste de clés `CleSat` ({t, c: camSat(lon, lat, z), vol}) calée sur le mot qui nomme chaque pays
-  (`minutage.json`) ; `cameraSat(cles, t)` glisse d'une clé à l'autre et prend de la hauteur pendant un vol (`vol: true`).
-  Arrive sur le pays **un peu avant** que la voix le nomme ; son nom s'affiche **au moment où elle le dit**, jamais après. Zoom : environ 15 000 pour un pays d'Europe, 4 000 pour un
-  continent, 2 300 pour le monde entier à la fin.
-- **`<FondSatellite couches cam>`** : le fond (les couches de `medias/carte/couches.json`, dans leur ordre).
-- **Les autocollants** : `<AutocollantSat image a b titre x y l>` posés autour du pays (jamais sur le nom), chacun relié à
-  son pays par un trait fin ; 2 secondes à l'écran au moins.
-  Un autocollant par chose citée, toutes : au-delà de 3, ils sont plus petits et se posent tout autour du pays, sans jamais
-  se chevaucher ni cacher le nom ; chacun arrive au moment où la voix le dit.
-- **Le titre permanent** : `<TitreSujetSat t lignes={[['LES BONBONS ET GÂTEAUX', '#fff'], ['DE CHAQUE PAYS', '#ffe14d']]}
-  fond="#e8314a" fin={début de la question finale} />`, visible **dès la première image**, jusqu'à la question finale.
-- **La fin** : on dézoome sur le monde entier où tous les pays visités restent colorés, et la question s'affiche en grand.
+Un seul plan, du début à la fin, comme dans l'exemple : tu donnes les pays, leurs choses et les moments ; `<VoyageSat>` fait le vol,
+la Terre vue de l'espace, le pays qui se soulève et se colore, son nom, les autocollants qui en jaillissent au bout de leur fil, et la fin.
+
+- **`couches`** : le contenu de `medias/carte/couches.json`. La couche `monde` est **obligatoire** : c'est elle qui habille le globe.
+- **`etapes`** : un pays par ligne, dans l'ordre du voyage, `{geo, nom, lon, lat, z, couleur, t, choses}` : `geo` = son nom anglais dans
+  la carte (`Germany`, `United States of America`), `nom` = ce qui s'écrit (« ALLEMAGNE »), `lon`/`lat` = son centre, `z` = le zoom (environ
+  15 000 pour un pays d'Europe, 30 000 pour un petit, 4 000 pour un très grand), `couleur` = vive, jamais celle du voisin, `t` = le moment
+  où **la voix dit son nom** (`minutage.json`) : la caméra y arrive juste avant, et le nom s'affiche à cet instant, jamais après.
+- **`choses`** : toutes celles que la voix cite, `{image, t, titre?}` : `image` = `medias/logos/<image>.png`, l'autocollant détouré ; `t` = le mot qui la
+  nomme ; `titre` seulement pour une chose sans logo (un plat, un animal). Leur place se calcule toute seule autour du pays (jusqu'à 8), sans
+  cacher son nom.
+- **`titre`** : les lignes du titre permanent, `[['LES BONBONS ET GÂTEAUX', '#fff'], ['DE CHAQUE PAYS', '#ffe14d']]`, et `couleurTitre` son fond.
+  Il est là **dès la première image**, jusqu'à la question finale.
+- **La fin** : `question` = le moment où la voix pose la question, `texte` = la question en grand, `fin` = la durée. Le monde entier apparaît,
+  les pays visités restent colorés et toutes les choses tournent autour. Laisse au moins 2,5 s à cette fin.
+- Rien d'autre à dessiner. Une idée qui sort de ce moule se fait avec les pièces de `'../formats'` (`FondSatellite`, `cameraSat`, `AutocollantSat`…).
 - `config.json` : `"sousTitres": "bas"`, musique composée `joyeuse` ou `aventure` (volume 0,14 à 0,16).
 
 ## Contrôler

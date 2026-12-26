@@ -39,9 +39,12 @@ Exemple complet : `exemples/styles/cheztoi.tsx`.
 ## Monter les plans (`import {FondSatellite, cameraSat, CercleSat, …} from '../formats'`)
 
 - **La caméra** : `cameraSat(cles, t)` ; le vol vers la ville est une clé `vol: true` (elle prend de la hauteur au milieu :
-  on voit tout le trajet). Pendant le vol, la forme (le cercle) **suit la caméra** et se repose sur la ville.
-- **`<CercleSat cam lon lat km k>`** : le cercle à la vraie échelle, tracé à la main (k de 0 à 1) ; `tirets` pour la zone
-  agrandie. Les lieux : `<EpingleSat>` + `<PastilleSat texte="VERSAILLES">`, et une ligne pointillée avec sa distance
+  on voit tout le trajet). Pendant le vol, la forme (le cercle) **suit la caméra** et se repose sur la ville. Mets la carte et tout ce
+  qui est posé dessus dans `<PenteSat k={elan.k} dx={elan.dx}>`, avec `elan = elanSat(cles, t)` : l'image s'incline comme vue d'un avion
+  pendant le vol, puis revient à plat ; `<HorizonSat k={elan.k} />` par-dessus éclaire l'horizon. Titres et sous-titres restent dehors.
+- **`<CercleSat cam lon lat km k>`** : le cercle à la vraie échelle, tracé à la main (k de 0 à 1) ; dès qu'il est fermé, un radar tourne
+  dedans et le dehors s'assombrit (`dehors`, 0 à 1 ; `radar={false}` pour l'enlever) ; `centre` à la place de `lon`/`lat` quand il suit la
+  caméra ; `tirets` pour la zone agrandie. Au moment où l'événement frappe : `secousse(t - moment)` de `'../vie'` sur l'image, une seule fois. Les lieux : `<EpingleSat>` + `<PastilleSat texte="VERSAILLES">`, et une ligne pointillée avec sa distance
   (« 17 KM ») pour les plus parlants.
 - **Les chiffres et les phrases fortes** : `<BandeauSat lignes>` en haut ; `<TamponSat texte="ÉVACUÉ">` sur un lieu.
   Le décor est assombri derrière une image en gros plan (un voile noir à 0,75 environ) pour qu'elle se lise.

@@ -90,12 +90,69 @@ export const UNIVERS: Record<string, Univers> = {
 	// pour rire et s'étonner
 	humour: U('rayons', 'signes', '#ffe14d', 'rideau', 'masque'), sketchs: U('scene', 'poussiere', '#ffd08a', 'rideau', 'masque'), savais: U('rayons', 'signes', '#ffe066', 'bandes', 'eclair'), records: U('podium', 'papiers', '#ffd75c', 'vitesse', 'medaille'), etsi: U('planetes', 'etoiles', '#8fd6ff', 'iris', 'terre'), explique: U('cahier', 'signes', '#ffdf80', 'page', 'crayon'),
 };
+// 26 décembre 2026 : les vrais objets de chaque sujet (en 3D, public/objets/emo), posés sur les plateaux, du plus parlant au moins parlant
+export const OBJETS_DU_SUJET: Record<string, string> = {
+	histoire: '📜 🪶 ⌛ 🗝️ 👑 🏺 🕯️ 🗡️',
+	mysteres: '🔮 🗝️ 🕯️ 🧩 👁️ 🕰️ 🔍 🌫️',
+	peur: '🎃 🕸️ 🕯️ 🦇 ⚰️ 👻 🪦 🕷️',
+	nostalgie: '📺 🕹️ 📻 ☎️ 🧸 📷 📼 🎈',
+	vies: '🎩 🎤 📸 🏆 🎬 ⭐ 🥇 🎭',
+	antiquite: '🏺 🏛️ 🗿 🪙 🐪 ⚱️ 📜 🛡️',
+	moyenage: '🏰 ⚔️ 🛡️ 👑 🐎 🐉 🗡️ 🏹',
+	batailles: '🛡️ ⚔️ 🪖 🚩 🎖️ 🥁 🏹 💣',
+	crimes: '🔍 🚨 👮 🗝️ 📁 ⚖️ 🔦 🚔',
+	science: '🧪 🔬 🧬 🧲 🔭 ⚗️ 💡 🥼',
+	espace: '🚀 🪐 🌍 🌕 🛰️ 👨‍🚀 ☄️ 🔭',
+	animaux: '🦁 🐘 🦒 🐧 🦊 🐢 🦜 🐨',
+	corps: '🧠 🫀 🦴 👁️ 🦷 🫁 👂 🩸',
+	volcans: '🌋 🔥 🪨 💥 🌍 🏔️ ☄️ 🧯',
+	oceans: '🐋 🐙 🐠 🦈 🐚 🪸 ⚓ 🐢',
+	dinos: '🦖 🦕 🥚 🦴 🌋 🌿 🪨 🌴',
+	plantes: '🌵 🌻 🍄 🌳 🪴 🌷 🍀 🌱',
+	pays: '🗼 🗽 🧳 🗺️ 🏯 🎎 🕌 🛶',
+	lois: '⚖️ 📜 👮 🏛️ 🔨 🪪 🚫 📁',
+	politique: '🏛️ 🗳️ 📰 🎤 ⚖️ 📜 🌍 🤝',
+	langues: '📖 💬 🗣️ ✏️ 🌍 📚 🔤 🗨️',
+	villes: '🏙️ 🚕 🏢 🗼 🚇 🌉 🚦 🌆',
+	lieux: '🏔️ 🧭 🏜️ 🏝️ 🗿 🏕️ 🌋 🧳',
+	metiers: '🔧 👷 👨‍🍳 🔨 🚜 🧑‍🚒 📐 🧰',
+	pourquoi: '❓ 💡 🤔 🔍 ❄️ ⏰ 🍞 🥱',
+	astuces: '🧼 💡 🍋 🧽 🧺 🔑 🪣 🧂',
+	cuisine: '🍳 🥐 🧀 🍅 🧄 🍕 🔪 🍰',
+	argent: '💰 🪙 💎 🐖 💳 📈 🏦 🧾',
+	psycho: '🧠 💭 🎭 🪞 💡 🧩 ❤️ 😵‍💫',
+	couple: '💍 🌹 ❤️ 💌 🥂 🍷 💑 💋',
+	fabrique: '🏭 ⚙️ 📦 🔩 🚚 🤖 🧱 🪚',
+	compagnie: '🐶 🐱 🦴 🐹 🐰 🧶 🐾 🦜',
+	cinema: '🎬 🍿 🎥 🎞️ 🎟️ 📽️ 🌟 🎭',
+	musique: '🎸 🎹 🥁 🎧 🎤 🎷 🎺 🎻',
+	jeuxvideo: '🎮 🕹️ 👾 🏆 💎 🗡️ 🍄 🚀',
+	sport: '⚽ 🏀 🏆 🎾 🥊 🏅 🏈 🚴',
+	mode: '👗 👠 👜 🕶️ 💄 🧥 🎩 💍',
+	art: '🎨 🖼️ 🖌️ 🗿 🏺 🎭 ✏️ 🏛️',
+	livres: '📚 📖 🪶 🕯️ 👓 🔖 ☕ 📜',
+	mythes: '🔱 ⚡ 🏛️ 🐉 🦄 🏺 🦅 🐍',
+	contes: '🏰 🍎 🧚 🐺 👸 🪄 🐸 🌙',
+	techno: '🤖 💻 📱 🔋 🛰️ 🕹️ ⚙️ 📡',
+	marques: '🛍️ 👟 🥤 📦 🏷️ 💼 📈 🚀',
+	internet: '📱 💬 🌐 💻 🔔 📶 👍 🔒',
+	voitures: '🏎️ 🚗 ⛽ 🛞 🔧 🚦 🏁 🔑',
+	aviation: '✈️ 🚁 🧳 🎈 🛫 🗺️ ☁️ 🛩️',
+	humour: '🤡 🎈 🍌 🦆 🥳 🐔 🎉 🤣',
+	sketchs: '🎭 🎤 🛋️ 📞 🎬 🍕 🤡 🎩',
+	savais: '💡 🧠 🔍 🌍 📚 🤯 ⚡ ❗',
+	records: '🏆 🥇 📏 ⏱️ 💪 🎖️ 🏅 🚀',
+	etsi: '🌍 🌕 ☄️ 🌊 ❄️ ☀️ 🦖 🛸',
+	explique: '✏️ 📐 📚 💡 🧮 🎓 🔍 🗂️',
+};
 export const NEUTRE: Univers = {decor: 'collines', grains: 'poussiere', lumiere: '#ffe2a8', passage: 'bandes', signe: 'etoile'};
 
 type Reglage = {sujet?: string | null; style?: string | null; passages?: string; univers?: Partial<Univers> | null};
 export const REGLAGE = config as unknown as Reglage;
 /** l'univers de la vidéo en cours */
 export const UNIV: Univers = {...(UNIVERS[String(REGLAGE.sujet || '')] || NEUTRE), ...(REGLAGE.univers || {})};
+/** les objets du sujet de la vidéo en cours */
+export const OBJETS: string[] = (OBJETS_DU_SUJET[String(REGLAGE.sujet || '')] || '💡 🌍 ⭐ 📚 🔍 🎈').split(' ');
 export const Signe: React.FC<{nom?: string; taille?: number; couleur?: string; style?: React.CSSProperties}> = ({nom = UNIV.signe || 'etoile', taille = 100, couleur = '#fff', style}) => (
 	<svg width={taille} height={taille} viewBox="0 0 100 100" style={{display: 'block', overflow: 'visible', ...style}}><path d={SIGNES[nom] || SIGNES.etoile} fill={couleur} fillRule="evenodd" /></svg>
 );

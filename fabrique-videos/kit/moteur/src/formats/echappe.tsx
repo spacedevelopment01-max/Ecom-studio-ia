@@ -7,6 +7,7 @@ import React, {useMemo} from 'react';
 import {AbsoluteFill, useCurrentFrame} from 'remotion';
 import {INTER, ressort} from './base';
 import {ToilePhysique, useDonnees, useOctets, teinte, halo, billeBrillante, hasard, compter, borne, typo, IPS} from './physique';
+import {TitreVivant, doux, pose} from '../vie';
 
 type Anneau = {R: number; ouverture: number; angle0: number; omega: number; casse: number | null};
 type SceneEchappe = {regle: 'couches' | 'grossit' | 'naissance' | 'accelere'; accroche: string; regleTexte: string; centre: [number, number]; epaisseur: number;
@@ -34,15 +35,38 @@ export const Echappe: React.FC<{accroche?: string; regleTexte?: string; finTexte
 	};
 	const actif = S.anneaux.findIndex((a) => a.casse === null || a.casse > t);
 	const fini = t >= S.fin;
+	// la caméra : on voit d'abord tous les anneaux, puis elle plonge sur celui qui est en jeu et recule à chaque anneau brisé
+	const nA = S.anneaux.length, Rmax = S.anneaux[nA - 1].R, brises = S.anneaux.map((a) => a.casse).filter((x): x is number => x !== null && x <= t).sort((a, b) => a - b), kB = brises.length, tB = kB ? brises[kB - 1] : -9;
+	const cadrage = (k: number) => (S.regle === 'couches' && nA > 3 ? borne(Rmax / S.anneaux[Math.min(nA - 1, k + 2)].R, 1, 1.5) : 1);
+	const zJeu = cadrage(kB - 1) + (cadrage(kB) - cadrage(kB - 1)) * (kB ? doux((t - tB) / 0.55) : 1);
+	const zC = (1 + (zJeu - 1) * doux((t - 0.9) / 0.9)) * (1 + 0.006 * Math.sin(t * 1.3)) * (fini ? 1 + (1 / zJeu - 1) * doux((t - S.fin) / 0.4) : 1);
+	// les derniers chocs : la grille ondule autour d'eux, et l'anneau touché vibre
+	const vus = compter(tempsRebonds, t), chocs = S.rebonds.slice(Math.max(0, vus - 9), vus).filter((r) => t - r[0] < 0.95 && r[2] > -100 && r[2] < 1180 && r[3] > -100 && r[3] < 2020);
 
 	const dessin = (c: CanvasRenderingContext2D) => {
 		// le fond : bleu nuit, une grille très légère, une lueur sous l'arène
 		const fond = c.createLinearGradient(0, 0, 0, 1920);
 		fond.addColorStop(0, '#0b0d1c'); fond.addColorStop(0.55, '#0a0c1a'); fond.addColorStop(1, '#05060d');
 		c.fillStyle = fond; c.fillRect(0, 0, 1080, 1920);
-		c.strokeStyle = 'rgba(140,160,255,0.045)'; c.lineWidth = 1.5;
-		for (let x = 0; x <= 1080; x += 60) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, 1920); c.stroke(); }
-		for (let y = 0; y <= 1920; y += 60) { c.beginPath(); c.moveTo(0, y); c.lineTo(1080, y); c.stroke(); }
+		// la grille : une toile tendue que chaque choc fait onduler (un anneau brisé la secoue tout entière)
+		const G: [number, number, number][][] = [], brisure = kB && t - tB < 1.4 ? t - tB : -1;
+		for (let j = 0; j <= 33; j++) {
+			const L: [number, number, number][] = [];
+			for (let i = 0; i <= 19; i++) {
+				const x0 = -30 + i * 60, y0 = -30 + j * 60; let dx = 0, dy = 0;
+				for (const [tr, , x, y] of chocs) { const X = cx + (x - cx) * zC, Y = cy + (y - cy) * zC, u = t - tr, vx = x0 - X, vy = y0 - Y, d = Math.hypot(vx, vy) + 1, q = (d - 820 * u) / 92; if (q > 2.6 || q < -2.6) continue; const a = 30 * Math.exp(-u * 3.4 - q * q); dx += (vx / d) * a; dy += (vy / d) * a; }
+				if (brisure >= 0) { const vx = x0 - cx, vy = y0 - cy, d = Math.hypot(vx, vy) + 1, q = (d - 1250 * brisure) / 150; if (q < 2.6 && q > -2.6) { const a = 84 * Math.exp(-brisure * 1.9 - q * q); dx += (vx / d) * a; dy += (vy / d) * a; } }
+				L.push([x0 + dx, y0 + dy, Math.hypot(dx, dy)]);
+			}
+			G.push(L);
+		}
+		c.strokeStyle = 'rgba(140,160,255,0.085)'; c.lineWidth = 1.6; c.beginPath();
+		for (const L of G) L.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+		for (let i = 0; i <= 19; i++) G.forEach((L, j) => (j ? c.lineTo(L[i][0], L[i][1]) : c.moveTo(L[i][0], L[i][1])));
+		c.stroke();
+		const noeud = halo(S.teinte0 + 200, 32, 0.12);
+		for (const L of G) for (const [x, y, d] of L) if (d > 2.5) { const s = 5 + Math.min(20, d * 0.62); c.globalAlpha = Math.min(0.85, d / 26); c.drawImage(noeud, x - s, y - s, s * 2, s * 2); }
+		c.globalAlpha = 1;
 		const lu = c.createRadialGradient(cx, cy, 30, cx, cy, 620);
 		lu.addColorStop(0, 'rgba(60,70,170,0.30)'); lu.addColorStop(1, 'rgba(0,0,0,0)');
 		c.fillStyle = lu; c.fillRect(0, 0, 1080, 1920);
@@ -54,7 +78,14 @@ export const Echappe: React.FC<{accroche?: string; regleTexte?: string; finTexte
 			c.fillStyle = g; c.fillRect(0, 0, 1080, 1920);
 		}
 		const brise = S.anneaux.reduce((m, a) => (a.casse !== null && a.casse <= t ? Math.max(m, a.casse) : m), -9), choc = Math.exp(-(t - brise) * 6.5);
+		// le nombre qui compte, en très grand derrière le jeu : les anneaux qui restent, ou les balles
+		const grand = S.regle === 'couches' ? nA - kB : S.regle === 'naissance' ? S.naissances.filter((x) => x <= t).length : 0;
+		if (grand > 0 && !fini) {
+			const tG = S.regle === 'couches' ? tB : Math.max(-9, ...S.naissances.filter((x) => x <= t && x > 0)), kG = Math.exp(-(t - tG) / 0.22);
+			c.save(); c.globalCompositeOperation = 'source-over'; c.translate(cx, cy); c.scale(1 + 0.45 * kG, 1 + 0.45 * kG); c.font = `900 430px ${INTER}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = `rgba(150,168,255,${(0.085 + 0.4 * kG).toFixed(3)})`; c.fillText(String(grand), 0, 22); c.restore(); c.globalCompositeOperation = 'lighter';
+		}
 		c.save();
+		c.translate(cx, cy); c.scale(zC, zC); c.translate(-cx, -cy);
 		if (choc > 0.02) { c.translate(cx + Math.sin(t * 71) * 13 * choc, cy + Math.cos(t * 59) * 11 * choc); c.scale(1 + 0.03 * choc, 1 + 0.03 * choc); c.translate(-cx, -cy); }
 
 		// les anneaux
@@ -85,7 +116,15 @@ export const Echappe: React.FC<{accroche?: string; regleTexte?: string; finTexte
 				return;
 			}
 			const estActif = k === actif || S.regle !== 'couches';
-			const intens = estActif ? 1 : 0.42;
+			const cache = zC > 1.01 ? borne((512 - a.R * zC) / 40) : 1; if (cache <= 0) return;   // un anneau plus grand que la place du jeu attend son tour : il ne passe jamais derrière les textes
+			const intens = (estActif ? 1 : 0.42) * cache;
+			// l'anneau touché vibre : la bosse part du choc et court des deux côtés
+			const V = chocs.filter((r) => t - r[0] < 0.5 && Math.abs(Math.hypot(r[2] - cx, r[3] - cy) - a.R) < 46).map((r) => [t - r[0], Math.atan2(r[3] - cy, r[2] - cx)]);
+			const tracer = (d0: number, d1: number) => {
+				c.beginPath(); if (!V.length) { c.arc(cx, cy, a.R, d0, d1); return; }
+				const pas = Math.max(40, Math.round((a.R * (d1 - d0)) / 14));
+				for (let q = 0; q <= pas; q++) { const an = d0 + ((d1 - d0) * q) / pas; let r = a.R; for (const [u, a0] of V) { const e = Math.abs(((((an - a0) % 6.2832) + 9.4248) % 6.2832) - 3.1416) * a.R, w = (e - 900 * u) / 46; r += 17 * Math.exp(-u * 6.5) * (Math.exp(-w * w) + 0.7 * Math.exp(-(e * e) / 2600) * Math.cos(u * 62)); } const x = cx + Math.cos(an) * r, y = cy + Math.sin(an) * r; if (q) c.lineTo(x, y); else c.moveTo(x, y); }
+			};
 			const debut = go + a.ouverture / 2, finA = go - a.ouverture / 2 + 2 * Math.PI;
 			let trait: string | CanvasGradient;
 			if (S.regle === 'couches') trait = teinte(h0, 100, 62, 1);
@@ -94,11 +133,11 @@ export const Echappe: React.FC<{accroche?: string; regleTexte?: string; finTexte
 				if (g) { for (let q = 0; q <= 12; q++) g.addColorStop(q / 12, teinte(h0 + q * 30, 100, 62, 1)); trait = g; } else trait = teinte(h0, 100, 62, 1);
 			}
 			for (const [w, al] of [[34, 0.07], [18, 0.16], [9, 0.5], [4, 0.95]] as [number, number][]) {
-				c.globalAlpha = al * intens; c.strokeStyle = trait; c.lineWidth = w; c.lineCap = 'round';
-				c.beginPath(); c.arc(cx, cy, a.R, debut, finA); c.stroke();
+				c.globalAlpha = Math.min(1, al * intens * (V.length ? 1.35 : 1)); c.strokeStyle = trait; c.lineWidth = w; c.lineCap = 'round'; c.lineJoin = 'round';
+				tracer(debut, finA); c.stroke();
 			}
 			c.globalAlpha = 0.9 * intens; c.strokeStyle = 'rgba(255,255,255,0.8)'; c.lineWidth = 1.6;
-			c.beginPath(); c.arc(cx, cy, a.R, debut, finA); c.stroke();
+			tracer(debut, finA); c.stroke();
 			c.globalAlpha = 1;
 			// les deux bords de l'ouverture : deux points blancs
 			for (const ang of [debut, finA]) {
@@ -134,6 +173,7 @@ export const Echappe: React.FC<{accroche?: string; regleTexte?: string; finTexte
 			const [tr, i, x, y] = S.rebonds[j]; const dt = t - tr; if (dt > 0.4) break;
 			const e = Math.exp(-dt / 0.12), s = 26 + 60 * e;
 			c.globalAlpha = 0.9 * e; c.drawImage(halo(S.teintes[i] ?? 0, 48, 0.16), x - s, y - s, s * 2, s * 2); c.globalAlpha = 1;
+			if (nb < 9) { const ver = Math.atan2(cy - y, cx - x), u = dt / 0.4; for (let m = 0; m < 7; m++) { const an = ver + (hasard(j * 7 + m) - 0.5) * 2.6, d = (40 + 130 * hasard(j * 3 + m)) * pose(u), q = 7 * (1 - u); c.globalAlpha = 1 - u; c.drawImage(halo((S.teintes[i] ?? 0) + m * 12, 32, 0.4), x + Math.cos(an) * d - q, y + Math.sin(an) * d - q, q * 2, q * 2); } c.globalAlpha = 1; }
 		}
 		// les balles
 		for (let i = 0; i < nb; i++) {
@@ -144,7 +184,10 @@ export const Echappe: React.FC<{accroche?: string; regleTexte?: string; finTexte
 			const h = S.teintes[i], blanche = S.regle === 'naissance' && i === 0;
 			c.globalAlpha = 0.75; c.drawImage(halo(h, 48, 0.12), x - r * 2.6, y - r * 2.6, r * 5.2, r * 5.2); c.globalAlpha = 1;
 			c.globalCompositeOperation = 'source-over';
-			c.drawImage(blanche ? billeBrillante(h, 64, 92) : billeBrillante(h, 64, 56), x - r, y - r, r * 2, r * 2);
+			// elle s'écrase un instant contre l'anneau, puis reprend sa forme
+			const dernierChoc = [...chocs].reverse().find((q2) => q2[1] === i), uC = dernierChoc ? t - dernierChoc[0] : 9, ecrase = uC < 0.22 ? 0.26 * Math.exp(-uC / 0.05) * Math.cos(uC * 40) : 0;
+			c.save(); c.translate(x, y); if (dernierChoc && ecrase) { const an = Math.atan2(dernierChoc[3] - cy, dernierChoc[2] - cx); c.rotate(an); c.scale(1 - ecrase, 1 + ecrase * 0.8); c.rotate(-an); }
+			c.drawImage(blanche ? billeBrillante(h, 64, 92) : billeBrillante(h, 64, 56), -r, -r, r * 2, r * 2); c.restore();
 			c.globalCompositeOperation = 'lighter';
 			// la balle suivie (la plus ancienne) porte un cercle blanc quand il y en a plusieurs
 			if (i === 0 && nb > 1 && S.regle !== 'naissance') { c.strokeStyle = 'rgba(255,255,255,0.75)'; c.lineWidth = 3; c.beginPath(); c.arc(x, y, r + 12, 0, Math.PI * 2); c.stroke(); }
@@ -219,10 +262,10 @@ export const Echappe: React.FC<{accroche?: string; regleTexte?: string; finTexte
 		<AbsoluteFill style={{background: '#070812'}}>
 			<ToilePhysique dessin={dessin} />
 			<AbsoluteFill style={{alignItems: 'center', pointerEvents: 'none'}}>
-				<div style={{marginTop: 190, width: 980, textAlign: 'center', fontFamily: INTER, fontWeight: 900, fontSize: titre.length > 34 ? 70 : 84, lineHeight: 1.08, color: '#fff', letterSpacing: -1, textShadow: '0 0 30px rgba(140,160,255,0.55), 0 6px 0 rgba(0,0,0,0.4)', textWrap: 'balance'} as React.CSSProperties}>{titre}</div>
+				<div style={{marginTop: 190, width: 980, textAlign: 'center', fontFamily: INTER, fontWeight: 900, fontSize: titre.length > 34 ? 70 : 84, lineHeight: 1.08, color: '#fff', letterSpacing: -1, textShadow: '0 0 30px rgba(140,160,255,0.55), 0 6px 0 rgba(0,0,0,0.4)', textWrap: 'balance'} as React.CSSProperties}><TitreVivant texte={titre} t={t} /></div>
 				<div style={{marginTop: 26, display: 'flex', gap: 22}}>
 					{pilule('Rebonds', nbRebonds.toLocaleString('fr-FR'), pop)}
-					{pilule(deuxieme[0], deuxieme[1])}
+					{pilule(deuxieme[0], deuxieme[1], S.regle === 'couches' ? 1 + 0.55 * Math.exp(-(t - tB) / 0.16) : 1)}
 					{pilule('Temps', `${Math.floor(chrono / 60)}:${String(Math.floor(chrono % 60)).padStart(2, '0')}`)}
 				</div>
 				{/* 3.33 : la règle sous les compteurs (avant, sous le cercle : la légende des applications la cachait) */}

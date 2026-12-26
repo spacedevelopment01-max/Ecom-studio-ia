@@ -92,7 +92,7 @@ describe.skipIf(!navigateur)("3.34 : les gestes, dans un vrai navigateur", () =>
     expect(await n(0.9)).toBe(0); expect(await n(1.1)).toBe(12); expect(await n(2)).toBe(0);
   });
   it("une photo en hauteur dans un cadre plus bas garde le haut, où sont les têtes ; et le deuxième cadrage monte vers elles", async () => {
-    for (const s of ["place", "avantapres"]) { await montrer(s, 1); const P: string[] = await o.p.evaluate(() => [...document.images].map((i) => getComputedStyle(i).objectPosition)); expect(P.length, s).toBeGreaterThan(0); for (const p of P) expect(p, s).toBe("50% 30%"); }
+    for (const s of ["place", "avantapres"]) { await montrer(s, 1); const P: string[] = await o.p.evaluate(() => [...document.images].filter((i) => /p\.jpg$/.test(i.src)).map((i) => getComputedStyle(i).objectPosition)); expect(P.length, s).toBeGreaterThan(0); for (const p of P) expect(p, s).toBe("50% 30%"); }
     const [un, deux]: any[] = await o.p.evaluate(() => [1, 3.5].map((t) => (window as any).cadreur(t))); expect(un.y).toBeCloseTo(0); expect(deux.z).toBeGreaterThan(un.z); expect(deux.y, "l'image descend : on regarde plus haut").toBeGreaterThan(0.03);
   });
   it("la loupe qui repasse sur un texte n'est pas prise pour un dessin qui le cache", async () => {

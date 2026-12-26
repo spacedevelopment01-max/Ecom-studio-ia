@@ -109,7 +109,7 @@ describe("L'identité de la chaîne dans plus de styles", () => {
     expect(lire("moteur/src/identite.ts")).toContain("export const ACCENT = ID?.accent || '#ffd23f';");
     for (const f of ["etsi", "preferes", "duel", "classement"]) expect(lire(`moteur/src/formats/${f}.tsx`), f).toMatch(/import \{ACCENT(, SUR_ACCENT)?\} from '\.\.\/identite';/);
     expect(lire("moteur/src/formats/etsi.tsx")).toContain("background: ACCENT, color: SUR_ACCENT, fontFamily: INSTRUMENT");
-    expect(lire("moteur/src/formats/classement.tsx")).toContain("lineHeight: 0.9, color: ACCENT");
+    expect(lire("moteur/src/formats/classement.tsx")).toContain("couleur={premier ? ACCENT : '#ffffff'}");
   });
 });
 
@@ -145,16 +145,16 @@ describe("Après les vidéos d'essai jugées", () => {
     const q = lire("moteur/src/formats/quiz.tsx");
     expect(q).toContain("Math.min(dc0, compteA - choix.length * 0.25 - 0.2)");
     expect(q).not.toContain("allume ? '#fff'");
-    expect(q).toContain("allume ? ACCENT");
+    // 26 décembre 2026 : la touche lue s'enfonce un peu et sa lettre bat, sans jamais changer de couleur (ce serait un indice)
+    expect(q).toContain("appui = !apres ? (allume ? 0.4"); expect(q).toContain("couleur = !apres ? J.clair"); expect(q).toContain("bat = allume ? 1 + 0.13");
     expect(q).toContain("k = ressort(t, -0.4), k2 = ressort(t, 0.25)");
   });
   it("quiz : une vraie image derrière chaque question, jamais la réponse", () => {
     const q = lire("moteur/src/formats/quiz.tsx");
-    expect(q).toContain("image ? <Media src={image} duree={imageDuree} assombrir={0.75} />");   // 3.18 : voile de Media plus clair au milieu
-    expect((q.match(/<FondQuiz palette=\{palette\} image=\{image\}/g) || []).length).toBe(3);
+    expect(q).toContain("image ? <Media src={image} duree={imageDuree} assombrir={0.5} />");   // 26 décembre 2026 : les textes sont sur des plaques pleines, l'image peut rester claire
+    expect((q.match(/<FondQuiz palette=\{palette\} image=\{image\}/g) || []).length).toBe(2); expect(q).toContain("image ? <Media src={image} duree={imageDuree} assombrir={0.35} /> : <PlateauJeu nom=\"arches\"");
     expect(lire("recettes/styles/quiz.md")).toContain("**le sujet de la question, jamais sa réponse**");
-    expect(q).toContain("{insecable(question)}");
-    expect(q).toContain("{insecable(affirmation)}");
+    expect(q).toContain("<Enseigne texte={insecable(question)"); expect(q).toContain("<Enseigne texte={insecable(affirmation)");
   });
   it("les jeux demandent 3 leviers, pas 5 ; le piège annoncé n'est jamais marqué sur sa question", () => {
     expect(PY("import sys; sys.path.insert(0,'outils'); import juge_accroches as j; print(j.minimum('quiz'), j.minimum('dessin'), j.minimum('echappe'))").trim()).toBe("(10, 3) (10, 5) (6, 3)");
@@ -229,9 +229,9 @@ describe("Après l'essai « Histoire à l'écran »", () => {
 describe("Après l'essai « Top 5 »", () => {
   it("l'ouverture du Top est pleine dès la première image, avec une image de son sujet, et le rang sous la zone cachée", () => {
     const c = lire("moteur/src/formats/classement.tsx");
-    expect(c).toContain("k = ressort(t, -0.4)");
-    expect(c).toContain("image ? <Media src={image} duree={imageDuree} assombrir={0.48} /> : <Fond palette={palette} />");   // 3.18 : moins sombre
-    expect(c).toContain("paddingTop: 190");
+    expect(c).toContain("borne((t + 0.26 - i * 0.05) / 0.5)");   // les lettres finissent de tomber : elles sont déjà là à l'image 0
+    expect(c).toContain("image ? <Media src={image} duree={imageDuree} assombrir={0.36} /> : <PlateauJeu nom=\"escalier\" palette={palette} />");   // 3.18 : moins sombre
+    expect(Number(c.match(/position: 'absolute', top: (\d+), transformOrigin: '50% 90%', transform: chute\(0\)/)![1])).toBeGreaterThanOrEqual(190);
     expect(c).not.toContain("paddingTop: 120");
     expect(lire("recettes/styles/top.md")).toMatch(/sujet du classement est écrit à l'écran dès 0 s\*\*/);
   });

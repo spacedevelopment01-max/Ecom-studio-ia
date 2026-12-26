@@ -137,6 +137,10 @@ d'eux ne doit se retrouver dans une consigne envoyée à l'IA ni peser sur une d
   cadrage, rôle). Une métaphore juste qui fait sourire lui plaît.
 - **Publicités** : le Studio prépare et guide ; il n'engage aucune dépense de diffusion.
 - **Vocabulaire du client** : ce qu'il corrige une fois vaut pour toujours ; ses textes sont repris mot pour mot.
+- **Clap, jamais de halo** (26 décembre 2026 : « Amélioration ne veux pas dire juste mettre des halo lumineux en arrière
+  plan, je vois que tu en mets de partout et ça va pas me plaire, je veux une nette amélioration Visuel dans tout pas juste
+  un fond ») : ni halo, ni lueur, ni rayon, ni poussière lumineuse derrière les choses. Une amélioration se voit sur ce qu'on
+  regarde (personnages, objets, décors, matières, cadrage, gestes), dans chaque style, et chaque style garde son propre monde.
 - **Les vidéos se traitent en dernier.**
 
 ## Règles du produit

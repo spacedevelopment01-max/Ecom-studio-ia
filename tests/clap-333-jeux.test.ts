@@ -2,7 +2,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
+import { createRequire } from "node:module";
 import { afterAll, describe, expect, it } from "vitest";
+import { navigateur, ouvrirMoteur } from "./clap-navigateur";
 
 // Refonte (3.33) : les jeux à questions. Vu sur la première vidéo « vrai ou faux » faite par Clap seul : la voix disait deux phrases avant
 // la première question (« Vraie invention ou gros bobard ? Tu fais 4 sur 4 ? », 3,1 s) alors que le défi est déjà écrit en grand, et les
@@ -57,18 +59,35 @@ print(json.dumps([p for p in E.controler('c', 'v') if 'écrit en grand' in p['qu
 });
 
 describe("3.33 : chaque question d'un quiz a son image, en clair, au milieu du jeu", () => {
-  const Q = lire("moteur/src/formats/quiz.tsx");
-  it("l'exemple et les fiches la montrent, et l'ancienne image derrière le texte marche toujours", () => {
-    const X = lire("exemples/styles/quiz.tsx");
-    expect(X.match(/illustration=\{</g)).toHaveLength(2); expect(X.match(/illustrationApres=\{</g)).toHaveLength(2);
+  it("l'exemple et les fiches la montrent", () => {
+    const X = lire("exemples/styles/quiz.tsx").split("\n").filter((l) => !l.startsWith("//")).join("\n");
+    expect(X.match(/illustration="/g)).toHaveLength(2); expect(X.match(/illustrationApres="/g)).toHaveLength(2);
     for (const f of ["quiz", "vraifaux"]) { expect(lire(`recettes/styles/${f}.md`)).toContain("exemples/styles/quiz.tsx"); expect(lire(`recettes/styles/${f}.md`)).toContain("illustrationApres"); }
-    expect(Q.match(/if \(illustration\) return \(/g)).toHaveLength(2);
-    expect(Q.match(/<FondQuiz palette=\{palette\} image=\{image\}/g)).toHaveLength(3);
   });
-  it("tout tient entre les onglets du haut (y = 190) et les sous-titres, et la réponse ne se voit qu'après le compte à rebours", () => {
-    expect(Q).toContain("top: defi ? 292 : 190, height: 1385 - (defi ? 292 : 190)");
-    expect(Q).toContain("k = illustrationApres ? entre(t, revele, revele + 0.25) : 0");
-  });
+  // 26 décembre 2026 : les jeux en vraie 3D, regardés dans un vrai navigateur (avant, on cherchait seulement des bouts de code)
+  it.skipIf(!navigateur)("tout tient entre les onglets du haut (y = 190) et les sous-titres, et la réponse ne se voit qu'après le compte à rebours", async () => {
+    const photo = await createRequire(path.join(process.cwd(), "package.json"))("sharp")({ create: { width: 540, height: 960, channels: 3, background: "#4a6fa5" } }).jpeg().toBuffer();
+    const o = await ouvrirMoteur(D, `import React from 'react'; import {createRoot} from 'react-dom/client'; import {flushSync} from 'react-dom'; import {Sequence} from 'remotion';
+      import {chargerPolices} from './Film'; import {Quiz, VraiFaux} from './formats'; import {fichierEmo} from './relief';
+      const c = {question: 'Combien de cœurs a une pieuvre ?', choix: ['Un', 'Deux', 'Trois', 'Neuf'], bonne: 2, compteA: 1.5, reflexion: 3, defi: {total: 4}, explication: 'Et l’un des trois s’arrête.'}, i = {illustration: '🐙', illustrationApres: '❤️ ❤️ ❤️'};
+      const X = {quiz: () => <Quiz {...c} {...i} />, long: () => <Quiz {...c} choix={['Un seul, comme nous', 'Deux', 'Trois']} question="Combien de cœurs battent dans le corps d’une pieuvre géante du Pacifique ?" {...i} />, vf: () => <VraiFaux affirmation="La tour Eiffel grandit en été" reponse compteA={1.5} reflexion={3} defi={{total: 4}} explication="Le fer gonfle." {...i} />, fond: () => <Quiz {...c} image="p.jpg" />};
+      let r = null; window.fichier = fichierEmo; window.pret = async () => { await chargerPolices(); await document.fonts.ready; };
+      window.voir = async (nom, t) => { window.__f = Math.round(t * 30); if (r) r.unmount(); document.body.innerHTML = '<div id="r" style="position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:hidden"></div>'; r = createRoot(document.getElementById('r')); const E = X[nom];
+        flushSync(() => r.render(<Sequence from={0}><E /></Sequence>)); await Promise.all([...document.images].map((i) => i.decode().catch(() => {})));
+        const T = [], w = document.createTreeWalker(document.getElementById('r'), NodeFilter.SHOW_TEXT), g = document.createRange(); for (let x = w.nextNode(); x; x = w.nextNode()) if (/[\\p{L}\\d]/u.test(x.nodeValue) && x.parentElement.checkVisibility({visibilityProperty: true, opacityProperty: true})) { g.selectNodeContents(x); const q = g.getBoundingClientRect(); T.push([x.nodeValue, Math.round(q.top), Math.round(q.bottom), Math.round(q.left), Math.round(q.right)]); }
+        return {textes: T, images: [...document.images].map((i) => { const q = i.getBoundingClientRect(); return [new URL(i.src).pathname.slice(1), Math.round(q.top), Math.round(q.bottom)]; })}; };`,
+    { servir: (u) => (/p\.jpg$/.test(u) ? photo : null) }); const V = (n: string, t: number) => o.p.evaluate(([a, b]: any) => (window as any).voir(a, b), [n, t]) as Promise<any>;
+    try {
+      await o.p.evaluate(() => (window as any).pret()); const [pieuvre, coeur]: string[] = await o.p.evaluate(() => [(window as any).fichier("🐙"), (window as any).fichier("❤️")]); expect(pieuvre).toBeTruthy(); expect(coeur).toBeTruthy();
+      for (const n of ["quiz", "long", "vf"]) {
+        const avant = await V(n, 4.3), apres = await V(n, 5.4), quoi = (v: any, f: string) => v.images.filter((i: any) => i[0] === f);
+        expect(quoi(avant, pieuvre), n + " : l'image de la question").toHaveLength(1); expect(quoi(avant, coeur), n + " : rien de la réponse avant la fin").toHaveLength(0); expect(quoi(apres, coeur).length, n + " : l'image de la réponse").toBe(3);
+        for (const [f, h, b] of quoi(avant, pieuvre)) { expect(h, f).toBeGreaterThan(300); expect(b, f).toBeLessThan(1385); }
+        for (const v of [avant, apres]) for (const [x, h, b, g, d] of v.textes) { expect(h, `${n} : « ${x} »`).toBeGreaterThanOrEqual(186); expect(b, `${n} : « ${x} »`).toBeLessThanOrEqual(1390); expect(g).toBeGreaterThan(20); expect(d).toBeLessThan(1060); }
+      }
+      const f = await V("fond", 2); expect(f.images.filter((i: any) => i[0].endsWith("p.jpg")).length, "l'ancienne image derrière le texte").toBeGreaterThan(0); expect(f.textes.length).toBeGreaterThan(5);
+    } finally { await o.b.close(); }
+  }, 90000);
   it("le contrôleur compte bien les questions et leurs réponses quand elles ont une image", () => {
     expect(py(`
 import verifier as V

@@ -50,7 +50,7 @@ export function rgbDe(hex: string): [number, number, number] { return [parseInt(
 
 /* ---------- des images pré-dessinées (copiées des milliers de fois par image) ---------- */
 const sprites: Record<string, HTMLCanvasElement> = {};
-const toile = (l: number, h = l) => { const cv = document.createElement('canvas'); cv.width = l; cv.height = h; return cv; };
+export const toile = (l: number, h = l) => { const cv = document.createElement('canvas'); cv.width = l; cv.height = h; return cv; };
 /** un halo lumineux : cœur blanc, puis la couleur, qui s'éteint */
 export function halo(h: number, r = 48, coeur = 0.2): HTMLCanvasElement {
 	const k = `h${Math.round(h)}-${r}-${coeur}`;
@@ -82,6 +82,22 @@ export function billeHex(hex: string, r = 16): HTMLCanvasElement {
 	g.addColorStop(0.3, m(1)); g.addColorStop(0.78, m(0.66)); g.addColorStop(1, m(0.4));
 	c.fillStyle = g; c.beginPath(); c.arc(r, r, r - 0.5, 0, Math.PI * 2); c.fill();
 	return (sprites[k] = cv);
+}
+
+/** une lueur ronde d'une couleur « #rrggbb » : pleine au milieu, éteinte au bord (traînées, projecteurs, éclats) */
+export function lueurHex(hex: string, r = 32, coeur = 0): HTMLCanvasElement {
+	const k = `l${hex}-${r}-${coeur}`;
+	if (sprites[k]) return sprites[k];
+	const [R, G, B] = rgbDe(hex), cv = toile(r * 2), c = cv.getContext('2d')!, g = c.createRadialGradient(r, r, 0, r, r, r);
+	if (coeur) g.addColorStop(0, 'rgba(255,255,255,1)');
+	g.addColorStop(coeur, `rgba(${R},${G},${B},1)`); g.addColorStop(coeur + (1 - coeur) * 0.4, `rgba(${R},${G},${B},0.42)`); g.addColorStop(1, `rgba(${R},${G},${B},0)`);
+	c.fillStyle = g; c.fillRect(0, 0, r * 2, r * 2);
+	return (sprites[k] = cv);
+}
+/** une image dessinée une seule fois par onglet, puis recopiée à chaque image de la vidéo (un fond, un sol, une tribune) */
+export function uneFois(cle: string, l: number, h: number, peindre: (c: CanvasRenderingContext2D) => void): HTMLCanvasElement {
+	if (!sprites[cle]) { const cv = toile(l, h); peindre(cv.getContext('2d')!); sprites[cle] = cv; }
+	return sprites[cle];
 }
 
 /* ---------- un hasard fixe (le même à chaque image) pour les éclats et les étincelles ---------- */

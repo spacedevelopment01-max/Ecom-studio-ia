@@ -16,22 +16,45 @@
 import React, {useMemo} from 'react';
 import {AbsoluteFill, useCurrentFrame} from 'remotion';
 import {INTER} from './base';
-import {ToilePhysique, useDonnees, useOctets, teinte, halo, billeBrillante, billeHex, borne, compter, typo, IPS} from './physique';
+import {ToilePhysique, useDonnees, useOctets, teinte, halo, billeBrillante, billeHex, borne, compter, hasard, lueurHex, toile, uneFois, typo, IPS} from './physique';
 import {dessinerMotif} from './hypno';
 import {tailleLigne} from './trait';
 import {grouperMots, motsEcrits, LARGE} from '../groupes';
+import {TitreVivant, pose, useDureePlan, useTempsFilm} from '../vie';
+import {ACCENT} from '../identite';
 
 const MI = 960;   // la ligne qui coupe l'écran en deux
 
 /** la moitié haute : tout ce qui est dedans est coupé à 960 px. `plein` : le contenu est dessiné en 1080 × 1920 (un plan
- *  de dessin animé) et on en montre la bande qui commence à `decalage` px (480 = le milieu). */
-export const Haut: React.FC<{children: React.ReactNode; plein?: boolean; decalage?: number; fond?: string}> = ({children, plein, decalage = 480, fond = '#000'}) => (
-	<div style={{position: 'absolute', left: 0, top: 0, width: 1080, height: MI, overflow: 'hidden', background: fond}}>
-		<div style={{position: 'absolute', left: 0, top: plein ? -decalage : 0, width: 1080, height: plein ? 1920 : MI}}>{children}</div>
-	</div>
-);
+ *  de dessin animé) et on en montre la bande qui commence à `decalage` px (480 = le milieu). La caméra n'est jamais posée : chaque image
+ *  arrive d'un coup (un élan et un éclair de lumière), puis avance doucement jusqu'à la suivante. */
+export const Haut: React.FC<{children: React.ReactNode; plein?: boolean; decalage?: number; fond?: string}> = ({children, plein, decalage = 480, fond = '#000'}) => {
+	const f = useCurrentFrame(), t = f / IPS, film = useTempsFilm(), d = Math.max(0.5, useDureePlan()), debut = film - t, premier = debut < 0.1, n = Math.round(debut * 7.3), cote = n % 2 ? 1 : -1;
+	const e = premier ? 0 : 1 - pose(t / 0.42), z = 1.02 + 0.055 * Math.min(1, t / d) + 0.2 * e, x = 11 * Math.sin(t * 0.7 + n) + cote * 58 * e, y = 7 * Math.cos(t * 0.6 + n) + (n % 3 ? 0 : -40 * e);
+	return (
+		<div style={{position: 'absolute', left: 0, top: 0, width: 1080, height: MI, overflow: 'hidden', background: fond}}>
+			<div style={{position: 'absolute', left: 0, top: plein ? -decalage : 0, width: 1080, height: plein ? 1920 : MI, transformOrigin: `540px ${plein ? decalage + MI / 2 : MI / 2}px`, transform: `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${z.toFixed(4)}) rotate(${(cote * 2.4 * e).toFixed(3)}deg)`}}>{children}</div>
+			{!premier && t < 0.26 && <div style={{position: 'absolute', inset: 0, background: `linear-gradient(${cote > 0 ? 100 : 80}deg, rgba(255,255,255,.15), rgba(255,244,214,.85) 50%, rgba(255,255,255,.15))`, opacity: 0.8 * Math.pow(1 - t / 0.26, 2)}} />}
+			<div style={{position: 'absolute', left: 0, right: 0, bottom: 0, height: 330, background: 'linear-gradient(180deg, rgba(4,4,12,0), rgba(4,4,12,.55))'}} />
+		</div>
+	);
+};
+
+/** la ligne qui sépare l'histoire et l'animation : elle vibre à chaque mot de la voix, comme une corde */
+const Corde: React.FC<{mots: Mot[]; t: number}> = ({mots, t}) => {
+	let force = 0.06; for (const m of mots) if (t >= m.s && t < m.s + 0.7) force += Math.exp(-(t - m.s) / 0.17) * Math.min(1, 0.35 + m.w.length * 0.07);
+	const P: string[] = []; for (let i = 0; i <= 90; i++) { const u = i / 90, env = Math.pow(Math.sin(Math.PI * u), 1.4) * Math.min(1.25, force); P.push(`${i ? 'L' : 'M'}${(u * 1080).toFixed(0)},${(30 + env * (17 * Math.sin(u * 31 - t * 23) + 9 * Math.sin(u * 57 + t * 31))).toFixed(1)}`); }
+	return (
+		<svg width={1080} height={60} style={{position: 'absolute', left: 0, top: MI - 30}}>
+			<defs><linearGradient id="corde"><stop offset="0" stopColor={ACCENT} stopOpacity="0" /><stop offset="0.2" stopColor={ACCENT} /><stop offset="0.5" stopColor="#fff" /><stop offset="0.8" stopColor={ACCENT} /><stop offset="1" stopColor={ACCENT} stopOpacity="0" /></linearGradient></defs>
+			<path d={P.join('')} fill="none" stroke="url(#corde)" strokeWidth={16} strokeOpacity={0.2 + 0.2 * Math.min(1, force)} /><path d={P.join('')} fill="none" stroke="url(#corde)" strokeWidth={5} />
+		</svg>
+	);
+};
 
 type Mot = {w: string; s: number; e: number};
+/** le mot qu'on dit bondit, puis se repose */
+const elanMot = (dt: number) => (dt < -0.03 || dt > 0.4 ? 0 : Math.sin(Math.min(1, (dt + 0.03) / 0.16) * Math.PI) * 0.75 + 0.25 * Math.exp(-(dt + 0.03) / 0.12));
 /** les sous-titres mot par mot, en bas de la moitié haute (le mot dit passe en jaune), et le titre de l'histoire */
 export const SousTitresHaut: React.FC<{mots: Mot[]; titre?: string; partie?: string; y?: number; parGroupe?: number}> = ({mots, titre, partie, y = 760, parGroupe = 4}) => {
 	const t = useCurrentFrame() / IPS;
@@ -46,19 +69,19 @@ export const SousTitresHaut: React.FC<{mots: Mot[]; titre?: string; partie?: str
 			{titre && (
 				<div style={{position: 'absolute', top: 185, left: 0, right: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14}}>
 					{partie && <div style={{padding: '8px 22px', borderRadius: 999, background: 'rgba(30,20,60,0.75)', fontFamily: INTER, fontWeight: 900, fontSize: 30, letterSpacing: 2, color: '#fff'}}>{partie}</div>}
-					<div style={{width: 940, textAlign: 'center', fontFamily: INTER, fontWeight: 900, fontSize: 62, lineHeight: 1.1, color: '#fff', textShadow: '0 4px 18px rgba(0,0,0,0.55), 0 3px 0 rgba(0,0,0,0.35)', textWrap: 'balance'} as React.CSSProperties}>{typo(titre)}</div>
+					<div style={{width: 940, textAlign: 'center', fontFamily: INTER, fontWeight: 900, fontSize: 62, lineHeight: 1.1, color: '#fff', textShadow: '0 4px 18px rgba(0,0,0,0.55), 0 3px 0 rgba(0,0,0,0.35)', textWrap: 'balance'} as React.CSSProperties}><TitreVivant texte={typo(titre)} t={t} /></div>
 				</div>
 			)}
 			{gr && (
 				<div style={{position: 'absolute', left: 0, right: 0, top: y, display: 'flex', justifyContent: 'center'}}>
-					<div data-sous-titres style={{maxWidth: 980, textAlign: 'center', lineHeight: 1.08, transform: `scale(${0.94 + 0.06 * k})`}}>
+					<div data-sous-titres style={{maxWidth: 980, textAlign: 'center', lineHeight: 1.08, transform: `translateY(${(26 * (1 - pose(k))).toFixed(1)}px) scale(${(0.9 + 0.1 * pose(k)).toFixed(3)})`}}>
 						{gr.map((m, j) => (
-							<span key={j} style={{display: 'inline-block', margin: `0 ${taille * 0.16}px`, fontFamily: INTER, fontWeight: 900, fontSize: taille, color: t >= m.s - 0.03 ? '#FFD23F' : '#fff', WebkitTextStroke: '14px #0c0a14', paintOrder: 'stroke fill', textShadow: '0 6px 0 rgba(0,0,0,0.35)'} as React.CSSProperties}>{ecrits[j]}</span>
+							<span key={j} style={{transform: `translateY(${(-9 * elanMot(t - m.s)).toFixed(1)}px) scale(${(1 + 0.13 * elanMot(t - m.s)).toFixed(3)}) rotate(${((j % 2 ? 1.6 : -1.6) * elanMot(t - m.s)).toFixed(2)}deg)`, display: 'inline-block', margin: `0 ${taille * 0.16}px`, fontFamily: INTER, fontWeight: 900, fontSize: taille, color: t >= m.s - 0.03 ? '#FFD23F' : '#fff', WebkitTextStroke: '14px #0c0a14', paintOrder: 'stroke fill', textShadow: '0 6px 0 rgba(0,0,0,0.35)'} as React.CSSProperties}>{ecrits[j]}</span>
 						))}
 					</div>
 				</div>
 			)}
-			<div style={{position: 'absolute', left: 0, right: 0, top: MI - 3, height: 6, background: 'linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,0.55), rgba(255,255,255,0))'}} />
+			<Corde mots={mots} t={t} />
 		</AbsoluteFill>
 	);
 };
@@ -73,9 +96,17 @@ type MotifFond = {mode: 'motif'; motif: string};
 type Fond = (Galton | Pendules | Anneaux | MotifFond) & {graine: number; binaire: boolean};
 
 function cadre(c: CanvasRenderingContext2D) {
-	const g = c.createLinearGradient(0, MI, 0, 1920);
-	g.addColorStop(0, '#07070d'); g.addColorStop(1, '#0d0b18');
-	c.fillStyle = g; c.fillRect(0, MI, 1080, 960);
+	c.drawImage(uneFois('hypno-salle', 1080, 960, (q) => {
+		const g = q.createRadialGradient(540, 420, 60, 540, 480, 820); g.addColorStop(0, '#1b1838'); g.addColorStop(0.55, '#0e0c1e'); g.addColorStop(1, '#05050b'); q.fillStyle = g; q.fillRect(0, 0, 1080, 960);
+		for (let i = 0; i < 90; i++) { q.fillStyle = `rgba(200,205,255,${0.03 + 0.07 * hasard(i * 3)})`; q.beginPath(); q.arc(hasard(i) * 1080, hasard(i * 7) * 960, 1 + 2.4 * hasard(i * 5), 0, Math.PI * 2); q.fill(); }
+	}), 0, MI);
+}
+/** la lumière d'une vraie caméra, sur toutes les animations du bas : ce qui brille déborde un peu, les coins s'assombrissent */
+let petite: HTMLCanvasElement | null = null;
+function lumiere(c: CanvasRenderingContext2D, t: number) {
+	petite = petite || toile(120, 108); const q = petite.getContext('2d')!; q.globalCompositeOperation = 'copy'; q.imageSmoothingQuality = 'high'; q.drawImage(c.canvas, 0, MI, 1080, 960, 0, 0, 120, 108);
+	c.save(); c.beginPath(); c.rect(0, MI, 1080, 960); c.clip(); c.globalCompositeOperation = 'screen'; c.globalAlpha = 0.4 + 0.05 * Math.sin(t * 1.7); c.imageSmoothingQuality = 'high'; c.drawImage(petite, 0, 0, 120, 108, -14, MI - 14, 1108, 988);
+	c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.drawImage(uneFois('hypno-coins', 1080, 960, (z) => { const g = z.createRadialGradient(540, 480, 430, 540, 480, 780); g.addColorStop(0, 'rgba(2,2,8,0)'); g.addColorStop(1, 'rgba(2,2,8,.62)'); z.fillStyle = g; z.fillRect(0, 0, 1080, 960); const h = z.createLinearGradient(0, 0, 0, 90); h.addColorStop(0, 'rgba(2,2,8,.7)'); h.addColorStop(1, 'rgba(2,2,8,0)'); z.fillStyle = h; z.fillRect(0, 0, 1080, 90); }), 0, MI); c.restore();
 }
 
 function dessinGalton(c: CanvasRenderingContext2D, S: Galton, T: Float32Array, t: number) {
@@ -119,6 +150,9 @@ function dessinGalton(c: CanvasRenderingContext2D, S: Galton, T: Float32Array, t
 			if (n === 0) return;
 			const k0 = Math.max(0, Math.min(n - 1, Math.floor(q))), k1 = Math.min(n - 1, k0 + 1), u = borne(q - k0);
 			X = T[(o + k0) * 2] + (T[(o + k1) * 2] - T[(o + k0) * 2]) * u; Y = T[(o + k0) * 2 + 1] + (T[(o + k1) * 2 + 1] - T[(o + k0) * 2 + 1]) * u;
+			for (let m = 1; m < 7; m++) { const q2 = Math.max(0, k0 - m), r = rb * (1 - m / 8); c.globalAlpha = 0.3 * (1 - m / 7); c.drawImage(sp, T[(o + q2) * 2] - r, T[(o + q2) * 2 + 1] - r, r * 2, r * 2); }
+			c.globalAlpha = 1;
+			const lig = Math.round((Y - y0) / dy); if (lig >= 0 && lig < S.lignes) { const dec = (lig % 2) * 0.5, xk = 540 + (Math.round((X - 540) / dx - dec) + dec) * dx, yk = y0 + lig * dy, d = Math.hypot(X - xk, Y - yk); if (d < rb + rp + 9) { const e = 1 - Math.max(0, d - rb - rp) / 9, w = rp * 5; c.globalAlpha = 0.62 * e; c.drawImage(lueurHex(col, 32, 0.25), xk - w, yk - w, w * 2, w * 2); c.globalAlpha = 1; } }
 		}
 		c.drawImage(sp, X - rb, Y - rb, rb * 2, rb * 2);
 	});
@@ -225,6 +259,7 @@ export const FondHypnotique: React.FC = () => {
 		else if (S.mode === 'galton') dessinGalton(c, S, T as Float32Array, t);
 		else if (S.mode === 'pendules') dessinPendules(c, S, t);
 		else dessinAnneaux(c, S, T as Float32Array, temps, t);
+		lumiere(c, t);
 	};
 	return <AbsoluteFill style={{background: '#000'}}><ToilePhysique dessin={dessin} /></AbsoluteFill>;
 };

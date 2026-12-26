@@ -154,7 +154,9 @@ describe("4. Le défi des jeux reste en haut de la première question", () => {
   it("les quatre jeux acceptent `defi` et le montrent déjà net à la première image", () => {
     expect(lire("moteur/src/formats/base.tsx")).toContain("export const BandeauDefi");
     // 3.33 : quatre dans quiz.tsx, le quiz et le vrai ou faux ont chacun deux pages (avec une image au milieu du jeu, ou sans)
-    for (const [f, n] of [["quiz.tsx", 4], ["emojis.tsx", 1]] as const) expect(lire("moteur/src/formats/" + f).split("<BandeauDefi").length - 1, f).toBe(n);
+    // 26 décembre 2026 : une seule page de jeu (PageJeu) pour le quiz et le vrai ou faux, avec ou sans image : le défi y est écrit une fois
+    for (const f of ["quiz.tsx", "emojis.tsx"]) expect(lire("moteur/src/formats/" + f).split("<BandeauDefi").length - 1, f).toBe(1);
+    expect(lire("moteur/src/formats/quiz.tsx").split("<PageJeu J={J} defi={defi}").length - 1).toBe(2);
     expect(lire("moteur/src/formats/intrus.tsx")).toContain("defi={defi}");
   });
 });
