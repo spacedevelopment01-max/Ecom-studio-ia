@@ -9,6 +9,7 @@ import personnageCourant from '../courante/personnage.json';
 import {dessinerPersonnage, anglesPose, estGeste, etatGeste, GesteQuotidien} from '../personnage/dessin';
 import {BALOO, BRICOLAGE, INSTRUMENT, useTA, useTempsVideo, usePolicesA, val, Anime, etat, Suite, ressortA, entreA, boucheA, hasard, insec, GROUPES_A, BAS_ST, tailleLigne} from './trait';
 import {LARGE} from '../groupes';
+import {Eclat, Particules, Reflet, corps, useArrivee, useTempsFilm} from '../vie';
 import {pousse} from '../mouvement';
 
 export type PosePres = 'repos' | 'parle' | 'montre' | 'explique' | 'bras_ouverts' | 'index' | 'pouce' | 'reflechit' | 'haussement' | GesteQuotidien;
@@ -83,7 +84,7 @@ export const Personnage: React.FC<{config?: Record<string, string>; pose?: Suite
 	const geste = estGeste(p1) ? p1 : estGeste(p0) ? p0 : undefined, gesteK = estGeste(p1) ? (estGeste(p0) ? 1 : k) : 1 - k;
 	const mix = (u: any[], v: any[]) => [u[0] + (v[0] - u[0]) * k, u[1] + (v[1] - u[1]) * k, k < 0.5 ? u[2] : v[2]];
 	const brasG = mix(a0.gauche, a1.gauche), brasD = mix(a0.droit, a1.droit);
-	const [ex] = etat<ExpressionPres>(expression, t, 'sourire');
+	const [ex, , de] = etat<ExpressionPres>(expression, t, 'sourire');
 	// la bouche : elle s'ouvre à chaque syllabe du mot dit (lissée pour ne pas claquer)
 	const bouche = parle ? Math.min(1, lisse(boucheA, tv) * 0.9) : 0;
 	// les yeux : un clignement toutes les 3 à 5 secondes
@@ -92,7 +93,7 @@ export const Personnage: React.FC<{config?: Record<string, string>; pose?: Suite
 	const rg = val(regard, t, p1 === 'montre' ? cote * 0.85 : Math.sin(tv * 0.37) * 0.15, 0.3);
 	const svg = dessinerPersonnage(config || personnageCourant, {bouche, yeux, expression: ex, regard: rg, regardY: p1 === 'montre' ? -0.4 : 0, cote, t: tv, bras: {gauche: brasG, droit: brasD}, id: 'pres', geste, gesteK});
 	const h = largeur * 1000 / 600;
-	return <svg viewBox="0 0 600 1000" width={largeur} height={h} style={{position: 'absolute', left: x - largeur / 2, top: y, overflow: 'visible'}} dangerouslySetInnerHTML={{__html: svg}} />;
+	return <svg viewBox="0 0 600 1000" width={largeur} height={h} style={{position: 'absolute', left: x - largeur / 2, top: y, overflow: 'visible', transform: corps(tv, bouche, de > 0.05 ? t - de : 9), transformOrigin: '50% 100%'}} dangerouslySetInnerHTML={{__html: svg}} />;
 };
 
 // ---------- les paroles dans une bulle, groupe par groupe ----------
@@ -124,26 +125,32 @@ const Bulle: React.FC<{gauche: number; largeur: number; bas: number; versX: numb
 export const PlanPresentateur: React.FC<{decor?: DecorPres; cote?: 'gauche' | 'droite'; pose?: Suite<PosePres>; expression?: Suite<ExpressionPres>; regard?: Anime; titre?: string; accent?: string; cadrage?: Anime; tableau?: boolean; titreTableau?: string; sousTitres?: boolean; personnage?: Record<string, string>; children?: React.ReactNode}> = ({decor = 'classe', cote = 'droite', pose = 'parle', expression = 'sourire', regard, titre, accent, cadrage, tableau = true, titreTableau, sousTitres = true, personnage, children}) => {
 	usePolicesA();
 	const t = useTA(), T = TABLEAUX[decor] || TABLEAUX.classe;
-	const droite = cote === 'droite', cx = droite ? 790 : 290, versTableau = droite ? -1 : 1;
-	const z = val(cadrage, t, 1, 0.6) * (1 + pousse(t, 0.006, 0.05));
+	const droite = cote === 'droite', cx = droite ? 832 : 248, versTableau = droite ? -1 : 1;
+	// 3.34 : la caméra se pose puis avance ; la pièce, le tableau et lui ne sont pas à la même distance. Il se tient plus au bord, un peu
+	// plus petit : ses cheveux ne cachent plus la fin des lignes du tableau
+	const film = useTempsFilm(), arr = useArrivee(0.5), z = val(cadrage, t, 1, 0.6) * (1 + pousse(t, 0.02, 0.07)) * (1 + 0.09 * (1 - arr.k)), loin = 1.03 + (z - 1) * 0.6, mx = Math.sin(film * 0.55) * 8 + (1 - arr.k) * 70 * arr.sens, my = Math.cos(film * 0.43) * 5;
+	const cam = (e: number, p: number): React.CSSProperties => ({position: 'absolute', inset: 0, transform: `translate(${(mx * p).toFixed(2)}px, ${(my * p).toFixed(2)}px) scale(${e.toFixed(5)})`, transformOrigin: `${cx}px 1060px`});
 	const tabX = droite ? 40 : 440, tabY = 380, tabW = 600, tabH = 640;   // 3.17 (audit) : le titre descend sous les onglets, le tableau suit
 	const kt = ressortA(t, 0, 200, 16);
 	return (
 		<TabCtx.Provider value={T}>
 			<AbsoluteFill style={{background: '#000', overflow: 'hidden'}}>
-				<div data-gros-plan={z > 1.15 ? 1 : undefined} style={{position: 'absolute', inset: 0, transform: `scale(${z})`, transformOrigin: `${cx}px 1060px`}}>
-					<Fond decor={decor} t={t} />
+				<div data-decor style={cam(loin, 0.4)}><Fond decor={decor} t={t} /></div>
+				<AbsoluteFill style={{background: `radial-gradient(760px 900px at ${(cx + 120 * Math.sin(film * 0.29)).toFixed(0)}px 620px, rgba(255,244,214,.26), rgba(255,244,214,0) 70%)`}} />
+				<Particules type="poussiere" t={film} nombre={12} couleur="#fff6dc" force={0.6} />
+				<div data-gros-plan={z > 1.15 ? 1 : undefined} style={cam(z, 1)}>
 					{tableau && (
 						<div style={{position: 'absolute', left: tabX, top: tabY, width: tabW, height: tabH, borderRadius: T.ecran ? 30 : 16, background: T.fond, border: `${T.ecran ? 10 : 22}px solid ${T.bord}`, boxShadow: T.ecran ? `0 0 60px ${T.bord}66, 0 24px 0 rgba(0,0,0,.25)` : '0 24px 0 rgba(0,0,0,.18)', boxSizing: 'border-box', overflow: 'hidden', transform: `scale(${0.96 + 0.04 * kt})`}}>
 							{!T.ecran && T.fond !== '#ffffff' && T.fond !== '#fbfcfd' && <div style={{position: 'absolute', inset: 0, background: 'radial-gradient(ellipse at 30% 20%, rgba(255,255,255,.10), transparent 60%)'}} />}
 							{titreTableau && <div style={{position: 'absolute', left: 0, right: 0, top: 24, textAlign: 'center', fontFamily: T.police, fontWeight: 800, fontSize: 50, color: T.accent, letterSpacing: 1}}>{insec(titreTableau)}</div>}
 							<div style={{position: 'absolute', inset: 0}}>{children}</div>
+							<Reflet t={t - 0.15} duree={0.9} force={0.16} />
 						</div>
 					)}
-					<Personnage config={personnage} pose={pose} expression={expression} regard={regard} cote={versTableau} x={cx} y={630} largeur={760} />
+					<Personnage config={personnage} pose={pose} expression={expression} regard={regard} cote={versTableau} x={cx} y={730} largeur={700} />
 				</div>
 				{titre && <TitrePres texte={titre} accent={accent} />}
-				{sousTitres && <Bulle gauche={droite ? 40 : 420} largeur={520} bas={BAS_ST} versX={droite ? 700 : 380} versY={1150} />}
+				{sousTitres && <Bulle gauche={droite ? 40 : 420} largeur={520} bas={BAS_ST} versX={droite ? 738 : 342} versY={1200} />}
 			</AbsoluteFill>
 		</TabCtx.Provider>
 	);
@@ -168,7 +175,7 @@ export const Ecrit: React.FC<{lignes: string[]; debut?: number; vitesse?: number
 	let reste = Math.max(0, (t - debut) * vitesse);
 	return <div style={{position: 'absolute', left: 40, right: 40, top: y, display: 'grid', gap: 18}}>
 		{lignes.map((l, i) => { const n = Math.min(l.length, Math.floor(reste)); reste -= l.length + 4;
-			return <div key={i} style={{fontFamily: T.police, fontWeight: 800, fontSize: taille, lineHeight: 1.08, color: i === accent ? T.accent : T.encre, textShadow: T.ecran ? `0 0 18px ${T.encre}55` : 'none', minHeight: taille * 1.08}}>{insec(l.slice(0, n))}</div>; })}
+			return <div key={i} style={{fontFamily: T.police, fontWeight: 800, fontSize: taille, lineHeight: 1.08, color: i === accent ? T.accent : T.encre, textShadow: T.ecran ? `0 0 18px ${T.encre}55` : 'none', minHeight: taille * 1.08}}>{insec(l.slice(0, n))}{n > 0 && n < l.length && <span style={{display: 'inline-block', width: taille * 0.2, height: taille * 0.62, marginLeft: 8, borderRadius: 5, background: T.ecran ? T.accent : '#fff', transform: `rotate(${(28 + 16 * Math.sin(t * 40)).toFixed(1)}deg)`, boxShadow: '0 3px 6px rgba(0,0,0,.3)'}} />}</div>; })}
 	</div>;
 };
 /** un grand nombre qui compte jusqu'à sa valeur */
@@ -176,7 +183,9 @@ export const GrosChiffre: React.FC<{valeur: number; avant?: string; apres?: stri
 	const t = useTA(), T = useTableau(), k = ressortA(t, debut, 200, 12);
 	if (t < debut - 0.05) return null;
 	const v = Math.round(valeur * entreA(t, debut, debut + duree, 0, 1, Easing.out(Easing.cubic)));
-	return <div style={{position: 'absolute', left: 0, right: 0, top: y, textAlign: 'center', transform: `scale(${k})`}}>
+	const fini = t - debut - duree, coup = fini > 0 && fini < 0.3 ? 0.14 * Math.sin((fini / 0.3) * Math.PI) : 0;
+	return <div style={{position: 'absolute', left: 0, right: 0, top: y, textAlign: 'center', transform: `scale(${(k * (1 + coup)).toFixed(4)})`}}>
+		<div style={{position: 'absolute', left: '50%', top: 75}}><Eclat t={fini} ici taille={0.7} couleurs={[T.accent, T.encre]} /></div>
 		<div style={{fontFamily: T.police, fontWeight: 800, fontSize: 150, lineHeight: 1, color: T.accent}}>{avant}{v.toLocaleString('fr-FR')}{apres}</div>
 		{legende && <div style={{fontFamily: T.police, fontWeight: 800, fontSize: 44, lineHeight: 1.1, color: T.encre, marginTop: 14, padding: '0 36px'}}>{insec(legende)}</div>}
 	</div>;

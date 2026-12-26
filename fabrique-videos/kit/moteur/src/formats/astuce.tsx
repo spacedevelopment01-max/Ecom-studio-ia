@@ -6,6 +6,7 @@ import React from 'react';
 import {AbsoluteFill, Easing} from 'remotion';
 import {BRICOLAGE, INSTRUMENT, Fleche, useTA, usePolicesA, val, Anime, ressortA, entreA, hasard, insec, SousTitresA} from './trait';
 import {pousse} from '../mouvement';
+import {Decor, Particules, Reflet, TitreVivant, mele, pose, tonsDe, useArrivee, useTempsFilm} from '../vie';
 
 // ---------- les palettes ----------
 export type PaletteAstuce = {fond: string; fond2: string; rond: string; rond2: string; encre: string; accent: string; doux: string; carte: string; ombre: string; jaune: string; vert: string};
@@ -46,7 +47,7 @@ const Etapes: React.FC<{noms: string[]; actuelle: number; p: PaletteAstuce; depu
 					const fait = i < actuelle, actif = i === actuelle, kc = fait ? ressortA(t, depuis, 260, 11) : 1, ka = actif ? ressortA(t, depuis, 200, 12) : 1;
 					return (
 						<div key={i} style={{display: 'flex', alignItems: 'center', gap: 12, padding: '10px 24px 10px 10px', borderRadius: 999, fontFamily: BRICOLAGE, fontWeight: 600, fontSize: noms.length > 3 ? 26 : 30, whiteSpace: 'nowrap',
-							background: actif ? p.encre : sombre ? 'rgba(255,255,255,.12)' : 'rgba(255,255,255,.55)', color: actif ? p.fond : sombre ? '#dfe7ee' : p.doux, transform: `scale(${actif ? 0.9 + 0.1 * ka : 1})`}}>
+							background: actif ? p.encre : sombre ? 'rgba(255,255,255,.12)' : 'rgba(255,255,255,.55)', color: actif ? p.fond : sombre ? '#dfe7ee' : p.doux, boxShadow: actif ? `0 0 0 ${(4 + 5 * Math.sin(t * 4)).toFixed(1)}px ${p.jaune}66` : undefined, transform: `scale(${actif ? 0.9 + 0.16 * ka : 1})`}}>
 							<span style={{width: 50, height: 50, borderRadius: '50%', display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: 28, background: fait ? p.vert : actif ? p.jaune : '#fff', color: fait ? '#fff' : p.encre, transform: `scale(${kc})`}}>{fait ? '✓' : i + 1}</span>{n}
 						</div>
 					);
@@ -91,23 +92,28 @@ export const PlanAstuce: React.FC<{palette?: string; titre?: string; accent?: st
 	const t = useTA(), p = PALETTES_ASTUCE[palette] || PALETTES_ASTUCE.menthe;
 	const n = Math.round(val(etape, t, 0, 0.01));
 	const depuis = typeof etape === 'number' ? 0 : [...(etape as [number, number][])].reverse().find(([ti]) => t >= ti)?.[0] ?? 0;
-	const z = val(zoom, t, 1, 0.6) * (1 + pousse(t, 0.01));
+	const z = val(zoom, t, 1, 0.6) * (1 + pousse(t, 0.02, 0.06));
+	// 3.34 : le monde du sujet au bas de l'image, une lumière qui se promène, et les objets qui glissent à leur place à chaque étape
+	const film = useTempsFilm(), arr = useArrivee(), g = `translate(${((1 - arr.k) * 420 * arr.sens).toFixed(2)} 0) translate(540 850) rotate(${((1 - arr.k) * 9 * arr.sens).toFixed(3)}) translate(-540 -850)`, tons = tonsDe([p.fond2, p.fond, p.ombre]);
 	const kc = carte ? ressortA(t, carte.debut ?? 0.15, 170, 15) : 0;
 	const etiq = carte?.etiquette ?? (n > 0 && etapes && n <= etapes.length ? `Étape ${n} sur ${etapes.length}` : '');
 	return (
 		<PalCtx.Provider value={p}>
 			<AbsoluteFill style={{background: `linear-gradient(180deg, ${p.fond}, ${p.fond2})`}}>
-				<div style={{position: 'absolute', width: 360, height: 360, borderRadius: '50%', background: p.rond, left: 740 + Math.sin(t * 0.4) * 20, top: 165 + Math.cos(t * 0.3) * 15}} />
-				<div style={{position: 'absolute', width: 460, height: 460, borderRadius: '50%', background: p.rond2, left: -140 + Math.cos(t * 0.35) * 18, top: 1110 + Math.sin(t * 0.4) * 14}} />
+				<div style={{position: 'absolute', width: 360, height: 360, borderRadius: '50%', background: p.rond, left: 740 + Math.sin(film * 0.4) * 34, top: 165 + Math.cos(film * 0.3) * 26, transform: `scale(${(1 + 0.08 * Math.sin(film * 0.7)).toFixed(4)})`}} />
+				<div style={{position: 'absolute', width: 460, height: 460, borderRadius: '50%', background: p.rond2, left: -140 + Math.cos(film * 0.35) * 34, top: 1110 + Math.sin(film * 0.4) * 26, transform: `scale(${(1 + 0.07 * Math.sin(film * 0.6 + 2)).toFixed(4)})`}} />
+				<Decor tons={tons} bas={110} />
+				<Particules type="signes" t={film} nombre={26} couleur={mele(p.fond2, p.ombre, 0.5)} force={0.8} />
 				<svg viewBox="0 0 1080 1920" width={1080} height={1920} style={{position: 'absolute', inset: 0}}>
-					<g transform={carte ? `translate(540 462) scale(${SERRE}) translate(-540 -470)` : undefined}><g transform={`translate(540 850) scale(${z}) translate(-540 -850)`}>{children}</g></g>
+					<g transform={carte ? `translate(540 462) scale(${SERRE}) translate(-540 -470)` : undefined}><g transform={`${g} translate(540 850) scale(${z}) translate(-540 -850)`}>{children}</g></g>
 				</svg>
 				{titre && <TitreAstuce texte={titre} accent={accent} p={p} debut={titreDebut} taille={titreTaille} />}
 				{etapes && <Etapes noms={etapes} actuelle={n - 1} p={p} depuis={depuis} />}
 				{carte && (
-					<div style={{position: 'absolute', left: 80, bottom: 1920 - BAS_CARTE, width: 820, padding: '30px 40px 34px', background: p.carte, borderRadius: 40, boxShadow: `0 16px 0 ${p.ombre}`, transform: `translateY(${(1 - kc) * 260}px)`, opacity: Math.min(1, kc * 2)}}>
+					<div style={{position: 'absolute', left: 80, bottom: 1920 - BAS_CARTE, width: 820, padding: '30px 40px 34px', background: p.carte, borderRadius: 40, boxShadow: `0 16px 0 ${p.ombre}, 0 34px 60px ${p.encre}22`, transform: `translateY(${((1 - kc) * 260).toFixed(2)}px) rotate(${((1 - kc) * 5 * arr.sens + 0.35 * Math.sin(film * 1.3)).toFixed(3)}deg)`, opacity: Math.min(1, kc * 2)}}>
+						<div style={{position: 'absolute', inset: 0, borderRadius: 40, overflow: 'hidden'}}><Reflet t={t - (carte.debut ?? 0.15) - 0.3} duree={0.9} force={0.8} /></div>
 						{etiq && <div style={{fontFamily: INSTRUMENT, fontWeight: 700, fontSize: 28, letterSpacing: 3, color: p.accent, textTransform: 'uppercase', marginBottom: 8}}>{etiq}</div>}
-						<div style={{fontFamily: BRICOLAGE, fontWeight: 800, fontSize: carte.texte.length > 60 ? 46 : 54, lineHeight: 1.06, letterSpacing: -1, color: enc(p)}}>{insec(carte.texte)}</div>
+						<div style={{fontFamily: BRICOLAGE, fontWeight: 800, fontSize: carte.texte.length > 60 ? 46 : 54, lineHeight: 1.06, letterSpacing: -1, color: enc(p)}}><TitreVivant texte={insec(carte.texte)} t={t - (carte.debut ?? 0.15) - 0.12} pas={0.045} couleur={enc(p)} /></div>
 						{/* le chronomètre se pose sur le coin de la carte, où qu'elle commence */}
 						<div style={{position: 'absolute', left: -80, top: -HAUT_CARTE_AVANT, width: 1080, height: 1920, pointerEvents: 'none'}}>{chrono}</div>
 					</div>

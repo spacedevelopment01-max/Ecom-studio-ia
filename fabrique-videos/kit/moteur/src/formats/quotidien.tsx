@@ -5,10 +5,11 @@
 // d'icônes, une loupe et une chaîne de causes la montrent. Mode d'emploi : recettes/styles/lepourquoi.md ; exemple complet :
 // exemples/styles/lepourquoi.tsx. Les couleurs suivent l'identité de la chaîne (fonds, couleur vive).
 import React from 'react';
-import {AbsoluteFill, useVideoConfig} from 'remotion';
-import {useT, ressort, entre, INTER, LILITA, FPS} from './base';
+import {AbsoluteFill} from 'remotion';
+import {useT, ressort, entre, INTER, LILITA} from './base';
 import {ID, ACCENT, SUR_ACCENT, fondsChaine} from '../identite';
 import {EmojiCouleur, usePoliceEmojis} from './emojis';
+import {FondVivant, Rayons, Reflet, TitreVivant, borne, doux, mele, pose, repos, useDureeFilm} from '../vie';
 
 const DEFAUT: [string, string, string] = ['#170d2e', '#3a2272', '#ffd23f'];
 const POLICE = ID ? LILITA : INTER;
@@ -16,40 +17,40 @@ const POLICE = ID ? LILITA : INTER;
 const TONS: Record<string, [string, string]> = {clair: ['#ffffff', '#1a1430'], vif: [ACCENT, SUR_ACCENT], alerte: ['#ff6b6b', '#ffffff'], ok: ['#2fd6a8', '#06261d']};
 export type TonQuotidien = keyof typeof TONS;
 
-/** le fond : la nuit violette (ou les fonds de la chaîne), une lumière en haut, deux halos qui flottent, une vignette */
+/** le fond : la nuit violette (ou les fonds de la chaîne), une lumière qui bouge, et le monde du sujet au bas de l'image */
 export const FondQuotidien: React.FC<{palette?: string}> = ({palette}) => {
-	const t = useT(), [a, b, c] = (palette && fondsChaine(palette)) || (ID ? fondsChaine('') : null) || DEFAUT;
-	return (
-		<AbsoluteFill style={{background: `radial-gradient(1300px 1100px at 50% 30%, ${b} 0%, ${a} 72%)`}}>
-			<div style={{position: 'absolute', left: 120 + Math.sin(t * 0.5) * 60, top: 520 + Math.cos(t * 0.4) * 50, width: 640, height: 640, borderRadius: 999, background: `radial-gradient(closest-side, ${c}26, transparent)`, filter: 'blur(10px)'}} />
-			<div style={{position: 'absolute', left: 520 + Math.cos(t * 0.45) * 50, top: 1050 + Math.sin(t * 0.35) * 60, width: 520, height: 520, borderRadius: 999, background: 'radial-gradient(closest-side, rgba(140,120,255,.18), transparent)', filter: 'blur(12px)'}} />
-			<AbsoluteFill style={{background: 'radial-gradient(125% 85% at 50% 40%, transparent 55%, rgba(0,0,0,.45) 100%)'}} />
-		</AbsoluteFill>
-	);
+	const [a, b, c] = (palette && fondsChaine(palette)) || (ID ? fondsChaine('') : null) || DEFAUT;
+	return <FondVivant tons={[a, b, ID ? c : mele(b, '#8c6bff', 0.5)]} bas={70} />;
 };
 
 /** le titre fixe (la question de la vidéo : c'est l'accroche à l'écran, en grand, sur deux lignes au plus), sous les onglets des applications, et la barre qui avance de la question à la réponse.
  *  debut = le début du plan en secondes de la vidéo (pour la barre). Toujours le même titre, sur tous les plans. */
 export const TitreQuotidien: React.FC<{texte: string; debut: number}> = ({texte, debut}) => {
-	const t = useT(), {durationInFrames} = useVideoConfig(), p = Math.min(1, Math.max(0, (debut + t) / (durationInFrames / FPS)));
+	// 3.34 : la durée de toute la vidéo (elle prenait celle du plan : la barre était pleine dès le deuxième plan)
+	const t = useT(), p = Math.min(1, Math.max(0, (debut + t) / useDureeFilm())), bat = 0.5 + 0.5 * Math.sin((debut + t) * 5);
 	return (
 		<div style={{position: 'absolute', top: 190, left: 0, right: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14}}>
 			<div style={{background: 'rgba(10,6,24,.55)', border: '1.5px solid rgba(255,255,255,.14)', borderRadius: 34, padding: '9px 30px 12px', color: '#fff', fontFamily: INTER, fontWeight: 900, fontSize: texte.length <= 28 ? 56 : 46, lineHeight: 1.08, letterSpacing: -0.8, boxShadow: '0 10px 30px rgba(0,0,0,.3)', maxWidth: 940, textAlign: 'center', textWrap: 'balance'} as React.CSSProperties}>{texte}</div>
-			<div style={{width: 300, height: 10, borderRadius: 99, background: 'rgba(255,255,255,.14)', overflow: 'hidden'}}>
+			<div style={{width: 300, height: 10, borderRadius: 99, background: 'rgba(255,255,255,.14)', position: 'relative'}}>
 				<div style={{width: `${p * 100}%`, height: '100%', borderRadius: 99, background: `linear-gradient(90deg, #2fd6a8, ${ACCENT})`, boxShadow: '0 0 14px rgba(47,214,168,.6)'}} />
+				<div style={{position: 'absolute', left: `${p * 100}%`, top: 5, width: 0, height: 0}}><div style={{position: 'absolute', left: -11, top: -11, width: 22, height: 22, borderRadius: 99, background: '#fff', boxShadow: `0 0 0 ${(4 + 7 * bat).toFixed(1)}px ${ACCENT}55`}} /></div>
 			</div>
 		</div>
 	);
 };
 
 /** un plan du style : le fond, le titre fixe et sa barre, puis ce qu'on y montre */
-export const PlanQuotidien: React.FC<{titre: string; debut: number; palette?: string; children?: React.ReactNode}> = ({titre, debut, palette, children}) => (
-	<AbsoluteFill>
-		<FondQuotidien palette={palette} />
-		{children}
-		<TitreQuotidien texte={titre} debut={debut} />
-	</AbsoluteFill>
-);
+export const PlanQuotidien: React.FC<{titre: string; debut: number; palette?: string; children?: React.ReactNode}> = ({titre, debut, palette, children}) => {
+	// 3.34 : le titre ne bouge jamais ; dessous, chaque plan glisse à sa place (un coup à droite, un coup à gauche), puis la caméra s'approche lentement
+	const t = useT(), sens = Math.round(debut * 10) % 2 ? -1 : 1, k = debut < 0.05 ? 1 : pose((t + 0.05) / 0.5);
+	return (
+		<AbsoluteFill>
+			<FondQuotidien palette={palette} />
+			<AbsoluteFill style={{transform: `translateX(${((1 - k) * 230 * sens).toFixed(2)}px) scale(${((0.9 + 0.1 * k) * (1 + 0.032 * (1 - Math.exp(-t / 2.6)))).toFixed(5)}) rotate(${((1 - k) * 2.4 * sens).toFixed(3)}deg)`, transformOrigin: '50% 44%', opacity: borne(0.25 + k)}}>{children}</AbsoluteFill>
+			<TitreQuotidien texte={titre} debut={debut} />
+		</AbsoluteFill>
+	);
+};
 
 /** l'étiquette de la partie (« ÇA A UN NOM », « CE QUI SE PASSE », « POURQUOI ? », « LE DÉTAIL FOU ») : elle saute en arrivant */
 export const Rubrique: React.FC<{texte: string; ton?: TonQuotidien; t0?: number; y?: number; taille?: number}> = ({texte, ton = 'clair', t0 = 0, y = 345, taille = 40}) => {
@@ -57,17 +58,17 @@ export const Rubrique: React.FC<{texte: string; ton?: TonQuotidien; t0?: number;
 	return (
 		<div style={{position: 'absolute', top: y, left: 0, right: 0, display: 'flex', justifyContent: 'center', opacity: Math.min(1, k * 2)}}>
 			<div style={{background: f, color: c, fontFamily: POLICE, fontWeight: 900, fontSize: taille, letterSpacing: 1, textTransform: 'uppercase', padding: `${taille * 0.3}px ${taille * 0.75}px`, borderRadius: 999,
-				transform: `scale(${0.6 + 0.4 * k}) rotate(${(1 - k) * -6}deg)`, boxShadow: `0 12px 34px ${ton === 'clair' ? 'rgba(0,0,0,.35)' : f + '66'}`, whiteSpace: 'nowrap'}}>{texte}</div>
+				position: 'relative', overflow: 'hidden', transform: `scale(${(0.6 + 0.4 * k).toFixed(4)}) rotate(${((1 - k) * -6 + 0.8 * Math.sin(t * 1.9)).toFixed(3)}deg)`, boxShadow: `0 12px 34px ${ton === 'clair' ? 'rgba(0,0,0,.35)' : f + '66'}`, whiteSpace: 'nowrap'}}>{texte}<Reflet t={(t - t0 - 0.35) % 3.4} duree={0.8} force={0.55} /></div>
 		</div>
 	);
 };
 
 /** un mot en très grand (le nom savant de la chose, « LA MYOKYMIE » ; un chiffre court) */
 export const GrosMot: React.FC<{texte: string; t0?: number; y?: number; taille?: number; couleur?: string}> = ({texte, t0 = 0, y = 520, taille = 118, couleur = ACCENT}) => {
-	const t = useT(), k = ressort(t, t0, 180, 11);
+	const t = useT(), u = t - t0, k = pose(u / 0.45);
 	return (
 		<div style={{position: 'absolute', top: y, left: 40, right: 40, textAlign: 'center', fontFamily: POLICE, fontWeight: 900, fontSize: taille, lineHeight: 1.02, color: couleur, letterSpacing: -1,
-			textShadow: `0 8px 0 rgba(0,0,0,.25), 0 0 50px ${couleur}55`, transform: `scale(${0.5 + 0.5 * k})`, opacity: Math.min(1, k * 2)}}>{texte}</div>
+			textShadow: `0 8px 0 rgba(0,0,0,.25), 0 0 50px ${couleur}55`, transform: `scale(${(0.86 + 0.14 * k + 0.012 * Math.sin(t * 2.2)).toFixed(4)})`, opacity: u < 0 ? 0 : 1, textWrap: 'balance'} as React.CSSProperties}><TitreVivant texte={texte} t={u} pas={0.07} couleur={couleur} /></div>
 	);
 };
 
@@ -80,6 +81,9 @@ export const Tete: React.FC<{x?: number; y?: number; s?: number; humeur?: Humeur
 	x = 540, y = 800, s = 1, humeur = 'neutre', effet = 'aucun', peau = '#e0a878', cheveux = '#3a2418', coiffure = 'boucles', t0 = -1, regard = 0}) => {
 	const t = useT(), k = ressort(t, t0, 170, 12), ombre = '#00000022';
 	const cligne = humeur !== 'ravi' && (t % 3.7) > 3.55;   // un clignement toutes les 3,7 s
+	// 3.34 : les yeux se promènent quand on ne leur dit pas où regarder ; la tête penche et respire ; à l'arrivée, elle s'écrase puis se redresse
+	const pas = t / 1.15, vers = [0, 0.75, -0.6, 0.1, -0.85, 0.5], ancien = vers[Math.floor(pas + 5) % 6], nouveau = vers[Math.floor(pas + 6) % 6], oeilX = regard || (ancien + (nouveau - ancien) * pose((pas % 1) * 5));
+	const saut = t0 > -0.6 ? Math.sin(Math.PI * borne((t - t0 - 0.16) / 0.34)) : 0, vit = humeur === 'ravi' ? 2 : humeur === 'fatigue' ? 0.45 : 1;
 	const tic = effet === 'tic' && Math.sin(t * 38) > 0.2, tremble = effet === 'frisson' ? Math.sin(t * 50) * 4 : 0;
 	const yeuxH = humeur === 'fatigue' ? 0.45 : humeur === 'surpris' ? 1.25 : 1;
 	const oeil = (cx: number, droit: boolean) => {
@@ -88,8 +92,8 @@ export const Tete: React.FC<{x?: number; y?: number; s?: number; humeur?: Humeur
 		return (
 			<g>
 				<ellipse cx={cx} cy={0} rx={30} ry={34 * h} fill="#fff" />
-				{h > 0.2 && <circle cx={cx + regard * 8} cy={2} r={17 * Math.min(1, h + 0.2)} fill="#2a1a14" />}
-				{h > 0.2 && <circle cx={cx + regard * 8 + 6} cy={-6} r={5} fill="#fff" />}
+				{h > 0.2 && <circle cx={cx + oeilX * 8} cy={2} r={17 * Math.min(1, h + 0.2)} fill="#2a1a14" />}
+				{h > 0.2 && <circle cx={cx + oeilX * 8 + 6} cy={-6} r={5} fill="#fff" />}
 				{humeur === 'fatigue' && <path d={`M${cx - 34} -6 Q${cx} -22 ${cx + 34} -6`} stroke={peau} strokeWidth={22} fill="none" />}
 			</g>
 		);
@@ -113,7 +117,7 @@ export const Tete: React.FC<{x?: number; y?: number; s?: number; humeur?: Humeur
 		chignon: <g fill={cheveux}><circle cx={0} cy={-210} r={62} /><path d="M-195 -20 Q-200 -200 0 -200 Q200 -200 195 -20 Q120 -130 0 -130 Q-120 -130 -195 -20 Z" /></g>,
 	}[coiffure];
 	return (
-		<svg width={420 * s} height={460 * s} viewBox="-210 -260 420 460" style={{position: 'absolute', left: x - 210 * s + tremble, top: y - 260 * s + (1 - k) * 80, opacity: Math.min(1, k * 2), overflow: 'visible', transform: `scale(${0.7 + 0.3 * k})`}}>
+		<svg width={420 * s} height={460 * s} viewBox="-210 -260 420 460" style={{position: 'absolute', left: x - 210 * s + tremble, top: y - 260 * s + (1 - k) * 80, opacity: Math.min(1, k * 2), overflow: 'visible', transformOrigin: '50% 100%', transform: `translateY(${(-9 * vit * Math.abs(Math.sin(t * 1.7 * vit))).toFixed(2)}px) scale(${((0.7 + 0.3 * k) * (1 + 0.1 * saut)).toFixed(4)}, ${((0.7 + 0.3 * k) * (1 - 0.13 * saut + 0.012 * Math.sin(t * 2.4))).toFixed(4)}) rotate(${(3.4 * vit * Math.sin(t * 0.95) + (effet === 'question' ? 5 : 0)).toFixed(3)}deg)`}}>
 			<defs>
 				<radialGradient id="peau-q" cx="0.4" cy="0.35" r="0.75"><stop offset="0" stopColor={peau} /><stop offset="1" stopColor={peau} stopOpacity={0.88} /></radialGradient>
 			</defs>
@@ -146,7 +150,8 @@ export const Icone: React.FC<{e: string; x?: number; y?: number; taille?: number
 	return (
 		<div style={{position: 'absolute', left: x - taille, top: y - taille, width: taille * 2, height: taille * 2, display: 'grid', placeItems: 'center', opacity: Math.min(1, k * 2)}}>
 			{halo && <div style={{position: 'absolute', width: taille * 1.7, height: taille * 1.7, borderRadius: 999, background: `radial-gradient(closest-side, ${ACCENT}38, transparent)`, transform: `scale(${0.9 + 0.08 * Math.sin(t * 2)})`}} />}
-			<div style={{transform: `scale(${(0.4 + 0.6 * k) * pulse}) rotate(${rot}deg)`, filter: 'drop-shadow(0 24px 30px rgba(0,0,0,.4))'}}><EmojiCouleur e={e} taille={taille} /></div>
+			{t0 > -0.6 && t > t0 && t < t0 + 0.8 && <div style={{position: 'absolute', width: taille, height: taille, borderRadius: 999, border: `${(22 * (1 - (t - t0) / 0.8)).toFixed(1)}px solid ${ACCENT}`, opacity: 1 - (t - t0) / 0.8, transform: `scale(${(0.7 + 1.1 * pose((t - t0) / 0.7)).toFixed(3)})`}} />}
+			<div style={{transform: `${repos(t, x, 1.6)} scale(${((0.4 + 0.6 * k) * pulse).toFixed(4)}) rotate(${(rot + (1 - k) * -28).toFixed(2)}deg)`, filter: 'drop-shadow(0 24px 30px rgba(0,0,0,.4))'}}><EmojiCouleur e={e} taille={taille} /></div>
 			{effet === 'eclairs' && [0, 1, 2, 3].map((i) => { const a = i * 1.57 + 0.6, r = taille * 0.75, v = 0.6 + 0.4 * Math.sin(t * 12 + i * 2.1);
 				return <div key={i} style={{position: 'absolute', left: taille + Math.cos(a) * r - 30, top: taille + Math.sin(a) * r - 30, transform: `scale(${v})`, opacity: v}}><EmojiCouleur e="✨" taille={60} /></div>; })}
 			{effet === 'zzz' && [0, 1, 2].map((i) => { const u = (t * 0.6 + i / 3) % 1; return <div key={i} style={{position: 'absolute', left: taille * 1.5 + u * 60, top: taille * 0.5 - u * 120, opacity: 1 - u, color: '#fff', fontFamily: INTER, fontWeight: 900, fontSize: 40 + i * 14}}>z</div>; })}
@@ -160,11 +165,12 @@ export const Tuiles: React.FC<{items: [number, string, string][]; y?: number; co
 	const t = useT(), L = colonnes === 3 ? 290 : 400, H = colonnes === 3 ? 270 : 330, gap = 34, larg = colonnes * L + (colonnes - 1) * gap;
 	return (
 		<div style={{position: 'absolute', top: y, left: (1080 - larg) / 2, width: larg, display: 'grid', gridTemplateColumns: `repeat(${colonnes}, ${L}px)`, gap}}>
-			{items.map(([t0, e, texte], i) => { const k = ressort(t, t0, 210, 12);
+			{items.map(([t0, e, texte], i) => { const k = ressort(t, t0, 210, 12), suite = Math.min(...items.map((it) => it[0]).filter((x) => x > t0), 1e9), actif = t >= t0 ? 1 - doux((t - suite) / 0.35) : 0;
 				return (
-					<div key={i} style={{height: H, borderRadius: 40, background: 'linear-gradient(160deg, rgba(255,255,255,.13), rgba(255,255,255,.04))', border: '1.5px solid rgba(255,255,255,.16)', boxShadow: '0 24px 50px rgba(0,0,0,.35)',
-						display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14, opacity: Math.min(1, k * 2), transform: `translateY(${(1 - k) * 60}px) scale(${0.7 + 0.3 * k})`}}>
-						<div style={{transform: `translateY(${Math.sin(t * 2 + i) * 5}px)`, filter: 'drop-shadow(0 12px 14px rgba(0,0,0,.35))'}}><EmojiCouleur e={e} taille={colonnes === 3 ? 100 : 130} /></div>
+					<div key={i} style={{height: H, borderRadius: 40, position: 'relative', overflow: 'hidden', background: 'linear-gradient(160deg, rgba(255,255,255,.17), rgba(255,255,255,.05))', border: `3px solid ${actif > 0.02 ? mele('#5a4a86', ACCENT, actif) : 'rgba(255,255,255,.16)'}`, boxShadow: `0 24px 50px rgba(0,0,0,.35), 0 0 ${(46 * actif).toFixed(0)}px ${ACCENT}44`,
+						display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14, opacity: Math.min(1, k * 2), transform: `perspective(900px) translateY(${((1 - k) * 90).toFixed(2)}px) rotateX(${((1 - k) * 50).toFixed(2)}deg) scale(${(0.7 + 0.3 * k + 0.03 * actif).toFixed(4)})`}}>
+						<Reflet t={t - t0 - 0.2} force={0.4} />
+						<div style={{transform: `translateY(${(Math.sin(t * 2 + i) * 5 - 16 * Math.sin(Math.PI * borne((t - t0 - 0.2) / 0.4))).toFixed(2)}px) rotate(${(5 * actif * Math.sin(t * 5)).toFixed(2)}deg)`, filter: 'drop-shadow(0 12px 14px rgba(0,0,0,.35))'}}><EmojiCouleur e={e} taille={colonnes === 3 ? 100 : 130} /></div>
 						<div style={{fontFamily: INTER, fontWeight: 900, fontSize: colonnes === 3 ? 30 : 36, letterSpacing: 1, textTransform: 'uppercase', color: ACCENT, textAlign: 'center', padding: '0 14px', lineHeight: 1.1}}>{texte}</div>
 					</div>);
 			})}
@@ -179,15 +185,16 @@ export const Chaine: React.FC<{etapes: [number, string, string][]; y?: number}> 
 	const t = useT();
 	return (
 		<div style={{position: 'absolute', top: y, left: 90, right: 90, display: 'flex', flexDirection: 'column', alignItems: 'stretch'}}>
-			{etapes.map(([t0, e, texte], i) => { const k = ressort(t, t0, 200, 13), f = entre(t, t0 - 0.35, t0);
+			{etapes.map(([t0, e, texte], i) => { const k = ressort(t, t0, 200, 13), f = entre(t, t0 - 0.35, t0), suite = etapes[i + 1]?.[0] ?? 1e9, actif = t >= t0 ? 1 - doux((t - suite + 0.15) / 0.35) : 0, bille = ((t - t0) % 1.5) / 0.75;
 				return (
 					<React.Fragment key={i}>
 						{i > 0 && <div style={{height: 64, display: 'flex', justifyContent: 'center'}}>
-							<svg width={40} height={64}><path d={`M20 4 L20 ${4 + 46 * f}`} stroke={ACCENT} strokeWidth={8} strokeLinecap="round" />{f > 0.95 && <path d="M8 40 L20 56 L32 40" stroke={ACCENT} strokeWidth={8} fill="none" strokeLinecap="round" strokeLinejoin="round" />}</svg>
+							<svg width={40} height={64}><path d={`M20 4 L20 ${4 + 46 * f}`} stroke={ACCENT} strokeWidth={8} strokeLinecap="round" />{f > 0.95 && <path d="M8 40 L20 56 L32 40" stroke={ACCENT} strokeWidth={8} fill="none" strokeLinecap="round" strokeLinejoin="round" />}{f > 0.95 && bille < 1 && <circle cx={20} cy={4 + 48 * bille} r={9} fill="#fff" opacity={Math.sin(Math.PI * bille)} />}</svg>
 						</div>}
-						<div style={{display: 'flex', alignItems: 'center', gap: 28, padding: '18px 30px', borderRadius: 34, background: i === etapes.length - 1 ? `linear-gradient(120deg, ${ACCENT}, ${ACCENT}cc)` : 'rgba(255,255,255,.1)', border: '1.5px solid rgba(255,255,255,.16)',
-							boxShadow: '0 18px 40px rgba(0,0,0,.3)', opacity: Math.min(1, k * 2), transform: `translateX(${(1 - k) * (i % 2 ? 80 : -80)}px)`}}>
-							<EmojiCouleur e={e} taille={92} />
+						<div style={{display: 'flex', alignItems: 'center', gap: 28, padding: '18px 30px', borderRadius: 34, background: i === etapes.length - 1 ? `linear-gradient(120deg, ${ACCENT}, ${ACCENT}cc)` : 'rgba(255,255,255,.1)', position: 'relative', overflow: 'hidden', border: `3px solid ${actif > 0.02 ? mele('#5a4a86', ACCENT, actif) : 'rgba(255,255,255,.16)'}`,
+							boxShadow: `0 18px 40px rgba(0,0,0,.3), 0 0 ${(50 * actif).toFixed(0)}px ${ACCENT}44`, opacity: Math.min(1, k * 2), transform: `translateX(${((1 - k) * (i % 2 ? 260 : -260)).toFixed(2)}px) scale(${(0.97 + 0.055 * actif).toFixed(4)})`}}>
+							<Reflet t={t - t0 - 0.25} force={0.4} />
+							<div style={{transform: `scale(${(1 + 0.24 * Math.sin(Math.PI * borne((t - t0 - 0.15) / 0.45))).toFixed(4)}) rotate(${(6 * actif * Math.sin(t * 6)).toFixed(2)}deg)`}}><EmojiCouleur e={e} taille={92} /></div>
 							<div style={{fontFamily: POLICE, fontWeight: 900, fontSize: 52, lineHeight: 1.05, color: i === etapes.length - 1 ? SUR_ACCENT : '#fff'}}>{texte}</div>
 						</div>
 					</React.Fragment>);
@@ -204,8 +211,8 @@ export const LoupeQuotidien: React.FC<{e: string; x?: number; y?: number; r?: nu
 		<>
 			{vers && <svg style={{position: 'absolute', inset: 0, overflow: 'visible'}} width={1080} height={1920}><line x1={vers[0]} y1={vers[1]} x2={vers[0] + (x - vers[0]) * k} y2={vers[1] + (y - vers[1]) * k} stroke="#fff" strokeWidth={5} strokeDasharray="4 12" strokeLinecap="round" opacity={0.8} /></svg>}
 			<div style={{position: 'absolute', left: x - r, top: y - r, width: r * 2, height: r * 2, borderRadius: 999, overflow: 'hidden', background: 'radial-gradient(circle at 40% 35%, #ffffff, #e8e2ff)', border: `10px solid ${ACCENT}`,
-				boxShadow: `0 26px 60px rgba(0,0,0,.45), 0 0 0 6px rgba(255,255,255,.15)`, display: 'grid', placeItems: 'center', transform: `scale(${k})`}}>
-				<div style={{transform: `scale(${1 + 0.04 * Math.sin(t * 3)})`}}><EmojiCouleur e={e} taille={r * 1.15} /></div>
+				boxShadow: `0 26px 60px rgba(0,0,0,.45), 0 0 0 6px rgba(255,255,255,.15)`, display: 'grid', placeItems: 'center', transform: `translate(${(vers ? (vers[0] - x) * (1 - k) : 0).toFixed(2)}px, ${((vers ? (vers[1] - y) * (1 - k) : 0) + 7 * Math.sin(t * 1.8)).toFixed(2)}px) scale(${k.toFixed(4)}) rotate(${(3 * Math.sin(t * 1.3)).toFixed(2)}deg)`}}>
+				<div style={{transform: `scale(${(1 + 0.3 * pose((t - t0 - 0.3) / 1.6) + 0.03 * Math.sin(t * 3)).toFixed(4)})`}}><EmojiCouleur e={e} taille={r * 1.15} /></div>
 				<div style={{position: 'absolute', inset: 0, borderRadius: 999, background: 'linear-gradient(135deg, rgba(255,255,255,.55) 0%, transparent 35%)'}} />
 			</div>
 			{legende && <div style={{position: 'absolute', left: x - 300, width: 600, top: y + r + 24, textAlign: 'center', opacity: entre(t, t0 + 0.3, t0 + 0.6)}}>
@@ -222,6 +229,7 @@ export const Coche: React.FC<{ok?: boolean; t0?: number; x?: number; y?: number;
 			<circle r={100} fill={c} />
 			{ok ? <path d="M-46 2 L-12 36 L50 -30" stroke="#06261d" strokeWidth={22} fill="none" strokeLinecap="round" strokeLinejoin="round" strokeDasharray={160} strokeDashoffset={160 * (1 - f)} />
 				: <path d="M-38 -38 L38 38 M38 -38 L-38 38" stroke="#fff" strokeWidth={22} strokeLinecap="round" strokeDasharray={220} strokeDashoffset={220 * (1 - f)} />}
+			{t > t0 && t < t0 + 0.7 && <circle r={100 + 130 * pose((t - t0) / 0.6)} fill="none" stroke={c} strokeWidth={26 * (1 - (t - t0) / 0.7)} opacity={1 - (t - t0) / 0.7} />}
 		</svg>
 	);
 };
@@ -229,9 +237,11 @@ export const Coche: React.FC<{ok?: boolean; t0?: number; x?: number; y?: number;
 /** la fin : le visage qui se pose la question au spectateur, et l'appel à répondre en commentaire (jamais « abonne-toi », sauf
  *  dans une série) */
 export const FinQuotidien: React.FC<{question?: string; sous?: string; tete?: React.ComponentProps<typeof Tete>}> = ({question = 'Ça t’arrive aussi ?', sous = 'Dis-le en commentaire', tete}) => {
-	const t = useT(), k = ressort(t, 0.5, 200, 12);
+	const t = useT(), k = ressort(t, 0.15, 200, 12);
 	return (
 		<>
+			<Rayons t={t} y={840} r={760} force={0.8} />
+			{[0, 1, 2, 3].map((i) => { const u = ((t + i * 0.8) % 3.2) / 3.2, cote = i % 2 ? 1 : -1; return <div key={i} style={{position: 'absolute', left: 540 + cote * (300 + 60 * (i > 1 ? 1 : 0)) - 70, top: 1080 - 560 * u, width: 140, height: 84, borderRadius: 42, background: 'rgba(255,255,255,.92)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, opacity: Math.sin(Math.PI * u), transform: `scale(${(0.6 + 0.5 * Math.sin(Math.PI * u)).toFixed(3)}) rotate(${(cote * 5).toFixed(1)}deg)`}}>{[0, 1, 2].map((j) => <div key={j} style={{width: 17, height: 17, borderRadius: 99, background: '#1a1430', transform: `translateY(${(-9 * Math.max(0, Math.sin(t * 9 - j * 0.9))).toFixed(1)}px)`}} />)}</div>; })}
 			<Rubrique texte={question} ton="alerte" t0={-0.2} y={345} taille={46} />
 			<Tete y={820} s={1.05} humeur="surpris" effet="question" {...tete} />
 			<div style={{position: 'absolute', top: 1180, left: 0, right: 0, display: 'flex', justifyContent: 'center', opacity: Math.min(1, k * 2)}}>

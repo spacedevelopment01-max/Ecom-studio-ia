@@ -7,6 +7,7 @@ import {AbsoluteFill, Easing} from 'remotion';
 import {ACCENT, SUR_ACCENT} from '../identite';
 import {BRICOLAGE, INSTRUMENT, useTA, usePolicesA, val, Anime, ressortA, entreA, hasard, insec} from './trait';
 import {pousse} from '../mouvement';
+import {TitreVivant, useArrivee, useTempsFilm} from '../vie';
 
 export const FONDS_ETSI = ['espace', 'nuit', 'jour', 'ocean', 'plan', 'aube'] as const;
 export type FondEtsi = typeof FONDS_ETSI[number];
@@ -16,23 +17,37 @@ const Etoiles: React.FC<{n?: number; graine?: number; densite?: number}> = ({n =
 	const t = useTA();
 	return <g>{Array.from({length: n}).map((_, i) => { const a = hasard(i * 3 + graine), r = 0.6 + a * a * 2.6; return <circle key={i} cx={hasard(i * 7 + graine) * 1080} cy={hasard(i * 11 + graine) * 1920} r={r} fill="#fff" opacity={(0.25 + a * 0.7) * (0.75 + 0.25 * Math.sin(t * (1 + a * 3) + i))} />; })}</g>;
 };
+/** une étoile filante de temps en temps */
+const Filante: React.FC<{t: number}> = ({t}) => { const n = Math.floor(t / 3.7), u = (t % 3.7) / 0.7; if (u > 1) return null; const x = 200 + 760 * hasard(n + 3), y = 480 + 420 * hasard(n + 9), d = 700 * u; return <g opacity={Math.sin(Math.PI * u)}><path d={`M${x - d} ${y + d * 0.42}l190 -80`} stroke="#fff" strokeWidth={5} strokeLinecap="round" /><path d={`M${x - d + 40} ${y + d * 0.42 - 17}l420 -176`} stroke="#bcd7ff" strokeWidth={2} opacity={0.5} /></g>; };
+/** le sol d'un monde au bas de l'image (un arc de roche et sa lumière) : les scènes de l'espace ne flottent plus au-dessus d'un vide noir */
+const SolLunaire: React.FC<{t: number}> = ({t}) => (
+	<g transform={`translate(${(-26 * Math.sin(t * 0.12)).toFixed(1)} 0)`}>
+		<defs><radialGradient id="sol-etsi" gradientUnits="userSpaceOnUse" cx={700} cy={3080} r={1500}><stop offset="0.86" stopColor="#0a0f2c" /><stop offset="0.985" stopColor="#26316d" /><stop offset="1" stopColor="#7f93ff" /></radialGradient><radialGradient id="air-etsi" gradientUnits="userSpaceOnUse" cx={700} cy={3080} r={1680}><stop offset="0.88" stopColor="#6f86ff" stopOpacity={0.34} /><stop offset="1" stopColor="#6f86ff" stopOpacity={0} /></radialGradient></defs>
+		<circle cx={700} cy={3080} r={1680} fill="url(#air-etsi)" /><circle cx={700} cy={3080} r={1500} fill="url(#sol-etsi)" />
+		{[[240, 1756, 64, 15], [470, 1690, 40, 9], [760, 1716, 96, 21], [980, 1772, 52, 13], [620, 1840, 120, 28], [330, 1874, 70, 18], [900, 1868, 80, 20]].map(([x, y, a, b], i) => <g key={i}><ellipse cx={x} cy={y} rx={a} ry={b} fill="#0b1030" /><path d={`M${x - a} ${y}a${a} ${b} 0 0 0 ${2 * a} 0`} fill="none" stroke="#5e70d8" strokeWidth={3} opacity={0.6} /></g>)}
+	</g>
+);
+const Nuages: React.FC<{t: number; couleur: string; o: number}> = ({t, couleur, o}) => <g fill={couleur} opacity={o}>{[[120, 520, 1.1, 16], [760, 700, 0.8, 24], [420, 1560, 1.5, 11], [980, 1680, 1.2, 19]].map(([x, y, s, vit], i) => <g key={i} transform={`translate(${(((x + t * vit + 300) % 1700) - 300).toFixed(1)} ${y}) scale(${s})`}><ellipse cx={0} cy={0} rx={130} ry={44} /><circle cx={-44} cy={-28} r={54} /><circle cx={34} cy={-46} r={70} /><circle cx={92} cy={-14} r={42} /></g>)}</g>;
+/** 3.34 : le ciel vit (il dérive lentement d'un plan à l'autre, des nuages, une étoile filante) */
 const Ciel: React.FC<{fond: FondEtsi}> = ({fond}) => {
-	const t = useTA();
-	if (fond === 'jour') return <AbsoluteFill style={{background: 'linear-gradient(180deg, #4fa3f0 0%, #9fd3ff 55%, #e9f6ff 100%)'}} />;
-	if (fond === 'aube') return <AbsoluteFill style={{background: 'linear-gradient(180deg, #1b2a5c 0%, #7a4b8f 45%, #ff9e7a 80%, #ffd6a0 100%)'}}><svg width={1080} height={1920} style={{position: 'absolute', inset: 0, opacity: 0.6}}><Etoiles n={90} /></svg></AbsoluteFill>;
+	const t = useTempsFilm(), derive = `scale(${(1.06 + 0.05 * Math.sin(t * 0.11)).toFixed(4)}) translate(${(16 * Math.sin(t * 0.17)).toFixed(1)}px, ${(14 * Math.cos(t * 0.13)).toFixed(1)}px)`;
+	const S: React.CSSProperties = {position: 'absolute', inset: 0};
+	if (fond === 'jour') return <AbsoluteFill style={{background: 'linear-gradient(180deg, #4fa3f0 0%, #9fd3ff 55%, #e9f6ff 100%)'}}><svg width={1080} height={1920} style={S}><Nuages t={t} couleur="#ffffff" o={0.62} /></svg></AbsoluteFill>;
+	if (fond === 'aube') return <AbsoluteFill style={{background: 'linear-gradient(180deg, #1b2a5c 0%, #7a4b8f 45%, #ff9e7a 80%, #ffd6a0 100%)'}}><svg width={1080} height={1920} style={{...S, opacity: 0.6, transform: derive}}><Etoiles n={90} /></svg><svg width={1080} height={1920} style={S}><Nuages t={t} couleur="#ffd9c2" o={0.3} /></svg></AbsoluteFill>;
 	if (fond === 'ocean') return (
 		<AbsoluteFill style={{background: 'linear-gradient(180deg, #0c4a6e 0%, #08304a 50%, #041a2a 100%)'}}>
-			<svg width={1080} height={1920} style={{position: 'absolute', inset: 0}}>
-				{[0, 1, 2, 3, 4].map((i) => <path key={i} d={`M ${200 + i * 170 + Math.sin(t * 0.5 + i) * 30} -50 L ${120 + i * 190} 1900 L ${200 + i * 190} 1900 Z`} fill="#bfe9ff" opacity={0.05 + 0.03 * Math.sin(t + i)} />)}
-				{Array.from({length: 40}).map((_, i) => { const q = (t * 0.05 + hasard(i)) % 1; return <circle key={i} cx={hasard(i + 5) * 1080} cy={1920 - q * 2000} r={2 + hasard(i + 9) * 4} fill="#dff4ff" opacity={0.3} />; })}
+			<svg width={1080} height={1920} style={S}>
+				{[0, 1, 2, 3, 4].map((i) => <path key={i} d={`M ${200 + i * 170 + Math.sin(t * 0.5 + i) * 30} -50 L ${120 + i * 190 + 40 * Math.sin(t * 0.4 + i)} 1900 L ${220 + i * 190 + 40 * Math.sin(t * 0.4 + i)} 1900 Z`} fill="#bfe9ff" opacity={0.07 + 0.05 * Math.sin(t + i)} />)}
+				{Array.from({length: 46}).map((_, i) => { const q = (t * (0.05 + 0.05 * hasard(i + 2)) + hasard(i)) % 1; return <circle key={i} cx={hasard(i + 5) * 1080 + 18 * Math.sin(t * 2 + i)} cy={1920 - q * 2000} r={3 + hasard(i + 9) * 9} fill="none" stroke="#dff4ff" strokeWidth={2.5} opacity={0.4} />; })}
 			</svg>
 		</AbsoluteFill>
 	);
-	if (fond === 'plan') return <AbsoluteFill style={{background: '#123b6b', backgroundImage: 'linear-gradient(#ffffff14 2px, transparent 2px), linear-gradient(90deg, #ffffff14 2px, transparent 2px)', backgroundSize: '60px 60px'}} />;
+	if (fond === 'plan') return <AbsoluteFill style={{background: '#123b6b', backgroundImage: 'radial-gradient(900px 900px at 50% 40%, #1b5596, #123b6b00), linear-gradient(#ffffff14 2px, transparent 2px), linear-gradient(90deg, #ffffff14 2px, transparent 2px)', backgroundSize: '100% 100%, 60px 60px, 60px 60px', backgroundPosition: `0 0, 0 ${(t * 9 % 60).toFixed(1)}px, ${(t * 6 % 60).toFixed(1)}px 0`}} />;
 	return (
-		<AbsoluteFill style={{background: fond === 'nuit' ? 'radial-gradient(1300px 1300px at 50% 35%, #0b1430 0%, #04060f 75%)' : 'radial-gradient(1300px 1500px at 40% 40%, #0d1640 0%, #060a22 50%, #020309 100%)'}}>
-			{fond === 'espace' && <AbsoluteFill style={{background: `radial-gradient(600px 600px at ${850 + Math.sin(t * 0.2) * 30}px 300px, rgba(140,90,255,.22), transparent 70%)`}} />}
-			<svg width={1080} height={1920} style={{position: 'absolute', inset: 0}}><Etoiles n={fond === 'nuit' ? 160 : 300} /></svg>
+		<AbsoluteFill style={{overflow: 'hidden', background: fond === 'nuit' ? 'radial-gradient(1300px 1300px at 50% 35%, #0b1430 0%, #04060f 75%)' : 'radial-gradient(1300px 1500px at 40% 40%, #0d1640 0%, #060a22 50%, #020309 100%)'}}>
+			{fond === 'espace' && <AbsoluteFill style={{background: `radial-gradient(700px 700px at ${850 + Math.sin(t * 0.3) * 70}px ${300 + Math.cos(t * 0.24) * 50}px, rgba(140,90,255,.3), transparent 70%), radial-gradient(760px 700px at ${160 + Math.sin(t * 0.22) * 60}px 1240px, rgba(40,150,255,.2), transparent 70%)`}} />}
+			<svg width={1080} height={1920} style={{...S, transform: derive}}><Etoiles n={fond === 'nuit' ? 150 : 210} /></svg>
+			<svg width={1080} height={1920} style={S}><Filante t={t} />{fond === 'espace' && <SolLunaire t={t} />}</svg>
 		</AbsoluteFill>
 	);
 };
@@ -48,7 +63,7 @@ const Question: React.FC<{texte: string; accent?: string; kicker?: string; debut
 		<AbsoluteFill style={{alignItems: 'center', paddingTop: 190, pointerEvents: 'none'}}>
 			{kicker && <div style={{fontFamily: INSTRUMENT, fontWeight: 700, fontSize: 30, letterSpacing: 6, color: clair ? '#1f5fd1' : '#8fd8ff', opacity: kk, textTransform: 'uppercase'}}>{kicker}</div>}
 			<div style={{marginTop: 10, width: 960, textAlign: 'center', fontFamily: BRICOLAGE, fontWeight: 800, fontSize: taille, lineHeight: 0.98, letterSpacing: -2.5, color: c, transform: `translateY(${(1 - k) * 40}px) scale(${0.94 + 0.06 * k})`, opacity: Math.min(1, k * 1.5), textShadow: clair ? 'none' : '0 6px 30px rgba(0,0,0,.5)'}}>
-				{i >= 0 ? <>{br(texte.slice(0, i))}<span style={{background: 'linear-gradient(90deg,#9ee7ff,#c9a8ff)', WebkitBackgroundClip: 'text', color: 'transparent', textShadow: 'none'} as React.CSSProperties}>{br(accent!)}</span>{br(texte.slice(i + accent!.length))}</> : br(texte)}
+				{i >= 0 ? <>{br(texte.slice(0, i))}<span style={{background: 'linear-gradient(90deg,#9ee7ff,#c9a8ff,#ffc3ec,#9ee7ff)', backgroundSize: '300% 100%', backgroundPosition: `${(-t * 60).toFixed(1)}% 0`, WebkitBackgroundClip: 'text', color: 'transparent', textShadow: 'none'} as React.CSSProperties}>{br(accent!)}</span>{br(texte.slice(i + accent!.length))}</> : br(texte)}
 			</div>
 		</AbsoluteFill>
 	);
@@ -71,8 +86,8 @@ const Constat: React.FC<{texte: string; fort?: string; y: number; debut: number;
 	const t = useTA(), k = ressortA(t, debut, 170, 14), kf = ressortA(t, debut + 0.35, 200, 12);
 	return (
 		<AbsoluteFill style={{alignItems: 'center', paddingTop: y, pointerEvents: 'none'}}>
-			<div style={{width: 830, textWrap: 'balance', textAlign: 'center', fontFamily: BRICOLAGE, fontWeight: 800, fontSize: Math.max(texte.length, (fort || '').length) > 26 ? 50 : 56, lineHeight: 1.08, color: clair ? '#0b2544' : '#fff', textShadow: clair ? 'none' : '0 4px 18px #000', opacity: Math.min(1, k * 1.5), transform: `translateY(${(1 - k) * 30}px)`}}>
-				{insec(texte)}{fort && <><br /><span style={{color: clair ? '#d9480f' : ACCENT, display: 'inline-block', transform: `scale(${0.8 + 0.2 * kf})`, opacity: Math.min(1, kf * 1.5)}}>{insec(fort)}</span></>}
+			<div style={{width: 830, textWrap: 'balance', textAlign: 'center', fontFamily: BRICOLAGE, fontWeight: 800, fontSize: Math.max(texte.length, (fort || '').length) > 26 ? 50 : 56, lineHeight: 1.08, color: clair ? '#0b2544' : '#fff', textShadow: clair ? 'none' : '0 4px 18px #000', opacity: t < debut - 0.02 ? 0 : 1, transform: `translateY(${((1 - k) * 30 + 4 * Math.sin(t * 1.6)).toFixed(2)}px)`}}>
+				<TitreVivant texte={insec(texte)} t={t - debut} couleur={clair ? '#0b2544' : '#fff'} />{fort && <><br /><span style={{color: clair ? '#d9480f' : ACCENT, display: 'inline-block', transform: `scale(${((0.8 + 0.2 * kf) * (1 + 0.02 * Math.sin(t * 3))).toFixed(4)})`, opacity: t < debut + 0.33 ? 0 : 1}}><TitreVivant texte={insec(fort)} t={t - debut - 0.35} couleur={clair ? '#d9480f' : ACCENT} vive={clair ? '#d9480f' : ACCENT} forts={[insec(fort).toLowerCase()]} /></span></>}
 			</div>
 		</AbsoluteFill>
 	);
@@ -86,13 +101,13 @@ export const PlanEtsi: React.FC<{fond?: FondEtsi; question?: string; accent?: st
 	usePolicesA();
 	const t = useTA();
 	const clair = fond === 'jour';
-	const z = val(zoom, t, 1, 0.8) * (1 + pousse(t, 0.012));
+	const arr = useArrivee(0.7), z = val(zoom, t, 1, 0.8) * (1 + pousse(t, 0.026, 0.09)) * (0.84 + 0.16 * arr.k);   // 3.34 : la scène arrive de loin, puis la caméra continue d'avancer
 	const fl = flash !== undefined ? Math.max(0, 1 - Math.abs(t - flash) * 5) : 0;
 	return (
 		<AbsoluteFill>
 			<Ciel fond={fond} />
 			<svg viewBox="0 0 1080 1920" width={1080} height={1920} style={{position: 'absolute', inset: 0}}>
-				<g transform={`translate(${vers[0]} ${vers[1]}) scale(${z}) translate(${-vers[0]} ${-vers[1]})`}>{children}</g>
+				<g transform={`translate(${vers[0]} ${vers[1]}) scale(${z.toFixed(5)}) rotate(${((1 - arr.k) * 5 * arr.sens).toFixed(3)}) translate(${(-vers[0] + (1 - arr.k) * 260 * arr.sens).toFixed(2)} ${-vers[1]})`}>{children}</g>
 			</svg>
 			{question && <Question texte={question} accent={accent} kicker={kicker} debut={questionDebut} taille={questionTaille} clair={clair} />}
 			{temps && <Temps texte={temps} y={question ? Math.max(420, Math.round(200 + (kicker ? 36 : 0) + question.split('\n').length * questionTaille * 0.98 + questionTaille * 0.14)) : 190} debut={tempsDebut} />}

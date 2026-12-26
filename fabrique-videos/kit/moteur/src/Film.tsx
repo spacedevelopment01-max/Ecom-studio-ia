@@ -11,6 +11,8 @@ import {NIVEAU_SONS, REGLAGE_MUSIQUE, REGLAGE_BRUITAGES} from './niveau-sons';
 import {ID, POLICE_TITRE} from './identite';
 import {Regard} from './regard';
 import {Insecables} from './insecable';
+import {Coupes, DUREE_ENCHAINE, Elan, Enchaine, PASSAGE_APRES, PASSAGE_AVANT, SignaturePassage, liens, rebond} from './vie';
+import {PALETTES} from './formats/base';
 
 const FPS = 30;
 /** entre 0,92 et 1,08, toujours la même pour un son à un moment donné (le rendu est le même à chaque fois) */
@@ -55,6 +57,11 @@ const GROUPES: Mot[][] = grouperMots(MOTS, MODE, PAR_GROUPE, PETIT ? 24 : 18);  
 
 // essai « Émojis » : la fin d'une phrase ne reste pas à l'écran sur l'image suivante (la réponse d'avant sous la question d'après)
 const COUPES = (PLANS as [number, number, unknown][]).map((p) => p[0]).filter((x) => x > 0).sort((x, y) => x - y);
+// 3.34 : comment on passe d'un plan au suivant (vie.tsx) : un élan à chaque coupe, la matière du sujet aux fins de phrase, rien dans les
+// styles qui ont leurs propres passages. `passages: 'aucun'` dans config.json : des coupes sèches
+const LIENS = liens(COUPES, MOTS0, C.duree);
+const lienA = (t: number) => LIENS.find((l) => Math.abs(l.t - t) < 0.02);
+const TONS_PASSAGE = (ID?.fonds[0] || PALETTES.nuit) as [string, string, string];
 const coupeApres = (e: number) => COUPES.find((c) => c >= e - 0.02) ?? 1e9;
 // la taille des grands sous-titres se mesure avec la vraie police (voir groupes.ts, tailleGroupe)
 let regle: CanvasRenderingContext2D | null = null;
@@ -68,6 +75,12 @@ const tailleSousTitres = (i: number, mots: string[], police: string) => {
 	return k;
 };
 
+/** 3.34 : le mot que la voix dit saute à l'œil, puis se repose. Il ne grandit que de ce que sa marge permet : il ne touche jamais son voisin */
+const motDit = (t: number, m: Mot, taille: number) => {
+	const u = (t - m.s + 0.03) / 0.3; if (u <= 0 || u >= 1) return undefined;
+	const k = u < 0.3 ? rebond(u / 0.3) : 1 - (u - 0.3) / 0.7, large = Math.max(1, m.w.length * taille * 0.52);
+	return `translateY(${(-0.07 * taille * k).toFixed(2)}px) scale(${(1 + Math.min(0.12, 14 / large) * k).toFixed(4)})`;
+};
 const SousTitres: React.FC = () => {
 	const t = useCurrentFrame() / FPS;
 	const idx = GROUPES.findIndex((gr, i) => t >= gr[0].s - 0.05 && t < Math.min(GROUPES[i + 1] ? GROUPES[i + 1][0].s - 0.05 : 1e9, gr[gr.length - 1].e + 0.6, coupeApres(gr[gr.length - 1].e)));
@@ -95,7 +108,7 @@ const SousTitres: React.FC = () => {
 				{/* 3.17 (essai « eau-titanic ») : sur un fond clair, le blanc se lisait gris ; une bande sombre derrière le rend lisible partout */}
 				<div data-sous-titres style={{transform: `scale(${0.95 + 0.05 * o})`, textAlign: 'center', maxWidth: 830, lineHeight: 1.15, background: 'rgba(8,12,24,.62)', borderRadius: 22, padding: '10px 18px'}}>
 					{gr.map((m, i) => (
-						<span key={i} style={{fontFamily: 'Inter, sans-serif', fontWeight: 800, fontSize: 54, color: t >= m.s - 0.03 ? '#FFD23F' : '#ffffff', margin: '0 8px', display: 'inline-block', textShadow: '0 3px 0 rgba(0,0,0,0.55), 0 0 18px rgba(0,0,0,0.45)'}}>
+						<span key={i} style={{fontFamily: 'Inter, sans-serif', fontWeight: 800, fontSize: 54, color: t >= m.s - 0.03 ? '#FFD23F' : '#ffffff', transform: motDit(t, m, 54), margin: '0 8px', display: 'inline-block', textShadow: '0 3px 0 rgba(0,0,0,0.55), 0 0 18px rgba(0,0,0,0.45)'}}>
 							{m.w.replace(/\s*[,:;]$/, '')}
 						</span>
 					))}
@@ -112,7 +125,7 @@ const SousTitres: React.FC = () => {
 		<AbsoluteFill style={{justifyContent: 'flex-end', alignItems: 'center', paddingBottom: 1920 - 1510}}>
 			<div data-sous-titres style={{transform: `scale(${k})`, transformOrigin: '50% 100%', textAlign: 'center', maxWidth: LARGE + 8, lineHeight: 1.05}}>
 				{gr.map((m, i) => (
-					<span key={i} style={{fontFamily: police, fontSize: taille, color: t >= m.s - 0.03 ? (ID?.sous_titres.dit || '#FFD23F') : '#ffffff', WebkitTextStroke: `${Math.round((20 * taille) / GRAND)}px #1a0f08`, paintOrder: 'stroke fill', margin: `0 ${Math.floor((12 * taille) / GRAND)}px`, display: 'inline-block', textShadow: '0 10px 0 rgba(0,0,0,0.35)'}}>
+					<span key={i} style={{fontFamily: police, fontSize: taille, color: t >= m.s - 0.03 ? (ID?.sous_titres.dit || '#FFD23F') : '#ffffff', transform: motDit(t, m, taille), WebkitTextStroke: `${Math.round((20 * taille) / GRAND)}px #1a0f08`, paintOrder: 'stroke fill', margin: `0 ${Math.floor((12 * taille) / GRAND)}px`, display: 'inline-block', textShadow: '0 10px 0 rgba(0,0,0,0.35)'}}>
 						{mots[i]}
 					</span>
 				))}
@@ -176,11 +189,21 @@ export const Film: React.FC = () => {
 	const mus = mus1 && REGLAGE_MUSIQUE > 0 ? {...mus1, volume: mus1.volume * REGLAGE_MUSIQUE} : null;
 	return (
 		<AbsoluteFill data-film style={{background: '#000'}}>
+			<Coupes.Provider value={COUPES}>
 			{PLANS.map(([a, b, P], i) => (
 				<Sequence key={i} from={fr(a)} durationInFrames={Math.max(1, (b >= FIN_PLANS - 0.05 ? Math.max(fr(b), DUREE) : fr(b)) - fr(a))}>
-					<P />
+					<Elan avant={lienA(a)} apres={lienA(b)} duree={fr(b) - fr(a)}><P /></Elan>
 				</Sequence>
 			))}
+			{!COUVERTURE && LIENS.filter((l) => l.genre === 'signature').map((l) => (
+				<Sequence key={'p' + l.t} from={fr(l.t) - PASSAGE_AVANT} durationInFrames={PASSAGE_AVANT + PASSAGE_APRES}><SignaturePassage sens={l.sens} tons={TONS_PASSAGE} /></Sequence>
+			))}
+			{!COUVERTURE && LIENS.filter((l) => l.genre === 'enchaine').map((l) => {
+				const p = (PLANS as [number, number, React.FC][]).find((x) => Math.abs(x[1] - l.t) < 0.02); if (!p) return null;
+				const [a, b, P] = p, d = fr(b) - fr(a);
+				return <Sequence key={'e' + l.t} from={fr(a)} durationInFrames={d + DUREE_ENCHAINE}><Enchaine duree={d}><P /></Enchaine></Sequence>;
+			})}
+			</Coupes.Provider>
 			{C.grain !== false && <Grain />}
 			{MODE !== 'aucun' && !COUVERTURE && <SousTitres />}
 			{C.serie && C.serie.total > 1 && <Partie partie={C.serie.partie} total={C.serie.total} />}

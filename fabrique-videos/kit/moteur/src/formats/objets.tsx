@@ -7,6 +7,7 @@ import React, {useId} from 'react';
 import {AbsoluteFill, Easing} from 'remotion';
 import {BALOO, BRICOLAGE, INSTRUMENT, CALADEA, useTA, useTempsVideo, usePolicesA, val, Anime, etat, Suite, ressortA, entreA, boucheA, hasard, insec, SousTitresA} from './trait';
 import {pousse} from '../mouvement';
+import {Eclat, Particules, Reflet as Passe, borne, pose, secousse, useArrivee, useTempsFilm} from '../vie';
 
 export type HumeurObjet = 'neutre' | 'content' | 'rire' | 'choc' | 'fatigue' | 'vexe' | 'colere' | 'malicieux';
 export type MouvementObjet = 'repos' | 'rebond' | 'penche' | 'tremble' | 'saute' | 'fier' | 'danse';
@@ -345,7 +346,9 @@ export const ObjetVivant: React.FC<{objet: string | DessinObjet; x?: number; sol
 	const ac = val(action, t, 0, 0.35), s = val(taille, t, 1, 0.5);
 	// le corps : respiration, rebond de la parole, et le mouvement demandé
 	let dx = 0, dy = 0, rot = 0, sx = 1, sy = 1 + 0.012 * Math.sin(tv * 2.3);
-	sy += 0.035 * bouche; sx -= 0.018 * bouche;
+	sy += 0.045 * bouche; sx -= 0.024 * bouche; rot += 1.5 * Math.sin(tv * 2.1) + 1.6 * bouche * Math.sin(tv * 5.3);
+	// 3.34 : quand son humeur change, il se ramasse puis se redresse d'un coup, comme un personnage de dessin animé
+	const uh = t - dh; if (dh > 0.05 && uh >= 0 && uh < 0.42) { const c = uh < 0.12 ? -Math.sin((uh / 0.12) * Math.PI) * 0.11 : Math.sin(((uh - 0.12) / 0.3) * Math.PI) * 0.09; sy *= 1 + c; sx *= 1 - c * 0.7; dy -= c > 0 ? c * 260 : 0; }
 	const u = t - dm;
 	if (m1 === 'rebond') { const p = Math.abs(Math.sin(u * 5.2)); dy = -p * 46; const c = 1 - p; sy *= 1 - 0.09 * c * c; sx *= 1 + 0.07 * c * c; }
 	if (m1 === 'penche') rot = 7 * Math.sin(u * 1.7);
@@ -381,7 +384,7 @@ const TitreObjet: React.FC<{texte: string; accent?: string}> = ({texte, accent})
 	const parts = accent && texte.includes(accent) ? texte.split(accent) : [texte];
 	return (
 		<div style={{position: 'absolute', left: 40, right: 40, top: 180, textAlign: 'center'}}>{/* 3.17 (audit) : sous les onglets de l'application */}
-			<span style={{display: 'inline-block', padding: '16px 34px 20px', background: '#fff', border: `7px solid ${ENCRE}`, borderRadius: 34, boxShadow: '0 12px 0 rgba(42,29,26,.28)', fontFamily: BRICOLAGE, fontWeight: 800, fontSize: texte.length > 34 ? 60 : 72, lineHeight: 1.02, letterSpacing: -2, color: ENCRE, whiteSpace: 'pre-line'}}>
+			<span style={{display: 'inline-block', padding: '16px 34px 20px', background: '#fff', border: `7px solid ${ENCRE}`, borderRadius: 34, boxShadow: '0 12px 0 rgba(42,29,26,.28)', position: 'relative', transform: `rotate(${(0.7 * Math.sin(useTA() * 1.5)).toFixed(3)}deg)`, fontFamily: BRICOLAGE, fontWeight: 800, fontSize: texte.length > 34 ? 60 : 72, lineHeight: 1.02, letterSpacing: -2, color: ENCRE, whiteSpace: 'pre-line'}}>
 				{parts.length > 1 ? <>{insec(parts[0])}<span style={{color: '#e8432e'}}>{insec(accent!)}</span>{insec(parts[1])}</> : insec(texte)}
 			</span>
 		</div>
@@ -400,11 +403,16 @@ export const PlanObjet: React.FC<{decor?: DecorObjet; couleur?: string; objet: s
 	const O = typeof objet === 'string' ? (OBJETS[objet] || OBJETS.grille_pain) : objet;
 	const s0 = val(taille, 0, 1);
 	const fy = SOL_OBJET + (O.visage.y) * s0;
-	const z = val(cadrage, t, 1, 0.5) * (1 + pousse(t, 0.007, 0.06));
+	// 3.34 : la caméra tombe sur l'objet puis avance ; le décor, plus loin, bouge moins que lui (et se floute sur un gros plan) ; la
+	// lumière se promène et la poussière flotte dedans
+	const film = useTempsFilm(), arr = useArrivee(0.5), z = val(cadrage, t, 1, 0.5) * (1 + pousse(t, 0.022, 0.085)) * (1 + 0.13 * (1 - arr.k)), zd = 1.04 + (z - 1) * 0.62;
+	const mx = Math.sin(film * 0.62) * 9 + (1 - arr.k) * 90 * arr.sens, my = Math.cos(film * 0.47) * 6, flou = borne((z - 1.3) / 0.35) * 5, vers = `${x + O.visage.x * s0}px ${fy}px`;
 	return (
 		<AbsoluteFill style={{background: '#000', overflow: 'hidden'}}>
-			<div style={{position: 'absolute', inset: 0, transform: `scale(${z})`, transformOrigin: `${x + O.visage.x * s0}px ${fy}px`}}>
-				<DecorObjets decor={decor} t={t} couleur={couleur} />
+			<div style={{position: 'absolute', inset: 0, transform: `translate(${(mx * 0.45).toFixed(2)}px, ${(my * 0.45).toFixed(2)}px) scale(${zd.toFixed(5)})`, transformOrigin: vers, filter: flou > 0.4 ? `blur(${flou.toFixed(1)}px)` : undefined}}><DecorObjets decor={decor} t={t} couleur={couleur} /></div>
+			<AbsoluteFill style={{background: `radial-gradient(760px 980px at ${(720 + 170 * Math.sin(film * 0.31)).toFixed(0)}px ${(520 + 60 * Math.cos(film * 0.23)).toFixed(0)}px, rgba(255,240,200,.3), rgba(255,240,200,0) 70%)`}} />
+			<Particules type="poussiere" t={film} nombre={16} couleur="#fff3d0" force={0.7} />
+			<div style={{position: 'absolute', inset: 0, transform: `translate(${mx.toFixed(2)}px, ${my.toFixed(2)}px) scale(${z.toFixed(5)})`, transformOrigin: vers}}>
 				{derriere}
 				<ObjetVivant objet={objet} x={x} taille={taille} humeur={humeur} mouvement={mouvement} regard={regard} action={action} variante={variante} parle={parle} entree={entree} />
 			</div>
@@ -424,12 +432,13 @@ export const SouvenirObjet: React.FC<{x?: number; y?: number; largeur?: number; 
 	if (t < debut - 0.02) return null;
 	const h = largeur * 0.74 + 90;
 	return (
-		<div style={{position: 'absolute', left: x - largeur / 2, top: y - h / 2, width: largeur, height: h, background: '#fbf6ea', borderRadius: 10, boxShadow: '0 22px 40px rgba(0,0,0,.35)', transform: `rotate(${rot * k + (1 - k) * 18}deg) scale(${0.3 + 0.7 * k})`, opacity: Math.min(1, k * 1.6), padding: 22, boxSizing: 'border-box'}}>
+		<div style={{position: 'absolute', left: x - largeur / 2, top: y - h / 2, width: largeur, height: h, background: '#fbf6ea', borderRadius: 10, boxShadow: '0 22px 40px rgba(0,0,0,.35)', transform: `translateY(${((1 - k) * -260).toFixed(1)}px) rotate(${(rot * k + (1 - k) * 18 + 1.6 * Math.sin((t - debut) * 1.9)).toFixed(3)}deg) scale(${(0.3 + 0.7 * k).toFixed(4)})`, opacity: Math.min(1, k * 1.6), padding: 22, boxSizing: 'border-box', transformOrigin: '50% 0'}}>
 			<svg viewBox="0 0 600 440" width={largeur - 44} height={(largeur - 44) * 440 / 600} style={{display: 'block', borderRadius: 4, filter: sepia ? 'sepia(.55) saturate(1.1) contrast(1.02)' : undefined}}>
-				<rect width={600} height={440} fill="#f3e2c0" />{children}
+				<rect width={600} height={440} fill="#f3e2c0" /><g transform={`translate(300 220) scale(${(1 + pousse(t - debut, 0.045, 0.16)).toFixed(4)}) translate(-300 -220)`}>{children}</g>
 				<rect width={600} height={440} fill="none" stroke="#000" strokeOpacity=".12" strokeWidth={10} />
 			</svg>
 			{legende && <div style={{position: 'absolute', left: 0, right: 0, bottom: 14, textAlign: 'center', fontFamily: CALADEA, fontStyle: 'italic', fontWeight: 700, fontSize: 46, color: '#4a3424'}}>{insec(legende)}</div>}
+			<div style={{position: 'absolute', inset: 22, overflow: 'hidden', borderRadius: 4}}><Passe t={t - debut - 0.35} duree={0.7} force={0.55} /></div>
 			<div style={{position: 'absolute', left: '50%', top: -18, width: 150, height: 40, marginLeft: -75, background: 'rgba(255,240,180,.75)', transform: 'rotate(-3deg)'}} />
 		</div>
 	);
@@ -439,8 +448,8 @@ export const PancarteObjet: React.FC<{lignes: string[]; x?: number; y?: number; 
 	const t = useTA(), k = ressortA(t, debut, 210, 12);
 	if (t < debut - 0.02) return null;
 	return (
-		<div style={{position: 'absolute', left: x, top: y, transform: `translate(-50%, -50%) rotate(${rot}deg) scale(${k})`, background: couleur, padding: '30px 44px 36px', boxShadow: '0 18px 30px rgba(0,0,0,.28)', borderRadius: 6, textAlign: 'center', minWidth: 360}}>
-			{lignes.map((l, i) => <div key={i} style={{fontFamily: BALOO, fontWeight: 800, fontSize: taille, lineHeight: 1.04, color: i === accent ? '#e8432e' : ENCRE, whiteSpace: 'nowrap'}}>{insec(l)}</div>)}
+		<div style={{position: 'absolute', left: x, top: y, transform: `translate(-50%, -50%) rotate(${(rot + 1.2 * Math.sin(t * 2.1)).toFixed(3)}deg) scale(${k.toFixed(4)})`, background: couleur, padding: '30px 44px 36px', boxShadow: '0 18px 30px rgba(0,0,0,.28)', borderRadius: 6, textAlign: 'center', minWidth: 360}}>
+			{lignes.map((l, i) => { const kl = ressortA(t, debut + 0.1 + i * 0.16, 260, 13); return <div key={i} style={{fontFamily: BALOO, fontWeight: 800, fontSize: taille, lineHeight: 1.04, color: i === accent ? '#e8432e' : ENCRE, whiteSpace: 'nowrap', opacity: Math.min(1, kl * 2), transform: `scale(${(0.6 + 0.4 * kl).toFixed(4)})`}}>{insec(l)}</div>; })}
 		</div>
 	);
 };
@@ -448,11 +457,12 @@ export const PancarteObjet: React.FC<{lignes: string[]; x?: number; y?: number; 
 export const ChiffreObjet: React.FC<{valeur: number; avant?: string; apres?: string; legende?: string; x?: number; y?: number; debut?: number; duree?: number; annee?: boolean; couleur?: string}> = ({valeur, avant = '', apres = '', legende, x = 540, y = 520, debut = 0.1, duree = 0.55, annee, couleur = '#ffcf3a'}) => {
 	const t = useTA(), k = ressortA(t, debut, 200, 12);
 	if (t < debut - 0.02) return null;
-	const v = Math.round(valeur * entreA(t, debut, debut + duree, annee ? 0.9 : 0, 1, Easing.out(Easing.cubic)));
+	const v = Math.round(valeur * entreA(t, debut, debut + duree, annee ? 0.9 : 0, 1, Easing.out(Easing.cubic))), fini = t - debut - duree, coup = fini > 0 && fini < 0.3 ? 0.14 * Math.sin((fini / 0.3) * Math.PI) : 0;
 	return (
-		<div style={{position: 'absolute', left: 0, right: 0, top: y, textAlign: 'center', transform: `translateX(${x - 540}px) scale(${k})`}}>
+		<div style={{position: 'absolute', left: 0, right: 0, top: y, textAlign: 'center', transform: `translateX(${x - 540}px) rotate(${(-2 + 1.1 * Math.sin(t * 1.7)).toFixed(3)}deg) scale(${(k * (1 + coup)).toFixed(4)})`}}>
+			<div style={{position: 'absolute', left: '50%', top: 100}}><Eclat t={fini} ici taille={0.9} couleurs={[couleur, '#ffffff', '#e8432e']} /></div>
 			<div style={{fontFamily: BALOO, fontWeight: 800, fontSize: 210, lineHeight: 0.95, color: couleur, WebkitTextStroke: `14px ${ENCRE}`, paintOrder: 'stroke fill', textShadow: '0 14px 0 rgba(0,0,0,.25)'} as React.CSSProperties}>{avant}{annee ? String(v) : v.toLocaleString('fr-FR')}{apres}</div>
-			{legende && <div style={{display: 'inline-block', marginTop: 10, padding: '8px 26px', background: ENCRE, color: '#fff', borderRadius: 18, fontFamily: BRICOLAGE, fontWeight: 800, fontSize: 46}}>{insec(legende)}</div>}
+			{legende && <div style={{display: 'inline-block', position: 'relative', opacity: borne((t - debut - 0.3) / 0.15), transform: `translateY(${(30 * (1 - ressortA(t, debut + 0.3, 200, 14))).toFixed(1)}px)`, marginTop: 10, padding: '8px 26px', background: ENCRE, color: '#fff', borderRadius: 18, fontFamily: BRICOLAGE, fontWeight: 800, fontSize: 46}}>{insec(legende)}</div>}
 		</div>
 	);
 };
@@ -462,7 +472,7 @@ export const TamponObjet: React.FC<{texte: string; x?: number; y?: number; rot?:
 	if (t < debut - 0.02) return null;
 	const k = entreA(t, debut, debut + 0.16, 0, 1, Easing.in(Easing.cubic));
 	return (
-		<div style={{position: 'absolute', left: x, top: y, transform: `translate(-50%, -50%) rotate(${rot}deg) scale(${2.4 - 1.4 * k})`, opacity: k, border: `12px solid ${couleur}`, borderRadius: 22, padding: '10px 36px', fontFamily: BALOO, fontWeight: 800, fontSize: 118, letterSpacing: 4, color: couleur, background: 'rgba(255,255,255,.82)', whiteSpace: 'nowrap', boxShadow: '0 10px 30px rgba(0,0,0,.25)'}}>{insec(texte)}</div>
+		<div style={{position: 'absolute', left: x, top: y, transform: `translate(-50%, -50%) ${secousse(t - debut - 0.16, 0.9)} rotate(${rot}deg) scale(${(3.1 - 2.1 * k + (t > debut + 0.16 ? 0.07 * Math.sin(Math.min(1, (t - debut - 0.16) / 0.25) * Math.PI) : 0)).toFixed(4)})`, opacity: Math.min(1, k * 1.6), border: `12px solid ${couleur}`, borderRadius: 22, padding: '10px 36px', fontFamily: BALOO, fontWeight: 800, fontSize: 118, letterSpacing: 4, color: couleur, background: 'rgba(255,255,255,.82)', whiteSpace: 'nowrap', boxShadow: '0 10px 30px rgba(0,0,0,.25)'}}>{insec(texte)}</div>
 	);
 };
 /** des émojis posés dans la scène (coordonnées de l'écran), qui arrivent l'un après l'autre et flottent */

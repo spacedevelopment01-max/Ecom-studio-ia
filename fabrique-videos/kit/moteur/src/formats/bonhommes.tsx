@@ -7,6 +7,7 @@ import React from 'react';
 import {AbsoluteFill, Easing} from 'remotion';
 import {BALOO, Crayon, Trace, Fleche, useTA, useTempsVideo, boucheA, usePolicesA, val, etat, Anime, Suite, ressortA, entreA, hasard, lignesA, insec} from './trait';
 import {pousse} from '../mouvement';
+import {Decor, Particules, clarte, mele, pose, tonsDe, useArrivee, useTempsFilm} from '../vie';
 
 // ---------- les papiers (thèmes) ----------
 export type ThemeBh = {papier: string; encre: string; tete: string; accent: string; surligne: string; doux: string; motif: 'points' | 'carreaux' | 'lignes' | 'craie' | 'aucun'};
@@ -57,18 +58,20 @@ export const PlanBh: React.FC<{fond?: string | ThemeBh; titre?: string; surligne
 	usePolicesA();
 	const t = useTA();
 	const th = typeof fond === 'string' ? (PAPIERS_BH[fond] || PAPIERS_BH.papier) : fond;
-	const z = val(zoom, t, 1, 0.6) * (1 + pousse(t, 0.012));
+	// 3.34 : chaque plan est une feuille qu'on fait glisser sur la pile, puis la caméra s'approche ; le monde du sujet est crayonné au bas de la page
+	const film = useTempsFilm(), arr = useArrivee(0.6), z = val(zoom, t, 1, 0.6) * (1 + pousse(t, 0.024, 0.075)), clair = clarte(th.papier) > 0.6;
+	const tons = clair ? tonsDe([th.papier, th.papier, mele(th.doux, th.encre, 0.3)]) : {loin: mele(th.papier, th.doux, 0.18), moyen: mele(th.papier, th.doux, 0.3), pres: mele(th.papier, '#000000', 0.22), vif: th.doux, lueur: th.encre};
 	let sx = Math.sin(t * 0.8) * 5, sy = Math.cos(t * 0.6) * 4;
 	for (const s of secousses) if (t >= s && t < s + 0.4) { const a = (1 - (t - s) / 0.4) * 18; sx += (hasard(Math.floor(t * 30)) - 0.5) * a * 2; sy += (hasard(Math.floor(t * 30) + 7) - 0.5) * a * 2; }
 	return (
 		<ThemeCtx.Provider value={th}>
 			<AbsoluteFill style={{background: th.papier}}>
 				<Motif th={th} />
+				{deco && <><Decor tons={tons} bas={150} /><Particules type="signes" t={film} nombre={24} couleur={mele(th.papier, th.doux, 0.6)} force={0.9} /></>}
 				<svg viewBox="0 0 1080 1920" width={1080} height={1920} style={{position: 'absolute', inset: 0}}>
 					<defs><Crayon id="crayon-bh" force={6} /><Crayon id="crayon-bh-fort" force={10} /></defs>
-					<g transform={`translate(${vers[0] + sx} ${vers[1] + sy}) scale(${z}) translate(${-vers[0]} ${-vers[1]})`}>{children}</g>
+					<g transform={`translate(${(vers[0] + sx + (1 - arr.k) * 760 * arr.sens).toFixed(2)} ${(vers[1] + sy).toFixed(2)}) scale(${z.toFixed(5)}) rotate(${((1 - arr.k) * 10 * arr.sens).toFixed(3)}) translate(${-vers[0]} ${-vers[1]})`}>{children}</g>
 				</svg>
-				{deco && <svg width={1080} height={1920} style={{position: 'absolute', inset: 0}}><path d={`M 120 1745 ${Array.from({length: 13}).map(() => 'q 30 -20 60 0').join(' ')}`} transform={`translate(${-((t * 40) % 60)} 0)`} stroke={th.doux} strokeOpacity={0.55} strokeWidth={5} fill="none" strokeLinecap="round" /></svg>}
 				{titre && <TitreBh texte={titre} surligne={surligne} debut={titreDebut} th={th} y={titreY} taille={titreTaille} />}
 			</AbsoluteFill>
 		</ThemeCtx.Provider>

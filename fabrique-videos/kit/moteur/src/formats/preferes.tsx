@@ -7,6 +7,7 @@ import {INTER, useT, ressort, entre, media, TicTac, SonJeu} from './base';
 import {EmojiCouleur} from './emojis';
 import {ACCENT} from '../identite';
 import {pousse} from '../mouvement';
+import {Eclat, doux, secousse} from '../vie';
 
 /** les paires de couleurs : [clair, foncé, nom dit en commentaire] pour le haut puis pour le bas */
 export const PAIRES_PREFERES: Record<string, {haut: [string, string, string]; bas: [string, string, string]}> = {
@@ -135,8 +136,10 @@ export const Dilemme: React.FC<{haut: ChoixPreferes; bas: ChoixPreferes; numero?
 	const x = Math.max(0, t - compteA), ang = 2 * Math.PI * (0.9 * x + 0.45 * x * x), bal = pendant ? Math.sin(ang) : 0;
 	const ombreH = pendant ? 0.3 * (0.5 - 0.5 * bal) : 0, ombreB = pendant ? 0.3 * (0.5 + 0.5 * bal) : 0;
 	const r = 92, c = 2 * Math.PI * r, p = Math.min(1, x / reflexion), battement = pendant ? 1 + 0.08 * Math.max(0, 1 - (x % 1) * 4) : 1 + 0.03 * Math.sin(t * 4);
+	// 3.34 : le tir à la corde : pendant qu'on choisit, la moitié éclairée gagne du terrain sur l'autre, puis l'inverse, de plus en plus vite
+	const ligne = 960 + (pendant ? 74 * bal * doux(x / 0.6) * (1 - doux((x - reflexion + 0.3) / 0.3)) : 6 * Math.sin(t * 1.3)), glisse = ligne - 960;
 	const moitie = (cl: [string, string, string], h: boolean, ombre: number) => (
-		<div style={{position: 'absolute', left: 0, width: 1080, top: h ? 0 : 960, height: 960, overflow: 'hidden', background: `radial-gradient(circle at 45% ${h ? 55 : 45}%, ${cl[0]}, ${cl[1]} 72%)`}}>
+		<div style={{position: 'absolute', left: 0, width: 1080, top: h ? 0 : ligne, height: h ? ligne : 1920 - ligne, overflow: 'hidden', background: `radial-gradient(circle at 45% ${h ? 55 : 45}%, ${cl[0]}, ${cl[1]} 72%)`}}>
 			<AbsoluteFill style={{backgroundImage: 'radial-gradient(rgba(255,255,255,.13) 3px, transparent 3.5px)', backgroundSize: '34px 34px', backgroundPosition: `${(h ? 1 : -1) * t * 14}px 0`,
 				WebkitMaskImage: 'linear-gradient(90deg,#000,transparent 45%,transparent 60%,#000)'} as React.CSSProperties} />
 			<AbsoluteFill style={{background: '#000', opacity: ombre}} />
@@ -145,35 +148,36 @@ export const Dilemme: React.FC<{haut: ChoixPreferes; bas: ChoixPreferes; numero?
 	const ecarte = ka * (t >= fin - 0.1 ? 1 : 0) * 34;
 	const texte = (ch: ChoixPreferes, k: number, top: number) => (
 		<div style={{position: 'absolute', left: 60, width: 960, top, textAlign: 'center', fontFamily: INTER, fontWeight: 900, fontSize: tailleTexte(ch.texte), lineHeight: 1.0, letterSpacing: -2, color: '#fff',
-			textShadow: '0 8px 0 rgba(0,0,0,.18)', textWrap: 'balance', transform: `translateY(${(1 - k) * 50 + (top < 960 ? -ecarte : ecarte)}px) scale(${0.9 + 0.1 * k})`, opacity: Math.min(1, Math.max(0, k) * 1.6)} as React.CSSProperties}>{ch.texte}</div>
+			textShadow: '0 8px 0 rgba(0,0,0,.18)', textWrap: 'balance', transform: `translateY(${((1 - k) * 50 + (top < 960 ? -ecarte : ecarte) + glisse).toFixed(2)}px) scale(${(0.9 + 0.1 * k + (pendant ? 0.05 * (top < 960 ? bal : -bal) : 0.01 * Math.sin(t * 2.4 + top))).toFixed(4)})`, opacity: Math.min(1, Math.max(0, k) * 1.6)} as React.CSSProperties}>{ch.texte}</div>
 	);
 	return (
-		<AbsoluteFill style={{background: '#111'}}>
+		<AbsoluteFill style={{background: '#111', transform: secousse(t - fin, 0.8) || (tBas > 0.3 ? secousse(t - tBas - 0.06, 0.45) : '') || undefined}}>
 			<TicTac debut={compteA} duree={reflexion} />
 			<SonJeu t={fin} son="fin" />
 			{moitie(P.haut, true, ombreH)}{moitie(P.bas, false, ombreB)}
-			<div style={{position: 'absolute', left: 0, right: 0, top: 956, height: 8, background: '#fff'}} />
+			<div style={{position: 'absolute', left: 0, right: 0, top: ligne - 5, height: 10, background: '#fff', boxShadow: pendant ? '0 0 40px rgba(255,255,255,.8)' : undefined}} />
 			<div style={{position: 'absolute', top: 196, width: 1080, textAlign: 'center'}}>{/* 3.17 (audit) : sous les onglets de l'application */}
 				<span style={{display: 'inline-block', padding: '10px 34px 16px', background: '#fff', color: P.haut[1], borderRadius: 22, fontFamily: INTER, fontWeight: 900, fontSize: 66, letterSpacing: -1,
 					transform: `rotate(-2deg) scale(${kt})`, boxShadow: '0 10px 0 rgba(0,0,0,.18)'}}>{titre}</span>
 			</div>
 			{numero && total ? <div style={{position: 'absolute', top: 214, right: 40, fontFamily: INTER, fontWeight: 900, fontSize: 34, color: '#fff', background: 'rgba(0,0,0,.22)', borderRadius: 999, padding: '6px 20px', opacity: kt}}>{numero}/{total}</div> : null}
-			<div style={{position: 'absolute', top: 302, left: 345, width: 390, height: 390}}><Illustration taille={390} choix={haut} t={t} debut={haut0 + 0.1} mis={pendant && bal > 0 ? 1 + 0.05 * bal : 1} /></div>
+			<div style={{position: 'absolute', top: 302 + glisse * 0.6, left: 345, width: 390, height: 390}}><Illustration taille={390} choix={haut} t={t} debut={haut0 + 0.1} mis={pendant && bal > 0 ? 1 + 0.05 * bal : 1} /></div>
 			<Mystere t={t} jusqua={haut0} y={480} />
 			<Mystere t={t} jusqua={tBas} y={1300} />
 			{texte(haut, kh, 700)}
 			{texte(bas, kb, 1052)}
 			{/* 3.33 : plus petite que celle du haut, pour finir avant la légende des applications (elle en cachait le tiers) */}
-			<div style={{position: 'absolute', top: 1212, left: 375, width: 330, height: 330}}><Illustration taille={330} choix={bas} t={t} debut={tBas + 0.1} mis={pendant && bal < 0 ? 1 - 0.05 * bal : 1} /></div>
-			<div style={{position: 'absolute', left: 540 - 105, top: 960 - 105, width: 210, height: 210, transform: `scale(${Math.max(0, ko) * battement * (1 - entre(t, fin - 0.1, fin + 0.15))}) rotate(${(1 - ko) * 200}deg)`}}>
+			<div style={{position: 'absolute', top: 1212 + glisse * 0.6, left: 375, width: 330, height: 330}}><Illustration taille={330} choix={bas} t={t} debut={tBas + 0.1} mis={pendant && bal < 0 ? 1 - 0.05 * bal : 1} /></div>
+			<div style={{position: 'absolute', left: 540 - 105, top: ligne - 105, width: 210, height: 210, transform: `scale(${Math.max(0, ko) * battement * (1 - entre(t, fin - 0.1, fin + 0.15))}) rotate(${(1 - ko) * 200}deg)`}}>
 				<svg width={210} height={210} style={{position: 'absolute', inset: 0}}>
 					<circle cx={105} cy={105} r={r} fill="none" stroke="rgba(255,255,255,.3)" strokeWidth={14} />
 					{t >= compteA - 0.1 && t < fin + 0.3 && <circle cx={105} cy={105} r={r} fill="none" stroke="#fff" strokeWidth={14} strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * p} transform="rotate(-90 105 105)" />}
 				</svg>
 				<div style={{position: 'absolute', left: 30, top: 30, width: 150, height: 150, borderRadius: 999, background: '#fff', display: 'grid', placeItems: 'center', fontFamily: INTER, fontWeight: 900, fontSize: 58, color: '#111', boxShadow: '0 14px 30px rgba(0,0,0,.3)'}}>OU</div>
 			</div>
+			<Eclat t={t - fin} y={960} taille={0.95} couleurs={['#ffffff', P.haut[0], P.bas[0], ACCENT, '#ffffff']} />
 			{t >= fin - 0.1 && (
-				<div style={{position: 'absolute', top: 960 - 95, left: 0, width: 1080, display: 'flex', justifyContent: 'center', transform: `scale(${ka}) rotate(${-2 + Math.sin(t * 4) * 0.8}deg)`}}>
+				<div style={{position: 'absolute', top: 960 - 95, left: 0, width: 1080, display: 'flex', justifyContent: 'center', transform: `scale(${(ka * (1 + 0.025 * Math.abs(Math.sin((t - fin) * 5)))).toFixed(4)}) rotate(${-2 + Math.sin(t * 4) * 0.8}deg)`}}>
 					<div style={{background: '#fff', borderRadius: 40, padding: '18px 44px 22px', textAlign: 'center', boxShadow: '0 18px 40px rgba(0,0,0,.35)', fontFamily: INTER}}>
 						<div style={{fontWeight: 900, fontSize: 62, color: '#111', letterSpacing: -1}}><span style={{color: P.haut[1]}}>{P.haut[2]}</span> ou <span style={{color: P.bas[1]}}>{P.bas[2]}</span> ?</div>
 						<div style={{fontWeight: 800, fontSize: 38, color: '#333', marginTop: 2}}>{appel}</div>
@@ -186,7 +190,7 @@ export const Dilemme: React.FC<{haut: ChoixPreferes; bas: ChoixPreferes; numero?
 
 /** la fin : les dilemmes de la vidéo en récapitulatif, et le « code » de couleurs à écrire en commentaire */
 export const FinPreferes: React.FC<{dilemmes: {haut: string; bas: string; couleurs?: string}[]; texte?: string; sous?: string}> = ({dilemmes, texte = 'Et toi ?', sous = 'Écris tes couleurs en commentaire'}) => {
-	const t = useT(), k = ressort(t, -0.15), k2 = ressort(t, 0.35);
+	const t = useT(), k = ressort(t, -0.15), k2 = ressort(t, 0.1);
 	return (
 		<AbsoluteFill style={{background: 'radial-gradient(1200px 1000px at 50% 30%, #2a2f45, #0d0f17 75%)', alignItems: 'center', justifyContent: 'center', fontFamily: INTER, paddingBottom: 120}}>
 			<AbsoluteFill style={{opacity: 0.12, backgroundImage: 'radial-gradient(#fff 2px, transparent 2.5px)', backgroundSize: '40px 40px', backgroundPosition: `0 ${t * 12}px`}} />
@@ -194,9 +198,9 @@ export const FinPreferes: React.FC<{dilemmes: {haut: string; bas: string; couleu
 			<div style={{marginTop: 10, fontWeight: 800, fontSize: 58, color: ACCENT, width: 980, textAlign: 'center', opacity: k2, transform: `translateY(${(1 - k2) * 30}px)`}}>{sous}</div>
 			<div style={{marginTop: 70, display: 'flex', flexDirection: 'column', gap: 34, width: 870}}>
 				{dilemmes.map((d, i) => {
-					const P = paire(d.couleurs, i + 1), kd = ressort(t, 0.6 + i * 0.25);
+					const P = paire(d.couleurs, i + 1), kd = ressort(t, 0.12 + i * 0.2);   // 3.34 : plus un écran presque vide à l'arrivée
 					return (
-						<div key={i} style={{display: 'flex', alignItems: 'center', gap: 16, transform: `translateX(${(1 - kd) * (i % 2 ? 400 : -400)}px)`, opacity: Math.min(1, kd * 1.5)}}>
+						<div key={i} style={{display: 'flex', alignItems: 'center', gap: 16, transform: `translate(${((1 - kd) * (i % 2 ? 400 : -400)).toFixed(2)}px, ${(5 * Math.sin(t * 2.2 + i)).toFixed(2)}px)`, opacity: Math.min(1, kd * 1.5)}}>
 							<div style={{flex: 1, background: `linear-gradient(135deg, ${P.haut[0]}, ${P.haut[1]})`, borderRadius: 26, padding: '28px 22px', fontWeight: 900, fontSize: 42, color: '#fff', textAlign: 'center', lineHeight: 1.1}}>{d.haut}</div>
 							<div style={{fontWeight: 900, fontSize: 38, color: '#fff'}}>OU</div>
 							<div style={{flex: 1, background: `linear-gradient(135deg, ${P.bas[0]}, ${P.bas[1]})`, borderRadius: 26, padding: '28px 22px', fontWeight: 900, fontSize: 42, color: '#fff', textAlign: 'center', lineHeight: 1.1}}>{d.bas}</div>

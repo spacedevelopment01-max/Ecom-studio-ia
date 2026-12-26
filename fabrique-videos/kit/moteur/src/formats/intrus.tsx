@@ -3,10 +3,11 @@
 // tic-tac), puis la solution : un cercle rouge se trace sur l'intrus, ou sur chaque différence, l'une après l'autre.
 // Les temps sont ceux du plan (0 = début du plan). Recette : recettes/styles/intrus.md ; exemple : exemples/styles/intrus.tsx.
 import React from 'react';
-import {AbsoluteFill, useVideoConfig} from 'remotion';
+import {AbsoluteFill} from 'remotion';
 import {POLICE_TITRE} from '../identite';
 import {INTER, useT, ressort, entre, TicTac, SonJeu, PiqueDefi, Defi} from './base';
 import {EmojiCouleur, FondEmojis, PALETTES_EMOJIS, POLICE_EMOJIS, usePoliceEmojis} from './emojis';
+import {Eclat, Reflet, Tension, borne, doux, pose, rebond, secousse, useDureePlan} from '../vie';
 
 const LILITA_I = POLICE_TITRE;   // 3.17 : la police des titres de la chaîne
 const ORDRE = ['lagon', 'citron', 'raisin', 'menthe', 'braise', 'nuit'];
@@ -15,7 +16,7 @@ const couleurs = (palette?: string, numero?: number) => PALETTES_EMOJIS[palette 
 const ROUGE = '#ff2d55';
 /** les sons du jeu (tic-tac, clochette) : seulement dans une vraie vidéo. Une image fixe (outils/apercu.py, la couverture
  *  d'une accroche) n'a qu'une image : une séquence de son y serait vide et le rendu s'arrêterait. */
-const useAvecSons = () => useVideoConfig().durationInFrames > 1;
+const useAvecSons = () => useDureePlan() > 1 / 30;
 
 /** le compte à rebours rond (disque foncé, arc blanc, chiffre qui bat), avec son propre tic-tac */
 const Chrono: React.FC<{debut: number; duree: number; encre: string; taille?: number}> = ({debut, duree, encre, taille = 200}) => {
@@ -23,17 +24,20 @@ const Chrono: React.FC<{debut: number; duree: number; encre: string; taille?: nu
 	const n = Math.min(Math.ceil(duree), Math.ceil(reste)), avant = t < debut, k = ressort(t, debut - 0.6, 180, 12);
 	const battement = avant ? 1 + 0.03 * Math.sin(t * 5) : 1 + 0.12 * Math.max(0, 1 - ((t - debut) % 1) * 4);
 	const r = taille / 2 - 18, c = 2 * Math.PI * r, rouge = !avant && n <= 1;
+	const x = avant ? 0 : (t - debut) % 1, an = -Math.PI / 2 + 2 * Math.PI * p;
 	const sons = useAvecSons();
 	return (
 		<div style={{width: taille, height: taille, position: 'relative', transform: `scale(${(0.6 + 0.4 * k) * battement})`}}>
 			{sons && <TicTac debut={debut} duree={duree} />}
-			<svg width={taille} height={taille}>
+			<svg width={taille} height={taille} style={{overflow: 'visible'}}>
+				{!avant && reste > 0 && <circle cx={taille / 2} cy={taille / 2} r={taille / 2 - 5 + 46 * pose(x / 0.8)} fill="none" stroke={rouge ? ROUGE : '#fff'} strokeWidth={11 * (1 - x)} opacity={0.75 * (1 - doux(x / 0.75))} />}
 				<circle cx={taille / 2} cy={taille / 2} r={taille / 2 - 5} fill={encre} />
 				<circle cx={taille / 2} cy={taille / 2} r={r} fill="none" stroke="rgba(255,255,255,.2)" strokeWidth={18} />
 				<circle cx={taille / 2} cy={taille / 2} r={r} fill="none" stroke={rouge ? ROUGE : '#fff'} strokeWidth={18} strokeLinecap="round"
 					strokeDasharray={c} strokeDashoffset={c * p} transform={`rotate(-90 ${taille / 2} ${taille / 2})`} />
+				{!avant && reste > 0 && <circle cx={taille / 2 + r * Math.cos(an)} cy={taille / 2 + r * Math.sin(an)} r={12} fill="#fff" stroke={rouge ? ROUGE : encre} strokeWidth={5} />}
 			</svg>
-			<div style={{position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontFamily: LILITA_I, fontSize: taille * 0.5, color: rouge ? ROUGE : '#fff', textShadow: '0 6px 0 rgba(0,0,0,.35)'}}>{avant ? '?' : reste > 0 ? n : '!'}</div>
+			<div style={{position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontFamily: LILITA_I, fontSize: taille * 0.5, color: rouge ? ROUGE : '#fff', textShadow: '0 6px 0 rgba(0,0,0,.35)', transform: avant ? undefined : `translateY(${((1 - rebond(x / 0.3)) * -30).toFixed(1)}px)`}}>{avant ? '?' : reste > 0 ? n : '!'}</div>
 		</div>
 	);
 };
@@ -47,6 +51,7 @@ const Entoure: React.FC<{x: number; y: number; r: number; debut: number; epaisse
 	return (
 		<>
 			<svg style={{position: 'absolute', left: x - r * 1.6, top: y - r * 1.6, overflow: 'visible'}} width={r * 3.2} height={r * 3.2}>
+				{d < 0.7 && <circle cx={r * 1.6} cy={r * 1.6} r={r * (1 + 1.5 * pose(d / 0.6))} fill="none" stroke={ROUGE} strokeWidth={epaisseur * 1.4 * (1 - d / 0.7)} opacity={0.8 * (1 - doux(d / 0.7))} />}
 				<ellipse cx={r * 1.6} cy={r * 1.6} rx={r * 1.12 * halo} ry={r * 1.04 * halo} fill="none" stroke="rgba(255,45,85,.25)" strokeWidth={epaisseur * 2.4} opacity={entre(t, debut + 0.3, debut + 0.6)} />
 				<ellipse cx={r * 1.6} cy={r * 1.6} rx={r * 1.12} ry={r * 1.04} fill="none" stroke={ROUGE} strokeWidth={epaisseur} strokeLinecap="round"
 					strokeDasharray={c} strokeDashoffset={c * (1 - trace)} transform={`rotate(-70 ${r * 1.6} ${r * 1.6})`}
@@ -93,6 +98,7 @@ const Pied: React.FC<{compteA: number; reflexion: number; encre: string; appel: 
 			) : solution ? (
 				<div style={{marginTop: 10, background: '#fff', borderRadius: 36, padding: '18px 44px', boxShadow: `0 12px 0 ${encre}`, transform: `rotate(${-2 + 2 * (1 - kr)}deg) scale(${0.4 + 0.6 * kr})`,
 					fontFamily: LILITA_I, fontSize: 64, color: encre, whiteSpace: 'nowrap', position: 'relative'}}>
+					<div style={{position: 'absolute', inset: 0, borderRadius: 36, overflow: 'hidden'}}><Reflet t={t - revele - 0.8} force={0.9} /></div>
 					{solution}
 					<div style={{position: 'absolute', right: -24, top: -28, width: 66, height: 66, borderRadius: 999, background: '#22c55e', border: '6px solid #fff', display: 'grid', placeItems: 'center',
 						color: '#fff', fontWeight: 900, fontSize: 36, fontFamily: INTER, transform: `scale(${ressort(t, revele + 0.55, 260, 10)})`}}>✓</div>
@@ -120,7 +126,9 @@ export const GrilleIntrus: React.FC<{motif: string; intrus?: string; effet?: 'mi
 	const taille = Math.round(cote * (texte ? 0.86 : 0.8));
 	const xi = marge + (colonne - 0.5) * cote, yi = marge + (ligne - 0.5) * cote;
 	// à la solution : on zoome un peu vers l'intrus, les autres pâlissent, lui grossit
-	const z = 1 + 0.12 * entre(t, revele, revele + 0.5), pali = entre(t, revele, revele + 0.3);
+	const z = 1 + 0.34 * pose((t - revele) / 0.7), pali = entre(t, revele, revele + 0.3);
+	// 3.34 : pendant qu'on cherche, une vague soulève toutes les cases l'une après l'autre (l'intrus comme les autres : ce n'est pas un indice)
+	const cherche = t >= compteA && !apres, vague = (l: number, c: number) => { const v = ((t * 1.15 + 40 - (c / colonnes) * 0.9 - (l / lignes) * 0.5) % 2.3) / 0.55; return apres || v > 1 ? 0 : Math.sin(Math.PI * v); }, zoom = cherche ? 1 + 0.028 * doux((t - compteA) / reflexion) : apres ? 1.028 - 0.028 * pose((t - revele) / 0.5) : 1;
 	const tremble = !apres && t > revele - 1 ? Math.sin(t * 60) * 1.6 : 0;
 	const kc = ressort(t, defi ? -0.4 : 0, 160, 13);
 	const effetCss = effet === 'miroir' ? 'scaleX(-1)' : effet === 'tourne' ? 'rotate(180deg)' : effet === 'penche' ? 'rotate(24deg)' : effet === 'petit' ? 'scale(.72)' : '';
@@ -138,7 +146,9 @@ export const GrilleIntrus: React.FC<{motif: string; intrus?: string; effet?: 'mi
 		<AbsoluteFill>
 			{sons && <SonJeu t={revele} son="trouve" />}
 			<FondEmojis palette={palette || ORDRE[((numero || 1) - 1) % ORDRE.length]} centreY={sommet + haut / 2} />
+			<Tension t={t} debut={compteA} duree={reflexion} />
 			<Tete numero={numero} total={total} categorie={categorie} consigne={consigne} encre={encre} defi={defi} />
+			<AbsoluteFill style={{transform: `${secousse(t - revele - 0.18, 0.7)} scale(${zoom.toFixed(5)})`, transformOrigin: '50% 45%'}}>
 			<div style={{position: 'absolute', left: gauche, top: sommet, width: larg, height: haut, borderRadius: 48, background: '#fff', boxShadow: `0 16px 0 ${encre}`,
 				transform: `scale(${(0.8 + 0.2 * kc) * souffle}) rotate(${tremble}deg)`, overflow: 'hidden'}}>
 				<div style={{position: 'absolute', inset: 0, transform: `scale(${z})`, transformOrigin: `${xi}px ${yi}px`}}>
@@ -150,7 +160,7 @@ export const GrilleIntrus: React.FC<{motif: string; intrus?: string; effet?: 'mi
 						const ki = estIntrus ? 1 + 0.55 * ressort(t, revele + 0.15, 200, 10) : 1;
 						return (
 							<div key={`${l}-${c}`} style={{position: 'absolute', left: marge + c * cote, top: marge + l * cote, width: cote, height: cote, display: 'grid', placeItems: 'center',
-								opacity: estIntrus ? 1 : 1 - 0.75 * pali, transform: `scale(${k * ki})`, zIndex: estIntrus ? 2 : 1}}>{case_(estIntrus)}</div>
+								opacity: estIntrus ? 1 : 1 - 0.75 * pali, transform: `translateY(${(-0.13 * cote * vague(l, c)).toFixed(2)}px) scale(${(k * ki * (1 + 0.1 * vague(l, c))).toFixed(4)})`, zIndex: estIntrus ? 2 : 1}}>{case_(estIntrus)}</div>
 						);
 					}))}
 					<Entoure x={xi} y={yi} r={cote * 0.82} debut={revele + 0.2} />
@@ -158,6 +168,8 @@ export const GrilleIntrus: React.FC<{motif: string; intrus?: string; effet?: 'mi
 			</div>
 			<Pied compteA={compteA} reflexion={reflexion} encre={encre} appel={appel} haut={sommet + haut + 32}
 				solution={solution || `Ligne ${ligne}, colonne ${colonne}`} />
+			<Eclat t={t - revele - 0.18} x={gauche + xi} y={sommet + yi} taille={0.5} couleurs={[ROUGE, '#ffd23f', '#ffffff', encre, '#3ddc84']} />
+			</AbsoluteFill>
 		</AbsoluteFill>
 	);
 };
@@ -303,7 +315,8 @@ export const Differences: React.FC<{decor: Decor; objets: ObjetScene[]; categori
 	const S = 0.75, w = W * S, h = H * S, gauche = (1080 - w) / 2, hautA = 370, hautB = hautA + h + 42;
 	const kA = ressort(t, defi ? -0.4 : 0, 170, 13), kB = ressort(t, defi ? -0.3 : 0.12, 170, 13);
 	const quand = (i: number) => revele + premier + i * ecart;
-	const trouve = diffs.filter((_, i) => t >= quand(i)).length;
+	const trouve = diffs.filter((_, i) => t >= quand(i)).length, dernier = trouve ? t - quand(trouve - 1) : 9;
+	const zoom = t >= compteA && t < revele ? 1 + 0.026 * doux((t - compteA) / reflexion) : t >= revele ? 1.026 - 0.026 * pose((t - revele) / 0.5) : 1;
 	const cadre = (k: number): React.CSSProperties => ({position: 'absolute', left: gauche, width: w, height: h, borderRadius: 30, overflow: 'hidden',
 		border: '8px solid #fff', boxShadow: `0 12px 0 ${encre}`, transform: `scale(${0.85 + 0.15 * k})`, opacity: Math.min(1, k * 1.5), boxSizing: 'content-box', marginLeft: -8});
 	const image = (variante: 'a' | 'b') => (
@@ -317,7 +330,9 @@ export const Differences: React.FC<{decor: Decor; objets: ObjetScene[]; categori
 		<AbsoluteFill>
 			{sons && diffs.map((_, i) => <SonJeu key={i} t={quand(i) + 0.05} son="trouve" />)}
 			<FondEmojis palette={palette || ORDRE[((numero || 1) - 1) % ORDRE.length]} centreY={900} />
+			<Tension t={t} debut={compteA} duree={reflexion} />
 			<Tete numero={numero} total={total} categorie={categorie} consigne={consigne || `Trouve les ${n} différences !`} encre={encre} defi={defi} />
+			<AbsoluteFill style={{transform: `${secousse(dernier, 0.35)} scale(${zoom.toFixed(5)})`, transformOrigin: '50% 45%'}}>
 			<div style={{...cadre(kA), top: hautA}}>{image('a')}</div>
 			<div style={{...cadre(kB), top: hautB}}>{image('b')}</div>
 			<div style={{position: 'absolute', top: hautB + h + 34, width: 1080, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 26}}>
@@ -334,10 +349,11 @@ export const Differences: React.FC<{decor: Decor; objets: ObjetScene[]; categori
 							return <div key={i} style={{width: 92, height: 92, borderRadius: 999, background: i < trouve ? ROUGE : 'rgba(255,255,255,.3)', border: '6px solid #fff', display: 'grid', placeItems: 'center',
 								fontFamily: LILITA_I, fontSize: 52, color: '#fff', transform: `scale(${0.7 + 0.3 * k})`, boxShadow: `0 8px 0 ${encre}`}}>{i + 1}</div>;
 						})}
-						<div style={{fontFamily: LILITA_I, fontSize: 66, color: '#fff', textShadow: `0 7px 0 ${encre}`, marginLeft: 12}}>{trouve}/{n}</div>
+						<div style={{fontFamily: LILITA_I, fontSize: 66, color: '#fff', textShadow: `0 7px 0 ${encre}`, marginLeft: 12, transform: `scale(${(1 + 0.4 * (1 - pose(dernier / 0.4))).toFixed(4)})`}}>{trouve}/{n}</div>
 					</div>
 				)}
 			</div>
+			</AbsoluteFill>
 		</AbsoluteFill>
 	);
 };
@@ -354,7 +370,7 @@ export const IntroIntrus: React.FC<{total: number; defi?: string; theme?: string
 			<AbsoluteFill style={{opacity: 0.22}}>
 				{Array.from({length: 7 * 12}, (_, i) => {
 					const c = i % 7, l = Math.floor(i / 7);
-					return <div key={i} style={{position: 'absolute', left: 30 + c * 150, top: 40 + l * 160, width: 110, height: 110, borderRadius: 30, background: '#fff', transform: `rotate(${(i % 3 - 1) * 6}deg)`}} />;
+					return <div key={i} style={{position: 'absolute', left: 30 + c * 150, top: 40 + l * 160, width: 110, height: 110, borderRadius: 30, background: '#fff', transform: `rotate(${((i % 3 - 1) * 6 + 5 * Math.sin(t * 2 + i)).toFixed(2)}deg) scale(${(1 + 0.32 * Math.max(0, 1 - Math.hypot(85 + c * 150 - lx, 95 + l * 160 - ly) / 330)).toFixed(4)})`}} />;
 				})}
 			</AbsoluteFill>
 			<AbsoluteFill style={{alignItems: 'center', justifyContent: 'center', textAlign: 'center', fontFamily: INTER}}>
@@ -371,7 +387,7 @@ export const IntroIntrus: React.FC<{total: number; defi?: string; theme?: string
 /** la fin : « Combien tu en as trouvé ? », avec le récapitulatif des manches (on revient en arrière pour revoir) */
 export const FinIntrus: React.FC<{manches?: {titre: string; motif?: string; intrus?: string; effet?: string; detail?: string}[]; texte?: string; sous?: string; palette?: string}> = ({manches = [], texte = 'Combien tu en as trouvé ?', sous = 'Dis-le en commentaire', palette = 'nuit'}) => {
 	usePoliceEmojis();
-	const t = useT(), k = ressort(t, -0.1), k2 = ressort(t, 0.45), [, , , encre] = couleurs(palette);
+	const t = useT(), k = ressort(t, -0.1), k2 = ressort(t, 0.1), [, , , encre] = couleurs(palette), tour = t > 1.4 && manches.length ? Math.floor((t - 1.4) / 0.6) % manches.length : -1;
 	const effetCss = (e?: string) => e === 'miroir' ? 'scaleX(-1)' : e === 'tourne' ? 'rotate(180deg)' : e === 'penche' ? 'rotate(24deg)' : e === 'petit' ? 'scale(.72)' : '';
 	return (
 		<AbsoluteFill>
@@ -383,10 +399,10 @@ export const FinIntrus: React.FC<{manches?: {titre: string; motif?: string; intr
 				</div>
 				<div style={{marginTop: 50, display: 'flex', flexDirection: 'column', gap: 18, width: 830}}>
 					{manches.map((m, i) => {
-						const km = ressort(t, 0.7 + i * 0.22);
+						const km = ressort(t, 0.15 + i * 0.16), vu = tour === i ? Math.sin(Math.PI * borne(((t - 1.4) % 0.6) / 0.6)) : 0;
 						return (
-							<div key={i} style={{display: 'flex', alignItems: 'center', gap: 22, background: 'rgba(255,255,255,.16)', border: '3px solid rgba(255,255,255,.35)', borderRadius: 28, padding: '12px 24px',
-								transform: `translateX(${(1 - km) * (i % 2 ? 300 : -300)}px)`, opacity: Math.min(1, km * 1.5)}}>
+							<div key={i} style={{display: 'flex', alignItems: 'center', gap: 22, background: `rgba(255,255,255,${(0.16 + 0.16 * vu).toFixed(3)})`, border: '3px solid rgba(255,255,255,.35)', borderRadius: 28, padding: '12px 24px',
+								transform: `translateX(${((1 - km) * (i % 2 ? 300 : -300)).toFixed(1)}px) scale(${(1 + 0.045 * vu).toFixed(4)})`, opacity: Math.min(1, km * 1.5)}}>
 								<div style={{width: 56, height: 56, borderRadius: 999, background: encre, color: '#fff', display: 'grid', placeItems: 'center', fontWeight: 900, fontSize: 30, flex: 'none'}}>{i + 1}</div>
 								<div style={{flex: 1, textAlign: 'left', fontWeight: 900, fontSize: 40, color: '#fff'}}>{m.titre}</div>
 								{!m.motif && m.detail && <div style={{flex: 'none', fontWeight: 900, fontSize: 36, color: '#ffe14d'}}>{m.detail}</div>}

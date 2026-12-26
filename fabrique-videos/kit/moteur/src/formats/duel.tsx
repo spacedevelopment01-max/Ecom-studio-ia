@@ -7,6 +7,7 @@ import {INTER, useT, ressort, entre, media, nombreFr} from './base';
 import {EmojiCouleur} from './emojis';
 import {ACCENT, SUR_ACCENT} from '../identite';
 import {pousse} from '../mouvement';
+import {Decor, Eclat, Particules, Reflet, borne, doux, pose, rebond, secousse, tonsDe} from '../vie';
 
 type Dessin = React.ReactNode | ((t: number) => React.ReactNode) | string;
 /** un côté du duel. couleurs = [lumière, couleur, ombre] ; dessin : SVG centré sur 0,0 (environ ±220), ou le nom d'un
@@ -99,34 +100,49 @@ export const Duel: React.FC<{gauche: Combattant; droite: Combattant; criteres: C
 	// le côté qui vient de prendre un point saute
 	const saut = (cote: 'gauche' | 'droite') => criteres.reduce((s, c) => c.gagnant === cote && t > c.t + 1 ? s + 0.12 * Math.max(0, 1 - (t - c.t - 1) * 2.5) * Math.abs(Math.sin((t - c.t - 1) * 14)) : s, 0);
 	const tremble = attente ? Math.sin(t * 40) * 3 : 0;
+	// 3.34 : chaque point gagné est un coup : les deux se jettent l'un sur l'autre, l'image tremble, et la couleur du gagnant prend du terrain.
+	// Entre deux coups, ils se tiennent en garde et feintent, chacun son tour. Rien ne dit qui gagne avant que la voix ne le dise
+	const coups = criteres.filter((c) => c.gagnant).map((c) => ({t: c.t + 1.15, g: c.gagnant as 'gauche' | 'droite'})), points = (cote: 'gauche' | 'droite') => coups.filter((c) => c.g === cote && t >= c.t).length;
+	const terrain = coups.reduce((s, c) => s + (c.g === 'gauche' ? 1 : -1) * 44 * pose((t - c.t) / 0.5), 0) + 7 * Math.sin(t * 1.4) + (attente ? 26 * Math.sin(t * 6) : 0);
+	const dernier = coups.filter((c) => t >= c.t - 0.22).pop(), uc = dernier ? t - dernier.t : 9, assaut = uc < 0 ? doux((uc + 0.22) / 0.22) : uc < 0.5 ? 1 - pose(uc / 0.4) : 0;
+	const garde = (cote: 'gauche' | 'droite') => { const h = (t * 0.42 + (cote === 'gauche' ? 0 : 0.5)) % 1, f = h < 0.1 ? doux(h / 0.1) : h < 0.3 ? 1 - doux((h - 0.1) / 0.2) : 0; return (cote === 'gauche' ? 1 : -1) * (24 * f * (fini ? 0 : 1) + 62 * assaut) + (uc >= 0 && uc < 0.6 && dernier!.g !== cote ? (cote === 'gauche' ? -1 : 1) * 46 * Math.sin(Math.PI * borne(uc / 0.6)) : 0); };
+	const recul = 1.075 - 0.075 * doux(t / Math.max(1.2, criteres[0]?.t ?? 2)) + (attente || fini ? 0.05 * doux((t - (suspense ?? verdict!.t)) / 1.2) : 0);
+	const impact = secousse(uc, 0.9) || (fini ? secousse(t - verdict!.t - 0.05, 1.3) : ''), score = coups.length > 0 && t >= coups[0].t;
 	const g = gauche.nom.toUpperCase(), d = droite.nom.toUpperCase();
 	const ft = Math.min(108, Math.floor(690 / (0.72 * (g.length + d.length))));
 	const fn = (s: string) => Math.min(58, Math.floor(400 / (0.74 * s.length)));
 	const tampon = fini ? (verdict!.texte || (verdict!.gagnant === 'juger' ? 'À TOI DE JUGER' : verdict!.gagnant === 'egal' ? 'ÉGALITÉ' : 'VAINQUEUR : ' + (verdict!.gagnant === 'gauche' ? g : d))) : 'VAINQUEUR ?';
 	const ks = fini ? ressort(t, verdict!.t, 300, 14) : ressort(t, suspense ?? 0, 200, 10);
 	return (
-		<AbsoluteFill style={{background: '#140b05', overflow: 'hidden', transform: `translate(${choc}px, ${choc * 0.4}px)`}}>
-			<div style={{position: 'absolute', top: 0, left: 0, width: 545, height: 1920, transform: `translateX(${(1 - kp) * -600}px)`, filter: perd('gauche') ? 'grayscale(.8) brightness(.55)' : undefined,
-				background: `radial-gradient(circle at 50% 30%, ${G[0]}, ${G[1]} 45%, ${G[2]} 100%)`, clipPath: 'polygon(0 0,100% 0,88% 100%,0 100%)'}} />
-			<div style={{position: 'absolute', top: 0, right: 0, width: 600, height: 1920, transform: `translateX(${(1 - kp) * 650}px)`, filter: perd('droite') ? 'grayscale(.8) brightness(.55)' : undefined,
-				background: `radial-gradient(circle at 45% 30%, ${D[0]}, ${D[1]} 45%, ${D[2]} 100%)`, clipPath: 'polygon(9% 0,100% 0,100% 100%,0 100%)'}}>
+		<AbsoluteFill style={{background: '#140b05', overflow: 'hidden', transform: `translate(${choc}px, ${choc * 0.4}px) ${impact} scale(${recul.toFixed(5)})`, transformOrigin: '540px 190px'}}>
+			<div style={{position: 'absolute', top: 0, left: 0, width: 745, marginLeft: -200, height: 1920, transform: `translateX(${((1 - kp) * -600 + terrain).toFixed(2)}px)`, filter: perd('gauche') ? 'grayscale(.8) brightness(.55)' : undefined,
+				background: `radial-gradient(circle at 62% 30%, ${G[0]}, ${G[1]} 45%, ${G[2]} 100%)`, clipPath: 'polygon(0 0,100% 0,91% 100%,0 100%)'}}>
+				<AbsoluteFill style={{background: 'repeating-linear-gradient(65deg, transparent 0 90px, rgba(255,255,255,.07) 90px 128px)', backgroundPosition: `${(-t * 26).toFixed(1)}px 0`}} />
+			</div>
+			<div style={{position: 'absolute', top: 0, right: 0, width: 800, marginRight: -200, height: 1920, transform: `translateX(${((1 - kp) * 650 + terrain).toFixed(2)}px)`, filter: perd('droite') ? 'grayscale(.8) brightness(.55)' : undefined,
+				background: `radial-gradient(circle at 34% 30%, ${D[0]}, ${D[1]} 45%, ${D[2]} 100%)`, clipPath: 'polygon(6.75% 0,100% 0,100% 100%,0 100%)'}}>
 				<AbsoluteFill style={{background: 'repeating-linear-gradient(115deg, transparent 0 70px, rgba(0,0,0,.16) 70px 98px)', backgroundPosition: `${t * 30}px 0`}} />
 			</div>
 			<AbsoluteFill style={{background: 'linear-gradient(180deg, rgba(0,0,0,.35), transparent 18%, transparent 40%, rgba(10,5,2,.88) 47%, rgba(10,5,2,.93) 100%)'}} />
+			<Decor tons={tonsDe(['#140b05', G[2], G[1]])} bas={90} />
+			<Particules type="braises" t={t} nombre={26} couleur={ACCENT} />
 			<div style={{position: 'absolute', top: 190, left: 0, width: 1080, textAlign: 'center', fontFamily: INTER, fontWeight: 900, fontStyle: 'italic', fontSize: ft, letterSpacing: -3, lineHeight: 1, color: '#fff',
 				textShadow: '0 6px 0 rgba(0,0,0,.35)', transform: `translateY(${(1 - kt) * -80}px)`, opacity: Math.min(1, kt * 2), whiteSpace: 'nowrap'}}>
 				{titre || <>{g}<span style={{fontSize: Math.round(ft * 0.48), letterSpacing: 0, fontWeight: 800, padding: '0 14px', verticalAlign: 'middle'}}>{mot.toUpperCase()}</span>{d}</>}
 			</div>
 			{([['gauche', gauche, 30, kg] as const, ['droite', droite, 525, kd] as const]).map(([cote, c, x, k]) => (
 				<div key={cote} style={{position: 'absolute', left: x, top: 356, width: 440, height: 440, display: 'grid', placeItems: 'center',
-					transform: `scale(${0.93 * Math.max(0, k) * (1 + saut(cote) + (gagne(cote) ? 0.06 : 0)) * (1 + 0.015 * Math.sin(t * 2.5 + (cote === 'gauche' ? 0 : 2)))}) rotate(${(1 - k) * (cote === 'gauche' ? -30 : 30) + tremble}deg)`,
+					transform: `translate(${garde(cote).toFixed(2)}px, ${(-7 * Math.abs(Math.sin(t * 2.1 + (cote === 'gauche' ? 0 : 1.2)))).toFixed(2)}px) scale(${0.93 * Math.max(0, k) * (1 + saut(cote) + (gagne(cote) ? 0.06 : 0)) * (1 + 0.015 * Math.sin(t * 2.5 + (cote === 'gauche' ? 0 : 2)))}) rotate(${(1 - k) * (cote === 'gauche' ? -30 : 30) + tremble}deg)`,
 					filter: perd(cote) ? 'grayscale(.9) brightness(.6)' : undefined}}>
 					<Portrait c={c} t={t} />
 					{gagne(cote) && <div style={{position: 'absolute', top: -52, left: 120, transform: `translateY(${(1 - ressort(t, verdict!.t + 0.3, 200, 9)) * -300 + Math.sin(t * 4) * 6}px) rotate(${cote === 'gauche' ? -8 : 8}deg)`}}><Couronne /></div>}
 				</div>
 			))}
+			<Eclat t={uc} x={493} y={567} taille={0.55} couleurs={['#ffffff', ACCENT, G[0], D[0], '#ffffff']} />
 			<div style={{position: 'absolute', left: 418, top: 492, width: 150, height: 150, borderRadius: 999, background: '#140b05', border: '7px solid #fff', display: 'grid', placeItems: 'center',
-				fontFamily: INTER, fontWeight: 900, fontStyle: 'italic', fontSize: 60, letterSpacing: -2, color: '#fff', boxShadow: '0 10px 40px rgba(0,0,0,.6)', transform: `scale(${1 + 2 * (1 - kv)}) rotate(${(1 - kv) * -30}deg)`, opacity: Math.min(1, kv * 3)}}>VS</div>
+				fontFamily: INTER, fontWeight: 900, fontStyle: 'italic', fontSize: 60, letterSpacing: -2, color: '#fff', boxShadow: '0 10px 40px rgba(0,0,0,.6)', transform: `scale(${(1 + 2 * (1 - kv) + 0.05 * Math.sin(t * 3.2) + 0.45 * (uc >= 0 ? 1 - pose(uc / 0.4) : 0)).toFixed(4)}) rotate(${(1 - kv) * -30 + 4 * Math.sin(t * 1.7)}deg)`, opacity: Math.min(1, kv * 3)}}>VS</div>
+			{/* le score, dès le premier point */}
+			{score && <div style={{position: 'absolute', left: 393, top: 660, width: 200, display: 'flex', justifyContent: 'center', gap: 16, fontFamily: INTER, fontWeight: 900, fontSize: 64, color: '#fff', textShadow: '0 5px 0 rgba(0,0,0,.4)', transform: `scale(${rebond(borne((t - coups[0].t) / 0.4)).toFixed(4)})`}}>{(['gauche', 'droite'] as const).map((cote, i) => <React.Fragment key={cote}>{i > 0 && <span style={{opacity: 0.6}}>–</span>}<span style={{display: 'inline-block', color: dernier && dernier.g === cote && uc < 1 ? ACCENT : '#fff', transform: `scale(${(1 + (dernier && dernier.g === cote && uc >= 0 ? 0.7 * (1 - pose(uc / 0.6)) : 0)).toFixed(4)})`}}>{points(cote)}</span></React.Fragment>)}</div>}
 			{([['gauche', gauche, 30] as const, ['droite', droite, 595] as const]).map(([cote, c, x]) => (
 				<div key={cote} style={{position: 'absolute', left: x, top: 806, width: 455, textAlign: 'center', fontFamily: INTER, color: '#fff'}}>
 					<div style={{fontWeight: 900, fontSize: fn(c.nom), letterSpacing: 4, textTransform: 'uppercase', lineHeight: 1.1}}>{c.nom}</div>
@@ -134,8 +150,8 @@ export const Duel: React.FC<{gauche: Combattant; droite: Combattant; criteres: C
 				</div>
 			))}
 			{/* 3.33 : les valeurs de droite s'arrêtent avant les boutons des applications (x < 950) */}
-			<div style={{position: 'absolute', top: 955, left: 76, width: 870}}>
-				{criteres.map((c, i) => <LigneCritere key={i} c={c} t={t} G={G} D={D} haut={criteres.length > 3 ? 140 : 170} actif={t >= c.t && t < (criteres[i + 1]?.t ?? (suspense ?? 1e9))} />)}
+			<div style={{position: 'absolute', top: 955, left: 76, width: 850}}>
+				{criteres.map((c, i) => { const suite = criteres[i + 1]?.t ?? suspense ?? verdict?.t ?? 1e9; return <LigneCritere key={i} c={c} t={t} G={G} D={D} g={pose((t - c.t) / 0.45) * (1 - pose((t - suite) / 0.45))} petit={criteres.length > 3 ? 72 : 94} grand={criteres.length > 3 ? 216 : 250} />; })}
 			</div>
 			{(attente || fini) && (
 				<div style={{position: 'absolute', top: fini ? 560 : 600, left: 0, width: 1080, display: 'flex', justifyContent: 'center', pointerEvents: 'none'}}>
@@ -151,49 +167,37 @@ export const Duel: React.FC<{gauche: Combattant; droite: Combattant; criteres: C
 	);
 };
 
-const LigneCritere: React.FC<{c: CritereDuel; t: number; G: [string, string, string]; D: [string, string, string]; haut: number; actif: boolean}> = ({c, t, G, D, haut, actif}) => {
-	const kl = ressort(t, c.t, 200, 13), p = entre(t, c.t + 0.25, c.t + 1.15), vu = t >= c.t - 0.05;
+/** un critère. 3.34 : celui dont on parle prend toute la place (grandes valeurs, grosses barres), puis il se range en petit au-dessus
+ *  ou au-dessous du suivant : on lit de loin, et l'image change à chaque critère. `g` : 0 = rangé, 1 = en grand */
+const LigneCritere: React.FC<{c: CritereDuel; t: number; G: [string, string, string]; D: [string, string, string]; g: number; petit: number; grand: number}> = ({c, t, G, D, g, petit, grand}) => {
+	const p = pose((t - c.t - 0.2) / 0.95), vu = t >= c.t - 0.05, H = petit + (grand - petit) * g, L = 850;
 	const chiffres = c.gauche != null && c.droite != null, max = chiffres ? Math.max(c.gauche!, c.droite!) : 1;
 	const val = (v?: number, txt?: string) => txt ? txt : v == null ? '' : `${c.environ ? '≈ ' : ''}${nombreFr(p >= 1 ? v : v * p, c.decimales || 0)}${c.unite ? ' ' + c.unite : ''}`;
-	const point = (cote: 'gauche' | 'droite') => c.gagnant === cote && t > c.t + 1.15;
-	const kp = ressort(t, c.t + 1.15, 260, 10);
-	const badge = (cote: 'gauche' | 'droite') => point(cote) ? <span style={{display: 'inline-block', margin: '0 14px', background: ACCENT, color: SUR_ACCENT, fontSize: 30, borderRadius: 999, padding: '2px 14px', verticalAlign: 'middle',
-		transform: `scale(${kp}) translateY(${(1 - kp) * 20}px)`}}>+1</span> : null;
-	const valeur = (cote: 'gauche' | 'droite', v?: number, txt?: string) => (
-		<div style={{position: 'absolute', top: 44, [cote === 'gauche' ? 'left' : 'right']: 0, fontWeight: 900, fontSize: 46, color: '#fff', whiteSpace: 'nowrap',
-			opacity: (txt ? entre(t, c.t + 0.2, c.t + 0.6) : 1) * (c.gagnant && t > c.t + 1.15 && c.gagnant !== cote ? 0.6 : 1), fontVariantNumeric: 'tabular-nums', textAlign: cote === 'gauche' ? 'left' : 'right'} as React.CSSProperties}>
-			{cote === 'droite' && badge(cote)}{val(v, txt)}{cote === 'gauche' && badge(cote)}
-		</div>
-	);
-	if (!vu) return (
-		// le critère qui va venir : déjà là, en attente (rien de vide, et on a envie de savoir)
-		<div style={{position: 'relative', height: haut, fontFamily: INTER, opacity: 0.5}}>
-			<div style={{position: 'absolute', top: 0, left: 0, width: 870, textAlign: 'center', fontWeight: 700, fontSize: 32, letterSpacing: 3, textTransform: 'uppercase', color: '#f2dcc4'}}>{c.nom}</div>
-			<div style={{position: 'absolute', top: 44, left: 0, fontWeight: 900, fontSize: 46, color: '#fff', transform: `scale(${1 + 0.06 * Math.sin(t * 4)})`}}>?</div>
-			<div style={{position: 'absolute', top: 44, right: 0, fontWeight: 900, fontSize: 46, color: '#fff', transform: `scale(${1 + 0.06 * Math.sin(t * 4 + 1)})`}}>?</div>
-			<div style={{position: 'absolute', top: 110, left: 0, width: 420, height: 26, borderRadius: 13, background: 'rgba(255,255,255,.12)'}} />
-			<div style={{position: 'absolute', top: 110, right: 0, width: 420, height: 26, borderRadius: 13, background: 'rgba(255,255,255,.12)'}} />
+	const point = (cote: 'gauche' | 'droite') => c.gagnant === cote && t > c.t + 1.15, kp = ressort(t, c.t + 1.15, 260, 10);
+	// la place du nom (au milieu quand la ligne est rangée, au-dessus quand elle est en grand) et celle des valeurs
+	const nomL = Math.min(330, 40 + c.nom.length * 17), corps = 30 + 8 * g, yv = petit * 0.12 + (grand * 0.3 - petit * 0.12) * g, barre = 10 + 26 * g, yb = petit * 0.74 + (grand * 0.74 - petit * 0.74) * g;
+	const finale = (v?: number, txt?: string) => txt || (v == null ? '' : `${c.environ ? '≈ ' : ''}${nombreFr(v, c.decimales || 0)}${c.unite ? ' ' + c.unite : ''}`);
+	const place = (cote: 'gauche' | 'droite') => L / 2 - 12 - (1 - g) * nomL / 2 - (c.gagnant === cote ? 40 + 34 * g : 0);
+	const taille = (cote: 'gauche' | 'droite', s: string) => Math.min(petit * 0.44 + (92 - petit * 0.44) * g, place(cote) / Math.max(1, 0.58 * s.length));
+	const valeur = (cote: 'gauche' | 'droite', v?: number, txt?: string) => { const s = finale(v, txt), f = taille(cote, s), perd = c.gagnant && t > c.t + 1.15 && c.gagnant !== cote; return (
+		<div style={{position: 'absolute', top: yv, height: (grand * 0.38 - petit * 0.5) * g + petit * 0.5, [cote === 'gauche' ? 'left' : 'right']: 0, display: 'flex', alignItems: 'center', gap: 12, flexDirection: cote === 'gauche' ? 'row' : 'row-reverse', fontWeight: 900, fontSize: f, lineHeight: 1, letterSpacing: -1, color: '#fff', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums',
+			opacity: (txt ? borne((t - c.t - 0.12) / 0.15) : 1) * (perd ? 0.55 : 1), transform: `translateX(${((txt ? 1 - pose((t - c.t - 0.1) / 0.5) : 0) * (cote === 'gauche' ? -90 : 90)).toFixed(2)}px) scale(${(1 + (point(cote) ? 0.16 * Math.sin(Math.PI * borne((t - c.t - 1.15) / 0.35)) : 0)).toFixed(4)})`, transformOrigin: cote === 'gauche' ? '0 50%' : '100% 50%'} as React.CSSProperties}>
+			<span>{val(v, txt)}</span>
+			{point(cote) && <span style={{background: ACCENT, color: SUR_ACCENT, fontSize: 24 + 14 * g, borderRadius: 999, padding: '3px 13px 5px', letterSpacing: 0, transform: `scale(${kp.toFixed(3)}) translateY(${((1 - kp) * 20).toFixed(1)}px)`}}>+1</span>}
+		</div>); };
+	const jauge = (cote: 'gauche' | 'droite', v: number, coul: [string, string, string]) => (
+		<div style={{position: 'absolute', top: yb, [cote === 'gauche' ? 'left' : 'right']: 0, width: 420, height: barre, borderRadius: 99, background: 'rgba(255,255,255,.13)'} as React.CSSProperties}>
+			<div style={{position: 'absolute', [cote === 'gauche' ? 'right' : 'left']: 0, top: 0, height: barre, borderRadius: 99, overflow: 'hidden', width: `${((100 * v * p) / max).toFixed(2)}%`, background: `linear-gradient(${cote === 'gauche' ? 270 : 90}deg, ${coul[1]}, ${coul[0]})`, boxShadow: point(cote) ? `0 0 ${(18 + 14 * g).toFixed(0)}px ${coul[0]}` : undefined} as React.CSSProperties}><Reflet t={t - c.t - 0.9} duree={0.6} force={0.7} /></div>
 		</div>
 	);
 	return (
-		<div style={{position: 'relative', height: haut, opacity: Math.min(1, 0.5 + kl), transform: `translateY(${(1 - kl) * 12}px)`, fontFamily: INTER}}>
-			<div style={{position: 'absolute', inset: '-8px -24px 6px', borderRadius: 26, background: '#fff', opacity: actif ? 0.07 : 0}} />
-			<div style={{position: 'absolute', top: 0, left: 0, width: 870, textAlign: 'center', fontWeight: 700, fontSize: 32, letterSpacing: 3, textTransform: 'uppercase', color: '#f2dcc4'}}>{c.nom}</div>
-			{c.egal && !chiffres ? (
-				<div style={{position: 'absolute', top: 48, left: 0, width: 870, textAlign: 'center', fontWeight: 800, fontSize: 40, color: '#fff', opacity: entre(t, c.t + 0.3, c.t + 0.7)}}>{c.egal}</div>
-			) : (<>
-				{valeur('gauche', c.gauche, c.texteGauche)}
-				{valeur('droite', c.droite, c.texteDroite)}
-				{chiffres && c.egal && <div style={{position: 'absolute', top: 52, left: 0, width: 870, textAlign: 'center', fontWeight: 800, fontSize: 32, color: '#fff', opacity: entre(t, c.t + 1.1, c.t + 1.4)}}>{c.egal}</div>}
-			</>)}
-			{chiffres && <>
-				<div style={{position: 'absolute', top: 110, left: 0, width: 420, height: 26, borderRadius: 13, background: 'rgba(255,255,255,.12)'}}>
-					<div style={{position: 'absolute', right: 0, top: 0, height: 26, borderRadius: 13, width: `${(100 * c.gauche! * p) / max}%`, background: `linear-gradient(90deg, ${G[0]}, ${G[1]})`, boxShadow: point('gauche') ? `0 0 24px ${G[0]}` : undefined}} />
-				</div>
-				<div style={{position: 'absolute', top: 110, right: 0, width: 420, height: 26, borderRadius: 13, background: 'rgba(255,255,255,.12)'}}>
-					<div style={{position: 'absolute', left: 0, top: 0, height: 26, borderRadius: 13, width: `${(100 * c.droite! * p) / max}%`, background: `linear-gradient(90deg, ${D[1]}, ${D[0]})`, boxShadow: point('droite') ? `0 0 24px ${D[0]}` : undefined}} />
-				</div>
-			</>}
+		<div style={{position: 'relative', height: H, fontFamily: INTER, opacity: vu ? 1 : 0.55}}>
+			<div style={{position: 'absolute', inset: '-6px -26px 4px', borderRadius: 30, overflow: 'hidden', background: `rgba(255,255,255,${(0.1 * g + 0.02 * g * Math.sin(t * 4)).toFixed(3)})`, boxShadow: g > 0.05 ? `inset 0 0 0 3px ${ACCENT}${Math.round(90 * g).toString(16).padStart(2, '0')}` : undefined}}><Reflet t={t - c.t} duree={0.7} force={0.35} /></div>
+			<div style={{position: 'absolute', top: petit * 0.2 + (grand * 0.1 - petit * 0.2) * g, left: 0, width: L, textAlign: 'center', fontWeight: 800, fontSize: corps, lineHeight: 1.1, letterSpacing: 3, textTransform: 'uppercase', color: '#f2dcc4', whiteSpace: 'nowrap'}}>{c.nom}</div>
+			{!vu ? (['gauche', 'droite'] as const).map((cote, i) => <div key={cote} style={{position: 'absolute', top: petit * 0.1, [cote === 'gauche' ? 'left' : 'right']: 10, fontWeight: 900, fontSize: petit * 0.46, lineHeight: 1.1, color: '#fff', transform: `scale(${(1 + 0.1 * Math.sin(t * 4 + i)).toFixed(4)})`} as React.CSSProperties}>?</div>)
+				: c.egal && !chiffres ? <div style={{position: 'absolute', top: petit * 0.55 + (grand * 0.42 - petit * 0.55) * g, left: 0, width: L, textAlign: 'center', fontWeight: 800, fontSize: Math.min(28 + 26 * g, L / (0.56 * c.egal.length)), lineHeight: 1.1, color: '#fff', opacity: borne((t - c.t - 0.15) / 0.2), transform: `scale(${(0.8 + 0.2 * pose((t - c.t - 0.15) / 0.4)).toFixed(4)})`}}>{c.egal}</div>
+					: <>{valeur('gauche', c.gauche, c.texteGauche)}{valeur('droite', c.droite, c.texteDroite)}{chiffres && c.egal && g > 0.5 && <div style={{position: 'absolute', top: grand * 0.86, left: 0, width: L, textAlign: 'center', fontWeight: 800, fontSize: 28, color: '#fff', opacity: entre(t, c.t + 1.1, c.t + 1.4)}}>{c.egal}</div>}</>}
+			{chiffres && <>{jauge('gauche', c.gauche!, G)}{jauge('droite', c.droite!, D)}</>}
 		</div>
 	);
 };

@@ -54,5 +54,5 @@ export const PLANS: [number, number, React.FC][] = [
 		explication="Et quand elle nage, l'un des trois s'arrête." illustration={<Pieuvre />} illustrationApres={<Pieuvre coeurs />} />],
 	[9.4, 17.4, () => <VraiFaux numero={2} total={2} affirmation="En été, la tour Eiffel grandit de quelques centimètres." reponse={true} reflexion={3} compteA={2.6}
 		explication="Le fer gonfle avec la chaleur." illustration={<Tour />} illustrationApres={<Tour ete />} />],
-	[17.4, 20, () => <FinQuiz />],
+	[17.4, 20, () => <FinQuiz total={2} />],
 ];

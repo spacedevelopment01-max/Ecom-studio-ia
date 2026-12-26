@@ -8,6 +8,7 @@ export const COUVERTURE_A = Boolean(((typeof window === 'undefined' ? {} : getIn
 import minutage from '../courante/minutage.json';
 import {insecable, motsEntiers} from '../insecable';
 import {LARGE, grouperMots, motsEcrits} from '../groupes';
+import {enRoute} from '../mouvement';
 
 export const FPS_A = 30;
 export const BALOO = 'Baloo2, Lilita, Inter, sans-serif';
@@ -36,7 +37,7 @@ export const usePolicesA = () => {
 
 // ---------- le temps ----------
 /** temps du plan (0 = début du plan), en secondes */
-export const useTA = () => useCurrentFrame() / FPS_A;
+export const useTA = () => enRoute(useCurrentFrame() / FPS_A);
 /** temps de la vidéo entière (celui de minutage.json), même à l'intérieur d'un plan */
 export const useTempsVideo = () => {
 	const f = useCurrentFrame();

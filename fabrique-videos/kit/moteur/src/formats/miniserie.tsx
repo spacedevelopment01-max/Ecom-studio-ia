@@ -10,6 +10,7 @@ import {dessinerPersonnage, anglesPose, estGeste, etatGeste, GesteQuotidien} fro
 import {BALOO, BRICOLAGE, CALADEA, FPS_A, useTA, useTempsVideo, usePolicesA, val, Anime, etat, Suite, ressortA, entreA, boucheA, hasard, insec, MOTS_A, Mot, COUVERTURE_A, BAS_ST, tailleLigne} from './trait';
 import {grouperMots} from '../groupes';
 import {pousse} from '../mouvement';
+import {Particules, borne, corps, doux, useArrivee, useTempsFilm} from '../vie';
 
 export type PoseMs = 'repos' | 'parle' | 'montre' | 'explique' | 'bras_ouverts' | 'index' | 'pouce' | 'reflechit' | 'haussement' | GesteQuotidien;
 export type ExpressionMs = 'neutre' | 'sourire' | 'content' | 'etonne' | 'rire' | 'serieux' | 'malicieux' | 'inquiet';
@@ -224,7 +225,7 @@ export const Acteur: React.FC<{qui: string; cadre?: CadreMs; x?: number; decale?
 	const a0 = brasDe(p0), a1 = brasDe(p1);
 	const geste = estGeste(p1) ? p1 : estGeste(p0) ? p0 : undefined, gesteK = estGeste(p1) ? (estGeste(p0) ? 1 : k) : 1 - k;
 	const mix = (u: any[], v: any[]) => [u[0] + (v[0] - u[0]) * k, u[1] + (v[1] - u[1]) * k, k < 0.5 ? u[2] : v[2]];
-	const [ex] = etat<ExpressionMs>(expression, t, 'neutre');
+	const [ex, , de] = etat<ExpressionMs>(expression, t, 'neutre');
 	const sienne = !muet && quiParle(tv) === qui;
 	const bouche = sienne ? Math.min(1, lisse(boucheA, tv) * 0.95) : 0;
 	const per = 2.9 + hasard(Math.floor(tv / 4.1) + qui.length) * 1.9, ph = (tv + qui.length * 0.7) % per;
@@ -232,7 +233,7 @@ export const Acteur: React.FC<{qui: string; cadre?: CadreMs; x?: number; decale?
 	const svg = dessinerPersonnage(f.config, {bouche, yeux, expression: ex, regard: rg, regardY, cote, t: tv + qui.length, bras: {gauche: mix(a0.gauche, a1.gauche), droit: mix(a0.droit, a1.droit)}, id: 'ms' + qui, geste, gesteK});
 	const C = CADRES[cadre];
 	const glisse = entre ? (1 - entreA(t, 0, 0.55, 0, 1, Easing.out(Easing.cubic))) * (entre === 'gauche' ? -900 : 900) : 0;
-	return <svg viewBox="0 0 600 1000" width={C.w} height={C.w * 1000 / 600} style={{position: 'absolute', left: x - C.w / 2 + glisse, top: C.y + decale, overflow: 'visible', filter: ombre ? `brightness(${1 - ombre * 0.6})` : undefined}} dangerouslySetInnerHTML={{__html: svg}} />;
+	return <svg viewBox="0 0 600 1000" width={C.w} height={C.w * 1000 / 600} style={{position: 'absolute', left: x - C.w / 2 + glisse, top: C.y + decale, overflow: 'visible', transform: corps(tv, bouche, de > 0.05 ? t - de : 9, qui.length), transformOrigin: '50% 80%', filter: ombre ? `brightness(${1 - ombre * 0.6})` : undefined}} dangerouslySetInnerHTML={{__html: svg}} />;
 };
 
 // ---------- la scène : décor, lumière, caméra ----------
@@ -246,15 +247,19 @@ export const Acteur: React.FC<{qui: string; cadre?: CadreMs; x?: number; decale?
 export const Scene: React.FC<{decor: DecorMs; lumiere?: LumiereMs; lampe?: [number, number]; camera?: Anime; vise?: [number, number]; bouge?: number; porte?: string; tremble?: Anime; ouverte?: Anime; cle?: Anime; plateaux?: number; flou?: number; sousTitres?: boolean; children?: React.ReactNode}> = ({decor, lumiere = 'jour', lampe, camera, vise = [540, 960], bouge = 0.4, porte, tremble, ouverte, cle, plateaux, flou = 0, sousTitres = true, children}) => {
 	usePolicesA();
 	const t = useTA();
-	const z = val(camera, t, 1, 0.5) * (1 + pousse(t, 0.008));
-	const ax = Math.sin(t * 0.9) * 6 * bouge + Math.sin(t * 2.3) * 2 * bouge, ay = Math.cos(t * 0.7) * 5 * bouge;
+	// 3.34 : filmé comme une série. Chaque plan se pose, la caméra avance vers le visage, le décor (plus loin) bouge moins et se floute en gros
+	// plan ; la nuit, les phares d'une voiture balaient la pièce ; le jour, la poussière danse dans la lumière
+	const film = useTempsFilm(), arr = useArrivee(0.45), z = val(camera, t, 1, 0.5) * (1 + pousse(t, 0.02, 0.09)) * (1 + 0.055 * (1 - arr.k)), zd = 1 + (z - 1) * 0.8, net = Math.max(flou, borne((z - 1.28) / 0.4) * 5);
+	const ax = Math.sin(film * 0.9) * 9 * bouge + Math.sin(film * 2.3) * 3 * bouge, ay = Math.cos(film * 0.7) * 8 * bouge, phare = ((film + 5.2) % 8.5) / 1.7, dedans = lumiere === 'nuit' && !['maison', 'rue', 'noir', 'cave'].includes(decor);
 	return (
 		<LumCtx.Provider value={lumiere}>
 			<AbsoluteFill style={{background: '#07070c', overflow: 'hidden'}}>
-				<div style={{position: 'absolute', inset: 0, transform: `translate(${ax}px, ${ay}px) scale(${z})`, transformOrigin: `${vise[0]}px ${vise[1]}px`}}>
-					<div style={{position: 'absolute', inset: 0, filter: flou ? `blur(${flou}px)` : undefined}}><Decor decor={decor} t={t} porte={porte} tremble={val(tremble, t, 0, 0.05)} plateaux={plateaux} ouverte={val(ouverte, t, 0, 0.5)} cle={cle === undefined ? undefined : val(cle, t, 0, 0.35)} />{decor !== 'maison' && decor !== 'rue' && <Lumiere lumiere={lumiere} t={t} fond />}</div>
-					{children}
+				<div style={{position: 'absolute', inset: 0, transform: `translate(${(ax * 0.6).toFixed(2)}px, ${(ay * 0.6).toFixed(2)}px) scale(${zd.toFixed(5)})`, transformOrigin: `${vise[0]}px ${vise[1]}px`}}>
+					<div style={{position: 'absolute', inset: 0, filter: net > 0.4 ? `blur(${net.toFixed(1)}px)` : undefined}}><Decor decor={decor} t={t} porte={porte} tremble={val(tremble, t, 0, 0.05)} plateaux={plateaux} ouverte={val(ouverte, t, 0, 0.5)} cle={cle === undefined ? undefined : val(cle, t, 0, 0.35)} />{decor !== 'maison' && decor !== 'rue' && <Lumiere lumiere={lumiere} t={t} fond />}</div>
+					{dedans && phare < 1 && <AbsoluteFill style={{mixBlendMode: 'screen', opacity: 0.5 * Math.sin(Math.PI * phare), background: `linear-gradient(100deg, transparent ${(130 * doux(phare) - 48).toFixed(1)}%, rgba(255,236,190,.55) ${(130 * doux(phare) - 24).toFixed(1)}%, transparent ${(130 * doux(phare)).toFixed(1)}%)`}} />}
 				</div>
+				{(lumiere === 'jour' || lumiere === 'matin' || lumiere === 'lampe') && decor !== 'noir' && <Particules type="poussiere" t={film} nombre={14} couleur="#fff2cf" force={0.6} />}
+				<div style={{position: 'absolute', inset: 0, transform: `translate(${ax.toFixed(2)}px, ${ay.toFixed(2)}px) scale(${z.toFixed(5)})`, transformOrigin: `${vise[0]}px ${vise[1]}px`}}>{children}</div>
 				<Lumiere lumiere={lumiere} lampe={lampe} t={t} />
 				<AbsoluteFill style={{background: 'radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,.42) 100%)'}} />
 				<Grain />

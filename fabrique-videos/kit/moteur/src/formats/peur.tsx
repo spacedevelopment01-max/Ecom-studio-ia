@@ -8,6 +8,7 @@ import {AbsoluteFill, Audio, Easing, Sequence, staticFile} from 'remotion';
 import {NIVEAU_AMBIANCE, REGLAGE_BRUITAGES, sousLaVoix} from '../niveau-sons';
 import {CALADEA, INSTRUMENT, useTA, useTempsVideo, usePolicesA, val, Anime, ressortA, entreA, hasard, insec, SousTitresA} from './trait';
 import {pousse} from '../mouvement';
+import {doux, secousse, useArrivee} from '../vie';
 
 const NUIT = '#070a12';
 export type AmbiancePeur = 'brume' | 'orage' | 'neige' | 'lune_rouge' | 'foret' | 'pluie';
@@ -86,8 +87,9 @@ export const PlanPeur: React.FC<{ciel?: AmbiancePeur; titre?: string; italique?:
 	usePolicesA();
 	const t = useTA(), tv = useTempsVideo();
 	const [c0, c1, c2] = CIELS[ciel];
-	const z = val(zoom, t, 1, 1.2) * (1 + pousse(t, 0.018, 0.14));
-	const sway = {x: Math.sin(t * 0.5) * 6, y: Math.cos(t * 0.37) * 4};
+	// 3.34 : on avance vraiment vers le lieu (le double d'avant), caméra à la main ; chaque plan sort du noir en se posant, un éclair fait trembler l'image
+	const arr = useArrivee(1.1), z = val(zoom, t, 1, 1.2) * (1 + pousse(t, 0.034, 0.22)) * (1.14 - 0.14 * arr.k);
+	const sway = {x: Math.sin(tv * 0.5) * 9 + Math.sin(tv * 1.7) * 3, y: Math.cos(tv * 0.37) * 7 + Math.sin(tv * 2.3) * 2}, tremble = eclairs.reduce((s, x) => s || secousse(t - x, 0.7), '');
 	const ecl = eclairs.reduce((a, e) => Math.max(a, t >= e && t < e + 0.5 ? (1 - (t - e) / 0.5) * (Math.sin((t - e) * 60) > -0.3 ? 1 : 0.3) : 0), 0);
 	const debutPlan = tv - t, longueur = 24;
 	const kt = entreA(t, titreDebut, titreDebut + 1.2), km = entreA(t, mentionDebut, mentionDebut + 0.6);
@@ -95,7 +97,7 @@ export const PlanPeur: React.FC<{ciel?: AmbiancePeur; titre?: string; italique?:
 	const tailleDate = date ? Math.min(44, Math.floor(940 / (date.length * 0.78))) : 44;
 	const nd = date ? Math.floor(entreA(t, titreDebut + 0.2, titreDebut + 0.2 + date.length * 0.05, 0, date.length + 1, Easing.linear)) : 0;
 	return (
-		<AbsoluteFill style={{background: c0, overflow: 'hidden'}}>
+		<AbsoluteFill style={{background: c0, overflow: 'hidden', transform: tremble || undefined}}>
 			{ambiance && <AmbianceBoucle fichier={`sons/${ambiance}.wav`} volume={volume} decalage={debutPlan} longueur={longueur} />}
 			<AbsoluteFill style={{background: `linear-gradient(180deg, ${c0} 0%, ${c1} 45%, ${c2} 68%, ${c0} 100%)`}} />
 			<svg viewBox="0 0 1080 1920" width={1080} height={1920} style={{position: 'absolute', inset: 0}}>
@@ -109,7 +111,8 @@ export const PlanPeur: React.FC<{ciel?: AmbiancePeur; titre?: string; italique?:
 			{ciel === 'neige' && <svg width={1080} height={1920} style={{position: 'absolute', inset: 0}}>{Array.from({length: 120}).map((_, i) => { const q = (t * (0.05 + hasard(i) * 0.06) + hasard(i + 3)) % 1; return <circle key={i} cx={(hasard(i + 8) * 1080 + Math.sin(t + i) * 30)} cy={q * 1920} r={2 + hasard(i + 1) * 4} fill="#fff" opacity={0.7} />; })}</svg>}
 			{(ciel === 'pluie' || ciel === 'orage') && <svg width={1080} height={1920} style={{position: 'absolute', inset: 0, opacity: 0.35}}>{Array.from({length: 140}).map((_, i) => { const q = (t * 1.6 + hasard(i)) % 1; const x = hasard(i + 4) * 1200 - 60; return <path key={i} d={`M ${x} ${q * 2000 - 80} l -14 60`} stroke="#bcd0ff" strokeWidth={2} />; })}</svg>}
 			{ecl > 0 && <AbsoluteFill style={{background: '#dfe8ff', opacity: ecl * 0.55, mixBlendMode: 'screen'}} />}
-			<AbsoluteFill style={{background: 'radial-gradient(1250px 1250px at 50% 47%, rgba(0,0,0,0) 40%, rgba(0,0,0,.78) 100%)'}} />
+			<AbsoluteFill style={{background: `radial-gradient(${(1250 - 60 * Math.pow(Math.max(0, Math.sin(tv * 4.4)), 6)).toFixed(0)}px ${(1250 - 60 * Math.pow(Math.max(0, Math.sin(tv * 4.4)), 6)).toFixed(0)}px at 50% 47%, rgba(0,0,0,0) 40%, rgba(0,0,0,.8) 100%)`}} />
+			{arr.k < 1 && <AbsoluteFill style={{background: '#000', opacity: 0.85 * (1 - doux(arr.f / 0.45))}} />}
 			<Grain />
 			{val(noir, t, 0) > 0 && <AbsoluteFill style={{background: '#000', opacity: val(noir, t, 0, 0.6)}} />}
 			{date && <AbsoluteFill style={{alignItems: 'center', paddingTop: 190, pointerEvents: 'none'}}><div style={{fontFamily: INSTRUMENT, fontWeight: 700, fontSize: tailleDate, letterSpacing: tailleDate * 0.14, color: '#b4c2dd', textTransform: 'uppercase', whiteSpace: 'nowrap', textShadow: '0 2px 10px #000'}}>{date.slice(0, nd)}<span style={{opacity: nd <= date.length && Math.sin(t * 12) > 0 ? 1 : 0}}>▍</span></div></AbsoluteFill>}

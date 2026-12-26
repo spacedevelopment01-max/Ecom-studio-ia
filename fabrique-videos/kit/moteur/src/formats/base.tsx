@@ -1,15 +1,20 @@
 // Les briques communes des formats « hors dessin animé » : polices, ressorts, fonds, étiquettes, compte à rebours.
 // Chaque format est un composant à placer dans un plan (plans.tsx) ; son temps est celui du plan (0 = début du plan).
-import React from 'react';
+import React, {useContext} from 'react';
 import {AbsoluteFill, Audio, Easing, interpolate, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import {NIVEAU_SONS, REGLAGE_BRUITAGES} from '../niveau-sons';
 import {ID, POLICE_TITRE, fondsChaine, arrondiEtiquette} from '../identite';
+import {FondVivant, Muet, Reflet, TitreVivant, borne, pose, rebond, useTempsFilm} from '../vie';
+import type {Grains} from '../univers';
+import {enRoute} from '../mouvement';
 
 export const FPS = 30;
 export const INTER = 'Inter, system-ui, sans-serif';
 export const LILITA = POLICE_TITRE;   // 3.17 : la police des titres de la chaîne (Lilita sans identité)
 export const media = (src: string) => staticFile('courante/' + src.replace(/^\/+/, ''));
-export const useT = () => useCurrentFrame() / FPS;
+// 3.34 : un plan ne s'ouvre plus jamais sur un fond vide. Son temps part avec un dixième de seconde d'avance, rattrapé en 0,6 s : à la
+// première image, ce qui entre est déjà en route, et tout ce qui est calé sur la voix ensuite l'est à la bonne seconde
+export const useT = () => enRoute(useCurrentFrame() / FPS);
 /** un ressort de 0 à 1 qui démarre à `debut` secondes (rebond léger) */
 export const ressort = (t: number, debut = 0, raideur = 150, amorti = 14) =>
 	spring({frame: Math.round((t - debut) * FPS), fps: FPS, config: {stiffness: raideur, damping: amorti}});
@@ -30,18 +35,15 @@ export const MOTIF: Record<string, (c: string, t: number) => React.CSSProperties
 	grain: (c, t) => ({backgroundImage: `radial-gradient(${c} 1px, transparent 1.4px), radial-gradient(${c} 1px, transparent 1.4px)`, backgroundSize: '23px 23px, 37px 37px', backgroundPosition: `0 ${t * 6}px, 11px ${-t * 4}px`}),
 	aucun: () => null,
 };
-export const Fond: React.FC<{palette?: string; motif?: boolean}> = ({palette = 'nuit', motif = true}) => {
+export const Fond: React.FC<{palette?: string; motif?: boolean; decor?: string | false; grains?: Grains | false; bas?: number}> = ({palette = 'nuit', motif = true, decor, grains, bas}) => {
 	const [a, b, c] = fondsChaine(palette) || PALETTES[palette] || PALETTES.nuit;
-	const t = useT(), m = motif ? MOTIF[ID?.motif || 'points'](c, t) : null;
-	return (
-		<AbsoluteFill style={{background: `radial-gradient(1400px 1100px at 50% 18%, ${b} 0%, ${a} 70%)`}}>
-			{m && <AbsoluteFill style={{opacity: 0.12, ...m}} />}
-		</AbsoluteFill>
-	);
+	// 3.34 : le fond a sa lumière, le décor et les particules du sujet (univers.tsx) ; il suit le temps du film, sans saut d'un plan à l'autre
+	const t = useTempsFilm();
+	return <FondVivant tons={[a, b, c]} motif={motif ? MOTIF[ID?.motif || 'points'](c, t) : null} decor={decor} grains={grains} bas={bas} />;
 };
 /** petite étiquette arrondie (« QUESTION 2/5 », « POV », « 1925 »…) */
 export const Etiquette: React.FC<{texte: string; couleur?: string; fond?: string; taille?: number; style?: React.CSSProperties}> = ({texte, couleur = ID?.sur_accent || '#0b1020', fond = ID?.accent || '#ffd23f', taille = 38, style}) => (
-	<div style={{display: 'inline-block', background: fond, color: couleur, fontFamily: ID ? POLICE_TITRE : INTER, fontWeight: 900, fontSize: taille, letterSpacing: 2, textTransform: 'uppercase', padding: `${taille * 0.32}px ${taille * 0.75}px`, borderRadius: arrondiEtiquette(taille), transform: ID?.etiquette === 'biseau' ? 'skewX(-8deg)' : undefined, boxShadow: '0 10px 30px rgba(0,0,0,.35)', ...style}}>{texte}</div>
+	<div style={{display: 'inline-block', position: 'relative', overflow: 'hidden', background: fond, color: couleur, fontFamily: ID ? POLICE_TITRE : INTER, fontWeight: 900, fontSize: taille, letterSpacing: 2, textTransform: 'uppercase', padding: `${taille * 0.32}px ${taille * 0.75}px`, borderRadius: arrondiEtiquette(taille), transform: ID?.etiquette === 'biseau' ? 'skewX(-8deg)' : undefined, boxShadow: '0 10px 30px rgba(0,0,0,.35)', ...style}}>{texte}<Reflet t={useT() - 0.45} force={0.55} /></div>
 );
 /** 3.12 (recettes/accroche.md) : la vraie chance d'avoir tout bon en répondant au hasard, calculée et jamais inventée.
  *  `chances` = le nombre de réponses possibles, un pour toutes les questions ou un par question (3 choix, 2 pour vrai ou faux,
@@ -62,7 +64,8 @@ export const PiqueDefi: React.FC<{total: number; chances?: number | number[]; pi
 	return (
 		<div style={{marginTop: 34, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, opacity: Math.max(0.3, k), transform: `translateY(${(1 - k) * 30}px) rotate(-2deg)`}}>
 			{c && <div style={{fontFamily: INTER, fontWeight: 800, fontSize: 46, color: '#fff'}}>Au hasard, tu as</div>}
-			<div style={{background: fond, color: encre, fontFamily: police, fontWeight: 900, fontSize: c ? 84 : (pique!.length > 26 ? 50 : 62), lineHeight: 1.08, padding: '14px 40px', borderRadius: 26, maxWidth: 960, textWrap: 'balance', boxShadow: '0 14px 40px rgba(0,0,0,.4)'} as React.CSSProperties}>
+			<div style={{background: fond, color: encre, fontFamily: police, fontWeight: 900, fontSize: c ? 84 : (pique!.length > 26 ? 50 : 62), lineHeight: 1.08, padding: '14px 40px', borderRadius: 26, maxWidth: 960, textWrap: 'balance', boxShadow: '0 14px 40px rgba(0,0,0,.4)', position: 'relative', overflow: 'hidden'} as React.CSSProperties}>
+				<Reflet t={(useT() - 0.35) % 2.4} force={0.6} />
 				{c ? (c.startsWith('1 chance') ? c : `${c} de chances`) : pique}
 			</div>
 			{c && <div style={{fontFamily: INTER, fontWeight: 800, fontSize: 46, color: '#fff'}}>d’avoir {total}/{total}</div>}
@@ -81,7 +84,8 @@ export const BandeauDefi: React.FC<{defi: Defi; top?: number}> = ({defi, top = B
 	const sous = c ? (c.startsWith('1 chance') ? `${c} au hasard` : `${c} de chances au hasard`) : defi.pique;
 	return (
 		<div style={{position: 'absolute', top, left: 0, width: 1080, display: 'flex', justifyContent: 'center', pointerEvents: 'none', zIndex: 5}}>
-			<div style={{display: 'flex', alignItems: 'baseline', gap: 18, background: 'rgba(8,10,24,.82)', border: `3px solid ${ID?.accent || '#ffd23f'}`, borderRadius: ID ? arrondiEtiquette(60) : 999, padding: '10px 34px', fontFamily: INTER, whiteSpace: 'nowrap', boxShadow: '0 10px 30px rgba(0,0,0,.35)'}}>
+			<div style={{display: 'flex', alignItems: 'baseline', gap: 18, background: 'rgba(8,10,24,.82)', border: `3px solid ${ID?.accent || '#ffd23f'}`, borderRadius: ID ? arrondiEtiquette(60) : 999, padding: '10px 34px', fontFamily: INTER, whiteSpace: 'nowrap', boxShadow: '0 10px 30px rgba(0,0,0,.35)', position: 'relative', overflow: 'hidden'}}>
+				<Reflet t={(useT() - 0.5) % 3.6} force={0.3} />
 				<span style={{fontWeight: 900, fontSize: 50, color: '#fff'}}>{defi.texte || 'Tu fais'} <span style={{color: ID?.accent || '#ffd23f'}}>{defi.total}/{defi.total} ?</span></span>
 				{/* la phrase qui pique rapetisse pour tenir sur la ligne, jamais coupée (essai « Émojis ») ; 40 caractères au plus */}
 				{sous && <span style={{fontWeight: 800, fontSize: Math.max(24, Math.min(32, Math.floor(560 / (sous.length * 0.56)))), color: ID?.accent || '#ffd23f'}}>{sous}</span>}
@@ -93,8 +97,8 @@ export const BandeauDefi: React.FC<{defi: Defi; top?: number}> = ({defi, top = B
 /** le tic-tac d'un compte à rebours : un coup de bois par seconde (tic, tac, tic…), à partir de `debut` (secondes du plan),
  *  calé sur le chiffre qui change. Tous les comptes à rebours de Clap le jouent eux-mêmes : jamais un compte à rebours muet. */
 export const TicTac: React.FC<{debut: number; duree: number; volume?: number}> = ({debut, duree, volume = 0.32}) => {
-	const {fps, durationInFrames} = useVideoConfig();
-	if (durationInFrames <= 1) return null;
+	const {fps, durationInFrames} = useVideoConfig(), muet = useContext(Muet);
+	if (muet || durationInFrames <= 1) return null;
 	return <>{Array.from({length: Math.max(1, Math.ceil(duree))}, (_, i) => (
 		<Sequence key={'tt' + i} from={Math.max(0, Math.round((debut + i) * fps))} durationInFrames={Math.round(0.3 * fps)} layout="none">
 			<Audio src={staticFile(`sons/${i % 2 ? 'tac' : 'tic'}.wav`)} volume={volume * NIVEAU_SONS * REGLAGE_BRUITAGES} />
@@ -112,8 +116,8 @@ export const SONS_JEU = {
 } as const;
 /** un son de jeu à `t` secondes du plan */
 export const SonJeu: React.FC<{t: number; son: keyof typeof SONS_JEU}> = ({t, son}) => {
-	const {fps, durationInFrames} = useVideoConfig(), s = SONS_JEU[son];
-	if (durationInFrames <= 1) return null;   // une image fixe (aperçu, couverture) : pas de son
+	const {fps, durationInFrames} = useVideoConfig(), s = SONS_JEU[son], muet = useContext(Muet);
+	if (muet || durationInFrames <= 1) return null;   // une image fixe (aperçu, couverture) : pas de son
 	return <Sequence from={Math.max(0, Math.round(t * fps))} durationInFrames={Math.round(1.6 * fps)} layout="none"><Audio src={staticFile(s.f)} volume={s.v * NIVEAU_SONS * REGLAGE_BRUITAGES} /></Sequence>;
 };
 // Il joue son propre tic-tac (TicTac) : jamais un compte à rebours muet.
@@ -124,23 +128,27 @@ export const CompteARebours: React.FC<{debut: number; duree: number; taille?: nu
 	const reste = Math.max(0, debut + duree - t), p = Math.min(1, Math.max(0, (t - debut) / duree));
 	const r = taille / 2 - 14, c = 2 * Math.PI * r, k = ressort(t, debut - 0.2);
 	const n = Math.min(Math.ceil(duree), Math.ceil(reste)), pulse = 1 + 0.08 * Math.max(0, 1 - ((t - debut) % 1) * 4);
+	// 3.34 : à chaque seconde, le chiffre tombe et se pose, une onde part de l'anneau, et une perle de lumière mène le tour
+	const u = t < debut ? 1 : (t - debut) % 1, trait = n <= 1 ? '#ff5d5d' : couleur, an = -Math.PI / 2 + p * 2 * Math.PI, m = taille / 2;
 	return (
 		<div style={{width: taille, height: taille, position: 'relative', transform: `scale(${k * (reste > 0 ? pulse : 1)})`}}>
 			{tictac}
-			<svg width={taille} height={taille}>
-				<circle cx={taille / 2} cy={taille / 2} r={r} fill="rgba(0,0,0,.55)" stroke="rgba(255,255,255,.18)" strokeWidth={14} />
-				<circle cx={taille / 2} cy={taille / 2} r={r} fill="none" stroke={n <= 1 ? '#ff5d5d' : couleur} strokeWidth={14} strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * p} transform={`rotate(-90 ${taille / 2} ${taille / 2})`} />
+			<svg width={taille} height={taille} style={{overflow: 'visible'}}>
+				{t >= debut && reste > 0 && u < 0.6 && <circle cx={m} cy={m} r={r + taille * 0.34 * pose(u / 0.6)} fill="none" stroke={trait} strokeWidth={10 * (1 - u / 0.6)} opacity={0.75 * (1 - u / 0.6)} />}
+				<circle cx={taille / 2} cy={taille / 2} r={r} fill="rgba(0,0,0,.62)" stroke="rgba(255,255,255,.18)" strokeWidth={14} />
+				<circle cx={taille / 2} cy={taille / 2} r={r} fill="none" stroke={trait} strokeWidth={14} strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * p} transform={`rotate(-90 ${taille / 2} ${taille / 2})`} />
+				{reste > 0 && <circle cx={m + r * Math.cos(an)} cy={m + r * Math.sin(an)} r={11} fill="#fff" />}
 			</svg>
-			<div style={{position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontFamily: INTER, fontWeight: 900, fontSize: taille * 0.42, color: '#fff'}}>{reste > 0 ? n : '⏱'}</div>
+			<div style={{position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontFamily: INTER, fontWeight: 900, fontSize: taille * 0.42, color: '#fff'}}><span style={{display: 'inline-block', transform: reste > 0 && u < 0.26 ? `translateY(${(-0.2 * taille * (1 - rebond(u / 0.26))).toFixed(2)}px) scale(${(1.5 - 0.5 * rebond(u / 0.26)).toFixed(4)})` : undefined}}>{reste > 0 ? n : '⏱'}</span></div>
 		</div>
 	);
 };
-/** grand titre moderne (blanc, ombre), centré */
-export const GrosTitre: React.FC<{texte: string; debut?: number; taille?: number; couleur?: string; y?: number; police?: string}> = ({texte, debut = 0, taille = 92, couleur = '#fff', y = 330, police = ID ? POLICE_TITRE : INTER}) => {
-	const t = useT(), k = ressort(t, debut);
+/** grand titre moderne (blanc, ombre), centré ; 3.34 : ses mots arrivent un par un, d'en bas, et se posent */
+export const GrosTitre: React.FC<{texte: string; debut?: number; taille?: number; couleur?: string; y?: number; police?: string; forts?: string[]}> = ({texte, debut = 0, taille = 92, couleur = '#fff', y = 330, police = ID ? POLICE_TITRE : INTER, forts}) => {
+	const t = useT(), v = 1 + 0.02 * pose(borne((t - debut) / 5));
 	return (
 		<AbsoluteFill style={{alignItems: 'center', paddingTop: y, pointerEvents: 'none'}}>
-			<div style={{width: 960, textAlign: 'center', fontFamily: police, fontWeight: 900, fontSize: taille, lineHeight: 1.08, color: couleur, textShadow: '0 6px 0 rgba(0,0,0,.35), 0 18px 40px rgba(0,0,0,.45)', transform: `translateY(${(1 - k) * 60}px) scale(${0.9 + 0.1 * k})`, opacity: Math.min(1, k * 1.4)}}>{texte}</div>
+			<div style={{width: 960, textAlign: 'center', fontFamily: police, fontWeight: 900, fontSize: taille, lineHeight: 1.08, color: couleur, textShadow: '0 6px 0 rgba(0,0,0,.35), 0 18px 40px rgba(0,0,0,.45)', transform: `scale(${v.toFixed(4)})`}}><TitreVivant texte={texte} t={t - debut} couleur={couleur} forts={forts} /></div>
 		</AbsoluteFill>
 	);
 };
