@@ -65,7 +65,7 @@ describe("Clap 3.33 : les recettes données avec chaque demande", () => {
     expect(noms(donner(d, etat(), { style: "reel" }))).toContain("images-reelles.md");
     expect(noms(donner(d, etat(), { style: "chaquepays" }))).not.toContain("calque.md");
     for (const s of ["echappe", "course", "illusion", "decoupe", "pixels"]) expect(noms(donner(d, etat(), { style: s })), s).toEqual(["juge-accroches.md", `styles/${s}.md`]);
-    // les 36 styles ont leur fiche dans la consigne, pour écrire comme pour monter
+    // les 37 styles ont leur fiche dans la consigne, pour écrire comme pour monter
     for (const [s] of CH.CLAP_STYLES) for (const type of ["nouvelle_video", "monter", "payer_voix"]) expect(noms(donner({ type, sujet: "x" }, etat(), { style: s })), `${type} ${s}`).toContain(`styles/${s}.md`);
   });
   it("Clap choisit le style lui-même : il reçoit la table de ses styles et de ses sujets", () => {

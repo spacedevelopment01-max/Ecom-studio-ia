@@ -11,6 +11,8 @@ import {useT, INTER, LILITA} from './base';
 import {ID, ACCENT, SUR_ACCENT, fondsChaine} from '../identite';
 import {EmojiCouleur} from './emojis';
 import {motsEntiers} from '../insecable';
+import {Decor, Particules as Poussieres, mele, tonsDe, useArrivee, useTempsFilm, voile} from '../vie';
+import {UNIV} from '../univers';
 
 // ───────────────────────────── le temps et les courbes ─────────────────────────────
 const borne = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -46,23 +48,42 @@ export const useAmbiance = () => useContext(Ctx);
 
 // ───────────────────────────── le fond et le plan ─────────────────────────────
 export type Motif = 'formes' | 'grille' | 'points' | 'rayons' | 'uni';
-/** le fond : un dégradé aux couleurs de la chaîne (sombre, ou clair et plat), un motif qui bouge doucement, un grain fin */
+/** le fond (3.34 : il vit) : un dégradé aux couleurs de la chaîne (sombre, ou clair), dont la lumière se déplace, de grandes formes
+ *  douces qui dérivent, le motif, et en bas le monde du sujet. À chaque plan il arrive du côté où va la coupe. */
 export const FondMotion: React.FC<{clair?: boolean; motif?: Motif; palette?: string; couleur?: string}> = ({clair = false, motif = 'formes', palette, couleur}) => {
-	const t = useT();
+	const t = useT(), film = useTempsFilm(), {k, sens, premier} = useArrivee(0.6);
 	const [a, b] = couleur ? [couleur, couleur] : clair ? DEFAUT_CLAIR : ((palette && fondsChaine(palette)) || (ID ? fondsChaine('motion') : null) || DEFAUT_SOMBRE);
-	const trait = clair ? 'rgba(20,20,40,.07)' : 'rgba(255,255,255,.06)';
+	const trait = clair ? 'rgba(20,20,40,.07)' : 'rgba(255,255,255,.06)', part = (1 - k) * sens;
+	const lx = 50 + 24 * Math.sin(film * 0.23 + 1), ly = 32 + 9 * Math.cos(film * 0.19), nappes = clair ? [voile(ACCENT, 0.34), voile(mele(ACCENT, a, 0.45), 0.6)] : [voile(ACCENT, 0.13), voile(mele(ACCENT, b, 0.5), 0.2)];
+	const vague = (h: number, amp: number, v: number) => `M -80 ${h} ${[0, 1, 2, 3, 4, 5, 6].map((i) => `Q ${-80 + i * 200 + 100} ${(h - amp + amp * 0.55 * Math.sin(film * v + i * 1.9)).toFixed(1)} ${-80 + (i + 1) * 200} ${(h + amp * 0.4 * Math.sin(film * v * 0.8 + i)).toFixed(1)}`).join(' ')} L 1400 1960 L -80 1960 Z`;
 	return (
-		<AbsoluteFill style={{background: clair ? a : `radial-gradient(1400px 1200px at 50% 35%, ${b} 0%, ${a} 75%)`, overflow: 'hidden'}}>
-			{motif === 'grille' && <AbsoluteFill style={{backgroundImage: `linear-gradient(${trait} 2px, transparent 2px), linear-gradient(90deg, ${trait} 2px, transparent 2px)`, backgroundSize: '90px 90px', backgroundPosition: `${(t * 12) % 90}px ${(t * 18) % 90}px`}} />}
-			{motif === 'points' && <AbsoluteFill style={{backgroundImage: `radial-gradient(${clair ? 'rgba(20,20,40,.13)' : 'rgba(255,255,255,.11)'} 3px, transparent 3.5px)`, backgroundSize: '54px 54px', backgroundPosition: `0px ${(t * 10) % 54}px`}} />}
-			{motif === 'rayons' && <AbsoluteFill style={{background: `repeating-conic-gradient(from ${t * 6}deg at 50% 45%, ${trait} 0deg 8deg, transparent 8deg 20deg)`}} />}
-			{motif === 'formes' && [0, 1, 2, 3, 4, 5].map((i) => {
-				const x = 80 + alea(i) * 920 + Math.sin(t * 0.3 + i) * 40, y = 260 + alea(i + 9) * 1400 + Math.cos(t * 0.25 + i * 2) * 50;
-				const s = 70 + alea(i + 3) * 130, r = t * (i % 2 ? 9 : -7) + i * 40, type = (['rond', 'carre', 'triangle', 'anneau', 'plus', 'vague'] as const)[i];
-				return <MotifForme key={i} type={type} x={x} y={y} s={s} r={r} couleur={clair ? vive(i) + '30' : 'rgba(255,255,255,.08)'} />;
+		<AbsoluteFill style={{background: clair ? a : `radial-gradient(1400px 1200px at ${lx.toFixed(1)}% ${ly.toFixed(1)}%, ${mele(b, '#ffffff', 0.07)} 0%, ${b} 30%, ${a} 78%)`, overflow: 'hidden'}}>
+			{/* deux grandes nappes de couleur, l'une en haut, l'autre en bas : la profondeur du fond */}
+			<div style={{position: 'absolute', width: 1300, height: 1300, left: -520 + 90 * Math.sin(film * 0.21) + part * 260, top: -640 + 60 * Math.cos(film * 0.17), borderRadius: '50%', background: `radial-gradient(circle, ${nappes[0]} 0%, transparent 68%)`}} />
+			<div style={{position: 'absolute', width: 1500, height: 1500, left: 320 + 110 * Math.cos(film * 0.18) + part * 420, top: 980 + 70 * Math.sin(film * 0.22), borderRadius: '50%', background: `radial-gradient(circle, ${nappes[1]} 0%, transparent 66%)`}} />
+			<AbsoluteFill style={{left: -120, width: 1320, transform: `translateX(${(part * 150).toFixed(1)}px)`}}>
+				{motif === 'grille' && <AbsoluteFill style={{backgroundImage: `linear-gradient(${trait} 2px, transparent 2px), linear-gradient(90deg, ${trait} 2px, transparent 2px)`, backgroundSize: '90px 90px', backgroundPosition: `${(t * 12) % 90}px ${(t * 18) % 90}px`}} />}
+				{motif === 'points' && <AbsoluteFill style={{backgroundImage: `radial-gradient(${clair ? 'rgba(20,20,40,.13)' : 'rgba(255,255,255,.11)'} 3px, transparent 3.5px)`, backgroundSize: '54px 54px', backgroundPosition: `0px ${(t * 10) % 54}px`}} />}
+				{motif === 'rayons' && <AbsoluteFill style={{background: `repeating-conic-gradient(from ${t * 6}deg at 50% 45%, ${trait} 0deg 8deg, transparent 8deg 20deg)`}} />}
+			</AbsoluteFill>
+			{motif === 'formes' && [0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
+				// les formes ont chacune leur distance : les plus grandes sont devant, elles filent plus vite à la coupe
+				const s = 70 + alea(i + 3) * 190, loin = s / 260, x = 60 + alea(i) * 960 + Math.sin(t * 0.3 + i) * 40 + part * 520 * loin, y = 230 + alea(i + 9) * 1500 + Math.cos(t * 0.25 + i * 2) * 50 - ((film * 9 * loin) % 60);
+				const r = t * (i % 2 ? 9 : -7) + i * 40, type = (['rond', 'carre', 'triangle', 'anneau', 'plus', 'vague'] as const)[i % 6];
+				return <MotifForme key={i} type={type} x={x} y={y} s={s} r={r} couleur={clair ? vive(i) + '38' : 'rgba(255,255,255,.085)'} />;
 			})}
+			{clair ? (
+				// fond clair : deux vagues de couleur tiennent le bas, qui n'est plus jamais un grand vide
+				<svg width={1080} height={1920} style={{position: 'absolute', inset: 0}}>
+					<path d={vague(1640, 46, 0.7)} fill={mele(a, ACCENT, 0.34)} opacity={0.75} />
+					<path d={vague(1740, 40, -0.9)} fill={mele(a, ACCENT, 0.6)} />
+				</svg>
+			) : <Decor tons={tonsDe([a, b, b])} bas={90} force={0.8} />}
+			<Poussieres type={UNIV.grains} t={film} nombre={clair ? 12 : 22} couleur={clair ? mele(ACCENT, '#3a2a10', 0.25) : '#ffffff'} force={clair ? 0.45 : 0.6} signe={UNIV.signe} />
 			<AbsoluteFill style={{opacity: clair ? 0.05 : 0.07, backgroundImage: 'url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27160%27 height=%27160%27%3E%3Cfilter id=%27g%27%3E%3CfeTurbulence type=%27fractalNoise%27 baseFrequency=%271.1%27 numOctaves=%272%27/%3E%3C/filter%3E%3Crect width=%27160%27 height=%27160%27 filter=%27url(%23g)%27/%3E%3C/svg%3E")'}} />
 			{!clair && <AbsoluteFill style={{background: 'radial-gradient(120% 85% at 50% 42%, transparent 58%, rgba(0,0,0,.42) 100%)'}} />}
+			{/* la coupe : un reflet de lumière balaie l'écran pendant que le plan arrive */}
+			{!premier && k < 0.99 && <div style={{position: 'absolute', top: -200, bottom: -200, width: 420, left: 540 - 210 + sens * (900 * (1 - 2 * k)), transform: 'skewX(-14deg)', background: `linear-gradient(90deg, transparent, ${clair ? 'rgba(255,255,255,.75)' : 'rgba(255,255,255,.16)'}, transparent)`}} />}
 		</AbsoluteFill>
 	);
 };
@@ -77,6 +98,11 @@ const MotifForme: React.FC<{type: 'rond' | 'carre' | 'triangle' | 'anneau' | 'pl
 	</svg>
 );
 
+/** 3.34 : ce qu'on montre arrive avec la coupe (il glisse et se pose), puis la caméra ne s'arrête jamais : elle avance un peu, toute la durée du plan */
+const AvanceMotion: React.FC<{children?: React.ReactNode}> = ({children}) => {
+	const t = useT(), {k, sens} = useArrivee(0.5), z = 1 + 0.022 * (1 - Math.exp(-Math.max(0, t) * 0.45)) + 0.07 * (1 - k);
+	return <AbsoluteFill style={{transform: `translate(${((1 - k) * sens * 90).toFixed(2)}px, ${(Math.sin(t * 0.8) * 3).toFixed(2)}px) scale(${z.toFixed(4)})`, transformOrigin: '50% 42%'}}>{children}</AbsoluteFill>;
+};
 /** un plan du style : le fond, puis ce qu'on y montre. clair = un fond clair et plat (encre sombre) */
 export const PlanMotion: React.FC<{clair?: boolean; motif?: Motif; palette?: string; couleur?: string; children?: React.ReactNode}> = ({clair = false, motif, palette, couleur, children}) => {
 	const amb: Ambiance = clair ? {clair, encre: '#16142b', doux: 'rgba(22,20,43,.6)', fond: couleur || DEFAUT_CLAIR[0]} : {clair, encre: '#ffffff', doux: 'rgba(255,255,255,.62)', fond: couleur || DEFAUT_SOMBRE[0]};
@@ -84,7 +110,7 @@ export const PlanMotion: React.FC<{clair?: boolean; motif?: Motif; palette?: str
 		<Ctx.Provider value={amb}>
 			<AbsoluteFill style={{overflow: 'hidden'}}>
 				<FondMotion clair={clair} motif={motif} palette={palette} couleur={couleur} />
-				{children}
+				<AvanceMotion>{children}</AvanceMotion>
 			</AbsoluteFill>
 		</Ctx.Provider>
 	);
@@ -171,24 +197,27 @@ export const Mots: React.FC<{texte: string; y: number; t0?: number; mode?: ModeM
 /** un mot en relief (lettres épaisses, avec leur profondeur), qui arrive en basculant */
 export const Titre3D: React.FC<{texte: string; y: number; t0?: number; taille?: number; couleur?: string; profondeur?: number; cote?: string}> = ({texte, y, t0 = 0, taille = 150, couleur = ACCENT, profondeur = 14, cote}) => {
 	const t = useT(), k = avance(t, t0, 0.7, 'rebond'), ombre = cote || '#00000088';
-	const relief = Array.from({length: profondeur}, (_, i) => `${i + 1}px ${i + 1}px 0 ${ombre}`).join(', ');
+	// une fois posé, le titre se balance dans l'espace, et son épaisseur suit le balancement
+	const pose = borne((t - t0 - 0.5) / 0.8), ry = Math.sin((t - t0) * 1.25) * 11 * pose, rx = Math.sin((t - t0) * 0.9 + 1) * 6 * pose, ex = 1 - ry / 12, ey = 1 + rx / 14;
+	const relief = Array.from({length: profondeur}, (_, i) => `${((i + 1) * ex).toFixed(1)}px ${((i + 1) * ey).toFixed(1)}px 0 ${ombre}`).join(', ');
 	return (
 		<div style={{position: 'absolute', left: 0, right: 0, top: y, textAlign: 'center', perspective: 900}}>
 			<div style={{display: 'inline-block', fontFamily: POLICE, fontSize: taille, color: couleur, textShadow: `${relief}, ${profondeur + 4}px ${profondeur + 10}px 30px rgba(0,0,0,.35)`,
-				transform: `rotateX(${(1 - k) * 80}deg) scale(${0.7 + 0.3 * k})`, opacity: borne(k * 2), transformOrigin: '50% 100%', lineHeight: 1}}>{texte}</div>
+				transform: `rotateX(${((1 - k) * 80 + rx).toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) scale(${(0.7 + 0.3 * k).toFixed(4)})`, opacity: borne(k * 2), transformOrigin: k < 1 ? '50% 100%' : '50% 50%', lineHeight: 1}}>{texte}</div>
 		</div>
 	);
 };
 
 /** un nombre qui défile jusqu'à sa valeur, avec ce qu'on met devant et derrière (« 3 », « milliards ») */
-export const Defile: React.FC<{de?: number; a: number; y: number; t0?: number; duree?: number; avant?: string; apres?: string; decimales?: number; taille?: number; couleur?: string; legende?: string; x?: number}> =
-	({de = 0, a, y, t0 = 0, duree = 1.6, avant = '', apres = '', decimales = 0, taille = 190, couleur, legende, x = 540}) => {
+export const Defile: React.FC<{de?: number; a: number; y: number; t0?: number; duree?: number; avant?: string; apres?: string; decimales?: number; taille?: number; couleur?: string; legende?: string; x?: number; fond?: boolean}> =
+	({de = 0, a, y, t0 = 0, duree = 1.6, avant = '', apres = '', decimales = 0, taille = 190, couleur, legende, x = 540, fond = false}) => {
 	const t = useT(), amb = useAmbiance(), k = avance(t, t0, duree, 'sortie'), v = mix(de, a, k), arrive = avance(t, t0, 0.4, 'rebond'), fini = avance(t, t0 + duree, 0.3, 'rebond');
 	const c = couleur || (amb.clair ? mixCouleur(ACCENT, '#16142b', 0.45) : ACCENT);   // sur un fond clair, la couleur vive foncée pour rester lisible
 	const ecrit = v.toLocaleString('fr-FR', {minimumFractionDigits: decimales, maximumFractionDigits: decimales});
 	return (
-		<div style={{position: 'absolute', left: x - 520, width: 1040, top: y, textAlign: 'center', opacity: t >= t0 ? 1 : 0, transform: `scale(${(0.6 + 0.4 * arrive) * (1 + 0.06 * Math.sin(fini * Math.PI))})`}}>
-			<div style={{fontFamily: POLICE, fontSize: taille, lineHeight: 1, color: c, fontVariantNumeric: 'tabular-nums', textShadow: amb.clair ? 'none' : '0 12px 40px rgba(0,0,0,.4)'}}>
+		<div style={{position: 'absolute', left: x - 520, width: 1040, top: y, textAlign: 'center', opacity: t >= t0 ? 1 : 0, transform: `scale(${((0.6 + 0.4 * arrive) * (1 + 0.1 * Math.sin(fini * Math.PI) + 0.008 * Math.sin(t * 2.3))).toFixed(4)}) rotate(${(Math.sin(fini * Math.PI) * -1.6).toFixed(2)}deg)`}}>
+			<div style={{fontFamily: POLICE, fontSize: taille, lineHeight: 1, color: c, fontVariantNumeric: 'tabular-nums', textShadow: amb.clair ? 'none' : '0 12px 40px rgba(0,0,0,.4)',
+				...(fond ? {display: 'inline-block', padding: `${taille * 0.14}px ${taille * 0.3}px`, borderRadius: taille * 0.4, background: amb.clair ? 'rgba(255,255,255,.92)' : 'rgba(10,12,28,.86)', boxShadow: `0 0 0 6px ${ACCENT}, 0 20px 50px rgba(0,0,0,.4)`} : {})}}>
 				{avant}{ecrit}{apres && <span style={{fontSize: taille * 0.42}}>{' ' + apres}</span>}
 			</div>
 			{legende && <div style={{marginTop: 18, fontFamily: INTER, fontWeight: 800, fontSize: Math.max(40, Math.round(taille * 0.25)), color: amb.doux, opacity: avance(t, t0 + 0.5, 0.4)}}>{legende}</div>}
@@ -353,8 +382,10 @@ export const IconeTrait: React.FC<{nom: string; x: number; y: number; taille?: n
 	const t = useT(), amb = useAmbiance(), traits = ICONES[nom] || ICONES.question, c = couleur || (rond ? '#ffffff' : amb.encre);
 	const pop = rond ? avance(t, t0, 0.5, 'rebond') : 1, debut = t0 + (rond ? 0.2 : 0);
 	return (
-		<div style={{position: 'absolute', left: x - taille / 2, top: y - taille / 2, width: taille, height: taille, opacity: t >= t0 ? 1 : 0}}>
-			{rond && <div style={{position: 'absolute', inset: 0, borderRadius: 999, background: rond, transform: `scale(${pop})`, boxShadow: '0 18px 36px rgba(0,0,0,.28)'}} />}
+		<div style={{position: 'absolute', left: x - taille / 2, top: y - taille / 2, width: taille, height: taille, opacity: t >= t0 ? 1 : 0, transform: `rotate(${(Math.sin((t - t0) * 1.6) * 3).toFixed(2)}deg) scale(${(1 + 0.025 * Math.sin((t - t0) * 2.4)).toFixed(4)})`}}>
+			{/* des ondes partent de la pastille, l'une après l'autre */}
+			{rond && [0, 1].map((i) => { const p = (((t - t0 - 0.4) / 1.8 + i / 2) % 1 + 1) % 1; return <div key={i} style={{position: 'absolute', inset: 0, borderRadius: 999, border: `${(taille * 0.03).toFixed(1)}px solid ${rond}`, transform: `scale(${(1 + 0.55 * p).toFixed(3)})`, opacity: t - t0 > 0.4 ? 0.5 * (1 - p) * (1 - p) : 0}} />; })}
+			{rond && <div style={{position: 'absolute', inset: 0, borderRadius: 999, background: `radial-gradient(circle at 32% 26%, ${mele(rond, '#ffffff', 0.34)}, ${rond} 62%)`, transform: `scale(${pop})`, boxShadow: '0 18px 36px rgba(0,0,0,.28)'}} />}
 			<svg width={taille} height={taille} viewBox={rond ? '-4 -4 32 32' : '0 0 24 24'} style={{position: 'absolute', inset: 0, overflow: 'visible'}}>
 				{traits.map((d, i) => {
 					const k = avance(t, debut + (i * duree) / traits.length * 0.8, duree / Math.max(1, traits.length * 0.7), 'douce');
@@ -494,14 +525,15 @@ export const Anneau: React.FC<{valeur: number; x?: number; y: number; r?: number
 	({valeur, x = 540, y, r = 240, t0 = 0, duree = 1.4, couleur = ACCENT, texte, legende}) => {
 	const t = useT(), amb = useAmbiance(), k = avance(t, t0, duree, 'douce'), p = avance(t, t0, 0.45, 'rebond');
 	return (
-		<div style={{position: 'absolute', left: x - r - 30, top: y - r - 30, width: 2 * r + 60, height: 2 * r + 60, transform: `scale(${p})`, opacity: t >= t0 ? 1 : 0}}>
+		<div style={{position: 'absolute', left: x - r - 30, top: y - r - 30, width: 2 * r + 60, height: 2 * r + 60, transform: `scale(${(p * (1 + 0.05 * Math.sin(Math.PI * borne((t - t0 - duree) / 0.35)))).toFixed(4)})`, opacity: t >= t0 ? 1 : 0}}>
 			<svg width={2 * r + 60} height={2 * r + 60} style={{transform: 'rotate(-90deg)'}}>
 				<circle cx={r + 30} cy={r + 30} r={r} fill="none" stroke={amb.clair ? 'rgba(0,0,0,.08)' : 'rgba(255,255,255,.1)'} strokeWidth={46} />
-				<circle cx={r + 30} cy={r + 30} r={r} fill="none" stroke={couleur} strokeWidth={46} strokeLinecap="round" pathLength={1} strokeDasharray={`${valeur * k} 1`} />
+				<circle cx={r + 30} cy={r + 30} r={r} fill="none" stroke={couleur} strokeWidth={46} strokeLinecap="round" pathLength={1} strokeDasharray={`${valeur * k} 1`} style={{filter: `drop-shadow(0 0 ${(14 + 6 * Math.sin(t * 3)).toFixed(1)}px ${voile(couleur, 0.55)})`}} />
+				{k > 0.01 && <circle cx={r + 30 + r * Math.cos(2 * Math.PI * valeur * k)} cy={r + 30 + r * Math.sin(2 * Math.PI * valeur * k)} r={13} fill="#ffffff" />}
 			</svg>
 			<div style={{position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center'}}>
-				<div style={{fontFamily: POLICE, fontSize: r * 0.6, color: amb.encre, lineHeight: 1}}>{texte ?? `${Math.round(valeur * 100 * k)} %`}</div>
-				{legende && <div style={{fontFamily: INTER, fontWeight: 800, fontSize: 36, color: amb.doux, marginTop: 10, maxWidth: r * 1.5, textAlign: 'center'}}>{legende}</div>}
+				<div style={{fontFamily: POLICE, fontSize: Math.min(r * 0.6, (r * 2.7) / Math.max(4, [...(texte ?? '')].length)), whiteSpace: 'nowrap', color: amb.encre, lineHeight: 1}}>{texte ?? `${Math.round(valeur * 100 * k)} %`}</div>
+				{legende && <div style={{fontFamily: INTER, fontWeight: 800, fontSize: 40, color: amb.doux, marginTop: 10, maxWidth: r * 1.5, textAlign: 'center'}}>{legende}</div>}
 			</div>
 		</div>
 	);
@@ -531,13 +563,14 @@ export const Pictos: React.FC<{total: number; actifs: number; y: number; colonne
 
 /** une frise : une ligne qui se trace, et chaque étape (date, texte) qui apparaît sur elle à son temps ; verticale ou à plat */
 export const Frise: React.FC<{etapes: [number, string, string][]; y: number; verticale?: boolean; couleur?: string; hauteur?: number}> = ({etapes, y, verticale = true, couleur = ACCENT, hauteur = 840}) => {
-	const t = useT(), amb = useAmbiance(), fin = etapes[etapes.length - 1]?.[0] ?? 0, k = avance(t, etapes[0]?.[0] ?? 0, Math.max(0.6, fin - (etapes[0]?.[0] ?? 0) + 0.4), 'lin');
+	const amb = useAmbiance(), ecrit = amb.clair ? mixCouleur(couleur, '#16142b', 0.45) : couleur;   // sur un fond clair, une date en couleur vive ne se lisait pas
+	const t = useT(), fin = etapes[etapes.length - 1]?.[0] ?? 0, k = avance(t, etapes[0]?.[0] ?? 0, Math.max(0.6, fin - (etapes[0]?.[0] ?? 0) + 0.4), 'lin'), ici = etapes.filter((e) => t >= e[0]).length - 1;
 	if (!verticale) return (
 		<div style={{position: 'absolute', left: 0, right: 0, top: y, height: 400}}>
 			<div style={{position: 'absolute', left: 90, top: 150, height: 10, width: 900 * k, background: couleur, borderRadius: 9}} />
 			{etapes.map(([te, date, texte], i) => { const x = 90 + (900 * i) / Math.max(1, etapes.length - 1), e = avance(t, te, 0.45, 'rebond'); return (
 				<div key={i} style={{position: 'absolute', left: x - 110, width: 220, top: 0, textAlign: 'center', opacity: t >= te ? 1 : 0}}>
-					<div style={{fontFamily: POLICE, fontSize: 52, color: couleur, transform: `translateY(${(1 - e) * 30}px)`}}>{date}</div>
+					<div style={{fontFamily: POLICE, fontSize: 56, color: ecrit, transform: `translateY(${(1 - e) * 30}px)`}}>{date}</div>
 					<div style={{margin: '24px auto 0', width: 44, height: 44, borderRadius: 99, background: '#fff', border: `10px solid ${couleur}`, transform: `scale(${e})`}} />
 					<div style={{marginTop: 18, fontFamily: INTER, fontWeight: 800, fontSize: 30, color: amb.encre, transform: `scale(${e})`}}>{texte}</div>
 				</div>); })}
@@ -548,9 +581,9 @@ export const Frise: React.FC<{etapes: [number, string, string][]; y: number; ver
 			<div style={{position: 'absolute', left: 230, top: 0, width: 10, height: hauteur * k, background: couleur, borderRadius: 9}} />
 			{etapes.map(([te, date, texte], i) => { const yy = (hauteur * i) / Math.max(1, etapes.length - 1) - 30, e = avance(t, te, 0.45, 'rebond'); return (
 				<div key={i} style={{position: 'absolute', left: 0, right: 40, top: yy, display: 'flex', alignItems: 'center', opacity: t >= te ? 1 : 0}}>
-					<div style={{width: 200, textAlign: 'right', fontFamily: POLICE, fontSize: 64, color: couleur, transform: `translateX(${(1 - e) * -40}px)`}}>{date}</div>
-					<div style={{width: 50, height: 50, margin: '0 24px 0 6px', borderRadius: 99, background: '#fff', border: `11px solid ${couleur}`, transform: `scale(${e})`, flex: 'none'}} />
-					<div style={{fontFamily: INTER, fontWeight: 800, fontSize: 50, color: amb.encre, transform: `translateX(${(1 - e) * 60}px)`, lineHeight: 1.15}}>{texte}</div>
+					<div style={{width: 200, textAlign: 'right', fontFamily: POLICE, fontSize: 68, color: ecrit, transform: `translateX(${(1 - e) * -40}px)`}}>{date}</div>
+					<div style={{width: 50, height: 50, margin: '0 24px 0 6px', borderRadius: 99, background: '#fff', border: `11px solid ${couleur}`, transform: `scale(${(e * (1 + (i === ici ? 0.16 * Math.max(0, Math.sin((t - te) * 5)) : 0))).toFixed(3)})`, boxShadow: i === ici ? `0 0 0 ${(10 + 8 * Math.max(0, Math.sin((t - te) * 5))).toFixed(1)}px ${voile(couleur, 0.35)}` : undefined, flex: 'none'}} />
+					<div style={{fontFamily: INTER, fontWeight: 800, fontSize: 56, color: i <= ici ? amb.encre : amb.doux, transform: `translateX(${(1 - e) * 60}px)`, lineHeight: 1.15}}>{texte}</div>
 				</div>); })}
 		</div>
 	);

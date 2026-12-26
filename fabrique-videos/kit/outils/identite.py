@@ -122,6 +122,14 @@ def pour_dossier(dossier):
     return i
 
 
+def univers_video(dossier):
+    """Le style et le sujet d'une vidéo (son dossier : <compte>/videos/<id>), lus dans l'état du compte : le moteur lui donne le monde
+    visuel de son sujet (moteur/src/univers.tsx). Rien de connu (un dessin de la chaîne, un essai) : deux textes vides, un décor neutre."""
+    d = pathlib.Path(dossier).resolve()
+    try: v = json.loads((d.parent.parent / 'etat.json').read_text(encoding='utf-8'))['videos'][d.name]
+    except Exception: return {'style': '', 'sujet': ''}
+    return {'style': str(v.get('style') or 'dessin'), 'sujet': str(v.get('categorie') or '')}
+
 def vers_moteur(dossier, moteur_src):
     """écrit src/courante/identite.json pour le rendu (vide : le rendu de base)"""
     (pathlib.Path(moteur_src) / 'courante' / 'identite.json').write_text(json.dumps(pour_dossier(dossier) if dossier else {}, ensure_ascii=False), encoding='utf-8')

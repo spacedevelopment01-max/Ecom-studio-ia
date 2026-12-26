@@ -77,19 +77,19 @@ describe("la mise en route : un écran, une chose à faire", () => {
   const etape = (h: string) => propre(h.match(/aria-current="step"><b[^>]*>\d<\/b><span>([^<]*)/)?.[1] || "");
   const nombre = (h: string, r: RegExp) => (h.match(r) || []).length;
 
-  it("au départ : la phrase d'abord, 12 styles montrés (les 36 d'un clic), une seule famille de sujets ouverte, rien d'autre à faire", async () => {
+  it("au départ : la phrase d'abord, 12 styles montrés (les 37 d'un clic), une seule famille de sujets ouverte, rien d'autre à faire", async () => {
     const o = await ouvrir(neuve()), h = o.html("plateau");
     expect(titre(h)).toBe("Dis-moi ta chaîne");
     expect(etape(h)).toBe("Tu me dis ta chaîne");
     expect(h.indexOf('id="phrase"')).toBeLessThan(h.indexOf("Tes vidéos ressemblent à…"));
     expect(nombre(h, /data-a="basculerStyle"/g)).toBe(12);
-    expect(propre(h)).toContain("Voir les 36 styles");
+    expect(propre(h)).toContain("Voir les 37 styles");
     expect(nombre(h, /data-a="basculerFamille"[^>]*aria-expanded="true"/g)).toBe(1);
     expect(nombre(h, /data-a="basculerFamille"/g)).toBe(7);
     for (const mot of ["Avant de commencer", "Il manque quelque chose", "Il te faut une voix", "Ta demande"]) expect(propre(h)).not.toContain(mot);
     expect(h).not.toContain('id="cle_el"');   // la clé payante n'est jamais demandée quand la voix gratuite est prête
     o.G.tous_styles = true;
-    expect(nombre(o.html("plateau"), /data-a="basculerStyle"/g)).toBe(36);
+    expect(nombre(o.html("plateau"), /data-a="basculerStyle"/g)).toBe(37);
   });
 
   it("un style déjà choisi reste montré, même s'il n'est pas parmi les premiers", async () => {

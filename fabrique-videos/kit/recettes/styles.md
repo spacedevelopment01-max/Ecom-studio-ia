@@ -4,7 +4,7 @@ Un **style** est une forme : à quoi ressemble la vidéo. Une **thématique** (`
 
 Le client a choisi des `styles` : propose surtout ceux-là, en les alternant (jamais le même deux fois de suite quand il en a plusieurs).
 
-## Les 36 styles
+## Les 37 styles
 
 | id | nom | ce qu'on voit | à savoir |
 |---|---|---|---|
@@ -29,6 +29,7 @@ Le client a choisi des `styles` : propose surtout ceux-là, en les alternant (ja
 | `duel` | ⚔️ A contre B | deux rivaux, 3 ou 4 critères vérifiés, le vainqueur ou « à toi de juger » |  |
 | `echappe` | 🔵 La balle va-t-elle s'échapper ? | des balles dans des anneaux qui tournent, jusqu'à l'évasion | **sans voix**, sans sujet, calculé |
 | `course` | 🏁 La course éliminatoire | des billes-drapeaux dans une arène qui cède, la dernière gagne | **sans voix**, sans sujet, calculé |
+| `descente` | 🎲 La grande descente | on mise sur une couleur, un fruit ou un pays, puis tous dévalent un parcours d'obstacles | **sans voix**, sans sujet, calculé ; 6 coureurs, 8 décors, 3 règles |
 | `fondhypnotique` | 🌀 Histoire sur fond hypnotique | l'histoire racontée en haut, une animation apaisante en bas |  |
 | `illusion` | 👁 Illusions d'optique | un sujet en points lumineux tourne ; le défi : le voir tourner dans l'autre sens | **sans voix**, sans sujet, calculé |
 | `presentateur` | 🧑‍🏫 Le présentateur | le personnage de la chaîne explique et montre les exemples au tableau | le personnage créé par le client |
@@ -74,6 +75,7 @@ Le client a choisi des `styles` : propose surtout ceux-là, en les alternant (ja
 | `duel` | `histoire`, `mysteres`, `antiquite`, `science`, `espace`, `animaux`, `volcans`, `oceans`, `dinos`, `pays`, `langues`, `villes`, `cuisine`, `compagnie`, `cinema`, `musique`, `jeuxvideo`, `sport`, `mythes`, `techno`, `voitures`, `aviation`, `humour`, `savais`, `records` |
 | `echappe` | **aucun** (pas besoin de thématique) |
 | `course` | **aucun** (pas besoin de thématique) |
+| `descente` | **aucun** (pas besoin de thématique) |
 | `decoupe` | **aucun** (pas besoin de thématique) |
 | `fondhypnotique` | `histoire`, `mysteres`, `nostalgie`, `vies`, `antiquite`, `moyenage`, `batailles`, `crimes`, `science`, `espace`, `animaux`, `corps`, `volcans`, `oceans`, `dinos`, `plantes`, `pays`, `lois`, `langues`, `villes`, `lieux`, `metiers`, `pourquoi`, `cuisine`, `argent`, `psycho`, `couple`, `fabrique`, `compagnie`, `cinema`, `musique`, `jeuxvideo`, `sport`, `mode`, `art`, `livres`, `mythes`, `contes`, `techno`, `marques`, `internet`, `voitures`, `aviation`, `humour`, `savais`, `records` |
 | `illusion` | **aucun** (pas besoin de thématique) |
@@ -92,7 +94,7 @@ Le client a choisi des `styles` : propose surtout ceux-là, en les alternant (ja
 
 ## Quand ça ne va pas ensemble
 
-- **Les styles sans sujet** (`illusion`, `echappe`, `course`, `decoupe`) : de l'animation pure, `categorie` = null. Ne leur cherche **jamais** de thématique : aucune histoire, aucune explication, juste l'animation et une accroche courte à l'écran. Une chaîne peut n'avoir que ces styles-là : son thème est alors la forme (« Illusions et défis pour les yeux », « Courses de billes »), et ses idées sont des défis, des règles, des équipes.
+- **Les styles sans sujet** (`illusion`, `echappe`, `course`, `descente`, `decoupe`) : de l'animation pure, `categorie` = null. Ne leur cherche **jamais** de thématique : aucune histoire, aucune explication, juste l'animation et une accroche courte à l'écran. Une chaîne peut n'avoir que ces styles-là : son thème est alors la forme (« Illusions et défis pour les yeux », « Courses de billes »), et ses idées sont des défis, des règles, des équipes.
 - **Le client a des styles qui ne vont avec aucun de ses sujets** (il l'a vu sur la page) : ne les marie pas. Prends chaque sujet avec un style qui lui va.
 - **Une demande impose un style et un sujet qui ne vont pas ensemble** : garde le style (c'est la forme qu'il a voulue), prends un sujet qui va avec lui (aucun pour un style sans sujet) et dis-le en une phrase dans le mot de fin.
 - **Œuvres protégées** (`cinema`, `musique`, `jeuxvideo`, `livres`) : jamais un style en images réelles ; dans `top`, `preferes`, `duel` et `fondhypnotique`, seulement des émojis ou des dessins, jamais une image tirée de l'œuvre.

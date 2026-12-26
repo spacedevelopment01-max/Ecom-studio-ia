@@ -25,8 +25,8 @@ atteint**. Tu n'as rien de spécial à faire : tout arrive par les demandes habi
   la suivante : `etat.py erreur` avec l'explication.
 - Une vidéo `sms` suit le choix du compte (`sms_voix`) : à lire, sans voix et sans dépense (`outils/sans_voix.py`), sauf si
   `sms_voix` = true (lue à deux voix, comptée dans le plafond).
-- Une vidéo `echappe`, `course` ou `illusion` est toujours sans voix et sans dépense (hors plafond) : suis sa recette
-  (`recettes/styles/<id>.md`) ; pour une illusion, c'est toi qui écris l'accroche et le défi. Pour une course, jamais de
+- Une vidéo `echappe`, `course`, `descente` ou `illusion` est toujours sans voix et sans dépense (hors plafond) : suis sa recette
+  (`recettes/styles/<id>.md`) ; pour une illusion, c'est toi qui écris l'accroche et le défi. Pour une course ou une descente, jamais de
   nouveau calcul pour changer le vainqueur.
 - **Pas de rattrapage** : une entrée du programme dont le jour est passé sans être tournée n'est plus refaite par Pilote ;
   sa case reste à l'utilisateur (la tourner, la remplacer ou la retirer depuis le programme). Si une demande ancienne arrive

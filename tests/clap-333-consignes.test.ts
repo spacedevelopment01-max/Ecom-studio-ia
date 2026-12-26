@@ -54,9 +54,9 @@ describe("Clap 3.33 : une fiche par sujet et par style", () => {
     }
   });
   // rien n'est dit au début (jeu à regarder, conversation), ou la première phrase est imposée par une autre règle de la fiche
-  const SANS_PREMIERE_PHRASE = ["echappe", "course", "illusion", "decoupe", "pixels", "sms", "chaquepays", "miniserie"];
-  it("les 36 styles ont leur fiche, avec leur début et ce qu'on met dans sousTitres", async () => {
-    const L = styles(); expect(L.length).toBe(36);
+  const SANS_PREMIERE_PHRASE = ["echappe", "course", "descente", "illusion", "decoupe", "pixels", "sms", "chaquepays", "miniserie"];
+  it("les 37 styles ont leur fiche, avec leur début et ce qu'on met dans sousTitres", async () => {
+    const L = styles(); expect(L.length).toBe(37);
     const B = await vendue();
     for (const s of L) {
       const t = B.texte(`recettes/styles/${s}.md`) as string;

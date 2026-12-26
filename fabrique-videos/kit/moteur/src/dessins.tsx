@@ -1,5 +1,6 @@
 import React from 'react';
-import {interpolate, Easing} from 'remotion';
+import {interpolate, Easing, useCurrentFrame} from 'remotion';
+import {mele} from './vie';
 
 export const INK = '#2a1a10';
 export const KHAKI = '#b9a066';
@@ -503,14 +504,22 @@ export const Camion: React.FC<{x: number; y: number; s?: number; f: number; boss
 };
 
 /* ---------- textes ---------- */
-export const Titre: React.FC<{x: number; y: number; texte: string; taille?: number; k?: number; c?: string; rot?: number; contour?: string}> = ({x, y, texte, taille = 160, k = 1, c = '#FFD23F', rot = 0, contour = INK}) =>
-	k <= 0 ? null : (
-		<g transform={`translate(${x} ${y}) rotate(${rot}) scale(${k})`}>
-			<text textAnchor="middle" dominantBaseline="middle" fontFamily={FONT} fontSize={taille} fill={c} stroke={contour} strokeWidth={taille * 0.16} strokeLinejoin="round" paintOrder="stroke">
+/** 3.34 : le titre des dessins animés. Ses lettres tombent l'une après l'autre, il a de l'épaisseur et de la lumière, et il ne se fige jamais tout à fait. */
+export const Titre: React.FC<{x: number; y: number; texte: string; taille?: number; k?: number; c?: string; rot?: number; contour?: string}> = ({x, y, texte, taille = 160, k = 1, c = '#FFD23F', rot = 0, contour = INK}) => {
+	const t = useCurrentFrame() / 30, id = 'ti' + React.useId().replace(/[^a-zA-Z0-9]/g, '');
+	if (k <= 0) return null;
+	const L = [...texte], n = Math.max(1, L.length - 1), clair = /^#[0-9a-f]{6}$/i.test(c);
+	// chaque lettre a son départ ; `dy` se cumule d'une lettre à l'autre
+	const h = L.map((_, i) => -taille * 1.1 * Math.pow(1 - Math.min(1, Math.max(0, k * 1.7 - (0.7 * i) / n)), 2)), dy = k < 0.999 ? h.map((v, i) => (v - (i ? h[i - 1] : 0)).toFixed(1)).join(' ') : undefined;
+	return (
+		<g transform={`translate(${x} ${y}) rotate(${(rot + 0.55 * Math.sin(t * 1.7 + y)).toFixed(3)}) scale(${((0.55 + 0.45 * k) * (1 + 0.008 * Math.sin(t * 2.6))).toFixed(4)})`} opacity={Math.min(1, k * 3)} style={{filter: `drop-shadow(0 ${(taille * 0.075).toFixed(1)}px 0 ${contour}) drop-shadow(0 ${(taille * 0.1).toFixed(1)}px ${(taille * 0.09).toFixed(1)}px rgba(0,0,0,.35))`}}>
+			{clair && <linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0.12" stopColor={mele(c, '#ffffff', 0.62)} /><stop offset="0.5" stopColor={c} /><stop offset="0.95" stopColor={mele(c, '#7a2b00', c.toLowerCase() === '#ffffff' ? 0.12 : 0.26)} /></linearGradient>}
+			<text textAnchor="middle" dominantBaseline="middle" dy={dy} fontFamily={FONT} fontSize={taille} fill={clair ? `url(#${id})` : c} stroke={contour} strokeWidth={taille * 0.16} strokeLinejoin="round" paintOrder="stroke">
 				{texte}
 			</text>
 		</g>
 	);
+};
 
 export const Bulle: React.FC<{x: number; y: number; w: number; h: number; k: number; queue: [number, number]; children?: React.ReactNode; pensee?: boolean}> = ({x, y, w, h, k, queue, children, pensee}) =>
 	k <= 0 ? null : (

@@ -365,6 +365,7 @@ button.compteur:hover { background: var(--surface-2) }
 .prise { display: grid; gap: 14px }
 .prise .rang { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px }
 @media (max-width: 760px) { .prise .rang { grid-template-columns: 1fr 1fr } }
+@media (max-width: 480px) { .prise .rang { grid-template-columns: minmax(0, 1fr) } }
 
 /* ============ MISE EN ROUTE ============ */
 /* les deux façons de dire sa chaîne : une phrase, ou des thématiques en images (ou les deux), puis un seul bouton */
@@ -1426,7 +1427,7 @@ const A = {
 		const parties = Number(val('prise_parties', '')) || null;
 		const st = val('prise_style', '') || null;
 		if (style3dImpossible(st)) return dire(`« ${nomStyle(st)} » ${PAS_3D} : choisis un autre style.`, true);
-		const j = await demander('nouvelle_video', {sujet: s || null, choisi_par_clap: !s, style: st, duree: val('prise_duree', '') || null, categorie: st && clapSansSujet(st) ? null : val('prise_cat', '') || null, parties});
+		const j = await demander('nouvelle_video', {sujet: s || null, choisi_par_clap: !s, style: st, duree: val('prise_duree', '') || null, categorie: st && clapSansSujet(st) ? null : val('prise_cat', '') || null, parties, ...(CLAP_REGLAGES[st] ? {reglages: reglagesChoisis(st)} : {})});
 		if (!j.erreur) { G.prise_sujet = ''; G.prise_ouverte = false; dire(s ? '« ' + s + ' » entre sur le plateau.' : 'Je te trouve un sujet, puis il entre sur le plateau.'); afficher(true); }
 	},
 	tournerIdee: async (b) => { const i = (E.idees || []).find((x) => x.id === b.dataset.id); if (!i) return;
@@ -2136,6 +2137,12 @@ const style3dImpossible = (id) => E.moteur?.styles_3d === false && STYLES_3D.inc
 const PAS_3D = 'ne se monte pas sur cet ordinateur';
 /** (quatrième relecture) la même phrase partout où Clap refuse de monter une vidéo en 3D sur cet ordinateur */
 const mot3dVideo = (v) => `<div class="message err"><b>Cette vidéo se monte en 3D, et le moteur vidéo n’y arrive pas sur cet ordinateur.</b> ${v.voix?.fichier || v.voix_disque ? 'Sa voix est gardée : rien ne sera repayé.' : 'Rien n’est payé.'} Clique « Vérifier et réparer le moteur vidéo » dans <a href="#coulisses/aide">Coulisses › Aide</a>, puis reviens ici.</div>`;
+/** 3.34 : ce qui se choisit dans un style (la grande descente : qui court, le décor, la règle). Rien de choisi : Clap varie */
+function reglagesStyle(st) {
+	const T = CLAP_REGLAGES[st]; if (!T) return '';
+	return `<div class="rang">${Object.keys(T).map((k) => `<label class="ch">${h(T[k].question)}<select class="champ" data-g="reglage_${st}_${k}"><option value="">Je choisis pour toi</option>${Object.entries(T[k].choix).map(([v, n]) => `<option value="${v}" ${val(`reglage_${st}_${k}`, '') === v ? 'selected' : ''}>${h(n)}</option>`).join('')}</select></label>`).join('')}</div>`;
+}
+const reglagesChoisis = (st) => clapReglages(st, Object.fromEntries(Object.keys(CLAP_REGLAGES[st] || {}).map((k) => [k, val(`reglage_${st}_${k}`, '')])));
 function prise() {
 	const ps = val('prise_style', ''), pc = val('prise_cat', '');
 	const opt = ([id, , n]) => `<option value="${id}" ${ps === id ? 'selected' : ''}${style3dImpossible(id) ? ' disabled' : ''}>${h(n)}${style3dImpossible(id) ? ` (${PAS_3D})` : pc && !clapSansSujet(id) && !clapVaAvec(id, pc) ? ' (ne va pas avec cette thématique)' : ''}</option>`;
@@ -2143,14 +2150,15 @@ function prise() {
 	const miens = STYLES.filter((s) => (E.styles || []).includes(s[0])), autres = STYLES.filter((s) => !(E.styles || []).includes(s[0]));
 	const optStyles = miens.length ? `<optgroup label="Les styles de ta chaîne">${miens.map(opt).join('')}</optgroup><optgroup label="Les autres styles">${autres.map(opt).join('')}</optgroup>` : STYLES.map(opt).join('');
 	const pasBesoin = ps && clapSansSujet(ps), incoherent = ps && pc && !pasBesoin && !clapVaAvec(ps, pc);
-	return `<div class="panneau prise"><div><h2>Une nouvelle prise</h2><p class="sous">Écris ton sujet en une phrase, ou laisse vide : je t’en trouve un dans tes thématiques, jamais déjà raconté. Je l’écris, je vérifie les faits sur deux sources, puis elle t’attend pour la voix.</p></div>
-		<label class="ch" for="prise_sujet">Ton sujet <small class="note" style="display:inline">(facultatif)</small><input class="champ" id="prise_sujet" data-g="prise_sujet" type="text" value="${h(val('prise_sujet', ''))}" placeholder="Laisse vide : je choisis pour toi. Ou par exemple : l’homme qui a vendu la tour Eiffel deux fois" autocomplete="off"></label>
+	return `<div class="panneau prise"><div><h2>Une nouvelle prise</h2><p class="sous">${pasBesoin && clapSansVoix({style: ps}) ? 'Dis ce que tu veux voir en une phrase, ou laisse vide : je choisis pour toi. Cette vidéo se fait sans voix : je la fabrique d’un trait, et tu n’as rien à payer.' : 'Écris ton sujet en une phrase, ou laisse vide : je t’en trouve un dans tes thématiques, jamais déjà raconté. Je l’écris, je vérifie les faits sur deux sources, puis elle t’attend pour la voix.'}</p></div>
+		<label class="ch" for="prise_sujet">Ton sujet <small class="note" style="display:inline">(facultatif)</small><input class="champ" id="prise_sujet" data-g="prise_sujet" type="text" value="${h(val('prise_sujet', ''))}" placeholder="${ps === 'descente' ? 'Laisse vide : je choisis pour toi. Ou par exemple : une course de fruits dans un volcan' : 'Laisse vide : je choisis pour toi. Ou par exemple : l’homme qui a vendu la tour Eiffel deux fois'}" autocomplete="off"></label>
 		<div class="rang">
 			<label class="ch">Style<select class="champ" data-g="prise_style" data-redessine><option value="">Je choisis pour toi</option>${optStyles}</select></label>
 			<label class="ch">Durée<select class="champ" data-g="prise_duree" data-redessine><option value="">Comme d’habitude</option>${DUREES.map(([k, n, t]) => `<option value="${k}" ${val('prise_duree', '') === k ? 'selected' : ''}>${n} (${t})</option>`).join('')}</select></label>
 			<label class="ch">En une ou plusieurs vidéos<select class="champ" data-g="prise_parties"><option value="">Une seule vidéo</option>${[2, 3, 4, 5].map((n) => `<option value="${n}" ${String(val('prise_parties', '')) === String(n) ? 'selected' : ''}>Une série en ${n} parties</option>`).join('')}</select></label>
 			${pasBesoin ? `<label class="ch">Thématique<span class="note" style="padding-top:10px">Pas besoin de thématique pour ce style</span></label>` : `<label class="ch">Thématique<select class="champ" data-g="prise_cat" data-redessine><option value="">Je choisis pour toi</option>${FAMILLES.map(([f, , nf]) => `<optgroup label="${h(nf)}">${CATEGORIES.filter((c) => c[3] === f).map(([k, n]) => `<option value="${k}" ${pc === k ? 'selected' : ''}>${h(n)}${ps && !clapVaAvec(ps, k) ? ' (ne va pas avec ce style)' : ''}</option>`).join('')}</optgroup>`).join('')}${(E.sujets_libres || []).length ? `<optgroup label="Mes sujets à moi">${E.sujets_libres.map((l) => `<option value="libre:${h(l.id)}" ${pc === 'libre:' + l.id ? 'selected' : ''}>${h(l.texte)}</option>`).join('')}</optgroup>` : ''}</select></label>`}
 		</div>
+		${reglagesStyle(ps)}
 		${style3dImpossible(ps) ? `<p class="alerte-choix">⚠ « ${h(nomStyle(ps))} » ${PAS_3D} : choisis un autre style.</p>` : ''}
 		${incoherent ? `<p class="alerte-choix">⚠ « ${h(nomStyle(ps))} » ne va pas avec « ${h(cat(pc)?.[1] || pc)} » : je garderai le style et je prendrai une thématique qui lui va.</p>` : ''}
 		${DUREES_LONGUES.includes(val('prise_duree', '') || E.duree_videos) ? `<p class="note">${NOTE_DUREES_LONGUES}</p>` : ''}

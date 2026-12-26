@@ -68,8 +68,8 @@ const Film: React.FC = () => {
 
 			{/* 4. le roi envoie ses hommes */}
 			<TapeDossier t={t} a={T.louis} texte={'ENVOYÉS PAR LOUIS XV :'} x={70} y={300} taille={46} fin={T.septembre - 0.3} />
-			<TapeDossier t={t} a={T.dragons} texte="1. des dragons (soldats à cheval)" x={70} y={1240} taille={42} fond={false} couleur={CREME_DOS} fin={T.septembre - 0.3} />
-			<TapeDossier t={t} a={T.antoine} texte={"2. François Antoine,\n   porte-arquebuse du roi"} x={70} y={1310} taille={42} fond={false} couleur={CREME_DOS} fin={T.septembre - 0.3} />
+			<TapeDossier t={t} a={T.dragons} texte="1. des dragons (soldats à cheval)" x={70} y={1180} taille={46} fond={false} couleur={CREME_DOS} fin={T.septembre - 0.3} />
+			<TapeDossier t={t} a={T.antoine} texte={"2. François Antoine,\n   porte-arquebuse du roi"} x={70} y={1260} taille={46} fond={false} couleur={CREME_DOS} fin={T.septembre - 0.3} />
 
 			{/* 5. l'affaire classée… qui ne l'est pas */}
 			<GravureDossier t={t} a={T.septembre - 0.1} b={T.sauf - 0.1} image="g4" y={430} l={860} angle={-1.5} legende="Antoine abat un grand loup (1765)" />

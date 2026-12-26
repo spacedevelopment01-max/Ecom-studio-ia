@@ -1,4 +1,4 @@
-"""Clap — moteur physique : ce qui sert aux formats calculés (echappe, course, fondhypnotique, decoupe).
+"""Clap — moteur physique : ce qui sert aux formats calculés (echappe, course, descente, fondhypnotique, decoupe).
 
 - La graine : un nombre qui décide de tout le hasard d'une vidéo. Même graine = même vidéo ; graine nouvelle = vidéo
   nouvelle. `--graine auto --compte <compte>` en prend une jamais utilisée sur ce compte et la note dans
@@ -93,13 +93,14 @@ def graine_auto(compte, fmt):
     return g
 
 
-def noter_graine(compte, fmt, graine, video, resume):
+def noter_graine(compte, fmt, graine, video, resume, **plus):
+    """`plus` : ce que le format veut retrouver la fois d'après (le décor, le vainqueur…)"""
     if not compte: return
     d = dossier_compte(compte)
     if not d.exists(): return
     r = registre(compte)
     liste = [x for x in r.get(fmt, []) if not (int(x['graine']) == int(graine) and x.get('video') == video)]
-    liste.append({'graine': int(graine), 'video': video, 'date': datetime.date.today().isoformat(), 'resume': resume})
+    liste.append({'graine': int(graine), 'video': video, 'date': datetime.date.today().isoformat(), 'resume': resume, **plus})
     r[fmt] = liste
     (d / 'physique-faites.json').write_text(json.dumps(r, ensure_ascii=False, indent=1), encoding='utf-8')
 

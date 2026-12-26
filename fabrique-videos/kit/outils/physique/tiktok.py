@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""La version TikTok d'une vidéo physique (echappe, course) : la même image, sans la musique ni les notes calculées,
+"""La version TikTok d'une vidéo physique (echappe, course, descente) : la même image, sans la musique ni les notes calculées,
 pour y poser dans l'appli le son conseillé (recettes/musique-tiktok.md). Rapide : l'image n'est pas refaite.
 
     python3 outils/physique/tiktok.py <dossier_video>

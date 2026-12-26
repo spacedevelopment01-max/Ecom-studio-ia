@@ -53,7 +53,7 @@ function bille(e: Equipe, r: number): HTMLCanvasElement {
 	c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = R * 0.06; c.beginPath(); c.arc(x, y, R * 0.97, 0, Math.PI * 2); c.stroke();
 	return (sprites[k] = cv);
 }
-const MiniDrapeau: React.FC<{e: Equipe; taille: number; eteint?: boolean}> = ({e, taille, eteint}) => {
+export const MiniDrapeau: React.FC<{e: Equipe; taille: number; eteint?: boolean}> = ({e, taille, eteint}) => {
 	const ref = React.useRef<HTMLCanvasElement>(null);
 	React.useLayoutEffect(() => { const c = ref.current?.getContext('2d'); if (c) { c.clearRect(0, 0, taille * 2, taille * 2); dessinerDrapeau(c, e, taille, taille, taille - 1); } });
 	return <canvas ref={ref} width={taille * 2} height={taille * 2} style={{width: taille, height: taille, borderRadius: '50%', boxShadow: '0 0 0 2px rgba(255,255,255,0.25)', opacity: eteint ? 0.35 : 1, filter: eteint ? 'grayscale(0.7)' : 'none', flex: 'none'}} />;

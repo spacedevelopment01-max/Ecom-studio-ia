@@ -24,7 +24,7 @@ LEVIERS = ('curiosite', 'orgueil', 'toi', 'renversement', 'impossible', 'enjeu',
 # 3.18, règle du propriétaire (« je te parle pas de phrase mais plutôt de sentiment, quel sentiment fait que les gens
 # s'arrêtent ») : chaque accroche dit le sentiment qu'elle donne à la première seconde (recettes/juge-accroches.md, 1)
 SENTIMENTS = ('menti', 'moi', 'la_fin', 'envie', 'boulette', 'sourire', 'defi', 'camp', 'frisson', 'fascination')
-SANS_VOIX = ('echappe', 'course', 'illusion', 'decoupe', 'pixels')
+SANS_VOIX = ('echappe', 'course', 'descente', 'illusion', 'decoupe', 'pixels')
 NOTE_MIN = 8
 CHAMPS = ('texte', 'ecran', 'image', 'verrou', 'levier')
 

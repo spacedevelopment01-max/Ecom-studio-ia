@@ -110,7 +110,7 @@ def bruitages_justes(D, cfg):
     except Exception as x: print(f'⚠️ config.json non mis à jour ({x}) : le rendu prend quand même les bons sons.')
     return cfg
 
-CALCULES = ('echappe', 'course', 'decoupe', 'pixels')
+CALCULES = ('echappe', 'course', 'descente', 'decoupe', 'pixels')
 
 def calcul_juste(D, cfg):
     """3.25 : une vidéo calculée (outils/physique/) dure exactement ce que dure son calcul (physique.json) ; une durée écrite à
@@ -376,6 +376,10 @@ def preparer_moteur(D):
     # 3.18 : le grain fin de toute l'image (moteur/src/Film.tsx), jamais sur une illusion d'optique (ses motifs fins restent purs)
     try: cfg['grain'] = 'formats/illusion' not in (D / 'plans.tsx').read_text(encoding='utf-8')
     except Exception: cfg['grain'] = True
+    # 3.34 : le monde visuel du sujet (son décor, ses particules, son passage) et le caractère du style. Un `sujet` écrit dans config.json
+    # par Claude (sujet libre : le plus proche de la liste) passe avant.
+    import identite
+    for cle, val in identite.univers_video(D).items(): cfg[cle] = cfg.get(cle) or val
     (C / 'config.json').write_text(json.dumps(cfg, ensure_ascii=False), encoding='utf-8')
     return cfg
 

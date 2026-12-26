@@ -1,6 +1,7 @@
 import React from 'react';
 import {AbsoluteFill, useCurrentFrame, Easing} from 'remotion';
 import {versNouveau, versAncien} from './temps';
+import {borne, doux, pose, useDureeFilm} from './vie';
 import {
 	Arbre,
 	INK, BLE, KHAKI, FONT, rnd, lin, pop, sortie, Ciel, Soleil, Nuage, Collines, Sol, Ble, Buisson, Mare, Termitiere,
@@ -33,7 +34,12 @@ export const Plan: React.FC<PlanP> = ({debut, fin, cam, fond = '#000', children,
 	const f = useCurrentFrame();
 	const t = versAncien(versNouveau(debut) + f / 30);
 	const dir = Math.floor(debut * 7) % 2 ? 1 : -1;
-	const base = cam ? cam(t) : {z: lin(t, [debut, fin], [1.18, 1.34], ease), x: dir * lin(t, [debut, fin], [-120, 120], ease), y: -190};
+	// 3.34 : sans caméra donnée, le plan se recadre tout seul comme un monteur : large, puis d'un coup plus près toutes les 1,9 s environ,
+	// avec une lente avancée entre deux. Avec une caméra donnée, elle est suivie telle quelle.
+	const dureeP = fin - debut, coups = Math.max(1, Math.round(dureeP / 1.9)), pas = dureeP / coups, n = Math.min(coups - 1, Math.max(0, Math.floor((t - debut) / pas))), u = t - debut - n * pas;
+	const CADRES = [[1.14, 0, -170], [1.42, 0.16, -250], [1.24, -0.13, -200], [1.5, -0.05, -290]], cadreDe = (i: number) => { const q = CADRES[(i + (coups > 1 ? 0 : dir > 0 ? 0 : 2)) % 4]; return {z: q[0], x: q[1] * 540 * dir, y: q[2]}; };
+	const q0 = cadreDe(Math.max(0, n - 1)), q1 = cadreDe(n), kq = n ? pose((u + 0.03) / 0.5) : 1, av = 1 + 0.075 * (1 - Math.exp(-Math.max(0, u) * 0.5));
+	const base = cam ? cam(t) : {z: (q0.z + (q1.z - q0.z) * kq) * av, x: q0.x + (q1.x - q0.x) * kq, y: q0.y + (q1.y - q0.y) * kq};
 	// caméra tenue à la main : elle respire
 	const c = {
 		z: base.z,
@@ -44,12 +50,15 @@ export const Plan: React.FC<PlanP> = ({debut, fin, cam, fond = '#000', children,
 	const sk = secousse ? secousse(t) : 0;
 	const sx = sk ? (rnd(f) - 0.5) * sk : 0;
 	const sy = sk ? (rnd(f + 99) - 0.5) * sk : 0;
-	// passage rapide et flou d'un plan à l'autre
-	const nb = Math.round((versNouveau(fin) - versNouveau(debut)) * 30);
-	const eIn = sansEntree ? 1 : lin(f, [0, 6], [0, 1], Easing.out(Easing.cubic));
-	const eOut = lin(f, [nb - 4, nb], [0, 1], Easing.in(Easing.cubic));
-	const glisse = (1 - eIn) * 900 * dir - eOut * 900 * dir;
-	const flouMvt = Math.round((1 - eIn) * 45 + eOut * 45);
+	// 3.34 : le passage d'un plan à l'autre. Le geste (à gauche, à droite, vers le haut, vers le bas, ou en plongeant dedans) est celui de la coupe :
+	// le plan qui part et celui qui arrive vont dans le même sens. L'image s'agrandit pendant qu'elle file : elle remplit toujours l'écran
+	// (avant, un décor de la taille de l'écran laissait passer une bande noire). La dernière image de la vidéo reste nette.
+	const film = useDureeFilm(), nb = Math.round((versNouveau(fin) - versNouveau(debut)) * 30);
+	const geste = (coupe: number) => { const g = Math.floor(rnd(Math.round(coupe * 30) + 7) * 6); return g < 2 ? [-1, 0, 0] : g < 4 ? [1, 0, 0] : g === 4 ? [0, rnd(coupe) > 0.5 ? 1 : -1, 0] : [0, 0, 1]; };
+	const eIn = sansEntree ? 1 : pose((f + 0.6) / 13), eOut = versNouveau(fin) > film - 0.12 ? 0 : borne((f - nb + 5) / 5) ** 2.4;
+	const [ax, ay, az] = geste(debut), [bx, by, bz] = geste(fin), e1 = 1 - eIn;
+	const glisse = [330 * (-ax * e1 + bx * eOut), 520 * (-ay * e1 + by * eOut)], gros = 1 + (az ? 0.9 : 0.62) * e1 + (bz ? 0.7 : 0.62) * eOut;
+	const vite = Math.max(e1, eOut), flou = vite < 0.02 ? 0 : Math.round(46 * vite), vertical = (e1 > eOut ? ay : by) !== 0, dedans = (e1 > eOut ? az : bz) !== 0;
 	return (
 		<AbsoluteFill style={{background: fond}}>
 			<svg viewBox="0 0 1080 1920" width={1080} height={1920}>
@@ -57,7 +66,7 @@ export const Plan: React.FC<PlanP> = ({debut, fin, cam, fond = '#000', children,
 					{[2, 3, 5, 8].map((k) => (
 						<filter key={k} id={`flou${k}`} filterUnits="userSpaceOnUse" x={-1500} y={-1500} width={4200} height={5000}><feGaussianBlur stdDeviation={k} /></filter>
 					))}
-					<filter id="mvt" filterUnits="userSpaceOnUse" x={-1500} y={-1500} width={4200} height={5000}><feGaussianBlur stdDeviation={`${flouMvt} ${flouMvt * 0.08}`} /></filter>
+					<filter id="mvt" filterUnits="userSpaceOnUse" x={-1500} y={-1500} width={4200} height={5000}><feGaussianBlur stdDeviation={dedans ? `${flou * 0.2} ${flou * 0.2}` : vertical ? `${flou * 0.08} ${flou}` : `${flou} ${flou * 0.08}`} /></filter>
 					<radialGradient id="vignette" cx="0.5" cy="0.48" r="0.75">
 						<stop offset="0.55" stopColor="#000" stopOpacity={0} />
 						<stop offset="1" stopColor={nuit ? '#050a1a' : '#2a1200'} stopOpacity={nuit ? 0.75 : 0.45} />
@@ -67,12 +76,14 @@ export const Plan: React.FC<PlanP> = ({debut, fin, cam, fond = '#000', children,
 						<stop offset="1" stopColor="#fff3c4" stopOpacity={0} />
 					</radialGradient>
 				</defs>
-				<g filter={flouMvt > 0 ? 'url(#mvt)' : undefined} transform={`translate(${glisse} 0)`}>
+				<g filter={flou > 0 ? 'url(#mvt)' : undefined} transform={vite > 0.001 ? `translate(${(540 + glisse[0]).toFixed(1)} ${(960 + glisse[1]).toFixed(1)}) scale(${gros.toFixed(4)}) translate(-540 -960)` : undefined}>
 					<CamCtx.Provider value={{x: c.x, y: c.y, z: c.z, r: c.r} as any}>
 						<g transform={`translate(${540 + sx} ${960 + sy}) rotate(${c.r}) scale(${c.z}) translate(${-540 + c.x} ${-960 + c.y})`}>{children(t, f)}</g>
 					</CamCtx.Provider>
 				</g>
 				<rect x={0} y={0} width={1080} height={1920} fill="url(#lumiere)" />
+				{/* des rayons qui tournent lentement dans la lumière */}
+				{!nuit && [0, 1, 2, 3].map((i) => <path key={'r' + i} d="M 930 -120 L 610 2150 L 860 2150 Z" fill="#fff6d8" opacity={0.045 + 0.03 * Math.sin((t + i * 1.7) * 0.9)} transform={`rotate(${(i * 15 - 6 + 4 * Math.sin(t * 0.23 + i)).toFixed(2)} 930 -120)`} />)}
 				{Array.from({length: 22}).map((_, i) => {
 					const vx = (rnd(i) - 0.5) * 0.8, vy = -0.3 - rnd(i + 1) * 0.5;
 					const x = ((rnd(i + 2) * 1080 + (f + debut * 30) * vx) % 1080 + 1080) % 1080;

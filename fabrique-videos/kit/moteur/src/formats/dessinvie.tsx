@@ -9,6 +9,8 @@ import {usePolicesA, useTA, useTempsVideo, val, Anime, entreA, hasard, CALADEA, 
 import type {Mot} from './trait';
 import {grouperMots} from '../groupes';
 import {pousse} from '../mouvement';
+import {Decor, Particules, clarte, mele, tonsDe} from '../vie';
+import {UNIV} from '../univers';
 
 // ---------- les papiers ----------
 export type PapierDv = {papier: string; bord: string; encre: string; accent: string; grain: number; nuit?: boolean};
@@ -89,6 +91,9 @@ export const PlumeDv: React.FC<{x: number; y: number; s?: number; op?: number; n
 );
 
 // ---------- un dessin qui se trace, se colore, puis vit ----------
+// 3.34 : une seule plume à la fois sur la page. Quand plusieurs dessins se tracent ensemble, la première à écrire garde la plume
+// (avant, trois ou quatre plumes volaient en même temps).
+const LA_PLUME = {t: NaN, id: ''};
 export type TraitDv = string | {d: string; ep?: number; c?: string; op?: number};
 export type LavisDv = {d: string; c: string; op?: number; depuis?: [number, number]};
 const dTrait = (t: TraitDv) => (typeof t === 'string' ? t : t.d);
@@ -125,13 +130,24 @@ export const DessinDv: React.FC<{x?: number; y?: number; s?: number; rot?: numbe
 		if (k < 0) k = traits.length - 1;
 		const dur = (mes[k] / somme) * utile, p = Math.max(0, Math.min(1, (t - debuts[k]) / dur));
 		const [px, py] = traits.length ? pointDv(dTrait(traits[k]), p) : [0, 0];
-		pl = [miroir ? -px : px, py];
+		if (LA_PLUME.t !== t) { LA_PLUME.t = t; LA_PLUME.id = id; }
+		pl = LA_PLUME.id === id ? [miroir ? -px : px, py] : null;
 		plOp = Math.min(entreA(t, debut, debut + 0.12), 1 - entreA(t, finTrace, finTrace + 0.12));
 	}
-	if (t < debut - 0.3 && t < lD) return null;
+	// 3.34 : l'esquisse au crayon. Une seconde avant la plume, la forme est déjà là, à peine posée : la page ne s'ouvre plus vide,
+	// et la plume repasse sur le trait. Elle s'efface une fois le dessin encré.
+	const kE = traits.length ? entreA(t, debut - 1.15, debut - 0.75) * (1 - entreA(t, finTrace + 0.2, finTrace + 0.9)) : 0;
+	if (kE <= 0 && t < debut - 0.3 && t < lD) return null;
 	return (
 		<g transform={`translate(${x} ${y}) rotate(${rot}) scale(${s})`} opacity={op}>
 			<g transform={`${miroir ? 'scale(-1 1) ' : ''}${tf}`}>
+				{kE > 0 && traits.map((tr, i) => {
+					const dt = dTrait(tr), o = typeof tr === 'string' ? 0.94 : tr.op ?? 0.94;
+					return <g key={'es' + i} fill="none" stroke={E} strokeLinecap="round" strokeLinejoin="round" strokeOpacity={o * kE * (pap.nuit ? 0.24 : 0.2)}>
+						<path d={dt} strokeWidth={2.6 / s} transform={`translate(${2.4 / s} ${-1.8 / s})`} />
+						<path d={dt} strokeWidth={1.8 / s} transform={`translate(${-2.2 / s} ${2 / s}) rotate(0.5)`} />
+					</g>;
+				})}
 				{lavis.map((l, i) => {
 					const k = entreA(t, lD + i * 0.08, lD + i * 0.08 + lavisDuree, 0, 1, Easing.out(Easing.quad));
 					if (k <= 0) return null;
@@ -148,6 +164,8 @@ export const DessinDv: React.FC<{x?: number; y?: number; s?: number; rot?: numbe
 								<path d={l.d} fill={l.c} fillRule="evenodd" opacity={(l.op ?? 0.82) * (0.55 + 0.45 * k)} filter="url(#aqua-dv)" />
 								<path d={l.d} fill="none" stroke={l.c} strokeWidth={5 / s} opacity={0.35} filter="url(#aqua-dv)" />
 							</g>
+							{/* quelques gouttes sautent du pinceau quand la couleur arrive */}
+							{i < 2 && R * s > 60 && [0, 1, 2, 3, 4, 5].map((j) => { const a = (hasard(j + 13 * i + 3) + j) * 1.05, dist = R * (0.75 + 0.5 * hasard(j * 7 + i + 1)) * Math.min(1, k * 1.5); return <circle key={'g' + j} cx={cx + Math.cos(a) * dist} cy={cy + Math.sin(a) * dist} r={(4 + 10 * hasard(j + i * 5 + 2)) / s * Math.min(1, k * 2)} fill={l.c} opacity={0.42 * (1 - 0.45 * k)} />; })}
 						</g>
 					);
 				})}
@@ -279,13 +297,13 @@ export const PageDv: React.FC<{fond?: string | PapierDv; titre?: string; titreDe
 	usePolicesA();
 	const t = useTA();
 	const pap = typeof fond === 'string' ? (PAPIERS_DV[fond] || PAPIERS_DV.creme) : fond;
-	let z = val(zoom, t, 1, 0.8) * (1 + pousse(t, 0.01));
+	let z = val(zoom, t, 1, 0.8) * (1 + pousse(t, 0.018, 0.12));
 	let cx = vers[0], cy = vers[1];
 	const ke = entree === 'zoom' ? 1 - entreA(t, 0, 0.6, 0, 1, Easing.out(Easing.cubic)) : 0;
 	z *= 1 + 0.35 * ke;
 	const ks = sortie !== undefined ? entreA(t, sortie, sortie + 0.7, 0, 1, Easing.in(Easing.cubic)) : 0;
 	if (ks > 0) { z *= 1 + 3.2 * ks; cx = cx + (sortieVers[0] - cx) * Math.min(1, ks * 1.6); cy = cy + (sortieVers[1] - cy) * Math.min(1, ks * 1.6); }
-	const sx = Math.sin(t * 0.7) * 4, sy = Math.cos(t * 0.55) * 3, r = Math.sin(t * 0.4) * 0.35;
+	const sx = Math.sin(t * 0.7) * 8, sy = Math.cos(t * 0.55) * 6, r = Math.sin(t * 0.4) * 0.5;
 	// 3.18 : l'entrée « zoom » ne voile plus la page. Avant, elle la couvrait de papier pendant 0,25 s : collée au voile de la
 	// sortie du plan d'avant, ça faisait un écran vide de 0,3 s à chaque passage (vu sur la vidéo du croissant, 4 fois). La
 	// page arrive maintenant déjà dessinée, un peu grossie, et recule à sa place.
@@ -296,6 +314,9 @@ export const PageDv: React.FC<{fond?: string | PapierDv; titre?: string; titreDe
 		<PapierCtx.Provider value={pap}>
 			<AbsoluteFill style={{background: pap.papier, overflow: 'hidden'}}>
 				<Grain pap={pap} />
+				{/* 3.34 : le monde du sujet, comme un lavis très pâle, tient le bas de la page ; quelques grains flottent dans la lumière */}
+				<AbsoluteFill style={{opacity: pap.nuit ? 0.5 : 0.42, transform: `scale(${(1 + (z - 1) * 0.35).toFixed(4)})`, transformOrigin: '50% 100%'}}><Decor tons={tonsDe([mele(pap.papier, pap.encre, 0.3), mele(pap.papier, pap.accent, 0.3), pap.papier])} bas={60} force={0.75} /></AbsoluteFill>
+				<Particules type={UNIV.grains === 'signes' ? 'signes' : 'poussiere'} t={useTempsVideo()} nombre={9} couleur={mele(pap.papier, pap.encre, 0.55)} force={0.4} signe={UNIV.signe} />
 				<svg viewBox="0 0 1080 1920" width={1080} height={1920} style={{position: 'absolute', inset: 0}}>
 					<defs>
 						<filter id="encre-dv" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves={2} seed={1 + (Math.floor(t * 30 / 5) % 3)} /><feDisplacementMap in="SourceGraphic" scale={2.6} /></filter>
@@ -340,6 +361,8 @@ export const SousTitresDv: React.FC<{bas?: number; taille?: number}> = ({bas = B
 	const i = GROUPES_DV.findIndex((g, k) => tv >= g[0].s - 0.05 && tv < (GROUPES_DV[k + 1] ? Math.min(GROUPES_DV[k + 1][0].s - 0.05, g[g.length - 1].e + 0.7) : g[g.length - 1].e + 0.7));
 	if (i < 0) return null;
 	const g = GROUPES_DV[i], mots = g.map((m) => m.w.replace(/[,:;]$/, '')), taille = tailleLigne(mots, CALADEA, 'italic 700', taille0, 0.32, 52);
+	// 3.34 : sur le papier kraft, la couleur vive est celle du papier : le mot dit disparaissait. On le teinte alors de brique.
+	const accentLisible = !pap.nuit && Math.abs(clarte(pap.accent) - clarte(pap.encre)) > 0.55 ? '#a8431c' : pap.accent;
 	const k0 = entreA(tv, g[0].s - 0.05, g[0].s + 0.15);   // 3.33 : plein dès sa première image (jamais en fondu)
 	return (
 		<div style={{position: 'absolute', left: 0, right: 0, bottom: 1920 - bas, display: 'flex', justifyContent: 'center', pointerEvents: 'none'}}>

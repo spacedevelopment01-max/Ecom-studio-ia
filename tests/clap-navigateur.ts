@@ -53,5 +53,5 @@ export async function ouvrirMoteur(dossier: string, code: string, { courante = {
     const f = path.join(MOTEUR, "public", u); return fs.existsSync(f) && fs.statSync(f).isFile() ? r.fulfill({ body: fs.readFileSync(f) }) : r.fulfill({ status: 404, body: "" });
   });
   await p.goto("http://clap.test/"); await p.addScriptTag({ content: js });
-  return { b, p };
+  return { b, p, js };
 }

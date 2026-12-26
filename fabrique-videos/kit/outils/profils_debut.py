@@ -44,6 +44,7 @@ PROFILS = {
     'duel': P('Les deux concurrents et une même épreuve', 'Le résultat, selon un critère annoncé', 'choisir', 'jeu'),
     'echappe': P('L’objet déjà en mouvement près de l’obstacle', 'L’issue, sans couper l’action décisive', 'voir', 'animation', False, 0.5),
     'course': P('Le départ visible, deux trajectoires identifiables', 'Laisser le calcul décider : jamais un vainqueur choisi', 'voir', 'animation', False, 0.5),
+    'descente': P('Les coureurs sur la grille, le compte à rebours, la mise à faire', 'Laisser le calcul décider : jamais un vainqueur choisi', 'choisir', 'animation', False, 1.5),
     'fondhypnotique': P('Un mouvement stable, en retrait de l’histoire écrite en haut', 'Le fond s’efface dès qu’il gêne la voix', 'suivre', 'histoire', True, None),
     'illusion': P('Une image fixe, un seul point à fixer indiqué', 'Démontrer l’illusion sans flash ni coupe au mauvais moment', 'voir', 'animation', True, None),
     'presentateur': P('Le geste vers l’objet pendant le premier mot utile', 'Quitter le visage quand la preuve devient centrale', 'comprendre', 'mixte'),

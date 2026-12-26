@@ -28,7 +28,7 @@ const VIDE = {version_etat: 2, chaine: {}, idees: [], videos: {}, ordre_videos: 
 // la règle du plateau (les six cases de la bande de film, ce qui attend l'utilisateur), partagée avec la page : app/plateau.js
 const P = new Function(fs.readFileSync(path.join(ICI, 'plateau.js'), 'utf8') + '\nreturn {CLAP_ETAPES, clapSansVoix, clapMontee, clapPrix, clapCase, clapPendante, clapDemandesVideo, clapAToi, clapEngage, clapDansPlafond, clapArreter, clapReprendre};')();
 // les sujets (thématiques), les styles et ce qui va ensemble, partagés avec la page : app/choix.js
-const CH = new Function(fs.readFileSync(path.join(ICI, 'choix.js'), 'utf8') + '\nreturn {CLAP_SUJETS, CLAP_FAMILLES, CLAP_STYLES, CLAP_SANS_SUJET, CLAP_COMPAT, CLAP_REGLES_SUJET, CLAP_SUJETS_MAX, CLAP_LIBRES_MAX, clapSansSujet, clapEstLibre, clapNettoyerLibre, clapVaAvec, clapIncoherences};')();
+const CH = new Function(fs.readFileSync(path.join(ICI, 'choix.js'), 'utf8') + '\nreturn {CLAP_SUJETS, CLAP_FAMILLES, CLAP_STYLES, CLAP_SANS_SUJET, CLAP_COMPAT, CLAP_REGLES_SUJET, CLAP_SUJETS_MAX, CLAP_LIBRES_MAX, clapSansSujet, clapEstLibre, clapNettoyerLibre, clapVaAvec, clapIncoherences, clapReglages};')();
 const PY = process.platform === 'win32' ? 'python' : 'python3';
 const comptesPy = (...a) => execFileSync(PY, [path.join(RACINE, 'outils', 'comptes.py'), ...a], {encoding: 'utf8'}).trim().split('\n').pop();
 /** 3.33 : un outil de Clap attendu sans bloquer le serveur : rend ce qu'il a écrit ; l'erreur porte stdout et stderr. Avant (execFileSync),
@@ -699,7 +699,7 @@ const A_LA_CARTE = {
 };
 // le relecteur ne fait aucune demande : ni le tableau, ni le plateau, ni l'argent
 const SANS_DEMANDE = new Set(['controle']);
-const STYLES_MUETS = new Set(['echappe', 'course', 'illusion', 'decoupe', 'pixels', 'sms']);
+const STYLES_MUETS = new Set(['echappe', 'course', 'descente', 'illusion', 'decoupe', 'pixels', 'sms']);
 // les lignes du tableau des demandes (et les parties « Demande … ») dont une demande a aussi besoin (payer_voix enchaîne le travail de monter…)
 const LIGNES_EN_PLUS = {refaire_debut: ['monter'], payer_voix: ['monter'], nouvelle_video: ['monter'], corriger: ['monter'], choisir_accroche: ['nouvelle_video'], polir_accroche: ['nouvelle_video', 'choisir_accroche'], traduire: ['nouvelle_video', 'payer_voix', 'monter'], refaire_programme: ['prolonger_programme']};
 function consignesPour(C, type, style = null) {
@@ -1484,7 +1484,8 @@ function consigneStyle(style, dv) {
 	if (style === 'decryptage') return `Pour ce « décryptage » (recettes/styles/decryptage.md) : un vrai visage n'est permis que pour une personne publique dans son rôle public, en vraie photo sous licence libre dont l'auteur et la licence sont écrits dans la source en bas de cette image ; une photo retouchée, inventée, déformée ou moquée, ou une personne qui n'est pas publique, est bloquante ; chaque image a sa source écrite en bas du cadre ; le texte officiel est recopié mot pour mot ; chaque citation a sa source et sa date ; chaque fait est vérifié dans deux sources sérieuses ; jamais un parti pris, même par un mot, et l'hémicycle ne montre jamais qui a voté quoi ; aucun texte coupé, qui sort de l'écran ou passe sous les sous-titres.\n`;
 	if (style === 'motion') return `Pour ce « graphique animé » (recettes/styles/motion.md) : chaque chiffre, proportion ou valeur d'un graphique est celui des sources (vérifié dans au moins deux sources, « environ » quand il varie), et un graphique ne déforme jamais les proportions ; les mots à l'écran sont des mots-clés qui tombent avec la voix, jamais toute la phrase ; aucun texte, aucune forme ni aucun graphique coupé, qui sort de l'écran, passe sous les onglets du haut ou sous les sous-titres ; aucune marque ni aucun logo redessiné ; rien ne reste figé : quelque chose bouge toujours.\n`;
 	if (style === 'lepourquoi') return `Pour ce « pourquoi du quotidien » (recettes/styles/lepourquoi.md) : la chose expliquée est vécue par presque tout le monde ; chaque explication est vraie et vérifiée dans au moins deux sources, et ce que les chercheurs discutent est dit comme une piste (« la piste la plus sérieuse »), jamais comme une certitude ; aucun conseil de santé, aucun remède, aucun « ce n'est pas grave » sur un symptôme ; le titre fixe en haut est le même sur tous les plans, de la première à la dernière image ; chaque étape de la chaîne des causes se comprend seule ; aucune tuile, étiquette ou loupe coupée ou cachée par les sous-titres.\n`;
-	if (style === 'echappe' || style === 'course') return `Cette vidéo est calculée par le moteur physique (recettes/styles/${style}.md) : ni voix, ni sous-titres, ni fait à vérifier ; l'issue${style === 'course' ? ' et le vainqueur viennent' : ' vient'} du calcul (${dv}/physique.json) et ne se discutent pas. Vérifie surtout l'accroche et la règle écrites, que rien ne sort de l'écran, que le texte de fin dit la vraie issue${style === 'course' ? ', et que le vainqueur n’apparaît ni dans le titre de publication ni dans la couverture' : ''}. Les points 1, 3 et la voix du point 5 ne s'appliquent pas.\n`;
+	const COURT = style === 'course' || style === 'descente';
+	if (style === 'echappe' || COURT) return `Cette vidéo est calculée par le moteur physique (recettes/styles/${style}.md) : ni voix, ni sous-titres, ni fait à vérifier ; l'issue${COURT ? ' et le vainqueur viennent' : ' vient'} du calcul (${dv}/physique.json) et ne se discutent pas. Vérifie surtout l'accroche et la règle écrites, que rien ne sort de l'écran, que le texte de fin dit la vraie issue${COURT ? ', et que le vainqueur n’apparaît ni dans le titre de publication ni dans la couverture' : ''}. Les points 1, 3 et la voix du point 5 ne s'appliquent pas.\n`;
 	if (style === 'duel') return `Pour ce duel : chaque chiffre affiché existe dans au moins deux sources ; s'il varie, il porte « environ » / « ≈ » ou une fourchette ; s'il est contesté, il n'est pas affiché ; le vainqueur annoncé correspond aux critères.\n`;
 	if (style === 'emojis') return `Pour ces devinettes en émojis : chaque devinette n'a qu'une bonne réponse ; aucun mot de la réponse, aucun titre d'œuvre ni nom de marque n'est écrit ou dit avant la réponse (applique-leur le point 3 comme à un quiz).\n`;
 	if (style === 'preferes') return `Pour ces « Tu préfères » : aucun pourcentage de votes ni « la plupart des gens choisissent » (personne ne sait ce que les gens choisissent) ; les deux choix de chaque dilemme sont compris en une seconde.\n`;
@@ -2402,6 +2403,8 @@ const routes = {
 		if (['images_reseaux', 'prolonger_programme', 'autres_idees', 'tendances', 'creer_style', 'creer_personnage', 'troupe_voix', 'nouvelle_video', 'compilation', 'ajuster_horaires', 'traduire'].includes(d.type)
 			&& !lire(c).lancee && !(lire(c).ordre_videos || []).length && !Object.keys(lire(c).videos || {}).length) return envoyer(res, 409, JSON.stringify({erreur: 'Crée d’abord ta chaîne sur le plateau (« Tourner ma chaîne ») : je m’occupe de ça juste après.'}));
 		if (d.type === 'voix_gratuites') d.nombre = nombreVoix(d);
+		// 3.34 : les réglages choisis pour un style (qui court, le décor, la règle) : seulement ceux que Clap connaît
+		if (d.type === 'nouvelle_video') { const r = CH.clapReglages(d.style, d.reglages); if (r && Object.keys(r).length) d.reglages = r; else delete d.reglages; }
 		if (d.type === 'polir_accroche') { const e0 = lire(c), x = ideeAccroche(e0, d, voixPayee(c, e0.videos?.[d.video])); if (x.erreur) return envoyer(res, 400, JSON.stringify(x)); d.idee = x.idee; }
 		// 3.25 : pas de voix pendant que le début de la vidéo se réécrit (elle lirait l'ancien texte)
 		if (d.type === 'payer_voix' && reecritureEnCours(lire(c), d.video)) return envoyer(res, 409, JSON.stringify({erreur: 'Je réécris encore le début de cette vidéo : lance la voix dès que c’est fini.'}));
@@ -3221,7 +3224,7 @@ const ECRITURE_EN_COURS = 'Clap écrit encore sur cette chaîne : le prix se cal
 // ——— la musique composée : outils/musique.py écrit une musique neuve pour chaque vidéo (rendu.py la compose tout seul quand
 // config.json dit "fichier": "composee") ; « Une autre musique » en compose une autre et remonte la vidéo, sans Claude ———
 const MUSIQUE = path.join(RACINE, 'outils', 'musique.py');
-const STYLES_SON_MELE = new Set(['echappe', 'course', 'illusion', 'decoupe', 'pixels']);   // leur musique est mêlée au son calculé : elle ne se change pas
+const STYLES_SON_MELE = new Set(['echappe', 'course', 'descente', 'illusion', 'decoupe', 'pixels']);   // leur musique est mêlée au son calculé : elle ne se change pas
 const maVoixEnCours = new Map(); const maVoixArretee = new Set();   // compte -> processus de « Ma propre voix » (2.94 : « en_cours » sans processus = coupé)
 const musiquesEnCours = new Map();   // `${compte}/${video}` -> {depuis, ambiance}
 // 3.33 : les ambiances des musiques composées, les mêmes que outils/musique.py --liste (un test le vérifie). Avant, la première page affichée

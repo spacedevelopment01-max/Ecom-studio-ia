@@ -47,6 +47,15 @@ export const Echappe: React.FC<{accroche?: string; regleTexte?: string; finTexte
 		lu.addColorStop(0, 'rgba(60,70,170,0.30)'); lu.addColorStop(1, 'rgba(0,0,0,0)');
 		c.fillStyle = lu; c.fillRect(0, 0, 1080, 1920);
 		c.globalCompositeOperation = 'lighter';
+		// 3.34 : deux lueurs lentes derrière l'arène, et l'arène tremble quand un anneau se brise
+		for (let m = 0; m < 2; m++) {
+			const gx = 540 + 420 * Math.sin(t * 0.21 + m * 2.6), gy = (m ? 1500 : 420) + 160 * Math.cos(t * 0.17 + m), g = c.createRadialGradient(gx, gy, 20, gx, gy, 760);
+			g.addColorStop(0, teinte(S.teinte0 + (m ? 70 : 190) + t * 6, 90, 55, 0.12)); g.addColorStop(1, 'rgba(0,0,0,0)');
+			c.fillStyle = g; c.fillRect(0, 0, 1080, 1920);
+		}
+		const brise = S.anneaux.reduce((m, a) => (a.casse !== null && a.casse <= t ? Math.max(m, a.casse) : m), -9), choc = Math.exp(-(t - brise) * 6.5);
+		c.save();
+		if (choc > 0.02) { c.translate(cx + Math.sin(t * 71) * 13 * choc, cy + Math.cos(t * 59) * 11 * choc); c.scale(1 + 0.03 * choc, 1 + 0.03 * choc); c.translate(-cx, -cy); }
 
 		// les anneaux
 		const n = S.anneaux.length;
@@ -140,6 +149,7 @@ export const Echappe: React.FC<{accroche?: string; regleTexte?: string; finTexte
 			// la balle suivie (la plus ancienne) porte un cercle blanc quand il y en a plusieurs
 			if (i === 0 && nb > 1 && S.regle !== 'naissance') { c.strokeStyle = 'rgba(255,255,255,0.75)'; c.lineWidth = 3; c.beginPath(); c.arc(x, y, r + 12, 0, Math.PI * 2); c.stroke(); }
 		}
+		c.restore();
 		// l'issue : un éclair au point de sortie
 		if (fini) {
 			const dt = t - S.fin;
@@ -155,6 +165,30 @@ export const Echappe: React.FC<{accroche?: string; regleTexte?: string; finTexte
 					}
 					c.globalAlpha = 1;
 				}
+			}
+			// 3.34 : la fin est une fête (évadée) ou un piège qui se referme (coincée), jusqu'à la dernière image
+			const oy = 1000, k1 = borne((dt - 0.15) / 0.5), gagne = S.issue === 'evadee';
+			c.save(); c.translate(cx, oy); c.rotate(dt * (gagne ? 0.22 : -0.1));
+			for (let m = 0; m < 14; m++) { c.rotate((2 * Math.PI) / 14); c.fillStyle = gagne ? teinte(S.teinte0 + m * 26, 95, 62, 0.075 * k1) : `rgba(255,70,110,${0.05 * k1})`; c.beginPath(); c.moveTo(0, 0); c.lineTo(-120, -1300); c.lineTo(120, -1300); c.closePath(); c.fill(); }
+			c.restore();
+			for (let m = 0; m < 4; m++) {
+				const u = (((dt - 0.1) / 1.7 + m / 4) % 1 + 1) % 1; if (dt < 0.1 + m * 0.4) continue;
+				c.strokeStyle = gagne ? teinte(S.teinte0 + m * 60 + dt * 40, 100, 64, 0.5 * (1 - u)) : `rgba(255,80,115,${0.55 * u})`; c.lineWidth = gagne ? 10 * (1 - u) + 2 : 3 + 9 * u;
+				c.beginPath(); c.arc(cx, oy, gagne ? 230 + 620 * u : 860 - 520 * u, 0, Math.PI * 2); c.stroke();
+			}
+			if (gagne) {
+				for (let g = 0; g < 9; g++) {   // les gerbes, l'une après l'autre, autour du mot
+					const d = dt - 0.2 - g * 0.42; if (d < 0 || d > 1.2) continue;
+					const gx = 130 + 820 * hasard(g * 9.1 + 2), gy = hasard(g * 4.7) > 0.5 ? 560 + 260 * hasard(g * 5.3) : 1200 + 300 * hasard(g * 6.1), al = borne(1 - d / 1.2);
+					for (let m = 0; m < 24; m++) { const a = (2 * Math.PI * m) / 24, v = 230 + 260 * hasard(g * 31 + m), r = v * (1 - Math.exp(-d * 2.6)) / 1.5, s = 5 + 15 * al; c.globalAlpha = al; c.drawImage(halo(S.teinte0 + g * 47 + m * 3, 32, 0.3), gx + Math.cos(a) * r - s, gy + Math.sin(a) * r + 170 * d * d - s, s * 2, s * 2); }
+				}
+				for (let m = 0; m < 26; m++) {   // la balle libre tourne autour du mot, sa traînée derrière elle
+					const u = dt - 0.35 - m * 0.016; if (u < 0) break;
+					const x = cx + 420 * Math.cos(u * 2.1 - 1), y = oy + 290 * Math.sin(u * 3.1 - 0.5), s = (m ? 30 : 58) * (1 - m / 30);
+					c.globalAlpha = (1 - m / 26) * Math.min(1, dt * 1.6); c.drawImage(halo(S.teintes[ev?.[1] ?? 0] ?? S.teinte0, 48, m ? 0.2 : 0.4), x - s, y - s, s * 2, s * 2);
+					if (!m) { c.globalCompositeOperation = 'source-over'; c.drawImage(billeBrillante(S.teintes[ev?.[1] ?? 0] ?? S.teinte0, 64, 60), x - 24, y - 24, 48, 48); c.globalCompositeOperation = 'lighter'; }
+				}
+				c.globalAlpha = 1;
 			}
 			const flash = Math.exp(-dt / 0.25) * 0.35;
 			c.fillStyle = `rgba(255,255,255,${flash})`; c.fillRect(0, 0, 1080, 1920);
@@ -196,7 +230,7 @@ export const Echappe: React.FC<{accroche?: string; regleTexte?: string; finTexte
 			</AbsoluteFill>
 			{fini && (
 				<AbsoluteFill style={{alignItems: 'center', justifyContent: 'center', pointerEvents: 'none'}}>
-					<div style={{marginTop: 80, textAlign: 'center', transform: `scale(${0.4 + 0.6 * kFin})`, opacity: borne(kFin * 1.6)}}>
+					<div style={{marginTop: 80, textAlign: 'center', transform: `scale(${((0.4 + 0.6 * kFin) * (1 + 0.025 * Math.sin((t - S.fin) * 5.2) * borne(t - S.fin - 0.7))).toFixed(4)}) rotate(${(-2 + 1.2 * Math.sin((t - S.fin) * 1.9)).toFixed(2)}deg)`, opacity: borne(kFin * 1.6)}}>
 						<div style={{fontFamily: INTER, fontWeight: 900, fontSize: 150, lineHeight: 1, color: S.issue === 'evadee' ? '#FFD23F' : '#ff6b8b', textShadow: '0 0 40px rgba(255,210,63,0.55), 0 10px 0 rgba(0,0,0,0.45)'}}>{typo(fin)}</div>
 						<div style={{marginTop: 26, display: 'inline-block', padding: '14px 30px', borderRadius: 20, background: 'rgba(0,0,0,0.6)', fontFamily: INTER, fontWeight: 800, fontSize: 48, color: '#fff'}}>
 							{`${nbRebonds.toLocaleString('fr-FR')} rebonds · ${Math.round(S.fin)} secondes`}

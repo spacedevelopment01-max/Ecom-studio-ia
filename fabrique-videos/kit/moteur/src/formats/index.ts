@@ -17,6 +17,7 @@ export * from './preferes';
 export * from './duel';
 export * from './echappe';
 export * from './course';
+export * from './descente';
 export * from './fondhypnotique';
 export * from './illusion';
 export * from './presentateur';

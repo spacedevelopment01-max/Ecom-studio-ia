@@ -104,6 +104,13 @@ def main():
                     if not f.name.startswith('apercu'): shutil.copy(f, C / 'style' / 'propositions' / f.name)
     import identite   # 3.17 : l'aperçu prend l'identité visuelle de la chaîne (rendu de base sans --compte)
     identite.vers_moteur(pathlib.Path(opt['--compte']).resolve() if '--compte' in opt else None, M / 'src')
+    # 3.34 : et le monde du sujet de SA vidéo, pas celui de la dernière vidéo montée (peut-être d'une autre chaîne)
+    try: cfg = json.loads((C / 'config.json').read_text(encoding='utf-8'))
+    except Exception: cfg = {}
+    try: propre = json.loads((paires[0][0].resolve().parent / 'config.json').read_text(encoding='utf-8')).get('sujet')
+    except Exception: propre = None
+    monde = identite.univers_video(paires[0][0].resolve().parent)
+    (C / 'config.json').write_text(json.dumps({**cfg, **monde, 'sujet': propre or monde['sujet'], 'univers': None}, ensure_ascii=False), encoding='utf-8')
     nav, rate = [f'--browser-executable={os.environ["NAVIGATEUR"]}'] if os.environ.get('NAVIGATEUR') else [], []
     try:
         # 3.31 : seules les erreurs de ces dessins arrêtent l'image (voir systeme.verifier_dessins)

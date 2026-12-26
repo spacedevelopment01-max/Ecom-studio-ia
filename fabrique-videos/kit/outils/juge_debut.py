@@ -364,7 +364,7 @@ def accroche_choisie(v):
     return A[i] if isinstance(i, int) and 0 <= i < len(A) and isinstance(A[i], dict) else {}
 
 def est_sans_voix(v):
-    return bool(v.get('sans_voix')) or (v.get('style') in ('echappe', 'course', 'illusion', 'decoupe', 'pixels'))
+    return bool(v.get('sans_voix')) or (v.get('style') in ('echappe', 'course', 'descente', 'illusion', 'decoupe', 'pixels'))
 
 def promesse(v, d):
     """ce que la vidéo veut faire comprendre : l'accroche choisie, le texte à l'écran, la fin écrite avant (accroches.json)"""

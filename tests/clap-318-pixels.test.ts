@@ -42,7 +42,7 @@ describe("le style « Devine l'image en pixels »", () => {
     const c = lire("CLAUDE.md");
     expect(c).toContain("**Devine l'image en pixels** (`pixels`)");
     expect(c).toContain("**jamais une personne, un visage humain, une marque, un logo ni une œuvre protégée**");
-    expect(c).toContain("**Les styles sans voix** (`echappe`, `course`, `illusion`, `decoupe`, `pixels`)");
+    expect(c).toContain("**Les styles sans voix** (`echappe`, `course`, `descente`, `illusion`, `decoupe`, `pixels`)");
     expect(lire("recettes/styles/pixels.md")).toContain("## Le début");   // 3.33 : son début est dans sa fiche
   });
   it("le calcul : chaque coup coupe UNE bande en deux, en avançant sur le bloc, de 1 à 16 384 carrés en 254 coups", () => {

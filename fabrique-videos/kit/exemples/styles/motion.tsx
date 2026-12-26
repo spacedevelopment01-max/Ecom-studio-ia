@@ -42,8 +42,9 @@ export const PLANS: [number, number, React.FC][] = [
 	)],
 	[2.4, 4.6, () => (
 		<PlanMotion clair motif="points">
-			<IconeTrait nom="horloge" x={540} y={560} taille={300} rond="#ff5d73" t0={0} />
-			<Defile a={8} y={800} t0={0.2} duree={1.2} apres="minutes" legende="de retard" taille={220} />
+			<Anneau valeur={8 / 60} y={600} r={250} t0={0.1} duree={1.3} couleur="#ff5d73" />
+			<IconeTrait nom="horloge" x={540} y={600} taille={330} rond="#ff5d73" t0={-0.15} />
+			<Defile a={8} y={930} t0={0} duree={1.2} apres="minutes" legende="de retard" taille={250} />
 		</PlanMotion>
 	)],
 	// la caméra voyage du Soleil à la Terre dans une grande scène ; les étoiles lointaines bougent moins (profondeur)
@@ -57,7 +58,8 @@ export const PLANS: [number, number, React.FC][] = [
 				<Trace d="M 540 900 C 300 1800, 800 2600, 540 3300" duree={2.2} couleur="#ffd23f" epaisseur={10} pointille />
 				<Terre x={540} y={3480} r={150} />
 			</Camera>
-			<Defile a={150} y={360} t0={0.1} duree={2} apres="millions de km" taille={170} />
+			{/* `fond` : le chiffre garde sa pastille, le Soleil et la trace passent derrière sans le gêner */}
+			<Defile a={150} y={330} t0={-0.2} duree={2.2} apres="millions de km" taille={150} fond />
 		</PlanMotion>
 	)],
 	// la vitesse : le chiffre frappé comme un tampon, des grains de lumière qui filent du Soleil à la Terre sans arrêt
@@ -86,9 +88,9 @@ export const PLANS: [number, number, React.FC][] = [
 	// le trajet qui se remplit pendant que la voix parle, puis le chiffre qui surprend, en relief ; le plan se ferme sur un balayage
 	[10.6, 15.2, () => (
 		<PlanMotion motif="rayons">
-			<Mots texte="Et pourtant…" y={360} t0={0} mode="glisse" taille={80} />
-			<Titre3D texte="8 MIN 20" y={500} t0={0.9} taille={170} />
-			<Anneau valeur={1} y={980} r={190} t0={0.3} duree={3.6} texte="☀️ → 🌍" legende="le trajet" />
+			<Mots texte="Et pourtant…" y={330} t0={-0.3} mode="glisse" taille={96} />
+			<Titre3D texte="8 MIN 20" y={490} t0={0.9} taille={210} />
+			<Anneau valeur={1} y={1010} r={230} t0={-0.1} duree={3.9} texte="☀️ → 🌍" legende="le trajet" />
 			<Volet sens="couvre" t0={4.25} type="balaye" />
 		</PlanMotion>
 	)],
@@ -107,32 +109,32 @@ export const PLANS: [number, number, React.FC][] = [
 	// la frise : il s'éteint à 0, tu le vois à 8 minutes
 	[19.6, 23.2, () => (
 		<PlanMotion clair motif="points">
-			<Mots texte="Il brille *encore*" y={360} t0={0} mode="lettres" taille={100} />
-			<Frise y={620} hauteur={520} etapes={[[0.6, '0 min', 'Il s’éteint'], [1.4, '4 min', 'Il brille encore'], [2.2, '8 min', 'Le noir']]} />
+			<Mots texte="Il brille *encore*" y={350} t0={-0.25} mode="lettres" taille={120} />
+			<Frise y={620} hauteur={560} etapes={[[0.1, '0 min', 'Il s’éteint'], [1.4, '4 min', 'Il brille encore'], [2.2, '8 min', 'Le noir']]} />
 			<IconeTrait nom="soleil" x={880} y={880} taille={170} t0={1.3} rond="#ff9f1c" />
 		</PlanMotion>
 	)],
 	// la comparaison : la Lune contre le Soleil
 	[23.2, 26.8, () => (
 		<PlanMotion motif="grille">
-			<Partage titreG="La Lune" titreD="Le Soleil" t0={0} y={380} hauteur={820}
-				gauche={<><Pastille e="🌙" x={235} y={170} taille={190} t0={0.5} /><Mots texte="*1* seconde" y={330} t0={1.6} taille={70} largeur={440} x={15} /></>}
-				droite={<><Soleil x={235} y={170} r={80} /><Mots texte="*8* minutes" y={330} t0={2.2} taille={70} largeur={440} x={15} /></>} />
+			<Partage titreG="La Lune" titreD="Le Soleil" t0={-0.2} y={380} hauteur={620}
+				gauche={<><Pastille e="🌙" x={235} y={225} taille={270} t0={0} /><Mots texte="*1* seconde" y={405} t0={0.7} taille={80} largeur={440} x={15} /></>}
+				droite={<><Soleil x={235} y={225} r={100} /><Mots texte="*8* minutes" y={405} t0={1.6} taille={80} largeur={440} x={15} /></>} />
 		</PlanMotion>
 	)],
 	// la chute : une forme qui se transforme (le Soleil devient étoile), la phrase en grand, des étoiles autour
 	[26.8, 28.6, () => (
 		<PlanMotion motif="uni">
 			<Particules type="etoiles" x={540} y={760} t0={-0.2} nombre={40} />
-			<Pastille e="🔭" x={540} y={760} taille={240} t0={-0.1} couleur="#4d9de0" />
-			<Mots texte="Quand tu regardes *le ciel*" y={1000} t0={0.2} mode="flou" taille={104} largeur={760} />
+			<Pastille e="🔭" x={540} y={720} taille={330} t0={-0.2} couleur="#4d9de0" />
+			<Mots texte="Quand tu regardes *le ciel*" y={1000} t0={-0.2} mode="flou" taille={108} largeur={800} />
 		</PlanMotion>
 	)],
 	[28.6, 32, () => (
 		<PlanMotion motif="uni">
-			<Morph formes={['rond', 'etoile']} temps={[0, 1.0]} couleurs={['#ffc93c', '#ffffff']} x={540} y={470} taille={260} />
-			<FinMotion texte="Tu regardes toujours *le passé*" t0={0.2} confettis={false} />
-			<Particules type="etoiles" x={540} y={470} t0={1.0} nombre={24} />
+			<Morph formes={['rond', 'etoile']} temps={[0, 1.0]} couleurs={['#ffc93c', '#ffffff']} x={540} y={440} taille={330} />
+			<FinMotion texte="Tu regardes toujours *le passé*" t0={-0.2} confettis={false} />
+			<Particules type="etoiles" x={540} y={440} t0={1.0} nombre={24} />
 		</PlanMotion>
 	)],
 ];

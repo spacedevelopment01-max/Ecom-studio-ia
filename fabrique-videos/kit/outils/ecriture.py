@@ -34,7 +34,7 @@ LONGUEUR = {'tres_courte': (270, 450), 'courte': (360, 630), 'moyenne': (810, 13
 DUREES_CONTROLE = {'tres_courte': (12, 30), 'courte': (17, 40), 'moyenne': (40, 82), 'longue': (80, 185),
                    'min3': (110, 190), 'min4': (170, 250), 'min5': (230, 310)}
 FIN_ET_MARGE = (1.5, 2.5 + 1.0)   # la fin après le dernier mot (outils/rendu.py), plus une seconde de marge en haut
-SANS_VOIX = ('echappe', 'course', 'illusion', 'decoupe', 'pixels')   # rien à lire : pas de relecture avant la voix
+SANS_VOIX = ('echappe', 'course', 'descente', 'illusion', 'decoupe', 'pixels')   # rien à lire : pas de relecture avant la voix
 DANGER = re.compile(r"(?i)\b(eau de javel|javel|ammoniaque|chlore|soude caustique|prise [ée]lectrique|fuite de gaz|bouteille de gaz|"
                     r"vinaigre et (du )?bicarbonate dans une bouteille ferm[ée]e|m[ée]langer? (des|deux) produits)\b")
 NOM_DUREE = {'tres_courte': '15 à 25 s', 'courte': '20 à 35 s', 'moyenne': '45 à 75 s', 'longue': '1 min 30 à 2 min',

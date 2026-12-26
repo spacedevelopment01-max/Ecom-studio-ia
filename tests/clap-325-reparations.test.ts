@@ -70,7 +70,7 @@ print(json.dumps([r['duree'], r['couverture'], b['duree'], b['couverture'], 'mus
   it("écart de 0,2 s ou moins, ou style non calculé : rien ne change", () => {
     expect(essai("decoupe", 32.1)).toEqual([32.1, 34.5, 32.1, 34.5, true]);
     expect(essai("dessin", 34.9)).toEqual([34.9, 34.5, 34.9, 34.5, true]);
-    expect(PY(`import rendu; print(rendu.CALCULES)`)).toBe("('echappe', 'course', 'decoupe', 'pixels')");
+    expect(PY(`import rendu; print(rendu.CALCULES)`)).toBe("('echappe', 'course', 'descente', 'decoupe', 'pixels')");
   });
 });
 

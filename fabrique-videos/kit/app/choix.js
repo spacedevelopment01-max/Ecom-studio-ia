@@ -177,6 +177,7 @@ var CLAP_STYLES = [
 	['duel', '⚔️', 'A contre B', 'Deux rivaux, de vrais chiffres, qui gagne ?'],
 	['echappe', '🔵', 'La balle va-t-elle s’échapper ?', 'Des balles dans des anneaux qui tournent, sans voix'],
 	['course', '🏁', 'La course éliminatoire', 'Des billes-drapeaux, la dernière gagne, sans voix'],
+	['descente', '🎲', 'La grande descente', 'Mise sur une couleur : cubes, fruits ou pays dévalent un parcours d’obstacles, sans voix'],
 	['fondhypnotique', '🌀', 'Histoire sur fond hypnotique', 'L’histoire en haut, une animation apaisante en bas'],
 	['illusion', '👁', 'Illusions d’optique', 'Un défi : le voir tourner dans l’autre sens, sans voix'],
 	['presentateur', '🧑‍🏫', 'Le présentateur', 'Ton personnage explique et montre les exemples au tableau'],
@@ -193,7 +194,7 @@ var CLAP_STYLES = [
 	['motion', '📐', 'Le graphique animé', 'Des formes, des mots et des chiffres qui bougent au rythme de la voix'],
 	['decryptage', '🗃', 'Le décryptage', 'Une règle ou un grand événement expliqué comme un dossier, en noir et or']];
 // les styles qui n'ont PAS DE SUJET : de l'animation pure (une chaîne peut n'avoir que ceux-là, sans aucune thématique)
-var CLAP_SANS_SUJET = ['illusion', 'echappe', 'course', 'decoupe'];
+var CLAP_SANS_SUJET = ['illusion', 'echappe', 'course', 'descente', 'decoupe'];
 // pour chaque style, les sujets qui vont avec lui (les autres ne se marient jamais avec lui)
 var CLAP_COMPAT = {
 	dessin: ['histoire', 'mysteres', 'peur', 'nostalgie', 'vies', 'antiquite', 'moyenage', 'batailles', 'crimes', 'science', 'espace', 'animaux', 'corps', 'volcans', 'oceans', 'dinos', 'plantes', 'pays', 'lois', 'langues', 'villes', 'lieux', 'metiers', 'pourquoi', 'cuisine', 'argent', 'psycho', 'couple', 'fabrique', 'compagnie', 'cinema', 'musique', 'jeuxvideo', 'sport', 'mode', 'art', 'livres', 'mythes', 'contes', 'techno', 'marques', 'internet', 'voitures', 'aviation', 'humour', 'sketchs', 'savais', 'records', 'etsi', 'explique', 'politique'],
@@ -218,6 +219,7 @@ var CLAP_COMPAT = {
 	duel: ['histoire', 'mysteres', 'antiquite', 'science', 'espace', 'animaux', 'volcans', 'oceans', 'dinos', 'pays', 'langues', 'villes', 'cuisine', 'compagnie', 'cinema', 'musique', 'jeuxvideo', 'sport', 'mythes', 'techno', 'voitures', 'aviation', 'humour', 'savais', 'records'],
 	echappe: [],
 	course: [],
+	descente: [],
 	decoupe: [],
 	fondhypnotique: ['histoire', 'mysteres', 'nostalgie', 'vies', 'antiquite', 'moyenage', 'batailles', 'crimes', 'science', 'espace', 'animaux', 'corps', 'volcans', 'oceans', 'dinos', 'plantes', 'pays', 'lois', 'langues', 'villes', 'lieux', 'metiers', 'pourquoi', 'cuisine', 'argent', 'psycho', 'couple', 'fabrique', 'compagnie', 'cinema', 'musique', 'jeuxvideo', 'sport', 'mode', 'art', 'livres', 'mythes', 'contes', 'techno', 'marques', 'internet', 'voitures', 'aviation', 'humour', 'savais', 'records'],
 	illusion: [],
@@ -235,6 +237,20 @@ var CLAP_COMPAT = {
 };
 // les quatre anciennes thématiques (avant 2.34) étaient des formes : elles deviennent des styles préférés
 var CLAP_ANCIENNES = {hypnotique: ['illusion', 'echappe'], jeux: ['emojis', 'preferes', 'quiz', 'vraifaux'], duels: ['duel', 'avantapres', 'chiffres'], competitions: ['course']};
+
+/** 3.34 : ce que le client peut choisir lui-même dans un style. Ce qu'il laisse libre, Clap le varie d'une vidéo à l'autre */
+var CLAP_REGLAGES = {
+	descente: {
+		coureurs: {question: 'Qui court ?', choix: {cubes: 'Des cubes avec un visage', billes: 'Des billes de couleur', drapeaux: 'Des pays', fruits: 'Des fruits', animaux: 'Des animaux', prenoms: 'Des prénoms'}},
+		decor: {question: 'Dans quel décor ?', choix: {cahier: 'Un cahier d’école', neon: 'Une nuit de néons', glace: 'Un glacier', lave: 'Un volcan', jungle: 'La jungle', bonbon: 'Une usine à bonbons', espace: 'L’espace', chantier: 'Un chantier'}},
+		regle: {question: 'Avec quelle règle ?', choix: {arrivee: 'Le premier en bas gagne', elimination: 'Le dernier disparaît à chaque barrière', dernier: 'Le dernier arrivé a perdu'}}
+	}
+};
+/** les réglages valables d'un style ({} : tout est laissé à Clap) ; null si le style n'en a pas */
+function clapReglages(style, r) {
+	var T = CLAP_REGLAGES[style]; if (!T) return null;
+	var S = {}; Object.keys(T).forEach(function (k) { var v = r && r[k]; if (typeof v === 'string' && Object.prototype.hasOwnProperty.call(T[k].choix, v)) S[k] = v; }); return S;
+}
 
 function clapSansSujet(style) { return CLAP_SANS_SUJET.indexOf(style) >= 0; }
 /** ce style va-t-il avec ce sujet ? Un style inconnu (une nouveauté) va avec tous ; un style sans sujet, avec aucun ; un sujet

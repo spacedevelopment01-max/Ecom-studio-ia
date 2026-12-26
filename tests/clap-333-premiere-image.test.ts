@@ -14,7 +14,7 @@ const D = fs.mkdtempSync(path.join(os.tmpdir(), "clap-img0-"));
 afterAll(() => fs.rmSync(D, { recursive: true, force: true }));
 const sharp = navigateur && createRequire(path.join(process.cwd(), "package.json"))("sharp");
 /** les styles en 3D et ceux qui lisent un calcul se regardent ailleurs (vrais rendus, tests/clap-333-calcules) */
-const STYLES = fs.readdirSync(path.join(KIT, "exemples/styles")).map((f) => f.replace(/\.tsx$/, "")).filter((s) => !["decoupe", "pixels", "decryptage", "course", "echappe", "illusion"].includes(s));
+const STYLES = fs.readdirSync(path.join(KIT, "exemples/styles")).map((f) => f.replace(/\.tsx$/, "")).filter((s) => !["decoupe", "pixels", "decryptage", "course", "echappe", "descente", "illusion"].includes(s));
 
 describe.skipIf(!navigateur)("3.33 : les exemples de styles, dans un vrai navigateur", () => {
   let o: any, haute = false; const fautes: string[] = [];
@@ -38,7 +38,8 @@ describe.skipIf(!navigateur)("3.33 : les exemples de styles, dans un vrai naviga
       window.boites = (motif) => { const L = [], w = document.createTreeWalker(document.getElementById('r'), NodeFilter.SHOW_TEXT), g = document.createRange(), m = new RegExp(motif);
         for (let x = w.nextNode(); x; x = w.nextNode()) if (m.test(x.nodeValue)) { g.selectNodeContents(x); const q = g.getBoundingClientRect(), e = x.parentElement.getBoundingClientRect(); L.push({t: x.nodeValue, x: q.left, y: q.top, x2: q.right, y2: q.bottom, large: e.width}); } return L; };
       window.regarderNu = (html) => { document.body.innerHTML = '<div data-film="1" style="position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:hidden;background:#123">' + html + '</div>'; quoi = ''; return regarder(document.querySelector('[data-film]')); };
-      window.image = () => { const q = document.images[0].getBoundingClientRect(); return {y: q.top, y2: q.bottom}; };`,
+      // 3.34 : ce qu'on voit de l'image : elle grandit doucement dans son cadre, qui la coupe
+      window.image = () => { const i = document.images[0], q = i.getBoundingClientRect(), c = i.parentElement.getBoundingClientRect(), coupe = getComputedStyle(i.parentElement).overflow === 'hidden'; return {y: coupe ? Math.max(q.top, c.top) : q.top, y2: coupe ? Math.min(q.bottom, c.bottom) : q.bottom}; };`,
     { servir: (u) => (/^courante\/.*\.(jpe?g|png|webp)$/.test(u) ? P[haute ? 1 : 0] : null) });
     o.p.on("pageerror", (e: any) => fautes.push(String(e))); o.p.on("console", (m: any) => { if (m.type() === "error" && !/404/.test(m.text())) fautes.push(m.text().slice(0, 300)); });
     await o.p.evaluate(() => (window as any).pret());

@@ -34,7 +34,7 @@ DUREES_AVANT_317 = {'courte': (25, 52)}
 DUREE_ILLUSION = (18, 55)   # 3.33 : une illusion dure ce que durent ses 5 à 7 phrases (environ 25 à 50 s), quelle que soit la durée choisie
 PREMIERE_SOMBRE = ('peur',)   # 3.21 : styles dont la première image peut être sombre (on doit y voir quelque chose)
 LONGUES = ('min4', 'min5')   # plus de 3 minutes, choisies par l'utilisateur : une vidéo normale sur YouTube, pas un Short
-SANS_VOIX = ('echappe', 'course', 'illusion', 'decoupe', 'pixels')   # styles toujours sans voix (rien à lire : pas de contrôle de voix ni d'écriture)
+SANS_VOIX = ('echappe', 'course', 'descente', 'illusion', 'decoupe', 'pixels')   # styles toujours sans voix (rien à lire : pas de contrôle de voix ni d'écriture)
 JEUX = ('quiz', 'vraifaux', 'emojis', 'preferes', 'duel', 'intrus')
 # les styles qui expliquent (recettes/accroche.md, « Deux ouvertures ») : ils disent leur sujet avec son vrai nom dès la première phrase
 EXPLICATIONS = PD.styles_ouverture('explication')
@@ -808,7 +808,7 @@ def verifier_style(c, v, d, style, P):
     if style in ('etsi', 'duel', 'corps3d') and cfg.get('sousTitresTaille') != 'petit':
         P.append({'gravite': 'a_regarder', 'quoi': f'style {style} : "sousTitresTaille": "petit" conseillé dans config.json (le centre de l’écran est déjà occupé)'})
     attendu = {'bonhommes': 'PlanBh', 'astuce': 'PlanAstuce', 'etsi': 'PlanEtsi', 'peur': 'PlanPeur', 'emojis': 'Devinette',
-               'preferes': 'Dilemme', 'duel': 'Duel', 'echappe': 'Echappe', 'course': 'Course', 'decoupe': 'Decoupe', 'pixels': 'Pixels', 'presentateur': 'PlanPresentateur',
+               'preferes': 'Dilemme', 'duel': 'Duel', 'echappe': 'Echappe', 'course': 'Course', 'descente': 'Descente', 'decoupe': 'Decoupe', 'pixels': 'Pixels', 'presentateur': 'PlanPresentateur',
                'intrus': '(?:GrilleIntrus|Differences)', 'objets': 'PlanObjet', 'dessinvie': 'PageDv', 'miniserie': 'Generique', 'lepourquoi': 'PlanQuotidien', 'motion': 'PlanMotion', 'decryptage': 'PlanDecryptage'}.get(style)
     # le présentateur ne sert qu'à son style
     if style != 'presentateur' and plans and re.search(r'<(PlanPresentateur|Personnage)\b|personnage/dessin', plans):
@@ -883,8 +883,8 @@ def verifier_style(c, v, d, style, P):
         pc = [x for x in textes_visibles(plans) + [texte] if re.search(r'\d+\s*(%|pour ?cent)', CHANCE.sub('', x))]
         if pc: P.append({'gravite': 'a_corriger' if style == 'preferes' else 'a_regarder', 'quoi': 'un pourcentage est écrit ou dit : jamais de pourcentage de votes ; ailleurs, seulement s’il vient d’une vraie source citée' + (f' (« {pc[0][:60]} »)' if pc[0] is not texte else '')})
     # les formats calculés par l'ordinateur (outils/physique/) : les données du calcul, la durée, le registre de la chaîne
-    if style in ('echappe', 'course', 'fondhypnotique', 'decoupe', 'pixels'):
-        nom = {'echappe': 'echappe', 'course': 'course', 'fondhypnotique': 'fond', 'decoupe': 'decoupe', 'pixels': 'pixels'}[style]
+    if style in ('echappe', 'course', 'descente', 'fondhypnotique', 'decoupe', 'pixels'):
+        nom = {'echappe': 'echappe', 'course': 'course', 'descente': 'descente', 'fondhypnotique': 'fond', 'decoupe': 'decoupe', 'pixels': 'pixels'}[style]
         ph, md = lire_json(d / 'physique.json'), lire_json(d / 'medias' / f'{nom}.json')
         if md is None or (style != 'fondhypnotique' and ph is None):
             P.append({'gravite': 'bloquant', 'quoi': f'le calcul manque (medias/{nom}.json ou physique.json) : relance outils/physique/{nom}.py, sinon l’écran est vide'})
@@ -901,13 +901,15 @@ def verifier_style(c, v, d, style, P):
         if style == 'fondhypnotique' and plans and not ('<FondHypnotique' in plans and '<SousTitresHaut' in plans):
             P.append({'gravite': 'a_corriger', 'quoi': 'fond hypnotique : plans.tsx doit contenir <FondHypnotique /> (en premier) et <SousTitresHaut /> (en dernier)'})
     # la course : le vainqueur ne se dit pas avant la fin (titre, texte TikTok, couverture)
-    if style == 'course':
+    if style in ('course', 'descente'):
         ph = lire_json(d / 'physique.json', {}) or {}; gagnant = str(ph.get('vainqueur') or '')
         pub = textes_de(v)
-        if gagnant and any(re.search(rf'(?i)\b{re.escape(gagnant)}\b', str(pub.get(k, ''))) for k in ('titre', 'tiktok')):
-            P.append({'gravite': 'a_corriger', 'quoi': f'le vainqueur (« {gagnant} ») est écrit dans le titre ou le texte TikTok : ça gâche le suspense'})
+        cite = lambda nom, t: bool(re.search(rf'(?i)\b{re.escape(nom)}\b', t))
+        autres = [str(x) for x in ph.get('coureurs') or [] if str(x) != gagnant]                       # « Rouge, Bleu, Vert ou Jaune ? » : tous cités, rien n'est gâché
+        if gagnant and any(cite(gagnant, t) and not (autres and all(cite(x, t) for x in autres)) for t in (str(pub.get(k, '')) for k in ('titre', 'tiktok'))):
+            P.append({'gravite': 'a_corriger', 'quoi': f'l’issue de la course (« {gagnant} ») est écrite dans le titre ou le texte TikTok : ça gâche le suspense'})
         if ph.get('fin') and float(cfg.get('couverture', 0)) >= float(ph['fin']):
-            P.append({'gravite': 'a_corriger', 'quoi': 'la couverture est prise après la victoire : elle montrerait le vainqueur'})
+            P.append({'gravite': 'a_corriger', 'quoi': 'la couverture est prise après l’arrivée : elle montrerait qui a gagné'})
     # la découpe : le nombre final de cubes ne se dit pas avant la fin (titre, texte TikTok), sinon plus rien à deviner
     if style == 'decoupe':
         ph = lire_json(d / 'physique.json', {}) or {}; n = ph.get('cubes')
@@ -1038,7 +1040,7 @@ def main():
                   "n’est pas en cause, ne refais pas le rendu pour ça : lance outils/moteur.py --reparer, puis relance outils/verifier.py"})
         return ecrire_resultat(d, V, 0.0, P, [])
     voulu = v.get('duree') or e.get('duree_videos')
-    if style in ('decoupe', 'pixels', 'course', 'echappe'): voulu = (lire_json(d / 'physique.json', {}) or {}).get('palier') or voulu   # une vidéo calculée : le palier du calcul (au plus « moyenne »)
+    if style in ('decoupe', 'pixels', 'course', 'descente', 'echappe'): voulu = (lire_json(d / 'physique.json', {}) or {}).get('palier') or voulu   # une vidéo calculée : le palier du calcul (au plus « moyenne »)
     bornes = DUREES_AVANT_317.get(voulu) if str(v.get('cree') or '') < DATE_317 and voulu in DUREES_AVANT_317 else DUREES.get(voulu)
     if style == 'illusion':
         bornes = None

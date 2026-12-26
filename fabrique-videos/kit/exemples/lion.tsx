@@ -105,7 +105,7 @@ const Chrono: React.FC<{x: number; y: number; s?: number; sec: number}> = ({x, y
 
 /* ---------- les plans ---------- */
 export const L01: React.FC = () => (
-	<Plan debut={0} fin={2.16} sansEntree cam={(t) => ({z: lin(t, [0, 2.16], [1.0, 1.15], ease), y: -100})}>
+	<Plan debut={0} fin={2.16} sansEntree cam={(t) => ({z: lin(t, [0, 2.16], [1.0, 1.15], ease), y: -340})}>
 		{(t, f) => (<>
 			<Savane id="l1" f={f} />
 			<Lion x={640} y={1760} s={1.4} f={f} humeur="coquin" pilule />
@@ -115,7 +115,7 @@ export const L01: React.FC = () => (
 	</Plan>
 );
 export const L02: React.FC = () => (
-	<Plan debut={2.16} fin={4.36} cam={(t) => ({z: lin(t, [2.16, 4.36], [1.0, 1.15], ease), y: -150})}>
+	<Plan debut={2.16} fin={4.36} cam={(t) => ({z: lin(t, [2.16, 4.36], [1.0, 1.15], ease), y: -400})}>
 		{(t, f) => {
 			const n = Math.min(6, Math.floor(lin(t, [2.3, 4.2], [1, 7])));
 			return (<>
@@ -128,7 +128,7 @@ export const L02: React.FC = () => (
 	</Plan>
 );
 export const L03: React.FC = () => (
-	<Plan debut={4.36} fin={8.0} cam={(t) => ({z: lin(t, [4.36, 6.5, 8.0], [1.0, 1.1, 1.35], ease), y: lin(t, [6.5, 8], [-150, -300], ease)})}>
+	<Plan debut={4.36} fin={8.0} cam={(t) => ({z: lin(t, [4.36, 6.5, 8.0], [1.0, 1.1, 1.35], ease), y: lin(t, [6.5, 8], [-350, -430], ease)})}>
 		{(t, f) => (<>
 			<Savane id="l3" f={f} />
 			<Lion x={540} y={1720} s={1.5} f={f} humeur={t > 6.5 ? 'coquin' : 'fier'} couronne={1} pilule={t > 6.5 && t < 7.6} />
@@ -139,7 +139,7 @@ export const L03: React.FC = () => (
 	</Plan>
 );
 export const L04: React.FC = () => (
-	<Plan debut={8.0} fin={10.4} cam={(t) => ({z: lin(t, [8, 10.4], [1.0, 1.15], ease), y: -150})}>
+	<Plan debut={8.0} fin={10.4} cam={(t) => ({z: lin(t, [8, 10.4], [1.0, 1.15], ease), y: -320})}>
 		{(t, f) => (<>
 			<Savane id="l4" f={f} />
 			{[0, 1, 2].map((i) => <Case key={i} x={190 + i * 350} y={1600 + (i % 2) * 50} s={0.85} f={f} ph={i} ferme={lin(t, [9.0 + i * 0.2, 9.4 + i * 0.2], [0, 1], Easing.out(Easing.back(1.5)))} />)}
@@ -149,7 +149,7 @@ export const L04: React.FC = () => (
 	</Plan>
 );
 export const L05: React.FC = () => (
-	<Plan debut={10.4} fin={11.86} cam={(t) => ({z: 1.05, x: lin(t, [10.4, 11.86], [100, -100]), y: -150})}>
+	<Plan debut={10.4} fin={11.86} cam={(t) => ({z: 1.05, x: lin(t, [10.4, 11.86], [100, -100]), y: -340})}>
 		{(t, f) => (<>
 			<Savane id="l5" f={f} />
 			{[0, 1, 2, 3].map((i) => <Gazelle key={i} x={lin(t, [10.4, 11.86], [200, -900]) + i * 260} y={1600 + (i % 2) * 90} s={0.9} f={f} ph={i} />)}
@@ -159,7 +159,7 @@ export const L05: React.FC = () => (
 	</Plan>
 );
 export const L06: React.FC = () => (
-	<Plan debut={11.86} fin={13.8} cam={(t) => ({z: lin(t, [11.86, 13.8], [1.0, 1.25], ease), y: -200})}>
+	<Plan debut={11.86} fin={13.8} cam={(t) => ({z: lin(t, [11.86, 13.8], [1.0, 1.25], ease), y: -320})}>
 		{(t, f) => (<>
 			<Savane id="l6" f={f} />
 			{[0, 1, 2].map((i) => <Hyene key={i} x={300 + i * 290} y={1560} s={1.15} f={f} rit={t < 12.6} ph={i} flip={i === 2} />)}
@@ -172,15 +172,14 @@ export const L06: React.FC = () => (
 export const L07: React.FC = () => (
 	<Plan debut={13.8} fin={19.07} cam={(t) => ({z: lin(t, [13.8, 16.3, 19.07], [1.0, 1.05, 1.2], ease), y: -150})}>
 		{(t, f) => {
-			const lignes = Math.floor(lin(t, [16.3, 18.5], [0, 5]));
+			const lignes = Math.floor(lin(t, [14.2, 17.4], [0, 5]));
 			return (<>
 				<Savane id="l7" f={f} />
-				<g transform="translate(540 1050)"><rect x={-380} y={-300} width={760} height={560} rx={14} fill="#f6f6f0" stroke={INK} strokeWidth={10} /><rect x={-380} y={-300} width={760} height={90} fill="#c0392b" stroke={INK} strokeWidth={10} />{txt(0, -235, 'PLANNING', 60, '#fff')}
+				<g transform="translate(540 1050)"><rect x={-380} y={-300} width={760} height={560} rx={14} fill="#f6f6f0" stroke={INK} strokeWidth={10} /><rect x={-380} y={-300} width={760} height={90} fill="#c0392b" stroke={INK} strokeWidth={10} />{txt(0, -235, t > 17.4 ? 'TOURS DE GARDE' : 'PLANNING', 60, '#fff')}
 					{['8H', '9H', '10H', '11H', '12H'].slice(0, lignes).map((h, i) => <g key={h}><text x={-340} y={-140 + i * 85} fontFamily={FONT} fontSize={46} fill={INK}>{h}</text><text x={-180} y={-140 + i * 85} fontFamily={FONT} fontSize={46} fill="#5a3a1a">{['NALA', 'ZURI', 'KIARA', 'SARABI', '…AU SECOURS'][i]}</text></g>)}
 				</g>
-				{[0, 1, 2].map((i) => <Lion key={i} x={200 + i * 340} y={1800} s={0.6} f={f} femelle humeur={i === 1 ? 'blase' : 'neutre'} ph={i} flip={i === 2} />)}
+				{[0, 1, 2].map((i) => <Lion key={i} x={200 + i * 340} y={1500} s={0.6} f={f} femelle humeur={i === 1 ? 'blase' : 'neutre'} ph={i} flip={i === 2} />)}
 				{T(t, 13.85, 'RÉUNION D\'URGENCE', 100)}
-				{t > 17.4 && T(t, 17.4, 'TOURS DE GARDE', 110, '#fff', 560)}
 			</>);
 		}}
 	</Plan>
@@ -196,17 +195,17 @@ export const L08: React.FC = () => (
 	</Plan>
 );
 export const L09: React.FC = () => (
-	<Plan debut={21.32} fin={26.59} cam={(t) => ({z: lin(t, [21.32, 26.59], [1.0, 1.15], ease), y: -150})}>
+	<Plan debut={21.32} fin={26.59} cam={(t) => ({z: lin(t, [21.32, 26.59], [1.0, 1.15], ease), y: -260})}>
 		{(t, f) => {
 			const n = Math.round(lin(t, [22.4, 24.6], [0, 50], Easing.out(Easing.cubic)));
 			const bouge = t > 22.4 ? Math.sin(f * 1.4) * 8 : 0;
 			return (<>
 				<Savane id="l9" f={f} />
-				<g transform={`translate(540 ${1600}) rotate(${bouge * 0.3})`}>
+				<g transform={`translate(540 ${1640}) rotate(${bouge * 0.3})`}>
 					{Array.from({length: 9}).map((_, i) => <circle key={i} cx={Math.cos(i * 0.8) * 200} cy={-120 + Math.sin(i * 0.8) * 90 + bouge * (i % 2 ? 1 : -1)} r={110} fill={i % 2 ? '#7a9a3a' : '#6a8a2a'} stroke={INK} strokeWidth={6} />)}
 				</g>
 				{t > 22.4 && [0, 1, 2].map((i) => <path key={i} d="M 0 -30 C -40 -70 -80 -20 0 30 C 80 -20 40 -70 0 -30 Z" transform={`translate(${380 + i * 160} ${1300 - ((t - 22.4) * 160 + i * 70) % 300}) scale(0.7)`} fill="#ff6b81" stroke={INK} strokeWidth={4} />)}
-				<g transform="translate(540 1000)"><rect x={-300} y={-110} width={600} height={220} rx={30} fill="#fff" stroke={INK} strokeWidth={10} /><text x={0} y={20} textAnchor="middle" fontFamily={FONT} fontSize={130} fill="#c0392b">{n} FOIS</text><text x={0} y={85} textAnchor="middle" fontFamily={FONT} fontSize={50} fill={INK}>PAR JOUR</text></g>
+				<g transform="translate(540 1090)"><rect x={-300} y={-110} width={600} height={220} rx={30} fill="#fff" stroke={INK} strokeWidth={10} /><text x={0} y={20} textAnchor="middle" fontFamily={FONT} fontSize={130} fill="#c0392b">{n} FOIS</text><text x={0} y={85} textAnchor="middle" fontFamily={FONT} fontSize={50} fill={INK}>PAR JOUR</text></g>
 				{T(t, 21.35, 'SANS RIEN PRENDRE', 100)}
 				{t > 24.9 && T(t, 24.9, 'PENDANT 3 OU 4 JOURS', 90, '#fff', 560)}
 			</>);
@@ -217,8 +216,8 @@ export const L10: React.FC = () => (
 	<Plan debut={26.59} fin={29.8} cam={(t) => ({z: lin(t, [26.59, 29.8], [1.0, 1.2], ease), y: -150})}>
 		{(t, f) => (<>
 			<Fond c="#e8eef0" />
-			<Chrono x={540} y={1050} s={1.0} sec={lin(t, [27.9, 29.4], [0, 29])} />
-			<Lion x={850} y={1780} s={0.6} f={f} femelle humeur="blase" flip />
+			<Chrono x={540} y={1130} s={1.0} sec={lin(t, [27.9, 29.4], [0, 29])} />
+			<Lion x={850} y={1600} s={0.6} f={f} femelle humeur="blase" flip />
 			{T(t, 26.6, 'ET CHAQUE FOIS…', 110)}
 			{t > 27.9 && T(t, 27.9, '- DE 30 SECONDES', 110, '#ff4b2b', 560)}
 		</>)}
