@@ -15,5 +15,6 @@
  "couleur_tenue": [["#2f5aa8", "Bleu"], ["#c23b3b", "Rouge"], ["#2f8a5b", "Vert"], ["#e3a72f", "Moutarde"], ["#7a4fb0", "Violet"], ["#e86f9a", "Rose"], ["#3a3a46", "Anthracite"], ["#f4f1ea", "Blanc"], ["#8a5a3a", "Marron"], ["#2aa3b8", "Turquoise"]],
  "accessoire": [["aucun", "Aucun"], ["noeud_papillon", "Nœud papillon"], ["cravate", "Cravate"], ["foulard", "Foulard"], ["stylo", "Stylo à la poche"], ["collier", "Collier"]],
  "chapeau": [["aucun", "Aucun"], ["chapeau", "Chapeau"], ["casquette", "Casquette"], ["beret", "Béret"], ["toque", "Toque de chef"], ["bonnet", "Bonnet"]],
- "joues": [["oui", "Joues roses"], ["non", "Sans"]]
+ "joues": [["oui", "Joues roses"], ["non", "Sans"]],
+ "matiere": [["pate", "Pâte à modeler"], ["feutrine", "Feutrine"], ["laine", "Laine"], ["bois", "Bois"], ["papier", "Papier"], ["vinyle", "Vinyle"]]
 }

@@ -70,7 +70,7 @@ const tissu = (nom) => {
 	if (nom === 'pate') {
 		const P = pate(0), I = g.createImageData(n, n), o = I.data; for (let i = 0; i < n * n; i++) { const v = -(P.x[i] * LUM[0] + P.y[i] * LUM[1]) * -52; o[i * 4] = o[i * 4 + 1] = o[i * 4 + 2] = v > 0 ? 255 : 20; o[i * 4 + 3] = Math.min(60, Math.abs(v)); } g.putImageData(I, 0, 0);
 	} else if (nom === 'feutrine') {
-		for (let i = 0; i < 5200; i++) { const x = al() * n, y = al() * n, w = al() * 6.283, l = 4 + al() * 10, c = (al() - 0.5) * 7, clair = al() > 0.46, a = 0.03 + al() * 0.09; g.strokeStyle = clair ? `rgba(255,255,255,${a.toFixed(3)})` : `rgba(18,8,30,${(a * 1.1).toFixed(3)})`; g.lineWidth = 0.6 + al() * 0.6; partout(() => { g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(w) * l * 0.5 - Math.sin(w) * c, y + Math.sin(w) * l * 0.5 + Math.cos(w) * c, x + Math.cos(w) * l, y + Math.sin(w) * l); g.stroke(); }); }
+		for (let i = 0; i < 5200; i++) { const x = al() * n, y = al() * n, w = al() * 6.283, l = 4 + al() * 10, c = (al() - 0.5) * 7, clair = al() > 0.46, a = 0.03 + al() * 0.09; g.strokeStyle = clair ? `rgba(255,255,255,${a.toFixed(3)})` : `rgba(18,8,30,${(a * 0.78).toFixed(3)})`; g.lineWidth = 0.6 + al() * 0.6; partout(() => { g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(w) * l * 0.5 - Math.sin(w) * c, y + Math.sin(w) * l * 0.5 + Math.cos(w) * c, x + Math.cos(w) * l, y + Math.sin(w) * l); g.stroke(); }); }
 	} else if (nom === 'laine') {
 		const cx = 20, cy = 16; g.fillStyle = 'rgba(16,6,28,0.30)'; g.fillRect(0, 0, n, n);
 		const maille = (x, y, s, f) => { g.save(); g.translate(x, y); g.rotate(s * 0.62); g.beginPath(); g.ellipse(0, 0, 4.7, 9.6, 0, 0, 7); f(); g.restore(); };

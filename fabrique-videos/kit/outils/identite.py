@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """L'identité visuelle d'une chaîne (3.17) : ses couleurs, la police de ses titres, la forme de ses étiquettes, le motif de ses
-fonds, la couleur du mot dit dans ses sous-titres et l'arrondi de ses cartes. Tirée une fois, à la création de la chaîne, et
+fonds, la couleur du mot dit dans ses sous-titres, l'arrondi de ses cartes et la matière de ses dessins (3.34). Tirée une fois, à la création de la chaîne, et
 toujours différente des autres chaînes de cet ordinateur (couleurs et police des titres). Avant 3.17, toutes les chaînes
 avaient le même rendu (les mêmes couleurs, la même mise en page) : on ne reconnaissait pas une chaîne d'une autre.
 
@@ -46,6 +46,10 @@ TITRES_HUMEUR = {'sombre': ['caladea', 'bricolage', 'instrument', 'inter'], 'viv
 FAMILLES = {'inter': 'droite', 'bricolage': 'droite', 'instrument': 'droite', 'lilita': 'ronde', 'baloo': 'ronde', 'caladea': 'serif'}
 ETIQUETTES = ['pilule', 'carre', 'biseau']
 MOTIFS = ['points', 'lignes', 'grille', 'grain', 'aucun']
+# 3.34 : de quoi sont faits les dessins de la chaîne (moteur/src/argile.js). Une chaîne neuve en reçoit une que les autres chaînes de cet
+# ordinateur n'ont pas ; une chaîne d'avant garde la pâte à modeler. Le client en change sur la page : son choix (`matiere` de son état) passe avant
+MATIERES = ['pate', 'feutrine', 'laine', 'bois', 'papier', 'vinyle']
+MATIERES_HUMEUR = {'sombre': ['pate', 'bois', 'papier', 'feutrine'], 'vive': ['pate', 'vinyle', 'feutrine', 'laine'], 'chaude': ['pate', 'feutrine', 'laine', 'bois', 'papier']}
 SOMBRES = {'crimes', 'peur', 'mysteres', 'batailles'}
 VIVES = {'humour', 'sketchs', 'savais', 'records', 'jeuxvideo', 'internet', 'etsi', 'astuces'}
 
@@ -86,10 +90,13 @@ def tirer(compte, humeur=None, categories=None):
     # (jamais la police ronde et joueuse Lilita pour une chaîne sombre)
     police = r.choice(neuves(TITRES_HUMEUR[humeur]) or neuves([k for k in TITRES if not (humeur == 'sombre' and k == 'lilita')]) or pols)
     P = PALETTES[palette]
-    return {'version': 1, 'humeur': humeur, 'palette': palette, 'police': police, 'titre': TITRES[police],
+    i = {'version': 1, 'humeur': humeur, 'palette': palette, 'police': police, 'titre': TITRES[police],
             'fonds': P['fonds'], 'accent': P['accent'], 'sur_accent': P['sur_accent'],
             'etiquette': r.choice(ETIQUETTES), 'motif': r.choice([m for m in MOTIFS if m not in motifs_pris] or MOTIFS), 'coins': r.choice([14, 26, 40]),
             'sous_titres': {'dit': P['accent'], 'police': r.choice(['titre', 'lilita'])}}
+    prises = {m or 'pate' for m in deja_prises(compte, 'matiere')[0]}
+    i['matiere'] = r.choice([m for m in MATIERES_HUMEUR[humeur] if m not in prises] or MATIERES_HUMEUR[humeur])
+    return i
 
 
 def chemin(compte): return COMPTES / compte / 'identite.json'
@@ -110,16 +117,18 @@ def pour_dossier(dossier):
     {} pour un dossier qui n'est pas une chaîne (le moteur garde alors son rendu de base)"""
     d = pathlib.Path(dossier)
     f = d / 'identite.json'
+    try: e = json.loads((d / 'etat.json').read_text(encoding='utf-8'))
+    except Exception: e = {}
     if f.exists():
-        try: return json.loads(f.read_text(encoding='utf-8'))
+        try: i = json.loads(f.read_text(encoding='utf-8'))
         except Exception: return {}
-    if not (d / 'etat.json').exists(): return {}
-    try: cat = json.loads((d / 'etat.json').read_text(encoding='utf-8')).get('categories')
-    except Exception: cat = []
-    i = tirer(d.name, categories=cat)
-    try: f.write_text(json.dumps(i, ensure_ascii=False, indent=1), encoding='utf-8')
-    except Exception: pass
-    return i
+    else:
+        if not (d / 'etat.json').exists(): return {}
+        i = tirer(d.name, categories=e.get('categories') or [])
+        try: f.write_text(json.dumps(i, ensure_ascii=False, indent=1), encoding='utf-8')
+        except Exception: pass
+    # la matière que le client a choisie sur la page passe avant celle que son identité a reçue
+    return {**i, 'matiere': e['matiere']} if e.get('matiere') in MATIERES else i
 
 
 def univers_video(dossier):

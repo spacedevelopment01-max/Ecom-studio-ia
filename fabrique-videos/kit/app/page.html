@@ -360,6 +360,12 @@ button.compteur:hover { background: var(--surface-2) }
 .puces button { background: var(--nuit-2); border: 1px solid var(--trait); border-radius: 999px; padding: 6px 11px; font-size: 13px; font-weight: 600; color: var(--doux) }
 .puces button[aria-pressed="true"] { border-color: var(--craie); color: var(--texte); background: color-mix(in srgb, var(--craie) 12%, var(--nuit-2)) }
 .puces.cartes button { border-radius: 12px; text-align: left; display: grid; gap: 2px; padding: 9px 12px; max-width: 260px }
+.matieres { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-top: 8px }
+.matieres button { display: grid; gap: 0; padding: 0; overflow: hidden; border: 2px solid var(--trait); border-radius: 14px; background: var(--nuit-2, #1b2140); color: inherit; font: inherit; cursor: pointer; text-align: center }
+.matieres button img { display: block; width: 100%; height: auto; aspect-ratio: 4/3; object-fit: cover }
+.matieres button span { padding: 7px 4px 8px; font-weight: 600; font-size: 13px; line-height: 1.2 }
+.matieres button[aria-pressed="true"] { border-color: var(--craie); box-shadow: 0 0 0 2px var(--craie) }
+@media (max-width: 760px) { .matieres { grid-template-columns: repeat(3, minmax(0, 1fr)) } }
 .puces.cartes button small { color: var(--pale); font-weight: 500; font-size: 12px }
 @media (max-width: 560px) { .puces.cartes { display: grid; grid-template-columns: 1fr } .puces.cartes button { max-width: none } }
 .prise { display: grid; gap: 14px }
@@ -887,14 +893,15 @@ audio { width: 100%; max-width: 420px; height: 38px }
 	*, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important }
 }
 .atelier-perso{display:grid;grid-template-columns:minmax(220px,320px) 1fr;gap:20px;align-items:start}
-.perso-apercu{background:radial-gradient(ellipse at 50% 35%,#fff8ea,#efe4cc);border:1px solid var(--trait);border-radius:18px;aspect-ratio:680/1100;overflow:hidden}
-.perso-apercu svg{width:100%;height:100%;display:block}
+.perso-apercu{background:#efe4cc;border:1px solid var(--trait);border-radius:18px;aspect-ratio:680/1100;overflow:hidden}
+.perso-dessin{position:relative;display:block;width:100%;height:100%}.perso-dessin svg{width:100%;height:100%;display:block}.perso-dessin canvas{position:absolute;inset:0;width:100%;height:100%;display:none}
+.perso-dessin.modele svg{opacity:0}.perso-dessin.modele canvas{display:block}
 .perso-reglages{display:grid;gap:8px}
 .perso-ligne{display:grid;gap:6px}
 .puces.couleurs{gap:8px}.puces.couleurs button[aria-pressed="true"]{outline:3px solid var(--craie,#ffd23f);outline-offset:2px}
 .perso-propositions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
 .perso-propositions button{display:grid;gap:4px;text-align:left;background:var(--nuit-2,#1b2140);border:1px solid var(--trait);border-radius:14px;padding:8px;color:inherit;cursor:pointer}
-.perso-propositions span{display:block;aspect-ratio:680/1100;background:#efe4cc;border-radius:10px;overflow:hidden}.perso-propositions svg{width:100%;height:100%}
+.perso-propositions span{display:block;aspect-ratio:680/1100;background:#efe4cc;border-radius:10px;overflow:hidden}
 @media (max-width:700px){.atelier-perso{grid-template-columns:1fr}.perso-propositions{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .atelier-voix{display:grid;gap:10px;border:1px solid var(--trait);border-radius:14px;padding:14px;margin:8px 0}
 
@@ -1695,7 +1702,7 @@ const A = {
 	persoRegler: (b) => { const c = persoEdite(); if (!c) return; c[b.dataset.k] = b.dataset.v; afficher(true); },
 	persoHasard: () => { const P = window.ClapPersonnage; if (!P) return; const c = {}; for (const [k, L] of Object.entries(P.OPTIONS)) c[k] = L[Math.floor(Math.random() * L.length)][0];
 		if (Math.random() < 0.75) c.espece = 'humain'; G.perso = P.completer(c); afficher(true); },
-	persoPrendre: (b) => { const x = (E.personnage_propositions || [])[Number(b.dataset.i)]; if (!x) return; G.perso = window.ClapPersonnage.completer(x.config); if (x.nom) G.perso_nom = x.nom; afficher(true); dire('Retouche-le si tu veux, puis garde-le.'); },
+	persoPrendre: (b) => { const x = (E.personnage_propositions || [])[Number(b.dataset.i)]; if (!x) return; G.perso = persoEntier(x.config); if (x.nom) G.perso_nom = x.nom; afficher(true); dire('Retouche-le si tu veux, puis garde-le.'); },
 	persoGarder: async () => { const j = await poster('/api/personnage', {config: persoEdite(), nom: val('perso_nom', E.personnage?.nom || '')}); if (!j.erreur) dire('Ton présentateur est gardé : il présentera tes prochaines vidéos de ce style.'); },
 	persoProposer: () => demander('creer_personnage', {idee: String(val('perso_idee', '')).trim().slice(0, 300) || null}),
 	supprimerVoix: async (b) => { const id = b.dataset.id, nom = b.dataset.nom || 'cette voix', gratuite = b.dataset.gratuite === '1';
@@ -2147,6 +2154,10 @@ function bandeaux() {
  *  (E.moteur.styles_3d === false ; null ou true : rien ne change). Clap refuse alors d'écrire une vidéo dans ce style : la page
  *  le dit avant, et ne laisse pas partir la demande. */
 const STYLES_3D = ['decoupe', 'pixels', 'decryptage'];
+// 3.34 : les styles dont les dessins sont modelés : la chaîne choisit de quoi ils sont faits (le présentateur a sa matière à lui, dans son atelier)
+const STYLES_MODELES = ['dessin'];
+const MATIERES = [['pate', 'Pâte à modeler'], ['feutrine', 'Feutrine'], ['laine', 'Laine'], ['bois', 'Bois'], ['papier', 'Papier'], ['vinyle', 'Vinyle']];
+const choixMatiere = () => (E.styles || []).length && !E.styles.some((x) => STYLES_MODELES.includes(x)) ? '' : `<p class="note" style="margin-top:12px">De quoi sont faits tes dessins :</p><div class="matieres">${MATIERES.map(([v, n]) => `<button type="button" data-a="preference" data-cle="matiere" data-v="${v}" aria-pressed="${(E.matiere || 'pate') === v}"><img src="images/matieres/${v}.jpg" alt="" width="400" height="300" loading="lazy"><span>${n}</span></button>`).join('')}</div><p class="note">Tes prochains dessins animés prendront cette matière. Ça ne coûte rien et tu peux en changer quand tu veux.</p>`;
 const style3dImpossible = (id) => E.moteur?.styles_3d === false && STYLES_3D.includes(id);
 const PAS_3D = 'ne se monte pas sur cet ordinateur';
 /** (quatrième relecture) la même phrase partout où Clap refuse de monter une vidéo en 3D sur cet ordinateur */
@@ -3376,6 +3387,7 @@ const prixVoixVideo = () => prixVoixDe(dureeRetenue()[3]);
    dans les vidéos (/personnage.js = moteur/src/personnage/dessin.js). ---------- */
 const PERSO_REGLAGES = [
 	['Qui', [['espece', 'C’est'], ['silhouette', 'Silhouette'], ['age', 'Âge']]],
+	['Sa matière', [['matiere', 'Il est fait en']]],
 	['Le visage', [['peau', 'Peau', 'humain'], ['fourrure', 'Fourrure', 'animal'], ['visage', 'Forme', 'humain'], ['nez', 'Nez', 'humain'], ['sourcils', 'Sourcils'], ['joues', 'Joues']]],
 	['Les cheveux', [['coiffure', 'Coiffure', 'humain'], ['cheveux', 'Couleur', 'humain'], ['barbe', 'Barbe', 'humain']]],
 	['Les accessoires', [['lunettes', 'Lunettes', 'tete'], ['chapeau', 'Chapeau'], ['accessoire', 'Accessoire']]],
@@ -3383,21 +3395,45 @@ const PERSO_REGLAGES = [
 ];
 // une partie de l'atelier reste ouverte (ou fermée) quand on clique un réglage : la page se redessine sans tout refermer
 document.addEventListener('toggle', (ev) => { const d = ev.target; if (d?.dataset?.persoPartie) (G.persoOuvert = G.persoOuvert || {})[d.dataset.persoPartie] = d.open; }, true);
-const persoEdite = () => { const P = window.ClapPersonnage; if (!P) return null; if (!G.perso) G.perso = P.completer(E.personnage?.config || {}); return G.perso; };
+const persoEdite = () => { const P = window.ClapPersonnage; if (!P) return null; if (!G.perso) G.perso = persoEntier(E.personnage?.config); return G.perso; };
+// un présentateur qui n'a pas de matière à lui (créé avant la 3.34, ou pas encore réglé) a celle des dessins de la chaîne
+const persoEntier = (c) => window.ClapPersonnage.completer({matiere: E.matiere, ...(c || {})});
 function apercuPerso(cfg, id, t, parle) {
 	const P = window.ClapPersonnage; if (!P) return '';
 	const per = t % 3.6, yeux = per < 0.12 ? 0.05 : 1, bouche = parle ? Math.max(0, Math.sin(t * 13) * 0.5 + Math.sin(t * 7.3) * 0.35) : 0;
-	return `<svg viewBox="-40 -90 680 1100" role="img" aria-label="Aperçu de ton personnage">${P.dessinerPersonnage(cfg, {id, t, yeux, bouche, expression: 'sourire', pose: Math.floor(t / 2.6) % 3 === 1 ? 'explique' : Math.floor(t / 2.6) % 3 === 2 ? 'index' : 'parle', cote: 1})}</svg>`;
+	return `<i class="perso-dessin" data-matiere="${h(cfg?.matiere || 'pate')}"><svg viewBox="-40 -90 680 1100" role="img" aria-label="Aperçu de ton personnage">${P.dessinerPersonnage(cfg, {id, t, yeux, bouche, expression: 'sourire', pose: Math.floor(t / 2.6) % 3 === 1 ? 'pouce' : Math.floor(t / 2.6) % 3 === 2 ? 'index' : 'parle', cote: 1})}</svg><canvas aria-hidden="true"></canvas></i>`;
 }
-// l'aperçu bouge tout seul tant que l'atelier est à l'écran
+// 3.34 : l'aperçu a le relief et la matière des vidéos : c'est le même sculpteur (/argile.js), chargé seulement quand l'atelier s'ouvre.
+// Sans lui, ou sur un navigateur trop ancien pour lui, le dessin reste à plat
+let sculpteur = null;   // null : pas encore demandé ; false : en route, ou impossible ici ; sinon la fonction
+function chargerSculpteur() {
+	if (sculpteur !== null) return; sculpteur = false;
+	if (!('filter' in CanvasRenderingContext2D.prototype) || !window.DOMMatrix || !window.Path2D) return;
+	const s = document.createElement('script'); s.src = 'argile.js'; s.onload = () => { sculpteur = window.ClapArgile?.modeler || false; modelerPersos(); }; document.head.append(s);
+}
+/** donne son relief à un aperçu ; rend le temps que ça a pris (en millisecondes) */
+function modelerPerso(z) {
+	const s = z?.querySelector('svg'), c = z?.querySelector('canvas'), t0 = performance.now(); if (!sculpteur || !s || !c) return 0;
+	try {
+		const k = Math.min(2, window.devicePixelRatio || 1), L = Math.round(z.clientWidth * k), H = Math.round(z.clientHeight * k); if (!L || !H) return 0;
+		if (c.width !== L || c.height !== H) { c.width = L; c.height = H; }
+		const fin = L / 680; z.classList.toggle('modele', sculpteur(s, c, {res: fin, dx: 40 * fin, dy: 90 * fin, html: true, matiere: z.dataset.matiere}));
+	} catch { sculpteur = false; for (const x of document.querySelectorAll('.perso-dessin')) x.classList.remove('modele'); }
+	return performance.now() - t0;
+}
+function modelerPersos() { if (sculpteur) for (const z of document.querySelectorAll('.perso-dessin:not(.modele)')) modelerPerso(z); }
+// l'aperçu bouge tout seul tant que l'atelier est à l'écran ; sur un petit appareil il bouge moins souvent, pour ne jamais ralentir la page
 let animPerso = null;
 function animerPerso() {
-	if (animPerso) return;
-	const t0 = performance.now();
-	animPerso = setInterval(() => {
-		const z = document.getElementById('perso_apercu'); if (!z) { clearInterval(animPerso); animPerso = null; return; }
-		const t = (performance.now() - t0) / 1000; z.innerHTML = apercuPerso(persoEdite(), 'at', t, t % 5.2 < 3.4);
-	}, 90);
+	chargerSculpteur(); modelerPersos();
+	if (animPerso || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+	const t0 = performance.now(), tic = () => {
+		const z = document.querySelector('#perso_apercu .perso-dessin'); if (!z) { animPerso = null; return; }
+		if (document.hidden) { animPerso = setTimeout(tic, 600); return; }
+		const t = (performance.now() - t0) / 1000, neuf = document.createElement('div'); neuf.innerHTML = apercuPerso(persoEdite(), 'at', t, t % 5.2 < 3.4);
+		z.querySelector('svg').replaceWith(neuf.querySelector('svg')); z.dataset.matiere = persoEdite().matiere || 'pate'; animPerso = setTimeout(tic, Math.max(90, modelerPerso(z) * 2.5));
+	};
+	animPerso = setTimeout(tic, 90);
 }
 function coulPersonnage() {
 	const P = window.ClapPersonnage; if (!P) return '';
@@ -3414,15 +3450,15 @@ function coulPersonnage() {
 			? `<button type="button" data-a="persoRegler" data-k="${k}" data-v="${h(v)}" aria-pressed="${c[k] === v}" title="${h(n)}" aria-label="${h(nom + ' : ' + n)}" style="width:34px;height:34px;padding:0;border-radius:50%;background:${h(v)}"></button>`
 			: `<button type="button" data-a="persoRegler" data-k="${k}" data-v="${h(v)}" aria-pressed="${c[k] === v}">${h(n)}</button>`).join('')}</div></div>`;
 	};
-	setTimeout(animerPerso, 0);
-	const garde = E.personnage, change = !garde || JSON.stringify(P.completer(garde.config)) !== JSON.stringify(c);
+	queueMicrotask(animerPerso);   // juste après l'affichage, avant que l'écran ne se peigne : jamais un éclair de dessin plat
+	const garde = E.personnage, change = !garde || JSON.stringify(persoEntier(garde.config)) !== JSON.stringify(c);
 	return `<div class="panneau large"><h2>Ton présentateur</h2><p class="sous">Le personnage qui présente tes vidéos du style « Le présentateur », et seulement celles-là : il parle, montre les exemples au tableau et réagit. Compose-le toi-même, réglage par réglage, ou donne-moi ton idée et je t’en propose 3. Gratuit : c’est moi qui le dessine.</p>
 		<div class="atelier-perso">
 			<div><div id="perso_apercu" class="perso-apercu">${apercuPerso(c, 'at', 0, false)}</div>
 				<label class="ch">Son nom<input class="champ" data-g="perso_nom" value="${h(val('perso_nom', garde?.nom || ''))}" placeholder="Par exemple : Professeur Bulle"></label>
 				<div class="rangee"><button type="button" class="btn ${change ? 'btn-craie' : 'btn-discret'} btn-petit" data-a="persoGarder">${garde ? (change ? 'Garder ces changements' : 'C’est lui, il est gardé') : 'C’est lui : je le garde'}</button><button type="button" class="btn btn-ligne btn-petit" data-a="persoHasard">Au hasard</button></div>
 				${garde ? `<p class="note">${change ? 'Tes changements ne sont pas encore gardés.' : 'Il présentera tes prochaines vidéos de ce style.'}</p>` : ''}</div>
-			<div class="perso-reglages">${PERSO_REGLAGES.map(([titre, L]) => { const x = L.map(ligne).join(''); const ouv = (G.persoOuvert || {})[titre] ?? (titre === 'Qui' || titre === 'Les cheveux');
+			<div class="perso-reglages">${PERSO_REGLAGES.map(([titre, L]) => { const x = L.map(ligne).join(''); const ouv = (G.persoOuvert || {})[titre] ?? (titre === 'Qui' || titre === 'Sa matière' || titre === 'Les cheveux');
 				return x ? `<details class="texte" data-perso-partie="${h(titre)}" ${ouv ? 'open' : ''}><summary>${h(titre)}</summary><div style="display:grid;gap:10px;margin-top:10px">${x}</div></details>` : ''; }).join('')}</div>
 		</div>
 		<div class="rangee" style="align-items:end;gap:8px;flex-wrap:wrap;margin-top:10px"><label class="ch" style="flex:1;min-width:240px">Ou dis-moi ton idée<input class="champ" data-g="perso_idee" value="${h(val('perso_idee', ''))}" placeholder="Par exemple : un petit vieux aux cheveux blancs, genre professeur"></label><button type="button" class="btn btn-discret btn-petit" data-a="persoProposer">Propose-m’en 3 · gratuit</button></div>${attente('creer_personnage')}
@@ -3685,7 +3721,7 @@ function coulVideos() {
 	const vc = E.voix_chaine, VP = (E.voix_proposees || []).filter((x) => x.id !== vc?.id && !(troupe && x.moteur === 'qwen'));
 	const perso = pasLancee() ? '' : coulPersonnage(), grand = perso.startsWith('<div class="panneau large">');
 	return `<div class="panneau large"><h2>Les styles de tes vidéos</h2><p class="sous">Ceux que je propose le plus souvent : touche une image pour l’ajouter ou l’enlever. Aucun choisi : je mélange.</p>${cartesStyles()}${alerteStyles()}
-		${!(E.styles || []).length || (E.styles || []).includes('sms') ? `<p class="note" style="margin-top:6px">Tes conversations SMS :</p><div class="puces cartes"><button type="button" data-a="preference" data-cle="sms_voix" data-v="false" aria-pressed="${E.sms_voix !== true}"><span>À lire</span><small>Sans voix, la musique et le son des messages. Gratuit.</small></button><button type="button" data-a="preference" data-cle="sms_voix" data-v="true" aria-pressed="${E.sms_voix === true}"><span>Lues à deux voix</span><small>${E.voix_chaine?.moteur === 'qwen' ? 'Comme un petit sketch : une voix pour chaque personnage, choisie pour lui. Gratuit.' : 'Comme un petit sketch : une voix pour chaque personnage. Avec ElevenLabs, la voix se paie ; avec des voix gratuites, rien à payer.'}</small></button></div>` : ''}</div>
+		${choixMatiere()}${!(E.styles || []).length || (E.styles || []).includes('sms') ? `<p class="note" style="margin-top:6px">Tes conversations SMS :</p><div class="puces cartes"><button type="button" data-a="preference" data-cle="sms_voix" data-v="false" aria-pressed="${E.sms_voix !== true}"><span>À lire</span><small>Sans voix, la musique et le son des messages. Gratuit.</small></button><button type="button" data-a="preference" data-cle="sms_voix" data-v="true" aria-pressed="${E.sms_voix === true}"><span>Lues à deux voix</span><small>${E.voix_chaine?.moteur === 'qwen' ? 'Comme un petit sketch : une voix pour chaque personnage, choisie pour lui. Gratuit.' : 'Comme un petit sketch : une voix pour chaque personnage. Avec ElevenLabs, la voix se paie ; avec des voix gratuites, rien à payer.'}</small></button></div>` : ''}</div>
 	<div class="deux egales large"><div class="col">${panneauTroupe()}<div class="panneau"><h2>La voix</h2>${troupe ? '<p class="sous">Ta chaîne parle avec ta troupe de voix, juste au-dessus : chaque vidéo prend la voix de son rôle.</p>' : vc ? `<div class="voix">${vc.extrait ? `<button type="button" class="lecture" data-a="lireExtrait" data-src="${h(fichier(vc.extrait))}" aria-label="Écouter">${ICONE_LIRE}</button>` : `<button type="button" class="lecture" disabled>${ICONE_LIRE}</button>`}<div style="min-width:0"><b>${h(vc.nom)}</b> <span class="puce vert">la tienne${vc.moteur === 'qwen' ? ' · gratuite' : ''}</span><p class="note">${h(vc.description || '')}</p>${onde()}</div></div>` : `<div class="cle"><span>La voix conseillée de Clap (Paul, conteur)</span><span class="ok">la tienne</span></div>`}
 		${groupesVoix(VP).map(([titre, L]) => `<p class="note groupe-voix">${titre}</p>` + L.map((x) => `<div class="cle">${x.extrait ? `<button type="button" class="lecture petite" data-a="lireExtrait" data-src="${h(fichier(x.extrait))}" aria-label="Écouter ${h(x.nom)}">${ICONE_LIRE}</button>` : ''}<span style="flex:1;min-width:0"><b>${h(x.nom)}</b>${x.moteur === 'qwen' ? ' <span class="puce vert">gratuite</span>' : ''}<br><small class="note">${h(x.description || '')}${x.extrait ? '' : ' · extrait payant, environ 0,03 €'}</small></span>${x.extrait ? '' : `<button type="button" class="btn btn-ligne btn-petit" data-a="extraitPayant" data-id="${h(x.id)}" data-nom="${h(x.nom)}">Extrait · 0,03 €</button>`}<button type="button" class="btn btn-discret btn-petit" data-a="choisirVoix" data-id="${h(x.id)}">Prendre</button>${boutonSupprimerVoix(x)}</div>`).join('')).join('')}
 		${(E.voix_catalogue || []).length && !troupe ? `<details class="texte"><summary>Toutes les voix gratuites de Clap (${E.voix_catalogue.length})</summary><div style="display:grid;gap:8px;margin-top:10px">${E.voix_catalogue.map((x) => `<div class="cle"><button type="button" class="lecture petite" data-a="lireExtrait" data-src="/voix-gratuites/${encodeURIComponent(x.id)}/extrait.mp3" aria-label="Écouter ${h(x.nom)}">${ICONE_LIRE}</button><span style="flex:1;min-width:0"><b>${h(x.nom)}</b><br><small class="note">${h(x.description)} Pour : ${h(x.pour || '')}.</small></span>${vc?.id === x.id ? '<span class="puce vert">la tienne</span>' : `<button type="button" class="btn btn-discret btn-petit" data-a="choisirVoix" data-id="${h(x.id)}">Prendre</button>`}</div>`).join('')}</div></details>` : ''}

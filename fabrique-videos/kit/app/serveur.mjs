@@ -2404,6 +2404,8 @@ const routes = {
 		}
 		e.ambiances = ambiances();
 		e.personnage = json(path.join(dossier(c), 'personnage.json'), null);
+		// 3.34 : de quoi sont faits ses dessins : son choix, sinon ce que son identité a reçu, sinon la pâte à modeler (une chaîne d'avant)
+		e.matiere = e.matiere || json(path.join(dossier(c), 'identite.json'), null)?.matiere || 'pate';
 		e.atelier_voix = ATELIER_VOIX ? Object.fromEntries(['genre', 'age', 'timbre', 'texture', 'ton', 'energie', 'debit', 'tics', 'accent'].map((k) => [k, ATELIER_VOIX[k].map((o) => [o[0], o[1]])])) : null;
 		if (e.voix_atelier?.etat === 'en_cours' && !atelierEnCours) e.voix_atelier = {...e.voix_atelier, etat: 'erreur', erreurs: ['La création s’est arrêtée (Clap a été fermé) : relance-la.']};
 		if (e.voix_atelier?.etat === 'en_cours') e.voix_atelier.avancement = avancementAtelier(c, e.voix_atelier);
@@ -2654,7 +2656,8 @@ const routes = {
 		envoyer(res, 200, JSON.stringify({ok: true}));
 	},
 	async 'POST /api/preference'(req, res) {
-		const {compte, cle, valeur} = await corpsJson(req); if (!['musique_preferee', 'compilations_auto', 'sms_voix', 'tiktok_pro', 'debuts_compares', 'objectif_chaine', 'rythme_voix'].includes(cle)) return envoyer(res, 400, '{}');
+		const {compte, cle, valeur} = await corpsJson(req); if (!['musique_preferee', 'compilations_auto', 'sms_voix', 'tiktok_pro', 'debuts_compares', 'objectif_chaine', 'rythme_voix', 'matiere'].includes(cle)) return envoyer(res, 400, '{}');
+		if (cle === 'matiere' && !OPTIONS_PERSO?.matiere?.some((o) => o[0] === valeur)) return envoyer(res, 400, '{}');
 		if (cle === 'rythme_voix' && valeur != null && !['pose', 'lent'].includes(valeur)) return envoyer(res, 400, '{}');
 		modifier(compteDe(compte), (e) => { if (valeur === null || valeur === undefined) delete e[cle]; else e[cle] = typeof valeur === 'boolean' ? valeur : String(valeur).slice(0, 200); }); envoyer(res, 200, '{}');
 	},
@@ -2797,6 +2800,9 @@ function dessinPersonnagePage() {
 		.replace(/^export (const|function|let) /gm, '$1 ') + '\nwindow.ClapPersonnage = {dessinerPersonnage, OPTIONS, PAR_DEFAUT, completer, anglesPose};\n})();\n';
 	return pagePerso;
 }
+/** le sculpteur des vidéos (moteur/src/argile.js), pour l'aperçu de l'atelier : le client voit son présentateur comme dans ses vidéos */
+let pageArgile = null;
+const sculpteurPage = () => (pageArgile = pageArgile || '(function () {\n' + fs.readFileSync(path.join(RACINE, 'moteur', 'src', 'argile.js'), 'utf8').replace(/^export (const|function|let) /gm, '$1 ') + '\nwindow.ClapArgile = {modeler};\n})();\n');
 const OPTIONS_PERSO = (() => { try { return JSON.parse(fs.readFileSync(path.join(DOSSIER_PERSO, 'options.json'), 'utf8')); } catch { return {}; } })();
 /** une config venue de la page : seulement des réglages connus, avec des valeurs de la liste */
 function configPerso(x) {
@@ -4439,6 +4445,7 @@ async function repondre(req, res, ici) {
 		if (u.pathname === '/modules.js') return envoyer(res, 200, [...modulesCharges.keys()].map((id) => { try { return `/* ${id} */\n` + fs.readFileSync(path.join(DMOD, id, 'page.js'), 'utf8'); } catch { return ''; } }).join('\n;\n'), TYPES['.js']);
 		if (u.pathname === '/qrcode.js') return envoyer(res, 200, fs.readFileSync(path.join(ICI, 'qrcode.js')), TYPES['.js']);
 		if (u.pathname === '/personnage.js') return envoyer(res, 200, dessinPersonnagePage(), TYPES['.js']);
+		if (u.pathname === '/argile.js') return envoyer(res, 200, sculpteurPage(), TYPES['.js']);
 		if (u.pathname === '/plateau.js') return envoyer(res, 200, fs.readFileSync(path.join(ICI, 'plateau.js')), TYPES['.js']);
 		// les images de la page (les styles de la mise en route) : fixes, gardées une journée par le navigateur
 		if (u.pathname.startsWith('/images/')) return servirFichier(req, res, path.join(ICI, 'images'), u.pathname.slice(8).split('/').map(decodeURIComponent), 'max-age=86400');

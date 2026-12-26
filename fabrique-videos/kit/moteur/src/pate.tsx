@@ -1,7 +1,7 @@
 // La pâte à modeler dans une vidéo (3.34) : <Argile> montre un dessin SVG refait en volume par le sculpteur (argile.js). Le dessin d'origine
 // reste dans la page, invisible, à la même place : c'est lui que Clap relit (les textes coupés, cachés…). Un dessin que le sculpteur ne sait pas
 // lire s'affiche tel quel : jamais un trou dans l'image.
-import React, {useLayoutEffect, useRef, useState} from 'react';
+import React, {createContext, useContext, useLayoutEffect, useRef, useState} from 'react';
 import {continueRender, delayRender, staticFile, useCurrentFrame} from 'remotion';
 import {modeler} from './argile';
 import {fichierEmo} from './relief';
@@ -19,6 +19,11 @@ const objetDe = (e: string) => { const f = fichierEmo(e); return f ? staticFile(
 /** un dessin qui garde des morceaux de page : ses formes se cachent, ses morceaux de page restent */
 const regleTri = () => { if (document.getElementById('argile-tri')) return; const e = document.createElement('style'); e.id = 'argile-tri'; e.textContent = '[data-tri] :is(path,rect,circle,ellipse,line,polygon,polyline,text,image):not(foreignObject *){opacity:0!important}'; document.head.append(e); };
 
+// ---------- la matière ----------
+const MatiereCtx = createContext<Matiere | undefined>(undefined);
+/** tout ce qui est modelé là-dedans prend cette matière (le personnage qui présente, son lieu et son tableau sont faits de la même) ; sans elle, celle de la chaîne */
+export const EnMatiere: React.FC<{m?: Matiere; children?: React.ReactNode}> = ({m, children}) => { const deja = useContext(MatiereCtx); return <MatiereCtx.Provider value={m || deja}>{children}</MatiereCtx.Provider>; };
+
 type Marge = number | [number, number, number, number];
 export type {Matiere};
 /**
@@ -27,7 +32,8 @@ export type {Matiere};
  * `elan` : [agrandissement, x, y] que le dessin ne subit qu'un instant (l'arrivée et le départ d'un plan) : rien n'est resculpté pour lui.
  * Dans le dessin, `data-argile` sur un élément : "rien" (pas sculpté du tout), "plat" (peint à plat), "fin" (à peine en relief : un motif sur un mur, une affiche), "verre" (brillant).
  */
-export const Argile: React.FC<{viewBox: string; largeur: number; hauteur: number; marge?: Marge; html?: string; gros?: number; ombre?: number; fond?: string; fixe?: boolean; elan?: [number, number, number] | null; matiere?: Matiere; style?: React.CSSProperties; styleToile?: React.CSSProperties; children?: React.ReactNode}> = ({viewBox, largeur, hauteur, marge = 0, html, gros, ombre, fond, fixe, elan, matiere, style, styleToile, children}) => {
+export const Argile: React.FC<{viewBox: string; largeur: number; hauteur: number; marge?: Marge; html?: string; gros?: number; ombre?: number; fond?: string; fixe?: boolean; elan?: [number, number, number] | null; matiere?: Matiere; style?: React.CSSProperties; styleToile?: React.CSSProperties; children?: React.ReactNode}> = ({viewBox, largeur, hauteur, marge = 0, html, gros, ombre, fond, fixe, elan, matiere: voulue, style, styleToile, children}) => {
+	const donnee = useContext(MatiereCtx), matiere = voulue || donnee || MATIERE;
 	const dessin = useRef<SVGSVGElement>(null), toile = useRef<HTMLCanvasElement>(null), [, refaire] = useState(0); useCurrentFrame();
 	const [h, d, b, g] = typeof marge === 'number' ? [marge, marge, marge, marge] : marge;
 	const sculpter = useRef<() => void>(() => undefined), guet = useRef<MutationObserver | null>(null), fait = useRef('');
@@ -47,7 +53,7 @@ export const Argile: React.FC<{viewBox: string; largeur: number; hauteur: number
 		const cle = [L, H, x0, y0, polices, gros, ombre, fond, elan, matiere, viewBox].join('|'); if (guet.current && guet.current.takeRecords().length) fait.current = ''; if (fait.current === cle) return;
 		if (c.width !== L || c.height !== H) { c.width = L; c.height = H; } c.style.left = `${x0}px`; c.style.top = `${y0}px`; c.style.width = `${l}px`; c.style.height = `${v}px`;
 		const manque = new Set<string>(), prendre = (u: string | null) => { if (!u) return null; const i = IMAGES.get(u); if (i === undefined) manque.add(u); return i || null; };
-		const k = kk * res, ok = modeler(s, c, {res: k, dx: -x0 * res - vb[0] * k, dy: -y0 * res - vb[1] * k, gros, ombre, fond, elan, matiere: matiere || MATIERE, html: true, images: prendre, objet: (e) => prendre(objetDe(e))});
+		const k = kk * res, ok = modeler(s, c, {res: k, dx: -x0 * res - vb[0] * k, dy: -y0 * res - vb[1] * k, gros, ombre, fond, elan, matiere, html: true, images: prendre, objet: (e) => prendre(objetDe(e))});
 		// un morceau de page posé dans le dessin (`foreignObject`) reste à l'écran, par-dessus : seules les formes se cachent
 		const page = ok && s.querySelector('foreignObject') !== null; if (page) regleTri(); s.toggleAttribute('data-tri', page); s.style.opacity = ok && !page ? '0' : '1'; s.style.filter = ok && !page ? '' : String(styleToile?.filter || ''); c.style.display = ok ? 'block' : 'none';
 		if (manque.size) { const a = delayRender('les objets du dessin'); Promise.all([...manque].map(demander)).then(() => { refaire((n) => n + 1); requestAnimationFrame(() => continueRender(a)); }); }

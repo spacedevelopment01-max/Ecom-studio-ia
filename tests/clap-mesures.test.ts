@@ -49,6 +49,8 @@ print(M.MIN_JUGE, M.spearman([1, 2, 3, 4, 5], [10, 20, 30, 40, 50]), M.spearman(
   });
 });
 
+/** la vraie route des préférences du serveur, jouée sur un état d'essai */
+const preference = async (cle: string, valeur: unknown, etat: any = {}) => { const s = lire("app/serveur.mjs"), i = s.indexOf("async 'POST /api/preference'(req, res) {"), rep: any = {}; await new Function("corpsJson", "envoyer", "modifier", "compteDe", "OPTIONS_PERSO", `return {${s.slice(i, s.indexOf("\n\t},", i) + 3)}}['POST /api/preference'];`)(async (x: any) => x, (x: any, code: number) => { x.code = code; }, (_: string, f: (e: any) => void) => f(etat), () => "c", {})({ compte: "c", cle, valeur }, rep); return { code: rep.code, etat }; };
 describe("Clap 3.21 : les chiffres au même âge (J+3, J+7) et l'objectif de la chaîne", () => {
   it("l'âge de la vidéo est noté ; le bilan d'une paire ne compare que des vidéos mesurées à J+7", () => {
     const out = PY(`import mesures as M
@@ -58,10 +60,10 @@ m = M.lire(d); print(json.dumps([[l['age_jours'] for l in m['reseaux']['youtube'
     expect(JSON.parse(out)).toEqual([[3, 7, 14], 50, 62, null]);
     expect(lire("outils/experience.py")).toMatch(/AGE = 7/);
   });
-  it("le client choisit « Me faire connaître » ou « Être payé par TikTok » ; la durée suit, sans rien promettre", () => {
+  it("le client choisit « Me faire connaître » ou « Être payé par TikTok » ; la durée suit, sans rien promettre", async () => {
     const page = lire("app/page.html"), regles = lire("CLAUDE.md");
     expect(page).toMatch(/data-cle="objectif_chaine" data-v="remuneration"/);
-    expect(lire("app/serveur.mjs")).toMatch(/'objectif_chaine', 'rythme_voix'\]\.includes\(cle\)/);
+    expect(await preference("objectif_chaine", "remuneration")).toEqual({ code: 200, etat: { objectif_chaine: "remuneration" } }); expect(await preference("objectif_inconnu", "x")).toEqual({ code: 400, etat: {} });
     expect(regles).toMatch(/jamais moins de 61 secondes/);
     expect(regles).toMatch(/ne promets jamais au client qu'une vidéo y est admise/);
   });

@@ -82,7 +82,7 @@ describe("le personnage-présentateur", () => {
   });
   it("une partie de l'atelier reste ouverte quand on clique un réglage (2.55)", () => {
     const p = lire("app/page.html");
-    expect(p).toMatch(/const ouv = \(G\.persoOuvert \|\| \{\}\)\[titre\] \?\? \(titre === 'Qui' \|\| titre === 'Les cheveux'\);/);
+    expect(p).toMatch(/const ouv = \(G\.persoOuvert \|\| \{\}\)\[titre\] \?\? \(titre === 'Qui' \|\| titre === 'Sa matière' \|\| titre === 'Les cheveux'\);/);
     expect(p).toMatch(/document\.addEventListener\('toggle', \(ev\) => \{ const d = ev\.target; if \(d\?\.dataset\?\.persoPartie\)/);
   });
   it("le serveur ne garde qu'un personnage fait de réglages connus", () => {

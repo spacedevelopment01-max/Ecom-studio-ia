@@ -10,7 +10,7 @@ export {OPTIONS};
 export const PAR_DEFAUT = {
 	espece: 'humain', silhouette: 'homme', age: 'age', peau: '#f6cba6', fourrure: '#f0a44a', visage: 'ovale', coiffure: 'couronne',
 	cheveux: '#f2f2ee', sourcils: 'broussailleux', nez: 'rond', barbe: 'moustache', lunettes: 'demi_lune', tenue: 'blouse',
-	couleur_tenue: '#2f5aa8', accessoire: 'noeud_papillon', chapeau: 'aucun', joues: 'oui',
+	couleur_tenue: '#2f5aa8', accessoire: 'noeud_papillon', chapeau: 'aucun', joues: 'oui', matiere: 'pate',
 };
 
 const TRAIT = '#221c2e';

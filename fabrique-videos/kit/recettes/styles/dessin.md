@@ -38,7 +38,7 @@ Les règles de tout dessin (ce que les applications cachent, le rythme, **le mou
   - `<ObjetDessin e="🧸" x={540} y={900} taille={300} />` (`'../pate'`) : un des 1 800 objets 3D de la réserve, posé dans le dessin.
   - Ce qui n'existe pas dans la réserve se dessine : en formes simples, il aura le même volume que le reste.
 - **Ce qui ne bouge pas va dans `<Bloc>…</Bloc>`** (`<Bloc ton={ton('nuit')}>` lui donne la lumière de l'heure) : il est sculpté une seule fois et le montage reste rapide. Jamais dedans ce qui bouge à chaque image ; ce qui avance d'un bloc : `<g transform={…}><Bloc>…</Bloc></g>`. Une fenêtre ou une lampe allumée garde sa clarté la nuit avec `data-ton="rien"`.
-- **Une matière par vidéo**, si l'histoire le demande : `<Plan matiere="feutrine">` (pate, feutrine, laine, bois, papier, vinyle) ; sans rien, celle de la chaîne.
+- **La matière** (pâte à modeler, feutrine, laine, bois, papier, vinyle) est celle de la chaîne, choisie par le client : elle se pose toute seule sur tous tes dessins, n'écris rien. `<Plan matiere="laine">` (pate, feutrine, laine, bois, papier, vinyle), sur **tous** les plans de la vidéo, seulement si le client la demande pour cette vidéo-là.
 - Sur une forme : `data-argile="fin"` (à peine en relief : un papier peint, une affiche), `"plat"` (peint à plat : un petit texte, un reflet dans l'œil), `"verre"` (brillant : une vitre, de l'eau).
 
 ## Pièges

@@ -93,15 +93,17 @@ print('{}')`);
   });
 });
 
+/** la vraie route des préférences du serveur, jouée sur un état d'essai */
+const preference = async (cle: string, valeur: unknown, etat: any = {}) => { const s = lire("app/serveur.mjs"), i = s.indexOf("async 'POST /api/preference'(req, res) {"), rep: any = {}; await new Function("corpsJson", "envoyer", "modifier", "compteDe", "OPTIONS_PERSO", `return {${s.slice(i, s.indexOf("\n\t},", i) + 3)}}['POST /api/preference'];`)(async (x: any) => x, (x: any, code: number) => { x.code = code; }, (_: string, f: (e: any) => void) => f(etat), () => "c", {})({ compte: "c", cle, valeur }, rep); return { code: rep.code, etat }; };
 describe("le choix du client", () => {
-  it("la page propose les trois rythmes, Rythmée par défaut, et le serveur n'accepte que ceux-là", () => {
-    const P = lire("app/page.html"), S = lire("app/serveur.mjs");
+  it("la page propose les trois rythmes, Rythmée par défaut, et le serveur n'accepte que ceux-là", async () => {
+    const P = lire("app/page.html");
     expect(P).toContain("<h2>Le rythme de la voix</h2>");
     for (const x of ['data-cle="rythme_voix" data-v="null"', 'data-cle="rythme_voix" data-v="pose"', 'data-cle="rythme_voix" data-v="lent"'])
       expect(P).toContain(x);
     expect(P).toContain("<span>Rythmée</span>"); expect(P).toContain("<span>Un peu plus posée</span>"); expect(P).toContain("<span>Posée</span>");
-    expect(S).toContain("'objectif_chaine', 'rythme_voix']");
-    expect(S).toContain("if (cle === 'rythme_voix' && valeur != null && !['pose', 'lent'].includes(valeur))");
+    for (const v of ["pose", "lent"]) expect(await preference("rythme_voix", v)).toEqual({ code: 200, etat: { rythme_voix: v } });
+    expect(await preference("rythme_voix", null, { rythme_voix: "lent" })).toEqual({ code: 200, etat: {} }); expect(await preference("rythme_voix", "turbo", { rythme_voix: "lent" })).toEqual({ code: 400, etat: { rythme_voix: "lent" } });
     expect(lire("CLAUDE.md")).toContain("`rythme_voix`");
   });
 });
