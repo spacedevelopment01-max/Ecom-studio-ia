@@ -3,7 +3,7 @@
 // config.json : "sousTitres": "aucun" (le format dessine ses propres sous-titres jaunes, mot par mot),
 // "musique": {"fichier": "musiques/mystere.wav", "volume": 0.16}.
 import React from 'react';
-import {PlanPeur, Phare, MerPeur, MaisonPeur, ArbresMorts, RoutePeur, Cimetiere, HorlogePeur, TablePeur, Empreintes, BateauPeur, VaguePeur, Corbeaux} from '../formats';
+import {PlanPeur, Phare, MerPeur, MaisonPeur, ArbresMorts, RoutePeur, Cimetiere, HorlogePeur, PiecePeur, TablePeur, Empreintes, BateauPeur, VaguePeur, Corbeaux} from '../formats';
 
 export const PLANS: [number, number, React.FC][] = [
 	// l'accroche : le lieu dans la brume, le titre (avec une 2e ligne en italique) dès l'image 0
@@ -37,7 +37,7 @@ export const PLANS: [number, number, React.FC][] = [
 	)],
 	// la route : un lampadaire qui grésille, des pas dans la neige
 	[21, 26, () => (
-		<PlanPeur ciel="neige" lune={{x: 800, y: 500, r: 70, rouge: true}} ambiance="vent" volume={0.5}>
+		<PlanPeur ciel="neige" lune={{x: 800, y: 500, r: 70}} ambiance="vent" volume={0.5}>
 			<RoutePeur y={1150} />
 			<Empreintes de={[260, 1700]} vers={[500, 1180]} n={9} debut={0.8} couleur="#c9d3e6" />
 		</PlanPeur>
@@ -50,8 +50,8 @@ export const PLANS: [number, number, React.FC][] = [
 	)],
 	// un intérieur (sans étoiles ni lune) : l'horloge arrêtée et le repas resté sur la table
 	[31, 36, () => (
-		<PlanPeur mention="D'après la légende" lune={false} etoiles={false} brume={0.5} ambiance="vent" volume={0.3}>
-			<rect x={-200} y={0} width={1500} height={1920} fill="#0d0a08" />
+		<PlanPeur mention="D'après la légende" lune={false} etoiles={false} brume={0} ambiance="vent" volume={0.3}>
+			<PiecePeur bougie={[[0, 0], [2, 0], [2.6, 1]]} />
 			<HorlogePeur x={540} y={720} r={170} heure={8} minute={45} debut={0.5} />
 			<TablePeur y={1230} debut={2} />
 		</PlanPeur>

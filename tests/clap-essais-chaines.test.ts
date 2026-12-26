@@ -108,7 +108,7 @@ describe("L'identité de la chaîne dans plus de styles", () => {
   it("la couleur vive de la chaîne remplace le jaune de Clap pour mettre en valeur", () => {
     expect(lire("moteur/src/identite.ts")).toContain("export const ACCENT = ID?.accent || '#ffd23f';");
     for (const f of ["etsi", "preferes", "duel", "classement"]) expect(lire(`moteur/src/formats/${f}.tsx`), f).toMatch(/import \{ACCENT(, SUR_ACCENT)?\} from '\.\.\/identite';/);
-    expect(lire("moteur/src/formats/etsi.tsx")).toContain("background: ACCENT, color: SUR_ACCENT, fontFamily: INSTRUMENT");
+    expect(lire("moteur/src/formats/etsi.tsx")).toContain("<PlaqueDerriere v={{couleur: ACCENT, ");   // 3.34 : une plaque en relief ; clap-334-lieux mesure sa vraie couleur dans un navigateur
     expect(lire("moteur/src/formats/classement.tsx")).toContain("couleur={premier ? ACCENT : '#ffffff'}");
   });
 });
@@ -336,10 +336,11 @@ print(e.juge_haut({'accroches': [{'note': 9.5}], 'accroche_choisie': 0}), e.juge
 describe("Après le juge de l'essai « Peur »", () => {
   it("la date et la mention de la peur se lisent sur un téléphone, sur une ligne", () => {
     const f = lire("moteur/src/formats/peur.tsx");
-    expect(f).toContain("const tailleDate = date ? Math.min(44, Math.floor(940 / (date.length * 0.78))) : 44;");
-    expect(f).toContain("whiteSpace: 'nowrap'");
-    expect(f).toContain("paddingTop: date ? 264 : 190");
-    expect(f).toContain("fontSize: 34, letterSpacing: 5, color: '#ff8f7a'");
+    // 3.34 : la date est une bande d'étiqueteuse, la mention une étiquette de carton ; clap-334-lieux les mesure dans un vrai navigateur (une ligne, 30 points au moins, rien qui se touche)
+    expect(f).toContain("const tailleDate = date ? Math.min(44, Math.floor(880 / (date.length * 0.78))) : 44;");
+    expect(f.match(/whiteSpace: 'nowrap'/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(f).toContain("paddingTop: date ? 276 : 190");
+    expect(f).toContain("fontSize: 34, letterSpacing: 5, color: '#8f1f17'");
   });
   it("la recette peur garde les leçons du juge", () => {
     const r = lire("recettes/styles/peur.md");

@@ -1,6 +1,6 @@
 // Le film : assemble les plans de la vidéo courante (src/courante/plans.tsx), la voix, les sous-titres mot par mot,
 // la musique et les bruitages (src/courante/config.json). Ce fichier ne change pas d'une vidéo à l'autre.
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useMemo, useState} from 'react';
 import {AbsoluteFill, Audio, Img, Sequence, staticFile, useCurrentFrame, delayRender, continueRender, interpolate, Easing, getInputProps} from 'remotion';
 // 3.17 (essai « mary-celeste » : un bout de sous-titre collé sur la couverture) : la couverture se fait sans sous-titres
 export const COUVERTURE = Boolean(((typeof window === 'undefined' ? {} : getInputProps()) as {couverture?: boolean})?.couverture);
@@ -13,7 +13,7 @@ import {Regard} from './regard';
 import {Insecables} from './insecable';
 import {Coupes, DUREE_ENCHAINE, Elan, Enchaine, PASSAGE_APRES, PASSAGE_AVANT, SignaturePassage, liens, rebond} from './vie';
 import {PALETTES} from './formats/base';
-import {Piece} from './relief';
+import {imageDe, Piece, useImages} from './relief';
 
 const FPS = 30;
 /** entre 0,92 et 1,08, toujours la même pour un son à un moment donné (le rendu est le même à chaque fois) */
@@ -183,13 +183,16 @@ const Partie: React.FC<{partie: number; total: number}> = ({partie, total}) => {
 // 3.34 : c'est un calque transparent (`grain.png` : des points sombres, et des points clairs bien plus légers) qu'on fait glisser, et non plus un
 // mélange « overlay » : ce mélange obligeait l'ordinateur à recomposer toute l'image à chaque fois, et prenait à lui seul un tiers du temps de
 // montage. Sa force est la même qu'avant dans le noir et dans les couleurs ; sur un fond clair (`siClair`, vie.tsx), il est quatre fois plus léger.
+// Et sa force est peinte dedans, une fois pour toute la vidéo : posé à 5 % par le navigateur, il coûtait à chaque image six fois plus cher.
 export const GRAIN = 0.05;
 export const Grain: React.FC = () => {
-	const f = useCurrentFrame(), h = Math.imul(f + 1, 2654435761) >>> 0;
+	const f = useCurrentFrame(), h = Math.imul(f + 1, 2654435761) >>> 0, la = useImages(['grain.png']), place = {position: 'absolute', left: 0, top: 0, pointerEvents: 'none', willChange: 'transform', transform: `translate(${-(h % 190)}px, ${-((h >>> 9) % 120)}px)`} as const;
+	const peint = (force: number) => (c: HTMLCanvasElement | null) => { if (!c || !la || c.dataset.peint) return; const g = c.getContext('2d')!; g.globalAlpha = force; g.drawImage(imageDe('grain.png')!, 0, 0, 1280, 2048); c.dataset.peint = '1'; };
+	const sombre = useMemo(() => peint(GRAIN), [la]), clair = useMemo(() => peint(GRAIN / 4), [la]);
 	return (
 		<>
-			<style>{`[data-grain]{opacity:${GRAIN}}div:has([data-clair])>[data-grain]{opacity:${GRAIN / 4}}`}</style>
-			<Img data-grain="" src={staticFile('grain.png')} style={{position: 'absolute', left: 0, top: 0, width: 1280, height: 2048, maxWidth: 'none', pointerEvents: 'none', willChange: 'transform', transform: `translate(${-(h % 190)}px, ${-((h >>> 9) % 120)}px)`}} />
+			<style>{'[data-grain="clair"]{display:none}div:has([data-clair])>[data-grain="clair"]{display:block}div:has([data-clair])>[data-grain="sombre"]{display:none}'}</style>
+			<canvas data-grain="sombre" ref={sombre} width={1280} height={2048} style={place} /><canvas data-grain="clair" ref={clair} width={1280} height={2048} style={place} />
 		</>
 	);
 };

@@ -37,3 +37,5 @@ export * from './motion';
 export {Emo, Debout, Relief, TitreRelief} from '../relief';
 export {Bille, Chapelet, FormeRelief, NombreRelief, PlaqueDerriere, TraitRelief} from '../formes';
 export * from '../astres';
+export {Lieu, Ecume, NappeBrume, BrumeSVG} from '../lieux';
+export {MerSVG} from '../mer';

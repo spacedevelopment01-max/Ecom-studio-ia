@@ -25,7 +25,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 2. Les pièces, les plateaux et les lieux (tout le reste) : modelés et rendus pour Clap avec Blender. Les matières et les modèles
-   qui n'ont pas été faits pour Clap viennent de Poly Haven (https://polyhaven.com), domaine public (CC0).
+   qui n'ont pas été faits pour Clap viennent de Poly Haven (https://polyhaven.com), domaine public (CC0). Les ciels de nuit, d'aube, de
+   jour et du soir (ciel-*.webp) sont de vraies photos de Poly Haven, domaine public (CC0).
 
 3. La carte du monde en relief (monde-*.webp) : dessinée pour Clap à partir de données publiques.
    - Hauteurs des montagnes et fonds des mers : « Terrain Tiles » (https://registry.opendata.aws/terrain-tiles/), d'après ETOPO1

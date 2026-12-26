@@ -1,16 +1,21 @@
-// Les histoires qui font peur (style `peur`) : légendes et faits étranges vérifiés, ambiance sombre (brume, nuit, lune,
-// lieu isolé), titre qui intrigue, sous-titres jaunes mot par mot (dessinés par le format : config "sousTitres": "aucun"),
-// vent ou vagues en fond. Aucune personne n'est montrée : on montre les lieux, les traces, ce qui manque.
+// Les histoires qui font peur (style `peur`) : légendes et faits étranges vérifiés, dans de vrais lieux de nuit (phare, maison abandonnée,
+// bois, cimetière, route, mer), en vraie 3D, éclairés par la lune, une fenêtre, une lanterne ou une bougie ; de vrais nuages, une vraie
+// mer, de la pluie, de la neige, des éclairs. Un titre qui intrigue, des sous-titres jaunes mot par mot (dessinés par le format : config
+// "sousTitres": "aucun"), le vent ou les vagues en fond. Aucune personne n'est montrée : les lieux, les traces, ce qui manque.
 // Tout se place dans un <PlanPeur> ; les temps sont ceux du plan (0 = début du plan).
-// Zones (1080 × 1920) : date 100, titre 160-340, mention 380, lieu 450-1330, sous-titres 1380-1510.
-import React from 'react';
+// Zones (1080 × 1920) : date 190, titre 264, mention sous le titre, lieu 450-1330, sous-titres 1380-1510.
+import React, {useId, useLayoutEffect, useMemo, useRef} from 'react';
 import {AbsoluteFill, Audio, Easing, Sequence, staticFile} from 'remotion';
 import {NIVEAU_AMBIANCE, REGLAGE_BRUITAGES, sousLaVoix} from '../niveau-sons';
-import {CALADEA, INSTRUMENT, useTA, useTempsVideo, usePolicesA, val, Anime, ressortA, entreA, hasard, insec, SousTitresA} from './trait';
+import {CALADEA, INSTRUMENT, useTA, useTempsVideo, usePolicesA, val, Anime, entreA, hasard, insec, SousTitresA} from './trait';
 import {pousse} from '../mouvement';
 import {doux, secousse, useArrivee} from '../vie';
+import {Astre} from '../astres';
+import {imageDe, Relief, rvb, toileDe, useImages} from '../relief';
+import {LIEUX} from '../lieux-liste';
+import {alHeure, brumeDe, BrumeSVG, ECLAIR, Ecume, Foudre, Heure, Lieu, Neige, nuages, NappeBrume, Pluie, TempsCtx, Toile, useTemps} from '../lieux';
+import {Mer, MerSVG} from '../mer';
 
-const NUIT = '#070a12';
 export type AmbiancePeur = 'brume' | 'orage' | 'neige' | 'lune_rouge' | 'foret' | 'pluie';
 
 // ---------- les sous-titres jaunes, mot par mot ----------
@@ -32,281 +37,282 @@ const AmbianceBoucle: React.FC<{fichier: string; volume: number; decalage: numbe
 		</>
 	);
 };
-/** une nappe de brume qui dérive (dégradés doux, sans flou coûteux) */
-const Brume: React.FC<{y: number; force?: number; vitesse?: number; graine?: number; couleur?: string}> = ({y, force = 0.25, vitesse = 12, graine = 0, couleur = '150,170,200'}) => {
-	const t = useTA();
+
+// ---------- le ciel et la lumière de chaque ambiance ----------
+type Monde = {ciel: string | null; bas: string; haut: string; fond: [string, string, string]; etoiles: number; heure: Heure; loin: Heure; brume: string; epais: number; mer: Mer};
+const MONDES: Record<AmbiancePeur, Monde> = {
+	brume: {ciel: 'nuit-lune', bas: '#070d1a', haut: '#7288b3', fond: ['#03060d', '#0a1528', '#1c2f4e'], etoiles: 1, heure: {mul: '#93abd9', sat: 0.55, gam: 1.2, air: '#22334f', voile: 0.03}, loin: {mul: '#6d86b6', sat: 0.3, gam: 1.1, air: '#263a5a', voile: 0.5}, brume: '#8fa6cc', epais: 1, mer: {eau: '#040a14', ciel: '#2a4064', haut: '#060b16', air: '#22365a', brillant: '#e6eefc'}},
+	orage: {ciel: 'nuit-orage', bas: '#05070d', haut: '#4a5876', fond: ['#04060b', '#0b1220', '#1b2638'], etoiles: 0, heure: {mul: '#7d92bd', sat: 0.4, gam: 1.3, air: '#1a2536', voile: 0.05}, loin: {mul: '#55688e', sat: 0.2, gam: 1.15, air: '#1e2a3e', voile: 0.55}, brume: '#73839f', epais: 0.7, mer: {eau: '#04080f', ciel: '#253449', haut: '#080c14', air: '#1d2a3d', brillant: '#cfdcf0'}},
+	neige: {ciel: 'nuit-voile', bas: '#101a2b', haut: '#6d82a6', fond: ['#0a1120', '#1a273c', '#3d4f6c'], etoiles: 0, heure: {mul: '#a9bde4', sat: 0.45, gam: 1.12, air: '#42536f', voile: 0.05}, loin: {mul: '#7f94bc', sat: 0.25, gam: 1, air: '#4a5d7c', voile: 0.6}, brume: '#a9bbd8', epais: 0.9, mer: {eau: '#0a121e', ciel: '#48597a', haut: '#141d2d', air: '#43546f', brillant: '#e9f0fc'}},
+	lune_rouge: {ciel: 'nuit-voile', bas: '#0a0305', haut: '#75302a', fond: ['#080204', '#1b080c', '#45191a'], etoiles: 0.6, heure: {mul: '#e6a294', sat: 0.35, gam: 1.06, air: '#3a1719', voile: 0.04}, loin: {mul: '#8e4b44', sat: 0.15, gam: 1.15, air: '#431c1d', voile: 0.55}, brume: '#a86a60', epais: 0.9, mer: {eau: '#0c0406', ciel: '#5a2622', haut: '#12060a', air: '#451d1d', brillant: '#ffcdb8'}},
+	foret: {ciel: 'nuit-voile', bas: '#020706', haut: '#3a5a50', fond: ['#020505', '#071410', '#193428'], etoiles: 0, heure: {mul: '#a9cfc3', sat: 0.5, gam: 1.05, air: '#16302a', voile: 0.03}, loin: {mul: '#6c9186', sat: 0.3, gam: 1.05, air: '#1b362e', voile: 0.5}, brume: '#8fb0a5', epais: 1.15, mer: {eau: '#040b09', ciel: '#26453a', haut: '#050d0a', air: '#1d382e', brillant: '#e2f3ea'}},
+	pluie: {ciel: 'nuit-voile', bas: '#070b12', haut: '#46566f', fond: ['#05080e', '#0e1725', '#223145'], etoiles: 0, heure: {mul: '#849bc4', sat: 0.45, gam: 1.28, air: '#223042', voile: 0.05}, loin: {mul: '#5b6f94', sat: 0.2, gam: 1.12, air: '#26364a', voile: 0.6}, brume: '#7f91ae', epais: 0.9, mer: {eau: '#050a11', ciel: '#2c3d54', haut: '#0a1019', air: '#25344a', brillant: '#d3dff2'}},
+};
+type LunePlan = {x?: number; y?: number; r?: number; rouge?: boolean; voile?: Anime; nuages?: boolean};
+/** la vraie lune (la carte de la NASA), pleine, ou rousse avec `rouge` ; `voile` (0 à 1) = elle disparaît derrière les nuages */
+export const LunePeur: React.FC<LunePlan> = ({x = 790, y = 560, r = 105, rouge, voile = 0}) => {
+	const t = useTA(), v = val(voile, t, 0);
+	return <foreignObject x={x - r - 2} y={y - r - 2} width={2 * r + 4} height={2 * r + 4} opacity={1 - v * 0.95}><div style={{position: 'relative', width: 2 * r + 4, height: 2 * r + 4}}><Astre nom="lune" r={r} x={r + 2} y={r + 2} tourne={0} depart={8} lumiere={[-0.34, -0.3, 0.9]} ambiance={0.1} teinte={rouge ? [1.16, 0.56, 0.4] : [1.02, 1.03, 1.08]} /></div></foreignObject>;
+};
+/** les étoiles et le fond du ciel : peints une fois */
+/** le fond du ciel et ses étoiles : ils sont si loin qu'ils ne bougent pas avec la caméra (et une grande image qui ne change pas de taille se pose cinq fois plus vite) */
+const FondCiel: React.FC<{M: Monde; etoiles: number}> = ({M, etoiles}) => <Toile l={1080} h={1920} cle={M.fond.join() + etoiles} opaque peindre={(g) => {
+	g.translate(-80, -60);
+	const f = g.createLinearGradient(0, 0, 0, 1500); f.addColorStop(0, M.fond[0]); f.addColorStop(0.5, M.fond[1]); f.addColorStop(0.86, M.fond[2]); f.addColorStop(1, M.fond[1]); g.fillStyle = f; g.fillRect(0, 0, 1240, 2000);
+	for (let i = 0; i < 420 * etoiles; i++) { const m = hasard(i + 5) ** 5, r = 0.55 + 1.7 * m, c = hasard(i + 21); g.globalAlpha = (0.25 + 0.75 * hasard(i + 5) ** 2) * (1 - (hasard(i + 99) * 1250) / 1500); g.fillStyle = c > 0.82 ? '#ffe2c2' : c < 0.25 ? '#bcd2ff' : '#f2f6ff'; g.beginPath(); g.arc(hasard(i) * 1240, hasard(i + 99) * 1250, r, 0, 6.3); g.fill(); }
+	g.globalAlpha = 1;
+}} />;
+/** les vrais nuages de la nuit, avec la lune (`children`) et ce qui passe devant elle ; pendant un éclair, ils s'allument de l'intérieur */
+const Nuages: React.FC<{M: Monde; t: number; lune: {x: number; y: number; r: number} | null; clair: number; eclair: number; children?: React.ReactNode}> = ({M, t, lune, clair, eclair, children}) => {
+	const f = M.ciel ? `objets/ciel-${M.ciel}.webp` : '', la = useImages(M.ciel ? [f] : []), L = 1330, H = 1580, X = -150, Y = -120, k = 1; if (!M.ciel) return <>{children}</>;
+	const l: [number, number, number] | null = lune ? [(lune.x - X) * k, (lune.y - Y) * k, lune.r * k] : null, cl = l ? l.map(Math.round).join() : '', dx = Math.round(11 - 25 * Math.cos(t * 0.17)), pose = (bas: string, haut: string, sorte: 'ciel' | 'eclaire' | 'devant') => (g: CanvasRenderingContext2D) => { const c = nuages(M.ciel as string, bas, haut, l, sorte); if (c) g.drawImage(c, 0, 0, L, H); }, st = {left: X, top: Y, transform: `translateX(${dx}px)`};
 	return (
 		<>
-			{Array.from({length: 7}).map((_, i) => {
-				const w = 500 + hasard(i + graine) * 600, x = ((hasard(i * 3 + graine) * 1600 + t * vitesse * (0.6 + hasard(i + 7) * 0.8)) % 1900) - 500;
-				return <div key={i} style={{position: 'absolute', left: x, top: y - 120 + (hasard(i + 11 + graine) - 0.5) * 160, width: w, height: 260, background: `radial-gradient(ellipse at center, rgba(${couleur},${force * (0.6 + 0.4 * hasard(i + 2))}) 0%, rgba(${couleur},0) 70%)`}} />;
-			})}
+			{(clair < 0.99 || !lune) && <Toile l={L} h={H} res={k} pret={la} cle={'n' + M.ciel + M.haut + cl} peindre={pose(M.bas, M.haut, 'ciel')} style={st} />}
+			{lune && clair > 0.01 && <Toile l={L} h={H} res={k} pret={la} cle={'l' + M.ciel + M.haut + cl} peindre={pose(M.bas, M.haut, 'eclaire')} style={{...st, opacity: clair}} />}
+			{children}
+			{lune && clair > 0.01 && <div style={{position: 'absolute', left: lune.x - lune.r - 1, top: lune.y - lune.r - 1, width: 2 * lune.r + 2, height: 2 * lune.r + 2, borderRadius: '50%', overflow: 'hidden', opacity: clair}}><Toile l={L} h={H} res={k} pret={la} cle={'d' + M.ciel + M.haut + cl} peindre={pose(M.bas, M.haut, 'devant')} style={{...st, left: X - lune.x + lune.r + 1, top: Y - lune.y + lune.r + 1}} /></div>}
+			{eclair > 0.01 && <Toile l={L} h={H} res={0.5} pret={la} cle={'e' + M.ciel + cl} peindre={pose('#1a2338', '#c9d6f2', 'ciel')} style={{...st, opacity: Math.min(1, eclair)}} />}
 		</>
 	);
 };
-/** la lune, avec son halo et des nuages qui passent devant */
-export const LunePeur: React.FC<{x?: number; y?: number; r?: number; rouge?: boolean; nuages?: boolean; voile?: Anime}> = ({x = 790, y = 560, r = 105, rouge, nuages = true, voile = 0}) => {
-	const t = useTA(), v = val(voile, t, 0);
-	const c1 = rouge ? '#ffb199' : '#f4f1e6', c2 = rouge ? '#a33a2a' : '#bdbfc6', halo = rouge ? '255,110,80' : '190,210,240';
-	return (
-		<g>
-			<circle cx={x} cy={y} r={r * 5} fill={`url(#halo-peur)`} opacity={1 - v * 0.7} />
-			<defs>
-				<radialGradient id="halo-peur"><stop offset="0" stopColor={`rgb(${halo})`} stopOpacity={0.35} /><stop offset="1" stopColor={`rgb(${halo})`} stopOpacity={0} /></radialGradient>
-				<radialGradient id="corps-lune-peur" cx="0.38" cy="0.38" r="0.7"><stop offset="0" stopColor={c1} /><stop offset="1" stopColor={c2} /></radialGradient>
-			</defs>
-			<circle cx={x} cy={y} r={r} fill="url(#corps-lune-peur)" />
-			<g fill={rouge ? '#7a2a1e' : '#9698a3'} opacity={0.35}><circle cx={x - r * 0.3} cy={y - r * 0.28} r={r * 0.17} /><circle cx={x + r * 0.28} cy={y + r * 0.38} r={r * 0.11} /><circle cx={x + r * 0.15} cy={y - r * 0.4} r={r * 0.08} /></g>
-			{nuages && [0, 1, 2].map((i) => { const dx = ((t * (14 + i * 6) + i * 400) % 1500) - 600; return <ellipse key={i} cx={x + dx} cy={y + (i - 1) * r * 0.55} rx={r * (2.4 + i * 0.5)} ry={r * 0.5} fill="url(#nuage-peur)" opacity={0.9 - i * 0.2} />; })}
-			<defs><radialGradient id="nuage-peur"><stop offset="0" stopColor="#1e2a3e" stopOpacity={0.95} /><stop offset="0.55" stopColor="#1e2a3e" stopOpacity={0.6} /><stop offset="1" stopColor="#1e2a3e" stopOpacity={0} /></radialGradient></defs>
-			{v > 0 && <circle cx={x} cy={y} r={r * 1.05} fill="#1e2a3e" opacity={v * 0.85} />}
-		</g>
-	);
+/** la date, frappée lettre après lettre sur une bande d'étiqueteuse */
+const DatePeur: React.FC<{texte: string; t: number; debut: number; taille: number}> = ({texte, t, debut, taille}) => {
+	const n = Math.floor(entreA(t, debut, debut + texte.length * 0.05, 0, texte.length + 1, Easing.linear)); if (n <= 0) return null;
+	return <div style={{position: 'relative', height: taille * 1.62, padding: `0 ${(taille * 0.55).toFixed(0)}px`, display: 'flex', alignItems: 'center', clipPath: n <= texte.length ? `inset(-20px ${((1 - (n + 0.55) / (texte.length + 1.1)) * 100).toFixed(1)}% -30px -20px)` : undefined, background: 'linear-gradient(180deg, #3b414e 0%, #1b1f28 9%, #12151c 70%, #1f2430 94%, #06070a 100%)', borderRadius: 4, boxShadow: '0 7px 10px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,255,255,.05)', fontFamily: INSTRUMENT, fontWeight: 700, fontSize: taille, letterSpacing: taille * 0.14, color: '#e8edf6', textTransform: 'uppercase', whiteSpace: 'nowrap', textShadow: '0 -1px 0 #fff, 0 2px 1px rgba(0,0,0,.85)'}}>{texte}</div>;
 };
-
-const CIELS: Record<AmbiancePeur, [string, string, string]> = {
-	brume: ['#04060c', '#0b1426', '#1a2a40'], orage: ['#020308', '#0a0f1c', '#17202e'], neige: ['#0a0f1a', '#1a2436', '#3a4a62'],
-	lune_rouge: ['#080306', '#1e0b10', '#3a1a1e'], foret: ['#020604', '#08140f', '#12261c'], pluie: ['#05070c', '#0e1622', '#1c2838'],
-};
+/** le titre : des lettres pâles, taillées comme dans l'os, qui sortent de l'ombre l'une après l'autre */
+const TitrePeur: React.FC<{texte: string; t: number; italique?: boolean; retard?: number; taille?: number}> = ({texte, t, italique, retard = 0, taille = 78}) => (
+	<div style={{display: 'flex', flexWrap: 'wrap', justifyContent: 'center', columnGap: taille * 0.24, width: 920, lineHeight: 1.04}}>
+		{texte.split(' ').filter(Boolean).map((m, i) => { const u = Math.min(1, Math.max(0, (t - retard - i * 0.11) / 0.9)), k = 1 - (1 - u) ** 3; return <span key={i} style={{display: 'inline-block', opacity: Math.min(1, u * 1.8), transform: `translateY(${((1 - k) * 22).toFixed(1)}px) scale(${(1.1 - 0.1 * k).toFixed(4)})`}}><Relief texte={m} taille={taille} police={CALADEA} graisse={700} italique={italique} couleur={italique ? '#b9c4dc' : '#ece9df'} cote={italique ? '#2b3448' : '#3d3a38'} matiere="mat" ep={6} biseau={3.4} ombre={13} /></span>; })}
+	</div>
+);
+/** « D'après la légende », « Fait vérifié » : tamponné sur une étiquette en carton */
+const MentionPeur: React.FC<{texte: string; k: number}> = ({texte, k}) => <div style={{opacity: Math.min(1, k * 1.6), transform: `rotate(-1.4deg) scale(${(1.14 - 0.14 * k).toFixed(4)})`, fontFamily: INSTRUMENT, fontWeight: 700, fontSize: 34, letterSpacing: 5, color: '#8f1f17', textTransform: 'uppercase', padding: '9px 26px 9px 58px', background: 'radial-gradient(circle at 30px 50%, #17120c 0 7px, #a48a5e 7.5px 13px, transparent 13.5px), linear-gradient(100deg, #cdb98c 0%, #d9c79d 38%, #c6b183 100%)', clipPath: 'polygon(16px 0, 100% 0, 100% 100%, 16px 100%, 0 72%, 0 28%)', whiteSpace: 'nowrap'}}>{texte}</div>;
+const VIGNETTE = (g: CanvasRenderingContext2D) => { const v = g.createRadialGradient(620, 1020, 470, 620, 1020, 1330); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(0.55, 'rgba(0,0,0,.34)'); v.addColorStop(1, 'rgba(0,0,0,.9)'); g.fillStyle = v; g.fillRect(0, 0, 1240, 2080); };
 /**
  * Le plan d'une histoire qui fait peur. `titre` (le 2e morceau en italique avec `italique`), `date` (au-dessus du titre),
  * `mention` (« D'après la légende », « Fait vérifié »…), `lune` = {x, y, r, rouge?, voile?} ou false, `eclairs` = temps des
  * éclairs, `ambiance` = le son de fond ('vent' | 'vagues' | null) et son `volume`. Les enfants sont des éléments SVG.
  */
-export const PlanPeur: React.FC<{ciel?: AmbiancePeur; titre?: string; italique?: string; titreDebut?: number; date?: string; mention?: string; mentionDebut?: number; lune?: false | {x?: number; y?: number; r?: number; rouge?: boolean; voile?: Anime}; zoom?: Anime; vers?: [number, number]; eclairs?: number[]; brume?: number; ambiance?: 'vent' | 'vagues' | null; volume?: number; sousTitres?: boolean; noir?: Anime; etoiles?: boolean; children?: React.ReactNode}> = ({ciel = 'brume', etoiles = true, titre, italique, titreDebut = -1, date, mention, mentionDebut = 0.3, lune = {}, zoom, vers = [540, 1000], eclairs = [], brume = 1, ambiance = 'vent', volume = 0.35, sousTitres = true, noir = 0, children}) => {
+export const PlanPeur: React.FC<{ciel?: AmbiancePeur; titre?: string; italique?: string; titreDebut?: number; date?: string; mention?: string; mentionDebut?: number; lune?: false | LunePlan; zoom?: Anime; vers?: [number, number]; eclairs?: number[]; brume?: number; ambiance?: 'vent' | 'vagues' | null; volume?: number; sousTitres?: boolean; noir?: Anime; etoiles?: boolean; children?: React.ReactNode}> = ({ciel = 'brume', etoiles = true, titre, italique, titreDebut = -1, date, mention, mentionDebut = 0.3, lune = {}, zoom, vers = [540, 1000], eclairs = [], brume = 1, ambiance = 'vent', volume = 0.35, sousTitres = true, noir = 0, children}) => {
 	usePolicesA();
-	const t = useTA(), tv = useTempsVideo();
-	const [c0, c1, c2] = CIELS[ciel];
-	// 3.34 : on avance vraiment vers le lieu (le double d'avant), caméra à la main ; chaque plan sort du noir en se posant, un éclair fait trembler l'image
-	const arr = useArrivee(1.1), z = val(zoom, t, 1, 1.2) * (1 + pousse(t, 0.034, 0.22)) * (1.14 - 0.14 * arr.k);
-	const sway = {x: Math.sin(tv * 0.5) * 9 + Math.sin(tv * 1.7) * 3, y: Math.cos(tv * 0.37) * 7 + Math.sin(tv * 2.3) * 2}, tremble = eclairs.reduce((s, x) => s || secousse(t - x, 0.7), '');
-	const ecl = eclairs.reduce((a, e) => Math.max(a, t >= e && t < e + 0.5 ? (1 - (t - e) / 0.5) * (Math.sin((t - e) * 60) > -0.3 ? 1 : 0.3) : 0), 0);
-	const debutPlan = tv - t, longueur = 24;
-	const kt = entreA(t, titreDebut, titreDebut + 1.2), km = entreA(t, mentionDebut, mentionDebut + 0.6);
+	const t = useTA(), tv = useTempsVideo(), M = MONDES[ciel], debutPlan = tv - t, longueur = 24;
+	// la caméra s'approche des lieux ; les nuages et la lune, si loin, ne grossissent que si le plan le demande (`zoom`)
+	const arr = useArrivee(1.1), zoome = val(zoom, t, 1, 1.2), z = zoome * (1 + pousse(t, 0.034, 0.22)) * (1.14 - 0.14 * arr.k), zc = 1 + (zoome - 1) * 0.42;
+	const sway = {x: Math.sin(tv * 0.5) * 9 + Math.sin(tv * 1.7) * 3, y: Math.cos(tv * 0.37) * 7 + Math.sin(tv * 2.3) * 2}, coeur = Math.pow(Math.max(0, Math.sin(tv * 4.4)), 6), tremble = eclairs.reduce((s, x) => s || secousse(t - x, 0.7), '');
+	// un éclair frappe deux fois, puis s'éteint : le ciel et les lieux passent vraiment en pleine lumière
+	const frappe = (d: number) => (d < 0 || d > 0.75 ? 0 : d < 0.05 ? 1 : d < 0.1 ? 0.22 : d < 0.17 ? 0.95 : 0.8 * (1 - (d - 0.17) / 0.58) ** 2), ecl = eclairs.reduce((a, e) => Math.max(a, frappe(t - e)), 0), foudre = eclairs.findIndex((e) => t >= e && t < e + 0.36);
+	const L = lune ? {x: 790, y: 560, r: 105, ...lune} : null, vl = L ? val(L.voile, t, 0) : 1, rouge = !!L && (L.rouge || ciel === 'lune_rouge');
+	const temps = useMemo(() => ({heure: M.heure, loin: M.loin, eclair: Math.round(ecl * 20) / 20, neige: ciel === 'neige', brume: M.brume, mer: M.mer, astre: L ? ([L.x, L.y, 1 - vl] as [number, number, number]) : null}), [M, Math.round(ecl * 20), L && L.x, L && L.y, Math.round(vl * 20)]);
+	const km = entreA(t, mentionDebut, mentionDebut + 0.4);
 	// la date se lit sur un téléphone : 44 au plus, plus petite seulement si elle est longue (elle tient sur une ligne de 940)
-	const tailleDate = date ? Math.min(44, Math.floor(940 / (date.length * 0.78))) : 44;
-	const nd = date ? Math.floor(entreA(t, titreDebut + 0.2, titreDebut + 0.2 + date.length * 0.05, 0, date.length + 1, Easing.linear)) : 0;
+	const tailleDate = date ? Math.min(44, Math.floor(880 / (date.length * 0.78))) : 44;
 	return (
-		<AbsoluteFill style={{background: c0, overflow: 'hidden', transform: tremble || undefined}}>
-			{ambiance && <AmbianceBoucle fichier={`sons/${ambiance}.wav`} volume={volume} decalage={debutPlan} longueur={longueur} />}
-			<AbsoluteFill style={{background: `linear-gradient(180deg, ${c0} 0%, ${c1} 45%, ${c2} 68%, ${c0} 100%)`}} />
-			<svg viewBox="0 0 1080 1920" width={1080} height={1920} style={{position: 'absolute', inset: 0}}>
-				<g transform={`translate(${vers[0] + sway.x} ${vers[1] + sway.y}) scale(${z}) translate(${-vers[0]} ${-vers[1]})`}>
-					{etoiles && Array.from({length: ciel === 'foret' ? 60 : 180}).map((_, i) => <rect key={i} x={hasard(i) * 1080} y={hasard(i + 99) * 1000} width={2} height={2} fill="#dce6ff" opacity={hasard(i + 5) * 0.5 * (0.7 + 0.3 * Math.sin(t * 2 + i))} />)}
-					{lune && <LunePeur {...lune} />}
-					{children}
-				</g>
-			</svg>
-			{brume > 0 && <><Brume y={1180} force={0.22 * brume} graine={1} /><Brume y={1260} force={0.28 * brume} vitesse={-9} graine={5} /><Brume y={950} force={0.1 * brume} vitesse={6} graine={9} /></>}
-			{ciel === 'neige' && <svg width={1080} height={1920} style={{position: 'absolute', inset: 0}}>{Array.from({length: 120}).map((_, i) => { const q = (t * (0.05 + hasard(i) * 0.06) + hasard(i + 3)) % 1; return <circle key={i} cx={(hasard(i + 8) * 1080 + Math.sin(t + i) * 30)} cy={q * 1920} r={2 + hasard(i + 1) * 4} fill="#fff" opacity={0.7} />; })}</svg>}
-			{(ciel === 'pluie' || ciel === 'orage') && <svg width={1080} height={1920} style={{position: 'absolute', inset: 0, opacity: 0.35}}>{Array.from({length: 140}).map((_, i) => { const q = (t * 1.6 + hasard(i)) % 1; const x = hasard(i + 4) * 1200 - 60; return <path key={i} d={`M ${x} ${q * 2000 - 80} l -14 60`} stroke="#bcd0ff" strokeWidth={2} />; })}</svg>}
-			{ecl > 0 && <AbsoluteFill style={{background: '#dfe8ff', opacity: ecl * 0.55, mixBlendMode: 'screen'}} />}
-			<AbsoluteFill style={{background: `radial-gradient(${(1250 - 60 * Math.pow(Math.max(0, Math.sin(tv * 4.4)), 6)).toFixed(0)}px ${(1250 - 60 * Math.pow(Math.max(0, Math.sin(tv * 4.4)), 6)).toFixed(0)}px at 50% 47%, rgba(0,0,0,0) 40%, rgba(0,0,0,.8) 100%)`}} />
-			{arr.k < 1 && <AbsoluteFill style={{background: '#000', opacity: 0.55 * (1 - doux(arr.f / 0.35))}} />}
-			{val(noir, t, 0) > 0 && <AbsoluteFill style={{background: '#000', opacity: val(noir, t, 0, 0.6)}} />}
-			{date && <AbsoluteFill style={{alignItems: 'center', paddingTop: 190, pointerEvents: 'none'}}><div style={{fontFamily: INSTRUMENT, fontWeight: 700, fontSize: tailleDate, letterSpacing: tailleDate * 0.14, color: '#b4c2dd', textTransform: 'uppercase', whiteSpace: 'nowrap', textShadow: '0 2px 10px #000'}}>{date.slice(0, nd)}<span style={{opacity: t >= titreDebut && nd <= date.length && Math.sin(t * 12) > 0 ? 1 : 0}}>▍</span></div></AbsoluteFill>}
-			{titre && (
-				<AbsoluteFill style={{alignItems: 'center', paddingTop: date ? 264 : 190, pointerEvents: 'none'}}>
-					<div style={{width: 900, textAlign: 'center', fontFamily: CALADEA, fontWeight: 700, fontSize: 76, lineHeight: 1.06, color: '#e9ecf5', opacity: kt, filter: `blur(${(1 - kt) * 10}px)`, letterSpacing: (1 - kt) * 6, textShadow: '0 0 30px rgba(160,180,255,.25), 0 4px 12px #000'}}>
-						{insec(titre)}{italique && <><br /><em style={{fontStyle: 'italic', color: '#c9d2ea'}}>{insec(italique)}</em></>}
-					</div>
+		<TempsCtx.Provider value={temps}>
+			<AbsoluteFill style={{background: M.fond[0], overflow: 'hidden', transform: tremble || undefined}}>
+				{ambiance && <AmbianceBoucle fichier={`sons/${ambiance}.wav`} volume={volume} decalage={debutPlan} longueur={longueur} />}
+				<FondCiel M={M} etoiles={etoiles ? M.etoiles : 0} />
+				<AbsoluteFill style={{transform: `translate(${Math.round(sway.x * 0.3)}px, ${Math.round(sway.y * 0.3)}px)${Math.abs(zc - 1) > 0.0005 ? ` scale(${zc.toFixed(5)})` : ''}`, transformOrigin: `${vers[0]}px ${vers[1]}px`, willChange: 'transform'}}>
+					<Nuages M={M} t={t} lune={L} clair={1 - vl} eclair={ecl}>{L && <svg width={1080} height={1920} style={{position: 'absolute', inset: 0}}><LunePeur {...L} rouge={rouge} /></svg>}</Nuages>
+					{foudre >= 0 && <svg width={1080} height={1920} style={{position: 'absolute', inset: 0}}><Foudre graine={foudre * 7 + Math.round(debutPlan * 3) + 3} k={ecl} x={foudre % 2 ? 760 : 300} bas={1060} /></svg>}
 				</AbsoluteFill>
-			)}
-			{mention && <AbsoluteFill style={{alignItems: 'center', paddingTop: (date ? 74 : 0) + (titre ? (italique ? 410 : 330) : 190), pointerEvents: 'none'}}><div style={{opacity: km, transform: `scale(${0.9 + 0.1 * km})`, fontFamily: INSTRUMENT, fontWeight: 700, fontSize: 34, letterSpacing: 5, color: '#ff8f7a', textTransform: 'uppercase', border: '2px solid #ff8f7a88', borderRadius: 10, padding: '8px 22px', background: 'rgba(0,0,0,.35)'}}>{mention}</div></AbsoluteFill>}
-			{sousTitres && <SousTitresPeur />}
-		</AbsoluteFill>
+				<svg viewBox="0 0 1080 1920" width={1080} height={1920} style={{position: 'absolute', inset: 0}}>
+					<g transform={`translate(${vers[0] + sway.x} ${vers[1] + sway.y}) scale(${z}) translate(${-vers[0]} ${-vers[1]})`}>{children}</g>
+				</svg>
+				{brume > 0 && <><NappeBrume t={tv} y={1210} force={0.34 * brume * M.epais} v={15} couleur={M.brume} depart={300} /><NappeBrume t={tv} y={1330} h={520} force={0.3 * brume * M.epais} v={-22} couleur={M.brume} depart={900} miroir /></>}
+				{ciel === 'neige' && <Neige t={tv} />}
+				{(ciel === 'pluie' || ciel === 'orage') && <Pluie t={tv} force={ciel === 'pluie' ? 1.15 : 0.85} />}
+				{ecl > 0 && <AbsoluteFill style={{background: '#dfe8ff', opacity: ecl * 0.14}} />}
+				<Toile l={1240} h={2080} cle="vignette" peindre={VIGNETTE} style={{left: -80, top: -80, transform: coeur > 0.03 ? `scale(${(1 - 0.03 * coeur).toFixed(4)})` : undefined}} />
+				{arr.k < 1 && <AbsoluteFill style={{background: '#000', opacity: 0.55 * (1 - doux(arr.f / 0.35))}} />}
+				{val(noir, t, 0) > 0 && <AbsoluteFill style={{background: '#000', opacity: val(noir, t, 0, 0.6)}} />}
+				{date && <AbsoluteFill style={{alignItems: 'center', paddingTop: 190, pointerEvents: 'none'}}><DatePeur texte={date} t={t} debut={titreDebut + 0.2} taille={tailleDate} /></AbsoluteFill>}
+				{titre && <AbsoluteFill style={{alignItems: 'center', paddingTop: date ? 276 : 190, pointerEvents: 'none'}}><TitrePeur texte={insec(titre)} t={t - titreDebut} />{italique && <TitrePeur texte={insec(italique)} t={t - titreDebut} italique retard={0.35} />}</AbsoluteFill>}
+				{mention && km > 0 && <AbsoluteFill style={{alignItems: 'center', paddingTop: (date ? 86 : 0) + (titre ? (italique ? 420 : 340) : 190), pointerEvents: 'none'}}><MentionPeur texte={mention} k={km} /></AbsoluteFill>}
+				{sousTitres && <SousTitresPeur />}
+			</AbsoluteFill>
+		</TempsCtx.Provider>
 	);
 };
 
-// ---------- les lieux (silhouettes) ----------
-/** la mer de nuit, avec le reflet de la lune (`refletX`) et des vagues qui bougent */
+// ---------- les lieux, en vraie 3D ----------
+/** la vraie mer de nuit : ses vagues renvoient le ciel et la lune (`refletX` = là où la lune se reflète) ; `agitee` : 1 calme, 2 houle, 3 tempête */
 export const MerPeur: React.FC<{y?: number; refletX?: number; agitee?: number}> = ({y = 1240, refletX = 790, agitee = 1}) => {
-	const t = useTA();
-	return (
-		<g>
-			<rect x={-300} y={y} width={1700} height={1200} fill="url(#mer-peur)" />
-			<defs><linearGradient id="mer-peur" y1="0" y2="1"><stop offset="0" stopColor="#16243a" /><stop offset="1" stopColor="#03060c" /></linearGradient></defs>
-			{Array.from({length: 46}).map((_, i) => { const yy = y + 10 + i * 10, w = (1 - i / 46) * (110 + hasard(i) * 130); return <rect key={i} x={refletX - w / 2 + Math.sin(t * 1.5 + i) * 18 * agitee} y={yy} width={w} height={2.5} fill="#d2dcf0" opacity={0.28 * (1 - i / 46)} />; })}
-			{Array.from({length: 8}).map((_, i) => <path key={'v' + i} d={`M ${-100 + ((i * 180 + t * 25 * agitee) % 1300)} ${y + 30 + i * 40} q 30 -8 60 0`} stroke="#5a6f90" strokeWidth={2} fill="none" opacity={0.35} />)}
-		</g>
-	);
+	const tv = useTempsVideo(), T = useTemps(), a = T.astre, M = T.mer || MONDES.brume.mer, e = T.eclair, C = e > 0.02 ? {...M, ciel: '#6c82ac', haut: '#334463', air: '#5b6f97'} : M;
+	return <MerSVG t={tv} y={y} couleurs={C} agitee={agitee} lune={[refletX, a ? Math.max(260, y - a[1]) : 520]} brille={a ? 0.12 + 0.88 * a[2] : 0.1} />;
+};
+/** quelqu'un passe derrière une vitre éclairée : `k` de 0 à 1 */
+const PasseDerriere: React.FC<{coins?: number[][]; k: number}> = ({coins, k}) => {
+	const id = 'v' + useId().replace(/[^a-zA-Z0-9]/g, ''); if (!coins || k < 0 || k > 1) return null;
+	const xs = coins.map((c) => c[0]), ys = coins.map((c) => c[1]), x0 = Math.min(...xs), l = Math.max(...xs) - x0, y0 = Math.min(...ys), h = Math.max(...ys) - y0, x = x0 - l * 0.45 + k * l * 1.9;
+	return <g clipPath={`url(#${id})`}><defs><clipPath id={id}><polygon points={coins.map((c) => c.join(',')).join(' ')} /></clipPath></defs><path transform={`translate(${x.toFixed(1)} ${(y0 + h * (0.2 + 0.015 * Math.sin(k * 26))).toFixed(1)}) scale(${(h / 100).toFixed(3)})`} d="M 0 0 C 13 0 19 9 18 21 C 17 32 11 38 9 41 C 9 46 14 48 24 51 C 36 55 38 66 38 100 L -38 100 C -38 66 -36 55 -24 51 C -14 48 -9 46 -9 41 C -11 38 -17 32 -18 21 C -19 9 -13 0 0 0 Z" fill="#120a05" opacity={0.93} /></g>;
 };
 /**
  * le phare et la maison du gardien sur leur rocher. `lanterne` (0 à 1) = la lumière du haut ; `faisceau` = elle tourne ;
- * `fenetre` (0 à 1) = la fenêtre de la maison s'allume ; `ombre` = une ombre passe derrière la fenêtre (temps du plan).
+ * `fenetre` (0 à 1) = la fenêtre de la maison s'allume ; `ombre` = une ombre passe derrière la fenêtre (temps du plan) ; `maison` = false : le phare seul.
  */
 export const Phare: React.FC<{x?: number; y?: number; s?: number; lanterne?: Anime; faisceau?: boolean; fenetre?: Anime; ombre?: number; maison?: boolean}> = ({x = 420, y = 1160, s = 1.3, lanterne = 0, faisceau, fenetre = 0, ombre, maison = true}) => {
-	const t = useTA(), L = val(lanterne, t, 0, 0.2), F = val(fenetre, t, 0, 0.15);
-	const clignote = F > 0 ? F * (0.92 + 0.08 * Math.sin(t * 23) * Math.sin(t * 7)) : 0;
-	const oX = ombre !== undefined && t > ombre ? ((t - ombre) / 1.6) : -1;
+	const t = useTA(), tv = useTempsVideo(), L = val(lanterne, t, 0, 0.2), F = maison ? val(fenetre, t, 0, 0.15) : 0, nom = maison ? 'phare' : 'phare-seul', f = F * (0.93 + 0.07 * Math.sin(t * 23) * Math.sin(t * 7)), P = (LIEUX[nom] && LIEUX[nom].lanterne) || [0, -452];
+	const a = t * 1.1 + 0.4, w = Math.cos(a), devant = Math.sin(a), tour = faisceau ? 0.72 + 0.28 * Math.max(0, devant) ** 6 : 1;
+	const rayon = (d: number, k: number) => { const long = 1500 * Math.abs(d) + 30, sens = Math.sign(d) || 1; return [1, 0.66, 0.36].map((e, i) => <path key={i} d={`M ${P[0]} ${P[1] - 7 * e} L ${P[0] + sens * long} ${P[1] - 7 * e - long * 0.052 * e - 26 * e} L ${P[0] + sens * long} ${P[1] + 7 * e + long * 0.052 * e + 26 * e} L ${P[0]} ${P[1] + 7 * e} Z`} fill={`url(#rayon-phare-${sens > 0 ? 'd' : 'g'})`} opacity={0.16 * k * L} />); };
 	return (
 		<g transform={`translate(${x} ${y}) scale(${s})`}>
-			{L > 0 && faisceau && (() => { const w = Math.cos(t * 1.1); return <path d="M 0 -450 L 1500 -540 L 1500 -360 Z" fill="#ffe7a8" opacity={(0.1 + 0.12 * (1 - Math.abs(w))) * L} transform={`translate(0 -450) scale(${w} 1) translate(0 450)`} />; })()}
-			<path d="M -420 0 L -300 -40 L -120 -60 L 60 -70 L 200 -50 L 340 -20 L 400 40 L 420 120 L -420 120 Z" fill={NUIT} />
-			<path d="M -62 0 L -38 -400 L 38 -400 L 62 0 Z" fill="#0b101c" />
-			{[[-340, -280], [-200, -140], [-60, -10]].map(([a, b], i) => { const k1 = (a + 400) / 400, k2 = (b + 400) / 400; return <path key={i} d={`M ${-38 - 24 * k1} ${a} L ${38 + 24 * k1} ${a} L ${38 + 24 * k2} ${b} L ${-38 - 24 * k2} ${b} Z`} fill="rgba(120,30,30,.35)" />; })}
-			<path d="M 20 -400 L 62 0 L 38 0 L 10 -400 Z" fill="rgba(170,190,230,.12)" />
-			<rect x={-60} y={-420} width={120} height={22} fill="#0b101c" />
-			<rect x={-34} y={-480} width={68} height={62} fill="#0b101c" />
-			<rect x={-26} y={-472} width={52} height={44} fill={L > 0 ? `rgba(255,214,120,${0.25 + 0.75 * L})` : 'rgba(120,140,170,.22)'} />
-			{L > 0 && <circle cx={0} cy={-450} r={160} fill="url(#lanterne-peur)" opacity={L} />}
-			<defs><radialGradient id="lanterne-peur"><stop offset="0" stopColor="#ffd98a" stopOpacity={0.55} /><stop offset="0.4" stopColor="#ffc35a" stopOpacity={0.18} /><stop offset="1" stopColor="#ffc35a" stopOpacity={0} /></radialGradient></defs>
-			<path d="M 0 -472 L 0 -428" stroke="#0b101c" strokeWidth={5} />
-			<path d="M -44 -478 L 0 -520 L 44 -478 Z" fill="#0b101c" />
-			{maison && <g>
-				<rect x={60} y={-105} width={230} height={110} fill="#0a0e18" />
-				<path d="M 45 -100 L 175 -180 L 305 -100 Z" fill="#0a0e18" /><rect x={230} y={-170} width={26} height={50} fill="#0a0e18" />
-				{clignote > 0 && <circle cx={180} cy={-70} r={220} fill="url(#fenetre-peur)" opacity={clignote} />}
-				<defs><radialGradient id="fenetre-peur"><stop offset="0" stopColor="#ffbe5a" stopOpacity={0.55} /><stop offset="0.3" stopColor="#ffa03c" stopOpacity={0.18} /><stop offset="1" stopColor="#ff8c28" stopOpacity={0} /></radialGradient></defs>
-				<rect x={154} y={-100} width={52} height={62} fill={clignote > 0 ? `rgba(255,214,120,${0.3 + 0.7 * clignote})` : '#141b2b'} />
-				{oX >= 0 && oX <= 1 && <ellipse cx={154 + oX * 52} cy={-72} rx={14} ry={26} fill="#0a0e18" opacity={0.85} />}
-				<path d="M 180 -100 L 180 -38 M 154 -70 L 206 -70" stroke="#0a0e18" strokeWidth={5} />
-				<rect x={90} y={-70} width={36} height={44} fill="#141b2b" />
-			</g>}
+			{L > 0 && faisceau && <><defs>{(['d', 'g'] as const).map((c) => <linearGradient key={c} id={`rayon-phare-${c}`} x1={c === 'd' ? 0 : 1} x2={c === 'd' ? 1 : 0} y1="0" y2="0"><stop offset="0" stopColor="#fff3cf" stopOpacity={1} /><stop offset="0.35" stopColor="#ffe9b4" stopOpacity={0.55} /><stop offset="1" stopColor="#ffe4a6" stopOpacity={0} /></linearGradient>)}</defs>{rayon(w, 0.75 + 0.25 * devant)}{rayon(-w, 0.75 - 0.25 * devant)}</>}
+			<Lieu nom={nom} x={0} y={0} lumieres={[{nom: `${nom}-lanterne`, force: L * tour}, ...(maison ? [{nom: 'phare-fenetre', force: f}] : [])]} />
+			{maison && f > 0 && ombre !== undefined && <PasseDerriere coins={LIEUX.phare && LIEUX.phare.fenetre} k={(t - ombre) / 1.6} />}
+			{L > 0 && faisceau && devant > 0.55 && <ellipse cx={P[0]} cy={P[1]} rx={15 * devant ** 3} ry={11 * devant ** 3} fill="#fffaf0" opacity={L} />}
+			<Ecume nom={nom} t={tv} />
 		</g>
 	);
 };
-/** une maison abandonnée (volets, toit penché) ; `fenetre` = l'une des fenêtres s'allume ; `porte` (0 à 1) = la porte s'entrouvre (sur une pièce éclairée, ou noire si `allumee` = false) */
+/** une maison abandonnée ; `fenetre` = une fenêtre du haut s'allume ; `porte` (0 à 1) = la porte s'ouvre (sur une pièce éclairée, ou noire si `allumee` = false) ; `ombre` = quelqu'un passe derrière la fenêtre (temps du plan) */
 export const MaisonPeur: React.FC<{x?: number; y?: number; s?: number; fenetre?: Anime; porte?: Anime; ombre?: number; allumee?: boolean}> = ({x = 540, y = 1240, s = 1, fenetre = 0, porte = 0, ombre, allumee = true}) => {
-	const t = useTA(), F = val(fenetre, t, 0, 0.15), P = val(porte, t, 0, 1.2);
-	const fl = F * (0.9 + 0.1 * Math.sin(t * 19) * Math.sin(t * 5));
-	const oX = ombre !== undefined && t > ombre ? (t - ombre) / 1.8 : -1;
+	const t = useTA(), T = useTemps(), F = val(fenetre, t, 0, 0.15), P = Math.min(1, Math.max(0, val(porte, t, 0, 1.2))) * 5, f = F * (0.93 + 0.07 * Math.sin(t * 19) * Math.sin(t * 5)), avecPorte = porte !== 0, n = Math.floor(P), r = P - n, lampe = 0.94 + 0.06 * Math.sin(t * 11) * Math.sin(t * 3.7);
+	const pas = [1, 2, 3, 4, 5], dessus = avecPorte ? pas.map((i) => ({nom: `maison-porte-${i}`, force: i === n ? 1 : i === n + 1 ? r : 0})) : [], lueur = avecPorte && allumee ? pas.map((i) => ({nom: `maison-lueur-${i}`, force: lampe * (i === n ? 1 - (n < 5 ? r : 0) : i === n + 1 ? r : 0)})) : [];
 	return (
 		<g transform={`translate(${x} ${y}) scale(${s})`}>
-			{fl > 0 && <circle cx={120} cy={-330} r={260} fill="url(#fenetre-peur2)" opacity={fl} />}
-			<defs><radialGradient id="fenetre-peur2"><stop offset="0" stopColor="#ffbe5a" stopOpacity={0.5} /><stop offset="1" stopColor="#ff8c28" stopOpacity={0} /></radialGradient></defs>
-			<path d="M -260 0 L -260 -420 L 0 -600 L 270 -410 L 260 0 Z" fill="#0a0d16" />
-			<path d="M -300 -400 L 0 -625 L 310 -395" stroke="#0a0d16" strokeWidth={26} fill="none" strokeLinejoin="round" />
-			<rect x={150} y={-620} width={40} height={110} fill="#0a0d16" />
-			{[[-170, -330], [120, -330], [-170, -170]].map(([a, b], i) => <g key={i}>
-				<rect x={a - 40} y={b - 50} width={80} height={100} fill={i === 1 && fl > 0 ? `rgba(255,210,120,${0.35 + 0.65 * fl})` : '#121a2a'} />
-				{i === 1 && oX >= 0 && oX <= 1 && <ellipse cx={a - 40 + oX * 80} cy={b} rx={16} ry={34} fill="#0a0d16" opacity={0.9} />}
-				<path d={`M ${a} ${b - 50} L ${a} ${b + 50} M ${a - 40} ${b} L ${a + 40} ${b}`} stroke="#0a0d16" strokeWidth={6} />
-				<path d={`M ${a - 62} ${b - 50} L ${a - 42} ${b - 50} L ${a - 42} ${b + 50} L ${a - 66} ${b + 54} Z`} fill="#0a0d16" transform={i === 2 ? `rotate(${12 + Math.sin(t * 1.3) * 3} ${a - 42} ${b - 50})` : undefined} />
-			</g>)}
-			<rect x={60} y={-230} width={110} height={230} fill="#05070c" />
-			{P > 0 && <path d={`M 60 -230 L ${60 + 110 * (1 - P * 0.6)} ${-230 - P * 10} L ${60 + 110 * (1 - P * 0.6)} ${P * 10} L 60 0 Z`} fill="#141b2b" />}
-			{P > 0 && <path d={`M ${60 + 110 * (1 - P * 0.6)} -225 L 170 -230 L 170 0 L ${60 + 110 * (1 - P * 0.6)} -5 Z`} fill={allumee ? '#ffcf7a' : '#000000'} opacity={(allumee ? 0.55 : 0.9) * P} />}
-			<path d="M -320 0 L 340 0" stroke="#05070c" strokeWidth={14} />
+			<Lieu nom={T.neige ? 'sol-neige' : 'sol-herbe'} x={0} y={0} fond={0.35} />
+			<Lieu nom="maison" x={0} y={0} dessus={dessus} lumieres={[...(fenetre !== 0 ? [{nom: 'maison-fenetre', force: f}] : []), ...lueur]} />
+			{f > 0 && ombre !== undefined && <PasseDerriere coins={LIEUX.maison && LIEUX.maison.fenetre} k={(t - ombre) / 1.8} />}
 		</g>
 	);
 };
-/** une rangée d'arbres morts en silhouette ; `yeux` = deux yeux qui s'allument entre les arbres (temps du plan) */
+/** deux yeux de bête dans le noir : ils s'ouvrent, fixent et clignent */
+const YeuxBete: React.FC<{x: number; y: number; t: number; debut: number}> = ({x, y, t, debut}) => {
+	const id = 'y' + useId().replace(/[^a-zA-Z0-9]/g, ''), q = (t - debut) % 3.2; if (t < debut) return null;
+	const o = entreA(t, debut, debut + 0.35) * (q > 2.86 && t - debut > 1 ? Math.abs(Math.cos(((q - 2.86) / 0.34) * Math.PI)) : 1), h = 9.5 * o, dx = Math.sin(t * 0.7) * 1.6;
+	return <g transform={`translate(${x} ${y + Math.sin(t * 0.9) * 2}) scale(1.35)`}><defs><radialGradient id={id} cx="0.5" cy="0.42" r="0.6"><stop offset="0" stopColor="#fff3a6" /><stop offset="0.4" stopColor="#f2bd2e" /><stop offset="0.82" stopColor="#8d5210" /><stop offset="1" stopColor="#2a1604" /></radialGradient></defs>
+		{[-1, 1].map((c) => <g key={c} transform={`translate(${c * 23} 0) rotate(${c * 9})`}><clipPath id={id + (c > 0 ? 'd' : 'g')}><path d={`M -14 0 Q 0 ${-h * 1.9} 14 0 Q 0 ${h * 1.5} -14 0 Z`} /></clipPath><g clipPath={`url(#${id + (c > 0 ? 'd' : 'g')})`}><rect x={-16} y={-14} width={32} height={28} fill="#1b0e04" /><circle cx={dx} cy={0} r={11.5} fill={`url(#${id})`} /><ellipse cx={dx} cy={0} rx={2.5} ry={9} fill="#060302" /><circle cx={dx - 3.6} cy={-4} r={1.9} fill="#fffef2" /></g></g>)}</g>;
+};
+/** des arbres morts, sur un vrai sol de bois ; `loin` = une rangée du fond, noyée dans la brume ; `yeux` = deux yeux qui s'allument entre les arbres (temps du plan) */
 export const ArbresMorts: React.FC<{y?: number; n?: number; graine?: number; loin?: boolean; yeux?: number}> = ({y = 1260, n = 6, graine = 1, loin, yeux}) => {
-	const t = useTA();
-	const arbre = (x: number, h: number, i: number) => {
-		const b = (k: number) => hasard(i * 13 + k + graine);
-		const sway = Math.sin(t * 0.8 + i) * 2;
-		return (
-			<g key={i} transform={`translate(${x} ${y}) rotate(${sway})`} stroke={loin ? '#0d1422' : NUIT} strokeLinecap="round" fill="none">
-				<path d={`M 0 0 L ${b(1) * 20 - 10} ${-h}`} strokeWidth={26} />
-				{[0.45, 0.6, 0.75, 0.88].map((k, j) => { const s = j % 2 ? 1 : -1, l = h * (0.35 - k * 0.2); return <path key={j} d={`M ${(b(1) * 20 - 10) * k} ${-h * k} q ${s * l * 0.5} ${-l * 0.2} ${s * l} ${-l * (0.4 + b(j + 4) * 0.5)}`} strokeWidth={14 - j * 2.5} />; })}
-			</g>
-		);
-	};
+	const t = useTA(), tv = useTempsVideo(), T = useTemps(), R = Array.from({length: n}, (_, i) => ({i, x: -60 + (i + 0.3 * hasard(i + graine)) * (1200 / n), h: (loin ? 400 : 640) * (0.7 + 0.5 * hasard(i * 7 + graine)), g: 1 + Math.floor(hasard(i * 5 + graine * 3 + 1) * 4.999)})).sort((a, b) => a.h - b.h), moitie = Math.floor(n / 2);
+	const arbre = (a: (typeof R)[number]) => <Lieu key={a.i} nom={`arbre-${a.g}`} x={a.x} y={y + (a.h - 500) * 0.05} s={a.h / 640} miroir={hasard(a.i + graine * 11) > 0.5} tourne={Math.sin(tv * 0.8 + a.i) * 0.45} loin={loin} />;
 	return (
 		<g>
-			{Array.from({length: n}).map((_, i) => arbre(-60 + (i + 0.3 * hasard(i + graine)) * (1200 / n), (loin ? 380 : 560) * (0.7 + 0.5 * hasard(i * 7 + graine)), i))}
-			{yeux !== undefined && t > yeux && (() => { const c = (t - yeux) % 3.2 < 0.12 ? 0.1 : 1, k = entreA(t, yeux, yeux + 0.8); return <g transform={`translate(560 ${y - 200})`} opacity={k}><ellipse cx={-22} cy={0} rx={10} ry={6 * c} fill="#ffe14d" /><ellipse cx={22} cy={0} rx={10} ry={6 * c} fill="#ffe14d" /><circle cx={0} cy={0} r={60} fill="#ffe14d" opacity={0.06} /></g>; })()}
-			<rect x={-300} y={y} width={1700} height={900} fill={NUIT} />
+			{!loin && <Lieu nom="lisiere" x={540} y={y - 40} loin />}
+			<Lieu nom={T.neige ? 'sol-neige' : 'sol-foret'} x={540} y={y} loin={loin} fond={0.55} />
+			{R.slice(0, moitie).map(arbre)}
+			{!loin && <BrumeSVG t={tv} y={y - 60} h={300} force={0.45} v={11} couleur={T.brume} depart={graine * 200} />}
+			{yeux !== undefined && <YeuxBete x={560} y={y - 200} t={t} debut={yeux} />}
+			{R.slice(moitie).map(arbre)}
 		</g>
 	);
 };
-/** une route vide et un lampadaire qui grésille */
+/** une vieille route vide et un lampadaire qui grésille (il éclaire vraiment le bitume) */
 export const RoutePeur: React.FC<{y?: number; lampadaire?: boolean}> = ({y = 1180, lampadaire = true}) => {
-	const t = useTA(), on = Math.sin(t * 37) * Math.sin(t * 3.1) > -0.6 ? 1 : 0.15;
+	const t = useTA(), T = useTemps(), on = Math.sin(t * 37) * Math.sin(t * 3.1) > -0.6 ? 0.94 + 0.06 * Math.sin(t * 61) : 0.1, nom = T.neige ? 'route-neige' : 'route';
 	return (
 		<g>
-			<path d={`M -200 1920 L 470 ${y} L 610 ${y} L 1280 1920 Z`} fill="#0b0f18" />
-			{Array.from({length: 7}).map((_, i) => { const q = ((i / 7) + t * 0.08) % 1, yy = y + q * q * 760, w = 4 + q * 22, h = 10 + q * 90; return <rect key={i} x={540 - w / 2} y={yy} width={w} height={h} fill="#c9b56a" opacity={0.6} />; })}
-			<rect x={-200} y={0} width={1500} height={y} fill="none" />
-			{lampadaire && <g transform={`translate(800 ${y + 140})`}>
-				<circle cx={-60} cy={-470} r={240} fill="#ffd27a" opacity={0.12 * on} />
-				<path d={`M -60 -440 L -200 140 L 80 140 Z`} fill="#ffd27a" opacity={0.08 * on} />
-				<path d="M 0 140 L 0 -480 Q 0 -500 -30 -500 L -70 -500" stroke={NUIT} strokeWidth={14} fill="none" />
-				<path d="M -95 -505 L -45 -505 L -55 -470 L -85 -470 Z" fill="#1a2030" /><rect x={-85} y={-472} width={30} height={8} fill="#ffe7a8" opacity={on} />
-			</g>}
+			<Lieu nom={nom} x={540} y={y + 170} fond={0.45} lumieres={lampadaire ? [{nom: `${nom}-lampe`, force: on * 0.95}] : []} />
+			{lampadaire && <Lieu nom="lampadaire" x={930} y={y + 330} s={1.12} lumieres={[{nom: 'lampadaire-lampe', force: on}]} />}
 		</g>
 	);
 };
-/** des tombes de travers et une grille rouillée */
-export const Cimetiere: React.FC<{y?: number; graine?: number}> = ({y = 1260, graine = 2}) => (
-	<g>
-		{Array.from({length: 7}).map((_, i) => { const x = 60 + i * 150 + hasard(i + graine) * 40, h = 120 + hasard(i * 3 + graine) * 90, r = (hasard(i + 9) - 0.5) * 14; return <g key={i} transform={`translate(${x} ${y + 10}) rotate(${r})`}>{i % 3 === 1 ? <path d={`M -12 0 L -12 ${-h} M -50 ${-h * 0.7} L 26 ${-h * 0.7}`} stroke={NUIT} strokeWidth={22} /> : <path d={`M -45 0 L -45 ${-h + 40} Q -45 ${-h} 0 ${-h} Q 45 ${-h} 45 ${-h + 40} L 45 0 Z`} fill={NUIT} />}</g>; })}
-		<g stroke={NUIT} strokeWidth={7}>{Array.from({length: 30}).map((_, i) => <path key={i} d={`M ${i * 38} ${y + 60} L ${i * 38} ${y - 90} l -8 -14 m 8 14 l 8 -14`} />)}<path d={`M -20 ${y - 40} L 1100 ${y - 40}`} /></g>
-		<rect x={-300} y={y + 50} width={1700} height={900} fill={NUIT} />
-	</g>
-);
-/** une horloge arrêtée (heure et minute fixes), qui apparaît en gros */
+/** un vieux cimetière : des tombes de pierre de travers, une grille de fer, l'herbe haute */
+export const Cimetiere: React.FC<{y?: number; graine?: number}> = ({y = 1260, graine = 2}) => {
+	const tv = useTempsVideo(), T = useTemps(), pierre = (i: number, x: number, dy: number, s: number, loin = false) => <Lieu key={i} nom={`tombe-${1 + ((i * 3 + graine) % 7)}`} x={x + hasard(i + graine) * 40} y={y + dy} s={s * (0.92 + 0.2 * hasard(i * 3 + graine))} miroir={hasard(i + 4) > 0.5} tourne={(hasard(i + 9) - 0.5) * 9} heure={loin ? {...T.heure, voile: 0.26} : undefined} />;
+	return (
+		<g>
+			<Lieu nom={T.neige ? 'sol-neige' : 'sol-herbe'} x={540} y={y + 40} fond={0.5} />
+			{[-60, 263, 586, 909].map((x, i) => <Lieu key={i} nom="grille" x={x} y={y - 96} s={0.675} loin />)}
+			{[110, 390, 640, 900].map((x, i) => pierre(i, x, -46, 0.62, true))}
+			<BrumeSVG t={tv} y={y - 30} h={260} force={0.5} v={-9} couleur={T.brume} depart={400} />
+			{[40, 330, 700, 980].map((x, i) => pierre(i + 4, x, 78 + (i % 2) * 26, 1.18))}
+		</g>
+	);
+};
+/** une vieille pièce, la nuit : papier peint taché, lambris, plancher, la lune par la fenêtre (le fond de l'horloge et de la table) ; `bougie` (0 à 1) = la bougie de la table éclaire le mur */
+export const PiecePeur: React.FC<{bougie?: Anime}> = ({bougie = 0}) => { const t = useTA(), b = val(bougie, t, 0, 0.6); return <g><rect x={-300} y={-300} width={1700} height={2600} fill="#05070c" /><Lieu nom="piece" x={540} y={960} s={1.06} lumieres={bougie !== 0 ? [{nom: 'piece-bougie', force: b * (0.86 + 0.09 * Math.sin(t * 13) * Math.sin(t * 4.3) + 0.05 * Math.sin(t * 27))}] : []} /></g>; };
+/** une vieille horloge arrêtée (heure et minute fixes), qui apparaît en gros */
 export const HorlogePeur: React.FC<{x?: number; y?: number; r?: number; heure?: number; minute?: number; debut?: number}> = ({x = 540, y = 820, r = 200, heure = 3, minute = 17, debut = 0}) => {
-	const t = useTA(), k = entreA(t, debut, debut + 1), tremble = t > debut + 1 && t < debut + 1.25 ? Math.sin(t * 90) * 3 : 0;
-	const ah = ((heure % 12) + minute / 60) * 30, am = minute * 6;
-	return (
-		<g transform={`translate(${x} ${y}) scale(${0.9 + 0.1 * k}) rotate(${tremble})`} opacity={k}>
-			<circle r={r + 26} fill="#2a1d14" stroke="#5a4028" strokeWidth={8} />
-			<circle r={r} fill="#d8ccb0" />
-			<circle r={r} fill="url(#taches-peur)" />
-			<defs><radialGradient id="taches-peur" cx="0.4" cy="0.4"><stop offset="0.6" stopColor="#000" stopOpacity={0} /><stop offset="1" stopColor="#3a2a14" stopOpacity={0.55} /></radialGradient></defs>
-			{Array.from({length: 12}).map((_, i) => { const a = (i / 12) * Math.PI * 2; return <path key={i} d={`M ${Math.sin(a) * r * 0.82} ${-Math.cos(a) * r * 0.82} L ${Math.sin(a) * r * 0.94} ${-Math.cos(a) * r * 0.94}`} stroke="#2a1d14" strokeWidth={i % 3 ? 5 : 10} />; })}
-			<path d={`M 0 0 L ${Math.sin((ah * Math.PI) / 180) * r * 0.5} ${-Math.cos((ah * Math.PI) / 180) * r * 0.5}`} stroke="#1a120a" strokeWidth={14} strokeLinecap="round" />
-			<path d={`M 0 0 L ${Math.sin((am * Math.PI) / 180) * r * 0.78} ${-Math.cos((am * Math.PI) / 180) * r * 0.78}`} stroke="#1a120a" strokeWidth={8} strokeLinecap="round" />
-			<circle r={12} fill="#1a120a" />
-			<path d={`M ${-r * 0.3} ${r * 0.1} L ${r * 0.25} ${-r * 0.35} M ${r * 0.05} ${r * 0.5} L ${r * 0.4} ${r * 0.2}`} stroke="#00000044" strokeWidth={3} />
-		</g>
-	);
+	const t = useTA(), T = useTemps(), k = entreA(t, debut, debut + 1), ref = useRef<HTMLCanvasElement>(null), N = ['horloge', 'aiguille-heure', 'aiguille-minute'], la = useImages(N.map((n) => `objets/lieu-${n}.webp`));
+	// elle se bloque : l'aiguille des minutes essaie d'avancer d'un cran, et retombe
+	const d = t - debut - 1, cran = d > 0 ? (d % 1 < 0.12 ? 3.2 * (d % 1) / 0.12 : d % 1 < 0.3 ? 3.2 * Math.exp(-((d % 1) - 0.12) * 26) * Math.cos(((d % 1) - 0.12) * 60) : 0) : 0, am = minute * 6 + Math.round(cran * 4) / 4, ah = ((heure % 12) + minute / 60) * 30, H: Heure = {...T.heure, gam: 1.05, voile: 0, sat: 0.8, mul: '#d3dbef'};
+	useLayoutEffect(() => {
+		const c = ref.current; if (!c || !la) return; const g = c.getContext('2d')!; g.setTransform(1.6, 0, 0, 1.6, 416, 416); g.clearRect(-260, -260, 520, 520);
+		const pose = (n: string) => { const F = LIEUX[n], i = alHeure(n, H); if (F && i) g.drawImage(i, F.x, F.y, F.l, F.h); }; pose('horloge');
+		for (const [n, a, z] of [['aiguille-heure', ah, 5], ['aiguille-minute', am, 8]] as const) { g.save(); g.shadowColor = 'rgba(20,10,4,.6)'; g.shadowBlur = z * 1.4; g.shadowOffsetX = z * 1.3; g.shadowOffsetY = z * 1.7; g.rotate((a * Math.PI) / 180); pose(n); g.restore(); }
+	}, [la, am, ah, H.mul]);
+	return <g transform={`translate(${x} ${y}) scale(${((r / 200) * (0.9 + 0.1 * k)).toFixed(4)})`} opacity={k}><foreignObject x={-260} y={-260} width={520} height={520}><canvas ref={ref} width={832} height={832} style={{display: 'block', width: 520, height: 520}} /></foreignObject></g>;
 };
-/** une table vue de face avec un repas resté là (assiettes, chaise renversée), dans la pénombre d'une bougie */
+/** la flamme d'une bougie, en `x`, `y` (la mèche) */
+const Flamme: React.FC<{x: number; y: number; t: number; h?: number}> = ({x, y, t, h = 58}) => {
+	const id = 'f' + useId().replace(/[^a-zA-Z0-9]/g, ''), p = Math.sin(t * 5.1) * 3 + Math.sin(t * 12.7) * 1.8, H = h * (0.94 + 0.07 * Math.sin(t * 9.3) + 0.05 * Math.sin(t * 21)), f = (l: number, a: number, b: number) => `M ${x} ${y - b} C ${x + l} ${y - b} ${x + l * 0.95 + p * 0.3} ${y - a * 0.42} ${x + p} ${y - a} C ${x - l * 0.95 + p * 0.3} ${y - a * 0.42} ${x - l} ${y - b} ${x} ${y - b} Z`;
+	return <g><defs><linearGradient id={id} x1="0" x2="0" y1="1" y2="0"><stop offset="0" stopColor="#4d7bff" stopOpacity={0.65} /><stop offset="0.18" stopColor="#ff9a2e" stopOpacity={0.92} /><stop offset="0.6" stopColor="#ffc24a" /><stop offset="1" stopColor="#ff8a1e" stopOpacity={0.85} /></linearGradient><linearGradient id={id + 'c'} x1="0" x2="0" y1="1" y2="0"><stop offset="0" stopColor="#ffcf6e" stopOpacity={0.4} /><stop offset="0.35" stopColor="#fffbe6" /><stop offset="1" stopColor="#ffe690" stopOpacity={0.9} /></linearGradient></defs><path d={f(12, H, 0)} fill={`url(#${id})`} /><path d={f(7, H * 0.7, 5)} fill={`url(#${id}c)`} /></g>;
+};
+/** une vraie table de bois avec un repas resté là (assiettes, pain, bouteille, gobelet couché), éclairée par sa bougie ; `chaise` = une chaise renversée devant */
 export const TablePeur: React.FC<{y?: number; debut?: number; chaise?: boolean}> = ({y = 1150, debut = 0, chaise = true}) => {
-	const t = useTA(), k = entreA(t, debut, debut + 1.2), fl = 0.85 + 0.15 * Math.sin(t * 13) * Math.sin(t * 4.3);
+	const t = useTA(), k = entreA(t, debut, debut + 1.2), fl = 0.86 + 0.09 * Math.sin(t * 13) * Math.sin(t * 4.3) + 0.05 * Math.sin(t * 27), F = (LIEUX['table-bougie'] && LIEUX['table-bougie'].flamme) || [3, -200];
+	return <g opacity={k}><Lieu nom="table" x={540} y={y} lumieres={[{nom: 'table-bougie', force: fl}]} /><Flamme x={540 + F[0]} y={y + F[1] + 6} t={t} />{chaise && <Lieu nom="table-chaise" x={540} y={y} />}</g>;
+};
+/** des traces de pas enfoncées dans la neige ou la boue, une à une, en allant vers `vers` */
+export const Empreintes: React.FC<{de?: [number, number]; vers?: [number, number]; n?: number; debut?: number; ecart?: number; couleur?: string}> = ({de = [300, 1500], vers = [640, 1000], n = 10, debut = 0, ecart = 0.35, couleur}) => {
+	const t = useTA(), T = useTemps(), id = 'e' + useId().replace(/[^a-zA-Z0-9]/g, ''), creux = couleur || (T.neige ? '#46597c' : '#07090f'), bord = T.neige ? '#dbe7fb' : '#5d6a80';
+	const semelle = 'M 0 -34 C 13 -34 18 -21 16 -6 C 15 4 10 8 10 15 C 11 24 12 40 0 42 C -12 40 -11 24 -10 15 C -10 8 -15 4 -16 -6 C -18 -21 -13 -34 0 -34 Z';
 	return (
-		<g opacity={k}>
-			<circle cx={540} cy={y - 220} r={480} fill="url(#bougie-peur)" opacity={fl} />
-			<defs><radialGradient id="bougie-peur"><stop offset="0" stopColor="#ffb14a" stopOpacity={0.45} /><stop offset="1" stopColor="#ff8c28" stopOpacity={0} /></radialGradient></defs>
-			<path d={`M 140 ${y - 60} L 940 ${y - 60} L 900 ${y - 20} L 180 ${y - 20} Z`} fill="#3a2616" />
-			<path d={`M 200 ${y - 20} L 200 ${y + 220} M 880 ${y - 20} L 880 ${y + 220}`} stroke="#24170c" strokeWidth={26} />
-			{[330, 540, 750].map((x, i) => <g key={i}><ellipse cx={x} cy={y - 70} rx={88} ry={20} fill="#cfc6b4" /><ellipse cx={x} cy={y - 74} rx={56} ry={12} fill="#a8916a" /></g>)}
-			<rect x={420} y={y - 150} width={12} height={78} fill="#b9b1a0" /><rect x={650} y={y - 140} width={24} height={70} rx={4} fill="#8fa3b5" opacity={0.7} />
-			<g transform={`translate(540 ${y - 200})`}><rect x={-14} y={0} width={28} height={110} fill="#efe6d2" /><path d={`M 0 -42 C 14 -20 10 -6 0 0 C -10 -6 -14 -20 0 -42 Z`} fill="#ffcf5a" transform={`scale(${fl} ${0.9 + 0.2 * fl})`} /></g>
-			{chaise && <g transform={`translate(960 ${y + 200}) rotate(-78)`} stroke="#24170c" strokeWidth={18} strokeLinecap="round" fill="none"><path d="M 0 0 L 0 -260 M 0 -130 L 120 -130 L 120 0 M 120 -130 L 120 -10" /></g>}
+		<g>
+			<defs><linearGradient id={id} x1="0.2" y1="0" x2="0.8" y2="1"><stop offset="0" stopColor="#02040a" stopOpacity={0.95} /><stop offset="0.45" stopColor={creux} stopOpacity={0.92} /><stop offset="1" stopColor={creux} stopOpacity={0.6} /></linearGradient></defs>
+			{Array.from({length: n}).map((_, i) => {
+				if (t < debut + i * ecart) return null; const q = i / Math.max(1, n - 1), s = 1 - q * 0.6, a = entreA(t, debut + i * ecart, debut + i * ecart + 0.16), x = de[0] + (vers[0] - de[0]) * q + (i % 2 ? 25 : -25) * s, y = de[1] + (vers[1] - de[1]) * q, ang = (Math.atan2((vers[1] - de[1]) * 1.6, vers[0] - de[0]) * 180) / Math.PI + 90 + (i % 2 ? 7 : -7);
+				// vue de biais : la semelle est écrasée en hauteur ; le bord du fond prend la lumière, l'autre reste à l'ombre
+				return <g key={i} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(s * 1.12).toFixed(3)} ${(s * 0.7).toFixed(3)}) rotate(${ang.toFixed(1)})`} opacity={a}><path d={semelle} transform="translate(3.4 4.6) scale(1.09)" fill={bord} opacity={0.55} /><path d={semelle} transform="translate(-2 -2.4) scale(1.07)" fill="#02040a" opacity={0.4} /><path d={semelle} fill={`url(#${id})`} /><path d="M -11 -14 H 11 M -12 -6 H 12 M -9 22 H 9 M -9 30 H 9" stroke={bord} strokeWidth={2.4} opacity={0.22} /></g>;
+			})}
 		</g>
 	);
 };
-/** des traces de pas qui apparaissent une à une dans la neige ou la boue, en allant vers `vers` */
-export const Empreintes: React.FC<{de?: [number, number]; vers?: [number, number]; n?: number; debut?: number; ecart?: number; couleur?: string}> = ({de = [300, 1500], vers = [640, 1000], n = 10, debut = 0, ecart = 0.35, couleur = '#0a0e18'}) => {
-	const t = useTA(), ang = (Math.atan2(vers[1] - de[1], vers[0] - de[0]) * 180) / Math.PI + 90;
-	return <g>{Array.from({length: n}).map((_, i) => { if (t < debut + i * ecart) return null; const q = i / (n - 1), s = 1 - q * 0.55, x = de[0] + (vers[0] - de[0]) * q + (i % 2 ? 22 : -22) * s, y = de[1] + (vers[1] - de[1]) * q; return <g key={i} transform={`translate(${x} ${y}) rotate(${ang}) scale(${s})`} opacity={entreA(t, debut + i * ecart, debut + i * ecart + 0.3) * 0.85}><ellipse cx={0} cy={0} rx={16} ry={30} fill={couleur} /><ellipse cx={0} cy={38} rx={12} ry={14} fill={couleur} /></g>; })}</g>;
+let FUMEES: HTMLCanvasElement[] | null = null;
+/** trois bouffées de vraie fumée, découpées dans la brume */
+const fumees = () => { if (FUMEES) return FUMEES; const b = brumeDe('#59657d'); if (!b) return null; FUMEES = [120, 520, 930].map((x0, i) => { const c = toileDe(160, 160), g = c.getContext('2d')!; g.drawImage(b, x0, 90 + i * 20, 230, 230, 0, 0, 160, 160); g.drawImage(b, x0 + 160, 70, 200, 200, 0, 0, 160, 160); g.globalCompositeOperation = 'destination-in'; const r = g.createRadialGradient(80, 80, 12, 80, 80, 78); r.addColorStop(0, 'rgba(0,0,0,1)'); r.addColorStop(0.55, 'rgba(0,0,0,.7)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 160, 160); return c; }); return FUMEES; };
+const Fumee: React.FC<{x: number; y: number; t: number; vent?: number}> = ({x, y, t, vent = 1}) => {
+	const ref = useRef<HTMLCanvasElement>(null), la = useImages(['objets/brume.webp']);
+	useLayoutEffect(() => { const c = ref.current, S = la && fumees(); if (!c || !S) return; const g = c.getContext('2d')!; g.clearRect(0, 0, 420, 260); for (let i = 0; i < 13; i++) { const u = (t * 0.17 + i / 13) % 1, r = 12 + 62 * u ** 0.8, n = Math.floor(t * 0.17 + i / 13); g.save(); g.globalAlpha = Math.min(1, u * 9) * (1 - u) ** 1.3 * 0.95; g.translate((vent > 0 ? 30 : 390) + vent * 330 * u ** 1.25, 226 - 150 * u ** 0.72 + 8 * Math.sin(u * 9 + i)); g.rotate(i * 1.7 + n + u * 1.4); g.drawImage(S[i % 3], -r, -r, 2 * r, 2 * r); g.restore(); } });
+	return <foreignObject x={vent > 0 ? x - 30 : x - 390} y={y - 226} width={420} height={260}><canvas ref={ref} width={420} height={260} style={{display: 'block'}} /></foreignObject>;
 };
-/** un bateau à vapeur en silhouette, qui passe au loin (de `de` à `a` en x, entre `debut` et `debut + duree`) */
+/** un bateau à vapeur qui passe au loin (de `de` à `a` en x, entre `debut` et `debut + duree`), ses hublots allumés avec `feu`, sa fumée derrière lui */
 export const BateauPeur: React.FC<{y?: number; de?: number; a?: number; debut?: number; duree?: number; s?: number; feu?: boolean}> = ({y = 1225, de = 1250, a = -250, debut = 0, duree = 8, s = 1, feu = true}) => {
-	const t = useTA(), x = de + (a - de) * entreA(t, debut, debut + duree, 0, 1, Easing.linear), roulis = Math.sin(t * 1.4) * 2;
+	const t = useTA(), x = de + (a - de) * entreA(t, debut, debut + duree, 0, 1, Easing.linear), roulis = Math.sin(t * 1.4) * 1.6, sens = a < de ? -1 : 1, F = (LIEUX.bateau && LIEUX.bateau.cheminee) || [-32, -113];
 	return (
-		<g transform={`translate(${x} ${y}) scale(${s}) rotate(${roulis})`}>
-			<path d="M -160 0 L 170 0 L 140 40 L -140 40 Z" fill={NUIT} />
-			<rect x={-90} y={-40} width={170} height={42} fill={NUIT} /><rect x={-20} y={-110} width={34} height={72} fill={NUIT} />
-			<path d="M -120 -2 L -120 -120 M 120 -2 L 120 -100" stroke={NUIT} strokeWidth={6} />
-			{feu && <g fill="#ffcf6a">{[-60, -30, 0, 30, 60].map((px) => <circle key={px} cx={px} cy={-20} r={5} opacity={0.6 + 0.4 * Math.sin(t * 3 + px)} />)}<circle cx={120} cy={-104} r={7} fill="#ff5a4a" /><circle cx={120} cy={-104} r={30} fill="#ff5a4a" opacity={0.15} /></g>}
-			{Array.from({length: 6}).map((_, i) => { const q = (t * 0.4 + i / 6) % 1; return <circle key={i} cx={-3 + q * 120} cy={-120 - q * 80} r={14 + q * 30} fill="#2a3346" opacity={(1 - q) * 0.5} />; })}
+		<g transform={`translate(${x} ${y + Math.sin(t * 1.1) * 3}) scale(${s * sens} ${s})`}>
+			<g transform={`rotate(${roulis})`}><Fumee x={F[0]} y={F[1]} t={t + 6} vent={-1} /><Lieu nom="bateau" x={0} y={10} lumieres={feu ? [{nom: 'bateau-feux', force: 0.9 + 0.1 * Math.sin(t * 7)}] : []} /></g>
+			<path d={`M -166 ${13 + Math.sin(t * 3)} q 40 -6 84 0 t 84 0 t 84 0 t 84 0`} stroke="#c9d6ea" strokeWidth={3} fill="none" opacity={0.42} strokeLinecap="round" />
 		</g>
 	);
 };
-/** des corbeaux qui traversent le ciel */
+/** l'aile d'un corbeau : l'épaule, le poignet, puis les plumes écartées du bout ; `a` et `b` = la pente du bras et de la main (en radians) */
+const aileCorbeau = (a: number, b: number, c: number) => {
+	const V = (r: number, q: number, x = 0, y = 0) => [x + c * r * Math.cos(q), y - r * Math.sin(q)], e = [c * 5, -3], w = V(25, a, e[0], e[1]), p = (v: number[]) => `${v[0].toFixed(1)} ${v[1].toFixed(1)}`;
+	let d = `M ${p(e)} Q ${p(V(14, a + 0.24, e[0], e[1]))} ${p(w)}`; const doigts = [[33, 0.13], [35, 0], [33, -0.14], [29, -0.3], [24, -0.5]];
+	doigts.forEach(([r, q], i) => { const bout = V(r, b + q, w[0], w[1]), creux = V(r * 0.6, b + q - 0.11, w[0], w[1]); d += i ? ` L ${p(bout)}` : ` Q ${p(V(19, b + 0.2, w[0], w[1]))} ${p(bout)}`; d += ` Q ${p(V(r * 0.8, b + q - 0.09, w[0], w[1]))} ${p(creux)}`; });
+	const s1 = V(17, a - 0.95, w[0], w[1]), s2 = V(15, a - 0.85, e[0], e[1]); return d + ` Q ${p(s1)} ${p([(s1[0] + s2[0]) / 2, (s1[1] + s2[1]) / 2 + 3])} Q ${p(s2)} ${p([c * 3, 7])} Z`;
+};
+/** des corbeaux qui traversent le ciel à grands coups d'ailes, puis planent */
 export const Corbeaux: React.FC<{n?: number; y?: number; debut?: number}> = ({n = 4, y = 700, debut = 0}) => {
-	const t = useTA();
-	if (t < debut) return null;
-	return <g>{Array.from({length: n}).map((_, i) => { const q = (t - debut) * (0.12 + hasard(i) * 0.05), x = -100 + q * 1300 + i * 60, yy = y + Math.sin(q * 6 + i) * 30 + i * 35, b = Math.sin(t * 9 + i * 2) * 14; return <path key={i} transform={`translate(${x} ${yy})`} d={`M -30 ${-b} Q -14 -4 0 4 Q 14 -4 30 ${-b}`} stroke={NUIT} strokeWidth={6} fill="none" strokeLinecap="round" />; })}</g>;
-};
-
-/** une vague énorme qui se lève et se brise (entre `debut` et `debut + duree`), avec son écume */
-export const VaguePeur: React.FC<{y?: number; debut?: number; duree?: number; x?: number}> = ({y = 1260, debut = 0, duree = 2.4, x = 540}) => {
-	const t = useTA(), p = entreA(t, debut, debut + duree, 0, 1, Easing.inOut(Easing.quad));
-	if (p <= 0) return null;
-	const h = Math.sin(Math.min(1, p * 1.25) * Math.PI) * 520, bout = 160 + p * 380;
+	const t = useTA(); if (t < debut) return null;
 	return (
-		<g transform={`translate(${x - 640 + p * 260} ${y})`}>
-			<path d={`M -200 0 C 200 0 380 ${-h * 0.9} 560 ${-h} C 640 ${-h - 30} ${bout + 560} ${-h + 40} ${bout + 520} ${-h * 0.55} C ${bout + 470} ${-h * 0.75} 640 ${-h * 0.7} 700 ${-h * 0.3} C 760 0 900 0 1400 0 L 1400 300 L -200 300 Z`} fill="url(#vague-peur)" />
-			<defs><linearGradient id="vague-peur" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stopColor="#3a5474" /><stop offset="0.5" stopColor="#1a2a40" /><stop offset="1" stopColor="#0a1220" /></linearGradient></defs>
-			<path d={`M 560 ${-h} C 640 ${-h - 30} ${bout + 560} ${-h + 40} ${bout + 520} ${-h * 0.55}`} stroke="#c7d3e6" strokeWidth={10} fill="none" opacity={0.6} strokeLinecap="round" />
-			{Array.from({length: 26}).map((_, i) => <circle key={i} cx={560 + hasard(i) * (bout + 40)} cy={-h + 20 + hasard(i + 3) * h * 0.5 + Math.sin(t * 6 + i) * 6} r={4 + hasard(i + 6) * 10} fill="#dfe8f5" opacity={0.5 * Math.min(1, p * 3)} />)}
+		<g>
+			{Array.from({length: n}).map((_, i) => {
+				const q = (t - debut) * (0.12 + hasard(i) * 0.05), x = -100 + q * 1300 + i * 60, yy = y + Math.sin(q * 6 + i) * 30 + i * 35, w = t * (9.4 + hasard(i + 3) * 1.8) + i * 2, plane = Math.min(1, Math.max(0, (Math.sin(t * 0.9 + i * 1.7) - 0.55) * 5)), m = 1 - plane, bat = Math.sin(w), s = 0.8 + hasard(i + 6) * 0.6, a = 0.2 + m * bat * 0.62, b = -0.04 + m * Math.sin(w - 0.9) * 0.85;
+				return <g key={i} transform={`translate(${x.toFixed(1)} ${(yy + bat * m * 5).toFixed(1)}) rotate(${(Math.cos(q * 6 + i) * 6 + 4).toFixed(1)}) scale(${s.toFixed(2)})`} fill="#05070c">
+					<g transform="skewX(-16)"><path d={aileCorbeau(a * 0.96, b * 0.96, 1)} fill="#0b0f17" /></g>
+					<path d="M 27 -1 C 22 -3 20 -6 14 -6.5 C 8 -7 4 -5.5 -2 -4 C -12 -2 -18 0 -25 1 L -39 -2 L -37 2 L -41 5 L -36 6 L -38 10 L -24 7 C -14 8 -4 8 4 6 C 12 4.5 17 2.5 20 0.5 Z" />
+					<g transform="skewX(12)"><path d={aileCorbeau(a, b, -1)} /></g>
+				</g>;
+			})}
 		</g>
 	);
 };
+/** une vague énorme qui se lève et se brise (entre `debut` et `debut + duree`), avec son écume et ses embruns */
+export const VaguePeur: React.FC<{y?: number; debut?: number; duree?: number; x?: number}> = ({y = 1260, debut = 0, duree = 2.4, x = 540}) => {
+	const t = useTA(), T = useTemps(), p = entreA(t, debut, debut + duree, 0, 1, Easing.linear), noms = useMemo(() => Array.from({length: N_VAGUE}, (_, i) => `objets/lieu-vague-${String(i + 1).padStart(2, '0')}.webp`), []), la = useImages(noms), ref = useRef<HTMLCanvasElement>(null), F = LIEUX['vague-01'];
+	useLayoutEffect(() => {
+		const c = ref.current; if (!c || !la || !F) return; const g = c.getContext('2d')!, q = p * (N_VAGUE - 1), i = Math.floor(q), f = q - i; g.clearRect(0, 0, c.width, c.height); if (p <= 0) return;
+		// entre deux images, la crête garde une seule hauteur : jamais deux crêtes l'une sur l'autre
+		const haute = (n: number) => LIEUX[`vague-${String(Math.min(N_VAGUE, n + 1)).padStart(2, '0')}`]?.crete || 60, H = haute(i) * (1 - f) + haute(i + 1) * f, m = rvb(T.heure.mul), pose = (n: number, a: number) => { const im = imageDe(noms[Math.min(N_VAGUE - 1, n)]), B = LIEUX[`vague-${String(Math.min(N_VAGUE, n + 1)).padStart(2, '0')}`]; if (!im || !B || a <= 0.01) return; const k = c.width / VAGUE[2], z = Math.min(1.7, Math.max(0.55, H / haute(n))); g.globalAlpha = a; g.drawImage(im, (B.x - VAGUE[0]) * k, (B.y * z - VAGUE[1]) * k, B.l * k, B.h * z * k); };
+		pose(i, 1); pose(i + 1, f); g.globalAlpha = 1; g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(${m.map((v) => Math.round(v * 70)).join()},${(0.28 * (1 - T.eclair)).toFixed(2)})`; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over';
+	}, [la, Math.round(p * 400), T.eclair, T.heure.mul]);
+	if (!F || p <= 0 || p >= 1) return null;
+	return <foreignObject x={x + VAGUE[0]} y={y + VAGUE[1]} width={VAGUE[2]} height={VAGUE[3]}><canvas ref={ref} width={Math.round(VAGUE[2] * 0.75)} height={Math.round(VAGUE[3] * 0.75)} style={{display: 'block', width: VAGUE[2], height: VAGUE[3]}} /></foreignObject>;
+};
+const N_VAGUE = 30, VAGUE = [-760, -760, 1520, 1240];

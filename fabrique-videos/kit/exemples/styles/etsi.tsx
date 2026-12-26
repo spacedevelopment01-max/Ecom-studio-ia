@@ -13,7 +13,7 @@ export const PLANS: [number, number, React.FC][] = [
 		<PlanEtsi {...Q}>
 			<Orbite cx={440} cy={800} rx={430} ry={380} />
 			<Terre x={440} y={800} r={230} maree={0.7} />
-			<Lune x={800} y={520} r={95} disparait={[1.2, 3.6]} fantome />
+			<Lune x={810} y={590} r={95} disparait={[1.2, 3.6]} fantome />
 		</PlanEtsi>
 	)],
 	// le temps qui passe + un paysage qui s'éteint
@@ -25,11 +25,11 @@ export const PLANS: [number, number, React.FC][] = [
 	)],
 	// une coupe de plage dans un cadre de verre
 	[9, 14, () => (
-		<PlanEtsi {...QP} temps="À la plage" constat={{texte: 'Des marées environ', fort: '2 fois plus faibles', y: 920, debut: 0.6}}>
-			<SoleilEtsi x={930} y={600} r={55} />
-			<Terre x={470} y={700} r={160} maree={[[0, 0.8], [0.5, 0.35]]} mareeAngle={-8} />
-			<CadreEtsi x={70} y={1110} w={940} h={410} titre="Sur la plage">
-				<Plage avant={0.75} apres={0.34} debut={0.4} legende="sans la Lune" />
+		<PlanEtsi {...QP} temps="À la plage" constat={{texte: 'Des marées environ', fort: '2 fois plus faibles', y: 880, debut: 0.6}}>
+			<SoleilEtsi x={900} y={650} r={60} />
+			<Terre x={440} y={700} r={130} maree={[[0, 0.8], [0.5, 0.35]]} mareeAngle={-8} />
+			<CadreEtsi x={70} y={1050} w={940} h={330} titre="Sur la plage">
+				<Plage avant={0.75} apres={0.34} debut={0.4} legende="sans la Lune" h={330} />
 			</CadreEtsi>
 		</PlanEtsi>
 	)],
@@ -42,8 +42,8 @@ export const PLANS: [number, number, React.FC][] = [
 	// l'axe de la Terre (inclinaison affichée) et les saisons qui s'affolent
 	[19, 25, () => (
 		<PlanEtsi {...QP} temps="Dans des millions d'années" constat={{texte: "L'axe de la Terre", fort: 'pourrait basculer', y: 1240, debut: 1}}>
-			<Terre x={420} y={820} r={200} axe={[[0, 23], [1.5, 23], [2.2, 55], [2.8, 8], [3.4, 70]]} vitesse={0.3} glace={[[0, 0.3], [3, 0.9]]} />
-			<Saisons x={880} y={760} debut={3} />
+			<Terre x={360} y={840} r={180} axe={[[0, 23], [1.5, 23], [2.2, 55], [2.8, 8], [3.4, 70]]} vitesse={0.08} depart={-24} glace={[[0, 0.3], [3, 0.9]]} />
+			<Saisons x={890} y={820} debut={3} />
 		</PlanEtsi>
 	)],
 	// d'autres schémas : la coupe du sol (fond « plan »), l'horloge de 24 h, un grand chiffre
@@ -64,7 +64,7 @@ export const PLANS: [number, number, React.FC][] = [
 		<PlanEtsi {...Q} constat={{texte: 'Heureusement, ce soir,', fort: 'elle est encore là', y: 1290, debut: 0.9}}>
 			<Orbite cx={440} cy={800} rx={430} ry={380} periode={0} />
 			<Terre x={440} y={800} r={230} maree={0.7} />
-			<Lune x={800} y={520} r={95} debut={0.9} lueur={0.8} />
+			<Lune x={810} y={590} r={95} debut={0.9} lueur={0.8} />
 			<ChiffreEtsi x={660} y={1120} texte="384 400 km" legende="distance moyenne Terre-Lune" debut={2} taille={90} />
 		</PlanEtsi>
 	)],

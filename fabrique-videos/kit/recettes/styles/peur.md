@@ -19,7 +19,7 @@ une personne, jamais de violence, jamais de sang**. Composants : `moteur/src/for
   en contient au moins 2, le plus fort aux deux tiers. Ce que le verrou promet (« on sait peut-être qui il était ») se
   donne avant la fin, avec la prudence de `recettes/faits.md` ; une promesse non tenue fait partir le spectateur déçu.
 - **Le moment et la lumière vrais** : la nuit est l'ambiance du style, mais quand les faits disent un moment (découvert à
-  l'aube, un matin de brume), dessine ce moment-là (`ciel="brume"`, lumière basse et froide du petit matin) : jamais
+  l'aube, un matin de brume), montre ce moment-là (`ciel="brume"`, lumière basse et froide du petit matin) : jamais
   une image qui contredit les faits.
 - **Le rythme** : des phrases courtes, au passé ou au présent, des silences (les points), des détails des sens (le froid, le
   bruit qui manque, la lumière éteinte). Les dates s'affichent (`date`, tapée à la machine). Une relance toutes les 8 à
@@ -47,16 +47,26 @@ une personne, jamais de violence, jamais de sang**. Composants : `moteur/src/for
   `noir={[[0, 0], [3, 1]]}` = l'image s'éteint. `etoiles={false}` pour un intérieur.
 - **Les sous-titres sont dessinés par le format** (jaunes, gros, les mots arrivent un par un, le mot dit grossit) :
   mets `"sousTitres": "aucun"` dans `config.json` (sinon ils s'affichent deux fois). `sousTitres={false}` sur un plan les cache.
-- **Lieux et objets (silhouettes)** : `MerPeur` (reflet de lune, `agitee`), `Phare` (`lanterne`, `faisceau`, `fenetre`,
-  `ombre`), `MaisonPeur` (`fenetre`, `porte`, `allumee`, `ombre`), `ArbresMorts` (`yeux` = deux yeux s'allument entre les
-  arbres), `RoutePeur` (lampadaire qui grésille), `Cimetiere`, `HorlogePeur`, `TablePeur` (repas resté là, bougie),
-  `Empreintes` (pas qui apparaissent un à un), `BateauPeur`, `VaguePeur` (une vague énorme qui se brise), `Corbeaux`, `LunePeur`.
+- **De vrais lieux, en relief** (pierre, bois usé, herbe, neige, éclairés par la lune ; ils passent en pleine lumière pendant un
+  éclair) : `MerPeur` (une vraie mer qui renvoie la lune, `refletX`, `agitee` de 1 à 3), `Phare` (`lanterne`, `faisceau`, `fenetre`,
+  `ombre`, `maison={false}` pour le phare seul), `MaisonPeur` (`fenetre`, `porte` qui s'ouvre, `allumee`, `ombre`), `ArbresMorts`
+  (`yeux` = deux yeux de bête s'ouvrent entre les arbres), `RoutePeur` (lampadaire qui grésille et éclaire vraiment la route),
+  `Cimetiere`, `PiecePeur` (une vieille pièce la nuit : le fond de l'horloge et de la table, `bougie` = la bougie éclaire le mur),
+  `HorlogePeur` (`heure`, `minute` : l'aiguille essaie d'avancer et retombe), `TablePeur` (repas resté là, bougie, chaise
+  renversée), `Empreintes` (pas enfoncés un à un), `BateauPeur` (un vapeur et sa fumée), `VaguePeur` (une vague énorme qui se
+  lève et se brise), `Corbeaux`, `LunePeur` (la vraie lune). Le ciel du plan (`ciel`) donne son heure et sa couleur à tout ce qu'on y pose.
+- **Remplis l'image** : un lieu grand, au milieu ou au tiers, son pied vers `y` 1200 à 1260 ; rien d'important sous les
+  sous-titres (1400 à 1510). Un intérieur : `lune={false} etoiles={false} brume={0}` et `<PiecePeur>` derrière.
+- **Pas de lueur dessinée** : ni halo, ni rayon, ni poussière qui brille. Ce qui éclaire (fenêtre, lanterne, bougie, éclair) éclaire
+  vraiment les murs, le sol et l'eau : sers-toi des réglages `fenetre`, `porte`, `lanterne`, `bougie`, `eclairs`.
 - **Une vraie pièce d'archive** (histoire vraie) : un document ou un objet du domaine public (un papier, une lettre, la
   une d'un journal d'époque, jamais une personne ni un corps) se montre en grand avec `<Media>` et
   `outils/medias.py --commons` ; c'est souvent l'image la plus forte de la vidéo.
-- Un lieu qui manque (une église, un pont, une mine, un hôtel) se dessine dans `plans.tsx` en silhouettes noires
-  (`#070a12`), une seule source de lumière chaude (fenêtre, lanterne), un reflet froid de lune. Jamais de personnage :
-  une ombre floue derrière une fenêtre (`ombre`) suffit, et elle doit rester ambiguë.
+- Un lieu qui manque (une église, un pont, une mine, un hôtel) : d'abord une vraie photo ou une gravure du lieu
+  (`outils/medias.py --commons`), en grand avec `<Media>`. Sinon, sa silhouette noire (`#070a12`), découpée avec ses vrais
+  détails (clocher, arches, cheminées), posée devant le ciel du plan sur un vrai sol : `<Lieu nom="sol-herbe" x={540}
+  y={1260} fond={0.4} />` (`sol-foret`, `sol-neige`, `sol-terre`, `route` aussi). Jamais de personnage : une ombre floue derrière une
+  fenêtre (`ombre`) suffit, et elle doit rester ambiguë.
 - **Musique** composée `mystere`, `suspense` ou `peur` (0,12 à 0,16). Bruitages : seulement ce qu'on voit (un éclair, une porte qui
   claque). Moins il y en a, plus ils font sursauter.
 

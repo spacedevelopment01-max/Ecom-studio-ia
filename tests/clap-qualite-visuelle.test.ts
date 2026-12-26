@@ -14,7 +14,7 @@ describe("Qualité visuelle de toutes les vidéos (3.18)", () => {
   });
   it("un grain fin sur toute l'image, sous les sous-titres, jamais sur une illusion", () => {
     const f = lire("moteur/src/Film.tsx");
-    expect(f).toContain("staticFile('grain.png')");
+    expect(f).toContain("useImages(['grain.png'])");
     expect(f).toContain("{C.grain !== false && <Grain />}");
     expect(f.indexOf("<Grain />")).toBeLessThan(f.indexOf("<SousTitres />}"));
     expect(existsSync(join(K, "moteur/public/grain.png"))).toBe(true);

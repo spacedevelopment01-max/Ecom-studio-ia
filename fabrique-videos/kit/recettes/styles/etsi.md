@@ -1,7 +1,7 @@
 # 🌍 « Et si… ? » (`etsi`)
 
 Une question folle (« Et si la Lune disparaissait ? ») et une réponse scientifique vérifiée, conséquence après conséquence,
-en schémas animés en 2D : la Terre, la Lune, le Soleil, une plage en coupe, une coupe du sol, une horloge, un récif…
+comme dans un grand musée des sciences : la vraie Terre, la vraie Lune et le vrai Soleil en relief, une vraie plage coupée en deux, le sol en coupe, un récif, une horloge, un paysage de nuit…
 Composants : `moteur/src/formats/etsi.tsx`. Exemple complet : `exemples/styles/etsi.tsx`.
 
 ## Écrire
@@ -25,28 +25,34 @@ Composants : `moteur/src/formats/etsi.tsx`. Exemple complet : `exemples/styles/e
 
 ## Le début
 
-- **Image 0** : l'impossible est déjà en train d'arriver (la Lune s'effrite), et la question est écrite : 4 à 7 mots, le mot fou en dégradé (`accent`).
+- **Image 0** : l'impossible est déjà en train d'arriver (la Lune s'effrite), et la question est écrite : 4 à 7 mots, en lettres pleines, le mot fou dans la couleur de la chaîne (`accent`).
 - **Première phrase** : « Et si … ? », avec une conséquence concrète tout de suite.
 - **Juste après** : la première conséquence, vérifiée, déjà grave.
 - **Leviers** : `impossible`, `vertige`, `toi`. **Le piège** : une question sans image.
 
 ## Monter les plans (`import {PlanEtsi, Terre, Lune, …} from '../formats'`)
 
-- **`<PlanEtsi fond question accent kicker temps constat zoom vers flash>`** : fonds `espace`, `nuit`, `jour`, `ocean`,
-  `plan` (bleu d'architecte), `aube`. Garde la même `question` sur tous les plans (en plus petit après le premier :
+- **`<PlanEtsi fond question accent kicker temps constat zoom vers flash>`** : fonds `espace` (le vrai ciel étoilé, vu du sol de la Lune), `nuit`, `jour`, `ocean` (sous l'eau, la surface au-dessus de la tête),
+  `plan` (papier bleu d'architecte), `aube`. Garde la même `question` sur tous les plans (en plus petit après le premier :
   `questionTaille={72}`) : on sait toujours de quoi on parle. `constat` = {texte, fort, y, debut} : la conséquence en gros,
   la partie forte en jaune. `kicker` = la petite ligne au-dessus (« QUESTION FOLLE » par défaut, ou « ET SI… », « EXPÉRIENCE »).
 - **Zones** : question 190-440 (sous les onglets des applications), étiquette de temps 460, scène 450-1150, constat ou cadre 900-1380 ; sous-titres petits dessous. Le `constat` règle sa taille et remonte tout seul au-dessus des sous-titres : son `y` dit où il commence au plus bas.
 - **Astres** : `Terre` (`maree` = renflement des marées, `axe` = inclinaison affichée, `chaleur`, `glace`, `nuit`,
-  `vitesse` de rotation), `Lune` (`disparait={[début, fin]}` = elle s'effrite en poussière, `fantome` = sa place vide),
+  `vitesse` de rotation), `Lune` (`disparait={[début, fin]}` = elle éclate en vrais morceaux de roche, `fantome` = sa place vide),
   `SoleilEtsi`, `Orbite` (avec un `corps` qui tourne dessus). Sans `debut`, ils sont là dès l'image 0 ; avec `debut`, ils
   apparaissent.
-- **Schémas** : `CadreEtsi` (le cadre de verre avec titre, « SUR LA PLAGE ») et dedans `Plage` (la mer monte jusqu'à
+- **Schémas** : `CadreEtsi` (le cadre en relief avec son titre, « SUR LA PLAGE ») et dedans `Plage` (la mer monte jusqu'à
   `avant` puis va vers `apres`), `CoupeSol` (couches et trou qui descend), `Horloge24` (la durée d'une journée),
   `Recif` (`ponte`, `lune` : deux rangées de coraux, des algues, des poissons, la lune vue de sous l'eau), `PaysageNuit` (`clair` de 1 à 0), `Saisons` (le thermomètre qui s'affole), `ChiffreEtsi`
   (un grand chiffre posé dans la scène).
-- Un schéma qui manque (un volcan, un océan qui gèle, un astéroïde) se dessine dans `plans.tsx` dans le même style :
-  dégradés doux, couleurs franches, étiquettes en Instrument (`INSTRUMENT` de `'../formats/trait'`), rien de réaliste.
+- **`<ObjetEtsi e="🌋" x y taille debut>`** : n'importe quel émoji devient un objet en 3D posé dans la scène, ses pieds en (`x`, `y`). Un ou deux grands
+  (300 à 480 de haut), jamais une rangée de petits.
+- Un schéma qui manque (un océan qui gèle, un astéroïde) se compose d'abord avec ces objets, les astres et les lieux en vraie 3D (`<Lieu nom="sol-lune" />`,
+  `lieux-liste.ts`), sinon avec une vraie photo dans le cadre (`outils/medias.py`) ; en dernier, un dessin dans `plans.tsx`, étiquettes en Instrument
+  (`INSTRUMENT` de `'../formats/trait'`).
+- **Pas de lueur dessinée** : ni halo, ni rayon, ni poussière qui brille derrière un astre, un objet ou un titre. Ce qui fait la beauté du plan, c'est l'astre, la matière,
+  l'eau, la taille des choses ; la lumière est déjà dans l'image.
+- **Remplis l'image** : l'astre ou le schéma vedette prend au moins la moitié de la largeur ; rien d'important sous 60 points de haut.
 
 ## Varier d'une vidéo à l'autre
 
