@@ -53,7 +53,7 @@ export const Argile: React.FC<{viewBox: string; largeur: number; hauteur: number
 		const cle = [L, H, x0, y0, polices, gros, ombre, fond, elan, matiere, viewBox].join('|'); if (guet.current && guet.current.takeRecords().length) fait.current = ''; if (fait.current === cle) return;
 		if (c.width !== L || c.height !== H) { c.width = L; c.height = H; } c.style.left = `${x0}px`; c.style.top = `${y0}px`; c.style.width = `${l}px`; c.style.height = `${v}px`;
 		const manque = new Set<string>(), prendre = (u: string | null) => { if (!u) return null; const i = IMAGES.get(u); if (i === undefined) manque.add(u); return i || null; };
-		const k = kk * res, ok = modeler(s, c, {res: k, dx: -x0 * res - vb[0] * k, dy: -y0 * res - vb[1] * k, gros, ombre, fond, elan, matiere, html: true, images: prendre, objet: (e) => prendre(objetDe(e))});
+		const k = kk * res, ok = modeler(s, c, {res: k, dx: -x0 * res - vb[0] * k, dy: -y0 * res - vb[1] * k, gros, ombre, fond, elan, matiere, polices, manque, html: true, images: prendre, objet: (e) => prendre(objetDe(e))});
 		// un morceau de page posé dans le dessin (`foreignObject`) reste à l'écran, par-dessus : seules les formes se cachent
 		const page = ok && s.querySelector('foreignObject') !== null; if (page) regleTri(); s.toggleAttribute('data-tri', page); s.style.opacity = ok && !page ? '0' : '1'; s.style.filter = ok && !page ? '' : String(styleToile?.filter || ''); c.style.display = ok ? 'block' : 'none';
 		if (manque.size) { const a = delayRender('les objets du dessin'); Promise.all([...manque].map(demander)).then(() => { refaire((n) => n + 1); requestAnimationFrame(() => continueRender(a)); }); }

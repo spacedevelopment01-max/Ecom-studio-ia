@@ -58,7 +58,7 @@ export const PLANS: [number, number, React.FC][] = [
 	// 6. Léo, en face, pas dupe
 	[15.95, 18.05, () => (
 		<Scene decor="cuisine" lumiere="matin" flou={7} camera={[[0, 1], [2, 1.06]]} vise={[540, 900]}>
-			<Acteur qui="leo" cadre="buste" x={520} regard={0.5} expression={[[0, 'etonne'], [1.0, 'serieux']]} pose={[[0, 'repos'], [0.5, 'index']]} />
+			<Acteur qui="leo" cadre="buste" x={450} regard={0.5} expression={[[0, 'etonne'], [1.0, 'serieux']]} pose={[[0, 'repos'], [0.5, 'index']]} />
 		</Scene>
 	)],
 	// 7. Mamie : « un appétit d'oiseau… un très gros oiseau »
@@ -70,7 +70,7 @@ export const PLANS: [number, number, React.FC][] = [
 	// 8. le jour, la porte de la cave est ouverte : Mamie y descend
 	[22.05, 23.85, () => (
 		<Scene decor="couloir" lumiere="jour" porte="CAVE" ouverte={0.85} camera={[[0, 1], [1.8, 1.08]]} vise={[600, 1100]}>
-			<Acteur qui="mamie" cadre="pied" x={600} decale={60} regard={1} expression="malicieux" pose="repos" />
+			<Acteur qui="mamie" cadre="pied" x={790} decale={40} regard={1} expression="malicieux" pose="repos" />
 		</Scene>
 	)],
 	// 9. la porte se ferme, la clé tourne deux fois (le silence laisse entendre la serrure)

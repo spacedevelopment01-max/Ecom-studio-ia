@@ -1,8 +1,9 @@
 # 🎬 La mini-série (`miniserie`)
 
 Une histoire de fiction en **épisodes d'environ une minute**, avec des personnages qui reviennent : même dessin, même voix,
-même maison d'un épisode à l'autre. Chaque épisode **coupe net au pire moment** et finit sur la carte « À suivre…
-Épisode N+1 ». C'est ce qui fait revenir les gens le lendemain et s'abonner. Comédie, mystère léger, aventure, histoire de
+même maison d'un épisode à l'autre. À l'écran, une série **en marionnettes** : des personnages et des lieux en vrai volume
+(pâte à modeler, laine, bois… : la matière de la chaîne). Chaque épisode **coupe net au pire moment** et finit sur la
+pancarte « À suivre… Épisode N+1 ». C'est ce qui fait revenir les gens le lendemain et s'abonner. Comédie, mystère léger, aventure, histoire de
 famille ou de voisins : **toujours une fiction assumée, des personnages inventés**, jamais une vraie personne, jamais une
 vraie marque, jamais un fait présenté comme vrai. Composants : `moteur/src/formats/miniserie.tsx`. Exemple complet :
 `exemples/styles/miniserie.tsx`.
@@ -18,7 +19,8 @@ Avant d'écrire l'épisode 1, écris la bible et range-la dans `series.<sid>` de
   = son dessin, avec les réglages du moteur de personnages (`python3 outils/personnage.py --options`), tous écrits un par
   un ; `voix` = une voix gratuite de la chaîne (d'abord la troupe, puis les voix prêtes de Clap) ; **jamais la même voix
   pour deux personnages**, et jamais une voix d'un autre genre que le personnage ;
-- `bible.lieux` : les décors de la série (2 ou 3 au plus) et ce qu'ils contiennent (la porte de la cave, la cuisine) ;
+- `bible.lieux` = [{decor, couleurs: [murs, meubles], contient}] : les décors de la série (2 ou 3 au plus), leurs deux
+  couleurs et ce qu'ils contiennent (la porte de la cave) : la maison de Mamie se reconnaît d'un épisode à l'autre ;
 - `bible.episodes` = [{numero, titre, resume (2 phrases), suspense (la dernière image)}] : le résumé de chaque épisode
   tourné, pour que le suivant reprenne exactement là où on s'est arrêté.
 
@@ -57,18 +59,31 @@ changement vaut pour les épisodes suivants, jamais en plein milieu d'un épisod
 - **Juste après** : la réplique qui aggrave tout.
 - **Leviers** : `enjeu`, `rire`, `curiosite`. **Le piège** : un « précédemment » qui s'installe.
 
-## Monter les plans (`import {episode, Scene, Acteur, Generique, Heure, Precedemment, CoupeNette, Porte, Plateau} from '../formats/miniserie'`)
+## Monter les plans (`import {episode, Scene, Acteur, Dessin, Generique, Heure, Precedemment, CoupeNette, Porte, Plateau} from '../formats/miniserie'`)
 
-- **En haut de `plans.tsx`** : `episode({serie, numero, acteurs: ACTEURS, repliques: R})` : `ACTEURS` = les fiches de la
+- **En haut de `plans.tsx`** : `episode({serie, numero, acteurs: ACTEURS, repliques: R, couleurs: {salon: ['#c96f4a', '#2f6f7a']}})` :
+  `couleurs` = les deux couleurs de chaque lieu, celles de la bible (murs, puis meubles) ; `ACTEURS` = les fiches de la
   bible ({nom, couleur, config}) ; `R` = [[début de la réplique (seconde de la vidéo, d'après `phrases.txt`), clé du
   personnage ou 'narration'], …], **une entrée par réplique de `dialogue.json`**, dans l'ordre. C'est ce qui fait bouger la
   bonne bouche et met le bon nom sur les sous-titres : vérifie chaque début dans `phrases.txt` (ou `minutage.json`).
-- **`<Scene decor lumiere camera vise bouge flou …>`** : un plan. Décors : `maison` (la maison de dehors, avec le soupirail
-  de la cave qui luit la nuit), `couloir` (avec une porte : `porte` = le texte de sa plaque, `tremble` = des coups frappés,
-  `ouverte`, `cle` = une clé qui tourne dans la serrure), `cuisine` (`plateaux` = 1 à 3 plateaux sur le comptoir),
-  `chambre`, `salon`, `cave`, `rue`, `noir`. Lumières : `jour`, `matin`, `soir`, `nuit`, `lampe` (tout est noir sauf le rond
-  de la lampe, `lampe` = [x, y] : la révélation). `camera` = zoom (1 à 1,6, ou des clés [[t, z]]) vers `vise` = [x, y] ;
-  `bouge` = la caméra à l'épaule (0,2 calme, 0,6 tendu) ; `flou` (8 à 14) = le décor flou derrière un gros plan.
+- **`<Scene decor lumiere camera vise bouge …>`** : un plan. **Les lieux, tous en volume** :
+  - à la mini-série seulement : `couloir` (avec une porte : `porte` = le texte de sa plaque, `tremble` = des coups frappés,
+    `ouverte`, `cle` = une clé qui tourne dans la serrure), `maison` (dehors, avec le soupirail de la cave éclairé la nuit),
+    `noir` ;
+  - et tous ceux de la réserve. Dehors : campagne, foret, montagne, desert, savane, plage, mer, fond_marin, espace,
+    banquise, ferme, jardin, village, rue, ville, marche, chateau. Dedans : salon, cuisine, chambre, salle_de_bain,
+    bureau, classe, labo, atelier, usine, musee, theatre, tribunal, palais, taverne, chaumiere, prison, cave, grenier,
+    grotte, studio, magasin. Dans n'importe lequel, `plateaux` = 1 à 3 plateaux sur une table au premier plan.
+  - Lumières : `jour`, `matin`, `soir`, `nuit` (les fenêtres et les lampes restent allumées), `lampe` (le rond net d'une
+    lampe torche, tout le reste dans le noir ; `lampe` = [x, y] : la révélation).
+  - `camera` = zoom (1 à 1,6, ou des clés [[t, z]]) vers `vise` = [x, y] ; `bouge` = la caméra à l'épaule (0,2 calme, 0,6
+    tendu). **Le lieu se place tout seul derrière le personnage**, à hauteur de ses yeux ; en gros plan il devient flou, et
+    chacun a son côté : le champ / contre-champ est réglé. `flou` (1 à 13) : seulement pour en mettre plus.
+- **`<Dessin>`** : ce que la série a en plus (une boîte, un œuf géant, une trappe), dessiné en SVG (1080 × 1920) en formes
+  simples et pleines, comme dans un dessin animé : il prend le même volume et la même lumière. Écrit avant un `<Acteur>`, il
+  passe derrière lui ; après, devant. Une chose de la réserve : `<Dessin><PiecePate nom="coffre" x={540} y={1500} s={1.6} /></Dessin>`
+  (`import {PiecePate} from '../decors-pate'`, les noms dans `recettes/styles/dessin.md`) ou
+  `<ObjetDessin e="🗝️" x={540} y={1300} taille={260} />` (`'../pate'`). Jamais un halo, une lueur ni des rayons.
 - **`<Acteur qui cadre x pose expression regard entre muet>`** : `cadre` = `pied`, `genoux`, `buste`, `gros`, `visage`.
   Sa bouche ne suit la voix **que pendant ses répliques** (d'après `repliques`). `regard` de -1 (vers la gauche) à 1 (vers la
   droite) : deux personnages qui se parlent se regardent. Poses : `repos`, `parle`, `montre`, `explique`, `bras_ouverts`,
@@ -87,10 +102,15 @@ changement vaut pour les épisodes suivants, jamais en plein milieu d'un épisod
   et un `visage` pour la réplique qui fait rire ou peur. Un plan par réplique ou presque ; jamais le même cadre deux fois
   de suite.
 - `<Generique />` dans le premier plan (une petite pastille « nom de la série · ÉP. N » en haut à gauche, sous la zone des onglets de l'application (250 px du haut), là dès l'image 0, qui laisse toute la scène visible ; elle part toute seule vers 2,8 s) ; `<Heure texte="3 h 00 du matin" />`
-  pour un saut dans le temps (en haut à gauche, jamais en même temps que le générique) ; `<Precedemment lignes fin />` au
+  pour un saut dans le temps (en haut à gauche, jamais en même temps que le générique ; l'horloge marque l'heure écrite, un
+  matin montre un soleil, une nuit une lune, « Trois jours plus tard » un calendrier) ; `<Precedemment lignes fin />` au
   début des épisodes 2 et suivants ; `<CoupeNette a={…}>…</CoupeNette>` autour du dernier plan : à `a` (temps du plan, la
-  fin du dernier mot + 0,1 s), l'image se fige, s'assombrit, et la carte « À suivre… / ÉPISODE N+1 » tombe.
-- **La carte reste 3 s** : `config.json` `"duree"` = fin du dernier mot + 3,2 s. `"sousTitres": "aucun"` (le format dessine
+  fin du dernier mot + 0,1 s), l'image se fige, s'assombrit, et la pancarte « À suivre… / ÉPISODE N+1 » tombe au bout de ses
+  cordes.
+- **La matière** est celle de la chaîne, choisie par le client : elle se pose toute seule sur les personnages et les lieux,
+  n'écris rien. `episode({…, matiere: 'laine'})` (pate, feutrine, laine, bois, papier, vinyle) seulement s'il la demande
+  pour cette série-là, et alors dans la bible : elle ne change plus d'un épisode à l'autre.
+- **La pancarte reste 3 s** : `config.json` `"duree"` = fin du dernier mot + 3,2 s. `"sousTitres": "aucun"` (le format dessine
   les siens, avec le nom de celui qui parle). Ne mets **pas** `"serie"` dans `config.json` : le générique dit déjà
   « ÉPISODE N » (sinon « PARTIE k/N » s'afficherait en plus).
 - **Musique** : composée, `mystere` ou `suspense` pour un mystère, `comique` pour une comédie, volume 0,12 à 0,15, `fort`
@@ -103,8 +123,9 @@ changement vaut pour les épisodes suivants, jamais en plein milieu d'un épisod
 
 ## Varier d'une série à l'autre (et d'un épisode à l'autre)
 
-Change de genre (mystère de famille, comédie de voisins, aventure de vacances, colocation), de personnages (âges, espèces :
-le moteur fait aussi des chats, des renards, des robots), de couleurs et de décors. Dans une même série, les personnages et
+Change de genre (mystère de famille, comédie de voisins, aventure de vacances, colocation, équipage d'un bateau, chevaliers
+d'une taverne, classe d'école, station sur la banquise), de personnages (âges, espèces : le moteur fait aussi des chats, des
+renards, des robots), de lieux et de leurs couleurs. Dans une même série, les personnages et
 les lieux restent, mais chaque épisode a **son** moment fort, une heure ou un lieu nouveau, et un cadre différent pour la
 coupe finale.
 
@@ -114,5 +135,7 @@ coupe finale.
 - Un personnage qui change de tête ou de voix d'un épisode à l'autre : toujours recopier la bible.
 - Un épisode qui finit sur une explication, ou qui dit « abonne-toi » à voix haute : on coupe sur le choc, l'appel est écrit.
 - Le générique qui cache un visage : en gros plan, garde les yeux sous 500 px pendant les 3 premières secondes.
+- Un personnage devant ce qu'il faut voir (la porte ouverte, la clé) : décale-le (`x`, `decale`), regarde l'image.
+- Un lieu qui change de couleurs d'un plan à l'autre : elles se règlent une fois, dans `episode({couleurs})`.
 - Trop de narration : si la narratrice parle plus que les personnages, c'est un conte, pas une série.
 - Un vrai nom, une vraie marque, un vrai fait divers : jamais. C'est une fiction, elle doit se voir comme telle.

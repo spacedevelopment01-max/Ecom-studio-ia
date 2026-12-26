@@ -125,6 +125,7 @@ const coeur = (o, W, H) => {
 };
 /** le relief d'une forme, calculé une fois puis gardé : les pentes de sa surface, et son ombre floue. `tracer(g)` remplit la silhouette dans
  *  ses unités ; `B` = sa boîte {x, y, w, h} ; `s` = pixels par unité ; `gros` = l'épaisseur que rien ne dépasse, en pixels */
+const CLOCHE = [0.0545, 0.2442, 0.4026, 0.2442, 0.0545];
 const palier = (s) => Math.pow(1.22, Math.round(Math.log(s) / Math.log(1.22)));   // la taille, par paliers : une caméra qui s'approche doucement ne fait rien recalculer
 const relief = (cle, tracer, B, s, gros, lisse, mat) => {
 	const cran = palier(s), id = cle + '|' + cran.toFixed(4) + '|' + gros + (lisse ? 'l' : '') + mat.id, la = FORMES.get(id); if (la) { FORMES.delete(id); FORMES.set(id, la); return la; }
@@ -137,13 +138,19 @@ const relief = (cle, tracer, B, s, gros, lisse, mat) => {
 	for (let i = 0; i < n; i++) { if (!vif[i]) continue; const q = (Math.sqrt(u[i] + 0.2) - 0.447) / G, q2 = q * q, v = mat.biseau ? (q < 0.8 ? G * q : q > 1.2 ? G : G * (1 - ((1.2 - q) * (1.2 - q)) / 0.8)) : q > 3 ? G : (G * q * (27 + q2)) / (27 + 9 * q2); z[i] = v; if (v > haut) haut = v; }
 	const px = new Float32Array(n), py = new Float32Array(n), T = pate(), Tx = T.x, Ty = T.y, fm = lisse || mat.tissu ? 0 : 0.105 * Math.min(1, haut * pas / 9), fe = (pas * NT) / 330, dx = (id.length * 37) & 255, dy = (cle.length * 91) & 255;
 	for (let j = 1; j < H - 1; j++) { const tj = ((((j * fe) | 0) + dy) & 255) * NT, r = j * W; for (let i = 1; i < W - 1; i++) { const q = r + i; if (!vif[q]) continue; let a = (z[q + 1] - z[q - 1]) / 2, b = (z[q + W] - z[q - W]) / 2; if (fm) { const t = tj + ((((i * fe) | 0) + dx) & 255); a += fm * Tx[t]; b += fm * Ty[t]; } px[q] = a; py[q] = b; } }
-	// au bord, la pente se prolonge dehors : la couleur du bord ne se mélange jamais à du vide
-	for (let t = 0; t < 2; t++) { const neufs = []; for (let j = 1; j < H - 1; j++) for (let q = j * W + 1, f = q + W - 2; q < f; q++) {
-		if (c[q] > 0.45 || vif[q] > 1) continue; let a = 0, b = 0, w = 0; const s1 = t ? 1 : 0.65;
-		if (c[q - 1] > s1 || (t && (vif[q - 1] > 1 || c[q - 1] > 0.45))) { a += px[q - 1]; b += py[q - 1]; w++; } if (c[q + 1] > s1 || (t && (vif[q + 1] > 1 || c[q + 1] > 0.45))) { a += px[q + 1]; b += py[q + 1]; w++; }
-		if (c[q - W] > s1 || (t && (vif[q - W] > 1 || c[q - W] > 0.45))) { a += px[q - W]; b += py[q - W]; w++; } if (c[q + W] > s1 || (t && (vif[q + W] > 1 || c[q + W] > 0.45))) { a += px[q + W]; b += py[q + W]; w++; }
-		if (w) neufs.push(q, a / w, b / w);
-	} for (let i = 0; i < neufs.length; i += 3) { const q = neufs[i]; px[q] = neufs[i + 1]; py[q] = neufs[i + 2]; vif[q] = 2; } }
+	// près du bord, la pente vient de la vraie distance au bord (la silhouette adoucie la donne au dixième de point) : une grande forme, calculée sur une grille plus grosse que
+	// l'écran, a un bord aussi régulier qu'une petite. Dehors, la même pente continue : la couleur du bord ne se mélange jamais à du vide
+	const monte = (v) => { if (v <= 0) return 0; const q = (Math.sqrt(v + 0.2) - 0.447) / G, q2 = q * q; return mat.biseau ? (q < 0.8 ? G * q : q > 1.2 ? G : G * (1 - ((1.2 - q) * (1.2 - q)) / 0.8)) : q > 3 ? G : (G * q * (27 + q2)) / (27 + 9 * q2); };
+	const lis = (x, y) => { x = x < 0 ? 0 : x > W - 1.01 ? W - 1.01 : x; y = y < 0 ? 0 : y > H - 1.01 ? H - 1.01 : y; const a = x | 0, e = y | 0, f = x - a, h2 = y - e, q = e * W + a; return (u[q] * (1 - f) + u[q + 1] * f) * (1 - h2) + (u[q + W] * (1 - f) + u[q + W + 1] * f) * h2; };
+	const neufs = []; for (let j = 2; j < H - 2; j++) for (let i = 2, q = j * W + 2; i < W - 2; i++, q++) {
+		const c0 = c[q]; if (c[q - 2] === c0 && c[q + 2] === c0 && c[q - 2 * W] === c0 && c[q + 2 * W] === c0 && (c0 === 0 || c0 === 1) && c[q - 1] === c0 && c[q + 1] === c0 && c[q - W] === c0 && c[q + W] === c0) continue;
+		let C = 0, X = 0, Y = 0; for (let l = -2, r = q - 2 * W; l < 3; l++, r += W) for (let k = -2; k < 3; k++) { const v = c[r + k]; if (v) { const w = v * CLOCHE[l + 2] * CLOCHE[k + 2]; C += w; X += w * k; Y += w * l; } }
+		if (C < 0.03 || C > 0.975) continue;
+		const s1 = 5.1 * (C ** 0.14 - (1 - C) ** 0.14), n2 = Math.sqrt(X * X + Y * Y) || 1e-6, nx = X / n2, ny = Y / n2, sens = Math.min(1, n2 / (0.38 * Math.exp(-0.46 * s1 * s1)));
+		const pente = Math.max(lis(i + nx * (3 - s1), j + ny * (3 - s1)) / 3, lis(i + nx * (1.7 - s1), j + ny * (1.7 - s1)) / 1.7), d = s1 < 1.25 ? 1.25 : s1, M = sens * (monte(pente * (d + 0.5)) - monte(pente * (d - 0.5))), w = s1 < 1.3 ? 0 : s1 > 2.1 ? 1 : (s1 - 1.3) / 0.8;
+		neufs.push(q, M * nx * (1 - w) + px[q] * w, M * ny * (1 - w) + py[q] * w);
+	}
+	for (let i = 0; i < neufs.length; i += 3) { const q = neufs[i]; px[q] = neufs[i + 1]; py[q] = neufs[i + 2]; if (!vif[q]) vif[q] = 2; }
 	// l'ombre portée : la silhouette floue, deux à quatre fois plus petite (elle est lisse)
 	const large = mat.flou ? mat.flou * s / Math.max(s, 1e-6) : 2 + Math.min(mat.leve ? Math.max(gros, 26) : gros, mince * 0.5) * 0.2, po = Math.max(2, Math.min(4, Math.round(large / pas / 1.6))), r = Math.max(1, Math.round(large / pas / po)), mo = 2 * r + 1, w2 = Math.ceil(W / po) + 2 * mo, h2 = Math.ceil(H / po) + 2 * mo, o = new Float32Array(w2 * h2), f = 1 / (po * po);
 	for (let j = 0; j < H; j++) { const l2 = (((j / po) | 0) + mo) * w2 + mo, l1 = j * W; for (let i = 0; i < W; i++) if (vif[l1 + i]) o[l2 + ((i / po) | 0)] += c[l1 + i] * f; }
@@ -270,7 +277,7 @@ const RESERVE = [];
  *  main) et lui fait de l'ombre, celle d'une pièce épaisse de 14 */
 const BLOCS = new Map(), SUIVIS = new WeakMap(); let AIRE = 0;
 const figer = (e) => {
-	const t = e.innerHTML; let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); const cle = (h >>> 0).toString(36) + t.length; let S = SUIVIS.get(e); if (!S) SUIVIS.set(e, (S = {cle, n: 0})); else if (S.cle !== cle) { S.cle = cle; S.n++; } else if (S.n) S.n -= 0.25;
+	const t = e.innerHTML; let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); const cle = (h >>> 0).toString(36) + t.length + (t.includes('<text') ? 't' : ''); let S = SUIVIS.get(e); if (!S) SUIVIS.set(e, (S = {cle, n: 0})); else if (S.cle !== cle) { S.cle = cle; S.n++; } else if (S.n) S.n -= 0.25;
 	return S.n > 2 ? null : cle;
 };
 /** la toile d'un groupe, coupée en morceaux sans leurs vides : poser du vide coûte autant que poser de la pâte. `t` : son épaisseur (0 : pas d'ombre), en points de la toile.
@@ -296,15 +303,16 @@ let TOURS = 0;
 const bloc = (o, m0, R, t, options) => {
 	// il est sculpté dans le sens où on le voit, à 15 degrés près, et du bon côté s'il est retourné : la lumière vient toujours d'en haut à gauche, même sur une main qui se lève
 	const mir = m0.a * m0.d - m0.b * m0.c < 0, sens = Math.round(Math.atan2(mir ? -m0.b : m0.b, mir ? -m0.a : m0.a) / (Math.PI / 12)), tour = sens || mir ? new DOMMatrix().rotate(sens * 15).scale(mir ? -1 : 1, 1) : null, dos = tour && tour.inverse(), m = tour ? m0.multiply(dos) : m0;
-	const e = R[0] * Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)), cle = o.cle + '|' + (tour ? sens + (mir ? 'm' : '') : '') + '|' + o.ep + '|' + options.matiere + options.gros + options.ombre + HERITE.map((a) => o.q[a] || '').join(); let B = BLOCS.get(cle); if (!(e > 0.002)) return null;
+	const e = R[0] * Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)), cle = o.cle + (o.cle.endsWith('t') ? options.polices : '') + '|' + (tour ? sens + (mir ? 'm' : '') : '') + '|' + o.ep + '|' + options.matiere + options.gros + options.ombre + HERITE.map((a) => o.q[a] || '').join(); let B = BLOCS.get(cle); if (!(e > 0.002)) return null;
 	const i = new DOMMatrix([R[0] * m.a, R[0] * m.b, R[0] * m.c, R[0] * m.d, R[0] * m.e + R[1], R[0] * m.f + R[2]]).inverse(), v = [[0, 0], [t.width, 0], [t.width, t.height], [0, t.height]].map(([x, y]) => i.transformPoint({x, y})), X = v.map((p) => p.x), Y = v.map((p) => p.y);
 	let b = B && B.b; if (!b) { const q = o.bloc.getBBox(); if (!(q.width > 0 && q.height > 0)) return null; b = [q.x - 40, q.y - 40, q.x + q.width + 40, q.y + q.height + 40]; if (tour) { const C = [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]].map(([x, y]) => tour.transformPoint({x, y})); b = [Math.min(...C.map((p) => p.x)), Math.min(...C.map((p) => p.y)), Math.max(...C.map((p) => p.x)), Math.max(...C.map((p) => p.y))]; } }
 	const vu = (k) => { const x = (Math.max(...X) - Math.min(...X)) * k, y = (Math.max(...Y) - Math.min(...Y)) * k; return [Math.max(b[0], Math.min(...X) - x), Math.max(b[1], Math.min(...Y) - y), Math.min(b[2], Math.max(...X) + x), Math.min(b[3], Math.max(...Y) + y)]; }, z = vu(0); if (z[2] <= z[0] || z[3] <= z[1]) return null;
 	if (B && (B.borne || e <= B.s * 1.16) && e >= B.s * 0.42 && z[0] >= B.z[0] - 1 && z[1] >= B.z[1] - 1 && z[2] <= B.z[2] + 1 && z[3] <= B.z[3] + 1) { BLOCS.delete(cle); BLOCS.set(cle, B); B.tour = TOURS; return B; }
 	let w = vu(0.2); if (B && B.tour === TOURS) w = [Math.min(w[0], B.z[0]), Math.min(w[1], B.z[1]), Math.max(w[2], B.z[2]), Math.max(w[3], B.z[3])]; oublier(cle);   // le même décor posé deux fois dans l'image : une seule toile pour les deux
 	const l = w[2] - w[0], h = w[3] - w[1], s = Math.min(e * 1.2, Math.sqrt(13e6 / (l * h))), c = toile(Math.ceil((l * s) / 16) * 16, Math.ceil((h * s) / 16) * 16); while (BLOCS.size && AIRE + c.width * c.height > 36e6) oublier(BLOCS.keys().next().value);
-	if (!modeler(o.bloc, c, {...options, res: s, dx: -w[0] * s, dy: -w[1] * s, fond: null, legs: o.q, tour})) return null;
+	const avant = options.manque ? options.manque.size : 0; if (!modeler(o.bloc, c, {...options, res: s, dx: -w[0] * s, dy: -w[1] * s, fond: null, legs: o.q, tour})) return null;
 	B = {s, b, dos, z: w, borne: s < e * 1.19, tour: TOURS, aire: 0, bouts: decouper(c, o.ep * s).map((q) => { const O = q.ombre, x = w[0] + q.x / s, y = w[1] + q.y / s; return {c: q.c, x, y, l: q.c.width / s, h: q.c.height / s, ombre: O && {ombre: O.ombre, plein: O.plein, po: O.po / s, ox: x - (O.mo * O.po) / s, oy: y - (O.mo * O.po) / s}}; })};
+	if (options.manque && options.manque.size > avant) return B;   // une de ses images arrive : il est montré, mais refait dès qu'elle est là
 	for (const q of B.bouts) B.aire += q.c.width * q.c.height; BLOCS.set(cle, B); AIRE += B.aire; return B;
 };
 const couche = (l, h) => { const c = RESERVE.pop() || toile(l, h); if (c.width !== l || c.height !== h) { c.width = l; c.height = h; } else { c.g.setTransform(1, 0, 0, 1, 0, 0); c.g.globalAlpha = 1; c.g.globalCompositeOperation = 'source-over'; c.g.clearRect(0, 0, l, h); } return c; };
@@ -314,7 +322,7 @@ const poser = (g, R, m) => g.setTransform(R[0] * m.a, R[0] * m.b, R[0] * m.c, R[
  *  `matiere` : de quoi il est fait (MATIERES ; un élément peut en changer avec `data-matiere`) ;
  *  `elan` : [agrandissement, x, y] que tout le dessin ne subit qu'un instant (l'arrivée et le départ d'un plan) : les formes sont calculées pour leur taille au repos, une seule fois ;
  *  `html` : le dessin garde ses morceaux de page (`foreignObject`) affichés par-dessus, au lieu d'être refusé. Rend false si le dessin contient quelque chose qu'on ne sait pas sculpter */
-export const modeler = (racine, c, {res = 1, dx = 0, dy = 0, gros = 96, ombre = 0.42, images = null, objet = null, fond: papier = null, html = false, matiere = 'pate', legs = null, elan = null, tour = null} = {}) => {
+export const modeler = (racine, c, {res = 1, dx = 0, dy = 0, gros = 96, ombre = 0.42, images = null, objet = null, fond: papier = null, html = false, matiere = 'pate', legs = null, elan = null, tour = null, polices = 0, manque = null} = {}) => {
 	const MAT = MATIERES[matiere] || MATIERES.pate, ops = [], clips = new Map(); if (!marcher(racine, ops, clips, images, html, legs, tour)) return false; epurer(ops); if (!legs) TOURS++; const E = elan ? new DOMMatrix([elan[0], 0, 0, elan[0], elan[1], elan[2]]).inverse() : null;
 	const W = c.width, H = c.height, fond = c.getContext('2d', papier ? {alpha: false} : undefined); let g = fond; const pile = [], R = [res, dx, dy]; fond.setTransform(1, 0, 0, 1, 0, 0); fond.globalAlpha = 1; fond.globalCompositeOperation = 'source-over'; if (papier) { fond.fillStyle = papier; fond.fillRect(0, 0, W, H); } else fond.clearRect(0, 0, W, H);
 	const pousser = (F, m, alpha, ox, oy) => { g.globalCompositeOperation = 'source-atop'; g.globalAlpha = alpha; poser(g, R, m); const T = g.getTransform(), V = g.canvas, l = F.ombre.width * F.po, h = F.ombre.height * F.po, trou = F.plein && cacher(T, F, F.plein); T.e += ox; T.f += oy; g.setTransform(T); const [I, , doux] = fine(F.ombre, Math.hypot(T.a, T.b) * F.po); g.imageSmoothingEnabled = doux;
@@ -325,7 +333,7 @@ export const modeler = (racine, c, {res = 1, dx = 0, dy = 0, gros = 96, ombre = 
 		if (o.debut !== undefined) { const k = o.loin ? (o.loin * R[0] > 3.5 ? 4 : 2) : 1, t = couche(Math.ceil(W / k), Math.ceil(H / k)); pile.push([g, o.debut, R.slice(), k]); g = t.g; if (k > 1) { R[0] /= k; R[1] /= k; R[2] /= k; } continue; }
 		if (o.fin) { const [p, a, avant, k] = pile.pop(), t = g.canvas; g = p; R[0] = avant[0]; R[1] = avant[1]; R[2] = avant[2]; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = a; g.imageSmoothingQuality = 'medium'; g.drawImage(t, 0, 0, t.width, t.height, 0, 0, t.width * k, t.height * k); g.globalAlpha = 1; RESERVE.push(t); continue; }
 		if (o.bloc) {
-			const {m, q} = o, B = bloc(o, E ? E.multiply(m) : m, R, g.canvas, {gros, ombre, images, objet, html, matiere: q['data-matiere'] || matiere}); if (!B) continue;
+			const {m, q} = o, B = bloc(o, E ? E.multiply(m) : m, R, g.canvas, {gros, ombre, images, objet, html, polices, manque, matiere: q['data-matiere'] || matiere}); if (!B) continue;
 			g.save(); if (q.clip) for (const k of q.clip) { poser(g, R, k.m); g.clip(k.p); } const M = B.dos ? m.multiply(B.dos) : m; g.imageSmoothingQuality = 'low';
 			if (o.ep) { const e = Math.min(60, o.ep * Math.sqrt(Math.abs(M.a * M.d - M.b * M.c))) * R[0]; for (const b of B.bouts) pousser(b.ombre, M, q.op * ombre, 0.5 + e * 0.16, 1 + e * 0.34); }
 			poser(g, R, M); g.globalAlpha = q.op; for (const b of B.bouts) g.drawImage(b.c, b.x, b.y, b.l, b.h); g.restore(); continue;
