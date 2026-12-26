@@ -61,7 +61,9 @@ export const useImages = (noms: string[]): boolean => {
 	useEffect(() => { if (prise.current !== null && noms.every((n) => EN_ROUTE.has(n)) && (la || noms.some((n) => !PRETES.has(n)))) { const h = prise.current, finir = () => { if (prise.current === h) { continueRender(h); prise.current = null; } }; if (la) finir(); else Promise.all(noms.map(prendre)).then(() => setTimeout(finir, 0)); } });
 	return la;
 };
-const toileDe = (l: number, h: number) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(l)); c.height = Math.max(1, Math.round(h)); return c; };
+/** l'image une fois chargée (à demander d'abord avec `useImages`) */
+export const imageDe = (n: string) => PRETES.get(n) || null;
+export const toileDe = (l: number, h: number) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(l)); c.height = Math.max(1, Math.round(h)); return c; };
 const GRAIN = new Int8Array(4099).map((_, i) => { const s = Math.sin(i * 91.7) * 43758.5453; return Math.round((s - Math.floor(s)) * 5 - 2.5); });
 const PEINTES = new Map<string, HTMLCanvasElement>();
 /** une pièce (ou un plateau) peinte à ses couleurs : une par partie, dans l'ordre du repérage */
@@ -126,6 +128,25 @@ export const Touche: React.FC<{l: number; h: number; couleur: string; appui?: nu
 export const fichierEmo = (e: string): string | null => { const n = Array.from(e.trim()).map((c) => c.codePointAt(0)!).filter((c) => c !== 0xfe0f && !(c >= 0x1f3fb && c <= 0x1f3ff)).map((c) => c.toString(16).padStart(4, '0')).join('-'); return EMOS.has(n) ? `objets/emo/${n}.webp` : null; };
 /** l'ombre d'un objet là où il touche le sol : c'est elle qui le pose, jamais une lueur */
 export const OmbreSol: React.FC<{l: number; h?: number; force?: number; style?: React.CSSProperties}> = ({l, h = l * 0.2, force = 0.5, style}) => <div style={{position: 'absolute', left: -l / 2, top: -h / 2, width: l, height: h, background: `radial-gradient(50% 50% at 50% 50%, rgba(10,5,24,${force}) 0%, rgba(10,5,24,${(force * 0.55).toFixed(3)}) 45%, rgba(10,5,24,0) 100%)`, ...style}} />;
+const CADRES = new Map<string, {x: number; y: number; l: number; h: number}>(), PLEIN = {x: 0.06, y: 0.06, l: 0.88, h: 0.88};
+/** ce qu'on voit vraiment d'un objet dans son image, sans ses marges (en parts de l'image) : pour le poser au sol au point près, à sa vraie taille */
+export const useCadre = (e: string) => {
+	const f = fichierEmo(e); useImages(f ? [f] : []); if (!f) return PLEIN;
+	const deja = CADRES.get(f), im = PRETES.get(f); if (deja || !im) return deja || PLEIN;
+	const n = 128, c = toileDe(n, n), x = c.getContext('2d', {willReadFrequently: true})!; x.drawImage(im, 0, 0, n, n); const p = x.getImageData(0, 0, n, n).data; let g = n, d = 0, h = n, b = 0;
+	for (let i = 0; i < n * n; i++) if (p[i * 4 + 3] > 90) { const X = i % n, Y = (i - X) / n; if (X < g) g = X; if (X >= d) d = X + 1; if (Y < h) h = Y; if (Y >= b) b = Y + 1; }
+	const q = d > g ? {x: g / n, y: h / n, l: (d - g) / n, h: (b - h) / n} : PLEIN; CADRES.set(f, q); return q;
+};
+/** un objet debout : ses pieds touchent exactement le point (0, 0) du parent ; `h` et `l` : la hauteur et la largeur qu'on voit, au plus */
+export const Debout: React.FC<{e: string; h: number; l?: number; ombre?: number; saut?: number; style?: React.CSSProperties; secours?: React.ReactNode}> = ({e, h, l = h * 1.25, ombre = 0, saut = 0, style, secours}) => {
+	const c = useCadre(e), T = Math.min(h / c.h, l / c.l), w = c.l * T, haut = Math.max(8, w * 0.17);
+	return (
+		<>
+			{ombre > 0 && <OmbreSol l={w * 1.04 * (1 - saut / 900)} h={haut} force={Math.max(0, ombre - saut / 420)} style={{left: -w * 0.52 * (1 - saut / 900), top: -haut * 0.56}} />}
+			<Emo e={e} taille={T} secours={secours} style={{position: 'absolute', left: -(c.x + c.l / 2) * T, top: -(c.y + c.h) * T - saut, transformOrigin: `${((c.x + c.l / 2) * 100).toFixed(2)}% ${((c.y + c.h) * 100).toFixed(2)}%`, ...style}} />
+		</>
+	);
+};
 /** un objet 3D, centré sur (0, 0) de son bloc ; `pose` : son ombre au sol, sous lui */
 export const Emo: React.FC<{e: string; taille: number; pose?: boolean; style?: React.CSSProperties; secours?: React.ReactNode}> = ({e, taille, pose, style, secours}) => {
 	const f = fichierEmo(e);
@@ -138,7 +159,7 @@ export const Emo: React.FC<{e: string; taille: number; pose?: boolean; style?: R
 };
 
 // ---------- les plateaux : de vrais décors, peints aux couleurs de la chaîne ----------
-export type NomPlateau = 'cannele' | 'arches' | 'escalier' | 'rideau' | 'table' | 'arene' | 'duel' | 'studio' | 'nuages' | 'livre';
+export type NomPlateau = 'cannele' | 'arches' | 'escalier' | 'rideau' | 'table' | 'arene' | 'duel' | 'studio' | 'nuages' | 'livre' | 'etabli';
 export const Plateau: React.FC<{nom: NomPlateau; teintes: string[]; t?: number; style?: React.CSSProperties}> = ({nom, teintes, t = 0, style}) => {
 	const f = `plateau-${nom}`, ref = useRef<HTMLCanvasElement>(null), la = useImages([`objets/${f}.webp`, ...(PIECES[f]?.r ? [`objets/${f}-r.webp`] : [])]);
 	useLayoutEffect(() => { const c = ref.current, s = la ? peindre(f, teintes) : null; if (!c || !s) return; c.width = s.width; c.height = s.height; c.getContext('2d')!.drawImage(s, 0, 0); }, [f, teintes.join('|'), la]);

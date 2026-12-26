@@ -81,8 +81,8 @@ def bloc():
     sol_scene(860, 560, 120, 16, 72); b = boite(4.2, 2.6, 3.4, 0.10); poser(b, 0, 0, 1.7, m=mat(0.45, 0.2)); deux(O / 'bloc', [[b]], {'face': [vue((-2.1, -1.3, 3.4))[0], vue((-2.1, -1.3, 3.4))[1], round(vue((2.1, -1.3, 0))[0] - vue((-2.1, -1.3, 0))[0], 1), round(vue((0, -1.3, 0))[1] - vue((0, -1.3, 3.4))[1], 1)], 'dessus': round(vue((0, -1.3, 3.4))[1] - vue((0, 1.3, 3.4))[1], 1), 'coins': [250, 170, 310, 150]})
 def metre():
     """le boîtier d'un mètre ruban, posé debout : le ruban sort en bas, à gauche"""
-    scene(270, 250, (50, 40, 80, 80), 84); b = plaque_murale(2.5, 2.3, 0.66, 1.0, 0.20, mat(0.46, 0.2)); b.location.z = 0.05; g = plaque_murale(2.62, 0.34, 0.12, 1.06, 0.06, mat(0.5, 0.1)); g.location.z = -0.62
-    r = cylindre(0.74, 0.12, 0.05); poser(r, 0.12, -1.0, 0.14, 90, m=mat(0.3, 0.5)); q = tore(0.74, 0.05); poser(q, 0.12, -1.05, 0.14, 90, m=matiere('bague', '#d8d8d8', 0.25, 0, 0.9)); l = boite(0.34, 0.5, 0.42, 0.06); poser(l, -1.28, -0.55, -0.98, m=matiere('fer', '#d8d8d8', 0.3, 0, 0.9))
+    scene(270, 250, (50, 40, 80, 80), 84); b = plaque_murale(2.5, 2.3, 0.66, 1.0, 0.20, mat(0.46, 0.2)); b.location.z = 0.05; g = plaque_murale(2.62, 0.34, 0.12, 1.06, 0.06, mat(0.5, 0.1)); g.location.z = -0.80
+    r = cylindre(0.70, 0.30, 0.05); poser(r, 0.0, -0.93, 0.26, 90, m=mat(0.3, 0.5)); q = tore(0.70, 0.05); poser(q, 0.0, -1.06, 0.26, 90, m=matiere('bague', '#d8d8d8', 0.25, 0, 0.9)); l = boite(0.34, 0.5, 0.42, 0.06); poser(l, -1.28, -0.55, -0.98, m=matiere('fer', '#d8d8d8', 0.3, 0, 0.9))
     deux(O / 'metre', [[b], [r], [g, l, q]], {'face': face(2.5, 2.3 / COS, -1.0)})
 def epingle():
     """l'épingle d'une carte : une boule sur sa tige, plantée de biais, avec son ombre"""

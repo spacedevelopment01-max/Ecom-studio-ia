@@ -6,6 +6,7 @@ export * from './quiz';
 export * from './classement';
 export * from './chiffres';
 export * from './avantapres';
+export * from './expression';
 export * from './carte';
 // Les styles ajoutés en 2.27 (trait.tsx et physique.tsx sont des briques internes : chaque format les importe lui-même)
 export * from './bonhommes';

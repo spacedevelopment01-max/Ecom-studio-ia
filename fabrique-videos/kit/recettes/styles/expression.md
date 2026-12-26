@@ -15,7 +15,7 @@ Une phrase qu'on dit tous, et son histoire. `config.json` : `"sousTitres": "bas"
 - **Leviers** : `toi`, `renversement`, `rire`.
 
 ## Monter les plans (`import {Expression, Media, Legende} from '../formats'`)
-- `<Expression expression="Poser un lapin" sens="Ne pas venir à un rendez-vous, sans prévenir." />` : la fiche de dictionnaire, en ouverture, puis l'histoire en images réelles.
+- `<Expression expression="Poser un lapin" sens="Ne pas venir à un rendez-vous, sans prévenir." objet="🐇" />` : un livre animé s'ouvre, l'expression s'y dresse, et `objet` = **la chose prise au pied de la lettre** (1 à 3 émojis séparés par une espace, montrés en 3D), qui saute sur sa scène ; en ouverture, puis l'histoire en images réelles.
 
 ## Pièges
 - Donner l'origine dans l'accroche ; expliquer le sens d'une expression que tout le monde connaît pendant dix secondes.

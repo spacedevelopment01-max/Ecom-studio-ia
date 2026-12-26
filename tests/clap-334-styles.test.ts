@@ -43,8 +43,8 @@ describe.skipIf(!navigateur)("3.34 : les styles, dans un vrai navigateur", () =>
         kraft: () => <PageDv fond="kraft"><SousTitresDv /></PageDv>, creme: () => <PageDv fond="creme"><SousTitresDv /></PageDv>, nuit: () => <PageDv fond="nuit"><SousTitresDv /></PageDv>,
         plumes: () => <PageDv sousTitres={false}>{[300, 540, 780].map((x) => <DessinDv key={x} x={x} y={900} debut={0.3} duree={2} traits={['M -90 0 C -60 -120 60 -120 90 0']} />)}</PageDv>,
         yeux: () => <Paupieres clins={[2]} />,
-        point: () => <Comparaison titre="À la même échelle" gauche={{nom: 'la petite', emoji: '🔵', taille: 1}} droite={{nom: 'la grande', emoji: '🔴', taille: 109}} />,
-        voisins: () => <Comparaison gauche={{nom: 'une', emoji: '🔵', taille: 9}} droite={{nom: 'deux', emoji: '🔴', taille: 10}} />, quart: () => <Comparaison gauche={{nom: 'une', emoji: '🔵', taille: 1}} droite={{nom: 'quatre', emoji: '🔴', taille: 4}} />,
+        point: () => <Comparaison titre="À la même échelle" gauche={{nom: 'la petite', emoji: '🟢', taille: 1}} droite={{nom: 'la grande', emoji: '🔴', taille: 109}} />,
+        voisins: () => <Comparaison gauche={{nom: 'une', emoji: '🟢', taille: 9}} droite={{nom: 'deux', emoji: '🔴', taille: 10}} />, quart: () => <Comparaison gauche={{nom: 'une', emoji: '🟢', taille: 1}} droite={{nom: 'quatre', emoji: '🔴', taille: 4}} />,
       };
       let r = null;
       window.montrer = (nom, t, pose = 0, duree) => { window.__f = Math.round(t * 30); if (r) r.unmount(); document.body.innerHTML = '<div id="r" data-film="1" style="position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:hidden;background:#123"></div>';
@@ -137,14 +137,14 @@ describe.skipIf(!navigateur)("3.34 : les styles, dans un vrai navigateur", () =>
     expect(f).toEqual(expect.arrayContaining([3, 4])); expect(f).not.toContain(1); expect(c).toEqual([false, false, false, true, false, false, true]);
   });
   it("deux tailles comparées : la proportion est la vraie, les deux sont posées au sol, un simple point est aussi montré de près, et l'image ne se fige pas", async () => {
-    // ce qu'on voit vraiment : les lignes de l'écran où il y a du rouge (la grande) ou du bleu vif (la petite), entre deux colonnes
-    const lignes = async (rouge: boolean, x: number, l: number) => { const { data, info } = await sharp(await o.p.screenshot({ clip: { x, y: 500, width: l, height: 700 } })).raw().toBuffer({ resolveWithObject: true }); let haut = 9999, bas = 0;
-      for (let y = 0; y < info.height; y++) { let n = 0; for (let c = 0; c < info.width; c++) { const i = (y * info.width + c) * info.channels, [R, G, B] = [data[i], data[i + 1], data[i + 2]]; if (rouge ? R > 170 && G < 100 && B < 110 : B > 170 && R < 90 && G > 60) n++; } if (n > 3) { haut = Math.min(haut, y + 500); bas = Math.max(bas, y + 500); } } return { haut, bas, h: bas - haut }; };
-    const SOL = 1130;
+    // ce qu'on voit vraiment : les lignes de l'écran où il y a du rouge (la grande) ou du vert vif (la petite), entre deux colonnes
+    const lignes = async (rouge: boolean, x: number, l: number) => { const { data, info } = await sharp(await o.p.screenshot({ clip: { x, y: 380, width: l, height: 860 } })).raw().toBuffer({ resolveWithObject: true }); let haut = 9999, bas = 0;
+      for (let y = 0; y < info.height; y++) { let n = 0; for (let c = 0; c < info.width; c++) { const i = (y * info.width + c) * info.channels, [R, G, B] = [data[i], data[i + 1], data[i + 2]]; if (rouge ? R > 170 && G < 100 && B < 110 : G > 95 && G > R + 35 && G >= B) n++; } if (n > 3) { haut = Math.min(haut, y + 380); bas = Math.max(bas, y + 380); } } return { haut, bas, h: bas - haut }; };
+    const SOL = 1150, loupe = () => o.p.evaluate(() => [...document.images].some((i) => /1f50d/.test(i.src) && i.getBoundingClientRect().width > 100));
     await montrer("quart", 2.3); const G = await lignes(true, 420, 640), P = await lignes(false, 60, 330);   // 1 contre 4
     expect(Math.abs(G.bas - SOL), "la grande est posée au sol").toBeLessThan(26); expect(Math.abs(P.bas - SOL), "la petite aussi").toBeLessThan(26); expect(G.h / P.h).toBeGreaterThan(3.6); expect(G.h / P.h).toBeLessThan(4.4);
-    await montrer("point", 2.3); expect(await texte("de près"), "un point se montre aussi de près").not.toBeNull(); expect((await lignes(false, 60, 330)).h, "en grand, dans la loupe").toBeGreaterThan(80);
-    await montrer("quart", 2.3); expect(await texte("de près"), "ce qui se voit bien n'a pas de loupe").toBeNull();
+    await montrer("point", 2.3); expect(await loupe(), "un point se montre aussi de près, dans une loupe").toBe(true); expect((await lignes(false, 60, 330)).h, "en grand, dans la loupe").toBeGreaterThan(80);
+    await montrer("quart", 2.3); expect(await loupe(), "ce qui se voit bien n'a pas de loupe").toBe(false);
     for (const nom of ["quart", "point"]) { const B: number[] = []; for (const t of [2.3, 2.7, 4.4, 6.1]) { await montrer(nom, t); B.push((await lignes(false, 60, 330)).haut); } for (const b of B.slice(1)) expect(B[0] - b, `${nom} : la petite saute, encore et encore (${B})`).toBeGreaterThan(15); }
     const V: number[] = []; for (const t of [2.3, 2.7, 4.4]) { await montrer("voisins", t); V.push((await lignes(false, 60, 400)).haut); } expect(Math.max(...V) - Math.min(...V), "deux objets presque aussi grands : aucun ne saute").toBeLessThan(12);
   }, 60000);

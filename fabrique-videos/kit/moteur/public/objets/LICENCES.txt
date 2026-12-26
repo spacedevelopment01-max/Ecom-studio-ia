@@ -26,3 +26,8 @@ SOFTWARE.
 
 2. Les pièces, les plateaux et les lieux (tout le reste) : modelés et rendus pour Clap avec Blender. Les matières et les modèles
    qui n'ont pas été faits pour Clap viennent de Poly Haven (https://polyhaven.com), domaine public (CC0).
+
+3. La carte du monde en relief (monde-*.webp) : dessinée pour Clap à partir de données publiques.
+   - Hauteurs des montagnes et fonds des mers : « Terrain Tiles » (https://registry.opendata.aws/terrain-tiles/), d'après ETOPO1
+     (NOAA, États-Unis), GMTED2010 et SRTM (USGS et NASA, États-Unis), domaine public.
+   - Couleurs du sol et contours des pays : Natural Earth (https://www.naturalearthdata.com), domaine public.
