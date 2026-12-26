@@ -2,10 +2,11 @@
 
 Une chose que **tout le monde a, vit ou connaît** (la paupière qui saute toute seule, les doigts fripés dans le bain, le
 petit trou du capuchon de stylo, le frisson en entendant une craie, le « déjà-vu », le hoquet) et que **presque personne ne
-sait expliquer**. Un visage rond dessiné la vit à l'écran ; un titre fixe en haut pose la question de la première à la
-dernière image, avec une barre qui avance de la question à la réponse ; des étiquettes de partie rythment l'explication,
-et des tuiles d'icônes, une chaîne de causes et une loupe la montrent. Composants : `moteur/src/formats/quotidien.tsx`.
-Exemple complet : `exemples/styles/lepourquoi.tsx`.
+sait expliquer**. C'est une **leçon de choses** : on est là où la chose arrive pour de vrai (le bain, le lit, la cuisine), un
+grand visage la vit, puis un **modèle ouvert en deux** posé sur la table montre ce qui se passe dedans. Un titre fixe en haut pose
+la question de la première à la dernière image ; dessous, une bille roule de la question à la réponse. Tout est sculpté dans la
+matière de la chaîne. Composants : `moteur/src/formats/quotidien.tsx` et `anatomie.tsx`. Exemple complet :
+`exemples/styles/lepourquoi.tsx`.
 
 ## Choisir le sujet
 
@@ -49,38 +50,57 @@ Exemple complet : `exemples/styles/lepourquoi.tsx`.
 
 ## Monter les plans (`import {PlanQuotidien, Rubrique, Tete, …} from '../formats'`)
 
-- **`<PlanQuotidien titre debut palette?>`** sur chaque plan : le fond (la nuit violette par défaut, ou les fonds de
-  l'identité de la chaîne), et le **titre fixe** sous les onglets des applications (y 190), avec sa barre. Le `titre` est
-  **le même sur tous les plans** (la question de la vidéo, 4 à 9 mots) ; `debut` = le début du plan en secondes dans la
-  vidéo (la barre avance alors juste, de 0 au début à pleine à la fin).
-- **Zones** : titre 190-340 (sa barre est le bord du bas), étiquette de partie 366, scène 450-1300, sous-titres en bas
-  (`"sousTitres": "bas"`). Rien d'important sous 1320.
-- **La chose se VOIT, elle ne se remplace pas par un émoji** : c'est ce qui sépare une vidéo qu'on regarde d'un diaporama. Au
-  moins **deux dessins à toi** par vidéo, dans `<DessinQuotidien>` (la toile SVG 1080 × 1920) : la scène vécue (la main dans le
-  bain) et **le mécanisme ouvert en deux**, qui bouge pour de vrai, calculé à partir du temps (`serre`, `plisse` de 0 à 1 :
-  l'eau arrive, le message part, les vaisseaux se serrent, la peau se plisse). Regarde `Main` et `Doigt` dans l'exemple :
-  formes rondes, aplats, une ombre, un détail qui dit tout de suite ce que c'est (l'ongle dit « doigt »).
-- **`<Rubrique texte ton t0>`** : l'étiquette de la partie, qui saute en arrivant (`ton` : `clair` pour ce qu'on vit, `alerte`
-  pour ce qu'on croit à tort ou le détail fou, `vif` pour la vraie raison, `ok` pour la bonne nouvelle). 2 à 4 mots en
-  majuscules. Une par plan, qui change à chaque partie.
-- **`<Etapes etapes y>`** : la légende du mécanisme dessiné, une étape à la fois avec son numéro ([temps, 2 à 4 mots]) ;
-  chaque étape arrive pile sur le mot de la voix, en même temps que le dessin change.
-- **`<Tete humeur effet peau cheveux coiffure regard buste>`** : le visage rond qui vit la chose. Il est **quelque part** (dans
-  le bain, sur l'oreiller, derrière un bureau que tu dessines devant lui), ou il a son `buste` : jamais une tête qui flotte. Humeurs : `neutre`, `sourire`,
-  `surpris`, `inquiet`, `fatigue`, `ravi`, `grimace`. Effets : `tic` (l'œil droit qui saute), `eclairs`, `zzz`, `sueur`,
-  `question`, `idee`, `frisson` (il tremble). Il cligne tout seul. Varie la peau, les cheveux et la coiffure d'une vidéo à
-  l'autre, mais **garde le même visage dans toute une vidéo**. `t0` négatif : déjà là à l'image 0.
-- **`<Icone e effet>`** : un grand émoji dans un halo (l'objet, l'organe, la scène) ; effets `pulse`, `eclairs`, `tourne`, `zzz`.
-- **`<Tuiles items colonnes>`** : les causes ou les exemples, une tuile par cause, qui arrivent une à une ([temps, émoji ou
-  dessin, 2 à 4 mots]) ; 4 au plus en 2 colonnes, 6 en 3 colonnes. À la place de l'émoji, un petit dessin à toi dans un carré de
-  -100 à 100 (`<Pneu />` dans l'exemple) : obligatoire quand l'émoji montre autre chose (🛞 est une roue de charrette). La
-  première à 0 ; la place des suivantes se voit déjà.
-- **`<Chaine etapes>`** : ce qui se passe, dans l'ordre, relié par des flèches ; la dernière étape (le résultat qu'on
-  voit) est en couleur vive. Elle **résume** le mécanisme après l'avoir montré ; elle ne le remplace que s'il ne se dessine pas.
-- **`<LoupeQuotidien e vers legende>`** : le détail de près, avec son trait vers la chose regardée ; un dessin à toi en
-  `children`, centré en 0, 0, vaut mieux qu'un émoji.
-- **`<GrosMot>`** (le nom savant, un chiffre court), **`<Coche ok>`** (vrai / faux), **`<FinQuotidien question sous>`**.
-- **La fin revient au lieu du début** (le même bain, la même main) avec `<FinQuotidien>` par-dessus : la vidéo reboucle.
+- **`<PlanQuotidien titre debut decor? cadrage? vers? palette?>`** sur chaque plan. `titre` : **le même sur tous les plans** (la
+  question, 4 à 9 mots) ; `debut` = le début du plan en secondes dans la vidéo (la bille avance alors juste). **`decor` = la pièce où
+  la chose arrive vraiment**, avec sa table : `cuisine`, `salle_de_bain`, `chambre`, `salon`, `bureau`, `placard`, `frigo`, `classe`
+  (la leçon), `magasin`, `jardin`, `atelier`, `pluie` (à la fenêtre) ; sans `decor`, un plateau aux couleurs de la chaîne. Deux ou
+  trois pièces par vidéo, jamais une au hasard. `cadrage` = la caméra s'approche (`[[0, 1], [2.6, 1.12]]`) vers le point `vers` ([x, y]).
+- **Zones** : titre 194-360, étiquette de partie 394-465, scène 480-1330, sous-titres en bas (`"sousTitres": "bas"`). Ce qui est posé
+  sur la table a son pied à **1326** ; quelqu'un passe derrière elle tout seul.
+- **La chose se VOIT, elle ne se remplace pas par un émoji.** Par vidéo : la **scène vécue** (la main levée du bain) et **le mécanisme
+  ouvert en deux**, qui bouge pour de vrai. Prends d'abord **les modèles prêts**, dans `<DessinQuotidien>` (la toile SVG 1080 × 1920) :
+
+| Modèle | Ce qu'il montre, avec un chiffre de 0 à 1 calé sur la voix |
+|---|---|
+| `<PeauCoupe>` | la peau et ses poils : `poil` (chair de poule), `sueur`, `rouge`, `serre` (les vaisseaux), `signal` |
+| `<DoigtCoupe>` | le doigt : `serre`, `plisse`, `signal`, `descend` (l'ordre redescend), `coupe` (le nerf coupé) |
+| `<MainOuverte>` | la main, paume vers nous : `plis`, `sueur`, `rouge`, `froid`, `fourmis` ; `pied={false}` : la main de quelqu'un |
+| `<OeilCoupe>` | l'œil : `pupille`, `lumiere`, `larme`, `ferme`, `ombres` (les petites taches qui flottent), `signal` |
+| `<TeteCoupe>` | la tête de profil : `air`, `parBouche`, `mange`, `bouche`, `froid`, `reflechit`, `signal` avec `de` (`nez`, `palais`, `oreille`, `oeil`, `gorge`) |
+| `<BusteCoupe>` | poumons, cœur, diaphragme, ventre : `souffle`, `hoquet`, `coeur` (sa vitesse), `gargouille`, `signal` |
+| `<OreilleCoupe>` | l'oreille : `son`, `pression`, `trompe` (elle se débouche), `cire`, `signal` |
+| `<MuscleNerf>` | le muscle et son nerf : `contracte`, `tremble`, `signal`, `rafale`, `ecrase` (les fourmis) |
+| `<Articulation>` | le doigt qui craque : `tire`, `bulle`, `plie` |
+
+  Tous prennent `x y s r peau` et `pied` (la hauteur de la table ; `false` : sans socle). Un chiffre se fait monter avec
+  `const entre = (t, a, d = 0.8) => doux((t - a) / d)`. À relier entre eux : `<Message d k>` (une bille court le long d'un nerf),
+  `<Courant d>` (l'air, le sang), `<Goutte x y r k>`, `<Socle x haut>`.
+- **Un dessin à toi** quand aucun modèle ne convient (le capuchon du stylo ouvert en deux) : des formes rondes, une couleur unie par
+  forme, un détail qui dit tout de suite ce que c'est ; le sculpteur leur donne leur volume. Un trait gravé : `data-argile="creux"` ;
+  de l'eau ou du verre : `"verre"` ; un texte net : `"plat"`. Anime avec `transform`. Jamais de `mask` ni de `<use>`. Un objet qui
+  existe en émoji est un vrai objet 3D : `<ObjetDessin e="🧽" x y taille />` (`import {ObjetDessin} from '../pate'`).
+- **Jamais de halo, de rayons ni de lueur** derrière les choses : la lumière est celle de la pièce.
+- **`<Tete humeur effet geste peau cheveux coiffure barbe lunettes habit regard x y s>`** : le grand visage qui vit la chose. Les humeurs
+  et les gestes changent pendant le plan : `humeur={[[0, 'surpris'], [1.4, 'ravi']]}`. Humeurs : `neutre`, `sourire`, `surpris`, `inquiet`,
+  `fatigue`, `ravi`, `grimace`, `degoute`, `dort`. Effets : `tic` (l'œil droit saute), `baille`, `hoquet`, `eternue`, `pleure`, `rougit`, `frisson`,
+  `sueur`, `eclairs` (ça pique), `zzz`, `question`, `idee`. Gestes : `table`, `joues`, `menton`, `bouche`, `montre`, `gratte`. Coiffures : `boucles`, `meche`,
+  `courts`, `longs`, `chignon`, `afro`, `chauve`. `habit="nu"` dans l'eau ou au lit. Seul, il se pose vers `y={820} s={1.1}` ; avec quelque chose à
+  côté, `x={290} s={0.95}`. **Le même visage dans toute la vidéo**, un autre à la vidéo suivante.
+- **`<Rubrique texte ton t0>`** : l'étiquette de la partie, pendue au titre (`ton` : `clair` pour ce qu'on vit, `alerte` pour ce qu'on croit à
+  tort ou le détail fou, `vif` pour la vraie raison, `ok` pour la bonne nouvelle). 2 à 4 mots. Une par plan. Avec `x` et `y` : une plaque libre
+  (« Nerf coupé » sous un modèle).
+- **`<Etapes etapes>`** : la légende du mécanisme, une fiche posée devant le modèle, une étape à la fois avec son numéro ([temps, 2 à 5 mots]),
+  pile sur le mot de la voix, en même temps que le modèle change.
+- **`<Icone e x y taille effet pose>`** : un objet en grand, qui flotte ou posé sur la table (`pose`) ; effets `pulse`, `eclairs`, `tourne`, `zzz`.
+- **`<Tuiles items colonnes>`** : des casiers qui se remplissent au moment où la voix le dit ([temps, émoji ou dessin, 2 à 4 mots]) ; 4 au
+  plus en 2 colonnes, 6 en 3. Un casier vide se voit et donne envie de la suite. À la place de l'émoji, un petit dessin à toi dans un carré de
+  -100 à 100 (`<Pneu />` dans l'exemple) quand l'émoji montre autre chose. Le premier à 0.
+- **`<Chaine etapes>`** : ce qui se passe, dans l'ordre : une bille roule d'une plaque à la suivante et la déclenche ; la dernière (le
+  résultat qu'on voit) est en couleur vive. Elle **résume** le mécanisme après l'avoir montré ; elle ne le remplace jamais.
+- **`<LoupeQuotidien x y r vers legende fond>`** : une vraie loupe, posée sur la chose, avec le détail en grand dessous (`children` : ton dessin
+  centré en 0, 0, ou un émoji `e`). `vers` : un fil la relie à une chose plus loin.
+- **`<GrosMot>`** (le nom savant, un chiffre court), **`<Coche ok>`** (le tampon vrai ou faux), **`<FinQuotidien question sous tete devant>`**.
+- **La fin revient au lieu du début** (le même bain, la même main) avec `<FinQuotidien>` : la vidéo reboucle.
 
 ## Rythme
 
@@ -97,6 +117,6 @@ visage. Un plan par partie (3 à 5 s), jamais le même plan plus de 5 s.
 - Une phrase sur ce que font les gens (« presque plus personne n'en porte ») sans enquête : c'est un chiffre inventé, déguisé. Dis ce que le spectateur voit chez lui.
 - Un conseil de santé, un remède, un « ce n'est pas grave » sur un symptôme : interdit.
 - Un sujet que personne ne vit (une maladie rare, un objet de collection) : ce n'est pas ce style.
-- Le visage partout et rien d'autre : il ouvre et il ferme la vidéo ; au milieu, ce sont les icônes et la chaîne des causes
+- Le visage partout et rien d'autre : il ouvre et il ferme la vidéo ; au milieu, ce sont les modèles et la chaîne des causes
   qui expliquent.
 - Un titre qui change d'un plan à l'autre : c'est toujours la même question, du début à la fin.

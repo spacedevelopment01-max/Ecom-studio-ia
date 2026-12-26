@@ -1,5 +1,5 @@
 // Les objets qui parlent (3.17, refait en 3.34) : un objet du quotidien raconte sa propre vie, face caméra, avec la voix de la vidéo.
-// L'objet est un vrai volume (modélisé, ou pris dans les 628 objets 3D de la réserve qui savent porter un visage), posé sur un vrai plan de
+// L'objet est un vrai volume (modélisé, ou pris dans les 606 objets 3D de la réserve qui savent porter un visage), posé sur un vrai plan de
 // travail, dans une vraie pièce un peu floue derrière lui. Son visage est sculpté : des yeux qui brillent, des paupières, des sourcils épais, une
 // bouche qui suit la voix. Tout s'anime avec des mots simples : `humeur`, `mouvement`, `regard`, `action`.
 // Un dessin à soi (`DessinObjet`) marche aussi : le sculpteur lui donne la même épaisseur.
@@ -364,10 +364,10 @@ export const ObjetVivant: React.FC<{objet: string | DessinObjet; x?: number; sol
 // Les pièces de la maison : un fond un peu flou, et le plan de travail où l'objet est posé
 // ---------------------------------------------------------------------------------------------------------------------
 /** la caméra : `z` = son avancée, `zd` = celle du fond (plus loin, il bouge moins), `x`, `y` = ce qu'elle glisse, `ox`, `oy` = ce qu'elle regarde */
-type Vue = {z: number; zd: number; x: number; y: number; ox: number; oy: number};
+export type Vue = {z: number; zd: number; x: number; y: number; ox: number; oy: number};
 const FIXE: Vue = {z: 1, zd: 1, x: 0, y: 0, ox: 540, oy: 960}, GRANDES = new Map<string, HTMLCanvasElement>();
 /** le même glissement, mais jamais au point de découvrir le bord de l'image (elle dépasse de 40 à gauche et à droite) */
-const tenir = (x: number, z: number, o: number) => Math.max(1080 - (o + (1120 - o) * z), Math.min(-(o + (-40 - o) * z), x));
+export const tenir = (x: number, z: number, o: number) => Math.max(1080 - (o + (1120 - o) * z), Math.min(-(o + (-40 - o) * z), x));
 /** une image de la pièce, mise une fois à la taille de l'écran */
 const agrandie = (nom: string, source: CanvasImageSource, l: number, h: number, r: number) => { const cle = `${nom}|${r}`; let c = GRANDES.get(cle); if (!c) { c = toileDe(l * r, h * r); const g = c.getContext('2d')!; g.imageSmoothingQuality = 'high'; g.drawImage(source, 0, 0, c.width, c.height); if (GRANDES.size > 5) GRANDES.delete(GRANDES.keys().next().value as string); GRANDES.set(cle, c); } return c; };
 /** le meuble cache-t-il tout ce qui est derrière lui ? (la table du jardin, non : on voit l'herbe entre ses pieds) */

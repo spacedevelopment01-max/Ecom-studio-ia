@@ -118,8 +118,8 @@ describe.skipIf(!navigateur)("3.34 : les styles, dans un vrai navigateur", () =>
   });
   it("les tuiles et la chaîne : ce qui n'est pas encore arrivé a sa place, sans rien dévoiler ; un dessin à soi y tient comme un émoji", async () => {
     for (const [nom, id] of [["tuiles", "tuile"], ["chaine", "maillon"]] as const) {
-      await montrer(nom, 1); const avant = await texte("second"); expect(avant === null || avant.o < 0.05, `${nom} : rien de lisible avant`).toBe(true); expect(await appel("combien", '[style*="dashed"]'), nom).toBeGreaterThan(0);
-      await montrer(nom, 3.8); expect((await texte("second")).o, nom).toBeGreaterThan(0.9); const d = await element(`[data-b="${id}"]`); expect(d.o).toBeGreaterThan(0.9); expect(d.l, nom).toBeGreaterThan(80); expect(await appel("combien", '[style*="dashed"]'), nom).toBe(0);
+      await montrer(nom, 1); const avant = await texte("second"); expect(avant === null || avant.o < 0.05, `${nom} : rien de lisible avant`).toBe(true); expect(await appel("combien", '[data-casier="vide"]'), `${nom} : sa place vide se voit`).toBeGreaterThan(0);
+      await montrer(nom, 3.8); expect((await texte("second")).o, nom).toBeGreaterThan(0.9); const d = await element(`[data-b="${id}"]`); expect(d.o).toBeGreaterThan(0.9); expect(d.l, nom).toBeGreaterThan(80); expect(await appel("combien", '[data-casier="vide"]'), nom).toBe(0);
     }
     await montrer("loupe", 2); const l = await element('[data-b="loupe"]'); expect(Math.abs((l.x + l.x2) / 2 - 600)).toBeLessThan(20); expect(Math.abs((l.y + l.y2) / 2 - 800)).toBeLessThan(45); expect((await texte("de près")).taille).toBeGreaterThanOrEqual(40);
   });

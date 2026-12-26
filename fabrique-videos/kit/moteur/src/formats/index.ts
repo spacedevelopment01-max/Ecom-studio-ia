@@ -32,6 +32,8 @@ export * from './voyage';
 export * from './dossier';
 export * from './pays';
 export * from './quotidien';
+// 3.34 : le corps ouvert en deux (peau, doigt, œil, tête, buste, oreille, muscle, articulation), pour « Le pourquoi du quotidien »
+export * from './anatomie';
 export * from './motion';
 // 3.34 : les objets en relief, les vraies planètes et le vrai ciel, pour tous les styles
 export {Emo, Debout, Relief, TitreRelief} from '../relief';
