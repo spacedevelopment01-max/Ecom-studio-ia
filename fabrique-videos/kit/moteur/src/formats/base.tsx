@@ -4,7 +4,7 @@ import React, {useContext} from 'react';
 import {AbsoluteFill, Audio, Easing, interpolate, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import {NIVEAU_SONS, REGLAGE_BRUITAGES} from '../niveau-sons';
 import {ID, POLICE_TITRE, fondsChaine, arrondiEtiquette} from '../identite';
-import {FondVivant, Muet, Reflet, TitreVivant, borne, pose, rebond, useTempsFilm} from '../vie';
+import {FondVivant, Muet, Reflet, TitreVivant, Trame, borne, pose, rebond, useTempsFilm} from '../vie';
 import type {Grains} from '../univers';
 import {enRoute} from '../mouvement';
 
@@ -28,18 +28,18 @@ export const PALETTES: Record<string, [string, string, string]> = {
 	creme: ['#f7efe1', '#f1dcc0', '#d9773b'],
 };
 /** 3.17 : le motif du fond, selon l'identité de la chaîne (des points par défaut) */
-export const MOTIF: Record<string, (c: string, t: number) => React.CSSProperties | null> = {
-	points: (c, t) => ({backgroundImage: `radial-gradient(${c} 2px, transparent 2.5px)`, backgroundSize: '54px 54px', backgroundPosition: `0 ${t * 12}px`}),
-	lignes: (c, t) => ({backgroundImage: `repeating-linear-gradient(135deg, ${c} 0 3px, transparent 3px 46px)`, backgroundPosition: `${t * 10}px 0`}),
-	grille: (c, t) => ({backgroundImage: `linear-gradient(${c} 2px, transparent 2px), linear-gradient(90deg, ${c} 2px, transparent 2px)`, backgroundSize: '72px 72px', backgroundPosition: `0 ${t * 10}px`}),
-	grain: (c, t) => ({backgroundImage: `radial-gradient(${c} 1px, transparent 1.4px), radial-gradient(${c} 1px, transparent 1.4px)`, backgroundSize: '23px 23px, 37px 37px', backgroundPosition: `0 ${t * 6}px, 11px ${-t * 4}px`}),
+export const MOTIF: Record<string, (c: string, t: number, o: number) => React.ReactNode> = {
+	points: (c, t, o) => <Trame t={t} pas={[54, 54]} vy={12} opacity={o} style={{backgroundImage: `radial-gradient(${c} 2px, transparent 2.5px)`, backgroundSize: '54px 54px'}} />,
+	lignes: (c, t, o) => <Trame t={t} pas={[46 * Math.SQRT2, 0.01]} vx={10} opacity={o} style={{backgroundImage: `repeating-linear-gradient(135deg, ${c} 0 3px, transparent 3px 46px)`}} />,
+	grille: (c, t, o) => <Trame t={t} pas={[72, 72]} vy={10} opacity={o} style={{backgroundImage: `linear-gradient(${c} 2px, transparent 2px), linear-gradient(90deg, ${c} 2px, transparent 2px)`, backgroundSize: '72px 72px'}} />,
+	grain: (c, t, o) => <><Trame t={t} pas={[23, 23]} vy={6} opacity={o} style={{backgroundImage: `radial-gradient(${c} 1px, transparent 1.4px)`, backgroundSize: '23px 23px'}} /><Trame t={t} pas={[37, 37]} vy={-4} opacity={o} style={{backgroundImage: `radial-gradient(${c} 1px, transparent 1.4px)`, backgroundSize: '37px 37px'}} /></>,
 	aucun: () => null,
 };
 export const Fond: React.FC<{palette?: string; motif?: boolean; decor?: string | false; grains?: Grains | false; bas?: number}> = ({palette = 'nuit', motif = true, decor, grains, bas}) => {
 	const [a, b, c] = fondsChaine(palette) || PALETTES[palette] || PALETTES.nuit;
 	// 3.34 : le fond a sa lumière, le décor et les particules du sujet (univers.tsx) ; il suit le temps du film, sans saut d'un plan à l'autre
 	const t = useTempsFilm();
-	return <FondVivant tons={[a, b, c]} motif={motif ? MOTIF[ID?.motif || 'points'](c, t) : null} decor={decor} grains={grains} bas={bas} />;
+	return <FondVivant tons={[a, b, c]} motif={motif ? MOTIF[ID?.motif || 'points'](c, t, 0.1) : null} decor={decor} grains={grains} bas={bas} />;
 };
 /** petite étiquette arrondie (« QUESTION 2/5 », « POV », « 1925 »…) */
 export const Etiquette: React.FC<{texte: string; couleur?: string; fond?: string; taille?: number; style?: React.CSSProperties}> = ({texte, couleur = ID?.sur_accent || '#0b1020', fond = ID?.accent || '#ffd23f', taille = 38, style}) => (

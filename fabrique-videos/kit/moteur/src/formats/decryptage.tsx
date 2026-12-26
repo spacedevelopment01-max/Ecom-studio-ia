@@ -15,6 +15,7 @@ import {useThree} from '@react-three/fiber';
 import * as THREE from 'three';
 import {entre, media, ressort, useT} from './base';
 import {motsEntiers} from '../insecable';
+import {Pellicule} from '../vie';
 
 /* ---------- les couleurs et les polices du style (toujours les mêmes : c'est la signature du décryptage) ---------- */
 export const DEC = {or: '#d9b25f', orVif: '#f3d58c', orSombre: '#7a6230', nuit: '#060607', creme: '#efe6d2',
@@ -51,12 +52,7 @@ export function kf(t: number, cles: [number, V3][]): V3 {
 }
 
 /* ---------- le cadre (toujours là) ---------- */
-const Grain: React.FC<{t: number}> = ({t}) => (
-	<svg width={1080} height={1920} style={{position: 'absolute', left: 0, top: 0, opacity: 0.16, mixBlendMode: 'screen'}}>
-		<filter id="grainDec"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed={Math.floor(t * 15)} /><feColorMatrix values="0 0 0 0 1  0 0 0 0 0.9  0 0 0 0 0.7  0 0 0 0.5 0" /></filter>
-		<rect width={1080} height={1920} filter="url(#grainDec)" />
-	</svg>
-);
+const Grain = () => <Pellicule id="grainDec" teinte={[1, 0.9, 0.7]} dose={0.5} force={0.16} rythme={15} frequence={0.85} />;
 const Coin: React.FC<{x: number; y: number; sx: number; sy: number}> = ({x, y, sx, sy}) => (
 	<path d={`M ${x} ${y + 46 * sy} L ${x} ${y} L ${x + 46 * sx} ${y}`} stroke={OR} strokeWidth={3} fill="none" opacity={0.8} />
 );
@@ -79,7 +75,7 @@ export const PlanDecryptage: React.FC<CadreDec & {chapitre: number; image: numbe
 		<AbsoluteFill style={{background: NUIT}}>
 			{children}
 			<AbsoluteFill style={{background: 'radial-gradient(ellipse at 50% 46%, transparent 52%, rgba(0,0,0,.72) 100%)'}} />
-			<Grain t={t} />
+			<Grain />
 			<svg width={1080} height={1920} style={{position: 'absolute', left: 0, top: 0}}>
 				<Coin x={40} y={150} sx={1} sy={1} /><Coin x={1040} y={150} sx={-1} sy={1} />
 				<Coin x={40} y={1660} sx={1} sy={-1} /><Coin x={1040} y={1660} sx={-1} sy={-1} />

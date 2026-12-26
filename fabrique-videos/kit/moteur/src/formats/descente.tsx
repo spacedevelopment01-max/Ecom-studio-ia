@@ -9,7 +9,7 @@ import {ACCENT, POLICE_TITRE, SUR_ACCENT} from '../identite';
 import {INTER, ressort} from './base';
 import {ToilePhysique, useDonnees, useOctets, hasard, borne, rgbDe, typo, IPS} from './physique';
 import {dessinerDrapeau, MiniDrapeau} from './course';
-import {Particules, TitreVivant} from '../vie';
+import {Particules, TitreVivant, siClair} from '../vie';
 import {barre, C2, damier, fondDuMonde, mele, MONDES, Monde, pic, plancher, portail, rond, trappe, turbo, voile} from './descente-monde';
 
 type Coureur = {nom: string; couleur: string; emoji?: string; sens?: any; bandes?: string[]};
@@ -158,7 +158,7 @@ export const Descente: React.FC<{accroche?: string; forts?: string[]; question?:
 	/** combien de noms du classement tiennent sur une ligne, entre les bords et les boutons des applications */
 	const tiennent = (T: {k: Coureur}[]) => { let l = 0, n = 0; for (const {k} of T) { l += (k.emoji || k.bandes ? 52 : Math.min(9, k.nom.length) * 19) + 84; if (l > 800 || n > 4) break; n++; } return n; };
 	return (
-		<AbsoluteFill style={{background: m.dehors, overflow: 'hidden'}}>
+		<AbsoluteFill {...siClair(m.clair)} style={{background: m.dehors, overflow: 'hidden'}}>
 			<ToilePhysique dessin={dessin} />
 			<Particules type={m.grains as any} t={t} nombre={16} couleur={m.grain} force={0.7} />
 			<AbsoluteFill data-decor="" style={{pointerEvents: 'none', background: `linear-gradient(180deg, rgba(0,0,0,${m.clair ? 0.4 : 0.5}) 0, rgba(0,0,0,${m.clair ? 0.13 : 0.2}) 290px, transparent 440px, transparent 1500px, rgba(0,0,0,.4) 1920px)`}} />

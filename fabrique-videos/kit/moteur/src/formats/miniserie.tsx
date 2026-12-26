@@ -262,17 +262,10 @@ export const Scene: React.FC<{decor: DecorMs; lumiere?: LumiereMs; lampe?: [numb
 				<div style={{position: 'absolute', inset: 0, transform: `translate(${ax.toFixed(2)}px, ${ay.toFixed(2)}px) scale(${z.toFixed(5)})`, transformOrigin: `${vise[0]}px ${vise[1]}px`}}>{children}</div>
 				<Lumiere lumiere={lumiere} lampe={lampe} t={t} />
 				<AbsoluteFill style={{background: 'radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,.42) 100%)'}} />
-				<Grain />
 				{sousTitres && <SousTitresSerie />}
 			</AbsoluteFill>
 		</LumCtx.Provider>
 	);
-};
-const Grain: React.FC = () => {
-	const f = useCurrentFrame();
-	return <svg width={1080} height={1920} style={{position: 'absolute', inset: 0, opacity: 0.06, mixBlendMode: 'overlay', pointerEvents: 'none'}}>
-		<filter id={`grain${f % 4}`}><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed={f % 4} /></filter>
-		<rect width={1080} height={1920} filter={`url(#grain${f % 4})`} /></svg>;
 };
 
 // ---------- les sous-titres : la réplique en cours, avec le nom de celui qui parle ----------

@@ -25,6 +25,25 @@ export const mele = (a: string, b: string, k: number) => { const A = lire(a), B 
 export const voile = (c: string, o: number) => `rgba(${lire(c).join(',')},${o})`;
 export const clarte = (c: string) => { const [r, g, b] = lire(c); return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
 /** les tons d'un décor, tirés des trois couleurs du fond ; sur un fond clair, le décor est plus foncé que le fond */
+/** un motif qui se répète (points, lignes, grille, rayures obliques) et qui glisse sans fin : peint UNE fois, une case plus grand que sa place, puis seulement déplacé.
+ *  `pas` = la case qui se répète, en pixels ; `vx`, `vy` = sa vitesse par seconde. Des rayures obliques se répètent en largeur tous les `largeur / sin(angle)`. */
+export const Trame: React.FC<{t: number; pas: [number, number]; vx?: number; vy?: number; opacity?: number; style: React.CSSProperties}> = ({t, pas: [px, py], vx = 0, vy = 0, opacity, style}) => {
+	const reste = (a: number, n: number) => (((a % n) + n) % n).toFixed(2);
+	return <div style={{position: 'absolute', left: -px, top: -py, right: 0, bottom: 0, opacity, pointerEvents: 'none', willChange: 'transform', transform: `translate(${reste(vx * t, px)}px, ${reste(vy * t, py)}px)`, ...style}} />;
+};
+/** la matière d'une pellicule ancienne, posée sur tout l'écran : peinte UNE fois, plus grande que l'écran, puis seulement déplacée `rythme` fois par seconde.
+ *  (Un bruit recalculé en plein écran à chaque image prenait à lui seul près de la moitié du temps de montage.) `teinte` : rouge, vert, bleu de 0 à 1 */
+export const Pellicule: React.FC<{id: string; teinte: [number, number, number]; dose: number; force: number; rythme?: number; frequence?: number}> = ({id, teinte, dose, force, rythme = 12, frequence = 0.9}) => {
+	const h = Math.imul(Math.floor(useTempsFilm() * rythme) + 1, 2654435761) >>> 0;
+	return (
+		<svg width={1280} height={2048} style={{position: 'absolute', left: 0, top: 0, maxWidth: 'none', opacity: force, pointerEvents: 'none', willChange: 'transform', transform: `translate(${-(h % 190)}px, ${-((h >>> 9) % 120)}px)`}}>
+			<filter id={id} x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency={frequence} numOctaves={2} seed={3} /><feColorMatrix values={`0 0 0 0 ${teinte[0]}  0 0 0 0 ${teinte[1]}  0 0 0 0 ${teinte[2]}  0 0 0 ${dose} 0`} /></filter>
+			<rect width={1280} height={2048} filter={`url(#${id})`} />
+		</svg>
+	);
+};
+/** un fond clair se signale (`data-clair`) : le grain de toute l'image (Film.tsx) y est quatre fois plus léger, sinon il s'y voit et alourdit le fichier */
+export const siClair = (c: string | boolean): {'data-clair'?: string} => (c === true || (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) && clarte(c) > 0.6) ? {'data-clair': ''} : {});
 export const tonsDe = ([a, b, c]: [string, string, string]): Tons => clarte(a) > 0.6
 	? {loin: mele(a, c, 0.22), moyen: mele(a, c, 0.34), pres: mele(mele(a, c, 0.5), '#3a2414', 0.12), vif: c, lueur: mele(UNIV.lumiere, '#ffffff', 0.4)}
 	: {loin: mele(b, c, 0.24), moyen: mele(a, b, 0.62), pres: mele(a, '#000000', 0.34), vif: mele(c, UNIV.lumiere, 0.3), lueur: UNIV.lumiere};
@@ -81,15 +100,19 @@ export const Decor: React.FC<{tons: Tons; nom?: string; bas?: number; force?: nu
 	return <svg viewBox="0 0 1080 1920" style={{position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none'}} opacity={force}><defs><radialGradient id="halo-decor"><stop offset="0" stopColor={tons.lueur} stopOpacity={0.3} /><stop offset="0.5" stopColor={tons.lueur} stopOpacity={0.1} /><stop offset="1" stopColor={tons.lueur} stopOpacity={0} /></radialGradient></defs><g transform={`translate(0 ${bas})`}>{D(tons, t, voyage(t, C))}</g></svg>;
 };
 /** un fond entier : deux lumières qui se déplacent, le motif de la chaîne, le décor et les particules du sujet, les bords assombris */
-export const FondVivant: React.FC<{tons: [string, string, string]; motif?: React.CSSProperties | null; decor?: string | false; grains?: Grains | false; bas?: number}> = ({tons, motif, decor, grains, bas = 0}) => {
+export const FondVivant: React.FC<{tons: [string, string, string]; motif?: React.ReactNode; decor?: string | false; grains?: Grains | false; bas?: number}> = ({tons, motif, decor, grains, bas = 0}) => {
 	const t = useTempsFilm(), [a, b, c] = tons, k = tonsDe(tons), clair = clarte(a) > 0.6;
-	const x1 = 50 + 13 * Math.sin(t * 0.31), y1 = 17 + 5 * Math.cos(t * 0.27), x2 = 50 - 34 * Math.sin(t * 0.19 + 1), y2 = 58 + 9 * Math.cos(t * 0.23);
+	// deux lueurs qui dérivent. Chacune est peinte UNE fois, puis déplacée (`calque`) : un dégradé recalculé à chaque image coûtait cher en temps de montage
+	const x1 = 540 + 140 * Math.sin(t * 0.31), y1 = 326 + 96 * Math.cos(t * 0.27), x2 = 540 - 367 * Math.sin(t * 0.19 + 1), y2 = 1114 + 173 * Math.cos(t * 0.23);
+	const lueur = (x: number, y: number, rx: number, ry: number, couleur: string, eteint: string): React.CSSProperties => ({position: 'absolute', left: -rx, top: -ry, width: 2 * rx, height: 2 * ry, background: `radial-gradient(50% 50% at 50% 50%, ${couleur} 0%, ${eteint} 100%)`, transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`, willChange: 'transform'});
 	return (
-		<AbsoluteFill style={{overflow: 'hidden', background: `radial-gradient(1150px 980px at ${x1.toFixed(2)}% ${y1.toFixed(2)}%, ${b} 0%, ${voile(b, 0)} 74%), radial-gradient(820px 760px at ${x2.toFixed(2)}% ${y2.toFixed(2)}%, ${voile(mele(c, UNIV.lumiere, 0.5), clair ? 0.2 : 0.2)} 0%, ${voile(c, 0)} 72%), linear-gradient(180deg, ${a} 0%, ${mele(a, b, clair ? 0.4 : 0.34)} 58%, ${mele(a, clair ? c : '#000000', clair ? 0.12 : 0.2)} 100%)`}}>
-			{motif && <AbsoluteFill style={{opacity: 0.1, ...motif}} />}
+		<AbsoluteFill {...siClair(clair)} style={{overflow: 'hidden', background: `linear-gradient(180deg, ${a} 0%, ${mele(a, b, clair ? 0.4 : 0.34)} 58%, ${mele(a, clair ? c : '#000000', clair ? 0.12 : 0.2)} 100%)`}}>
+			<div style={lueur(x2, y2, 590, 547, voile(mele(c, UNIV.lumiere, 0.5), 0.2), voile(c, 0))} />
+			<div style={lueur(x1, y1, 851, 725, b, voile(b, 0))} />
+			{motif}
 			{decor !== false && <Decor tons={k} nom={decor || undefined} bas={bas} />}
 			{grains !== false && <Particules t={t} type={grains || undefined} />}
-			{!clair && <AbsoluteFill style={{background: 'radial-gradient(115% 78% at 50% 44%, rgba(0,0,0,0) 56%, rgba(0,0,0,.36) 100%)'}} />}
+			{!clair && <AbsoluteFill style={{background: 'radial-gradient(115% 78% at 50% 44%, rgba(0,0,0,0) 56%, rgba(0,0,0,.36) 100%)', willChange: 'transform'}} />}
 		</AbsoluteFill>
 	);
 };

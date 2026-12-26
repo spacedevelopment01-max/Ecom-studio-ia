@@ -7,7 +7,7 @@ import React, {useId} from 'react';
 import {AbsoluteFill, Easing} from 'remotion';
 import {BALOO, BRICOLAGE, INSTRUMENT, CALADEA, useTA, useTempsVideo, usePolicesA, val, Anime, etat, Suite, ressortA, entreA, boucheA, hasard, insec, SousTitresA} from './trait';
 import {pousse} from '../mouvement';
-import {Eclat, Particules, Reflet as Passe, borne, pose, secousse, useArrivee, useTempsFilm} from '../vie';
+import {Eclat, Particules, Reflet as Passe, borne, pose, secousse, siClair, useArrivee, useTempsFilm} from '../vie';
 
 export type HumeurObjet = 'neutre' | 'content' | 'rire' | 'choc' | 'fatigue' | 'vexe' | 'colere' | 'malicieux';
 export type MouvementObjet = 'repos' | 'rebond' | 'penche' | 'tremble' | 'saute' | 'fier' | 'danse';
@@ -408,7 +408,7 @@ export const PlanObjet: React.FC<{decor?: DecorObjet; couleur?: string; objet: s
 	const film = useTempsFilm(), arr = useArrivee(0.5), z = val(cadrage, t, 1, 0.5) * (1 + pousse(t, 0.022, 0.085)) * (1 + 0.13 * (1 - arr.k)), zd = 1.04 + (z - 1) * 0.62;
 	const mx = Math.sin(film * 0.62) * 9 + (1 - arr.k) * 90 * arr.sens, my = Math.cos(film * 0.47) * 6, flou = borne((z - 1.3) / 0.35) * 5, vers = `${x + O.visage.x * s0}px ${fy}px`;
 	return (
-		<AbsoluteFill style={{background: '#000', overflow: 'hidden'}}>
+		<AbsoluteFill {...siClair(true)} style={{background: '#000', overflow: 'hidden'}}>
 			<div style={{position: 'absolute', inset: 0, transform: `translate(${(mx * 0.45).toFixed(2)}px, ${(my * 0.45).toFixed(2)}px) scale(${zd.toFixed(5)})`, transformOrigin: vers, filter: flou > 0.4 ? `blur(${flou.toFixed(1)}px)` : undefined}}><DecorObjets decor={decor} t={t} couleur={couleur} /></div>
 			<AbsoluteFill style={{background: `radial-gradient(760px 980px at ${(720 + 170 * Math.sin(film * 0.31)).toFixed(0)}px ${(520 + 60 * Math.cos(film * 0.23)).toFixed(0)}px, rgba(255,240,200,.3), rgba(255,240,200,0) 70%)`}} />
 			<Particules type="poussiere" t={film} nombre={16} couleur="#fff3d0" force={0.7} />

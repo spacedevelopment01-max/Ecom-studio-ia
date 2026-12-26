@@ -7,7 +7,7 @@ import {INTER, useT, ressort, entre, media, TicTac, SonJeu} from './base';
 import {EmojiCouleur} from './emojis';
 import {ACCENT} from '../identite';
 import {HAUT_PHOTO, pousse} from '../mouvement';
-import {Eclat, doux, secousse} from '../vie';
+import {Eclat, Trame, doux, secousse} from '../vie';
 
 /** les paires de couleurs : [clair, foncé, nom dit en commentaire] pour le haut puis pour le bas */
 export const PAIRES_PREFERES: Record<string, {haut: [string, string, string]; bas: [string, string, string]}> = {
@@ -140,8 +140,9 @@ export const Dilemme: React.FC<{haut: ChoixPreferes; bas: ChoixPreferes; numero?
 	const ligne = 960 + (pendant ? 74 * bal * doux(x / 0.6) * (1 - doux((x - reflexion + 0.3) / 0.3)) : 6 * Math.sin(t * 1.3)), glisse = ligne - 960;
 	const moitie = (cl: [string, string, string], h: boolean, ombre: number) => (
 		<div style={{position: 'absolute', left: 0, width: 1080, top: h ? 0 : ligne, height: h ? ligne : 1920 - ligne, overflow: 'hidden', background: `radial-gradient(circle at 45% ${h ? 55 : 45}%, ${cl[0]}, ${cl[1]} 72%)`}}>
-			<AbsoluteFill style={{backgroundImage: 'radial-gradient(rgba(255,255,255,.13) 3px, transparent 3.5px)', backgroundSize: '34px 34px', backgroundPosition: `${(h ? 1 : -1) * t * 14}px 0`,
-				WebkitMaskImage: 'linear-gradient(90deg,#000,transparent 45%,transparent 60%,#000)'} as React.CSSProperties} />
+			<AbsoluteFill style={{WebkitMaskImage: 'linear-gradient(90deg,#000,transparent 45%,transparent 60%,#000)'} as React.CSSProperties}>
+				<Trame t={t} pas={[34, 34]} vx={h ? 14 : -14} style={{backgroundImage: 'radial-gradient(rgba(255,255,255,.13) 3px, transparent 3.5px)', backgroundSize: '34px 34px'}} />
+			</AbsoluteFill>
 			<AbsoluteFill style={{background: '#000', opacity: ombre}} />
 		</div>
 	);
@@ -193,7 +194,7 @@ export const FinPreferes: React.FC<{dilemmes: {haut: string; bas: string; couleu
 	const t = useT(), k = ressort(t, -0.15), k2 = ressort(t, 0.1);
 	return (
 		<AbsoluteFill style={{background: 'radial-gradient(1200px 1000px at 50% 30%, #2a2f45, #0d0f17 75%)', alignItems: 'center', justifyContent: 'center', fontFamily: INTER, paddingBottom: 120}}>
-			<AbsoluteFill style={{opacity: 0.12, backgroundImage: 'radial-gradient(#fff 2px, transparent 2.5px)', backgroundSize: '40px 40px', backgroundPosition: `0 ${t * 12}px`}} />
+			<Trame t={t} pas={[40, 40]} vy={12} opacity={0.12} style={{backgroundImage: 'radial-gradient(#fff 2px, transparent 2.5px)', backgroundSize: '40px 40px'}} />
 			<div style={{fontWeight: 900, fontSize: 180, color: '#fff', letterSpacing: -4, transform: `scale(${k}) rotate(${(1 - k) * -6}deg)`}}>{texte}</div>
 			<div style={{marginTop: 10, fontWeight: 800, fontSize: 58, color: ACCENT, width: 980, textAlign: 'center', opacity: k2, transform: `translateY(${(1 - k2) * 30}px)`}}>{sous}</div>
 			<div style={{marginTop: 70, display: 'flex', flexDirection: 'column', gap: 34, width: 870}}>

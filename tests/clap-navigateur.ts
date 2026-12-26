@@ -22,7 +22,7 @@ export const Sequence = ({from = 0, durationInFrames = 1e9, layout, style, child
 export const Freeze = ({frame, children}) => { const vrai = window.__f || 0; return React.createElement(Decalage.Provider, {value: vrai - frame}, children); };
 export const getInputProps = () => ({}); export const Audio = () => null; export const Loop = ({children}) => children; export const staticFile = (f) => '/' + f;
 export const delayRender = () => 1; export const continueRender = () => {}; export const cancelRender = (e) => { window.__faute = String(e); };
-export const Img = ({src, style, ...p}) => React.createElement('img', {src, style});
+export const Img = ({src, style, ...p}) => React.createElement('img', {src, style, ...Object.fromEntries(Object.entries(p).filter(([k]) => k.startsWith('data-')))});
 const film = ({style}) => React.createElement('div', {'data-video': 1, style: {background: '#3a6b8c', ...style}}); export const OffthreadVideo = film, Video = film, Html5Video = film;
 export const getRemotionEnvironment = () => ({isRendering: true, isStudio: false, isPlayer: false});`;
 

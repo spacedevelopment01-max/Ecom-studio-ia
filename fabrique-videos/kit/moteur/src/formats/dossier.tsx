@@ -7,7 +7,7 @@ import React, {useEffect, useState} from 'react';
 import {AbsoluteFill, Img, continueRender, delayRender, staticFile} from 'remotion';
 import {geoMercator, geoPath} from 'd3-geo';
 import {entre, media, ressort} from './base';
-import {Particules} from '../vie';
+import {Particules, Pellicule} from '../vie';
 import {hasard as alea} from '../decors';
 
 export const MACHINE_DOS = 'SpecialElite, Courier New, monospace';
@@ -55,10 +55,7 @@ export const BureauDossier: React.FC<{t: number}> = ({t}) => {
 				</g>
 			</svg>
 			<Particules type="poussiere" t={t} nombre={26} couleur="#ffe2ad" force={0.55} />
-			<svg width={1080} height={1920} style={{position: 'absolute', left: 0, top: 0, opacity: 0.16}}>
-				<filter id="grainDos"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed={Math.floor(t * 12)} /><feColorMatrix values="0 0 0 0 0.9  0 0 0 0 0.8  0 0 0 0 0.6  0 0 0 0.6 0" /></filter>
-				<rect width={1080} height={1920} filter="url(#grainDos)" />
-			</svg>
+			<Pellicule id="grainDos" teinte={[0.9, 0.8, 0.6]} dose={0.6} force={0.16} />
 			<AbsoluteFill style={{background: 'radial-gradient(ellipse at 52% 40%, transparent 46%, rgba(0,0,0,.55) 100%)'}} />
 		</AbsoluteFill>
 	);

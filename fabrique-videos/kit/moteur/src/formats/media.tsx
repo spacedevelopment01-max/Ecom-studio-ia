@@ -13,6 +13,9 @@ import {UNIV} from '../univers';
 // 3.34 : `marche` = la caméra tenue à la main de quelqu'un qui avance (les « POV »). Sans `mouvement`, une photo a son cadreur (mouvement.ts)
 type Mouvement = 'avant' | 'arriere' | 'gauche' | 'droite' | 'fixe' | 'marche';
 export const ETALONNAGE = 'saturate(1.12) contrast(1.06)';
+/** 3.34 : une photo est peinte UNE fois, avec ses couleurs, un peu plus grande que l'écran (elle reste nette quand on s'en approche) ; ensuite l'ordinateur
+ *  ne fait que la déplacer. Avant, elle était recalculée en entier à chaque image, et c'est ce qui prenait le plus de temps au montage. */
+const GRAND = 1.2;
 export const Media: React.FC<{src: string; mouvement?: Mouvement; assombrir?: number; flou?: number; depart?: number; duree?: number}> = ({src, mouvement, assombrir = 0.25, flou = 0, depart = 0, duree}) => {
 	const t = useT(), long = useDureePlan(), main = mouvement === 'marche', c = mouvement !== 'fixe' && !main && long > (mouvement ? 3.4 : 2.7) ? cadreur(t, long) : null;
 	const video = /\.(mp4|webm|mov)$/i.test(src);
@@ -20,20 +23,24 @@ export const Media: React.FC<{src: string; mouvement?: Mouvement; assombrir?: nu
 	const x = mouvement === 'gauche' ? -pousse(t, 9, 50) : mouvement === 'droite' ? pousse(t, 9, 50) : main ? 11 * Math.sin(t * 3.3) + 6 * Math.sin(t * 1.27) : 0, y = main ? -15 * Math.abs(Math.sin(t * 3.3)) + 8 * Math.sin(t * 0.9) : 0;   // 57 px de marge de chaque côté
 	// 3.18 (« améliore au maximum la qualité visuelle ») : un étalonnage léger, comme au cinéma : les photos et vidéos libres de
 	// droits sortent souvent ternes ; un peu plus de couleur et de contraste les rend vivantes sans les dénaturer
-	const style: React.CSSProperties = {width: '100%', height: '100%', objectFit: 'cover', transform: video ? (main ? `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(1.06)` : mouvement === 'fixe' ? undefined : `scale(${(1.01 + pousse(t, 0.014, 0.07)).toFixed(4)})`) : `translate(${c ? `${(c.x * 100).toFixed(3)}%, ${(c.y * 100).toFixed(3)}%` : `${x.toFixed(2)}px, ${y.toFixed(2)}px`}) scale(${z.toFixed(5)})${main ? ` rotate(${(0.5 * Math.sin(t * 3.3 + 0.6)).toFixed(3)}deg)` : ''}`, filter: `${flou ? `blur(${flou}px) ` : ''}${ETALONNAGE}`};
+	const filter = `${flou ? `blur(${flou}px) ` : ''}${ETALONNAGE}`, plein: React.CSSProperties = {width: '100%', height: '100%', objectFit: 'cover', filter};
+	const ou = c ? `${(c.x * 100 / GRAND).toFixed(3)}%, ${(c.y * 100 / GRAND).toFixed(3)}%` : `${x.toFixed(2)}px, ${y.toFixed(2)}px`, lx = 0.18 + 0.64 * (0.5 + 0.5 * Math.sin(t * 0.55 + src.length)), ly = 0.16 + 0.1 * Math.sin(t * 0.4);
+	const vue = main ? `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(1.06)` : mouvement === 'fixe' ? undefined : `scale(${(1.01 + pousse(t, 0.014, 0.07)).toFixed(4)})`;
 	return (
 		<AbsoluteFill style={{background: '#000', overflow: 'hidden'}}>
 			{video ? (() => {
-				const film = <OffthreadVideo src={media(src)} muted startFrom={Math.round(depart * 30)} style={style} />;
+				const film = <OffthreadVideo src={media(src)} muted startFrom={Math.round(depart * 30)} style={{...plein, transform: vue}} />;
 				const boucle = duree ? Math.floor((duree - depart) * 30) - 1 : 0;
 				return boucle >= 30 ? <Loop durationInFrames={boucle}>{film}</Loop> : film;
-			})() : <Img src={media(src)} style={style} />}
+			})() : <div style={{position: 'absolute', width: `${GRAND * 100}%`, height: `${GRAND * 100}%`, left: `${50 - GRAND * 50}%`, top: `${50 - GRAND * 50}%`, willChange: 'transform', transform: `translate(${ou}) scale(${(z / GRAND).toFixed(5)})${main ? ` rotate(${(0.5 * Math.sin(t * 3.3 + 0.6)).toFixed(3)}deg)` : ''}`}}><Img src={media(src)} style={plein} /></div>}
 			{/* 3.18 : le haut et le bas restent sombres (les titres et les sous-titres s'y lisent), le milieu reste plus clair qu'avant
 			    (l'image du sujet ne paraît plus boueuse), et une vignette ramène l'œil au centre */}
-			<AbsoluteFill style={{background: `linear-gradient(180deg, rgba(0,0,0,${Math.min(0.85, assombrir + 0.25)}) 0%, rgba(0,0,0,${assombrir * 0.25}) 32%, rgba(0,0,0,${assombrir * 0.25}) 58%, rgba(0,0,0,${Math.min(0.9, assombrir + 0.35)}) 100%)`}} />
-			<AbsoluteFill style={{background: 'radial-gradient(120% 80% at 50% 45%, transparent 55%, rgba(0,0,0,.35) 100%)'}} />
+			<AbsoluteFill style={{willChange: 'transform'}}>
+				<AbsoluteFill style={{background: `linear-gradient(180deg, rgba(0,0,0,${Math.min(0.85, assombrir + 0.25)}) 0%, rgba(0,0,0,${assombrir * 0.25}) 32%, rgba(0,0,0,${assombrir * 0.25}) 58%, rgba(0,0,0,${Math.min(0.9, assombrir + 0.35)}) 100%)`}} />
+				<AbsoluteFill style={{background: 'radial-gradient(120% 80% at 50% 45%, transparent 55%, rgba(0,0,0,.35) 100%)'}} />
+			</AbsoluteFill>
 			{/* 3.34 : un souffle de lumière qui traverse lentement l'image, à la couleur du sujet, et quelques poussières devant l'objectif */}
-			<AbsoluteFill style={{background: `radial-gradient(46% 30% at ${(18 + 64 * (0.5 + 0.5 * Math.sin(t * 0.55 + src.length))).toFixed(1)}% ${(16 + 10 * Math.sin(t * 0.4)).toFixed(1)}%, ${voile(UNIV.lumiere, 0.2)}, ${voile(UNIV.lumiere, 0)})`}} />
+			<div style={{position: 'absolute', left: '-46%', top: '-30%', width: '92%', height: '60%', willChange: 'transform', transform: `translate(${(lx / 0.0092).toFixed(2)}%, ${(ly / 0.006).toFixed(2)}%)`, background: `radial-gradient(50% 50% at 50% 50%, ${voile(UNIV.lumiere, 0.2)}, ${voile(UNIV.lumiere, 0)})`}} />
 			<Particules type="poussiere" t={t + src.length} nombre={12} force={0.7} />
 		</AbsoluteFill>
 	);

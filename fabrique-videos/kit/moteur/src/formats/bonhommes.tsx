@@ -7,7 +7,7 @@ import React from 'react';
 import {AbsoluteFill, Easing} from 'remotion';
 import {BALOO, Crayon, Trace, Fleche, useTA, useTempsVideo, boucheA, usePolicesA, val, etat, Anime, Suite, ressortA, entreA, hasard, lignesA, insec} from './trait';
 import {pousse} from '../mouvement';
-import {Decor, Particules, borne, clarte, doux, file, mele, pose, rebond, tonsDe, useArrivee, useDureePlan, useTempsFilm} from '../vie';
+import {Decor, Particules, borne, clarte, doux, file, mele, pose, rebond, siClair, tonsDe, useArrivee, useDureePlan, useTempsFilm} from '../vie';
 
 // ---------- les papiers (thèmes) ----------
 export type ThemeBh = {papier: string; encre: string; tete: string; accent: string; surligne: string; doux: string; motif: 'points' | 'carreaux' | 'lignes' | 'craie' | 'aucun'};
@@ -94,7 +94,7 @@ export const PlanBh: React.FC<{fond?: string | ThemeBh; titre?: string; surligne
 	for (const s of secousses) if (t >= s && t < s + 0.4) { const a = (1 - (t - s) / 0.4) * 18; sx += (hasard(Math.floor(t * 30)) - 0.5) * a * 2; sy += (hasard(Math.floor(t * 30) + 7) - 0.5) * a * 2; }
 	return (
 		<ThemeCtx.Provider value={th}>
-			<AbsoluteFill style={{background: th.papier}}>
+			<AbsoluteFill {...siClair(clair)} style={{background: th.papier}}>
 				<Motif th={th} />
 				{deco && <><Decor tons={tons} bas={150} /><Particules type="signes" t={film} nombre={24} couleur={mele(th.papier, th.doux, 0.6)} force={0.9} /></>}
 				{lavis && <svg viewBox="0 0 1080 1920" width={1080} height={1920} style={{position: 'absolute', inset: 0}}><g transform={`translate(${(540 + sx * 0.5 + (1 - arr.k) * 420 * arr.sens).toFixed(2)} ${(820 + sy * 0.5).toFixed(2)}) scale(${(1 + (z - 1) * 0.5).toFixed(5)}) translate(-540 -820)`}><Lavis th={th} n={Math.round((film - arr.f) * 3.7)} deja={arr.premier} /></g></svg>}

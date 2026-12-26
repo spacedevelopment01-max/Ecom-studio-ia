@@ -44,16 +44,6 @@ const Brume: React.FC<{y: number; force?: number; vitesse?: number; graine?: num
 		</>
 	);
 };
-/** le grain de la pellicule, qui bouge à chaque image */
-const Grain: React.FC<{force?: number}> = ({force = 0.1}) => {
-	const t = useTA(), graine = Math.floor(t * 30) % 12;
-	return (
-		<svg width={1080} height={1920} style={{position: 'absolute', inset: 0, opacity: force, mixBlendMode: 'overlay'}}>
-			<filter id={`grain-${graine}`}><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves={2} seed={graine} /><feColorMatrix type="saturate" values="0" /></filter>
-			<rect width={1080} height={1920} filter={`url(#grain-${graine})`} />
-		</svg>
-	);
-};
 /** la lune, avec son halo et des nuages qui passent devant */
 export const LunePeur: React.FC<{x?: number; y?: number; r?: number; rouge?: boolean; nuages?: boolean; voile?: Anime}> = ({x = 790, y = 560, r = 105, rouge, nuages = true, voile = 0}) => {
 	const t = useTA(), v = val(voile, t, 0);
@@ -113,7 +103,6 @@ export const PlanPeur: React.FC<{ciel?: AmbiancePeur; titre?: string; italique?:
 			{ecl > 0 && <AbsoluteFill style={{background: '#dfe8ff', opacity: ecl * 0.55, mixBlendMode: 'screen'}} />}
 			<AbsoluteFill style={{background: `radial-gradient(${(1250 - 60 * Math.pow(Math.max(0, Math.sin(tv * 4.4)), 6)).toFixed(0)}px ${(1250 - 60 * Math.pow(Math.max(0, Math.sin(tv * 4.4)), 6)).toFixed(0)}px at 50% 47%, rgba(0,0,0,0) 40%, rgba(0,0,0,.8) 100%)`}} />
 			{arr.k < 1 && <AbsoluteFill style={{background: '#000', opacity: 0.55 * (1 - doux(arr.f / 0.35))}} />}
-			<Grain />
 			{val(noir, t, 0) > 0 && <AbsoluteFill style={{background: '#000', opacity: val(noir, t, 0, 0.6)}} />}
 			{date && <AbsoluteFill style={{alignItems: 'center', paddingTop: 190, pointerEvents: 'none'}}><div style={{fontFamily: INSTRUMENT, fontWeight: 700, fontSize: tailleDate, letterSpacing: tailleDate * 0.14, color: '#b4c2dd', textTransform: 'uppercase', whiteSpace: 'nowrap', textShadow: '0 2px 10px #000'}}>{date.slice(0, nd)}<span style={{opacity: t >= titreDebut && nd <= date.length && Math.sin(t * 12) > 0 ? 1 : 0}}>▍</span></div></AbsoluteFill>}
 			{titre && (

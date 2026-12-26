@@ -168,10 +168,18 @@ const Partie: React.FC<{partie: number; total: number}> = ({partie, total}) => {
 // de nuit) que la compression de TikTok et d'Instagram fait apparaître, et donne la matière d'une vraie image filmée.
 // L'image est plus grande que l'écran et glisse d'une image à l'autre (jamais un bord visible). Pas sur une illusion
 // d'optique (outils/rendu.py écrit "grain": false), dont les motifs fins doivent rester purs.
-export const GRAIN = 0.075;
-const Grain: React.FC = () => {
+// 3.34 : c'est un calque transparent (`grain.png` : des points sombres, et des points clairs bien plus légers) qu'on fait glisser, et non plus un
+// mélange « overlay » : ce mélange obligeait l'ordinateur à recomposer toute l'image à chaque fois, et prenait à lui seul un tiers du temps de
+// montage. Sa force est la même qu'avant dans le noir et dans les couleurs ; sur un fond clair (`siClair`, vie.tsx), il est quatre fois plus léger.
+export const GRAIN = 0.05;
+export const Grain: React.FC = () => {
 	const f = useCurrentFrame(), h = Math.imul(f + 1, 2654435761) >>> 0;
-	return <Img src={staticFile('grain.jpg')} style={{position: 'absolute', left: -(h % 190), top: -((h >>> 9) % 120), width: 1280, height: 2048, maxWidth: 'none', mixBlendMode: 'overlay', opacity: GRAIN, pointerEvents: 'none'}} />;
+	return (
+		<>
+			<style>{`[data-grain]{opacity:${GRAIN}}div:has([data-clair])>[data-grain]{opacity:${GRAIN / 4}}`}</style>
+			<Img data-grain="" src={staticFile('grain.png')} style={{position: 'absolute', left: 0, top: 0, width: 1280, height: 2048, maxWidth: 'none', pointerEvents: 'none', willChange: 'transform', transform: `translate(${-(h % 190)}px, ${-((h >>> 9) % 120)}px)`}} />
+		</>
+	);
 };
 
 export const Film: React.FC = () => {

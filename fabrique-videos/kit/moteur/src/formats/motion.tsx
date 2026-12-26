@@ -11,7 +11,7 @@ import {useT, INTER, LILITA} from './base';
 import {ID, ACCENT, SUR_ACCENT, fondsChaine} from '../identite';
 import {EmojiCouleur} from './emojis';
 import {motsEntiers} from '../insecable';
-import {Decor, Particules as Poussieres, mele, tonsDe, useArrivee, useTempsFilm, voile} from '../vie';
+import {Decor, Particules as Poussieres, Trame, mele, siClair, tonsDe, useArrivee, useTempsFilm, voile} from '../vie';
 import {UNIV} from '../univers';
 
 // ───────────────────────────── le temps et les courbes ─────────────────────────────
@@ -57,13 +57,13 @@ export const FondMotion: React.FC<{clair?: boolean; motif?: Motif; palette?: str
 	const lx = 50 + 24 * Math.sin(film * 0.23 + 1), ly = 32 + 9 * Math.cos(film * 0.19), nappes = clair ? [voile(ACCENT, 0.34), voile(mele(ACCENT, a, 0.45), 0.6)] : [voile(ACCENT, 0.13), voile(mele(ACCENT, b, 0.5), 0.2)];
 	const vague = (h: number, amp: number, v: number) => `M -80 ${h} ${[0, 1, 2, 3, 4, 5, 6].map((i) => `Q ${-80 + i * 200 + 100} ${(h - amp + amp * 0.55 * Math.sin(film * v + i * 1.9)).toFixed(1)} ${-80 + (i + 1) * 200} ${(h + amp * 0.4 * Math.sin(film * v * 0.8 + i)).toFixed(1)}`).join(' ')} L 1400 1960 L -80 1960 Z`;
 	return (
-		<AbsoluteFill style={{background: clair ? a : `radial-gradient(1400px 1200px at ${lx.toFixed(1)}% ${ly.toFixed(1)}%, ${mele(b, '#ffffff', 0.07)} 0%, ${b} 30%, ${a} 78%)`, overflow: 'hidden'}}>
+		<AbsoluteFill {...siClair(clair)} style={{background: clair ? a : `radial-gradient(1400px 1200px at ${lx.toFixed(1)}% ${ly.toFixed(1)}%, ${mele(b, '#ffffff', 0.07)} 0%, ${b} 30%, ${a} 78%)`, overflow: 'hidden'}}>
 			{/* deux grandes nappes de couleur, l'une en haut, l'autre en bas : la profondeur du fond */}
 			<div style={{position: 'absolute', width: 1300, height: 1300, left: -520 + 90 * Math.sin(film * 0.21) + part * 260, top: -640 + 60 * Math.cos(film * 0.17), borderRadius: '50%', background: `radial-gradient(circle, ${nappes[0]} 0%, transparent 68%)`}} />
 			<div style={{position: 'absolute', width: 1500, height: 1500, left: 320 + 110 * Math.cos(film * 0.18) + part * 420, top: 980 + 70 * Math.sin(film * 0.22), borderRadius: '50%', background: `radial-gradient(circle, ${nappes[1]} 0%, transparent 66%)`}} />
 			<AbsoluteFill style={{left: -120, width: 1320, transform: `translateX(${(part * 150).toFixed(1)}px)`}}>
-				{motif === 'grille' && <AbsoluteFill style={{backgroundImage: `linear-gradient(${trait} 2px, transparent 2px), linear-gradient(90deg, ${trait} 2px, transparent 2px)`, backgroundSize: '90px 90px', backgroundPosition: `${(t * 12) % 90}px ${(t * 18) % 90}px`}} />}
-				{motif === 'points' && <AbsoluteFill style={{backgroundImage: `radial-gradient(${clair ? 'rgba(20,20,40,.13)' : 'rgba(255,255,255,.11)'} 3px, transparent 3.5px)`, backgroundSize: '54px 54px', backgroundPosition: `0px ${(t * 10) % 54}px`}} />}
+				{motif === 'grille' && <Trame t={t} pas={[90, 90]} vx={12} vy={18} style={{backgroundImage: `linear-gradient(${trait} 2px, transparent 2px), linear-gradient(90deg, ${trait} 2px, transparent 2px)`, backgroundSize: '90px 90px'}} />}
+				{motif === 'points' && <Trame t={t} pas={[54, 54]} vy={10} style={{backgroundImage: `radial-gradient(${clair ? 'rgba(20,20,40,.13)' : 'rgba(255,255,255,.11)'} 3px, transparent 3.5px)`, backgroundSize: '54px 54px'}} />}
 				{motif === 'rayons' && <AbsoluteFill style={{background: `repeating-conic-gradient(from ${t * 6}deg at 50% 45%, ${trait} 0deg 8deg, transparent 8deg 20deg)`}} />}
 			</AbsoluteFill>
 			{motif === 'formes' && [0, 1, 2, 3, 4, 5, 6, 7].map((i) => {

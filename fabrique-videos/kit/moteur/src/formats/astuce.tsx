@@ -6,7 +6,7 @@ import React from 'react';
 import {AbsoluteFill, Easing} from 'remotion';
 import {BRICOLAGE, INSTRUMENT, Fleche, useTA, usePolicesA, val, Anime, ressortA, entreA, hasard, insec, SousTitresA} from './trait';
 import {pousse} from '../mouvement';
-import {Decor, Particules, Reflet, TitreVivant, borne, mele, pose, tonsDe, useArrivee, useTempsFilm} from '../vie';
+import {Decor, Particules, Reflet, TitreVivant, borne, mele, pose, siClair, tonsDe, useArrivee, useTempsFilm} from '../vie';
 
 // ---------- les palettes ----------
 export type PaletteAstuce = {fond: string; fond2: string; rond: string; rond2: string; encre: string; accent: string; doux: string; carte: string; ombre: string; jaune: string; vert: string};
@@ -99,7 +99,7 @@ export const PlanAstuce: React.FC<{palette?: string; titre?: string; accent?: st
 	const etiq = carte?.etiquette ?? (n > 0 && etapes && n <= etapes.length ? `Étape ${n} sur ${etapes.length}` : '');
 	return (
 		<PalCtx.Provider value={p}>
-			<AbsoluteFill style={{background: `linear-gradient(180deg, ${p.fond}, ${p.fond2})`}}>
+			<AbsoluteFill {...siClair(p.fond)} style={{background: `linear-gradient(180deg, ${p.fond}, ${p.fond2})`}}>
 				<div style={{position: 'absolute', width: 360, height: 360, borderRadius: '50%', background: p.rond, left: 740 + Math.sin(film * 0.4) * 34, top: 165 + Math.cos(film * 0.3) * 26, transform: `scale(${(1 + 0.08 * Math.sin(film * 0.7)).toFixed(4)})`}} />
 				<div style={{position: 'absolute', width: 460, height: 460, borderRadius: '50%', background: p.rond2, left: -140 + Math.cos(film * 0.35) * 34, top: 1110 + Math.sin(film * 0.4) * 26, transform: `scale(${(1 + 0.07 * Math.sin(film * 0.6 + 2)).toFixed(4)})`}} />
 				<Decor tons={tons} bas={table ? (carte ? 912 : 985) - 1800 : 110} force={table ? 0.5 : 1} />

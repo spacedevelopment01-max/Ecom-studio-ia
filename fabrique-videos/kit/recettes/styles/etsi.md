@@ -36,14 +36,14 @@ Composants : `moteur/src/formats/etsi.tsx`. Exemple complet : `exemples/styles/e
   `plan` (bleu d'architecte), `aube`. Garde la même `question` sur tous les plans (en plus petit après le premier :
   `questionTaille={72}`) : on sait toujours de quoi on parle. `constat` = {texte, fort, y, debut} : la conséquence en gros,
   la partie forte en jaune. `kicker` = la petite ligne au-dessus (« QUESTION FOLLE » par défaut, ou « ET SI… », « EXPÉRIENCE »).
-- **Zones** : question 190-440 (sous les onglets des applications), étiquette de temps 460, scène 450-1150, constat ou cadre 900-1540 ; sous-titres petits dessous.
+- **Zones** : question 190-440 (sous les onglets des applications), étiquette de temps 460, scène 450-1150, constat ou cadre 900-1380 ; sous-titres petits dessous. Le `constat` règle sa taille et remonte tout seul au-dessus des sous-titres : son `y` dit où il commence au plus bas.
 - **Astres** : `Terre` (`maree` = renflement des marées, `axe` = inclinaison affichée, `chaleur`, `glace`, `nuit`,
   `vitesse` de rotation), `Lune` (`disparait={[début, fin]}` = elle s'effrite en poussière, `fantome` = sa place vide),
   `SoleilEtsi`, `Orbite` (avec un `corps` qui tourne dessus). Sans `debut`, ils sont là dès l'image 0 ; avec `debut`, ils
   apparaissent.
 - **Schémas** : `CadreEtsi` (le cadre de verre avec titre, « SUR LA PLAGE ») et dedans `Plage` (la mer monte jusqu'à
   `avant` puis va vers `apres`), `CoupeSol` (couches et trou qui descend), `Horloge24` (la durée d'une journée),
-  `Recif` (`ponte`, `lune`), `PaysageNuit` (`clair` de 1 à 0), `Saisons` (le thermomètre qui s'affole), `ChiffreEtsi`
+  `Recif` (`ponte`, `lune` : deux rangées de coraux, des algues, des poissons, la lune vue de sous l'eau), `PaysageNuit` (`clair` de 1 à 0), `Saisons` (le thermomètre qui s'affole), `ChiffreEtsi`
   (un grand chiffre posé dans la scène).
 - Un schéma qui manque (un volcan, un océan qui gèle, un astéroïde) se dessine dans `plans.tsx` dans le même style :
   dégradés doux, couleurs franches, étiquettes en Instrument (`INSTRUMENT` de `'../formats/trait'`), rien de réaliste.

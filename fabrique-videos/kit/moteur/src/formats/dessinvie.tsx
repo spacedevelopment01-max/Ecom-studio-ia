@@ -9,7 +9,7 @@ import {usePolicesA, useTA, useTempsVideo, val, Anime, entreA, hasard, CALADEA, 
 import type {Mot} from './trait';
 import {grouperMots} from '../groupes';
 import {pousse} from '../mouvement';
-import {Decor, Particules, clarte, mele, tonsDe} from '../vie';
+import {Decor, Particules, clarte, mele, siClair, tonsDe} from '../vie';
 import {UNIV} from '../univers';
 
 // ---------- les papiers ----------
@@ -263,13 +263,15 @@ export const EcritDv: React.FC<{x: number; y: number; texte: string; taille?: nu
 };
 
 // ---------- la page ----------
+/** la feuille et ses fibres : peintes une fois par plan, sur leur propre couche (recalculées à chaque image, elles prenaient la moitié du montage) */
 const Grain: React.FC<{pap: PapierDv}> = ({pap}) => (
-	<svg width={1080} height={1920} style={{position: 'absolute', inset: 0}}>
+	<svg width={1080} height={1920} style={{position: 'absolute', inset: 0, willChange: 'transform'}}>
 		<defs>
 			<filter id="grain-dv" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves={3} seed={7} /><feColorMatrix type="saturate" values="0" /></filter>
 			<filter id="fibres-dv" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.012 0.05" numOctaves={4} seed={3} /><feColorMatrix type="saturate" values="0" /></filter>
 			<radialGradient id="vign-dv" cx="0.5" cy="0.45" r="0.78"><stop offset="0.55" stopColor={pap.bord} stopOpacity={0} /><stop offset="1" stopColor={pap.bord} stopOpacity={pap.nuit ? 0.9 : 0.85} /></radialGradient>
 		</defs>
+		<rect width={1080} height={1920} fill={pap.papier} />
 		<rect width={1080} height={1920} filter="url(#fibres-dv)" opacity={pap.grain * 0.9} style={{mixBlendMode: pap.nuit ? 'screen' : 'multiply'}} />
 		<rect width={1080} height={1920} filter="url(#grain-dv)" opacity={pap.grain} style={{mixBlendMode: pap.nuit ? 'screen' : 'multiply'}} />
 		<rect width={1080} height={1920} fill="url(#vign-dv)" />
@@ -312,7 +314,7 @@ export const PageDv: React.FC<{fond?: string | PapierDv; titre?: string; titreDe
 	const kp = entree === 'page' ? entreA(t, -0.3, 0.42, 0, 1, Easing.inOut(Easing.cubic)) : 1;
 	return (
 		<PapierCtx.Provider value={pap}>
-			<AbsoluteFill style={{background: pap.papier, overflow: 'hidden'}}>
+			<AbsoluteFill {...siClair(!pap.nuit)} style={{background: pap.papier, overflow: 'hidden'}}>
 				<Grain pap={pap} />
 				{/* 3.34 : le monde du sujet, comme un lavis très pâle, tient le bas de la page ; quelques grains flottent dans la lumière */}
 				<AbsoluteFill style={{opacity: pap.nuit ? 0.5 : 0.42, transform: `scale(${(1 + (z - 1) * 0.35).toFixed(4)})`, transformOrigin: '50% 100%'}}><Decor tons={tonsDe([mele(pap.papier, pap.encre, 0.3), mele(pap.papier, pap.accent, 0.3), pap.papier])} bas={60} force={0.75} /></AbsoluteFill>

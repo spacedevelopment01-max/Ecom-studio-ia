@@ -9,7 +9,7 @@ import personnageCourant from '../courante/personnage.json';
 import {dessinerPersonnage, anglesPose, estGeste, etatGeste, GesteQuotidien} from '../personnage/dessin';
 import {BALOO, BRICOLAGE, INSTRUMENT, useTA, useTempsVideo, usePolicesA, val, Anime, etat, Suite, ressortA, entreA, boucheA, hasard, insec, GROUPES_A, BAS_ST, tailleLigne} from './trait';
 import {LARGE} from '../groupes';
-import {Eclat, Particules, Reflet, corps, useArrivee, useTempsFilm} from '../vie';
+import {Eclat, Particules, Reflet, corps, siClair, useArrivee, useTempsFilm} from '../vie';
 import {pousse} from '../mouvement';
 
 export type PosePres = 'repos' | 'parle' | 'montre' | 'explique' | 'bras_ouverts' | 'index' | 'pouce' | 'reflechit' | 'haussement' | GesteQuotidien;
@@ -134,7 +134,7 @@ export const PlanPresentateur: React.FC<{decor?: DecorPres; cote?: 'gauche' | 'd
 	const kt = ressortA(t, 0, 200, 16);
 	return (
 		<TabCtx.Provider value={T}>
-			<AbsoluteFill style={{background: '#000', overflow: 'hidden'}}>
+			<AbsoluteFill {...siClair(true)} style={{background: '#000', overflow: 'hidden'}}>
 				<div data-decor style={cam(loin, 0.4)}><Fond decor={decor} t={t} /></div>
 				<AbsoluteFill style={{background: `radial-gradient(760px 900px at ${(cx + 120 * Math.sin(film * 0.29)).toFixed(0)}px 620px, rgba(255,244,214,.26), rgba(255,244,214,0) 70%)`}} />
 				<Particules type="poussiere" t={film} nombre={12} couleur="#fff6dc" force={0.6} />

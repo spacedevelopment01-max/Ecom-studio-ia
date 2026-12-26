@@ -1,7 +1,7 @@
 import React from 'react';
 import {AbsoluteFill, useCurrentFrame, Easing} from 'remotion';
 import {versNouveau, versAncien} from './temps';
-import {borne, doux, pose, useDureeFilm, useDureePlan} from './vie';
+import {borne, doux, pose, siClair, useDureeFilm, useDureePlan} from './vie';
 import {
 	Arbre,
 	INK, BLE, KHAKI, FONT, rnd, lin, pop, sortie, Ciel, Soleil, Nuage, Collines, Sol, Ble, Buisson, Mare, Termitiere,
@@ -62,7 +62,7 @@ export const Plan: React.FC<PlanP> = ({debut, fin, cam, fond = '#000', children,
 	const glisse = [330 * (-ax * e1 + bx * eOut), 520 * (-ay * e1 + by * eOut)], gros = 1 + (az ? 0.9 : 0.62) * e1 + (bz ? 0.7 : 0.62) * eOut;
 	const vite = Math.max(e1, eOut), flou = vite < 0.02 ? 0 : Math.round(46 * vite), vertical = (e1 > eOut ? ay : by) !== 0, dedans = (e1 > eOut ? az : bz) !== 0;
 	return (
-		<AbsoluteFill style={{background: fond}}>
+		<AbsoluteFill {...siClair(fond)} style={{background: fond}}>
 			<svg viewBox="0 0 1080 1920" width={1080} height={1920}>
 				<defs>
 					{[2, 3, 5, 8].map((k) => (

@@ -7,7 +7,7 @@ import {INTER, useT, ressort, entre, media, nombreFr} from './base';
 import {EmojiCouleur} from './emojis';
 import {ACCENT, SUR_ACCENT} from '../identite';
 import {HAUT_PHOTO, pousse} from '../mouvement';
-import {Decor, Eclat, Particules, Reflet, borne, doux, pose, rebond, secousse, tonsDe} from '../vie';
+import {Decor, Eclat, Particules, Reflet, Trame, borne, doux, pose, rebond, secousse, tonsDe} from '../vie';
 
 type Dessin = React.ReactNode | ((t: number) => React.ReactNode) | string;
 /** un côté du duel. couleurs = [lumière, couleur, ombre] ; dessin : SVG centré sur 0,0 (environ ±220), ou le nom d'un
@@ -115,15 +115,17 @@ export const Duel: React.FC<{gauche: Combattant; droite: Combattant; criteres: C
 	const ks = fini ? ressort(t, verdict!.t, 300, 14) : ressort(t, suspense ?? 0, 200, 10);
 	return (
 		<AbsoluteFill style={{background: '#140b05', overflow: 'hidden', transform: `translate(${choc}px, ${choc * 0.4}px) ${impact} scale(${recul.toFixed(5)})`, transformOrigin: '540px 190px'}}>
-			<div style={{position: 'absolute', top: 0, left: 0, width: 745, marginLeft: -200, height: 1920, transform: `translateX(${((1 - kp) * -600 + terrain).toFixed(2)}px)`, filter: perd('gauche') ? 'grayscale(.8) brightness(.55)' : undefined,
-				background: `radial-gradient(circle at 62% 30%, ${G[0]}, ${G[1]} 45%, ${G[2]} 100%)`, clipPath: 'polygon(0 0,100% 0,91% 100%,0 100%)'}}>
-				<AbsoluteFill style={{background: 'repeating-linear-gradient(65deg, transparent 0 90px, rgba(255,255,255,.07) 90px 128px)', backgroundPosition: `${(-t * 26).toFixed(1)}px 0`}} />
+			{/* les deux moitiés, peintes une fois puis seulement déplacées. Celle de droite, penchée, recouvre le bord de celle de gauche (couper les deux
+			    en biais avec `clipPath` doublait le temps de montage) */}
+			<div style={{position: 'absolute', top: 0, left: -200, width: 745, height: 1920, overflow: 'hidden', willChange: 'transform', transform: `translateX(${((1 - kp) * -600 + terrain).toFixed(2)}px)`, filter: perd('gauche') ? 'grayscale(.8) brightness(.55)' : undefined,
+				background: `radial-gradient(circle 1421px at 462px 576px, ${G[0]}, ${G[1]} 45%, ${G[2]} 100%)`}}>
+				<Trame t={t} pas={[128 / Math.sin(65 * Math.PI / 180), 0.01]} vx={-26} style={{background: 'repeating-linear-gradient(65deg, transparent 0 90px, rgba(255,255,255,.07) 90px 128px)'}} />
 			</div>
-			<div style={{position: 'absolute', top: 0, right: 0, width: 800, marginRight: -200, height: 1920, transform: `translateX(${((1 - kp) * 650 + terrain).toFixed(2)}px)`, filter: perd('droite') ? 'grayscale(.8) brightness(.55)' : undefined,
-				background: `radial-gradient(circle at 34% 30%, ${D[0]}, ${D[1]} 45%, ${D[2]} 100%)`, clipPath: 'polygon(6.75% 0,100% 0,100% 100%,0 100%)'}}>
-				<AbsoluteFill style={{background: 'repeating-linear-gradient(115deg, transparent 0 70px, rgba(0,0,0,.16) 70px 98px)', backgroundPosition: `${t * 30}px 0`}} />
+			<div style={{position: 'absolute', top: 0, left: 534, width: 746, height: 1920, overflow: 'hidden', willChange: 'transform', transform: `translateX(${((1 - kp) * 650 + terrain).toFixed(2)}px) skewX(-1.61deg)`, transformOrigin: '0 0', filter: perd('droite') ? 'grayscale(.8) brightness(.55)' : undefined,
+				background: `radial-gradient(circle 1444px at 234px 576px, ${D[0]}, ${D[1]} 45%, ${D[2]} 100%)`}}>
+				<Trame t={t} pas={[98 / Math.sin(115 * Math.PI / 180), 0.01]} vx={30} style={{background: 'repeating-linear-gradient(115deg, transparent 0 70px, rgba(0,0,0,.16) 70px 98px)'}} />
 			</div>
-			<AbsoluteFill style={{background: 'linear-gradient(180deg, rgba(0,0,0,.35), transparent 18%, transparent 40%, rgba(10,5,2,.88) 47%, rgba(10,5,2,.93) 100%)'}} />
+			<AbsoluteFill style={{willChange: 'transform', background: 'linear-gradient(180deg, rgba(0,0,0,.35), transparent 18%, transparent 40%, rgba(10,5,2,.88) 47%, rgba(10,5,2,.93) 100%)'}} />
 			<Decor tons={tonsDe(['#140b05', G[2], G[1]])} bas={140} />
 			<Particules type="braises" t={t} nombre={26} couleur={ACCENT} />
 			<div style={{position: 'absolute', top: 190, left: 0, width: 1080, textAlign: 'center', fontFamily: INTER, fontWeight: 900, fontStyle: 'italic', fontSize: ft, letterSpacing: -3, lineHeight: 1, color: '#fff',

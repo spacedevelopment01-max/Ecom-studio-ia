@@ -50,7 +50,7 @@ export const FondEmojis: React.FC<{palette?: string; numero?: number; centreY?: 
 			{/* 3.17 : les rayons, sauf pour une chaîne dont le décor est un motif (points, grille, grain) : elle garde le sien */}
 			{!ID || ID.motif === 'lignes' || ID.motif === 'aucun' ? <div style={{position: 'absolute', left: 540 - 1500, top: centreY - 1500, width: 3000, height: 3000, transform: `rotate(${t * 7}deg)`,
 				background: 'repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,255,255,.10) 0 7deg, transparent 7deg 18deg)'}} />
-				: <AbsoluteFill style={{opacity: 0.16, ...(MOTIF[ID.motif]?.('#ffffff', t) || {})}} />}
+				: MOTIF[ID.motif]?.('#ffffff', t, 0.16)}
 			<AbsoluteFill style={{background: `radial-gradient(900px 700px at ${(50 + 10 * Math.sin(film * 0.5)).toFixed(2)}% 32%, rgba(255,255,255,.2), transparent 70%)`}} />
 			<Decor tons={tons} bas={130} />
 			<Particules t={film} nombre={16} couleur={mele(a, '#ffffff', 0.55)} force={0.75} />
