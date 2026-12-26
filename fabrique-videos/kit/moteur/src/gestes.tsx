@@ -81,7 +81,7 @@ export const arc = (t: number, a: number, duree: number, p0: [number, number], p
 };
 
 /** où tombe chaque mot d'un titre : la plus grande taille qui tient, des lignes équilibrées, jamais un mot coupé de sa ponctuation */
-const poserTitre = (M: string[], max: number, l: number, lignes: number) => {
+export const poserTitre = (M: string[], max: number, l: number, lignes: number) => {
 	const G = motsColles(M), g: number[][] = M.reduce<number[][]>((L, _, i) => { if (G[i]) L[L.length - 1].push(i); else L.push([i]); return L; }, []), w = M.map((m) => largeurDe(m, POLICE_TITRE, 100) / 100), esp = 0.26;
 	const lg = g.map((x) => x.reduce((s, i) => s + w[i], 0) + esp * (x.length - 1)), ranger = (px: number, b: number) => { const R: number[][] = [[]]; let x = 0; lg.forEach((v, i) => { const plus = x ? x + (esp + v) * px : v * px; if (x && plus > b) { R.push([i]); x = v * px; } else { R[R.length - 1].push(i); x = plus; } }); return R; };
 	let px = max; for (; px > 40; px -= 2) if (Math.max(...lg) * px <= l && ranger(px, l).length <= lignes) break;

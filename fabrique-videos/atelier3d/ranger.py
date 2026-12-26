@@ -17,6 +17,8 @@ for f in sorted(E.glob('*.png')):
         im = Image.open(f).convert('RGB'); im.save(S / f'{f.stem}.webp', quality=86, method=5); fiches[f.stem] = {'l': im.width, 'h': im.height, 'r': False}; memo[f.stem] = {'age': age, 'fiche': fiches[f.stem]}; continue
     if f.stem.startswith('piece-'):   # le fond d'une pièce (interieurs.py), déjà flou : la moitié des points suffit
         im = Image.open(f).convert('RGB'); im.save(S / f'{f.stem}.webp', quality=84, method=6); fiches[f.stem] = {'l': im.width, 'h': im.height, 'r': False}; memo[f.stem] = {'age': age, 'fiche': fiches[f.stem]}; continue
+    if f.stem.startswith('bureau-'):   # une feuille posée sur son bureau (feuilles.py), vue d'en haut : vraies couleurs, nette partout
+        im = Image.open(f).convert('RGB'); im.save(S / f'{f.stem}.webp', quality=82, method=6); fiches[f.stem] = {'l': im.width, 'h': im.height, 'r': False}; memo[f.stem] = {'age': age, 'fiche': fiches[f.stem]}; continue
     if f.stem.startswith('table-'):   # le plan de travail où l'objet est posé, en vraies couleurs : seulement la bande où il se voit
         im = Image.open(f).convert('RGBA'); b = im.getchannel('A').point(lambda v: 255 if v > 3 else 0).getbbox(); im.crop((0, b[1], im.width, b[3])).save(S / f'{f.stem}.webp', quality=86, method=6); fiches[f.stem] = {'l': im.width, 'h': b[3] - b[1], 'r': False, 'y': b[1]}; memo[f.stem] = {'age': age, 'fiche': fiches[f.stem]}; continue
     im = cv2.imread(str(f), cv2.IMREAD_UNCHANGED).astype(np.float32); im /= 65535 if im.max() > 255 else 255

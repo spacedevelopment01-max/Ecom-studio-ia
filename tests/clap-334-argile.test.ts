@@ -36,6 +36,12 @@ describe.skipIf(!navigateur)("3.34 : le sculpteur, dans un vrai navigateur", () 
         ombre: () => <Tout><rect width={400} height={400} fill="#e8d6b0" /><g data-bloc="24"><circle cx={200} cy={190} r={80} fill="#d9402f" /></g></Tout>, sansombre: () => <Tout><rect width={400} height={400} fill="#e8d6b0" /><g data-bloc=""><circle cx={200} cy={190} r={80} fill="#d9402f" /></g></Tout>,
         droite: () => <Tout><g data-bloc="">{boule}</g></Tout>, tournee: () => <Tout><g data-bloc="" transform="rotate(180 200 200)">{boule}</g></Tout>, retournee: () => <Tout><g data-bloc="" transform="translate(400 0) scale(-1 1)">{boule}</g></Tout>, penchee: () => <Tout><g data-bloc="" transform="rotate(-70 200 200)">{boule}</g></Tout>,
         trait: () => <Tout><rect width={400} height={400} fill="#e2b48a" /><path d="M90 200H310" stroke="#8a4a3a" strokeWidth={10} data-argile="creux" /></Tout>,
+        feutre: () => <Tout><rect width={400} height={400} fill="#fff6e6" /><path d="M60 200H340" stroke="#1d1d1f" strokeWidth={14} fill="none" data-argile="encre" /></Tout>,
+        craie: () => <Tout><rect width={400} height={400} fill="#2f4a3c" /><path d="M60 200H340" stroke="#ffffff" strokeWidth={14} fill="none" data-argile="craie" /></Tout>,
+        cordon: () => <Tout><rect width={400} height={400} fill="#fff6e6" /><path d={'M80 ' + (200 + window.__f) + 'Q200 ' + (120 + window.__f) + ' 320 ' + (200 + window.__f)} stroke="#d9402f" strokeWidth={40} fill="none" strokeLinecap="round" data-argile="cordon" /></Tout>,
+        amoitie: () => <Tout><rect width={400} height={400} fill="#fff6e6" /><path d="M60 200H340" stroke="#1d1d1f" strokeWidth={14} fill="none" pathLength={1} strokeDasharray={1} strokeDashoffset={0.5} data-argile="encre" /></Tout>,
+        droit: () => <Tout><rect width={400} height={400} fill="#fff6e6" /><g data-bloc=""><path d="M200 60V340" stroke="#d9402f" strokeWidth={30} fill="none" /></g></Tout>,
+        carte: () => <Tout matiere={window.__q ? 'pate' : 'papier'}><rect x={40} y={80} width={320} height={240} rx={20} fill="#ffffff" /></Tout>,
         ciel: () => <Tout><defs><linearGradient id="ciel" gradientUnits="userSpaceOnUse" x1="0" y1="-1000" x2="0" y2="1000"><stop offset="0" stopColor={window.__f >= 900 ? '#c81e1e' : '#1e50c8'} /><stop offset="1" stopColor="#f0a050" /></linearGradient></defs><g transform={'translate(0 ' + (window.__f % 900) * 4 + ')'}><rect x={-900} y={-2000} width={2200} height={4000} fill="url(#ciel)" /></g></Tout>,
         degrades: () => <Tout><defs><linearGradient id="place" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="400" y2="0"><stop offset="0" stopColor="#1e50c8" /><stop offset="1" stopColor="#f0a050" /></linearGradient></defs><rect x={20} y={40} width={150} height={120} fill="url(#place)" data-argile="plat" /><rect x={230} y={40} width={150} height={120} fill="url(#place)" data-argile="plat" /><circle cx={300} cy={290} r={70} fill="url(#place)" data-argile="plat" /></Tout>,
         objet: () => <Tout><ObjetDessin e="🍅" x={200} y={200} taille={240} /></Tout>, blocobjet: () => <Tout><rect width={400} height={400} fill="#e8d6b0" /><g data-bloc="20"><rect x={60} y={60} width={280} height={280} rx={30} fill="#3f8ac8" /><ObjetDessin e="🫐" x={200} y={200} taille={200} /></g></Tout>, sansobjet: () => <Tout><rect width={400} height={400} fill="#e8d6b0" /><g data-bloc="20"><rect x={60} y={60} width={280} height={280} rx={30} fill="#3f8ac8" /></g></Tout>,
@@ -119,6 +125,22 @@ describe.skipIf(!navigateur)("3.34 : le sculpteur, dans un vrai navigateur", () 
   });
   it("un trait gravé (`creux`) : sombre dans le trait, un filet de lumière sur son bord du bas", async () => {
     await montrer("trait"); const [trait, sous, plat] = await points([[200, 200, 2], [200, 207, 0], [200, 120, 3]]); expect(clarte(trait)).toBeLessThan(clarte(plat) - 0.15); expect(clarte(sous)).toBeGreaterThan(clarte(plat));
+  });
+  it("un trait de feutre est plat et plein, un trait de craie laisse voir l'ardoise ; à moitié tracé, il s'arrête au milieu", async () => {
+    await montrer("feutre"); const [f, papier] = await points([[200, 200, 4], [200, 320, 4]]); expect(clarte(f), "l'encre est sombre").toBeLessThan(0.3); expect(clarte(papier)).toBeGreaterThan(0.85);
+    const plat = await points([[200, 196, 1], [200, 204, 1]]); expect(Math.abs(clarte(plat[0]) - clarte(plat[1])), "aucun volume : ni bord clair, ni bord sombre").toBeLessThan(0.08);
+    await montrer("craie"); const L = await points(Array.from({ length: 60 }, (_, i) => [80 + i * 4, 200, 0])), C = L.map(clarte); expect(Math.max(...C), "des grains bien blancs").toBeGreaterThan(0.8); expect(Math.min(...C), "et des trous où l'ardoise se voit").toBeLessThan(0.55); expect(C.reduce((a, b) => a + b) / C.length).toBeGreaterThan(0.55);
+    await montrer("amoitie"); const [avant, apres] = await points([[150, 200, 3], [270, 200, 3]]); expect(clarte(avant)).toBeLessThan(0.35); expect(clarte(apres), "la seconde moitié n'est pas encore là").toBeGreaterThan(0.85);
+  });
+  it("un bras qui bouge (`cordon`) reste un tube : clair en haut, sombre en bas, sans une bande, et il suit son mouvement", async () => {
+    await montrer("cordon"); const V = (await points(Array.from({ length: 33 }, (_, i) => [200, 144 + i, 0]))).map(clarte), haut = V.indexOf(Math.max(...V)), bas = V.at(-1)!;
+    expect(haut, "la lumière est sur le dessus").toBeLessThan(18); expect(Math.max(...V) - bas, "l'ombre est dessous").toBeGreaterThan(0.12); for (let i = V.indexOf(Math.max(...V)) + 7; i < V.length; i++) expect(Math.abs(V[i] - V[i - 1]), `sous le reflet, d'un point à l'autre, à ${i}`).toBeLessThan(0.09);
+    const [ici] = await points([[200, 160, 2]]); await montrer("cordon", 60, true); const [la, vide] = await points([[200, 220, 2], [200, 160, 2]]); expect(Math.abs(clarte(la) - clarte(ici))).toBeLessThan(0.06); expect(clarte(vide), "il n'est plus à son ancienne place").toBeGreaterThan(0.85);
+  });
+  it("un trait tout droit, seul dans son groupe, se voit ; une carte en papier est vraiment blanche, plus que la même en pâte", async () => {
+    await montrer("droit"); const [t] = await points([[200, 200, 3]]); expect(t[0]).toBeGreaterThan(t[2] + 80);
+    await J(() => { (window as any).__q = 0; }); await montrer("carte"); const [papier] = await points([[200, 200, 20]]); await J(() => { (window as any).__q = 1; }); await montrer("carte"); const [pate] = await points([[200, 200, 20]]); await J(() => { (window as any).__q = 0; });
+    expect(clarte(papier)).toBeGreaterThan(0.95); expect(clarte(papier)).toBeGreaterThan(clarte(pate) + 0.01);
   });
   it("un ciel est peint une fois puis posé : la bonne couleur partout où va la caméra, et tout de suite quand il change", async () => {
     const vrai = (f: number, y: number, c: number[]) => { const k = Math.min(1, Math.max(0, (y - (f % 900) * 4 + 1000) / 2000)); return [0, 1, 2].map((i) => c[i] + ([0xf0, 0xa0, 0x50][i] - c[i]) * k); };

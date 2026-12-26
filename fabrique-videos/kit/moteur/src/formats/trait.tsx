@@ -2,7 +2,7 @@
 // entière (pour la bouche qui suit la voix et les sous-titres propres à un format), un trait qui se dessine tout seul,
 // des flèches, l'effet « crayon » qui fait vivre les traits, et des valeurs qui changent dans le temps (images clés).
 // Ce fichier n'est pas exporté par formats/index.ts : chaque format l'importe lui-même.
-import React, {useContext, useEffect, useState} from 'react';
+import React, {createContext, useContext, useEffect, useState} from 'react';
 import {Internals, continueRender, delayRender, staticFile, useCurrentFrame, interpolate, Easing, spring, getInputProps} from 'remotion';
 export const COUVERTURE_A = Boolean(((typeof window === 'undefined' ? {} : getInputProps()) as {couverture?: boolean})?.couverture);   // la couverture se fait sans sous-titres
 import minutage from '../courante/minutage.json';
@@ -15,6 +15,8 @@ export const BALOO = 'Baloo2, Lilita, Inter, sans-serif';
 export const BRICOLAGE = 'Bricolage, Inter, sans-serif';
 export const INSTRUMENT = 'Instrument, Inter, sans-serif';
 export const CALADEA = 'Caladea, Georgia, serif';
+/** l'écriture à la main, au feutre ou à la craie (étroite : une lettre fait un gros tiers de sa taille) */
+export const MANUSCRITE = 'CaveatBrush, Baloo2, Inter, sans-serif';
 
 // ---------- les polices (fichiers dans public/polices, licence OFL à côté) ----------
 const POLICES: [string, string, string, string?][] = [
@@ -22,6 +24,7 @@ const POLICES: [string, string, string, string?][] = [
 	['Bricolage', 'Bricolage-600.ttf', '600'], ['Bricolage', 'Bricolage-800.ttf', '800'],
 	['Instrument', 'Instrument-400.ttf', '400'], ['Instrument', 'Instrument-700.ttf', '700'],
 	['Caladea', 'Caladea-700.ttf', '700'], ['Caladea', 'Caladea-700-italique.ttf', '700', 'italic'],
+	['CaveatBrush', 'CaveatBrush-400.ttf', '400'],
 ];
 let pretes: Promise<void> | null = null;
 export const chargerPolicesA = () => pretes || (pretes = Promise.all(POLICES.map(([nom, f, w, s]) =>
@@ -63,6 +66,15 @@ export const boucheA = (t: number) => {
 	const syll = Math.max(1, (m.w.toLowerCase().match(/[aeiouyàâäéèêëîïôöûùüœ]+/g) || []).length);
 	const p = Math.min(1, Math.max(0, (t - m.s) / Math.max(0.06, m.e - m.s)));
 	return 0.25 + 0.75 * Math.abs(Math.sin(p * Math.PI * syll));
+};
+/** la forme de la bouche au temps t, d'après la voyelle qui est en train d'être dite : de -1 (étirée : « i », « é ») à 1 (ronde : « ou », « o ») */
+const SONS_A: [RegExp, number][] = [[/^(ou|oû|où|o|ô|œ|u|û|ü|eu|au|eau)/, 1], [/^(on|om|un|um)/, 0.75], [/^(oi|oî)/, 0.3], [/^(i|î|ï|y|é|è|ê|ai|aî|ei|in|im)/, -1]];
+export const voyelleA = (t: number) => {
+	const m = motA(t); if (!m) return 0;
+	const mot = m.w.toLowerCase().replace(/[^a-zàâäéèêëîïôöûùüœ]+$/, ''), court = mot.replace(/e(s|nt)?$/, ''), V = ((/[aeiouyàâäéèêëîïôöûùüœ]/.test(court) ? court : mot).match(/eau|ou|oû|où|oi|oî|on|om|un|um|au|ai|aî|ei|eu|an|am|en|em|in|im|[aeiouyàâäéèêëîïôöûùüœ]/g) || ['a']).map((v) => (SONS_A.find(([r]) => r.test(v)) || [null, 0])[1]);
+	// le « e » muet de la fin d'un mot ne se dit pas
+	const u = Math.min(V.length - 1, Math.max(0, ((t - m.s) / Math.max(0.06, m.e - m.s)) * V.length - 0.5)), i = Math.min(V.length - 1, Math.floor(u)), k = V[i] + ((V[i + 1] ?? V[i]) - V[i]) * (u - i);
+	return Math.round(k * 4) / 4;   // par crans : une même bouche n'est sculptée qu'une fois
 };
 
 // ---------- valeurs qui changent dans le temps ----------
@@ -121,24 +133,26 @@ export const Crayon: React.FC<{id?: string; force?: number; vivant?: boolean}> =
 	);
 };
 
+/** 3.34 : avec quoi sont faits les traits d'une feuille : `encre` (un feutre), `craie` (sur une ardoise). Sans rien, un trait a du volume comme le reste du dessin */
+export const EncreCtx = createContext<'encre' | 'craie' | undefined>(undefined);
 /** un trait qui se dessine tout seul entre `debut` et `debut + duree` (temps du plan) */
 export const Trace: React.FC<{d: string; debut?: number; duree?: number; couleur?: string; epaisseur?: number; remplir?: string; remplirApres?: number; opacite?: number; tirets?: boolean; filtre?: string; rond?: boolean}> = ({d, debut = 0, duree = 0.6, couleur = '#1d1d1f', epaisseur = 7, remplir = 'none', remplirApres, opacite = 1, tirets, filtre, rond = true}) => {
-	const t = useTA(), p = entreA(t, debut, debut + duree, 0, 1, Easing.inOut(Easing.quad));
+	const t = useTA(), p = entreA(t, debut, debut + duree, 0, 1, Easing.inOut(Easing.quad)), encre = useContext(EncreCtx);
 	if (p <= 0) return null;
-	const fr = remplir !== 'none' ? entreA(t, remplirApres ?? debut + duree * 0.7, (remplirApres ?? debut + duree * 0.7) + 0.25) : 0;
+	const fr = remplir !== 'none' ? entreA(t, remplirApres ?? debut + duree * 0.7, (remplirApres ?? debut + duree * 0.7) + 0.25) : 0, reste = encre && fr > 0 ? 1 - fr : undefined;   // sur une feuille, le trait de feutre s'efface pendant que la forme coloriée prend son volume
 	return (
 		<g filter={filtre ? `url(#${filtre})` : undefined} opacity={opacite}>
 			{remplir !== 'none' && <path d={d} fill={remplir} opacity={fr} stroke="none" />}
 			{tirets
-				? <path d={d} fill="none" stroke={couleur} strokeWidth={epaisseur} strokeLinecap="round" strokeDasharray={`${epaisseur * 2} ${epaisseur * 1.8}`} opacity={p} />
-				: <path d={d} fill="none" stroke={couleur} strokeWidth={epaisseur} strokeLinecap={rond ? 'round' : 'butt'} strokeLinejoin="round" pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - p} />}
+				? <path data-argile={encre} d={d} fill="none" stroke={couleur} strokeWidth={epaisseur} strokeLinecap="round" strokeDasharray={`${epaisseur * 2} ${epaisseur * 1.8}`} opacity={reste === undefined ? p : p * reste} />
+				: <path data-argile={encre} d={d} fill="none" stroke={couleur} strokeWidth={epaisseur} strokeLinecap={rond ? 'round' : 'butt'} strokeLinejoin="round" pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - p} opacity={reste} />}
 		</g>
 	);
 };
 
 /** une flèche (droite ou courbe) qui se dessine de `de` vers `a`, la pointe arrive à la fin */
 export const Fleche: React.FC<{de: [number, number]; a: [number, number]; courbe?: number; debut?: number; duree?: number; couleur?: string; epaisseur?: number; filtre?: string; pointe?: number}> = ({de, a, courbe = 0.25, debut = 0, duree = 0.5, couleur = '#1d1d1f', epaisseur = 7, filtre, pointe = 1}) => {
-	const t = useTA();
+	const t = useTA(), encre = useContext(EncreCtx);
 	const mx = (de[0] + a[0]) / 2, my = (de[1] + a[1]) / 2, dx = a[0] - de[0], dy = a[1] - de[1];
 	const cx = mx - dy * courbe, cy = my + dx * courbe;
 	const d = `M ${de[0]} ${de[1]} Q ${cx} ${cy} ${a[0]} ${a[1]}`;
@@ -148,7 +162,7 @@ export const Fleche: React.FC<{de: [number, number]; a: [number, number]; courbe
 	return (
 		<g filter={filtre ? `url(#${filtre})` : undefined}>
 			<Trace d={d} debut={debut} duree={duree} couleur={couleur} epaisseur={epaisseur} />
-			{kp > 0 && <path d={`M ${p1[0]} ${p1[1]} L ${a[0]} ${a[1]} L ${p2[0]} ${p2[1]}`} fill="none" stroke={couleur} strokeWidth={epaisseur} strokeLinecap="round" strokeLinejoin="round" opacity={kp} />}
+			{kp > 0 && <path data-argile={encre} d={`M ${p1[0]} ${p1[1]} L ${a[0]} ${a[1]} L ${p2[0]} ${p2[1]}`} fill="none" stroke={couleur} strokeWidth={epaisseur} strokeLinecap="round" strokeLinejoin="round" opacity={kp} />}
 		</g>
 	);
 };

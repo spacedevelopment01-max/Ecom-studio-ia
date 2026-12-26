@@ -1,9 +1,12 @@
 # ✏️ Les explications en bonhommes et en mèmes (`bonhommes`)
 
-Un bonhomme bâton très expressif explique un sujet avec humour, devant des schémas « dessinés à la main » qui se tracent à
-l'écran, des bulles, des pictos et des mèmes dessinés. C'est le format d'explication qui retient le mieux : le cerveau suit
-un personnage qui réagit, et le schéma qui se dessine en même temps que la voix montre exactement ce qui est dit.
+Un bonhomme très expressif, une vraie petite figurine, explique un sujet avec humour : les schémas se tracent au feutre ou à la
+craie, les bulles sont en papier découpé, les objets ont du volume. C'est le format d'explication qui retient le mieux : le
+cerveau suit un personnage qui réagit, et le schéma qui se dessine en même temps que la voix montre exactement ce qui est dit.
 Composants : `moteur/src/formats/bonhommes.tsx`. Exemple complet : `exemples/styles/bonhommes.tsx`.
+
+**Son monde : un bureau vu d'en haut.** Tout ce qu'on voit est posé sur la feuille : une figurine, un objet, un bout de papier,
+un trait. **Jamais un rond de couleur, un rayon, un halo ni une lueur derrière** un personnage ou un objet.
 
 ## Écrire
 
@@ -29,10 +32,11 @@ Composants : `moteur/src/formats/bonhommes.tsx`. Exemple complet : `exemples/sty
 
 - **Remplir la page** : un personnage seul est **grand** (`s` de 1,4 à 1,8), deux personnages à `s` = 1,5 ; le dessin vedette
   prend au moins le tiers de l'écran ; la scène va de y ≈ 400 à 1350. Un petit bonhomme dans une page vide est la première
-  faute de ce style. Le format peint tout seul un lavis de couleur derrière la scène (`lavis={false}` pour l'enlever).
-- **`<PlanBh fond titre surligne zoom vers secousses>`** : le papier (`papier` crème à points, `cahier` à carreaux,
-  `ardoise` craie, `kraft`, `nuit`, `rose` ligné, `plan` bleu d'architecte), le titre fixe en haut, la caméra qui respire et
-  se recadre toute seule.
+  faute de ce style. N'ajoute aucun fond : la feuille et son bureau sont là.
+- **`<PlanBh fond titre surligne zoom vers secousses>`** : une vraie feuille sur son bureau (`papier` crème à points et sa tasse,
+  `cahier` à spirale, `ardoise` et ses craies, `kraft` scotché, `nuit` et ses étoiles dorées, `rose` ligné, `plan`
+  d'architecte), le titre fixe en haut en lettres de pâte, un mot `surligne` au feutre, la caméra qui respire et se recadre toute
+  seule. À chaque plan, une feuille neuve glisse par-dessus (la page du cahier se tourne) : rien à faire.
   Les enfants sont en SVG, coordonnées 1080 × 1920. **Tout reste au-dessus de y = 1350** (sous-titres `bas` dessous).
   `zoom={[[0, 1], [0.2, 1.6]]}` + `vers={[x, y]}` = la caméra plonge sur un détail du schéma ; `secousses={[2.8]}` = un choc.
   Titre visible dès l'image 0 au premier plan : `titreDebut={-1}`.
@@ -48,27 +52,33 @@ Composants : `moteur/src/formats/bonhommes.tsx`. Exemple complet : `exemples/sty
   **garde la même tenue dans toutes les vidéos d'une chaîne** (c'est son personnage) ; un second personnage a une autre tenue.
 - **Schémas** : `Trace` (n'importe quel chemin SVG qui se dessine, `remplir` pour le colorier après), `Fleche` (de → a,
   courbe), `NoteBh` (étiquette manuscrite qui s'écrit, avec flèche `vers`), `EntoureBh`, `BarreBh` (grande croix),
-  `CocheBh`, `SouligneBh`, **`FluxBh`** (ce qui circule le long d'une `Fleche` : mêmes `de`, `a`, `courbe` ; un signal, du
-  sang, de l'argent), `CourbeBh` (une courbe sur deux axes ; `coureur={MOI}` : le bonhomme court dessus pendant qu'elle se
-  trace), `BarresBh` (chaque valeur peut avoir sa `pose` et son `humeur` : un bonhomme se tient dessus). Importe `Trace` et `Fleche` de
-  `'../formats/trait'` ; passe `filtre="crayon-bh"` pour l'effet crayon.
+  `CocheBh`, `SouligneBh` : tout se trace au feutre sur une feuille claire, à la craie sur une feuille sombre. **`FluxBh`** (ce qui circule le long d'une `Fleche` : mêmes `de`, `a`, `courbe` ; un signal, du
+  sang, de l'argent : des billes qui roulent), `CourbeBh` (une courbe sur deux axes ; `coureur={MOI}` : le bonhomme court dessus pendant qu'elle se
+  trace), `BarresBh` (de gros blocs ; chaque valeur peut avoir sa `pose` et son `humeur` : un bonhomme se tient dessus). Importe
+  `Trace` et `Fleche` de `'../formats/trait'`.
 - **Bulles et sons écrits** : `BulleBh` (parole, ou `pensee`, texte qui s'écrit avec `ecrire={1.2}`), `OnomatopeeBh`
   (« HIC ! », « PAF », « BIP »).
-- **Pictos dessinés** : `PictoBh nom` parmi coeur, cerveau, ampoule, horloge, reveil, loupe, eclair, goutte, etoile, soleil,
-  nuage, maison, terre, telephone, livre, euro, argent, interrogation, exclamation, poumons, estomac, os, dent, microbe,
-  fusee, arbre, cafe, lit, cadenas, pizza, feu, zzz, oeil, note, sablier, thermometre, batterie, pomme, verre, bulles, cible.
-  Un dessin propre au sujet (un cœur avec un visage qui bat pour de vrai, une ligne de pouls à la craie) s'écrit dans
-  `plans.tsx` avec `Trace` (voir l'exemple) : **c'est lui qui fait la vidéo**, il en faut au moins un. Un élément qui arrive et
-  repart : `<Arrive de="gauche" a={1.5} fin={3} x y>` (`'../gestes'`).
+- **Objets** : `PictoBh nom` = un objet en vrai volume, lâché sur la feuille : **n'importe quel émoji** (`nom="🦷"`, `nom="🐘"`), ou un
+  nom parmi coeur, cerveau, ampoule, horloge, reveil, loupe, eclair, goutte, etoile, soleil, nuage, maison, terre, telephone,
+  livre, euro, argent, interrogation, exclamation, poumons, estomac, os, dent, microbe, fusee, arbre, cafe, lit, cadenas, pizza,
+  feu, zzz, oeil, note, sablier, thermometre, batterie, pomme, verre, bulles, cible (avec `couleur`, il est modelé dans cette
+  couleur). `s` = 1 : environ 200 px.
+- **Ton dessin à toi** (un cœur avec un visage qui bat pour de vrai, une ligne de pouls à la craie) s'écrit dans `plans.tsx` en SVG :
+  **c'est lui qui fait la vidéo**, il en faut au moins un. Chaque forme pleine prend du volume toute seule, dans la matière de la
+  chaîne : dessine des formes rondes, colorées, **sans contour noir**. Sur le `<g>` d'un objet, `data-bloc="20"` = son épaisseur (il
+  fait son ombre sur la feuille). Sur une forme : `data-argile="verre"` ce qui brille (un œil, un bouton), `"plat"` un détail
+  peint (une bouche, une joue), `"creux"` un trait gravé, `"cordon"` un bras, une jambe, un fil qui bouge, `"encre"` un trait de
+  feutre, `"craie"` un trait de craie. Anime avec `transform` (déplacer, tourner, grossir), pas en changeant la forme.
+  Un élément qui arrive et repart : `<Arrive de="gauche" a={1.5} fin={3} x y>` (`'../gestes'`).
 - **Mèmes dessinés** (plein écran, chacun est un plan à lui seul) : `MemeDeuxCases` (« Ce que tu crois / La réalité » : la
   seconde case attend sous une feuille « ? » qui s'arrache à `revele`, pile sur le mot de la voix), `MemeCerveau` (le cerveau
-  qui tombe de niveau en niveau et s'allume, 3 ou 4 niveaux, `ecart` = le temps entre deux), `MemeReaction` (la tête en très
-  gros, légende « QUAND… » en haut).
+  qui tombe de niveau en niveau, grossit et finit couronné, 3 ou 4 niveaux, `ecart` = le temps entre deux), `MemeReaction` (le
+  bonhomme en très gros, légende « QUAND… » en haut ; son corps joue l'humeur).
   Jamais une personne réelle ni un mème qui reprend une photo ou un personnage existant : tout est redessiné en bonhomme.
 
 ## Varier d'une vidéo à l'autre
 
-Une chaîne entière peut vivre de ce format si chaque vidéo change au moins trois choses parmi : le papier (7 fonds), le
+Une chaîne entière peut vivre de ce format si chaque vidéo change au moins trois choses parmi : la feuille et son bureau (7), le
 cadrage (le bonhomme à gauche, à droite, en très gros, tout petit au pied d'un schéma géant), le dessin vedette (un organe,
 une machine, une carte, une courbe), le mème utilisé (ou aucun), la musique (`joyeuse`, `marche`, `nostalgie`) et la
 structure (question → mécanisme → chute ; mythe → réalité ; « 3 raisons » ; deux bonhommes qui se disputent). Le

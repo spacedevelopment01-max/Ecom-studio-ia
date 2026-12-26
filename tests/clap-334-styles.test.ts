@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { navigateur, ouvrirMoteur } from "./clap-navigateur";
+import { lueurs, navigateur, ouvrirMoteur } from "./clap-navigateur";
 
 // 3.34 : « je veux que tu apportes ses améliorations dans clap à tous les styles ». Ce que chaque style sait faire de nouveau, joué dans
 // un vrai navigateur, image par image, jamais cherché dans le code.
@@ -16,12 +16,16 @@ describe.skipIf(!navigateur)("3.34 : les styles, dans un vrai navigateur", () =>
   let o: any; const fautes: string[] = [];
   beforeAll(async () => {
     o = await ouvrirMoteur(D, `import React from 'react'; import {createRoot} from 'react-dom/client'; import {flushSync} from 'react-dom'; import {Sequence} from 'remotion';
-      import {chargerPolices} from './Film'; import {Plan} from './scene'; import {motsForts, motsColles, clarte, TitreVivant} from './vie'; import {SousTitresA} from './formats/trait'; import {Paupieres} from './formats/media';
-      import {PlanBh, MemeDeuxCases, MemeCerveau, PlanQuotidien, DessinQuotidien, Etapes, Tuiles, Chaine, LoupeQuotidien, PlanAstuce, DureesAstuce, Bocal, Oeuf, PlanEtsi, Recif, PageDv, DessinDv, SousTitresDv, Comparaison} from './formats';
+      import {chargerPolices} from './Film'; import {Plan} from './scene'; import {motsForts, motsColles, clarte, TitreVivant} from './vie'; import {SousTitresA, Trace, voyelleA} from './formats/trait'; import {fichierEmo} from './relief';  import {Paupieres} from './formats/media';
+      import {PlanBh, Bonhomme, PictoBh, BulleBh, NoteBh, MemeReaction, MemeDeuxCases, MemeCerveau, PlanQuotidien, DessinQuotidien, Etapes, Tuiles, Chaine, LoupeQuotidien, PlanAstuce, DureesAstuce, Bocal, Oeuf, PlanEtsi, Recif, PageDv, DessinDv, SousTitresDv, Comparaison} from './formats';
       const Rond = ({id, r = 80}) => <circle data-b={id} r={r} fill="#e04" />;
       const T = "Pourquoi tes doigts se rident dans l'eau ?";
       const X = {
         lavis: () => <PlanBh titre="Un plan"><g /></PlanBh>,
+        cahier: () => <PlanBh fond="cahier" titre="Un plan"><g /></PlanBh>, trait: () => <PlanBh><Trace d="M 200 900 L 800 900" couleur="#123456" debut={0} duree={0.3} /></PlanBh>, traitArdoise: () => <PlanBh fond="ardoise"><Trace d="M 200 900 L 800 900" couleur="#123456" debut={0} duree={0.3} /></PlanBh>,
+        pictos: () => <PlanBh deco={false}><PictoBh nom="coeur" x={200} y={500} debut={-1} /><PictoBh nom="🦷" x={500} y={500} debut={-1} /><PictoBh nom="🐘" x={800} y={500} debut={-1} /><g data-b="horloge"><PictoBh nom="horloge" x={300} y={900} debut={-1} /></g><g data-b="inconnu"><PictoBh nom="grille-pain volant" x={700} y={900} debut={-1} /></g></PlanBh>,
+        scene: () => <PlanBh fond="kraft" titre="Un plan" surligne="plan"><Bonhomme x={300} y={1300} s={1.4} pose="explique" humeur="content" /><BulleBh x={480} y={500} w={420} texte="Une bulle" debut={0} queue={[420, 760]} /><NoteBh x={700} y={900} texte="une note" debut={0} vers={[600, 1100]} /></PlanBh>,
+        reaction: () => <MemeReaction haut="Quand tu montes" bas="Et qu'il en reste" humeur="ko" />,
         cases: () => <MemeDeuxCases revele={2} haut={{legende: 'ce que tu crois', texte: 'Il est à gauche'}} bas={{legende: 'la réalité', texte: 'Il est au milieu'}} />,
         cerveau: () => <MemeCerveau ecart={1.6} niveaux={['Le premier', 'Le deuxième', 'Le dernier']} />,
         titre: () => <PlanQuotidien titre={T} debut={0}><DessinQuotidien><g transform="translate(540 900)"><Rond id="a-toi" r={200} /></g></DessinQuotidien></PlanQuotidien>,
@@ -50,7 +54,8 @@ describe.skipIf(!navigateur)("3.34 : les styles, dans un vrai navigateur", () =>
       window.montrer = (nom, t, pose = 0, duree) => { window.__f = Math.round(t * 30); if (r) r.unmount(); document.body.innerHTML = '<div id="r" data-film="1" style="position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:hidden;background:#123"></div>';
         r = createRoot(document.getElementById('r')); const E = X[nom]; flushSync(() => r.render(<Sequence from={Math.round(pose * 30)} durationInFrames={duree ? duree * 30 : undefined}><E /></Sequence>)); };
       const net = (s) => (s || '').replace(/[\\s\\u00a0\\u202f\\u2011]+/g, '').toLowerCase();   // sans les espaces : deux lignes d'un dessin se suivent sans rien entre elles
-      const opacite = (e) => { let o = 1; for (let p = e; p && p.nodeType === 1; p = p.parentElement) o *= +getComputedStyle(p).opacity; return o; };
+      // le dessin que le sculpteur refait est caché dans la page, mais c'est lui qu'on voit : seule compte l'opacité de ses morceaux (comme dans regard.tsx)
+      const opacite = (e) => { let o = 1; for (let p = e; p && p.nodeType === 1; p = p.parentElement) o *= p.hasAttribute('data-modele') ? 1 : p.closest('[data-modele]') && !p.closest('foreignObject') ? parseFloat(p.style.opacity || p.getAttribute('opacity') || '1') : +getComputedStyle(p).opacity; return o; };
       const boite = (e) => { const q = e.getBoundingClientRect(); return {x: q.left, y: q.top, x2: q.right, y2: q.bottom, l: q.width, h: q.height, o: opacite(e), taille: parseFloat(getComputedStyle(e).fontSize)}; };
       // le plus petit élément qui contient ces mots (un titre est écrit mot par mot : on lit le texte de tout le bloc)
       window.texte = (mot) => { const m = net(mot), e = [...document.querySelectorAll('[data-film] *')].filter((e) => net(e.textContent).includes(m) && ![...e.children].some((c) => net(c.textContent).includes(m))).at(-1); if (!e) return null;
@@ -62,6 +67,8 @@ describe.skipIf(!navigateur)("3.34 : les styles, dans un vrai navigateur", () =>
       window.couvre = () => { const M = document.querySelector('[data-b="fond"]').getScreenCTM().inverse(); return [[0, 0], [1080, 0], [0, 1920], [1080, 1920]].every(([x, y]) => { const p = new DOMPoint(x, y).matrixTransform(M); return p.x > -1 && p.x < 1081 && p.y > -1 && p.y < 1921; }); };
       window.flou = () => { const toile = document.querySelector('[data-modele]')?.parentElement.querySelector('canvas'); if (toile && getComputedStyle(toile).filter !== 'none') return true; let e = document.querySelector('[data-b]'); while (e && e !== document.body) { if (getComputedStyle(e).filter !== 'none' || /url/.test(e.getAttribute('filter') || '')) return true; e = e.parentElement; } return false; };
       window.sousTitres = () => { const e = document.querySelector('[data-sous-titres]'); return e ? {...boite(e), haut: e.offsetHeight, mots: [...e.querySelectorAll('span')].map((s) => ({m: s.textContent, c: getComputedStyle(s).color}))} : null; };
+      window.objets = () => [...document.querySelectorAll('[data-modele] text')].map((e) => e.textContent).filter((x) => fichierEmo(x));
+      window.voyelles = () => ({ou: voyelleA(3.1), i: voyelleA(3.42), silence: voyelleA(20)});
       window.outils = {motsForts: (a, b) => [...motsForts(a, b)], motsColles, clarte: (rvb) => clarte('#' + rvb.match(/\\d+/g).slice(0, 3).map((n) => (+n).toString(16).padStart(2, '0')).join(''))};
       window.pret = async () => { await chargerPolices(); await document.fonts.ready; };`,
     { courante: { config: { style: "bonhommes", sujet: "science" }, minutage: { mots: [...mots("Incroyable mais personne ne regarde vraiment", 0.2), ...mots("Tout disparaît brusquement", 3)] } } });
@@ -72,11 +79,26 @@ describe.skipIf(!navigateur)("3.34 : les styles, dans un vrai navigateur", () =>
   const appel = (f: string, ...a: any[]) => o.p.evaluate(([f, a]: any) => (window as any)[f](...a), [f, a]) as Promise<any>;
   const texte = (m: string) => appel("texte", m), element = (s: string) => appel("element", s);
 
-  it("les bonhommes : la page est peinte dès la première image, le lavis ne change pas pendant un plan, et change au plan suivant", async () => {
-    const coups = async (t: number, pose: number) => { await montrer("lavis", t, pose); return (await appel("attribut", 'path[stroke-linecap="butt"]', "d")).join("|"); };
-    await montrer("lavis", 0); const reste: string[] = await appel("attribut", 'path[stroke-linecap="butt"]', "stroke-dashoffset"); expect(reste.length).toBeGreaterThan(0); for (const x of reste) expect(Number(x), "peint en entier à l'image 0").toBeCloseTo(0, 5);
-    const un = new Set<string>(), deux = new Set<string>(); for (const t of [0.9, 1.7, 2.6, 3.9]) un.add(await coups(t, 0)); for (const t of [5.2, 6, 7.1, 7.9]) deux.add(await coups(t, 4));
-    expect([un.size, deux.size]).toEqual([1, 1]); expect([...un][0]).not.toBe([...deux][0]);
+  it("les bonhommes : la feuille est là, entière, dès la première image, avec son bureau ; elle ne bouge plus pendant un plan, et une feuille neuve glisse au plan suivant", async () => {
+    const feuilles = async (t: number, pose: number) => { await montrer("lavis", t, pose); return { feuilles: await appel("combien", 'image[href*="objets/bureau-papier"]'), glisse: (await appel("attribut", 'g[transform*="translate(-540 -900)"]', "transform"))[0] as string | undefined, objet: (await appel("objets"))[0] }; };
+    const depart = await feuilles(0, 0); expect(depart.feuilles, "la feuille et son bureau, à l'image 0").toBeGreaterThan(0); expect(depart.glisse, "la première feuille est déjà posée").toBeUndefined();
+    const pendant = [await feuilles(1.7, 0), await feuilles(3.9, 0)]; for (const x of pendant) { expect(x.glisse).toBeUndefined(); expect(x.objet, "l'objet posé à côté ne change pas pendant un plan").toBe(depart.objet); }
+    const passage = await feuilles(4.1, 4), pose = await feuilles(6, 4); expect(passage.glisse, "la feuille neuve arrive").toMatch(/^translate\(/); expect(passage.feuilles).toBeGreaterThan(1); expect(pose.glisse, "puis elle est posée").toBeUndefined(); expect(pose.objet, "un autre objet du sujet").not.toBe(depart.objet);
+  });
+  it("les bonhommes : la page du cahier se tourne au plan suivant, et l'ardoise s'écrit à la craie", async () => {
+    await montrer("cahier", 4.1, 4); const tourne = (await appel("attribut", 'g[transform*="scale(1 0."]', "transform")) as string[]; expect(tourne.length, "la page se replie vers la spirale").toBe(1);
+    await montrer("cahier", 6, 4); expect(await appel("combien", 'g[transform*="scale(1 0."]')).toBe(0);
+    await montrer("trait", 2); expect(await appel("attribut", 'path[stroke="#123456"]', "data-argile"), "au feutre sur une feuille claire").toEqual(["encre"]); await montrer("traitArdoise", 2); expect(await appel("attribut", 'path[stroke="#123456"]', "data-argile"), "à la craie sur l'ardoise").toEqual(["craie"]);
+  });
+  it("les bonhommes : un objet cité par son nom ou par son émoji est un vrai objet en volume ; un nom inconnu ne laisse pas un dessin cassé", async () => {
+    await montrer("pictos", 2); expect(await appel("objets")).toEqual(["❤️", "🦷", "🐘"]);
+    expect(await appel("combien", '[data-b="horloge"] path'), "l'horloge est modelée, avec ses deux aiguilles").toBeGreaterThanOrEqual(4); expect(await appel("combien", '[data-b="inconnu"] *')).toBe(0);
+  });
+  it("les bonhommes : ni rond de couleur, ni rayon, ni lueur derrière un personnage ou un objet", async () => {
+    for (const nom of ["scene", "cases", "cerveau", "reaction", "pictos"]) for (const t of [0.4, 2.6]) { await montrer(nom, t); expect(await o.p.evaluate(lueurs), `${nom} à ${t} s`).toEqual([]); }
+  });
+  it("les bonhommes : la bouche prend la forme du son dit : ronde sur « ou », large sur « i »", async () => {
+    const formes = await appel("voyelles"); expect(formes.ou, "« ou » : ronde").toBeGreaterThan(0.6); expect(formes.i, "« i » : étirée").toBeLessThan(-0.6); expect(Math.abs(formes.silence), "aucun mot : au repos").toBe(0);
   });
   it("les mèmes : la suite reste cachée jusqu'à son moment, puis elle est là, entière, dans l'écran", async () => {
     await montrer("cases", 1.4); expect((await texte("il est à gauche"))?.o).toBeGreaterThan(0.9); expect(await texte("il est au milieu"), "la chute ne se lit pas avant").toBeNull();

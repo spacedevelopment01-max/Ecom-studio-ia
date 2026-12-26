@@ -21,7 +21,8 @@ export const Sequence = ({from = 0, durationInFrames = 1e9, layout, style, child
   if (f < 0 || f >= durationInFrames) return null; const x = React.createElement(Dedans.SequenceContext.Provider, {value: {cumulatedFrom: d, relativeFrom: from, durationInFrames: duree}}, React.createElement(Duree.Provider, {value: duree}, React.createElement(Decalage.Provider, {value: d + from}, children))); return layout === 'none' ? x : React.createElement('div', {style: {...plein, ...style}}, x); };
 export const Freeze = ({frame, children}) => { const vrai = window.__f || 0; return React.createElement(Decalage.Provider, {value: vrai - frame}, children); };
 export const getInputProps = () => ({}); export const Audio = () => null; export const Loop = ({children}) => children; export const staticFile = (f) => '/' + f;
-export const delayRender = () => 1; export const continueRender = () => {}; export const cancelRender = (e) => { window.__faute = String(e); };
+const PRISES = new Set(); let prise = 0; window.__attend = () => PRISES.size;   // ce que le vrai montage attendrait avant de prendre l'image (des photos, des polices)
+export const delayRender = () => { PRISES.add(++prise); return prise; }; export const continueRender = (h) => { PRISES.delete(h); }; export const cancelRender = (e) => { window.__faute = String(e); };
 export const Img = ({src, style, ...p}) => React.createElement('img', {src, style, ...Object.fromEntries(Object.entries(p).filter(([k]) => k.startsWith('data-')))});
 const film = ({style}) => React.createElement('div', {'data-video': 1, style: {background: '#3a6b8c', ...style}}); export const OffthreadVideo = film, Video = film, Html5Video = film;
 export const getRemotionEnvironment = () => ({isRendering: true, isStudio: false, isPlayer: false});`;
@@ -57,3 +58,25 @@ export async function ouvrirMoteur(dossier: string, code: string, { courante = {
   await p.goto("http://clap.test/"); await p.addScriptTag({ content: js });
   return { b, p, js };
 }
+
+/** Ce qui fait une lueur dans l'image affichée (« je vois que tu en mets de partout et ça va pas me plaire ») : un rond clair qui s'éteint, des
+ *  rayons, une forme claire et floue, une lumière ajoutée par-dessus. N'en sont pas : une ombre sombre, un reflet net sur une matière, une joue rose,
+ *  une photo, ni un décor entier hors de la mise au point derrière un personnage.
+ *  Se joue dans la page : `await o.p.evaluate(lueurs)`. */
+export const lueurs = () => {
+  const L = new Set<string>(), nombres = (c: string) => (c.match(/[\d.]+/g) || []).map(Number), clair = (c: string, o = 1) => { const v = nombres(c); return v.length > 2 && Math.max(v[0], v[1], v[2]) > 90 && (v[3] ?? 1) * o >= 0.08; }, eteint = (c: string, o = 1) => (nombres(c)[3] ?? 1) * o < 0.04;
+  const vu = (e: Element) => { for (let p: Element | null = e; p; p = p.parentElement) { const s = getComputedStyle(p); if (s.display === "none" || (!p.hasAttribute("data-modele") && +s.opacity < 0.03)) return false; } return true; };
+  for (const e of document.querySelectorAll("[data-film] *")) {
+    const s = getComputedStyle(e), b = e.getBoundingClientRect(), g = Math.max(b.width, b.height); if (!(g > 1) || e.closest("defs,clipPath,mask")) continue;
+    const T: string[] = [], fond = s.backgroundImage, ombres = [s.boxShadow, s.textShadow].join(" ") + [...s.filter.matchAll(/drop-shadow\(((?:[^()]|\([^)]*\))*)\)/g)].map((m) => m[1]).join(" ");
+    if (/screen|plus-lighter|color-dodge/.test(s.mixBlendMode)) T.push("lumière ajoutée");
+    for (const m of fond.matchAll(/(radial|conic)-gradient\(((?:[^()]|\([^()]*\))*)\)/g)) { const C = m[2].match(/rgba?\([^)]*\)/g) || []; if (m[1] === "radial" && g > 60 && C.length > 1 && clair(C[0]) && eteint(C.at(-1)!)) T.push("rond clair qui s'éteint"); if (m[1] === "conic" && C.length > 5) T.push("rayons"); }
+    for (const m of ombres.matchAll(/(rgba?\([^)]*\)) (-?[\d.]+)px (-?[\d.]+)px ([\d.]+)px/g)) if (clair(m[1], 0.4) && +m[4] >= 10 && Math.hypot(+m[2], +m[3]) < +m[4] / 2) T.push("lueur autour");
+    const forme = e instanceof SVGGeometryElement || e instanceof SVGTextElement, peinture = [s.fill, s.stroke];
+    if (forme) for (const c of peinture) { const u = /url\("?#([^")]+)/.exec(c), d = u && document.getElementById(u[1]); if (d?.localName === "radialGradient" && g > 120 && !/joue/.test(d.id)) { const P = [...d.querySelectorAll("stop")].map((x) => getComputedStyle(x)); if (P.length > 1 && clair(P[0].stopColor, +P[0].stopOpacity) && eteint(P.at(-1)!.stopColor, +P.at(-1)!.stopOpacity)) T.push("rond clair qui s'éteint"); } }
+    let flou = 0; for (let p: Element | null = e; p && !p.hasAttribute("data-film"); p = p.parentElement) { const r = p.getBoundingClientRect(); if (r.width >= 1000 && r.height >= 1700 && p.querySelectorAll("path,rect,circle,ellipse").length > 12) continue; const f = getComputedStyle(p).filter, u = /url\("?#([^")]+)/.exec(f + (p.getAttribute("filter") || "")), d = u && document.getElementById(u[1]); flou = Math.max(flou, +(/blur\(([\d.]+)px/.exec(f)?.[1] || 0), ...(d ? [...d.querySelectorAll("feGaussianBlur")].map((x) => parseFloat(x.getAttribute("stdDeviation") || "0")) : [0])); }
+    if (flou >= 7 && g > 60 && (forme ? peinture.some((c) => c !== "none" && clair(c, +s.fillOpacity)) : clair(s.backgroundColor))) T.push("forme claire et floue");
+    if (T.length && vu(e)) for (const q of T) L.add(`${q} (${e.localName}, ${Math.round(b.width)} × ${Math.round(b.height)})`);
+  }
+  return [...L];
+};
