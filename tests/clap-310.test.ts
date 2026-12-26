@@ -24,7 +24,7 @@ describe("une installation de voix ne bloque plus la mise à jour", () => {
   it("les installations en cours sont coupées et notées avant le téléchargement, puis reprises au redémarrage ou si la mise à jour échoue", () => {
     const route = S.slice(S.indexOf("async 'POST /api/maj'"), S.indexOf("// ——— la vidéo longue faite toute seule"));
     expect(route.indexOf("couperInstallations()")).toBeGreaterThan(0);
-    expect(route.indexOf("couperInstallations()")).toBeLessThan(route.indexOf("maj.travail = {statut: 'en_cours'"));
+    expect(route.indexOf("couperInstallations()")).toBeLessThan(route.indexOf("maj.travail = {statut: 'en_cours', message: 'Téléchargement"));
     expect(route).toMatch(/code !== 0\) \{ chef\.coupe = false; reprendreInstallations\(\);/);
     expect(S).toMatch(/lireMaterielVoix\(\)\.then\(\(\) => \{ if \(reprendreInstallations\(\)\) return;/);
     const couper = S.slice(S.indexOf("function couperInstallations()"), S.indexOf("function reprendreInstallations()"));

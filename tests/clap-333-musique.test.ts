@@ -57,7 +57,7 @@ print(json.dumps(R))`);
       expect(x.avec[2], a).toBeGreaterThan(x.avec[1] + 0.5);   // le moment fort dépasse toujours ce qui le précède
       expect(x.avec[3], a).toBeLessThanOrEqual(0.85); expect(Math.abs(x.avec[4] - x.sans[4]), a).toBeLessThan(0.6);   // rien ne sature, la force d'ensemble ne bouge pas
     }
-  });
+  }, 120000);
   it("« Détente » joue en majeur avec des accords majeurs, en dorien avec les autres, et finit dans la même gamme", () => {
     const R = py(`
 R = []

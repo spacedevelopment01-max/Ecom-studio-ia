@@ -142,3 +142,26 @@ describe.skipIf(!navigateur)("3.33 : la salle de montage ouverte par le menu", (
     await o.clap((e) => { delete e.videos.v1; e.ordre_videos = ["v2", "v3"]; }); expect(await adresse()).toBe("#montage/v3"); expect(o.erreurs).toEqual([]); await o.fermer();
   }, 40000);
 });
+
+describe.skipIf(!navigateur)("3.34 : « Mettre à jour » dit la vérité sur la version", () => {
+  it("la dernière version n'est nommée que s'il y en a une à installer ; sans Internet, Clap ne dit pas « tu as la dernière »", async () => {
+    const lire = async (maj: any) => { const e0 = base((e) => { e.version = maj.actuelle; e.maj = { notes: "", possible: true, paquet: "createur", travail: null, passage_pilote: false, ...maj }; });
+      const o = await ouvrir(e0, "coulisses/aide", { reponses: { "/api/maj": () => e0.maj } }), mot = await o.p.locator(".panneau", { has: o.p.locator("h2", { hasText: /^Mettre à jour$/ }) }).innerText(); expect(o.erreurs).toEqual([]); await o.fermer(); return mot.replace(/\s+/g, " "); };
+    const neuve = await lire({ actuelle: "3.31", derniere: "3.34", disponible: true }); expect(neuve).toContain("Ta version : Clap 3.31 · dernière : 3.34"); expect(neuve).toContain("Mettre à jour maintenant");
+    const jour = await lire({ actuelle: "3.34", derniere: "3.34", disponible: false }); expect(jour).toContain("Tu as la dernière version."); expect(jour).not.toContain("dernière :");
+    // la liste en ligne pas encore changée, ou remise à la version d'avant : jamais « Ta version : 3.34 · dernière : 3.31 »
+    const avance = await lire({ actuelle: "3.34", derniere: "3.31", disponible: false }); expect(avance).not.toContain("3.31"); expect(avance).toContain("Tu as la dernière version.");
+    const coupe = await lire({ actuelle: "3.34", derniere: null, disponible: false }); expect(coupe).not.toContain("Tu as la dernière version"); expect(coupe).toContain("il me faut Internet");
+  }, 60000);
+  it("dès « Oui, mettre à jour », la page dit que la mise à jour se prépare ; un second clic n'en lance jamais une deuxième", async () => {
+    const e0 = base((e) => { e.version = "3.31"; e.maj = { notes: "", possible: true, paquet: "createur", travail: null, passage_pilote: false, actuelle: "3.31", derniere: "3.34", disponible: true }; });
+    // comme le vrai serveur : occupé, puis deux secondes pour poser son travail avant de répondre
+    const o = await ouvrir(e0, "coulisses/aide", { reponses: { "/api/maj": async (d: any) => { if (!d) return e0.maj; if (!d.forcer) return { erreur: " ", occupe: "Clap travaille sur tes vidéos en ce moment.", forcable: true }; await new Promise((k) => setTimeout(k, 1200)); e0.maj.travail = { statut: "en_cours", message: "Téléchargement… 10 %", depuis: new Date().toISOString() }; return e0.maj; } } });
+    await o.p.route("**/api/maj", async (r: any) => { if (r.request().method() === "POST" && !r.request().postDataJSON()?.forcer) { o.envois.push(["/api/maj", { forcer: false }]); return r.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ occupe: "Clap travaille sur tes vidéos en ce moment.", forcable: true }) }); } return r.fallback(); });
+    const b = o.p.locator('.panneau [data-a="majLancer"]'); await o.p.locator('[data-a="majFenetreLancer"]').click(); await o.p.getByRole("button", { name: "Oui, mettre à jour" }).click(); await o.p.waitForTimeout(150);
+    expect(await b.count()).toBe(0); expect(await o.p.locator("main").innerText()).toContain("Je prépare la mise à jour…");
+    await o.p.evaluate("A.majLancer()"); await o.p.evaluate("charger()"); await o.p.evaluate("A.majLancer()");   // la page s'est relue entre-temps, le bouton est revenu, et il clique encore
+    await o.p.waitForFunction(() => /Téléchargement… 10\s%/.test(document.body.innerText), null, { timeout: 5000 });
+    expect(o.envois.filter(([u]) => u === "/api/maj").map(([, d]) => d?.forcer)).toEqual([false, true]); expect(o.erreurs).toEqual([]); await o.fermer();
+  }, 40000);
+});

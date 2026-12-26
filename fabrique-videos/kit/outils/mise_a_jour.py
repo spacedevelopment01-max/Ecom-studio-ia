@@ -34,7 +34,7 @@ appartient à l'utilisateur ni à ce que l'installation a mis en place : donnees
 (Node, Python, FFmpeg), moteur/node_modules. Les fichiers qui n'existent plus dans la nouvelle version sont retirés (liste
 .fichiers du paquet). Si les modules du moteur ont changé, ils sont réinstallés.
 """
-import hashlib, json, os, re, shutil, subprocess, sys, time, urllib.error, urllib.request, zipfile, pathlib
+import atexit, hashlib, json, os, re, shutil, subprocess, sys, time, urllib.error, urllib.request, zipfile, pathlib
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 CLIENT = RACINE.parent if RACINE.name == '.clap' else None   # le dossier que voit l'utilisateur (None : ancienne forme)
 GARDER = ('donnees/', 'systeme/', 'moteur/node_modules/', 'moteur/public/courante/', 'moteur/src/courante/style/', 'modules/', 'moteur/src/modules/', 'moteur/public/modules/')
@@ -507,6 +507,59 @@ def _copie_en_cours():
         if n is not None and n != str(ne): return False   # ce numéro est aujourd'hui celui d'un autre logiciel : la copie ne tourne plus
     return True
 
+TOUR = RACINE / 'donnees' / 'maj.verrou'
+
+def _tour_tenu():
+    """le programme qui a pris le tour tourne-t-il encore ? (coupé net, son verrou reste mais ne compte plus)"""
+    try: J = json.loads(TOUR.read_text(encoding='utf-8')); pid, ne = J.get('pid'), J.get('ne')
+    except FileNotFoundError: return False
+    except (OSError, ValueError, AttributeError):   # pas encore écrit, ou abîmé : on lui laisse quelques secondes
+        try: return time.time() - TOUR.stat().st_mtime < 10
+        except OSError: return False
+    if not pid or not _vivant(pid): return False
+    n = _naissance(pid) if ne else None
+    return n is None or n == str(ne)   # le même numéro, mais né à un autre moment : c'est un autre logiciel
+
+def _rendre_tour(moi):
+    try:
+        if TOUR.read_text(encoding='utf-8') == moi: TOUR.unlink()
+    except OSError: pass
+
+def prendre_tour(maxi=1200):
+    """3.34 : une seule installation à la fois, mise à jour ou nouveauté. Elles se servent du même dossier de travail : deux lancées
+    ensemble (un deuxième clic) le vidaient l'une à l'autre, et la mise à jour s'arrêtait sur « Ce paquet n'est pas un paquet
+    Clap ». La deuxième attend son tour. Le verrou d'un programme coupé net ne compte pas, et au bout de « maxi » secondes on
+    passe quand même : une mise à jour n'est jamais bloquée pour toujours."""
+    moi = json.dumps({'pid': os.getpid(), 'ne': _naissance(os.getpid())}); fin = time.time() + maxi; dit = refus = 0; repris = False
+    while True:
+        try:
+            TOUR.parent.mkdir(parents=True, exist_ok=True)
+            d = os.open(str(TOUR), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        except FileExistsError: pass
+        except OSError:   # Windows : un verrou en train d'être effacé refuse aussi, un court instant
+            refus += 1
+            if refus > 10: return False
+        else:
+            try:
+                with os.fdopen(d, 'w', encoding='utf-8') as f: f.write(moi)
+                if repris: time.sleep(0.5)   # deux programmes ont pu reprendre le même vieux verrou : le dernier écrit gagne
+                if not repris or TOUR.read_text(encoding='utf-8') == moi:
+                    atexit.register(_rendre_tour, moi); return True
+            except FileNotFoundError: pass   # repris par l'autre au même moment : on attend derrière lui
+            except OSError:   # disque plein : pas de verrou à moitié écrit, et la suite dira au client quoi faire
+                try: TOUR.unlink()
+                except OSError: pass
+                return False
+            repris = False
+        if not _tour_tenu() or time.time() > fin:
+            try: TOUR.unlink(); repris = True
+            except FileNotFoundError: pass
+            except OSError:
+                if time.time() > fin: return False
+        elif time.time() - dit >= 30:
+            dit = time.time(); print('Une autre installation se termine, j’attends mon tour…', flush=True)
+        time.sleep(0.5)
+
 def _attendre_copie(maxi=600):
     """attend qu'une copie en cours ait fini ou se soit arrêtée ; faux si elle tourne toujours au bout de « maxi » secondes.
     3.29 : l'attente se dit (une ligne tout de suite, puis toutes les 30 secondes) : avant, elle durait jusqu'à 10 minutes
@@ -721,6 +774,7 @@ def main():
     module = sys.argv[sys.argv.index('--module') + 1] if '--module' in sys.argv else None
     if not re.fullmatch(r'[0-9a-f]{64}', attendu): sys.exit('Cette mise à jour est mal décrite (empreinte illisible) : rien n’a été changé.')
     T = RACINE / 'donnees' / 'maj'
+    prendre_tour()
     # 3.29 : jamais une deuxième mise à jour par-dessus une première que Clap n'a pas encore démarrée (voir _secours_en_attente) ;
     # dit avant de télécharger 190 Mo pour rien. Une nouveauté (--module) ne touche pas à la copie de secours : elle passe.
     if not module and _secours_en_attente(): sys.exit(ATTEND_DEMARRAGE)

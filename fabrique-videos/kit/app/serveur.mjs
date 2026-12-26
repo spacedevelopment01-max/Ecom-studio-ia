@@ -4171,30 +4171,36 @@ listeMaj().catch(() => {}); setInterval(() => listeMaj().catch(() => {}), 3600e3
 Object.assign(routes, {
 	async 'GET /api/maj'(req, res) { await listeMaj(true); envoyer(res, 200, JSON.stringify(etatMaj())); },
 	async 'POST /api/maj'(req, res) {
+		const {forcer} = await corpsJson(req).catch(() => ({}));
 		const e = etatMaj(), p = maj.liste?.paquets?.[e.paquet];
 		if (!e.disponible || !p?.url || !p?.sha256) return envoyer(res, 400, JSON.stringify({erreur: 'Aucune mise à jour à installer.'}));
 		if (maj.travail?.statut === 'en_cours') return envoyer(res, 200, JSON.stringify(etatMaj()));
-		// Clap redémarre après une mise à jour : jamais pendant un travail (une voix de plusieurs heures serait perdue)
-		// 3.04 : une mise à jour n'est plus jamais bloquée par un travail sans fin (une cliente, voix gratuite coincée : « ça bloque
-		// tout son clap ») : la page propose « Mettre à jour quand même » ; le travail des vidéos s'arrête, et reprend tout seul,
-		// de là où il en était, après le redémarrage. Jamais pendant qu'une voix payée arrive d'ElevenLabs.
-		const {forcer} = await corpsJson(req).catch(() => ({}));
-		const occupe = occupation();
-		if (occupe) {
-			const forcable = !atelierEnCours && !maVoixEnCours.size && !reparationEnCours;
-			const paye = [...chef.postes.values()].some((x) => x.travail?.id && paiementEnCours(x.travail.id));
-			if (!forcer || !forcable || paye) return envoyer(res, 409, JSON.stringify({occupe: `Clap ${occupe} en ce moment.`, forcable: forcable && !paye,
-				message: paye ? 'ElevenLabs finit une voix payée (quelques secondes) : réessaie dans un instant.' : forcable ? '' : `Clap ${occupe} en ce moment : la mise à jour le couperait. Attends qu’il ait fini (ou arrête ce travail), puis clique de nouveau.`}));
-			chef.coupe = true;   // les travaux coupés reprendront après le redémarrage (en attente, pas en erreur)
-			for (const x of chef.postes.values()) if (x.processus) tuer(x.processus);
-			for (const pj of chef.juges || []) tuer(pj);   // 3.29 : les juges aussi (ils continuaient seuls pendant la mise à jour)
-			journal('mise à jour forcée : travaux coupés, ils reprendront', [...chef.postes.values()].map((x) => x.travail?.type).join(','));
-			await pause(2000);
-		}
-		if (couperInstallations()) await pause(2000);   // 3.10 : une installation de voix reprendra après le redémarrage
-		maj.travail = {statut: 'en_cours', message: 'Téléchargement de la nouvelle version…', depuis: new Date().toISOString()};
+		// 3.34 : la place est prise tout de suite. Avant, elle ne l'était qu'une fois le travail de Clap arrêté (2 à 4 secondes, avec le
+		// bouton encore à l'écran) : un second clic lançait une deuxième mise à jour, et chacune vidait le dossier de l'autre.
+		const avantMaj = maj.travail; let pr = null, coupe = false, coupees = false;
+		maj.travail = {statut: 'en_cours', message: 'Je prépare la mise à jour…', depuis: new Date().toISOString()};
+		try {
+			// Clap redémarre après une mise à jour : jamais pendant un travail (une voix de plusieurs heures serait perdue)
+			// 3.04 : une mise à jour n'est plus jamais bloquée par un travail sans fin (une cliente, voix gratuite coincée : « ça bloque
+			// tout son clap ») : la page propose « Mettre à jour quand même » ; le travail des vidéos s'arrête, et reprend tout seul,
+			// de là où il en était, après le redémarrage. Jamais pendant qu'une voix payée arrive d'ElevenLabs.
+			const occupe = occupation();
+			if (occupe) {
+				const forcable = !atelierEnCours && !maVoixEnCours.size && !reparationEnCours;
+				const paye = [...chef.postes.values()].some((x) => x.travail?.id && paiementEnCours(x.travail.id));
+				if (!forcer || !forcable || paye) return envoyer(res, 409, JSON.stringify({occupe: `Clap ${occupe} en ce moment.`, forcable: forcable && !paye,
+					message: paye ? 'ElevenLabs finit une voix payée (quelques secondes) : réessaie dans un instant.' : forcable ? '' : `Clap ${occupe} en ce moment : la mise à jour le couperait. Attends qu’il ait fini (ou arrête ce travail), puis clique de nouveau.`}));
+				chef.coupe = true; coupe = true;   // les travaux coupés reprendront après le redémarrage (en attente, pas en erreur)
+				for (const x of chef.postes.values()) if (x.processus) tuer(x.processus);
+				for (const pj of chef.juges || []) tuer(pj);   // 3.29 : les juges aussi (ils continuaient seuls pendant la mise à jour)
+				journal('mise à jour forcée : travaux coupés, ils reprendront', [...chef.postes.values()].map((x) => x.travail?.type).join(','));
+				await pause(2000);
+			}
+			coupees = couperInstallations(); if (coupees) await pause(2000);   // 3.10 : une installation de voix reprendra après le redémarrage
+			maj.travail = {statut: 'en_cours', message: 'Téléchargement de la nouvelle version…', depuis: new Date().toISOString()};
+			pr = spawn(PY, [path.join(RACINE, 'outils', 'mise_a_jour.py'), p.url, p.sha256], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE});
+		} finally { if (!pr) { maj.travail = avantMaj; if (coupe) chef.coupe = false; if (coupees) reprendreInstallations(); } }   // refusée, ou l'outil ne s'est pas lancé : la place est rendue
 		let sortie = '';
-		const pr = spawn(PY, [path.join(RACINE, 'outils', 'mise_a_jour.py'), p.url, p.sha256], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE});
 		// 3.29 : sans ça, un outil qui ne se lance pas faisait tomber Clap, et un téléchargement figé laissait « Téléchargement… »
 		// pour toujours, tout le travail en pause. On ne coupe que pendant le téléchargement (rien n'est encore remplacé).
 		let vuMaj = Date.now(), finie = false;
@@ -4345,11 +4351,15 @@ function catalogue() {
 function installerModule(id) {
 	const n = (maj.liste?.nouveautes || []).find((x) => x.id === id);
 	if (!n?.paquet?.url || !n.paquet.sha256) return Promise.resolve({erreur: 'Cette nouveauté n’est pas encore disponible au téléchargement.'});
+	if (installations[id]?.statut === 'en_cours') return Promise.resolve({erreur: 'Cette nouveauté s’installe déjà : encore un peu de patience.'});
+	if (majEnCours()) return Promise.resolve({erreur: MAJ_OCCUPE});   // 3.34 : elle s'installera après le redémarrage
 	installations[id] = {statut: 'en_cours', message: 'Téléchargement…'};
 	return new Promise((ok) => { let sortie = '';
 		const pr = spawn(PY, [path.join(RACINE, 'outils', 'mise_a_jour.py'), n.paquet.url, n.paquet.sha256, '--module', id], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE});
+		let finie = false;
 		pr.stdout.on('data', (b) => (sortie += b)); pr.stderr.on('data', (b) => (sortie += b));
-		pr.on('close', async (code) => { journal('installation nouveauté', id, code, sortie.slice(-300));
+		pr.on('error', (e) => { sortie += '\n' + String(e); pr.emit('close', -1); });   // 3.34 : un outil qui ne se lance pas ne fait plus tomber Clap
+		pr.on('close', async (code) => { if (finie) return; finie = true; journal('installation nouveauté', id, code, sortie.slice(-300));
 			installations[id] = code === 0 ? {statut: 'faite', message: 'Installée. Recharge la page pour la voir.'} : {statut: 'erreur', message: motMaj(sortie).replace('La mise à jour n’a pas marché.', 'L’installation n’a pas marché.')};
 			await chargerModules(); ok(code === 0 ? {ok: true} : {erreur: installations[id].message}); }); });
 }

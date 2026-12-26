@@ -1758,15 +1758,7 @@ const A = {
 		if (surTel() && !(await confirmer({titre: `Garder un plafond de ${euros(String(plafond).replace(',', '.'))} par mois ?`, texte: 'Pilote paiera les voix et publiera à ta place, jusqu’à ce plafond.', oui: 'Oui'}))) return;
 		poster('/api/pilote', {actif: !!p.actif, plafond_mois: plafond, heure: val('pl_heure', p.heure || '7h00'), confirme: true}); },
 	// 3.04 : Clap travaille ? « Mettre à jour quand même » : le travail s'arrête et reprend tout seul après (jamais une voix payée en route)
-	majLancer: async () => {
-		const envoi = async (forcer) => { try { const r = await fetch('/api/maj', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({forcer})}); return {code: r.status, ...(await r.json().catch(() => ({})))}; } catch { return {erreur: 'Clap ne répond pas.'}; } };
-		let j = await envoi(false);
-		if (j.code === 409 && j.forcable) {
-			if (!(await confirmer({titre: 'Mettre à jour maintenant ?', texte: `${j.occupe} Je l’arrête pour me mettre à jour, puis je le reprends tout seul, là où il en était. Rien de payé n’est perdu.`, oui: 'Oui, mettre à jour', non: 'Non, j’attends'}))) return;
-			j = await envoi(true);
-		}
-		if (j.code === 409 || j.erreur) { dire(j.message || j.erreur || 'Ça n’a pas marché.', true); return charger(); }
-		await charger(); const t = setInterval(async () => { await charger(); if (E.maj?.travail?.statut !== 'en_cours') clearInterval(t); }, 2000); },
+	majLancer: () => lancerMaj(),
 	licenceActiver: () => activerLicence(),
 	accepterConditions: async () => {
 		if (!$('#cgv_ok')?.checked) { messageLicence = 'Coche la case pour accepter les conditions.'; return afficher(true); }
@@ -1871,6 +1863,24 @@ const A = {
 	ecouterChoisie: (b) => { const id = document.getElementById(b.dataset.sel)?.value, x = (E.voix_possibles || []).find((y) => y.id === id);
 		if (!x) return; lireSon(x.clap ? `/voix-gratuites/${encodeURIComponent(x.id)}/extrait.mp3` : x.extrait ? fichier(x.extrait) : '', b); },
 };
+/** « Mettre à jour » : un seul départ à la fois. 3.34 : pendant que Clap posait son travail, un second clic lançait une deuxième mise à jour
+ *  par-dessus la première, et les deux s'arrêtaient (« Ce paquet n'est pas un paquet Clap »). */
+let majPart = false;
+async function lancerMaj() {
+	const envoi = async (forcer) => { if (majPart) return null; majPart = true;
+		try { const r = await fetch('/api/maj', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({forcer})}); return {code: r.status, ...(await r.json().catch(() => ({})))}; }
+		catch { return {erreur: 'Clap ne répond pas.'}; } finally { majPart = false; } };
+	let j = await envoi(false); if (!j) return;   // un clic de trop : la mise à jour part déjà
+	if (j.code === 409 && j.forcable) {
+		if (!(await confirmer({titre: 'Mettre à jour maintenant ?', texte: `${j.occupe} Je l’arrête pour me mettre à jour, puis je le reprends tout seul, là où il en était. Rien de payé n’est perdu.`, oui: 'Oui, mettre à jour', non: 'Non, j’attends'}))) return;
+		// 3.34 : Clap met quelques secondes à poser son travail : la page le dit dès le clic (avant, le bouton restait là, comme si de rien n'était)
+		if (E.maj) { E.maj.travail = {statut: 'en_cours', message: 'Je prépare la mise à jour…', depuis: new Date().toISOString()}; afficher(true); }
+		j = await envoi(true); if (!j) return;
+	}
+	if (j.code === 409 || j.erreur) { dire(j.message || j.erreur || 'Ça n’a pas marché.', true); return charger(); }
+	await charger(); const t = setInterval(async () => { await charger(); if (E.maj?.travail?.statut !== 'en_cours') clearInterval(t); }, 2000);
+}
+
 document.addEventListener('click', (ev) => {
 	const b = ev.target.closest('[data-a]'), dansChaine = !!ev.target.closest('.chaine');
 	if (b && A[b.dataset.a] && !(b.tagName === 'INPUT' && b.type === 'checkbox')) { if (b.tagName === 'A' && b.getAttribute('href') === '#') ev.preventDefault(); lancerAction(b, ev); }
@@ -3933,9 +3943,9 @@ function coulAide() {
 	let s = '';
 	if (surTel()) s += `<div class="panneau"><h2>Sur l’ordinateur seulement</h2><p class="sous">Tu es sur ton téléphone : tout Clap marche ici, sauf ce qui touche à l’ordinateur lui-même.</p>${surOrdi('Dans Clap sur l’ordinateur : tes clés sont dans Coulisses › Argent et clés ; « Relier mon compte Claude » est en haut de la page ; mettre à jour Clap, ta licence, démarrer Clap avec l’ordinateur et quitter Clap sont dans Coulisses › Aide.')}<p class="note">${h(NOM_OFFRE[E.offre] || 'Clap')} ${h(E.version || '')}</p></div>`;
 	if (M?.possible && !surTel()) { const t = M.travail;
-		s += `<div class="panneau"><h2>Mettre à jour</h2><p class="sous">Ta version : Clap ${h(M.actuelle)}${M.derniere ? ` · dernière : ${h(M.derniere)}` : ''}</p>
+		s += `<div class="panneau"><h2>Mettre à jour</h2><p class="sous">Ta version : Clap ${h(M.actuelle)}${M.disponible && M.derniere !== M.actuelle ? ` · dernière : ${h(M.derniere)}` : ''}</p>
 		${t?.statut === 'en_cours' ? `<div class="attente"><div class="spin"></div>${h(t.message)}${barreAv(avTemps(t.depuis, 120))}</div>` : t?.statut === 'faite' ? `<p class="message ok">${h(t.message)}</p>` : t?.statut === 'erreur' ? `<p class="message err">⚠ ${h(t.message)}</p>` : ''}
-		${M.disponible && t?.statut !== 'en_cours' && t?.statut !== 'faite' ? `${M.notes ? `<p class="note" style="white-space:pre-wrap">${h(M.notes)}</p>` : ''}<button type="button" class="btn btn-craie btn-petit" data-a="majLancer" style="justify-self:start">${M.passage_pilote ? 'Installer Clap Pilote' : 'Mettre à jour maintenant'}</button><p class="note">Tes chaînes, tes vidéos et tes réglages ne bougent pas.</p>` : !t ? '<p class="note">Tu as la dernière version.</p>' : ''}</div>`; }
+		${M.disponible && t?.statut !== 'en_cours' && t?.statut !== 'faite' ? `${M.notes ? `<p class="note" style="white-space:pre-wrap">${h(M.notes)}</p>` : ''}<button type="button" class="btn btn-craie btn-petit" data-a="majLancer" style="justify-self:start">${M.passage_pilote ? 'Installer Clap Pilote' : 'Mettre à jour maintenant'}</button><p class="note">Tes chaînes, tes vidéos et tes réglages ne bougent pas.</p>` : !t ? `<p class="note">${M.derniere ? 'Tu as la dernière version.' : 'Je n’ai pas encore pu voir s’il y a une nouvelle version : il me faut Internet. Je réessaie tout seul.'}</p>` : ''}</div>`; }
 	let droite = E.chef?.actif && !surTel() ? panneauOrdinateur() : '';
 	droite += panneauMoteur() + installation() + panneauApparence();
 	if (Li.requise && !surTel()) droite += `<div class="panneau"><h2>Ma licence</h2><p class="sous">${h(NOM_OFFRE[Li.offre] || 'Clap')}${Li.nom || Li.email ? ` · au nom de ${h(Li.nom || Li.email)}` : ''}${Li.commande ? ` · commande ${h(Li.commande)}` : ''}</p>
