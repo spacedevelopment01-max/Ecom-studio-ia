@@ -14,8 +14,8 @@ Le spectateur vit la scène, à la deuxième personne, sur de vraies images. `co
 - **Juste après** : le problème suivant, pire.
 - **Leviers** : `toi`, `enjeu`.
 
-## Monter les plans (`import {Media, POV, Legende} from '../formats'`)
-- `<><Media src="medias/boulangerie-2.mp4" duree={…} /><POV texte="tu es boulanger à Paris en 1789" /></>`, puis une image par ennui, comme `reel`.
+## Monter les plans (`import {Media, POV, Paupieres, Legende} from '../formats'`)
+- `<><Media src="medias/boulangerie-2.mp4" duree={…} /><Paupieres /><POV texte="tu es boulanger à Paris en 1789" /></>` (les paupières toujours entre l'image et le texte), puis une image par ennui, comme `reel` ; une photo prend `mouvement="marche"` : on avance avec lui. D'un plan à l'autre, ses yeux clignent tout seuls.
 
 ## Pièges
 - Une visite guidée au lieu d'une galère vécue ; un détail d'une autre époque.

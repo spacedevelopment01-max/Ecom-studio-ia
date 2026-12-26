@@ -16,7 +16,7 @@ Un jeu où le spectateur se mesure. `config.json` : `"sousTitres": "bas"` (les m
 
 ## Monter les plans (`import {IntroQuiz, Quiz, FinQuiz} from '../formats'`)
 
-- Exemple : `exemples/styles/quiz.tsx`. `<Quiz numero={1} total={4} question="…" choix={['…', '…', '…']} bonne={1} reflexion={3} compteA={2.1} explication="…" illustration=… illustrationApres=… />` (`bonne` se compte depuis 0 ; `explication` = le pourquoi en quelques mots à l'écran, 75 caractères au plus). La première porte en plus `defi={{total: 4, chances: 3}}`.
+- Exemple : `exemples/styles/quiz.tsx`. `<Quiz numero={1} total={4} question="…" choix={['…', '…', '…']} bonne={1} reflexion={3} compteA={2.1} explication="…" illustration=… illustrationApres=… />` (`bonne` se compte depuis 0 ; `explication` = le pourquoi en quelques mots à l'écran, 75 caractères au plus). La première porte en plus `defi={{total: 4, chances: 3}}`. À la fin, `<FinQuiz total={4} />` : la note tourne de 0 à 4.
 - **Une image à chaque question, en clair, au milieu du jeu** (`illustration`) : sans elle, un quiz n'est que du texte. Une vraie photo ou vidéo d'`outils/medias.py` (`illustration="medias/…"`, `illustrationDuree` pour une vidéo), ou un dessin à toi, en éléments SVG dans 940 × 440 (`illustration={<Pieuvre />}`), quand il n'y a pas de clé Pixabay ou que le dessin montre mieux. Elle montre **le sujet de la question, jamais sa réponse** (des pyramides dans le désert, jamais un drapeau ni un lieu qui la donne). `illustrationApres` = ce qu'on voit quand la réponse tombe : la même scène, avec la réponse dedans. Écris ces propriétés en dernier.
 
 ## Pièges

@@ -230,7 +230,7 @@ export const motsForts = (M: string[], forts: string[]) => {
 export const motsColles = (M: string[]) => { let l = 0; return M.map((m, i) => { const a = M[i - 1] || '', ok = i > 0 && (/^[?!:;»%€]+$/.test(m) || a === '«' || (/\d$/.test(a) && (/^\d{3}(\D|$)/.test(m) || /^[\p{L}%€°]/u.test(m)) && l + 1 + m.length <= 13)); l = ok ? l + 1 + m.length : m.length; return ok; }); };
 /** les mots d'un titre arrivent un par un, d'en bas, derrière un bord invisible, et se posent (`t` = temps depuis le départ). Les mots
  *  `forts` prennent la couleur vive, avec un trait de surligneur qui se tire dessous */
-export const TitreVivant: React.FC<{texte: string; t: number; pas?: number; forts?: string[]; couleur?: string; vive?: string; trait?: boolean; style?: React.CSSProperties}> = ({texte, t, pas = 0.055, forts = [], couleur = '#fff', vive = ACCENT, trait = true, style}) => {
+export const TitreVivant: React.FC<{texte: string; t: number; pas?: number; forts?: string[]; couleur?: string; vive?: string; trait?: boolean; style?: React.CSSProperties}> = ({texte = '', t, pas = 0.055, forts = [], couleur = '#fff', vive = ACCENT, trait = true, style}) => {
 	// le premier plan de la vidéo : ce qui doit entrer tout de suite est déjà écrit en entier à l'image 0 (c'est elle qu'on voit avant de lancer)
 	const f = useCurrentFrame() / 30, film = useTempsFilm(); if (film - f < 0.02 && f - t < 0.32) t += 0.6 + M_RETARD(texte) * pas;
 	const M = texte.split(' '), F = motsForts(M, forts), G = motsColles(M), groupes = M.reduce<number[][]>((L, _, i) => { if (G[i]) L[L.length - 1].push(i); else L.push([i]); return L; }, []);

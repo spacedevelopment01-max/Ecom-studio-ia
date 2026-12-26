@@ -14,7 +14,7 @@ On espionne une conversation. **À lire** (sans voix, gratuit) ou **lue à deux 
 - **Leviers** : `rire`, `enjeu`, `curiosite`.
 
 ## Monter les plans (`import {Conversation} from '../formats'`)
-- `<Conversation contact="Maman" avatar="👩" messages={[{de: 'moi'|'lui', texte: '…', t: 0.5}, …]} />` sur toute la vidéo. Le format joue le son de chaque bulle et affiche « écrit… » avant chaque message de « lui ».
+- `<Conversation contact="Maman" avatar="👩" messages={[{de: 'moi'|'lui', texte: '…', t: 0.5, reaction: '😂'}, …]} />` sur toute la vidéo (`reaction`, facultatif : l'émoji que l'autre colle sur la bulle, une ou deux fois par conversation). Le format joue le son de chaque bulle et affiche « écrit… » avant chaque message de « lui ».
 - **À lire** : `messages.json` = [{"de": "moi"|"lui", "texte": "…", "ecrit": true?}] (`ecrit` : une attente avant un message qui compte), puis `python3 outils/sans_voix.py <dossier>` donne le temps de chaque bulle (`messages_temps.json`, à recopier tel quel). La chute reste à l'écran au moins 2,5 s. Musique 0,3 à 0,4.
 - **Lue** : `dialogue.json`, une voix par personnage.
 

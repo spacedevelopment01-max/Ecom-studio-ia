@@ -15,7 +15,7 @@ Une histoire racontée par un conteur et entièrement dessinée : le style histo
 - **Leviers** : `fin_dabord`, `curiosite`, `enjeu`, `rire`.
 
 ## Monter les plans (`import {Plan, Couche, Ecran} from '../scene'`)
-Les règles de tout dessin (ce que les applications cachent, le rythme, les textes) sont dans `recettes/dessin.md`. Exemples complets : `exemples/cochon.tsx`, `rats.tsx`, `semla.tsx`, `lion.tsx` (humour), `exemples/vectoriel.tsx` (personnes aux vraies proportions).
+Les règles de tout dessin (ce que les applications cachent, le rythme, **le mouvement**, les textes) sont dans `recettes/dessin.md`. **Le niveau à égaler : `exemples/chat.tsx`** (à lire en premier). Pour une scène à plusieurs personnages : `exemples/vectoriel.tsx` (personnes aux vraies proportions), `lion.tsx` (humour) ; pour un décor d'autrefois : `cochon.tsx`, `rats.tsx`, `semla.tsx`, dont on reprend des dessins, jamais la manière de bouger.
 - Un plan : `[debut, fin, () => <Plan debut={…} fin={…} cam={(t) => ({x, y, z})} secousse={…} nuit>{(t) => <>…</>}</Plan>]`. `<Couche d={0.4}>` = loin (bouge peu), `d={1}` = les personnages, `d={1.3}` = tout près. Ce qui doit rester fixe à l'écran va dans `<Ecran>`. Premier plan : `sansEntree`.
 - **Deux façons de dessiner les gens**, une seule par vidéo :
   - **Le dessin plat « explication »** (`moteur/src/vectoriel.tsx`, import `'../vectoriel'`), le niveau des grandes chaînes d'explication : **à prendre pour toute histoire vraie, affaire ou explication racontée avec des gens**.

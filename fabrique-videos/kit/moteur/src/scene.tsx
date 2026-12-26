@@ -9,7 +9,7 @@ import {
 } from './dessins';
 
 type Cam = {z: number; x?: number; y?: number; r?: number};
-type PlanP = {debut: number; fin: number; cam?: (t: number) => Cam; fond?: string; children: (t: number, f: number) => React.ReactNode; secousse?: (t: number) => number; nuit?: boolean; sansEntree?: boolean};
+type PlanP = {debut: number; fin: number; cam?: (t: number) => Cam; fond?: string; children: (t: number, f: number) => React.ReactNode; secousse?: (t: number) => number; nuit?: boolean; sansEntree?: boolean; sansSortie?: boolean};
 
 export const CamCtx = React.createContext<{x: number; y: number; z: number}>({x: 0, y: 0, z: 1});
 /* une couche du décor : d < 1 = loin (bouge moins), d > 1 = près (bouge plus) */
@@ -30,7 +30,7 @@ export const Ecran: React.FC<{children: React.ReactNode}> = ({children}) => {
 };
 
 const ease = Easing.inOut(Easing.cubic);
-export const Plan: React.FC<PlanP> = ({debut, fin, cam, fond = '#000', children, secousse, nuit, sansEntree}) => {
+export const Plan: React.FC<PlanP> = ({debut, fin, cam, fond = '#000', children, secousse, nuit, sansEntree, sansSortie}) => {
 	const f = useCurrentFrame();
 	const t = versAncien(versNouveau(debut) + f / 30);
 	const dir = Math.floor(debut * 7) % 2 ? 1 : -1;
@@ -40,12 +40,13 @@ export const Plan: React.FC<PlanP> = ({debut, fin, cam, fond = '#000', children,
 	const CADRES = [[1.14, 0, -170], [1.42, 0.16, -250], [1.24, -0.13, -200], [1.5, -0.05, -290]], cadreDe = (i: number) => { const q = CADRES[(i + (coups > 1 ? 0 : dir > 0 ? 0 : 2)) % 4]; return {z: q[0], x: q[1] * 540 * dir, y: q[2]}; };
 	const q0 = cadreDe(Math.max(0, n - 1)), q1 = cadreDe(n), kq = n ? pose((u + 0.03) / 0.5) : 1, av = 1 + 0.075 * (1 - Math.exp(-Math.max(0, u) * 0.5));
 	const base = cam ? cam(t) : {z: (q0.z + (q1.z - q0.z) * kq) * av, x: q0.x + (q1.x - q0.x) * kq, y: q0.y + (q1.y - q0.y) * kq};
-	// caméra tenue à la main : elle respire
+	// caméra tenue à la main : elle respire, au même souffle d'un plan à l'autre (3.34 : chaque plan avait le sien, et un sujet qui garde sa
+	// place d'un plan au suivant sautait de 10 à 20 pixels à la coupe)
 	const c = {
 		z: base.z,
-		x: (base.x || 0) + Math.sin(t * 0.9 + debut) * 14 + Math.sin(t * 2.1 + debut * 3) * 4,
-		y: (base.y || 0) + Math.cos(t * 0.7 + debut * 2) * 10,
-		r: (base.r || 0) + Math.sin(t * 0.55 + debut) * 0.6,
+		x: (base.x || 0) + Math.sin(t * 0.9) * 14 + Math.sin(t * 2.1) * 4,
+		y: (base.y || 0) + Math.cos(t * 0.7) * 10,
+		r: (base.r || 0) + Math.sin(t * 0.55) * 0.6,
 	};
 	const sk = secousse ? secousse(t) : 0;
 	const sx = sk ? (rnd(f) - 0.5) * sk : 0;
@@ -53,9 +54,10 @@ export const Plan: React.FC<PlanP> = ({debut, fin, cam, fond = '#000', children,
 	// 3.34 : le passage d'un plan à l'autre. Le geste (à gauche, à droite, vers le haut, vers le bas, ou en plongeant dedans) est celui de la coupe :
 	// le plan qui part et celui qui arrive vont dans le même sens. L'image s'agrandit pendant qu'elle file : elle remplit toujours l'écran
 	// (avant, un décor de la taille de l'écran laissait passer une bande noire). Le dernier plan, que rien ne suit, reste net jusqu'au bout.
+	// Deux plans qui se raccordent image sur image : `sansSortie` sur le premier, `sansEntree` sur le second.
 	const film = useDureeFilm(), reste = useDureePlan() * 30, nb = Math.round((versNouveau(fin) - versNouveau(debut)) * 30);
 	const geste = (coupe: number) => { const g = Math.floor(rnd(Math.round(coupe * 30) + 7) * 6); return g < 2 ? [-1, 0, 0] : g < 4 ? [1, 0, 0] : g === 4 ? [0, rnd(coupe) > 0.5 ? 1 : -1, 0] : [0, 0, 1]; };
-	const eIn = sansEntree ? 1 : pose((f + 0.6) / 13), eOut = versNouveau(fin) > film - 0.12 || reste > nb + 3 ? 0 : borne((f - nb + 5) / 5) ** 2.4;
+	const eIn = sansEntree ? 1 : pose((f + 0.6) / 13), eOut = sansSortie || versNouveau(fin) > film - 0.12 || reste > nb + 3 ? 0 : borne((f - nb + 5) / 5) ** 2.4;
 	const [ax, ay, az] = geste(debut), [bx, by, bz] = geste(fin), e1 = 1 - eIn;
 	const glisse = [330 * (-ax * e1 + bx * eOut), 520 * (-ay * e1 + by * eOut)], gros = 1 + (az ? 0.9 : 0.62) * e1 + (bz ? 0.7 : 0.62) * eOut;
 	const vite = Math.max(e1, eOut), flou = vite < 0.02 ? 0 : Math.round(46 * vite), vertical = (e1 > eOut ? ay : by) !== 0, dedans = (e1 > eOut ? az : bz) !== 0;

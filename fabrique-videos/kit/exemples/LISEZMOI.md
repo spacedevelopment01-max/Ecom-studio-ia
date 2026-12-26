@@ -1,9 +1,11 @@
-# Huit vidéos complètes à imiter
+# Dix vidéos complètes à imiter
 
-Chaque fichier est le `plans.tsx` d'une vraie vidéo publiée. Claude s'en sert comme modèle et y reprend des dessins.
+Chaque fichier est le `plans.tsx` d'une vidéo entière. Claude s'en sert comme modèle. **Le premier, `chat.tsx`, donne la manière de
+bouger à égaler** ; les autres, plus anciens, servent pour leurs dessins et leurs décors.
 
 | fichier | format | ce qu'on y trouve |
 |---|---|---|
+| `chat.tsx` | explication racontée (3.34) | **le niveau d'animation attendu** : un chat qui se retourne pour de vrai, pellicule de 1894, raccord exact, caméra, poids, lumière |
 | `cochon.tsx` | histoire vraie (Moyen Âge) | ville médiévale, tribunal, truie habillée, parchemin, gibet sobre |
 | `rats.tsx` | histoire vraie, relances fréquentes | rats debout, chats menaçants, église, juges, tampons « ACCEPTÉ » |
 | `semla.tsx` | mort ridicule d'un roi | salle de palais, plats, brioches, compteur, roi qui s'effondre |

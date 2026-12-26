@@ -15,7 +15,7 @@ Un documentaire très rapide : la voix, sur de vraies vidéos et de vraies photo
 - **Leviers** : `impossible`, `renversement`, `vertige`.
 
 ## Monter les plans (`import {Media, Legende} from '../formats'`)
-- `<Media src="medias/x-1.mp4" duree={12.4} depart={0} />` pour une vidéo (`duree` = celle affichée par l'outil), `<Media src="medias/x.jpg" mouvement="avant|arriere|gauche|droite" />` pour une photo ; `<Legende texte="Paris, 1911" sous="le 21 août" />` par-dessus.
+- `<Media src="medias/x-1.mp4" duree={12.4} depart={0} />` pour une vidéo (`duree` = celle affichée par l'outil), `<Media src="medias/x.jpg" />` pour une photo (au-delà de 2,7 s, elle change de cadre toute seule, comme le ferait un monteur ; `mouvement="avant|arriere|gauche|droite"` pour un glissement, `"marche"` pour des yeux qui avancent) ; `<Legende texte="Paris, 1911" sous="le 21 août" forts={['1911']} />` par-dessus (`forts` = les mots en couleur).
 - Exemple : `exemples/styles/vitrine.tsx`.
 
 ## Pièges

@@ -2,14 +2,14 @@
 import React from 'react';
 import {AbsoluteFill, Img, OffthreadVideo} from 'remotion';
 import {INTER, useT, Etiquette, media} from './base';
-import {cadreur} from '../mouvement';
+import {HAUT_PHOTO, cadreur} from '../mouvement';
 import {Eclat, Particules, Rayons, Reflet, TitreVivant, borne, doux, pose, rebond, secousse, useDureePlan} from '../vie';
 import {ACCENT} from '../identite';
 
 type Cote = {src: string; etiquette: string; texte?: string};
 const Image: React.FC<{src: string; z: number; x?: number; y?: number}> = ({src, z, x = 0, y = 0}) => /\.(mp4|webm|mov)$/i.test(src)
 	? <OffthreadVideo src={media(src)} muted style={{width: '100%', height: '100%', objectFit: 'cover'}} />
-	: <Img src={media(src)} style={{width: '100%', height: '100%', objectFit: 'cover', transform: `translate(${(x * 100).toFixed(3)}%, ${(y * 100).toFixed(3)}%) scale(${z.toFixed(5)})`}} />;
+	: <Img src={media(src)} style={{width: '100%', height: '100%', objectFit: 'cover', objectPosition: HAUT_PHOTO, transform: `translate(${(x * 100).toFixed(3)}%, ${(y * 100).toFixed(3)}%) scale(${z.toFixed(5)})`}} />;
 /* 3.33 : le titre et les étiquettes restent entre y = 190 (dessous des onglets des applications) et y = 1340 (dessus des sous-titres) */
 // 3.34 : l'image d'avant occupe d'abord presque tout l'écran ; à `revele`, un rideau de lumière traverse, la ligne remonte et
 // « aujourd'hui » s'ouvre en grand. Les deux images gardent leur taille : seule la fenêtre bouge, rien ne se recadre

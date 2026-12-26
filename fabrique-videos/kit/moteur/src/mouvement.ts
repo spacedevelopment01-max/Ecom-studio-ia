@@ -6,12 +6,16 @@
  */
 export const pousse = (t: number, v: number, max = 0.08): number => max * (1 - Math.exp((-Math.max(0, t) * v) / max));
 
+/** une photo en hauteur dans un cadre moins haut : on garde le haut, là où sont les têtes (au centre, un guépard assis les perdait) */
+export const HAUT_PHOTO = '50% 30%';
+
 /**
  * 3.34 : le cadreur. Une photo qui reste à l'écran change de cadre d'un coup sec toutes les 2,1 s (plus près, de côté, plus large), et
  * glisse doucement entre deux : c'est ce que fait un bon monteur, et l'œil ne s'ennuie pas. Le premier cadre est toujours l'image
- * entière. `x` et `y` sont des parts de l'image, toujours plus petites que la marge du zoom : jamais un bord noir.
+ * entière ; le deuxième monte vers la tête (elle est presque toujours dans le haut d'une photo). `x` et `y` sont des parts de l'image,
+ * toujours plus petites que la marge du zoom : jamais un bord noir.
  */
-const CADRES: [number, number, number][] = [[1.05, 0, 0], [1.24, 0, -0.05], [1.36, 0.08, 0.02], [1.14, -0.035, 0], [1.32, -0.06, 0.05], [1.2, 0.04, -0.04]];
+const CADRES: [number, number, number][] = [[1.05, 0, 0], [1.24, 0, 0.05], [1.36, 0.08, 0.02], [1.14, -0.035, 0], [1.32, -0.06, 0.05], [1.2, 0.04, -0.04]];
 export const PAS_CADREUR = 2.1;
 export const cadreur = (t: number, duree = 999, pas = PAS_CADREUR): {z: number; x: number; y: number} => {
 	// jamais un changement de cadre dans la dernière seconde : le plan suivant arrive

@@ -4,7 +4,7 @@ import {AbsoluteFill, Img, OffthreadVideo} from 'remotion';
 import {INTER, useT, ressort, Fond, media} from './base';
 import {ACCENT, SUR_ACCENT} from '../identite';
 import {Media} from './media';
-import {cadreur} from '../mouvement';
+import {HAUT_PHOTO, cadreur} from '../mouvement';
 import {Eclat, Rayons, Reflet, TitreVivant, borne, pose, rebond, repos, secousse, useDureePlan} from '../vie';
 
 const OR = '#ffcf3f';
@@ -46,7 +46,7 @@ export const Place: React.FC<{rang: number; titre: string; sous?: string; src?: 
 			<AbsoluteFill style={{alignItems: 'center', paddingTop: 190, fontFamily: INTER, transform: secousse(t - 0.16, premier ? 1 : 0.55) || undefined}}>
 				<Places t={t} rang={rang} total={total} />
 				<div style={{marginTop: 34, width: 860, height: 860, borderRadius: 46, overflow: 'hidden', position: 'relative', background: 'rgba(0,0,0,.35)', boxShadow: premier ? `0 0 0 8px ${OR}, 0 0 90px ${OR}88, 0 30px 70px rgba(0,0,0,.5)` : '0 30px 70px rgba(0,0,0,.5)', transform: `perspective(1600px) ${repos(t, rang, 0.8)} translateY(${((1 - kc) * 340).toFixed(2)}px) rotateX(${((1 - kc) * 26).toFixed(3)}deg) rotateY(${(Math.sin(t * 0.7 + rang) * 2.2).toFixed(3)}deg) scale(${(0.82 + 0.18 * kc).toFixed(4)})`, opacity: Math.min(1, 0.35 + kc * 1.5)}}>
-					{src ? (video ? <OffthreadVideo src={media(src)} muted style={{width: '100%', height: '100%', objectFit: 'cover'}} /> : <Img src={media(src)} style={{width: '100%', height: '100%', objectFit: 'cover', transform: `translate(${(cadre.x * 100).toFixed(3)}%, ${(cadre.y * 100).toFixed(3)}%) scale(${cadre.z.toFixed(5)})`}} />)
+					{src ? (video ? <OffthreadVideo src={media(src)} muted style={{width: '100%', height: '100%', objectFit: 'cover'}} /> : <Img src={media(src)} style={{width: '100%', height: '100%', objectFit: 'cover', objectPosition: HAUT_PHOTO, transform: `translate(${(cadre.x * 100).toFixed(3)}%, ${(cadre.y * 100).toFixed(3)}%) scale(${cadre.z.toFixed(5)})`}} />)
 						: <div style={{width: '100%', height: '100%', display: 'grid', placeItems: 'center', fontSize: 380}}><span style={{display: 'inline-block', transform: `${repos(t, 4, 2)} scale(${(0.9 + 0.1 * cadre.z).toFixed(4)})`}}>{emoji || '⭐'}</span></div>}
 					<Reflet t={t - 0.35} duree={0.9} force={0.5} />
 					<div style={{position: 'absolute', left: 30, top: 10, fontWeight: 900, fontSize: 260, lineHeight: 1, textShadow: '0 10px 0 rgba(0,0,0,.45)', color: premier ? OR : '#fff', transform: `scale(${(1.9 - 0.9 * kn).toFixed(4)}) rotate(${((1 - kn) * -10).toFixed(3)}deg)`, transformOrigin: '20% 40%', opacity: borne((t + 0.02) / 0.1)}}>#{rang}</div>

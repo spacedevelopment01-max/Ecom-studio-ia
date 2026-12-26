@@ -602,6 +602,38 @@
    "styles": [
     "decryptage"
    ]
+  },
+  {
+   "sujet": "Le chat qui tombe sur le dos et retombe sur ses pattes (Marey, 1894)",
+   "ou": "exemple de Clap",
+   "mots": [
+    [
+     "chat",
+     "retombe",
+     "patte"
+    ],
+    [
+     "chat",
+     "tombe",
+     "patte"
+    ],
+    [
+     "chat",
+     "tombe",
+     "dos"
+    ],
+    [
+     "chat",
+     "marey"
+    ],
+    [
+     "chat",
+     "demi tour"
+    ]
+   ],
+   "styles": [
+    "dessin"
+   ]
   }
  ]
 }
