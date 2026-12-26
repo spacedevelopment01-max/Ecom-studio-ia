@@ -23,10 +23,18 @@ export const PlateauJeu: React.FC<{nom?: NomPlateau; palette?: string; objets?: 
 	return <div style={{position: 'absolute', inset: 0, overflow: 'hidden', background: J.mur}}><Plateau nom={nom} teintes={teintes || (nom === 'cannele' ? [J.mur, J.forme, J.sol] : nom === 'arches' ? [J.mur, J.forme, J.sol] : nom === 'escalier' ? [J.mur, J.forme, ton(J.mur, lch(J.mur)[0] + 0.02, 1), ton(J.mur, lch(J.mur)[0] - 0.14, 1.05)] : nom === 'rideau' ? [J.mur, J.sol, J.vif] : nom === 'table' ? [J.mur, J.forme] : nom === 'nuages' ? [J.mur, '#ffffff'] : [J.mur, J.forme, J.sol, J.vif])} t={t} />{objets && <Accessoires sol={sol} />}{children}</div>;
 };
 /** les objets du sujet, posés au sol de chaque côté, du plus loin au plus près */
-export const Accessoires: React.FC<{sol?: number; liste?: string[]; taille?: number; style?: React.CSSProperties}> = ({sol = 1770, liste = OBJETS, taille = 1, style}) => {
-	const L = liste.filter((e) => fichierEmo(e)), P: [number, number, number][] = [[352, -118, 168], [730, -122, 168], [164, 0, 290], [918, 4, 290]];
-	return <div style={{position: 'absolute', inset: 0, pointerEvents: 'none', ...style}}>{P.map(([x, y, k], i) => (L[(i + 2) % 4] ? <Emo key={i} e={L[(i + 2) % 4]} taille={k * taille} pose style={{position: 'absolute', left: x - (k * taille) / 2, top: sol + y - k * taille}} /> : null))}</div>;
+export const Accessoires: React.FC<{sol?: number; liste?: string[]; taille?: number; tour?: number; style?: React.CSSProperties}> = ({sol = 1770, liste = OBJETS, taille = 1, tour = 0, style}) => {
+	const L = liste.filter((e) => fichierEmo(e)), P = RANGS[Math.abs(tour) % RANGS.length];
+	return <div style={{position: 'absolute', inset: 0, pointerEvents: 'none', ...style}}>{P.map(([x, y, k], i) => { const e = L[(i + 2 + tour * 3) % (tour ? Math.max(1, L.length) : 4)]; return e ? <Emo key={i} e={e} taille={k * taille} pose style={{position: 'absolute', left: x - (k * taille) / 2, top: sol + y - k * taille}} /> : null; })}</div>;
 };
+/** comment les objets sont rangés : [milieu, plus haut ou plus bas, taille] ; `tour` choisit le rangement et les objets */
+const RANGS: [number, number, number][][] = [
+	[[352, -118, 168], [730, -122, 168], [164, 0, 290], [918, 4, 290]],
+	[[884, 0, 330], [640, -70, 190]],
+	[[150, -6, 300], [385, -86, 180], [936, -30, 230]],
+	[[196, 6, 340], [905, -40, 215], [742, -112, 150]],
+	[[930, 8, 350], [180, -60, 200], [360, -116, 140]],
+];
 /** une pièce qui prend la hauteur de ce qu'elle contient */
 export const Boite3D: React.FC<{nom: string; l: number; teintes: string[]; e?: number; style?: React.CSSProperties; contenu?: React.CSSProperties; minH?: number; children: React.ReactNode}> = ({nom, l, teintes, e = 1, style, contenu, minH = 80, children}) => {
 	const ref = useRef<HTMLDivElement>(null), [h, dit] = useState(minH);

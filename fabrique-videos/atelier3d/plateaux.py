@@ -93,6 +93,48 @@ def etabli(H=6.0):
         for y0, y1 in ((1262, 1460), (1484, 1682), (1706, 1904), (1928, 2100)):
             l, h = (x1 - x0) / 100 / k, (y1 - y0) / 100 / k; d = dalle(l, h, 0.16, 0.5, 0.07); poser(d, ((x0 + x1) / 2 - 540) / 100 / k, yf + 0.36, H + ((960 - (y0 + y1) / 2) / 100 - H) / k, 90, m=bois(axes='XZ', echelle=0.13)); T.append(d)
     l = boite(30, 0.5, 0.34, 0.06); poser(l, 0, 3.5, H + (-1.2 - H) * (30 + 3.5) / 30 + 0.1, m=mat(0.5, 0.2)); deux(O / 'plateau-etabli', [[w], [t, *T], [c, l]])
+def decoupe(points, ep=0.12, biseau=0.03, trou=True, bord=(34, 46)):
+    """une grande feuille percée d'un trou libre (`trou`), ou une forme libre découpée : `points` = son contour (x, z)"""
+    c = bpy.data.curves.new('f', 'CURVE'); c.dimensions = '2D'; c.fill_mode = 'BOTH'; c.extrude = ep / 2; c.bevel_depth = biseau; c.bevel_resolution = 3
+    def boucle(P):
+        q = c.splines.new('POLY'); q.points.add(len(P) - 1); q.use_cyclic_u = True
+        for i, (x, z) in enumerate(P): q.points[i].co = (x, z, 0, 1)
+    boucle(points)
+    if trou: L, H = bord[0] / 2, bord[1] / 2; boucle([(-L, -H), (L, -H), (L, H), (-L, H)])
+    o = bpy.data.objects.new('f', c); bpy.context.scene.collection.objects.link(o); o.rotation_euler = (R(90), 0, 0); return o
+def papier():
+    """des feuilles de papier découpées et superposées (le graphique animé, « formes ») : chacune fait son ombre sur la suivante"""
+    scene(72, 0.36); import random; random.seed(11); m = matiere('papier', '#d2d2d2', 0.9, 0, bosse=(55, 0.10)); C = []
+    for k, (a, b, y) in enumerate(((5.75, 9.75, -1.5), (5.15, 8.75, -0.75), (4.55, 7.7, 0.0), (3.95, 6.6, 0.75))):
+        ph = [random.uniform(0, 6.28) for _ in range(6)]; P = []
+        for i in range(260):
+            t = i / 260 * 2 * math.pi; e = 2.7; r = (abs(math.cos(t) / a) ** e + abs(math.sin(t) / b) ** e) ** (-1 / e); r *= 1 + 0.050 * math.sin(3 * t + ph[0]) + 0.036 * math.sin(5 * t + ph[1]) + 0.020 * math.sin(8 * t + ph[2]); P.append((r * math.cos(t), r * math.sin(t) + 0.9))
+        o = decoupe(P, 0.10, 0.025); o.location.y = y; o.data.materials.append(m); C.append(o)
+    f = plan(40, 50, 0, 1.6, 0, 90, m=m); deux(O / 'plateau-papier', [[f, C[3]], [C[2]], [C[1]], [C[0]]])
+def eventail(n=26):
+    """un grand éventail de papier plié (« rayons ») : des plis réguliers autour d'un point, éclairés d'un seul côté"""
+    scene(72, 0.30); m = matiere('papier', '#d2d2d2', 0.88, 0, bosse=(55, 0.08)); X0, Z0 = 0.0, 1.5; me = [bpy.data.meshes.new('e') for _ in range(2)]; V = [[], []]; F = [[], []]; pas = 2 * math.pi / n
+    for i in range(n):
+        for q in range(2):   # chaque pli a deux faces ; un pli sur deux est de l'autre couleur
+            a0, a1 = i * pas + q * pas / 2, i * pas + (q + 1) * pas / 2; y0, y1 = (0.0, 1.0) if q == 0 else (1.0, 0.0); L = V[i % 2]; b = len(L)
+            for r in (0.35, 17.0):
+                for a, y in ((a0, y0), (a1, y1)): L.append((X0 + r * math.cos(a), 1.3 - y * (0.16 + r * 0.085), Z0 + r * math.sin(a)))
+            F[i % 2].append((b, b + 1, b + 3, b + 2))
+    G = []
+    for k in range(2): me[k].from_pydata(V[k], [], F[k]); o = bpy.data.objects.new('e', me[k]); bpy.context.scene.collection.objects.link(o); o.data.materials.append(m); G.append(o)
+    c = cylindre(1.5, 0.22, 0.08, 96); poser(c, X0, 0.75, Z0, 90, m=mat(0.5, 0.2)); d = cylindre(1.05, 0.22, 0.08, 96); poser(d, X0, 0.55, Z0, 90, m=mat(0.5, 0.2)); deux(O / 'plateau-eventail', [[G[0], d], [G[1]], [c]])
+def carreaux(pas=1.35):
+    """un mur de carreaux émaillés (« grille ») : chacun un peu de travers, comme posés à la main ; quelques-uns d'une autre couleur"""
+    scene(72, 0.40, cle=0.9); import random; random.seed(5); A, B, D = [], [], []; j = plan(40, 50, 0, 0.62, 0, 90, m=mat(0.9, 0))
+    for i in range(-5, 6):
+        for k in range(-8, 9):
+            t = dalle(pas - 0.075, pas - 0.075, 0.10, 0.30, 0.07); poser(t, i * pas, 0.45 + random.uniform(-0.03, 0.03), k * pas, 90 + random.uniform(-0.9, 0.9), random.uniform(-0.9, 0.9), 0, m=mat(0.24, 0.35)); u = random.random(); (B if u < 0.12 else D if u < 0.17 else A).append(t)
+    deux(O / 'plateau-carreaux', [A, B, D, [j]])
+def points():
+    """un panneau d'atelier percé et sa tablette (« points »)"""
+    scene(72, 0.42, cle=0.95); w = plan(40, 50, 0, 1.2, 2, 90, m=perfore(0.72, 0.095)); t = boite(30, 2.4, 0.42, 0.08); poser(t, 0, 0.1, -7.0, m=mat(0.45, 0.2)); u = boite(30, 0.5, 6, 0.05); poser(u, 0, 0.9, -10.3, m=mat(0.6, 0.1)); L = []
+    for x in (-3.6, 3.6): c = boite(0.34, 1.7, 1.1, 0.08); poser(c, x, 0.35, -7.72, m=mat(0.45, 0.2)); L.append(c)
+    deux(O / 'plateau-points', [[w], [t, *L], [u]])
 def nuages():
     scene(64, 0.55, cle=0.8); import random; random.seed(7); f = plan(60, 60, 0, 14, 0, 90, m=mat(0.9, 0)); N = []; m = matiere('nuage', '#e2e2e2', 0.95, 0, sousp=0.3)
     def nuage(x, y, z, k, n=11):

@@ -31,3 +31,11 @@ SOFTWARE.
    - Hauteurs des montagnes et fonds des mers : « Terrain Tiles » (https://registry.opendata.aws/terrain-tiles/), d'après ETOPO1
      (NOAA, États-Unis), GMTED2010 et SRTM (USGS et NASA, États-Unis), domaine public.
    - Couleurs du sol et contours des pays : Natural Earth (https://www.naturalearthdata.com), domaine public.
+
+4. Les planètes et le ciel (astre-*.webp, decor-ciel.webp, decor-etoiles.webp) : images de la NASA (États-Unis), domaine public.
+   - La Terre de jour et de nuit : NASA, « Blue Marble » et « Black Marble » (Visible Earth).
+   - La Lune : NASA, Scientific Visualization Studio, carte en couleurs de la caméra LROC (Lunar Reconnaissance Orbiter).
+   - Mars : NASA, Mars Trek, mosaïque en couleurs des sondes Viking (USGS).
+   - Jupiter : NASA/JPL/Space Science Institute, carte PIA07782 (sonde Cassini).
+   - Le ciel étoilé : NASA/Goddard Space Flight Center, Scientific Visualization Studio, « Deep Star Maps 2020 » (Gaia DR2 : ESA/Gaia/DPAC).
+   - Le Soleil : dessiné pour Clap.

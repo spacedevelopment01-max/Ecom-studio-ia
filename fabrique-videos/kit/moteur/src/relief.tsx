@@ -128,14 +128,15 @@ export const Touche: React.FC<{l: number; h: number; couleur: string; appui?: nu
 export const fichierEmo = (e: string): string | null => { const n = Array.from(e.trim()).map((c) => c.codePointAt(0)!).filter((c) => c !== 0xfe0f && !(c >= 0x1f3fb && c <= 0x1f3ff)).map((c) => c.toString(16).padStart(4, '0')).join('-'); return EMOS.has(n) ? `objets/emo/${n}.webp` : null; };
 /** l'ombre d'un objet là où il touche le sol : c'est elle qui le pose, jamais une lueur */
 export const OmbreSol: React.FC<{l: number; h?: number; force?: number; style?: React.CSSProperties}> = ({l, h = l * 0.2, force = 0.5, style}) => <div style={{position: 'absolute', left: -l / 2, top: -h / 2, width: l, height: h, background: `radial-gradient(50% 50% at 50% 50%, rgba(10,5,24,${force}) 0%, rgba(10,5,24,${(force * 0.55).toFixed(3)}) 45%, rgba(10,5,24,0) 100%)`, ...style}} />;
-const CADRES = new Map<string, {x: number; y: number; l: number; h: number}>(), PLEIN = {x: 0.06, y: 0.06, l: 0.88, h: 0.88};
-/** ce qu'on voit vraiment d'un objet dans son image, sans ses marges (en parts de l'image) : pour le poser au sol au point près, à sa vraie taille */
+const CADRES = new Map<string, {x: number; y: number; l: number; h: number; c: string}>(), PLEIN = {x: 0.06, y: 0.06, l: 0.88, h: 0.88, c: '#8fa3d8'};
+/** ce qu'on voit vraiment d'un objet dans son image, sans ses marges (en parts de l'image), pour le poser au sol au point près, à sa vraie taille ;
+ *  et `c`, sa couleur la plus franche, pour choisir un fond qui le fait ressortir */
 export const useCadre = (e: string) => {
 	const f = fichierEmo(e); useImages(f ? [f] : []); if (!f) return PLEIN;
 	const deja = CADRES.get(f), im = PRETES.get(f); if (deja || !im) return deja || PLEIN;
-	const n = 128, c = toileDe(n, n), x = c.getContext('2d', {willReadFrequently: true})!; x.drawImage(im, 0, 0, n, n); const p = x.getImageData(0, 0, n, n).data; let g = n, d = 0, h = n, b = 0;
-	for (let i = 0; i < n * n; i++) if (p[i * 4 + 3] > 90) { const X = i % n, Y = (i - X) / n; if (X < g) g = X; if (X >= d) d = X + 1; if (Y < h) h = Y; if (Y >= b) b = Y + 1; }
-	const q = d > g ? {x: g / n, y: h / n, l: (d - g) / n, h: (b - h) / n} : PLEIN; CADRES.set(f, q); return q;
+	const n = 128, c = toileDe(n, n), x = c.getContext('2d', {willReadFrequently: true})!; x.drawImage(im, 0, 0, n, n); const p = x.getImageData(0, 0, n, n).data; let g = n, d = 0, h = n, b = 0, r = 0, v = 0, u = 0, w = 1e-6;
+	for (let i = 0; i < n * n; i++) if (p[i * 4 + 3] > 90) { const X = i % n, Y = (i - X) / n; if (X < g) g = X; if (X >= d) d = X + 1; if (Y < h) h = Y; if (Y >= b) b = Y + 1; const [R, V, B] = [p[i * 4], p[i * 4 + 1], p[i * 4 + 2]], q = (Math.max(R, V, B) - Math.min(R, V, B)) / 255 + 0.02; r += R * q; v += V * q; u += B * q; w += q; }
+	const q = d > g ? {x: g / n, y: h / n, l: (d - g) / n, h: (b - h) / n, c: '#' + [r, v, u].map((k) => Math.round(k / w).toString(16).padStart(2, '0')).join('')} : PLEIN; CADRES.set(f, q); return q;
 };
 /** un objet debout : ses pieds touchent exactement le point (0, 0) du parent ; `h` et `l` : la hauteur et la largeur qu'on voit, au plus */
 export const Debout: React.FC<{e: string; h: number; l?: number; ombre?: number; saut?: number; style?: React.CSSProperties; secours?: React.ReactNode}> = ({e, h, l = h * 1.25, ombre = 0, saut = 0, style, secours}) => {
@@ -159,7 +160,7 @@ export const Emo: React.FC<{e: string; taille: number; pose?: boolean; style?: R
 };
 
 // ---------- les plateaux : de vrais décors, peints aux couleurs de la chaîne ----------
-export type NomPlateau = 'cannele' | 'arches' | 'escalier' | 'rideau' | 'table' | 'arene' | 'duel' | 'studio' | 'nuages' | 'livre' | 'etabli';
+export type NomPlateau = 'papier' | 'carreaux' | 'points' | 'eventail' | 'cannele' | 'arches' | 'escalier' | 'rideau' | 'table' | 'arene' | 'duel' | 'studio' | 'nuages' | 'livre' | 'etabli';
 export const Plateau: React.FC<{nom: NomPlateau; teintes: string[]; t?: number; style?: React.CSSProperties}> = ({nom, teintes, t = 0, style}) => {
 	const f = `plateau-${nom}`, ref = useRef<HTMLCanvasElement>(null), la = useImages([`objets/${f}.webp`, ...(PIECES[f]?.r ? [`objets/${f}-r.webp`] : [])]);
 	useLayoutEffect(() => { const c = ref.current, s = la ? peindre(f, teintes) : null; if (!c || !s) return; c.width = s.width; c.height = s.height; c.getContext('2d')!.drawImage(s, 0, 0); }, [f, teintes.join('|'), la]);
@@ -177,13 +178,12 @@ const distances = (A: Float32Array, l: number, h: number): Float32Array => {   /
 };
 const flouter = (a: Float32Array, l: number, h: number, r: number) => { const b = new Float32Array(a.length), n = 2 * r + 1; for (let p = 0; p < 2; p++) { for (let y = 0; y < h; y++) { let s = 0; for (let x = -r; x < l; x++) { s += a[y * l + Math.min(l - 1, x + r)] || 0; if (x - r - 1 >= 0) s -= a[y * l + x - r - 1]; if (x >= 0) b[y * l + x] = s / n; } } for (let x = 0; x < l; x++) { let s = 0; for (let y = -r; y < h; y++) { s += b[Math.min(h - 1, y + r) * l + x] || 0; if (y - r - 1 >= 0) s -= b[(y - r - 1) * l + x]; if (y >= 0) a[y * l + x] = s / n; } } } return a; };
 export type Matiere = 'email' | 'metal' | 'mat';
-type Lettres = {c: HTMLCanvasElement; g: number; t: number; l: number; h: number};
-const LETTRES = new Map<string, Lettres>();
-/** un mot avec une vraie épaisseur : arêtes arrondies, lumière d'en haut à gauche, tranche, ombre portée */
-const sculpter = (texte: string, police: string, graisse: number, taille: number, couleur: string, cote: string, ep: number, biseau: number, matiere: Matiere, ombre: number, serre: number): Lettres => {
-	const cle = [texte, police, graisse, taille, couleur, cote, ep, biseau, matiere, ombre, serre].join('|'), deja = LETTRES.get(cle); if (deja) return deja;
-	const mesure = toileDe(4, 4).getContext('2d')!, pol = `${graisse} ${taille}px ${police}`; mesure.font = pol; (mesure as unknown as {letterSpacing: string}).letterSpacing = `${serre}px`; const M = mesure.measureText(texte), larg = Math.ceil(M.width), haut = Math.ceil(M.fontBoundingBoxAscent + M.fontBoundingBoxDescent), g = Math.ceil(8 + taille * 0.06), t = Math.ceil(8 + taille * 0.04), b = Math.ceil(ep + ombre * 1.5 + 14), l = larg + 2 * g + Math.ceil(ombre), h = haut + t + b;
-	const a = toileDe(l, h), x = a.getContext('2d', {willReadFrequently: true})!; x.font = pol; (x as unknown as {letterSpacing: string}).letterSpacing = `${serre}px`; x.textBaseline = 'alphabetic'; x.fillStyle = '#fff'; x.fillText(texte, g, t + M.fontBoundingBoxAscent); const d = x.getImageData(0, 0, l, h), p = d.data, A = new Float32Array(l * h); for (let i = 0; i < A.length; i++) A[i] = p[i * 4 + 3] / 255;
+/** le volume d'un objet découpé : sa couleur, sa tranche (`cote`, `ep`), l'arrondi de ses bords, sa matière, son ombre portée */
+export type Volume = {couleur: string; cote?: string; ep?: number; biseau?: number; matiere?: Matiere; ombre?: number};
+/** donne une vraie épaisseur à ce qui est dessiné dans `a` (une silhouette blanche sur du vide) : bords arrondis, lumière d'en haut à gauche,
+ *  tranche, ombre portée ; `t` et `haut` : le haut et la hauteur du dessin dans l'image (le dégradé de la face) */
+export const mouler = (a: HTMLCanvasElement, {couleur, cote = ombree(couleur, 0.52), ep = 12, biseau = 8, matiere = 'email', ombre = 14}: Volume, t = 0, haut = a.height): HTMLCanvasElement => {
+	const l = a.width, h = a.height, x = a.getContext('2d', {willReadFrequently: true})!, d = x.getImageData(0, 0, l, h), p = d.data, A = new Float32Array(l * h); for (let i = 0; i < A.length; i++) A[i] = p[i * 4 + 3] / 255;
 	const D = distances(A, l, h), Z = new Float32Array(l * h); for (let i = 0; i < Z.length; i++) if (A[i] > 0) { const k = Math.min(1, (D[i] - 0.5 + A[i]) / biseau); Z[i] = biseau * 0.8 * Math.sqrt(Math.max(0, 1 - (1 - k) * (1 - k))); } flouter(Z, l, h, Math.max(1, Math.round(biseau * 0.12)));
 	const G = gamme(couleur), LX = -0.46, LY = -0.62, LZ = 0.64, HX = LX * 0.6, HY = LY * 0.6, HZ = 0.9, hn = Math.hypot(HX, HY, HZ);
 	for (let y = 1; y < h - 1; y++) for (let q = 1; q < l - 1; q++) {
@@ -197,7 +197,16 @@ const sculpter = (texte: string, police: string, graisse: number, taille: number
 	const s = toileDe(l, h), y2 = s.getContext('2d')!; const silhouette = (c: string) => { const u = toileDe(l, h), w = u.getContext('2d')!; w.drawImage(a, 0, 0); w.globalCompositeOperation = 'source-in'; w.fillStyle = c; w.fillRect(0, 0, l, h); return u; };
 	if (ombre > 0) { const u = silhouette('rgba(10,5,24,.62)'); y2.filter = `blur(${(ombre * 0.42).toFixed(1)}px)`; y2.drawImage(u, ombre * 0.55, ep + ombre * 0.75); y2.filter = 'none'; }
 	const bas = silhouette(melange(cote, '#0a0518', 0.42)), milieu = silhouette(cote); for (let k = Math.round(ep); k >= 1; k--) y2.drawImage(k > ep * 0.72 ? bas : milieu, 0, k); y2.drawImage(a, 0, 0);
-	const R = {c: s, g, t, l, h}; LETTRES.set(cle, R); return R;
+	return s;
+};
+type Lettres = {c: HTMLCanvasElement; g: number; t: number; l: number; h: number};
+const LETTRES = new Map<string, Lettres>();
+/** un mot avec une vraie épaisseur */
+const sculpter = (texte: string, police: string, graisse: number, taille: number, couleur: string, cote: string, ep: number, biseau: number, matiere: Matiere, ombre: number, serre: number): Lettres => {
+	const cle = [texte, police, graisse, taille, couleur, cote, ep, biseau, matiere, ombre, serre].join('|'), deja = LETTRES.get(cle); if (deja) return deja;
+	const mesure = toileDe(4, 4).getContext('2d')!, pol = `${graisse} ${taille}px ${police}`; mesure.font = pol; (mesure as unknown as {letterSpacing: string}).letterSpacing = `${serre}px`; const M = mesure.measureText(texte), larg = Math.ceil(M.width), haut = Math.ceil(M.fontBoundingBoxAscent + M.fontBoundingBoxDescent), g = Math.ceil(8 + taille * 0.06), t = Math.ceil(8 + taille * 0.04), b = Math.ceil(ep + ombre * 1.5 + 14), l = larg + 2 * g + Math.ceil(ombre), h = haut + t + b;
+	const a = toileDe(l, h), x = a.getContext('2d', {willReadFrequently: true})!; x.font = pol; (x as unknown as {letterSpacing: string}).letterSpacing = `${serre}px`; x.textBaseline = 'alphabetic'; x.fillStyle = '#fff'; x.fillText(texte, g, t + M.fontBoundingBoxAscent);
+	const R = {c: mouler(a, {couleur, cote, ep, biseau, matiere, ombre}, t, haut), g, t, l, h}; LETTRES.set(cle, R); return R;
 };
 const GENERIQUES = /^(sans-serif|serif|monospace|system-ui|Georgia|Arial|Helvetica)$/i;
 /** la police est-elle vraiment dans la page ? (`document.fonts.check` répond « oui » pour une police qu'il ne connaît pas encore) */

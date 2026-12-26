@@ -33,3 +33,7 @@ export * from './dossier';
 export * from './pays';
 export * from './quotidien';
 export * from './motion';
+// 3.34 : les objets en relief, les vraies planètes et le vrai ciel, pour tous les styles
+export {Emo, Debout, Relief, TitreRelief} from '../relief';
+export {Bille, Chapelet, FormeRelief, NombreRelief, PlaqueDerriere, TraitRelief} from '../formes';
+export * from '../astres';

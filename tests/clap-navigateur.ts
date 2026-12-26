@@ -36,7 +36,7 @@ export async function ouvrirMoteur(dossier: string, code: string, { courante = {
     alias: { react: path.join(MOTEUR, "node_modules/react"), "react-dom": path.join(MOTEUR, "node_modules/react-dom") },   // un seul React : celui du moteur
     plugins: [{ name: "clap", setup(x: any) {
       x.onResolve({ filter: /^remotion$/ }, (a: any) => a.importer === stub ? undefined : { path: stub });
-      x.onResolve({ filter: /^\.\.\/(formats|groupes|mouvement|identite|scene|gestes|dessins|commun|vectoriel|vie|univers|relief|pieces|emo-liste)/ }, (a: any) => /exemples/.test(a.importer) ? x.resolve("./" + a.path.slice(3), { resolveDir: path.join(MOTEUR, "src"), kind: a.kind }) : undefined);
+      x.onResolve({ filter: /^\.\.\/(formats|groupes|mouvement|identite|scene|gestes|dessins|commun|vectoriel|vie|univers|relief|formes|astres|pieces|emo-liste)/ }, (a: any) => /exemples/.test(a.importer) ? x.resolve("./" + a.path.slice(3), { resolveDir: path.join(MOTEUR, "src"), kind: a.kind }) : undefined);
       x.onResolve({ filter: /courante\// }, (a: any) => ({ path: a.path, namespace: "courante" }));
       x.onResolve({ filter: /^\.\/[a-z-]+\.json$/ }, (a: any) => /exemples/.test(a.importer) ? { path: a.path, namespace: "courante" } : undefined);   // un exemple est écrit comme un plans.tsx de src/courante
       x.onLoad({ filter: /.*/, namespace: "courante" }, (a: any) => {
