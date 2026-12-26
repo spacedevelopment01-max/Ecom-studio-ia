@@ -112,10 +112,10 @@ export const PlanPeur: React.FC<{ciel?: AmbiancePeur; titre?: string; italique?:
 			{(ciel === 'pluie' || ciel === 'orage') && <svg width={1080} height={1920} style={{position: 'absolute', inset: 0, opacity: 0.35}}>{Array.from({length: 140}).map((_, i) => { const q = (t * 1.6 + hasard(i)) % 1; const x = hasard(i + 4) * 1200 - 60; return <path key={i} d={`M ${x} ${q * 2000 - 80} l -14 60`} stroke="#bcd0ff" strokeWidth={2} />; })}</svg>}
 			{ecl > 0 && <AbsoluteFill style={{background: '#dfe8ff', opacity: ecl * 0.55, mixBlendMode: 'screen'}} />}
 			<AbsoluteFill style={{background: `radial-gradient(${(1250 - 60 * Math.pow(Math.max(0, Math.sin(tv * 4.4)), 6)).toFixed(0)}px ${(1250 - 60 * Math.pow(Math.max(0, Math.sin(tv * 4.4)), 6)).toFixed(0)}px at 50% 47%, rgba(0,0,0,0) 40%, rgba(0,0,0,.8) 100%)`}} />
-			{arr.k < 1 && <AbsoluteFill style={{background: '#000', opacity: 0.85 * (1 - doux(arr.f / 0.45))}} />}
+			{arr.k < 1 && <AbsoluteFill style={{background: '#000', opacity: 0.55 * (1 - doux(arr.f / 0.35))}} />}
 			<Grain />
 			{val(noir, t, 0) > 0 && <AbsoluteFill style={{background: '#000', opacity: val(noir, t, 0, 0.6)}} />}
-			{date && <AbsoluteFill style={{alignItems: 'center', paddingTop: 190, pointerEvents: 'none'}}><div style={{fontFamily: INSTRUMENT, fontWeight: 700, fontSize: tailleDate, letterSpacing: tailleDate * 0.14, color: '#b4c2dd', textTransform: 'uppercase', whiteSpace: 'nowrap', textShadow: '0 2px 10px #000'}}>{date.slice(0, nd)}<span style={{opacity: nd <= date.length && Math.sin(t * 12) > 0 ? 1 : 0}}>▍</span></div></AbsoluteFill>}
+			{date && <AbsoluteFill style={{alignItems: 'center', paddingTop: 190, pointerEvents: 'none'}}><div style={{fontFamily: INSTRUMENT, fontWeight: 700, fontSize: tailleDate, letterSpacing: tailleDate * 0.14, color: '#b4c2dd', textTransform: 'uppercase', whiteSpace: 'nowrap', textShadow: '0 2px 10px #000'}}>{date.slice(0, nd)}<span style={{opacity: t >= titreDebut && nd <= date.length && Math.sin(t * 12) > 0 ? 1 : 0}}>▍</span></div></AbsoluteFill>}
 			{titre && (
 				<AbsoluteFill style={{alignItems: 'center', paddingTop: date ? 264 : 190, pointerEvents: 'none'}}>
 					<div style={{width: 900, textAlign: 'center', fontFamily: CALADEA, fontWeight: 700, fontSize: 76, lineHeight: 1.06, color: '#e9ecf5', opacity: kt, filter: `blur(${(1 - kt) * 10}px)`, letterSpacing: (1 - kt) * 6, textShadow: '0 0 30px rgba(160,180,255,.25), 0 4px 12px #000'}}>

@@ -97,15 +97,16 @@ export const FondVivant: React.FC<{tons: [string, string, string]; motif?: React
 // ---------- les passages entre deux plans ----------
 export type Passage = 'coupe' | 'elan' | 'signature' | 'enchaine';
 /** les styles faits de vraies images : une matière dessinée y serait posée comme un autocollant. L'image d'avant s'approche et s'efface sur la suivante */
-const VRAIES_IMAGES = new Set(['reel', 'histoire_ecran', 'pov', 'avantapres']);
+const VRAIES_IMAGES = new Set(['reel', 'histoire_ecran', 'avantapres']);
 export type Lien = {t: number; genre: Passage; sens: number};
 /** ces styles ont leurs propres passages (la caméra du dessin animé, la page tournée, la carte qui vole), un titre qui ne bouge pas,
  *  ou une image calculée : le film n'y ajoute rien */
 const SANS_PASSAGE = new Set(['dessin', 'motion', 'dessinvie', 'chaquepays', 'cheztoi', 'dossier', 'lepourquoi', 'illusion', 'echappe', 'course', 'descente', 'decoupe', 'pixels', 'fondhypnotique', 'objets', 'miniserie', 'presentateur', 'corps3d', 'decryptage']);
 /** ceux-ci gardent leur titre immobile d'un plan à l'autre : seule la signature passe, aux fins de phrase ; entre-temps, c'est leur dessin qui glisse (useArrivee) */
 const SIGNATURE_SEULE = new Set(['astuce', 'etsi', 'peur', 'bonhommes']);
-/** la matière qui va avec le style, quel que soit le sujet : la fumée pour ce qui fait peur, la page du cahier pour les bonshommes */
-const PASSAGE_DU_STYLE: Record<string, PassageUnivers> = {peur: 'fumee', bonhommes: 'page'};
+/** la matière qui va avec le style, quel que soit le sujet : la fumée pour ce qui fait peur, la page du cahier pour les bonshommes,
+ *  les paupières pour un point de vue (« POV » : c'est toi qui clignes des yeux) */
+const PASSAGE_DU_STYLE: Record<string, PassageUnivers> = {peur: 'fumee', bonhommes: 'page', pov: 'paupieres'};
 /** dans ces styles, la « signature » du sujet passe une fois par question ou par place, sinon aux fins de phrase */
 const SIGNATURE_MIN = 5.5;
 export const liens = (coupes: number[], mots: {w: string; s: number; e: number}[], duree: number): Lien[] => {
@@ -158,7 +159,12 @@ export const SignaturePassage: React.FC<{type?: PassageUnivers; sens?: number; t
 		switch (type) {
 			case 'vague': return <g>{N(3).map((i) => { const h = 2150 - 2500 * borne(u * 1.1 - i * 0.05), b = v ? 2150 - 2600 * borne(v * 1.08 - (2 - i) * 0.05) : 2300; const L = (y: number, d: number) => N(28).map((j) => [-60 + j * 45, y + 46 * Math.sin(j * 0.55 + T * 14 + d) + 20 * Math.sin(j * 1.3 + d)] as [number, number]); return <path key={i} d={ruban(L(u >= 1 || v ? -300 : h, i), L(b, i + 4)).replace(/^M/, 'M')} fill={[mele(UNIV.lumiere, '#ffffff', 0.55), k.vif, k.moyen][i]} />; })}{N(16).map((i) => <circle key={'b' + i} cx={hasard(i) * 1080} cy={2050 - 2500 * borne(f / 17 + hasard(i + 4) * 0.25 - 0.1)} r={12 + 40 * hasard(i + 8)} fill="none" stroke="#fff" strokeWidth={6} opacity={0.7 * Math.sin(Math.PI * borne(f / 17))} />)}</g>;
 			case 'encre': return <g>{balaye(110, 2, 120, rubanRond)}{N(16).map((i) => <circle key={i} cx={-200 + (1500 * (v ? 0.2 + v * 1.1 : u)) + 260 * (hasard(i) - 0.3)} cy={hasard(i + 7) * 1920} r={14 + 74 * hasard(i + 3) * Math.sin(Math.PI * borne(f / 17))} fill={noir} />)}</g>;
-			case 'fumee': return <g>{N(26).map((i) => { const x = (i % 5) * 270 - 10 + 120 * (hasard(i) - 0.5), y = Math.floor(i / 5) * 380 + 60 * hasard(i + 3), d = 0.25 * hasard(i + 9), r = 330 * rebond(borne(u * 1.3 - d), 0.6) * (1 + 0.35 * v); return <circle key={i} cx={x + 90 * v * (hasard(i) - 0.5)} cy={y - 240 * v} r={Math.max(0, r)} fill={noirceur ? ['#0a0d14', '#121722', '#05070b'][i % 3] : [k.loin, k.moyen, mele(k.loin, UNIV.lumiere, 0.22)][i % 3]} opacity={(1 - v) * (v ? 0.96 : 1)} />; })}</g>;
+			// des volutes aux bords fondus : elles s'épaississent, l'image se perd dedans, puis elles montent et se défont
+			case 'fumee': { const C3 = noirceur ? ['#0a0d14', '#171d2a', '#05070b'] : [k.loin, k.moyen, mele(k.loin, UNIV.lumiere, 0.22)]; return <g>
+				<defs>{C3.map((c, i) => <radialGradient key={i} id={`fumee${i}`}><stop offset="0" stopColor={c} /><stop offset="0.42" stopColor={c} stopOpacity={0.9} /><stop offset="0.74" stopColor={c} stopOpacity={0.38} /><stop offset="1" stopColor={c} stopOpacity={0} /></radialGradient>)}</defs>
+				<rect x={-60} y={-60} width={1200} height={2040} fill={mele(C3[0], C3[1], 0.4)} opacity={v ? Math.pow(1 - v, 2) : Math.pow(u, 2.6)} />
+				{N(26).map((i) => { const x = (i % 5) * 270 - 10 + 160 * (hasard(i) - 0.5), y = Math.floor(i / 5) * 380 + 90 * hasard(i + 3), d = 0.3 * hasard(i + 9), p = borne(u * 1.3 - d), r = 520 * (0.35 + 0.65 * doux(p)) * (1 + 0.45 * v); return <ellipse key={i} cx={x + 200 * v * (hasard(i) - 0.5)} cy={y + 130 * (1 - p) - (200 + 260 * hasard(i + 5)) * v} rx={r} ry={r * (0.62 + 0.3 * hasard(i + 12))} fill={`url(#fumee${i % 3})`} opacity={p * Math.pow(1 - v, 1.1)} />; })}
+			</g>; }
 			case 'carres': return <g>{N(66).map((i) => { const cx = i % 6, cy = Math.floor(i / 6), d = (sens > 0 ? cx : 5 - cx) * 0.055 + cy * 0.022 + hasard(i) * 0.1, a = v ? 1 - borne(v * 1.35 - d) : borne(u * 1.45 - d), s = 184 * (a >= 0.98 ? 1.01 : doux(a)); return s > 1 ? <rect key={i} x={cx * 180 + 90 - s / 2} y={cy * 180 + 60 - s / 2} width={s} height={s} fill={[noir, k.moyen, k.moyen, k.loin, k.vif][Math.floor(hasard(i + 3) * 4.4)]} /> : null; })}</g>;
 			case 'iris': { const R = v ? 1240 * v : 1240 * (1 - u); return <g><path fillRule="evenodd" fill={noir} d={`M-50 -50H1130V1970H-50zM${540 - R} 860a${R} ${R} 0 1 0 ${2 * R} 0a${R} ${R} 0 1 0 ${-2 * R} 0z`} /><circle cx={540} cy={860} r={R + 14} fill="none" stroke={ACCENT} strokeWidth={26 * (1 - v)} /><circle cx={540} cy={860} r={R + 60} fill="none" stroke={k.vif} strokeWidth={14 * (1 - v)} opacity={0.7} /></g>; }
 			case 'vitesse': return <g>{N(20).map((i) => { const d = hasard(i + 2) * 0.32, tete = -200 + 1700 * borne(u * 1.36 - d), queue = v ? -260 + 1700 * borne(v * 1.36 - d) : -300; return <path key={i} transform="translate(0 -40) skewX(-10)" d={`M${queue} ${i * 101 - 20}H${(u >= 1 || v ? 1700 : tete) + 200}v104H${queue}z`} fill={COUL[[3, 2, 3, 1, 2, 3, 0][i % 7]]} />; })}</g>;
@@ -171,13 +177,15 @@ export const SignaturePassage: React.FC<{type?: PassageUnivers; sens?: number; t
 				{R > 1 && v < 0.98 && <circle cx={540} cy={860} r={R} fill="none" stroke={mele(UNIV.lumiere, '#ffffff', 0.5)} strokeWidth={30 * (1 - v)} opacity={1 - v} />}
 				{N(60).map((i) => { const an = hasard(i) * Math.PI * 2, d = 70 + 1350 * Math.pow(borne(f / 15 + hasard(i + 5) * 0.55 - 0.1), 1.5), l = 40 + 420 * p * Math.min(1, d / 600); return <path key={i} d={`M${540 + Math.cos(an) * d} ${860 + Math.sin(an) * d}l${Math.cos(an) * l} ${Math.sin(an) * l}`} stroke={i % 3 ? '#ffffff' : i % 2 ? k.vif : UNIV.lumiere} strokeWidth={2 + 8 * hasard(i + 2) * Math.min(1, d / 500)} strokeLinecap="round" opacity={0.95 * Math.min(1, p * 1.6)} />; })}</g>; }
 			case 'lumiere': { const p = Math.max(0, 1 - Math.abs(f - PASSAGE_AVANT + 0.5) / (f < PASSAGE_AVANT ? 6 : 10)); return <g><defs><radialGradient id="eclair" gradientUnits="userSpaceOnUse" cx={540 + sens * 260} cy={420} r={1700}><stop offset="0" stopColor="#ffffff" /><stop offset="0.4" stopColor={mele(UNIV.lumiere, '#ffffff', 0.4)} /><stop offset="1" stopColor={mele(UNIV.lumiere, '#ff9d3c', 0.12)} /></radialGradient></defs><rect x={-10} y={-10} width={1100} height={1940} fill="url(#eclair)" opacity={Math.pow(p, 1.15) * 0.96} /></g>; }
+			// les paupières se ferment, puis se rouvrent sur le plan suivant (le bord est doux, comme quand on cligne vraiment)
+			case 'paupieres': return <g>{N(4).map((i) => { const h = 1130 * (v ? 1 - v : u) - 46 * i, r = 250 - 150 * (v ? 1 - v : u); return h + r > -20 ? <path key={i} fill="#050305" opacity={[1, 0.62, 0.36, 0.16][3 - i]} d={`M-20 -20H1100V${h - r}Q540 ${h + r} -20 ${h - r}ZM-20 1940H1100V${1920 - h + r}Q540 ${1920 - h - r} -20 ${1920 - h + r}Z`} /> : null; })}</g>;
 			default: return <g transform="translate(-60 0) skewX(-9) translate(200 0)">{balaye(0, 4, 700)}</g>;
 		}
 	};
 	const nu = type === 'lumiere' || type === 'etoiles' || type === 'iris' || type === 'carres' || type === 'rideau';
 	return (
 		<AbsoluteFill style={{pointerEvents: 'none'}}>
-			<svg viewBox="0 0 1080 1920" style={{position: 'absolute', inset: 0, width: '100%', height: '100%', transform: sens < 0 && !['page', 'carres'].includes(type) ? 'scaleX(-1)' : undefined}}>{corps()}{!noirceur && type !== 'feuilles' && type !== 'vague' && signes(nu ? 7 : 9, nu ? 120 : 150)}</svg>
+			<svg viewBox="0 0 1080 1920" style={{position: 'absolute', inset: 0, width: '100%', height: '100%', transform: sens < 0 && !['page', 'carres', 'paupieres'].includes(type) ? 'scaleX(-1)' : undefined}}>{corps()}{!noirceur && type !== 'feuilles' && type !== 'vague' && type !== 'paupieres' && signes(nu ? 7 : 9, nu ? 120 : 150)}</svg>
 		</AbsoluteFill>
 	);
 };
@@ -210,18 +218,29 @@ export const Reflet: React.FC<{t: number; duree?: number; force?: number}> = ({t
 /** un nombre qui roule jusqu'à sa valeur, vite puis doucement, et finit juste */
 export const roulement = (t: number, vers: number, duree = 1.1, de = 0) => { const u = borne(t / duree); return u >= 1 ? vers : de + (vers - de) * (1 - Math.pow(1 - u, 4)); };
 const M_RETARD = (x: string) => x.split(' ').length;
+/** un mot sans sa ponctuation : « km/h » et « 20 heures » se retrouvent, quelle que soit l'espace entre les deux */
+const cle = (x: string) => x.toLowerCase().replace(/[^\p{L}\p{N}%€]/gu, '');
+/** les mots d'un titre qui sont « forts » : la suite de mots demandée, et elle seule (« la peur » ne colore pas tous les « la ») */
+export const motsForts = (M: string[], forts: string[]) => {
+	const C = M.map(cle), S = new Set<number>();
+	for (const x of forts.map(cle)) if (x) for (let a = 0; a < M.length; a++) { let s = ''; if (C[a]) for (let b = a; b < M.length && s.length < x.length; b++) { s += C[b]; if (s === x) for (let i = a; i <= b; i++) S.add(i); } }
+	return S;
+};
+/** deux mots qui ne se séparent jamais au bout d'une ligne : un nombre et son unité (« 20 heures »), un mot et sa ponctuation (« quoi ? ») */
+export const motsColles = (M: string[]) => { let l = 0; return M.map((m, i) => { const a = M[i - 1] || '', ok = i > 0 && (/^[?!:;»%€]+$/.test(m) || a === '«' || (/\d$/.test(a) && (/^\d{3}(\D|$)/.test(m) || /^[\p{L}%€°]/u.test(m)) && l + 1 + m.length <= 13)); l = ok ? l + 1 + m.length : m.length; return ok; }); };
 /** les mots d'un titre arrivent un par un, d'en bas, derrière un bord invisible, et se posent (`t` = temps depuis le départ). Les mots
  *  `forts` prennent la couleur vive, avec un trait de surligneur qui se tire dessous */
 export const TitreVivant: React.FC<{texte: string; t: number; pas?: number; forts?: string[]; couleur?: string; vive?: string; trait?: boolean; style?: React.CSSProperties}> = ({texte, t, pas = 0.055, forts = [], couleur = '#fff', vive = ACCENT, trait = true, style}) => {
 	// le premier plan de la vidéo : ce qui doit entrer tout de suite est déjà écrit en entier à l'image 0 (c'est elle qu'on voit avant de lancer)
 	const f = useCurrentFrame() / 30, film = useTempsFilm(); if (film - f < 0.02 && f - t < 0.32) t += 0.6 + M_RETARD(texte) * pas;
-	const M = texte.split(' '), F = forts.map((x) => x.toLowerCase());
+	const M = texte.split(' '), F = motsForts(M, forts), G = motsColles(M), groupes = M.reduce<number[][]>((L, _, i) => { if (G[i]) L[L.length - 1].push(i); else L.push([i]); return L; }, []);
+	const mot = (i: number) => { const k = pose((t - i * pas) / 0.42), fort = F.has(i); return (
+		<span key={i} style={{display: 'inline-block', position: 'relative', whiteSpace: 'nowrap', color: fort ? vive : undefined, transform: `translateY(${((1 - k) * 62).toFixed(2)}%) rotate(${((1 - k) * (i % 2 ? 5 : -5)).toFixed(2)}deg) scale(${(0.86 + 0.14 * k).toFixed(4)})`, transformOrigin: '50% 100%', opacity: borne((t - i * pas) / 0.1)}}>
+			{fort && trait && <span style={{position: 'absolute', left: '-2%', bottom: '0.02em', height: '0.16em', width: `${(104 * doux((t - i * pas - 0.28) / 0.35)).toFixed(1)}%`, background: vive, opacity: 0.38, borderRadius: 99, transform: 'rotate(-1.2deg)'}} />}{M[i]}
+		</span>); };
 	return (
 		<span style={{display: 'inline', color: couleur, ...style}}>
-			{M.map((m, i) => { const k = pose((t - i * pas) / 0.42), nu = m.toLowerCase().replace(/[^\p{L}\p{N}%€’'-]/gu, ''), fort = F.some((x) => x.split(' ').includes(nu)); return (
-				<React.Fragment key={i}>{i > 0 && ' '}<span style={{display: 'inline-block', position: 'relative', whiteSpace: 'nowrap', color: fort ? vive : undefined, transform: `translateY(${((1 - k) * 62).toFixed(2)}%) rotate(${((1 - k) * (i % 2 ? 5 : -5)).toFixed(2)}deg) scale(${(0.86 + 0.14 * k).toFixed(4)})`, transformOrigin: '50% 100%', opacity: borne((t - i * pas) / 0.1)}}>
-					{fort && trait && <span style={{position: 'absolute', left: '-2%', bottom: '0.02em', height: '0.16em', width: `${(104 * doux((t - i * pas - 0.28) / 0.35)).toFixed(1)}%`, background: vive, opacity: 0.38, borderRadius: 99, transform: 'rotate(-1.2deg)'}} />}{m}
-				</span></React.Fragment>); })}
+			{groupes.map((g, n) => <React.Fragment key={n}>{n > 0 && ' '}{g.length > 1 ? <span style={{whiteSpace: 'nowrap'}}>{g.map((i, p) => <React.Fragment key={i}>{p > 0 && ' '}{mot(i)}</React.Fragment>)}</span> : mot(g[0])}</React.Fragment>)}
 		</span>
 	);
 };

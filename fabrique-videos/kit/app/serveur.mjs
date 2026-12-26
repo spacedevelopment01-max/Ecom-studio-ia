@@ -20,6 +20,7 @@ import {creerRecettes} from './coffre.mjs';
 import {contexte, AVEC_PIXABAY} from './contexte.mjs';
 import * as ACCES from './acces.mjs';
 import {creerPartout, identiteProprio, lienSuite, suiteSure} from './partout.mjs';
+import {tenirOutil, TROP_VIEUX} from './outil-claude.mjs';
 const ICI = path.dirname(fileURLToPath(import.meta.url));
 const RACINE = path.resolve(ICI, '..');
 const D = path.join(RACINE, 'donnees');
@@ -585,6 +586,19 @@ function enAttente() {
 	for (const c of liste().comptes) for (const d of lire(c.id).demandes || []) if (d.statut === 'en_attente') L.push({...d, compte: d.compte || c.id});
 	return L.sort((a, b) => String(a.quand).localeCompare(String(b.quand)));
 }
+/** 3.34 : le programme Claude de Clap reste à jour (app/outil-claude.mjs) : c'est lui qui donne accès aux nouveaux modèles */
+const outilClaude = tenirOutil({RACINE, WIN, lancer: (...a) => lancer(...a), tuer: (p) => tuer(p), journal,
+	occupe: () => chef.postes.size > 0 || !!chef.juges?.size || !!connexion.p,
+	pose: () => { if (reparationClaude?.etat === 'en_cours') return true; try { const tr = path.join(RACINE, 'systeme', 'outils-en-cours.txt'); return Date.now() - fs.statSync(tr).mtimeMs < 90 * 60000 && /^\s*claude\s*$/m.test(fs.readFileSync(tr, 'utf8')); } catch { return false; } }});
+/** Claude refuse l'outil d'aujourd'hui (trop vieux pour lui) : la version la plus récente se pose tout de suite, puis les demandes repartent */
+function renouvelerOutil() {
+	if (chef.outilEnRoute || Date.now() < (chef.outilRevoirA || 0)) return;
+	chef.outilEnRoute = true;
+	outilClaude.verifier({force: true}).then((r) => {
+		if (r === 'faite') { chef.outilVieux = false; chef.pauseJusqua = null; chef.pausePanne = false; journal('outil Claude à jour : les demandes repartent'); }
+		else chef.outilRevoirA = Date.now() + (r === 'attend' ? 5000 : 60000);
+	}).finally(() => { chef.outilEnRoute = false; });
+}
 const ACTIONS = [[/juge_accroches\.py/, 'fait juger les accroches'], [/noms\.py/, 'vérifie les noms'], [/voix_libre\.py.*--creer/, 'crée une voix'], [/voix_libre\.py/, 'choisit des voix'], [/voix\.py.*--extraits/, 'écoute les voix de ta bibliothèque'], [/voix\.py.*--voix-du-compte/, 'regarde les voix de ta bibliothèque'], [/voix\.py.*--oui/, 'enregistre la voix'], [/voix\.py/, 'calcule le prix de la voix'], [/ecriture\.py/, 'relit le texte'], [/medias\.py/, 'cherche des images'], [/verifier\.py/, 'vérifie la vidéo'], [/prepare\.py/, 'prépare la voix'], [/rendu\.py.*--brouillon/, 'fait un brouillon de la vidéo'],
 	[/rendu\.py/, 'monte la vidéo'], [/compilation\.py/, 'assemble la vidéo longue'], [/apercu\.py/, 'dessine'], [/etat\.py/, 'met la page à jour']];
 // 3.29 : « You're out of usage credits. Run /usage-credits to keep using … or /model to switch models » (chez un client, le
@@ -791,7 +805,7 @@ function claudeTache(consigne, id, poste = null, type = null, cwd = null) {
 		const limite = setInterval(() => { if (!attendSonTour(poste)) minutes++;
 			if (minutes >= 240 || Date.now() - t0 > 24 * 3600e3) { clearInterval(limite); journal('trop long, arrêt', id); tuer(p); } }, 60000);
 		let tampon = '';
-		p.stdout.on('data', (b) => { tampon += b; let i; while ((i = tampon.indexOf('\n')) >= 0) { const l = tampon.slice(0, i); tampon = tampon.slice(i + 1); try { suivre(JSON.parse(l), ctx); } catch {} } });
+		p.stdout.on('data', (b) => { tampon += b; let i; while ((i = tampon.indexOf('\n')) >= 0) { const l = tampon.slice(0, i); tampon = tampon.slice(i + 1); try { suivre(JSON.parse(l), ctx); } catch { if (l && l[0] !== '{') errClaude = (errClaude + l + '\n').slice(-2000); } } });
 		let errClaude = '';
 		p.stderr.on('data', (b) => { errClaude = (errClaude + b).slice(-2000); journal('claude :', String(b).trim().slice(0, 500)); });
 		// les consignes de Clap (CLAUDE.md) : dans les paquets vendus, elles ne sont pas sur le disque ; elles passent avec la consigne
@@ -827,7 +841,10 @@ function claudeTache(consigne, id, poste = null, type = null, cwd = null) {
 		};
 		p.on('error', (e) => { journal('claude introuvable :', String(e)); ctx.introuvable = true; fin(); });
 		// 3.29 : sous Windows, un programme Claude absent ne donne pas d'erreur de lancement (cmd répond 9009)
-		p.on('close', (code) => { if (!ctx.conso?.tours && !ctx.resultat && (code === 9009 || code === 127 || (!!code && (/n.est pas reconnu|not recognized|command not found/i.test(errClaude) || !claudePresent())))) { journal('claude introuvable (code', code + ')'); ctx.introuvable = true; chef.claudeAbsent = true; } fin(); });
+		p.on('close', (code) => { if (!ctx.conso?.tours && !ctx.resultat && (code === 9009 || code === 127 || (!!code && (/n.est pas reconnu|not recognized|command not found/i.test(errClaude) || !claudePresent())))) { journal('claude introuvable (code', code + ')'); ctx.introuvable = true; chef.claudeAbsent = true; }
+			// 3.34 : l'outil est trop vieux pour Claude : la demande attend, comme pour une panne passagère, et repart une fois l'outil à jour
+			else if (!ctx.conso?.tours && !ctx.resultat && TROP_VIEUX.test(errClaude + tampon)) { chef.outilVieux = true; ctx.limite = new Date(Date.now() + 2 * 60000); ctx.panne = true; journal('Claude demande un outil plus récent : je le mets à jour, la demande attend', id); }
+			fin(); });
 	});
 }
 // 3.29 : une demande coupée en route (Clap fermé, ordinateur éteint, limite du forfait, compte déconnecté) repartait de zéro :
@@ -1836,6 +1853,10 @@ async function boucleChef() {
 				const d0 = enAttente().find((x) => sansClaude(x) && peutDemarrer(x));
 				if (d0) { lancerDemande(d0); await pause(400); continue; }
 			}
+			// 3.34 : l'outil qui relie Clap à Claude change de version : rien ne démarre pendant ce temps (une seconde ou deux) ; et s'il est
+			// trop vieux pour Claude, les demandes attendent la nouvelle version
+			if (outilClaude.suivi.echange) { await pause(500); continue; }
+			if (chef.outilVieux) { renouvelerOutil(); await pause(3000); continue; }
 			if (!chef.connecte) {
 				// 3.29 : après une déconnexion, 20 secondes avant de revérifier (un compte vu « connecté » mais qui refuse le travail
 				// relançait la demande sans fin) ; chef.relier : trois refus de suite, Clap attend que le client relie son compte
@@ -2346,7 +2367,7 @@ const routes = {
 		const postes = [...chef.postes.values()].map((x) => ({travail: x.travail, depuis: x.depuis, avancement: avancementPoste(x),
 			derniere: attendDans(fileLourd, x) ? 'attend son tour : un autre gros travail est en cours (une voix ou un montage), un à la fois pour ne pas ralentir ton ordinateur'
 				: attendDans(file, x) ? 'attend son tour pour le montage (une autre vidéo se monte)' : attendDans(fileVoix, x) ? 'attend son tour pour la voix gratuite (une autre voix se fabrique)' : x.derniere}));
-		e.chef = {actif: chef.actif, connecte: chef.connecte, pause_jusqua: chef.pauseJusqua || null, credits_epuises: !!(chef.pauseJusqua && chef.pauseCredits), panne: !!(chef.pauseJusqua && chef.pausePanne), claude_absent: !chef.connecte && !!chef.claudeAbsent, claude_reparation: reparationClaude?.etat || null, blocage: chef.blocage && Date.now() - chef.blocage.vu < 90000 ? chef.blocage.raison : null, coupe: !!chef.coupe, postes, postes_max: POSTES_MAX, travail: postes[0]?.travail || null, derniere: postes[0]?.derniere || '', depuis: postes[0]?.depuis || null};
+		e.chef = {actif: chef.actif, connecte: chef.connecte, pause_jusqua: chef.pauseJusqua || null, credits_epuises: !!(chef.pauseJusqua && chef.pauseCredits), panne: !!(chef.pauseJusqua && chef.pausePanne), claude_absent: !chef.connecte && !!chef.claudeAbsent, outil_maj: !!chef.outilVieux, claude_reparation: reparationClaude?.etat || null, blocage: chef.blocage && Date.now() - chef.blocage.vu < 90000 ? chef.blocage.raison : null, coupe: !!chef.coupe, postes, postes_max: POSTES_MAX, travail: postes[0]?.travail || null, derniere: postes[0]?.derniere || '', depuis: postes[0]?.depuis || null};
 		// une vidéo validée puis modifiée doit être recontrôlée : la page l'affiche « en attente du contrôle »
 		for (const v of Object.values(e.videos || {})) if (v.controle) v.controle.valide = controleOk(c, v);
 		for (const [id, v] of Object.entries(e.videos || {})) if (enSalle(id) && v && typeof v === 'object') { try { const r = regardees(c, id, v); if (r) v.regardees = r; } catch { /* rien à montrer */ } }
@@ -4472,6 +4493,10 @@ const serveur = http.createServer(async (req, res) => {
 		console.log('  Il travaille en arrière-plan. Pour l’arrêter : « Quitter Clap », dans Coulisses › Aide.');
 		console.log('');
 		if (!SANS_FENETRE) ouvrirNavigateur();
+		// 3.34 : l'outil Claude : ses restes rangés avant tout travail, puis sa version regardée après le démarrage et quatre fois par jour
+		try { outilClaude.ranger(); } catch {}
+		const tourOutil = () => outilClaude.verifier().then((r) => { setTimeout(tourOutil, r === 'attend' ? 60000 : 6 * 3600e3).unref?.(); });
+		setTimeout(tourOutil, 3 * 60000).unref?.();
 		boucleChef();
 		try { if (fs.existsSync(path.join(D, 'cle-elevenlabs.txt')) || process.env.ELEVENLABS_API_KEY) lancerCourt([path.join(RACINE, 'outils', 'voix.py'), '--credits']); } catch {}
 	} else console.log(`Clap est ouvert : ${ADRESSE}`);
@@ -4582,7 +4607,7 @@ function rapportSupport() {
 	const pp = l.comptes[0] ? pilotePret(l.comptes[0].id) : null;
 	const lignes = [
 		`Clap ${versionClap()} (${L.etat === 'ok' ? 'Clap ' + (L.offre === 'pilote' ? 'Pilote' : 'Créateur') : 'licence : ' + (L.etat || 'aucune')}) · ${WIN ? 'Windows' : process.platform === 'darwin' ? 'Mac' : 'Linux'} ${os.release()} · ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`,
-		`Moteur vidéo : ${m.ok ? 'prêt' : 'pas prêt' + (m.manque?.length ? ' (' + m.manque.join(', ') + ')' : '')} · Abonnement d'IA relié : ${chef.connecte === true ? 'oui' : chef.actif ? 'non' : 'Clap ouvert sans son icône'}`,
+		`Moteur vidéo : ${m.ok ? 'prêt' : 'pas prêt' + (m.manque?.length ? ' (' + m.manque.join(', ') + ')' : '')} · Abonnement d'IA relié : ${chef.connecte === true ? 'oui' : chef.actif ? 'non' : 'Clap ouvert sans son icône'}${outilClaude.suivi.version ? ` · outil ${outilClaude.suivi.version}` : ''}`,
 		`Clé ElevenLabs : ${process.env.ELEVENLABS_API_KEY || fs.existsSync(path.join(D, 'cle-elevenlabs.txt')) ? 'oui' : 'non'} · Voix gratuite : ${(() => { const v = etatVoixLibre(); const det = json(FICHIER_VOIX_LIBRE, {}).detail; return v.etat + (v.modele ? ', ' + String(v.modele).split('/').pop() : '') + (v.appareil ? ', ' + v.appareil : '') + (v.carte?.nom ? ', ' + v.carte.nom + (v.carte.calcul ? ' (génération ' + v.carte.calcul + ')' : '') : '') + (v.ram_go ? ', ' + v.ram_go + ' Go de mémoire' : '') + (v.vitesse ? ', ' + v.vitesse + ' s/s' : '') + (v.raison_impossible ? ', impossible : ' + v.raison_impossible : '') + (v.trop_lente ? ', essai trop lent' : '') + (v.carte_a_reessayer ? ', carte à réessayer' : '') + (v.modal?.reliee ? ', Modal relié' : v.modal?.etat === 'erreur' ? ', Modal en erreur' : '') + (v.etat === 'erreur' && det ? ' (' + anonyme(det).slice(-300) + ')' : ''); })()} · Chaînes : ${l.comptes.length}${pp ? ' · Pilote prêt : ' + (pp.pret ? 'oui' : 'non (' + pp.manque.join(' ; ') + ')') : ''}`,
 		erreurs.length ? 'Dernières erreurs :' : 'Aucune erreur récente.',
 		...erreurs.slice(0, 4).map((d) => `- ${String(d.quand || '').slice(0, 16).replace('T', ' ')} ${d.type} : ${String(d.reponse || '').slice(0, 220)}`),

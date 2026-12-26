@@ -263,7 +263,7 @@ describe("Clap 3.29 : la page dit la vraie raison, pour la licence et pour une m
 });
 
 /** le vrai chef d'orchestre, dans un faux atelier : le temps avance à chaque pause, les travaux occupent leur poste un temps donné */
-function atelier({ chef: c0 = {}, file = [] as any[], montees = [] as string[], postesMax = 1, sansFin = false, minutes = 180, compteRepond = () => false }: any) {
+function atelier({ chef: c0 = {}, file = [] as any[], montees = [] as string[], postesMax = 1, sansFin = false, minutes = 180, compteRepond = () => false, outil = { suivi: {} } as any, renouveler = null as any }: any) {
   let t = Date.parse("2026-12-15T08:00:00Z"); const fin = t + minutes * 60000;
   class Horloge extends Date { constructor(...a: any[]) { if (a.length) super(...(a as [any])); else super(t); } static now() { return t; } }
   const chef: any = { postes: new Map(), connecte: true, essaiSceau: 0, ...c0 };
@@ -274,7 +274,7 @@ function atelier({ chef: c0 = {}, file = [] as any[], montees = [] as string[], 
   const b = entre(S, "async function boucleChef()", "// ——— les demandes que le serveur fait lui-même");
   const noms = ["Date", "chef", "pause", "liste", "realignerVoix", "reprendreAbandonnees", "reprendreVoixCoupees", "chargerAuto", "journal", "lancerCourt", "path", "RACINE", "AUTO", "majEnCours", "licenceOk", "recettesPretes",
     "LIC", "RECETTES", "moteurPret", "moteur", "aControler", "attendentLeMoteur", "lancerReparation", "reprendreApresMoteur", "POSTES_MAX", "enAttente", "sansClaude", "peutDemarrer", "lancerDemande", "connecte", "reparerClaude",
-    "ouvrirPoste", "controler", "noterBlocage", "ATTENTE_CONTROLE_MAX"];
+    "ouvrirPoste", "controler", "noterBlocage", "ATTENTE_CONTROLE_MAX", "outilClaude", "renouvelerOutil"];
   const boucle = new Function(...noms, b + "\nreturn boucleChef;")(
     Horloge, chef, pause, () => ({ comptes: [] }), () => {}, () => {}, () => {}, async () => {}, () => {}, async () => {}, path, "/r", null, () => false, () => true, () => true,
     { sceauManquant: () => false, verifier: async () => {} }, { etat: () => "ouvertes" }, () => true, { travail: null, echecA: 0 },
@@ -287,9 +287,27 @@ function atelier({ chef: c0 = {}, file = [] as any[], montees = [] as string[], 
     async () => { appels.push("connecte"); return !!compteRepond(); }, async () => false,
     (cle: string) => { const p = { cle, travail: {}, jusqua: Infinity, apres: () => {} }; chef.postes.set(cle, p); return p; },
     async (k: any, poste: any) => { lances.push(`controle:${k.v.id}`); poste.jusqua = t + 5 * 60000; poste.apres = () => { montees.splice(montees.indexOf(k.v.id), 1); }; },
-    () => {}, 10 * 60000);
+    () => {}, 10 * 60000, outil, () => { appels.push("outil"); renouveler?.(chef, appels); });
   return { boucle, lances, appels, chef };
 }
+
+describe("Clap 3.34 : l'outil Claude change de version sans déranger personne", () => {
+  it("pendant l'échange, rien ne démarre ; juste après, la demande part", async () => {
+    const outil: any = { suivi: { get echange() { return ++this.vu < 6; }, vu: 0 } };
+    const { boucle, lances } = atelier({ file: [{ id: "a", type: "message" }], outil, minutes: 5 });
+    await boucle();
+    expect(outil.suivi.vu).toBeGreaterThan(5); expect(lances).toEqual(["message:a"]);
+  });
+  it("l'outil est trop vieux pour Claude : les demandes attendent sa mise à jour, puis repartent seules", async () => {
+    const etapes: string[] = [];
+    const { boucle, lances, appels, chef } = atelier({ chef: { outilVieux: true }, file: [{ id: "a", type: "message" }], minutes: 10,
+      renouveler: (c: any, A: string[]) => { etapes.push(lances.join()); if (A.length === 4) c.outilVieux = false; } });
+    await boucle();
+    expect(appels.filter((x) => x === "outil")).toHaveLength(4);
+    expect(etapes).toEqual(["", "", "", ""]);   // rien n'est parti avant que l'outil soit à jour
+    expect(lances).toEqual(["message:a"]); expect(chef.outilVieux).toBe(false);
+  });
+});
 
 describe("Clap 3.29 : le contrôleur a son tour, même quand les demandes ne s'arrêtent jamais (« le contrôleur n'intervient plus du tout »)", () => {
   it("un ordinateur à un seul poste, une file de demandes sans fin (Pilote) : les trois vidéos montées sont contrôlées", async () => {

@@ -7,7 +7,7 @@ import React from 'react';
 import config from './courante/config.json';
 
 export type Grains = 'poussiere' | 'braises' | 'neige' | 'bulles' | 'feuilles' | 'etoiles' | 'lucioles' | 'pluie' | 'carres' | 'etincelles' | 'papiers' | 'signes' | 'vitesse' | 'cendres' | 'vapeur';
-export type PassageUnivers = 'bandes' | 'vague' | 'encre' | 'fumee' | 'carres' | 'iris' | 'vitesse' | 'feuilles' | 'page' | 'rideau' | 'etoiles' | 'lumiere';
+export type PassageUnivers = 'bandes' | 'vague' | 'encre' | 'fumee' | 'carres' | 'iris' | 'vitesse' | 'feuilles' | 'page' | 'rideau' | 'etoiles' | 'lumiere' | 'paupieres';
 export type Univers = {decor: string; grains: Grains; lumiere: string; passage: PassageUnivers; signe?: string};
 
 // un signe par sujet, dessiné dans un carré de 100 sur 100 (jamais une image d'émoji : le même dessin sur tous les ordinateurs)

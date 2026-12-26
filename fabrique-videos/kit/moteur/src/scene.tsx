@@ -1,7 +1,7 @@
 import React from 'react';
 import {AbsoluteFill, useCurrentFrame, Easing} from 'remotion';
 import {versNouveau, versAncien} from './temps';
-import {borne, doux, pose, useDureeFilm} from './vie';
+import {borne, doux, pose, useDureeFilm, useDureePlan} from './vie';
 import {
 	Arbre,
 	INK, BLE, KHAKI, FONT, rnd, lin, pop, sortie, Ciel, Soleil, Nuage, Collines, Sol, Ble, Buisson, Mare, Termitiere,
@@ -52,10 +52,10 @@ export const Plan: React.FC<PlanP> = ({debut, fin, cam, fond = '#000', children,
 	const sy = sk ? (rnd(f + 99) - 0.5) * sk : 0;
 	// 3.34 : le passage d'un plan à l'autre. Le geste (à gauche, à droite, vers le haut, vers le bas, ou en plongeant dedans) est celui de la coupe :
 	// le plan qui part et celui qui arrive vont dans le même sens. L'image s'agrandit pendant qu'elle file : elle remplit toujours l'écran
-	// (avant, un décor de la taille de l'écran laissait passer une bande noire). La dernière image de la vidéo reste nette.
-	const film = useDureeFilm(), nb = Math.round((versNouveau(fin) - versNouveau(debut)) * 30);
+	// (avant, un décor de la taille de l'écran laissait passer une bande noire). Le dernier plan, que rien ne suit, reste net jusqu'au bout.
+	const film = useDureeFilm(), reste = useDureePlan() * 30, nb = Math.round((versNouveau(fin) - versNouveau(debut)) * 30);
 	const geste = (coupe: number) => { const g = Math.floor(rnd(Math.round(coupe * 30) + 7) * 6); return g < 2 ? [-1, 0, 0] : g < 4 ? [1, 0, 0] : g === 4 ? [0, rnd(coupe) > 0.5 ? 1 : -1, 0] : [0, 0, 1]; };
-	const eIn = sansEntree ? 1 : pose((f + 0.6) / 13), eOut = versNouveau(fin) > film - 0.12 ? 0 : borne((f - nb + 5) / 5) ** 2.4;
+	const eIn = sansEntree ? 1 : pose((f + 0.6) / 13), eOut = versNouveau(fin) > film - 0.12 || reste > nb + 3 ? 0 : borne((f - nb + 5) / 5) ** 2.4;
 	const [ax, ay, az] = geste(debut), [bx, by, bz] = geste(fin), e1 = 1 - eIn;
 	const glisse = [330 * (-ax * e1 + bx * eOut), 520 * (-ay * e1 + by * eOut)], gros = 1 + (az ? 0.9 : 0.62) * e1 + (bz ? 0.7 : 0.62) * eOut;
 	const vite = Math.max(e1, eOut), flou = vite < 0.02 ? 0 : Math.round(46 * vite), vertical = (e1 > eOut ? ay : by) !== 0, dedans = (e1 > eOut ? az : bz) !== 0;

@@ -44,7 +44,7 @@ export const Legende: React.FC<{texte: string; sous?: string; debut?: number; y?
 	return (
 		<AbsoluteFill style={{alignItems: 'center', paddingTop: y}}>
 			<div style={{textAlign: 'center', width: 960, transform: `scale(${(1 + 0.03 * pose(borne(u / 6))).toFixed(4)})`}}>
-				<div style={{fontFamily: INTER, fontWeight: 900, fontSize: 96, color: '#fff', lineHeight: 1.05, textShadow: '0 8px 30px rgba(0,0,0,.6)'}}><TitreVivant texte={texte} t={u} forts={forts} /></div>
+				<div style={{fontFamily: INTER, fontWeight: 900, fontSize: 96, color: '#fff', lineHeight: 1.05, textWrap: 'balance', textShadow: '0 8px 30px rgba(0,0,0,.6)'} as React.CSSProperties}><TitreVivant texte={texte} t={u} forts={forts} /></div>
 				<div style={{margin: '26px auto 0', height: 10, borderRadius: 5, width: 300 * pose((u - 0.25) / 0.6), background: ACCENT, boxShadow: `0 0 30px ${ACCENT}88`}} />
 				{sous && <div style={{marginTop: 20, fontFamily: INTER, fontWeight: 600, fontSize: 46, color: 'rgba(255,255,255,.92)', textShadow: '0 4px 18px rgba(0,0,0,.6)'}}><TitreVivant texte={sous} t={u - 0.35} pas={0.03} couleur="rgba(255,255,255,.94)" /></div>}
 			</div>
@@ -78,6 +78,9 @@ export const Paupieres: React.FC<{ouvre?: boolean; clins?: number[]}> = ({ouvre 
 /** l'origine d'une expression : la fiche de dictionnaire ; 3.34 : elle se pose sur la table, un surligneur passe sur l'expression, le sens s'écrit mot à mot */
 export const Expression: React.FC<{expression: string; sens: string; nature?: string; debut?: number}> = ({expression, sens, nature = 'expression française', debut = 0}) => {
 	const t = useT(), u = t - (debut <= 0 ? -0.1 : debut), k = pose(borne(u / 0.7)), pages = Array.from({length: 7}, (_, i) => i), dit = '«\u00a0' + expression.replace(/ (\S+)$/, '\u00a0$1') + '\u00a0»';
+	const surligne = <span style={{backgroundImage: 'linear-gradient(transparent 58%, #ffd98a 58%, #ffd98a 92%, transparent 92%)', backgroundRepeat: 'no-repeat', backgroundSize: `${(100 * doux((u - 0.45) / 0.7)).toFixed(1)}% 100%`, WebkitBoxDecorationBreak: 'clone', boxDecorationBreak: 'clone'} as React.CSSProperties}>{dit}</span>;
+	// la loupe : elle arrive quand le sens est écrit (2,6 s), fait un aller, puis un retour, et repart
+	const v = u - 2.6, aller = doux(borne(v / 2.4)) - doux(borne((v - 2.3) / 2.4)), loupe = v < 0 ? 0 : rebond(borne(v / 0.45)) * (1 - doux((v - 4.9) / 0.4)), lx = 13 + 48 * aller, ly = 50 + 21 * Math.sin(v * 1.7 - 1.2);
 	return (
 		<AbsoluteFill style={{alignItems: 'center', justifyContent: 'center', overflow: 'hidden', background: '#efdcc0'}}>
 			<FondVivant tons={['#efdcc0', '#fff8ea', '#d9773b']} grains="papiers" />
@@ -86,7 +89,14 @@ export const Expression: React.FC<{expression: string; sens: string; nature?: st
 			<div style={{width: 900, transform: `perspective(1800px) ${repos(t, 3, 0.9)} translateY(${((1 - k) * 260).toFixed(2)}px) rotateX(${((1 - k) * 34).toFixed(3)}deg) rotate(${(-3.4 * (1 - k) - 1.2).toFixed(3)}deg) scale(${(0.9 + 0.1 * k + 0.02 * borne(u / 6)).toFixed(4)})`, position: 'relative', background: '#fffdf7', borderRadius: 26, padding: '64px 60px', boxShadow: `0 ${(18 + 34 * (1 - k)).toFixed(0)}px 90px rgba(80,50,20,.4)`, border: '2px solid #e6d3b3', overflow: 'hidden'}}>
 				<Reflet t={u - 0.55} duree={1} force={0.9} />
 				<Etiquette texte="L'origine" fond="#d9773b" couleur="#fff" taille={32} />
-				<div style={{marginTop: 34, fontFamily: LILITA_SAFE, fontSize: 104, lineHeight: 1.06, color: '#2a1a10'}}><span style={{backgroundImage: 'linear-gradient(transparent 58%, #ffd98a 58%, #ffd98a 92%, transparent 92%)', backgroundRepeat: 'no-repeat', backgroundSize: `${(100 * doux((u - 0.45) / 0.7)).toFixed(1)}% 100%`, WebkitBoxDecorationBreak: 'clone', boxDecorationBreak: 'clone'} as React.CSSProperties}>{dit}</span></div>
+				<div style={{marginTop: 34, position: 'relative', fontFamily: LILITA_SAFE, fontSize: 104, lineHeight: 1.06, color: '#2a1a10'}}>{surligne}
+					{/* une loupe relit l'expression pendant que la voix raconte : la fiche ne reste jamais figée */}
+					{loupe > 0.01 && <div data-decor data-loupe style={{position: 'absolute', inset: '-40px -60px', padding: '40px 60px', background: '#fffdf7', clipPath: `circle(${(104 * loupe).toFixed(1)}px at ${lx.toFixed(2)}% ${ly.toFixed(2)}%)`, transform: 'scale(1.24)', transformOrigin: `${lx.toFixed(2)}% ${ly.toFixed(2)}%`}}>{surligne}</div>}
+					{loupe > 0.01 && <div data-decor data-loupe style={{position: 'absolute', inset: '-40px -60px'}}><svg viewBox="-160 -160 400 400" style={{position: 'absolute', left: `${lx.toFixed(2)}%`, top: `${ly.toFixed(2)}%`, width: 400, height: 400, marginLeft: -160, marginTop: -160, overflow: 'visible', transform: `scale(${loupe.toFixed(3)})`, transformOrigin: '160px 160px', filter: 'drop-shadow(0 16px 18px rgba(80,45,10,.32))'}}>
+						<path d="M98 98L186 186" stroke="#7a4a22" strokeWidth={34} strokeLinecap="round" /><path d="M104 96L184 176" stroke="#a56b3a" strokeWidth={9} strokeLinecap="round" />
+						<circle r={130} fill="none" stroke="#d9773b" strokeWidth={15} /><circle r={121} fill="none" stroke="#fff" strokeWidth={4} opacity={0.75} /><path d="M-86 -62A106 106 0 0 1 -30 -102" fill="none" stroke="#fff" strokeWidth={13} strokeLinecap="round" opacity={0.7} />
+					</svg></div>}
+				</div>
 				<div style={{marginTop: 14, fontFamily: INTER, fontStyle: 'italic', fontSize: 38, color: '#9a7a55'}}>{nature}</div>
 				<div style={{marginTop: 34, height: 4, borderRadius: 2, background: '#e0c9a3', width: `${100 * pose((u - 0.3) / 0.7)}%`}} />
 				<div style={{marginTop: 30, fontFamily: INTER, fontSize: 48, lineHeight: 1.3, color: '#3b2a1e'}}><TitreVivant texte={sens} t={u - 0.55} pas={0.05} couleur="#3b2a1e" /></div>

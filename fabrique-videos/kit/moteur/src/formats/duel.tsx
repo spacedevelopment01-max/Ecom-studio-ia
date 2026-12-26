@@ -124,7 +124,7 @@ export const Duel: React.FC<{gauche: Combattant; droite: Combattant; criteres: C
 				<AbsoluteFill style={{background: 'repeating-linear-gradient(115deg, transparent 0 70px, rgba(0,0,0,.16) 70px 98px)', backgroundPosition: `${t * 30}px 0`}} />
 			</div>
 			<AbsoluteFill style={{background: 'linear-gradient(180deg, rgba(0,0,0,.35), transparent 18%, transparent 40%, rgba(10,5,2,.88) 47%, rgba(10,5,2,.93) 100%)'}} />
-			<Decor tons={tonsDe(['#140b05', G[2], G[1]])} bas={250} />
+			<Decor tons={tonsDe(['#140b05', G[2], G[1]])} bas={140} />
 			<Particules type="braises" t={t} nombre={26} couleur={ACCENT} />
 			<div style={{position: 'absolute', top: 190, left: 0, width: 1080, textAlign: 'center', fontFamily: INTER, fontWeight: 900, fontStyle: 'italic', fontSize: ft, letterSpacing: -3, lineHeight: 1, color: '#fff',
 				textShadow: '0 6px 0 rgba(0,0,0,.35)', transform: `translateY(${(1 - kt) * -80}px)`, opacity: Math.min(1, kt * 2), whiteSpace: 'nowrap'}}>

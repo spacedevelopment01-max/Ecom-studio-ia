@@ -54,12 +54,12 @@ const Film: React.FC = () => {
 			<TamponDossier t={t} a={T.roi + 0.3} texte="LE ROI S'EN MÊLE" x={430} y={600} fin={T.ete - 0.3} />
 
 			{/* 2. les premières attaques */}
-			<GravureDossier t={t} a={T.ete - 0.1} b={T.temoins - 0.25} image="g1" y={420} legende="Gravure de 1764" />
+			<GravureDossier t={t} a={T.ete - 0.3} b={T.temoins - 0.25} image="g1" y={420} legende="Gravure de 1764" />
 			<TapeDossier t={t} a={T.ete + 0.1} texte="ÉTÉ 1764 — GÉVAUDAN" x={70} y={300} taille={50} fin={T.temoins - 0.25} />
 			<TapeDossier t={t} a={T.bergers} texte={'Attaqués : des bergers,\nsouvent des enfants.'} x={0} y={1200} taille={48} centre largeur={760} fin={T.temoins - 0.25} />
 
 			{/* 3. le portrait de la bête */}
-			<GravureDossier t={t} a={T.temoins - 0.1} b={T.versailles - 0.4} image="g3" y={430} l={860} angle={2} legende="Portrait publié en 1765" />
+			<GravureDossier t={t} a={T.temoins - 0.3} b={T.versailles - 0.4} image="g3" y={430} l={860} angle={2} legende="Portrait publié en 1765" />
 			<TapeDossier t={t} a={T.temoins} texte="CE QUE DISENT LES TÉMOINS :" x={70} y={300} taille={44} fin={T.versailles - 0.4} />
 			<TapeDossier t={t} a={T.grand} texte="Plus grand qu'un loup" x={60} y={1155} taille={50} fin={T.versailles - 0.4} />
 			<FlecheDossier t={t} a={T.grand + 0.2} x1={330} y1={1145} x2={440} y2={900} fin={T.versailles - 0.4} />
@@ -72,7 +72,7 @@ const Film: React.FC = () => {
 			<TapeDossier t={t} a={T.antoine} texte={"2. François Antoine,\n   porte-arquebuse du roi"} x={70} y={1260} taille={46} fond={false} couleur={CREME_DOS} fin={T.septembre - 0.3} />
 
 			{/* 5. l'affaire classée… qui ne l'est pas */}
-			<GravureDossier t={t} a={T.septembre - 0.1} b={T.sauf - 0.1} image="g4" y={430} l={860} angle={-1.5} legende="Antoine abat un grand loup (1765)" />
+			<GravureDossier t={t} a={T.septembre - 0.3} b={T.sauf - 0.1} image="g4" y={430} l={860} angle={-1.5} legende="Antoine abat un grand loup (1765)" />
 			<TapeDossier t={t} a={T.septembre} texte="SEPTEMBRE 1765" x={70} y={300} taille={50} fin={T.sauf - 0.1} />
 			<TapeDossier t={t} a={T.empaille} texte={'Empaillé, exposé à la cour\nde Versailles.'} x={0} y={1170} taille={44} centre largeur={760} fin={T.classee - 0.2} />
 			<TamponDossier t={t} a={T.classee} texte="AFFAIRE CLASSÉE" x={540} y={1240} couleur="#2f6b3a" fin={T.sauf - 0.1} />

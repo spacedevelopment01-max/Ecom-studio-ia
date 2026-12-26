@@ -192,7 +192,7 @@ export const SousTitresA: React.FC<{y?: number; centre?: number; police?: string
 					const vu = !unParUn || tv >= m.s - 0.04, dit = tv >= m.s - 0.04 && tv <= m.e + 0.05;
 					const kk = unParUn ? entreA(tv, m.s - 0.04, m.s + 0.1, 0, 1, Easing.out(Easing.back(2))) : 1;
 					return (
-						<span key={k} style={{display: 'inline-block', margin: `0 ${taille * 0.14 + (dit && grossit > 1 ? m.w.length * taille * 0.55 * (grossit - 1) / 2 : 0)}px`, fontFamily: police, fontWeight: poids, fontSize: taille, letterSpacing: -1, color: dit ? actif : couleur, opacity: vu ? 1 : 0, transform: `scale(${(dit ? grossit : 1) * (0.6 + 0.4 * kk)})`,
+						<span key={k} style={{display: 'inline-block', margin: `0 ${taille * 0.14 + (dit && grossit > 1 ? mots[k].length * taille * 0.55 * (grossit - 1) / 2 : 0)}px`, fontFamily: police, fontWeight: poids, fontSize: taille, letterSpacing: -1, color: dit ? actif : couleur, opacity: vu ? 1 : 0, transform: `scale(${(dit ? grossit : 1) * (0.6 + 0.4 * kk)})`,
 							...(contour ? {WebkitTextStroke: `${Math.round(taille / 7)}px ${contour}`, paintOrder: 'stroke fill', textShadow: '0 6px 24px rgba(0,0,0,.7)'} : {})} as React.CSSProperties}>
 							{mots[k]}
 						</span>

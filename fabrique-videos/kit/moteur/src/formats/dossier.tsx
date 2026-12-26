@@ -137,10 +137,10 @@ export const GravureDossier: React.FC<{t: number; a: number; b: number; image: s
 	const k = ressort(t, a, 140, 15);
 	const o = 1 - entre(t, b, b + 0.35);
 	if (k <= 0.001 || o <= 0) return null;
-	// 3.34 : la photo tombe sur le bureau (elle vient de plus haut, son ombre se resserre), le bureau en tremble, puis on s'approche dedans
+	// 3.34 : la photo tombe sur le bureau (elle vient de plus haut, son ombre se resserre), le bureau en tremble, puis on s'approche dedans ; à la fin, on la retire d'un geste
 	const u = Math.max(0, t - a), tombe = Math.min(1, k), z = (1 + 0.035 * entre(t, a, b)) * (1 + 0.3 * (1 - tombe)), choc = u > 0.16 && u < 0.6 ? Math.sin(u * 60) * 5 * Math.exp(-(u - 0.16) * 9) : 0, dedans = 1 + 0.11 * (1 - Math.exp(-u * 0.32)), lx = 50 + 62 * Math.sin(u * 0.8 - 0.9);
 	return (
-		<div style={{position: 'absolute', left: x - l / 2, top: y - 20, width: l, boxSizing: 'border-box', transform: `translate(${choc.toFixed(1)}px, ${((1 - k) * -90).toFixed(1)}px) rotate(${(angle + 7 * (1 - tombe) + 0.35 * Math.sin(u * 0.7)).toFixed(3)}deg) scale(${z.toFixed(4)})`, opacity: o * Math.min(1, k * 1.5),
+		<div style={{position: 'absolute', left: x - l / 2, top: y - 20, width: l, boxSizing: 'border-box', transform: `translate(${(choc - 260 * (1 - o) ** 2).toFixed(1)}px, ${((1 - k) * -90).toFixed(1)}px) rotate(${(angle + 7 * (1 - tombe) - 6 * (1 - o) + 0.35 * Math.sin(u * 0.7)).toFixed(3)}deg) scale(${z.toFixed(4)})`, opacity: o * Math.min(1, k * 1.5),
 			background: PAPIER_DOS, padding: 18, boxShadow: `0 ${(24 + 60 * (1 - tombe)).toFixed(0)}px ${(50 + 60 * (1 - tombe)).toFixed(0)}px rgba(0,0,0,.6)`}}>
 			<div style={{position: 'relative', overflow: 'hidden'}}>
 				<Img src={media(`medias/gravures/${image}.jpg`)} style={{width: '100%', maxHeight: h, objectFit: l < 600 ? 'cover' : 'contain', objectPosition: 'top', display: 'block', transform: `scale(${dedans.toFixed(4)})`, transformOrigin: '50% 38%'}} />

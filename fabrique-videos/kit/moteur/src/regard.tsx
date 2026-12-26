@@ -149,7 +149,8 @@ function chercher(racine: Element): Defaut[] {
 		const cache = a.st ? b : b.st ? a : dessous, par = a.st ? a : b.st ? b : dessus;
 		noter({q: par.st ? 'sous-titres' : 'texte', t: phrase(cache.e), par: par.st ? undefined : phrase(par.e), y: cache.b.y});
 	}
-	// 3. un texte recouvert en partie par un dessin ou une image posé par-dessus (recouvert en entier : c'est voulu)
+	// 3. un texte recouvert en partie par un dessin ou une image posé par-dessus (recouvert en entier : c'est voulu ; une loupe,
+	// `data-loupe`, remontre les mêmes mots en plus gros)
 	for (const x of T) {
 		if (x.st) continue;
 		const a = penche(x.e), b = redresser(x.b, a); let caches = 0, vus = 0, par = ''; if (!b) continue;
@@ -158,7 +159,7 @@ function chercher(racine: Element): Defaut[] {
 				const [px, py] = tourner(b.x + (b.x2 - b.x) * fx, b.y + (b.y2 - b.y) * fy, a); if (px < 0 || py < 0 || px >= L || py >= H) return null;
 				const P = document.elementsFromPoint(px, py), k = P.indexOf(x.e); if (k < 0) return null;   // à côté des lettres : ce qu'on y voit n'est pas posé sur le texte
 				const sur = P.slice(0, k), v = sur.findIndex(voile);
-				return (v < 0 ? sur : sur.slice(v + 1)).find((p) => !x.e.contains(p) && opaque(p) === true && Math.abs(angle(p) - Math.abs(a)) < 4 && !trait(p, px, py, b.y2 - b.y)) || false;   // posé de travers : un tampon, voulu
+				return (v < 0 ? sur : sur.slice(v + 1)).find((p) => !x.e.contains(p) && !p.closest('[data-loupe]') && opaque(p) === true && Math.abs(angle(p) - Math.abs(a)) < 4 && !trait(p, px, py, b.y2 - b.y)) || false;   // posé de travers : un tampon, voulu
 			});
 			const la = colonne.filter((p) => p !== null), pris = la.filter(Boolean) as Element[]; vus += la.length;
 			// un mot barré d'une bande fine : elle traverse les lettres, le haut et le bas se voient toujours

@@ -118,8 +118,8 @@ export const PLANS: [number, number, React.FC][] = [
 	[23.2, 26.8, () => (
 		<PlanMotion motif="grille">
 			<Partage titreG="La Lune" titreD="Le Soleil" t0={-0.2} y={380} hauteur={620}
-				gauche={<><Pastille e="🌙" x={235} y={225} taille={270} t0={0} /><Mots texte="*1* seconde" y={405} t0={0.7} taille={80} largeur={440} x={15} /></>}
-				droite={<><Soleil x={235} y={225} r={100} /><Mots texte="*8* minutes" y={405} t0={1.6} taille={80} largeur={440} x={15} /></>} />
+				gauche={<><Pastille e="🌙" x={235} y={205} taille={270} t0={0} /><Mots texte="*1* seconde" y={360} t0={0.7} taille={66} largeur={440} x={15} /></>}
+				droite={<><Soleil x={235} y={205} r={100} /><Mots texte="*8* minutes" y={360} t0={1.6} taille={66} largeur={440} x={15} /></>} />
 		</PlanMotion>
 	)],
 	// la chute : une forme qui se transforme (le Soleil devient étoile), la phrase en grand, des étoiles autour

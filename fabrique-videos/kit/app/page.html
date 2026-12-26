@@ -1271,6 +1271,7 @@ function raisonAttente() {
 	if (ch.blocage) return ch.blocage === 'disque' ? 'En attente : le disque de ton ordinateur est plein, je reprends dès qu’il y a de la place' : 'En attente : un autre programme tient un fichier de Clap, je réessaie tout seul';
 	if (E.recettes === 'fermees') return 'En attente : je dois vérifier ta licence une fois avec Internet, puis je m’y mets';
 	if (E.recettes === 'absentes') return 'En attente : il me manque un fichier de Clap (regarde le message en haut de la page)';
+	if (ch.outil_maj) return 'En attente : je mets à jour le programme qui me relie à ton compte Claude (quelques minutes), puis je m’y mets';
 	if (ch.connecte === false) return ch.claude_absent ? 'En attente : il me manque un programme, je le remets tout seul, puis je m’y mets' : 'En attente : Clap n’est plus relié à ton compte Claude, je m’y mets dès qu’il l’est';
 	if (ch.pause_jusqua && new Date(ch.pause_jusqua).getTime() > Date.now()) return ch.panne ? `En attente : ton compte Claude ne répond pas pour l’instant, je réessaie tout seul ${heureReprise(true)}`
 		: ch.credits_epuises ? `En attente : ton compte Claude n’a plus de crédit d’utilisation, je réessaie tout seul ${heureReprise(true)}` : `En attente : ton forfait Claude a atteint sa limite, je m’y mets ${heureReprise(true)}`;
@@ -1305,6 +1306,7 @@ function attenteControle(k) {
 	if (ch.blocage) return ch.blocage === 'disque' ? 'En attente : le disque de ton ordinateur est plein, le contrôleur reprend dès qu’il y a de la place' : 'En attente : un autre programme tient un fichier de Clap, le contrôleur réessaie tout seul';
 	if (E.recettes === 'fermees') return 'En attente : je dois vérifier ta licence une fois avec Internet, le contrôleur passe juste après';
 	if (E.recettes === 'absentes') return 'En attente : il me manque un fichier de Clap (regarde le message en haut de la page)';
+	if (ch.outil_maj) return 'En attente : je mets à jour le programme qui me relie à ton compte Claude (quelques minutes), le contrôleur passe juste après';
 	if (ch.pause_jusqua && new Date(ch.pause_jusqua).getTime() > Date.now()) return ch.panne
 		? `En attente : ton compte Claude ne répond pas pour l’instant (une panne passagère, ou ta connexion à Internet), le contrôleur réessaie tout seul ${heureReprise(true)}`
 		: ch.credits_epuises
@@ -2027,6 +2029,7 @@ function bibliothequePleine(err) {
 	return `<div style="display:grid;gap:6px"><p class="note">Tes voix ElevenLabs : retire celle dont tu ne te sers plus, ${apresRetrait}. Celles qui servent à tes chaînes ne se retirent pas ici.</p>${L.map((x) => `<div class="cle"><span style="flex:1;min-width:0"><b>${h(x.nom)}</b>${x.description ? `<br><small class="note">${h(x.description)}</small>` : ''}</span>${x.chaines.length ? `<span class="puce">sert à ${h(x.chaines.join(', '))}</span>` : `<button type="button" class="btn btn-discret btn-petit" data-a="retirerVoixEleven" data-id="${h(x.id)}" data-nomv="${h(x.nom)}" ${g}>La retirer</button>`}</div>`).join('')}</div>`;
 }
 function rienNeBouge() {
+	if (E.chef?.outil_maj) return 'Je mets à jour le programme qui me relie à ton compte Claude : je reprends tout seul dans quelques minutes.';
 	if (E.chef?.pause_jusqua && new Date(E.chef.pause_jusqua).getTime() > Date.now()) return E.chef.panne ? `Ton compte Claude ne répond pas pour l’instant : je réessaie tout seul ${heureReprise(true)}.` : E.chef.credits_epuises ? `Ton compte Claude n’a plus de crédit d’utilisation : je réessaie tout seul ${heureReprise(true)}.` : `Ton forfait Claude a atteint sa limite : je reprends tout seul ${heureReprise(true)}.`;
 	if (!E.chef?.actif) return 'Rien ne bouge ? Ouvre Clap avec son icône.';
 	if (postesPleins()) return 'Je finis d’abord d’autres demandes : la tienne suit.';
@@ -2101,7 +2104,8 @@ function bandeaux() {
 	let s = '';
 	// 3.29 : « Réessayer maintenant » (le client a rechargé son compte ou changé de forfait : il n'attend plus l'heure lue)
 	const reessayer = ' <button type="button" class="btn btn-ligne btn-petit" data-a="reessayerClaude">Réessayer maintenant</button>';
-	if (E.chef?.pause_jusqua && new Date(E.chef.pause_jusqua).getTime() > Date.now()) s += E.chef.panne
+	if (E.chef?.outil_maj) s += '<div class="message craie"><b>Je mets à jour le programme qui me relie à ton compte Claude.</b> Quelques minutes, avec Internet : tes demandes attendent, rien n’est perdu ni payé en plus, et je reprends tout seul.</div>';
+	else if (E.chef?.pause_jusqua && new Date(E.chef.pause_jusqua).getTime() > Date.now()) s += E.chef.panne
 		? `<div class="message craie"><b>Ton compte Claude ne répond pas pour l’instant.</b> C’est une panne passagère, ou ta connexion à Internet : tes demandes attendent, rien n’est perdu ni payé en plus, et je réessaie tout seul ${heureReprise(true)}.${reessayer}</div>`
 		: E.chef.credits_epuises
 		? `<div class="message craie"><b>Ton compte Claude n’a plus de crédit d’utilisation pour l’instant.</b> Tes demandes attendent, rien n’est perdu ni payé en plus : je réessaie tout seul ${heureReprise(true)}. Pour reprendre plus tôt, regarde ton forfait sur claude.ai (sa limite se renouvelle d’elle-même), puis clique « Réessayer maintenant ». La vérification de ton installation et la voix gratuite, elles, marchent sans lui.${reessayer}</div>`

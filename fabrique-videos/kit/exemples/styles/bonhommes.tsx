@@ -61,8 +61,8 @@ export const PLANS: [number, number, React.FC][] = [
 	// des données dessinées
 	[23, 29, () => (
 		<PlanBh fond="papier" titre="Ton cœur dans la journée" surligne="journée">
-			<CourbeBh x={150} y={480} w={780} h={420} points={[0.3, 0.25, 0.5, 0.45, 0.9, 0.4, 0.35]} axeY="battements" axeX="heures" point="le sport !" />
-			<BarresBh x={160} y={1000} w={760} h={300} valeurs={[{nom: 'repos', valeur: 70}, {nom: 'marche', valeur: 100}, {nom: 'course', valeur: 160}]} debut={2} />
+			<CourbeBh x={150} y={470} w={780} h={390} points={[0.3, 0.25, 0.5, 0.45, 0.9, 0.4, 0.35]} axeY="battements" axeX="heures" point="le sport !" />
+			<BarresBh x={160} y={950} w={760} h={290} valeurs={[{nom: 'repos', valeur: 70}, {nom: 'marche', valeur: 100}, {nom: 'course', valeur: 160}]} debut={2} />
 		</PlanBh>
 	)],
 	// un mème : « ce que tu crois / la réalité »

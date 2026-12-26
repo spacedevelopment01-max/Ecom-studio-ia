@@ -148,7 +148,7 @@ export const GrosTitre: React.FC<{texte: string; debut?: number; taille?: number
 	const t = useT(), v = 1 + 0.02 * pose(borne((t - debut) / 5));
 	return (
 		<AbsoluteFill style={{alignItems: 'center', paddingTop: y, pointerEvents: 'none'}}>
-			<div style={{width: 960, textAlign: 'center', fontFamily: police, fontWeight: 900, fontSize: taille, lineHeight: 1.08, color: couleur, textShadow: '0 6px 0 rgba(0,0,0,.35), 0 18px 40px rgba(0,0,0,.45)', transform: `scale(${v.toFixed(4)})`}}><TitreVivant texte={texte} t={t - debut} couleur={couleur} forts={forts} /></div>
+			<div style={{width: 960, textAlign: 'center', textWrap: 'balance', fontFamily: police, fontWeight: 900, fontSize: taille, lineHeight: 1.08, color: couleur, textShadow: '0 6px 0 rgba(0,0,0,.35), 0 18px 40px rgba(0,0,0,.45)', transform: `scale(${v.toFixed(4)})`} as React.CSSProperties}><TitreVivant texte={texte} t={t - debut} couleur={couleur} forts={forts} /></div>
 		</AbsoluteFill>
 	);
 };
