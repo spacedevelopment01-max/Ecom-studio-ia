@@ -81,6 +81,27 @@ export const peindre = (nom: string, teintes: string[]): HTMLCanvasElement | nul
 	} else for (let i = 0; i < p.length; i += 4) { const q = p[i] + GRAIN[(i >> 2) % 4099], v = (q < 0 ? 0 : q > 255 ? 255 : q) * 3; p[i] = A[v]; p[i + 1] = A[v + 1]; p[i + 2] = A[v + 2]; }
 	x.putImageData(d, 0, 0); PEINTES.set(cle, c); return c;
 };
+const COLOREES = new Map<string, HTMLCanvasElement>();
+/** une image en vraies couleurs dont une partie prend la couleur voulue (le couvercle d'un bocal, la peau d'un avocat, un mur) : `repere` dit laquelle, en clair ; cette partie est rangée en gris (0,70 = la couleur telle quelle) */
+export const colorer = (im: HTMLImageElement, repere: HTMLImageElement, teinte: string): HTMLCanvasElement => {
+	const cle = `${im.src}|${teinte}`, deja = COLOREES.get(cle); if (deja) { COLOREES.delete(cle); COLOREES.set(cle, deja); return deja; }
+	const l = im.naturalWidth, h = im.naturalHeight, c = toileDe(l, h), x = c.getContext('2d', {willReadFrequently: true})!, c2 = toileDe(l, h), y = c2.getContext('2d', {willReadFrequently: true})!; x.drawImage(im, 0, 0); y.drawImage(repere, 0, 0, l, h);
+	const d = x.getImageData(0, 0, l, h), p = d.data, r = y.getImageData(0, 0, l, h).data, G = gamme(teinte);
+	for (let i = 0; i < p.length; i += 4) {
+		const m = r[i] < 6 ? 0 : r[i] > 249 ? 1 : r[i] / 255; if (!m || !p[i + 3]) continue;
+		const q = p[i] * 0.2126 + p[i + 1] * 0.7152 + p[i + 2] * 0.0722 + GRAIN[(i >> 2) % 4099], v = Math.round(q < 0 ? 0 : q > 255 ? 255 : q) * 3;
+		p[i] += (G[v] - p[i]) * m; p[i + 1] += (G[v + 1] - p[i + 1]) * m; p[i + 2] += (G[v + 2] - p[i + 2]) * m;
+	}
+	x.putImageData(d, 0, 0); if (COLOREES.size > 48) COLOREES.delete(COLOREES.keys().next().value as string); COLOREES.set(cle, c); return c;
+};
+/** la même image, tout entière : `ombre` = sa silhouette sombre au bord doux (à coucher sur une table), `glace` = prise dans le givre */
+export const baigner = (im: HTMLImageElement, quoi: 'ombre' | 'glace'): HTMLCanvasElement => {
+	const cle = `${im.src}|${quoi}`, deja = COLOREES.get(cle); if (deja) { COLOREES.delete(cle); COLOREES.set(cle, deja); return deja; }
+	const k = quoi === 'ombre' ? 0.375 : 1, l = Math.round(im.naturalWidth * k), h = Math.round(im.naturalHeight * k), c = toileDe(l, h), g = c.getContext('2d')!; g.imageSmoothingQuality = 'high';
+	if (quoi === 'ombre') { g.filter = 'blur(3px)'; g.drawImage(im, 0, 0, l, h); g.filter = 'none'; g.globalCompositeOperation = 'source-in'; g.fillStyle = '#2a1408'; g.fillRect(0, 0, l, h); }
+	else { g.filter = 'saturate(.25) brightness(1.25)'; g.drawImage(im, 0, 0, l, h); g.filter = 'none'; g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(150,212,244,.5)'; g.fillRect(0, 0, l, h); g.fillStyle = '#ffffff'; for (let i = 0; i < 900; i++) { const a = (i * 0.61803) % 1, b = (i * 0.7548) % 1; g.globalAlpha = 0.2 + 0.6 * ((i * 0.37) % 1); g.fillRect(a * l, b * h, 1 + (i % 3), 1 + ((i >> 2) % 3)); } g.globalAlpha = 1; }
+	COLOREES.set(cle, c); return c;
+};
 /** l'ombre que le cadre d'une vitrine fait tomber sur ce qu'on pose au fond : du noir, plus ou moins transparent */
 const OMBRES = new Map<string, HTMLCanvasElement>();
 const ombreDuCreux = (nom: string): HTMLCanvasElement | null => {

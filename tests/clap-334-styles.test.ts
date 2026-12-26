@@ -129,11 +129,11 @@ describe.skipIf(!navigateur)("3.34 : les styles, dans un vrai navigateur", () =>
     expect(Math.abs((s2 - s1) - (a2 - a1)), "la même vitesse").toBeLessThan(16); expect(s2 - s1).toBeGreaterThan(50); expect(a4 - a3, "arrivée, elle ne bouge plus").toBeLessThan(12); expect(s4).toBeGreaterThan(s3 + 100); expect(s4).toBeGreaterThan(a4 + 300);
     await montrer("course", 2.4); expect(await texte("fini")).not.toBeNull(); expect(await texte("long")).toBeNull(); await montrer("course", 4.6); expect((await texte("long")).x2).toBeLessThan(1000);
   });
-  it("l'astuce : l'eau saute quand l'œuf tombe, jamais avant ; le couvercle ouvert ne cache ni le titre ni les étapes ; la table se retire", async () => {
+  it("l'astuce : l'eau saute quand l'œuf tombe, jamais avant ; le couvercle ouvert ne cache ni le titre ni les étapes", async () => {
     const gouttes = async (t: number) => { await montrer("bocal", t); return appel("combien", 'circle[fill="#8fd6ff"]'); };
     expect(await gouttes(0.8)).toBe(0); expect(await gouttes(1.2)).toBeGreaterThan(6); expect(await gouttes(2.4)).toBe(0);
     const c = await element("[data-couvercle]"), titre = await texte("en quelques secondes"), etape = await texte("secouer"); expect(titre.y2).toBeLessThan(c.y); expect(etape.y2).toBeLessThan(c.y); expect(c.x2).toBeLessThan(1000);
-    expect(await appel("combien", '[fill="url(#table-a)"]')).toBe(1); await montrer("sansTable", 1); expect(await appel("combien", '[fill="url(#table-a)"]')).toBe(0); expect((await element('circle[fill="#ffa51f"]')).l, "l'œuf coupé montre son jaune").toBeGreaterThan(100);
+    await montrer("sansTable", 1); expect((await element('image[href*="ast-oeuf-coupe"]')).l, "l'œuf coupé montre son jaune").toBeGreaterThan(100);   // la table qui se retire : clap-334-astuce, sur la photo de l'écran
   });
   it("et si… : le constat remonte tout seul au-dessus des sous-titres, aussi grand que ses mots le permettent ; une hauteur voulue est gardée", async () => {
     await montrer("constat", 2.5); const c = await texte("après la pleine lune"); expect(c.y2).toBeLessThan(1400); expect(c.taille).toBeGreaterThanOrEqual(64); expect(c.x).toBeGreaterThan(110); expect(c.x2).toBeLessThan(970);

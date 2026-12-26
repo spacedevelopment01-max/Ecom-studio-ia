@@ -257,7 +257,7 @@ const marcher = (racine, ops, clips, images, html, legs = null, tour = null) => 
 			// `pathLength` : un trait qui se dessine tout seul donne ses tirets en parts de sa longueur
 			if (e.hasAttribute('pathLength') && e.getTotalLength) q.unite = e.getTotalLength() / (parseFloat(e.getAttribute('pathLength')) || 1);
 			if (nom === 'text') { ops.push({texte: e, m, q}); continue; }
-			if (nom === 'image') { const I = images(e.getAttribute('href') || e.getAttribute('xlink:href') || ''); if (I) ops.push({image: I, e, m, q}); continue; }
+			if (nom === 'image') { const I = images(e.getAttribute('href') || e.getAttribute('xlink:href') || '', e.getAttribute('data-teinte')); if (I) ops.push({image: I, e, m, q}); continue; }
 			const s = silhouette(e, nom); if (!s) continue; if (s.x || s.y) m.translateSelf(s.x, s.y); if (s.tour) m.rotateSelf((s.tour * 180) / Math.PI); ops.push({s, m, q});
 		}
 	};

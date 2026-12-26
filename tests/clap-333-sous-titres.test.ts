@@ -125,7 +125,7 @@ describe.skipIf(!navigateur)("3.33 : les styles qui dessinent leurs sous-titres,
           const photo = document.querySelector('[data-photo]'); if (photo) return boite(photo);
           const e = document.querySelector('[data-sous-titres]'); if (!e) return null;
           const mots = [...e.querySelectorAll('span')].filter((s) => !/ODETTE/i.test(s.textContent) || nom !== 'miniserie').map((s) => ({t: s.textContent, ...boite(s), taille: parseFloat(getComputedStyle(s).fontSize)}));
-          const carte = [...document.querySelectorAll('div')].find((d) => /Laisse/.test(d.textContent) && getComputedStyle(d).borderRadius === '40px');
+          const carte = [...document.querySelectorAll('svg')].filter((d) => /Laisse/.test(d.textContent)).flatMap((d) => [...d.querySelectorAll('rect[width="820"]')])[0];   // le carton lui-même
           return {...boite(e), mots, lignes: new Set(mots.map((m) => Math.round((m.y + m.y2) / 40))).size, carte: carte && boite(carte), objets: [...document.querySelectorAll('[data-objet]')].map((o) => boite(o).y)};
         };`,
       resolveDir: path.join(M, "src"), loader: "tsx" },

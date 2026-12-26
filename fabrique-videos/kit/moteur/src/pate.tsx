@@ -4,7 +4,7 @@
 import React, {createContext, useContext, useLayoutEffect, useRef, useState} from 'react';
 import {continueRender, delayRender, staticFile, useCurrentFrame} from 'remotion';
 import {modeler} from './argile';
-import {fichierEmo} from './relief';
+import {baigner, colorer, fichierEmo} from './relief';
 import {MATIERE, type Matiere} from './identite';
 
 // ---------- les images posées dans un dessin : le montage attend qu'elles soient là ----------
@@ -42,6 +42,7 @@ const teindre = (c: HTMLCanvasElement, bain: string) => { const o = OMBRE || (OM
  * `portee` : l'ombre de tout le dessin sur ce qui est derrière lui. `bain` : un filtre de couleur (« sepia(.6) »).
  * `elan` : [agrandissement, x, y] que le dessin ne subit qu'un instant (l'arrivée et le départ d'un plan) : rien n'est resculpté pour lui.
  * Dans le dessin, `data-argile` sur un élément : "rien" (pas sculpté du tout), "plat" (peint à plat), "fin" (à peine en relief : un motif sur un mur, une affiche), "verre" (brillant).
+ * Une image de la réserve se pose avec `<image href={staticFile('objets/…webp')}>` ; `data-teinte="#couleur"` colore la partie que son repérage désigne ; `"ombre"` en fait la silhouette sombre et douce (une ombre à coucher sur une table), `"glace"` la couvre de givre.
  */
 export const Argile: React.FC<{viewBox: string; largeur: number; hauteur: number; marge?: Marge; html?: string; gros?: number; ombre?: number; portee?: Portee; bain?: string; fond?: string; fixe?: boolean; elan?: [number, number, number] | null; matiere?: Matiere; style?: React.CSSProperties; styleToile?: React.CSSProperties; children?: React.ReactNode}> = ({viewBox, largeur, hauteur, marge = 0, html, gros, ombre, portee, bain, fond, fixe, elan, matiere: voulue, style, styleToile, children}) => {
 	const donnee = useContext(MatiereCtx), matiere = voulue || donnee || MATIERE;
@@ -64,7 +65,9 @@ export const Argile: React.FC<{viewBox: string; largeur: number; hauteur: number
 		const cle = [L, H, x0, y0, polices, gros, ombre, portee, bain, fond, elan, matiere, viewBox].join('|'); if (guet.current && guet.current.takeRecords().length) fait.current = ''; if (fait.current === cle) return;
 		if (c.width !== L || c.height !== H) { c.width = L; c.height = H; } c.style.left = `${x0}px`; c.style.top = `${y0}px`; c.style.width = `${l}px`; c.style.height = `${v}px`;
 		const manque = new Set<string>(), prendre = (u: string | null) => { if (!u) return null; const i = IMAGES.get(u); if (i === undefined) manque.add(u); return i || null; };
-		const k = kk * res, ok = modeler(s, c, {res: k, dx: -x0 * res - vb[0] * k, dy: -y0 * res - vb[1] * k, gros, ombre, fond, elan, matiere, polices, manque, html: true, images: prendre, objet: (e) => prendre(objetDe(e))}); if (ok && bain) teindre(c, bain); if (ok && portee) tomber(c, portee, res);
+		// `data-teinte` : la partie marquée par le repérage de l'image (« …-r.webp ») prend cette couleur
+		const peinte = (u: string, teinte?: string | null) => { const i = prendre(u); if (!teinte) return i; if (teinte === 'ombre' || teinte === 'glace') return i ? baigner(i, teinte) : null; const r = prendre(u.replace(/\.webp$/, '-r.webp')); return i && r ? colorer(i, r, teinte) : i; };
+		const k = kk * res, ok = modeler(s, c, {res: k, dx: -x0 * res - vb[0] * k, dy: -y0 * res - vb[1] * k, gros, ombre, fond, elan, matiere, polices, manque, html: true, images: peinte, objet: (e) => prendre(objetDe(e))}); if (ok && bain) teindre(c, bain); if (ok && portee) tomber(c, portee, res);
 		// un morceau de page posé dans le dessin (`foreignObject`) reste à l'écran, par-dessus : seules les formes se cachent
 		const page = ok && s.querySelector('foreignObject') !== null; if (page) regleTri(); s.toggleAttribute('data-tri', page); s.style.opacity = ok && !page ? '0' : '1'; s.style.filter = ok && !page ? '' : String(styleToile?.filter || ''); c.style.display = ok ? 'block' : 'none';
 		if (manque.size) { const a = delayRender('les objets du dessin'); Promise.all([...manque].map(demander)).then(() => { refaire((n) => n + 1); requestAnimationFrame(() => continueRender(a)); }); }
