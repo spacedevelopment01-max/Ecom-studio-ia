@@ -135,34 +135,57 @@ def composantes(m):
     return out, len(vals)
 
 
-def modele():
-    if not MODELE.exists():
-        MODELE.parent.mkdir(parents=True, exist_ok=True)
-        print('Je télécharge le modèle de détourage (une seule fois, environ 220 Mo)…', flush=True)
-        tmp = MODELE.with_suffix('.part')
-        with urllib.request.urlopen(urllib.request.Request(MODELE_URL, headers=ENTETES), timeout=600) as r, open(tmp, 'wb') as o:
+MODELE_LEGER = RACINE / 'donnees' / 'modeles' / 'detourage-leger.onnx'   # ISNet (Apache 2.0) : un peu moins fin, 5 fois moins de mémoire
+MODELE_LEGER_URL = 'https://github.com/danielgatis/rembg/releases/download/v0.0.0/isnet-general-use.onnx'
+
+
+def peu_de_memoire():
+    """3.34 : le grand modèle prend 7 Go de mémoire pour UNE photo : sur un ordinateur de 8 Go, tout se met à ramer et Clap ne répond
+    plus. Sous 14 Go (ou si on ne sait pas), c'est le modèle léger (1,5 Go) qui découpe."""
+    try:
+        import systeme; g = systeme.memoire_go()
+    except Exception: g = None
+    return not g or g < 14
+
+
+def modele(leger=False):
+    f, url, mo = (MODELE_LEGER, MODELE_LEGER_URL, 180) if leger else (MODELE, MODELE_URL, 220)
+    if not f.exists():
+        f.parent.mkdir(parents=True, exist_ok=True)
+        print(f'Je télécharge le modèle de détourage (une seule fois, environ {mo} Mo)…', flush=True)
+        tmp = f.with_suffix('.part')
+        with urllib.request.urlopen(urllib.request.Request(url, headers=ENTETES), timeout=60 if leger else 600) as r, open(tmp, 'wb') as o:
+            attendu = int(r.headers.get('Content-Length') or 0)
             while True:
                 b = r.read(1 << 20)
                 if not b: break
                 o.write(b)
-        tmp.replace(MODELE)
+        if attendu and tmp.stat().st_size != attendu: tmp.unlink(); raise OSError('le modèle de détourage est arrivé incomplet')
+        tmp.replace(f)
     import onnxruntime as ort
-    return ort.InferenceSession(str(MODELE), providers=['CPUExecutionProvider'])
+    o = ort.SessionOptions(); o.enable_cpu_mem_arena = False; o.enable_mem_pattern = False   # la mémoire est rendue après chaque photo
+    return ort.InferenceSession(str(f), o, providers=['CPUExecutionProvider'])
 
 
-def detourer(im):
-    """Détourage BiRefNet : rend l'image avec la transparence autour du sujet."""
-    s = modele()
+_ouverts = {}
+def masque(im, leger=None):
+    """où est le sujet d'une image : 0 (le fond) à 1 (le sujet), à la taille de l'image"""
+    leger = peu_de_memoire() if leger is None else leger
+    s = _ouverts.get(leger) or _ouverts.setdefault(leger, modele(leger))
     rgb = im.convert('RGB')
     x = np.asarray(rgb.resize((1024, 1024), Image.LANCZOS)).astype(np.float32) / 255.0
-    x = (x - np.array([0.485, 0.456, 0.406], np.float32)) / np.array([0.229, 0.224, 0.225], np.float32)
-    x = x.transpose(2, 0, 1)[None].astype(np.float32)
-    p = s.run(None, {s.get_inputs()[0].name: x})[0][0, 0]
-    p = 1 / (1 + np.exp(-p))
+    x = x - 0.5 if leger else (x - np.array([0.485, 0.456, 0.406], np.float32)) / np.array([0.229, 0.224, 0.225], np.float32)
+    p = s.run(None, {s.get_inputs()[0].name: x.transpose(2, 0, 1)[None].astype(np.float32)})[0][0, 0]
+    if not leger: p = 1 / (1 + np.exp(-p))
     p = (p - p.min()) / max(p.max() - p.min(), 1e-6)
-    m = Image.fromarray((p * 255).astype(np.uint8)).resize(rgb.size, Image.LANCZOS)
+    return np.asarray(Image.fromarray((p * 255).astype(np.uint8)).resize(rgb.size, Image.LANCZOS)).astype(np.float32) / 255
+
+
+def detourer(im, leger=None):
+    """L'image avec la transparence autour du sujet."""
+    m = Image.fromarray((masque(im, leger) * 255).round().astype(np.uint8))
     m = m.point(lambda v: 0 if v < 60 else (255 if v > 200 else int((v - 60) * 255 / 140)))
-    out = rgb.convert('RGBA'); out.putalpha(m)
+    out = im.convert('RGB').convert('RGBA'); out.putalpha(m)
     return out
 
 

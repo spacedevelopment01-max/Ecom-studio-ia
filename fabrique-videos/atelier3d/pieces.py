@@ -84,6 +84,24 @@ def metre():
     scene(270, 250, (50, 40, 80, 80), 84); b = plaque_murale(2.5, 2.3, 0.66, 1.0, 0.20, mat(0.46, 0.2)); b.location.z = 0.05; g = plaque_murale(2.62, 0.34, 0.12, 1.06, 0.06, mat(0.5, 0.1)); g.location.z = -0.80
     r = cylindre(0.70, 0.30, 0.05); poser(r, 0.0, -0.93, 0.26, 90, m=mat(0.3, 0.5)); q = tore(0.70, 0.05); poser(q, 0.0, -1.06, 0.26, 90, m=matiere('bague', '#d8d8d8', 0.25, 0, 0.9)); l = boite(0.34, 0.5, 0.42, 0.06); poser(l, -1.28, -0.55, -0.98, m=matiere('fer', '#d8d8d8', 0.3, 0, 0.9))
     deux(O / 'metre', [[b], [r], [g, l, q]], {'face': face(2.5, 2.3 / COS, -1.0)})
+def loupe():
+    """une grande loupe, vue de face : son verre est vide (le moteur y montre ce qu'elle grossit)"""
+    scene(740, 740, (60, 50, 110, 130), 84, 0); x, z = -0.67, 0.67; q = math.cos(R(45))
+    a = tore(2.74, 0.23); poser(a, x, -0.62, z, 90, e=(1, 1, 1.15), m=mat(0.3, 0.6)); b = tore(2.50, 0.07); poser(b, x, -0.80, z, 90, m=matiere('bague', '#d8d8d8', 0.22, 0, 0.9))
+    c = cylindre(0.24, 0.7, 0.05); poser(c, x + 3.24 * q, -0.62, z - 3.24 * q, 0, -45, 0, m=matiere('col', '#d8d8d8', 0.22, 0, 0.9)); m = cylindre(0.38, 2.1, 0.16); poser(m, x + 4.5 * q, -0.62, z - 4.5 * q, 0, -45, 0, m=mat(0.34, 0.5))
+    deux(O / 'loupe', [[a, m], [b, c]], {'face': face(7.4, 7.4, -0.6), 'dedans': face(5.02, 5.02, -0.6, x, z)})
+def feuille():
+    """une feuille de papier posée sur la table : deux coins se relèvent un peu ; elle s'étire à la taille du texte"""
+    scene(900, 520, (90, 70, 130, 150), 96, 0, 0.55); n, q = 240, 140; L, H = 9.0, 5.2; V, F = [], []
+    lisse = lambda v: (lambda w: w * w * (3 - 2 * w))(max(0.0, min(1.0, v)))
+    for j in range(q + 1):
+        for i in range(n + 1):
+            x, z = -L / 2 + L * i / n, -H / 2 + H * j / q; d = ((L / 2 - x) + (z + H / 2)) / 1.9; e = ((x + L / 2) + (H / 2 - z)) / 1.5; b = 0.03 * math.sin(x * 3.1) * lisse((abs(z) - 1.9) / 0.7)
+            V.append((x - 0.10 * lisse(1 - d), -0.05 - 0.62 * lisse(1 - d) ** 1.4 - 0.30 * lisse(1 - e) ** 1.4 - abs(b), z + 0.10 * lisse(1 - d)))
+    for j in range(q):
+        for i in range(n): k = j * (n + 1) + i; F.append((k, k + 1, k + n + 2, k + n + 1))
+    me = bpy.data.meshes.new('feuille'); me.from_pydata(V, [], F); o = bpy.data.objects.new('feuille', me); bpy.context.scene.collection.objects.link(o); lisse_ = [setattr(p, 'use_smooth', True) for p in me.polygons]
+    o.data.materials.append(matiere('papier', '#d8d8d8', 0.92, 0, bosse=(140, 0.05))); deux(O / 'feuille', [[o]], {'face': face(9.0, 5.2, -0.05), 'coins': [230, 190, 330, 350]})
 def epingle():
     """l'épingle d'une carte : une boule sur sa tige, plantée de biais, avec son ombre"""
     neuf(460, 340, 96); ciel('#ffffff', 0.42); aire(-8, -9, 15, 1150, 3.4); aire(9, -9, 6, 120, 8, '#e4eaff'); c = camera(0.9, -14, 26, (0.9, 0.95, 0), ortho=4.6); c.data.sensor_fit = 'AUTO'; attrape_ombre(plan(60, 60, 0, 0, 0))

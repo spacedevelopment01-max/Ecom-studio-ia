@@ -13,6 +13,7 @@ import {Regard} from './regard';
 import {Insecables} from './insecable';
 import {Coupes, DUREE_ENCHAINE, Elan, Enchaine, PASSAGE_APRES, PASSAGE_AVANT, SignaturePassage, liens, rebond} from './vie';
 import {PALETTES} from './formats/base';
+import {Piece} from './relief';
 
 const FPS = 30;
 /** entre 0,92 et 1,08, toujours la même pour un son à un moment donné (le rendu est le même à chaque fois) */
@@ -81,24 +82,35 @@ const motDit = (t: number, m: Mot, taille: number) => {
 	const k = u < 0.3 ? rebond(u / 0.3) : 1 - (u - 0.3) / 0.7, large = Math.max(1, m.w.length * taille * 0.52);
 	return `translateY(${(-0.07 * taille * k).toFixed(2)}px) scale(${(1 + Math.min(0.12, 14 / large) * k).toFixed(4)})`;
 };
+/** 3.34, « Histoires à l'écran » : chaque phrase est écrite sur une vraie feuille de papier, qui tombe sur la précédente ; l'encre fonce sous la voix */
+const PAGE = {l: 956, corps: 86, ligne: 103, police: 'Caladea, Georgia, serif'};
+const lignesDePage = (gr: Mot[]) => {
+	regle = regle || document.createElement('canvas').getContext('2d'); const L: Mot[][] = [[]]; let x = 0; if (!regle) return [gr];
+	regle.font = `700 ${PAGE.corps}px ${PAGE.police}`; const larges = gr.map((m) => regle!.measureText(m.w).width), total = larges.reduce((s, w) => s + w + 22, -22), n = Math.ceil(total / (PAGE.l - 132)), vise = Math.min(PAGE.l - 132, Math.max(...larges, (total / n) * 1.12));   // des lignes de longueurs proches
+	gr.forEach((m, i) => { if (x && x + 22 + larges[i] > vise) { L.push([]); x = 0; } L[L.length - 1].push(m); x += (x ? 22 : 0) + larges[i]; });
+	return L;
+};
+const Pages: React.FC<{t: number}> = ({t}) => {
+	let n = GROUPES.length && GROUPES[0][0].s < 0.8 ? 0 : -1; GROUPES.forEach((gr, i) => { if (t >= gr[0].s - 0.12) n = i; }); if (n < 0) return null;   // la première phrase est là dès la première image
+	const dernier = GROUPES[n], fin = dernier[dernier.length - 1].e + 2.4; if (t > fin) return null;
+	return (
+		<AbsoluteFill>
+			{[n - 2, n - 1, n].filter((i) => i >= 0 && GROUPES[i][GROUPES[i].length - 1].e > t - 9).map((i) => {
+				const gr = GROUPES[i], L = lignesDePage(gr), h = L.length * PAGE.ligne + 128, u = t - gr[0].s + 0.12, k = i === 0 ? 1 : rebond(Math.min(1, u / 0.32)), a = [-1.6, 1.3, -0.7, 2.1, -2.2, 0.8][i % 6], vieux = n - i;
+				return <div key={i} {...(i === n ? {'data-sous-titres': true} : {'data-decor': true})} style={{position: 'absolute', left: 540 - PAGE.l / 2 + ((i * 37) % 23) - 11, top: 900 - h / 2 + ((i * 53) % 31) - 15, width: PAGE.l, height: h, willChange: 'transform', opacity: i ? Math.min(1, u / 0.06) : 1, transform: `translateY(${((1 - k) * -150).toFixed(1)}px) rotate(${(a + (1 - k) * 7).toFixed(3)}deg) scale(${(1 + (1 - k) * 0.22).toFixed(4)})`}}>
+					<Piece nom="feuille" l={PAGE.l} h={h} e={0.86} teintes={[vieux ? '#e4d8bf' : '#f6eedd']} />
+					<div style={{position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', opacity: vieux ? 0.5 : 1}}>{L.map((M, j) => <div key={j} style={{height: PAGE.ligne, lineHeight: `${PAGE.ligne}px`, whiteSpace: 'nowrap'}}>{M.map((m, q) => <span key={q} style={{fontFamily: PAGE.police, fontWeight: 700, fontSize: PAGE.corps, color: vieux || t >= m.s - 0.03 ? '#1d1812' : '#b3a68d', marginLeft: q ? 22 : 0, display: 'inline-block'}}>{m.w}</span>)}</div>)}</div>
+				</div>;
+			})}
+		</AbsoluteFill>
+	);
+};
 const SousTitres: React.FC = () => {
 	const t = useCurrentFrame() / FPS;
+	if (MODE === 'centre') return <Pages t={t} />;
 	const idx = GROUPES.findIndex((gr, i) => t >= gr[0].s - 0.05 && t < Math.min(GROUPES[i + 1] ? GROUPES[i + 1][0].s - 0.05 : 1e9, gr[gr.length - 1].e + 0.6, coupeApres(gr[gr.length - 1].e)));
 	if (idx < 0) return null;
 	const gr = GROUPES[idx];
-	if (MODE === 'centre') {
-		// « Histoires à l'écran » : la phrase en gros au milieu, sur une carte claire
-		const kc = interpolate(t, [gr[0].s - 0.05, gr[0].s + 0.15], [0.92, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic)});
-		return (
-			<AbsoluteFill style={{justifyContent: 'center', alignItems: 'center'}}>
-				<div data-sous-titres style={{transform: `scale(${kc})`, maxWidth: 940, background: 'rgba(255,255,255,.95)', borderRadius: 34, padding: '34px 44px', boxShadow: '0 24px 60px rgba(0,0,0,.45)', textAlign: 'center', lineHeight: 1.22}}>
-					{gr.map((m, i) => (
-						<span key={i} style={{fontFamily: 'Inter, sans-serif', fontWeight: 900, fontSize: 74, color: t >= m.s - 0.03 ? '#111' : '#9aa0aa', margin: '0 10px', display: 'inline-block'}}>{m.w}</span>
-					))}
-				</div>
-			</AbsoluteFill>
-		);
-	}
 	if (PETIT) {
 		// petits sous-titres en bas (style « explication en 3D ») : blanc, le mot dit passe en jaune ; pleins dès leur première image (3.33)
 		const o = interpolate(t, [gr[0].s - 0.05, gr[0].s + 0.08], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
@@ -143,7 +155,7 @@ const SousTitres: React.FC = () => {
 export const LATIN_ETENDU = 'U+0100-0130, U+0132-0148, U+014A-0151, U+0154-01C3, U+01C5-0254, U+0256-027B, U+027E-0284, U+0286-0290, U+0292-02A4, U+02A6-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9B, U+1E9D-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20AF, U+20B1-20B5, U+20B8-20BA, U+20BC-20BF, U+2113, U+2C7C, U+2C7F, U+A7FF';
 let polices: Promise<void> | null = null, policesPretes = false;
 export const chargerPolices = () => polices || (polices = Promise.all(([
-	['Lilita', 'Lilita.woff2', '400'], ...(ID ? [['ClapTitre', ID.titre.fichier, ID.titre.graisse]] : []), ...['400', '600', '800', '900'].flatMap((w) => [['Inter', `polices/Inter-${w}.woff2`, w], ['Inter', `polices/Inter-ext-${w}.woff2`, w, LATIN_ETENDU]]),
+	['Lilita', 'Lilita.woff2', '400'], ...(ID ? [['ClapTitre', ID.titre.fichier, ID.titre.graisse]] : []), ...(MODE === 'centre' ? [['Caladea', 'polices/Caladea-700.ttf', '700']] : []), ...['400', '600', '800', '900'].flatMap((w) => [['Inter', `polices/Inter-${w}.woff2`, w], ['Inter', `polices/Inter-ext-${w}.woff2`, w, LATIN_ETENDU]]),
 ] as string[][]).map(([nom, f, w, plage]) => new FontFace(nom, `url(${staticFile(f)})`, {weight: w, ...(plage ? {unicodeRange: plage} : {})}).load().catch(() => null)))
 	.then((L) => { L.forEach((ff) => { if (ff) (document.fonts as any).add(ff); }); policesPretes = true; }));
 

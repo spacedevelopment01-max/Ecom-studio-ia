@@ -19,7 +19,7 @@
 ## Monter
 
 - `<Media src="medias/x.jpg" />` : une photo change de cadre toute seule toutes les 2 s (`mouvement="avant|arriere|gauche|droite"` pour un glissement, `"marche"` pour des yeux qui avancent, `"fixe"` pour ne rien bouger) ; une vidéo garde son propre mouvement et **se pose avec sa durée**, telle que l'outil l'affiche : `<Media src="medias/x-1.mp4" duree={12.4} depart={3} />`. Mieux vaut un plan plus court que la vidéo : plus long, elle reprend au début.
-- `<Legende texte="…" sous="…" />` pour une date, un lieu, un chiffre.
+- `titre="…" sous="…"` dans `<Media>` (ou `<Legende texte="…" sous="…" />` par-dessus une vidéo) pour une date, un lieu, un chiffre ; `<SousLaLoupe>` pour un détail à voir, `<Tirages>` pour plusieurs exemples d'un coup (`recettes/styles/reel.md`).
 - **Deux textes à l'écran au plus en même temps** (le sous-titre compris), et la même mention ne s'écrit jamais deux fois sur la même image.
 - **Une histoire vraie dit où et quand dès les premières secondes** (le pays, l'année, et le nom sous lequel on la connaît), dans la phrase ou à l'écran : un inconnu sait de quoi on parle avant 3 s.
 - La ligne de crédit, quand la licence la demande, va dans la description de la vidéo.

@@ -218,6 +218,8 @@ export const tailleQuiTient = (texte: string, l: number, max: number, lignes = 3
 	for (let n = 1; n <= lignes; n++) for (let c = max; c >= (n < lignes ? max * 0.74 : 28); c -= 2) if (combien(c) <= n) return c;
 	return 28;
 };
+/** sur combien de lignes un titre tient à cette taille */
+export const lignesDe = (texte: string, taille: number, l: number): number => { let n = 1, x = 0; for (const m of texte.split(/\s+/).filter(Boolean)) { const w = [...m].reduce((s, c) => s + (/[ilIjtf'’!.,:|1]/.test(c) ? 0.36 : /[mwMWÉÈQO]/.test(c) ? 0.8 : 0.58), 0) * taille; if (x && x + 0.27 * taille + w > l) { n++; x = w; } else x += (x ? 0.27 * taille : 0) + w; } return n; };
 /** où couper un titre pour que ses lignes soient de longueurs proches (jamais un petit mot tout seul à la fin) : les rangs des mots qui ouvrent une ligne */
 const equilibre = (mots: string[], taille: number, l: number): Set<number> => {
 	const L = mots.map((m) => [...m].reduce((s, c) => s + (/[ilIjtf'’!.,:|1]/.test(c) ? 0.36 : /[mwMWÉÈQO]/.test(c) ? 0.8 : 0.58), 0) * taille), esp = taille * 0.27, total = L.reduce((a, b) => a + b + esp, -esp), n = Math.ceil(total / (l * 0.98));

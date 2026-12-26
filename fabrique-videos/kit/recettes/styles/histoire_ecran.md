@@ -1,6 +1,6 @@
 # 📖 L'histoire à l'écran (`histoire_ecran`)
 
-On lit une histoire comme un roman, phrase par phrase, en gros au milieu de l'écran, sur une vidéo calme. `config.json` : `"sousTitres": "centre"`. **Lis aussi `recettes/images-reelles.md`** pour les fonds.
+On lit une histoire comme un roman, phrase par phrase, écrite en gros sur des feuilles de papier qui tombent l'une sur l'autre au milieu de l'écran, sur une vidéo calme. `config.json` : `"sousTitres": "centre"`. **Lis aussi `recettes/images-reelles.md`** pour les fonds.
 
 ## Écrire
 - **Des phrases courtes, qui se lisent seules d'un coup d'œil**, au présent ou au passé simple. Une phrase trop longue pour être lue d'un coup se coupe en deux.

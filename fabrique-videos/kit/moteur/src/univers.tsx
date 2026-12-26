@@ -147,7 +147,9 @@ export const OBJETS_DU_SUJET: Record<string, string> = {
 };
 export const NEUTRE: Univers = {decor: 'collines', grains: 'poussiere', lumiere: '#ffe2a8', passage: 'bandes', signe: 'etoile'};
 
-type Reglage = {sujet?: string | null; style?: string | null; passages?: string; univers?: Partial<Univers> | null};
+/** où est le sujet d'une photo détachée de son décor (outils/profondeur.py) : sa boîte (part de l'image) et la carte de ce qu'il cache (27 x 48 cases) */
+export type FichePhoto = {b: [number, number, number, number]; m: string};
+type Reglage = {sujet?: string | null; style?: string | null; passages?: string; univers?: Partial<Univers> | null; profondeur?: Record<string, FichePhoto> | null};
 export const REGLAGE = config as unknown as Reglage;
 /** l'univers de la vidéo en cours */
 export const UNIV: Univers = {...(UNIVERS[String(REGLAGE.sujet || '')] || NEUTRE), ...(REGLAGE.univers || {})};

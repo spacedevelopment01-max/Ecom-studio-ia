@@ -15,7 +15,7 @@ const Image: React.FC<{src: string; z: number; x?: number; y?: number}> = ({src,
 	: <Img src={media(src)} style={{width: '100%', height: '100%', objectFit: 'cover', objectPosition: HAUT_PHOTO, transform: `translate(${(x * 100).toFixed(3)}%, ${(y * 100).toFixed(3)}%) scale(${z.toFixed(5)})`}} />;
 const L = 940, MARGE = 26;
 /** un tirage photo : sa marge blanche, la date et le texte écrits dessous ; `leve` : de combien il est soulevé de la table (0 à 1) */
-const Tirage: React.FC<{c: Cote; h: number; z: number; x: number; y: number; leve?: number; ecrit: number}> = ({c, h, z, x, y, leve = 0, ecrit}) => {
+export const Tirage: React.FC<{c: Cote; h: number; z: number; x: number; y: number; leve?: number; ecrit: number}> = ({c, h, z, x, y, leve = 0, ecrit}) => {
 	const bande = c.texte ? 172 : 132, dl = tailleQuiTient(c.etiquette, c.texte ? 360 : 820, c.texte ? 84 : 92, 1), large = Math.min(c.texte ? 380 : 860, c.etiquette.length * dl * 0.62 + 20);
 	return (
 		<div style={{position: 'absolute', left: 0, top: 0, width: L, height: h, background: 'linear-gradient(160deg, #fffefb, #f7f1e4 60%, #ebe2cf)', borderRadius: 5, boxShadow: `${(3 + 22 * leve).toFixed(1)}px ${(5 + 46 * leve).toFixed(1)}px ${(7 + 46 * leve).toFixed(1)}px rgba(28,12,2,.55), inset 0 0 0 1.5px rgba(255,255,255,.9), inset 0 -4px 0 rgba(150,124,84,.28)`}}>

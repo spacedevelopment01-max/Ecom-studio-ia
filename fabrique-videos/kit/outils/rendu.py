@@ -18,7 +18,7 @@ moteur/src/courante/style/ : plans.tsx les importe avec  import {Mascotte} from 
 Musique : config.json "musique": {"fichier": "musiques/mystere.wav"} (musiques du kit, moteur/public/musiques/)
 ou {"fichier": "perso/<nom>"} (musiques déposées par l'utilisateur dans donnees/musiques/).
 """
-import json, os, re, shutil, subprocess, sys, pathlib, tempfile, urllib.parse
+import json, os, re, shutil, subprocess, sys, pathlib, tempfile, time, urllib.parse
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 M = RACINE / 'moteur'
 sys.path.insert(0, str(RACINE / 'outils'))
@@ -299,6 +299,25 @@ def musique_du_client(nom):
         if nom and f.is_file(): return f
     return None
 
+def profondeur(D, P):
+    """3.34 : le sujet des photos se détache de leur décor (outils/profondeur.py). Dans un programme à part : s'il manque de mémoire, si le modèle ne
+    se télécharge pas ou s'il est trop long, la vidéo se monte quand même, avec ses photos entières."""
+    f = P / 'profondeur.json'; f.unlink(missing_ok=True); rate = RACINE / 'donnees' / 'modeles' / 'detourage-leger.rate'
+    try:
+        import profondeur as prof
+        if not prof.photos((D / 'plans.tsx').read_text(encoding='utf-8')): return {}
+        if rate.exists() and time.time() - rate.stat().st_mtime < 86400: return {}
+        r = subprocess.run([sys.executable, str(RACINE / 'outils' / 'profondeur.py'), str(D), str(P)], timeout=600)
+        if r.returncode: raise OSError(f'code {r.returncode}')
+        rate.unlink(missing_ok=True)
+    except BaseException as x:
+        if isinstance(x, KeyboardInterrupt): raise
+        print(f'Les photos restent entières cette fois ({str(x)[:120]}).')
+        try: rate.parent.mkdir(parents=True, exist_ok=True); rate.write_text(str(x)[:300], encoding='utf-8')
+        except OSError: pass
+    try: return json.loads(f.read_text(encoding='utf-8')) if f.exists() else {}
+    except Exception: return {}
+
 def preparer_moteur(D):
     C = M / 'src' / 'courante'; P = M / 'public' / 'courante'; P.mkdir(parents=True, exist_ok=True)
     shutil.copy(D / 'plans.tsx', C / 'plans.tsx'); shutil.copy(D / 'minutage.json', C / 'minutage.json')
@@ -380,6 +399,7 @@ def preparer_moteur(D):
     # par Claude (sujet libre : le plus proche de la liste) passe avant.
     import identite
     for cle, val in identite.univers_video(D).items(): cfg[cle] = cfg.get(cle) or val
+    cfg['profondeur'] = profondeur(D, P)
     (C / 'config.json').write_text(json.dumps(cfg, ensure_ascii=False), encoding='utf-8')
     return cfg
 

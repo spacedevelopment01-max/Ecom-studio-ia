@@ -282,7 +282,7 @@ describe("Après les essais « Et si… », « De chaque pays » et « Dossier �
     expect(lire("moteur/src/formats/astuce.tsx")).toContain("paddingTop: 190, pointerEvents: 'none'");
     expect(lire("moteur/src/formats/astuce.tsx")).toContain("<SousTitresA y={1420}");
     expect(lire("moteur/src/formats/peur.tsx")).toContain("paddingTop: 190,");
-    expect(lire("moteur/src/formats/carte.tsx")).toContain("paddingTop: 190}}>");
+    expect(lire("moteur/src/formats/carte.tsx")).toContain("top: 196, display");   // 26 décembre 2026 : le titre est une plaque ; clap-333-premiere-image mesure sa vraie place
     const f = lire("moteur/src/Film.tsx");
     expect(f).not.toContain("paddingBottom: 1920 - 1580");
     expect(f).toContain("background: 'rgba(8,12,24,.62)'");
