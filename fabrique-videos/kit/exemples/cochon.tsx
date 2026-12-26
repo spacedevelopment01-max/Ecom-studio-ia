@@ -2,12 +2,12 @@ import React from 'react';
 import {Easing} from 'remotion';
 import {Plan, Ecran} from '../scene';
 import {INK, FONT, rnd, lin, pop, Ciel, Nuage, Soleil, Humain, Titre, Bulle, Tribunal, Marteau} from '../dessins';
+import {Fond} from '../commun';
 
 const ease = Easing.inOut(Easing.cubic);
 const T = (t: number, a: number, texte: string, taille = 120, c = '#FFD23F', y = 400) => <Ecran><Titre x={540} y={y} texte={texte} taille={taille} k={pop(t, a)} c={c} /></Ecran>;
 const ROSE = '#f4a6b8', ROSE_F = '#e07a94';
 const txt = (x: number, y: number, s: string, taille = 70, c = '#fff', r = 0) => <text x={x} y={y} textAnchor="middle" fontFamily={FONT} fontSize={taille} fill={c} stroke={INK} strokeWidth={taille / 7} paintOrder="stroke" transform={r ? `rotate(${r} ${x} ${y})` : undefined}>{s}</text>;
-const Fond: React.FC<{c?: string}> = ({c = '#fbe7c6'}) => (<><rect x={-1500} y={-1500} width={4080} height={5000} fill={c} />{Array.from({length: 16}).map((_, i) => <path key={i} d="M 540 960 L 515 -800 L 565 -800 Z" fill="#fff" opacity={0.25} transform={`rotate(${i * 22.5} 540 960)`} />)}</>);
 const JUGE = {couleur: '#8a1e1e', chapeau: 'bonnet' as const, cheveux: '#9a9a9a', jambesC: '#2c2f36'};
 const GARDE = {couleur: '#6a6f7a', chapeau: 'bonnet' as const, cheveux: '#3b2a1e', jambesC: '#4a3a2a'};
 const GENS = [

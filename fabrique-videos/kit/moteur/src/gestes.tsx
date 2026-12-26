@@ -1,12 +1,14 @@
-// Les gestes d'un dessin écrit à la main (3.34). Dans plans.tsx : import {Arrive, Choc, Lueur, Vitesse, arc} from '../gestes'.
+// Les gestes d'un dessin écrit à la main (3.34). Dans plans.tsx : import {Arrive, Choc, Vitesse, arc} from '../gestes'.
 // Tout est en SVG : ces éléments se posent dans un <Plan>, un <PlanBh>, un <PlanPeur>… `t` = le temps que donne le <Plan> ; dans les autres
 // formats, on ne l'écrit pas : c'est le temps depuis le début du plan. Seul <TitreHaut> se pose à côté du plan :
 // () => <><Plan …>…</Plan><TitreHaut texte="…" /></>.
 import React from 'react';
 import {hasard} from './decors';
-import {AbsoluteFill, useCurrentFrame} from 'remotion';
-import {TitreVivant, borne, doux, file, pose, rebond} from './vie';
-import {POLICE_TITRE} from './identite';
+import {useCurrentFrame} from 'remotion';
+import {borne, doux, file, motsColles, motsForts, pose, rebond, useTempsFilm} from './vie';
+import {ACCENT, POLICE_TITRE} from './identite';
+import {Argile} from './pate';
+import {largeurDe, lch, melange, usePolice} from './relief';
 import {UNIV} from './univers';
 import {useT} from './formats/base';
 
@@ -47,30 +49,27 @@ export const Arrive: React.FC<{t?: number; a?: number; de?: De; x?: number; y?: 
 	return <g transform={`translate(${n1(x + dx)} ${n1(y + dy)}) rotate(${n3(r)}) scale(${n3(sx)} ${n3(sy)}) translate(${n1(-x)} ${n1(-y)})`}>{children}</g>;
 };
 
-/** ce qui touche le sol ou frappe : la poussière part sur les côtés, des traits éclatent (`a` = le moment du choc, `force` 0,5 à 2) */
-export const Choc: React.FC<{t?: number; a: number; x: number; y: number; force?: number; couleur?: string; traits?: boolean}> = ({t, a, x, y, force = 1, couleur = '#ffffff', traits = true}) => {
+/** ce qui touche le sol ou frappe : des boules de poussière partent sur les côtés puis fondent, des bâtonnets éclatent (`a` = le moment du choc, `force` 0,5 à 2 ; `poussiere={false}` pour une tape, un appui sur une main) */
+export const Choc: React.FC<{t?: number; a: number; x: number; y: number; force?: number; couleur?: string; traits?: boolean; poussiere?: boolean}> = ({t, a, x, y, force = 1, couleur = '#f4ead8', traits = true, poussiere = true}) => {
 	const u = useTemps(t) - a; if (u < 0 || u > 0.9) return null;
-	const k = pose(u / 0.6), o = 1 - doux((u - 0.12) / 0.75);
+	const k = pose(u / 0.6);
 	return (
 		<g>
-			{Array.from({length: 12}).map((_, i) => { const c = i % 2 ? 1 : -1, l = (60 + 270 * hasard(i + 2)) * force; return <ellipse key={i} cx={n1(x + c * l * k)} cy={n1(y - (18 + 74 * hasard(i + 5)) * force * k * (1 - 0.35 * u))} rx={n1((20 + 44 * hasard(i + 8)) * force * (0.5 + 0.8 * k))} ry={n1((14 + 28 * hasard(i + 8)) * force * (0.5 + 0.8 * k))} fill={couleur} opacity={n3(0.62 * o * (0.5 + 0.5 * hasard(i)))} />; })}
-			{traits && u < 0.34 && Array.from({length: 9}).map((_, i) => { const an = Math.PI * (1 + (i + 0.5) / 9), r0 = (70 + 250 * pose(u / 0.3)) * force, l = 95 * (1 - u / 0.34) * force; return <path key={i} d={`M${n1(x + Math.cos(an) * r0)} ${n1(y + Math.sin(an) * r0 * 0.75)}l${n1(Math.cos(an) * l)} ${n1(Math.sin(an) * l * 0.75)}`} stroke={couleur} strokeWidth={n1(11 * force)} strokeLinecap="round" />; })}
+			{poussiere && Array.from({length: 12}).map((_, i) => { const c = i % 2 ? 1 : -1, l = (70 + 280 * hasard(i + 2)) * force, v = borne(u / 0.12) * (1 - doux((u - 0.2 - 0.2 * hasard(i)) / 0.5)) * (0.55 + 0.75 * hasard(i + 8)) * force; return <ellipse key={i} rx={52} ry={44} fill={couleur} transform={`translate(${n1(x + c * l * k)} ${n1(y - (24 + 86 * hasard(i + 5)) * force * k * (1 - 0.5 * u))}) scale(${n3(Math.max(0.001, v))})`} />; })}
+			{traits && u < 0.34 && Array.from({length: 9}).map((_, i) => { const an = Math.PI * (1 + (i + 0.5) / 9), r0 = (70 + 250 * pose(u / 0.3)) * force; return <path key={i} d="M0 0h95" transform={`translate(${n1(x + Math.cos(an) * r0)} ${n1(y + Math.sin(an) * r0 * 0.75)}) rotate(${n1((Math.atan2(Math.sin(an) * 0.75, Math.cos(an)) * 180) / Math.PI)}) scale(${n3(Math.max(0.001, (1 - u / 0.34) * force))} ${n3(force)})`} stroke={couleur} strokeWidth={13} strokeLinecap="round" />; })}
 		</g>
 	);
 };
 
-/** une lumière derrière ce qu'il faut regarder (à poser juste avant le sujet) ; elle bat doucement */
-export const Lueur: React.FC<{t?: number; x?: number; y?: number; r?: number; couleur?: string; force?: number}> = ({t: tp, x = 540, y = 900, r = 520, couleur = UNIV.lumiere, force = 1}) => {
-	const t = useTemps(tp), id = `lueur-${Math.round(x)}-${Math.round(y)}-${Math.round(r)}`;
-	return <g><radialGradient id={id}><stop offset="0" stopColor={couleur} stopOpacity={0.75} /><stop offset="0.4" stopColor={couleur} stopOpacity={0.28} /><stop offset="1" stopColor={couleur} stopOpacity={0} /></radialGradient><circle cx={x} cy={y} r={n1(r * (1 + 0.035 * Math.sin(t * 2.4)))} fill={`url(#${id})`} opacity={force} /></g>;
-};
+/** ne dessine plus rien (les halos derrière les choses ont été retirés) : gardé pour les vidéos déjà écrites */
+export const Lueur: React.FC<{t?: number; x?: number; y?: number; r?: number; couleur?: string; force?: number}> = () => null;
 
 /** les traits de vitesse derrière ce qui file ou qui tombe : `angle` = la direction du mouvement en degrés (0 = vers la droite, 90 = vers le bas) */
 export const Vitesse: React.FC<{t?: number; x: number; y: number; angle?: number; largeur?: number; longueur?: number; nombre?: number; couleur?: string; force?: number}> = ({t: tp, x, y, angle = 90, largeur = 420, longueur = 300, nombre = 11, couleur = '#ffffff', force = 1}) => {
 	const t = useTemps(tp);
 	return (
 		<g transform={`translate(${n1(x)} ${n1(y)}) rotate(${angle})`} opacity={force}>
-			{Array.from({length: nombre}).map((_, i) => { const p = (t * (2.6 + 1.8 * hasard(i + 3)) + hasard(i)) % 1, l = longueur * (0.35 + 0.65 * hasard(i + 6)); return <path key={i} d={`M${n1(-140 - longueur * 1.6 * p)} ${n1((i / (nombre - 1) - 0.5) * largeur)}h${n1(-l)}`} stroke={couleur} strokeWidth={n1(5 + 7 * hasard(i + 9))} strokeLinecap="round" opacity={n3(Math.sin(Math.PI * p) * 0.85)} />; })}
+			{Array.from({length: nombre}).map((_, i) => { const p = (t * (2.6 + 1.8 * hasard(i + 3)) + hasard(i)) % 1, l = longueur * (0.35 + 0.65 * hasard(i + 6)); return <path key={i} d={`M${n1(-140 - longueur * 1.6 * p)} ${n1((i / (nombre - 1) - 0.5) * largeur)}h${n1(-l)}`} stroke={couleur} strokeWidth={n1((5 + 7 * hasard(i + 9)) * Math.sin(Math.PI * p))} strokeLinecap="round" data-argile="plat" />; })}
 		</g>
 	);
 };
@@ -81,17 +80,33 @@ export const arc = (t: number, a: number, duree: number, p0: [number, number], p
 	return {x, y, r: u <= 0 || u >= 1 ? 0 : Math.atan2(p1[1] - p0[1] - 4 * haut * (1 - 2 * u), p1[0] - p0[0] || 1e-6) * 180 / Math.PI, u};
 };
 
-/** le titre d'un plan dessiné, posé devant lui et fixe à l'écran : les mots montent un par un, ceux entre astérisques prennent la couleur
- *  vive (« SANS *RIEN* TOUCHER »). `a` et `fin` : son arrivée et son départ, en secondes depuis le début du plan */
-export const TitreHaut: React.FC<{texte: string; sous?: string; a?: number; fin?: number; y?: number; taille?: number; couleur?: string; vive?: string}> = ({texte, sous, a = 0, fin, y = 205, taille = 104, couleur = '#fff', vive}) => {
-	const t = useCurrentFrame() / 30, s = fin === undefined ? 0 : file((t - fin) / 0.22); if (t < a - 1e-6 || s >= 1) return null;
-	const nu = texte.replace(/\*/g, ''), forts = [...texte.matchAll(/\*([^*]+)\*/g)].map((m) => m[1]), mot = Math.max(...nu.split(' ').map((m) => m.length)), px = Math.min(taille, nu.length > 30 ? 84 : 200, 900 / (mot * 0.66));
+/** où tombe chaque mot d'un titre : la plus grande taille qui tient, des lignes équilibrées, jamais un mot coupé de sa ponctuation */
+const poserTitre = (M: string[], max: number, l: number, lignes: number) => {
+	const G = motsColles(M), g: number[][] = M.reduce<number[][]>((L, _, i) => { if (G[i]) L[L.length - 1].push(i); else L.push([i]); return L; }, []), w = M.map((m) => largeurDe(m, POLICE_TITRE, 100) / 100), esp = 0.26;
+	const lg = g.map((x) => x.reduce((s, i) => s + w[i], 0) + esp * (x.length - 1)), ranger = (px: number, b: number) => { const R: number[][] = [[]]; let x = 0; lg.forEach((v, i) => { const plus = x ? x + (esp + v) * px : v * px; if (x && plus > b) { R.push([i]); x = v * px; } else { R[R.length - 1].push(i); x = plus; } }); return R; };
+	let px = max; for (; px > 40; px -= 2) if (Math.max(...lg) * px <= l && ranger(px, l).length <= lignes) break;
+	// même nombre de lignes, la plus longue la plus courte possible
+	let R = ranger(px, l); for (let b = l; b > Math.max(...lg) * px; b -= 12) { const Q = ranger(px, b); if (Q.length > R.length) break; R = Q; }
+	return {px, L: R.map((r) => { const total = (r.reduce((s, i) => s + lg[i], 0) + esp * (r.length - 1)) * px; let x = -total / 2; return r.flatMap((i) => g[i]).map((i) => { const o = {i, x: x + (w[i] * px) / 2, l: w[i] * px}; x += (w[i] + esp) * px; return o; }); })};
+};
+/** le titre d'un plan dessiné, posé devant lui et fixe à l'écran, en lettres de pâte : les mots arrivent un par un, ceux entre astérisques prennent
+ *  la couleur vive et un trait dessous (« SANS *RIEN* TOUCHER »). `a` et `fin` : son arrivée et son départ, en secondes depuis le début du plan */
+export const TitreHaut: React.FC<{texte: string; sous?: string; a?: number; fin?: number; y?: number; taille?: number; couleur?: string; vive?: string}> = ({texte, sous, a = 0, fin, y = 205, taille = 104, couleur = '#fff', vive = ACCENT}) => {
+	usePolice(POLICE_TITRE);
+	const f = useCurrentFrame() / 30, film = useTempsFilm(), s = fin === undefined ? 0 : file((f - fin) / 0.22); if (f < a - 1e-6 || s >= 1) return null;
+	const nu = texte.replace(/\*/g, ''), M = nu.split(/\s+/).filter(Boolean), F = motsForts(M, [...texte.matchAll(/\*([^*]+)\*/g)].map((m) => m[1])), {px, L} = poserTitre(M, Math.min(taille, nu.length > 30 ? 84 : 200), 930, nu.length > 24 ? 3 : 2);
+	// le premier plan de la vidéo : le titre est déjà écrit en entier à l'image 0 (c'est elle qu'on voit avant de lancer)
+	const t = f - a + (film - f < 0.02 && a < 0.32 ? 1 + M.length * 0.055 : 0), clair = lch(couleur)[0] > 0.6, bord = clair ? '#1d1433' : '#fff8ea', h = px * 1.17, H = L.length * h, b = borne((t - 0.3) / 0.3);
 	return (
-		<AbsoluteFill style={{alignItems: 'center', paddingTop: y, pointerEvents: 'none'}}>
-			<div style={{width: 940, textAlign: 'center', transform: `translateY(${(-160 * s).toFixed(1)}px)`, opacity: 1 - s}}>
-				<div style={{fontFamily: POLICE_TITRE, fontSize: px, lineHeight: 1.08, textWrap: 'balance', textShadow: '0 5px 0 rgba(0,0,0,.35), 0 14px 40px rgba(0,0,0,.45)'} as React.CSSProperties}><TitreVivant texte={nu} t={t - a} forts={forts} couleur={couleur} {...(vive ? {vive} : {})} /></div>
-				{sous && <div style={{fontFamily: 'Inter, sans-serif', fontWeight: 800, fontSize: 44, color: couleur, marginTop: 14, opacity: 0.94 * borne((t - a - 0.3) / 0.2), transform: `translateY(${(24 * (1 - pose((t - a - 0.3) / 0.4))).toFixed(1)}px)`, textShadow: '0 4px 18px rgba(0,0,0,.6)'}}>{sous}</div>}
-			</div>
-		</AbsoluteFill>
+		<Argile fixe viewBox={`-540 -40 1080 ${n1(H + 150)}`} largeur={1080} hauteur={H + 150} ombre={0.5} style={{left: 0, top: y - 40, pointerEvents: 'none', transform: s ? `translateY(${n1(-160 * s)}px)` : undefined, opacity: 1 - s}}>
+			{L.map((l, r) => l.map(({i, x, l: w}) => {
+				const u = t - i * 0.055; if (u < 0) return null;
+				const k = rebond(u / 0.42, 1.9), Y = r * h + px * 0.92, fort = F.has(i), q = doux((u - 0.28) / 0.35);
+				return <g key={i} transform={`translate(${n1(x)} ${n1(Y + (1 - k) * px * 0.5)}) rotate(${n3((1 - k) * (i % 2 ? 7 : -7))}) scale(${n3(0.3 + 0.7 * k)})`}>
+					{fort && q > 0 && <path d={`M${n1(-w * 0.5)} ${n1(px * 0.17)}q${n1(w * 0.5 * q)} ${n1(-px * 0.07)} ${n1(w * q)} ${n1(-px * 0.02)}`} stroke={melange(vive, '#7a2a10', 0.28)} strokeWidth={n1(px * 0.1)} strokeLinecap="round" fill="none" />}
+					<text x={0} y={0} textAnchor="middle" fontFamily={POLICE_TITRE} fontSize={px} fill={fort ? vive : couleur} stroke={bord} strokeWidth={n1(px * 0.15)} strokeLinejoin="round" style={{paintOrder: 'stroke'}}>{M[i]}</text>
+				</g>; }))}
+			{sous && b > 0 && (() => { const w = largeurDe(sous, 'Inter, sans-serif', 42, 800) + 64; return <g transform={`translate(0 ${n1(H + 48)}) scale(${n3(0.4 + 0.6 * rebond(b, 1.6))})`}><rect x={n1(-w / 2)} y={-38} width={n1(w)} height={76} rx={38} fill={bord} /><text x={0} y={15} textAnchor="middle" fontFamily="Inter, sans-serif" fontWeight={800} fontSize={42} fill={couleur} data-argile="plat">{sous}</text></g>; })()}
+		</Argile>
 	);
 };

@@ -212,6 +212,14 @@ const GENERIQUES = /^(sans-serif|serif|monospace|system-ui|Georgia|Arial|Helveti
 /** la police est-elle vraiment dans la page ? (`document.fonts.check` répond « oui » pour une police qu'il ne connaît pas encore) */
 const policeLa = (n: string) => { if (GENERIQUES.test(n)) return true; let la = false; document.fonts.forEach((f) => { if (f.family.replace(/["']/g, '') === n) la = true; }); return la; };
 const policeSure = (police: string) => { const n = police.split(',')[0].replace(/["']/g, '').trim(); return policeLa(n) ? null : new Promise<void>((ok) => { const fin = Date.now() + 9000, voir = () => { if (policeLa(n) || Date.now() > fin) ok(); else setTimeout(voir, 12); }; voir(); }); };
+/** à appeler dans un dessin qui mesure ses mots : l'image attend la police, puis se refait avec les vraies largeurs */
+export const usePolice = (police: string) => {
+	const [, bouge] = useState(0);
+	useLayoutEffect(() => { const p = policeSure(police); if (!p) return undefined; const h = delayRender('police mesurée'); let vif = true; p.then(() => { if (vif) bouge(1); setTimeout(() => continueRender(h), 0); }); return () => { vif = false; }; }, [police]);
+};
+let REGLE: CanvasRenderingContext2D | null = null;
+/** la largeur d'un texte, en pixels */
+export const largeurDe = (texte: string, police: string, taille: number, graisse = 400, serre = 0) => { const g = REGLE || (REGLE = toileDe(4, 4).getContext('2d')!); g.font = `${graisse} ${taille}px ${police}`; (g as unknown as {letterSpacing: string}).letterSpacing = `${serre}px`; return g.measureText(texte).width; };
 /** un mot (ou un nombre) en relief. Le vrai texte reste dans la page, invisible : les contrôles de Clap le lisent toujours */
 export const Relief: React.FC<{texte: string; taille: number; couleur?: string; cote?: string; police?: string; graisse?: number; ep?: number; biseau?: number; matiere?: Matiere; ombre?: number; serre?: number; italique?: boolean; style?: React.CSSProperties}> = ({texte, taille, couleur = '#ffffff', cote, italique = false, police = POLICE_TITRE, graisse = 900, ep = Math.round(taille * 0.09), biseau = Math.max(2, taille * 0.055), matiere = 'email', ombre = Math.round(taille * 0.12), serre = 0, style}) => {
 	const ref = useRef<HTMLCanvasElement>(null), [pret, bouge] = useState(0), bord = cote || ombree(couleur, 0.52);

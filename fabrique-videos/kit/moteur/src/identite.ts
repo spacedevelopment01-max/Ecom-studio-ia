@@ -8,7 +8,10 @@ export type Identite = {
 	fonds: [string, string, string][]; accent: string; sur_accent: string;
 	etiquette: 'pilule' | 'carre' | 'biseau'; motif: 'points' | 'lignes' | 'grille' | 'grain' | 'aucun'; coins: number;
 	sous_titres: {dit: string; police: 'titre' | 'lilita'};
+	/** de quoi sont faits les dessins de la chaîne (3.34) */
+	matiere?: Matiere;
 };
+export type Matiere = 'pate' | 'feutrine' | 'laine' | 'bois' | 'papier' | 'vinyle';
 const B = brut as unknown as Partial<Identite>;
 export const ID: Identite | null = B && Array.isArray(B.fonds) && B.fonds.length && B.titre ? (B as Identite) : null;
 /** la police des titres de la chaîne (chargée sous le nom « ClapTitre ») */
@@ -24,3 +27,5 @@ export const ACCENT = ID?.accent || '#ffd23f';
 export const SUR_ACCENT = ID?.sur_accent || '#0b1020';
 /** l'arrondi d'une étiquette selon la forme de la chaîne */
 export const arrondiEtiquette = (taille: number) => !ID || ID.etiquette === 'pilule' ? 999 : ID.etiquette === 'carre' ? Math.round(taille * 0.22) : 0;
+/** la matière des dessins de la chaîne : la pâte à modeler, sauf si son identité en dit une autre */
+export const MATIERE: Matiere = ID?.matiere || 'pate';

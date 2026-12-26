@@ -1,13 +1,24 @@
 import React from 'react';
 import {Easing} from 'remotion';
 import {Plan, Ecran} from './scene';
+import {lch, ton} from './relief';
 import {INK, FONT, rnd, lin, pop, Ciel, Nuage, Soleil, Humain, Titre, Bulle, Tribunal, Marteau} from './dessins';
 
 export const ease = Easing.inOut(Easing.cubic);
 export const T = (t: number, a: number, texte: string, taille = 120, c = '#FFD23F', y = 400) => <Ecran><Titre x={540} y={y} texte={texte} taille={taille} k={pop(t, a)} c={c} /></Ecran>;
 const ROSE = '#f4a6b8', ROSE_F = '#e07a94';
 export const txt = (x: number, y: number, s: string, taille = 70, c = '#fff', r = 0) => <text x={x} y={y} textAnchor="middle" fontFamily={FONT} fontSize={taille} fill={c} stroke={INK} strokeWidth={taille / 7} paintOrder="stroke" transform={r ? `rotate(${r} ${x} ${y})` : undefined}>{s}</text>;
-export const Fond: React.FC<{c?: string}> = ({c = '#fbe7c6'}) => (<><rect x={-1500} y={-1500} width={4080} height={5000} fill={c} />{Array.from({length: 16}).map((_, i) => <path key={i} d="M 540 960 L 515 -800 L 565 -800 Z" fill="#fff" opacity={0.25} transform={`rotate(${i * 22.5} 540 960)`} />)}</>);
+/** un petit plateau de pâte à modeler pour un plan sans lieu : un mur piqué de pastilles dans le ton, et un sol arrondi où poser les choses (`sol` = sa hauteur) */
+export const Fond: React.FC<{c?: string; sol?: number}> = ({c = '#fbe7c6', sol = 1420}) => {
+	const L = lch(c)[0], point = ton(c, L + (L > 0.5 ? -0.035 : 0.045), 1.06), bas = ton(c, L + (L > 0.5 ? -0.1 : 0.1), 1.12);
+	return (
+		<>
+			<rect x={-1500} y={-1500} width={4080} height={5000} fill={c} />
+			{Array.from({length: 77}, (_, i) => { const r = Math.floor(i / 7), y = sol - 130 - r * 190; return <circle key={i} data-argile="fin" cx={-120 + (i % 7) * 220 + (r % 2) * 110} cy={y} r={30} fill={point} />; })}
+			<path d={`M -1500 ${sol + 30} Q 540 ${sol - 40} 2580 ${sol + 30} L 2580 3600 L -1500 3600 Z`} fill={bas} />
+		</>
+	);
+};
 export const JUGE = {couleur: '#8a1e1e', chapeau: 'bonnet' as const, cheveux: '#9a9a9a', jambesC: '#2c2f36'};
 export const GARDE = {couleur: '#6a6f7a', chapeau: 'bonnet' as const, cheveux: '#3b2a1e', jambesC: '#4a3a2a'};
 export const GENS = [

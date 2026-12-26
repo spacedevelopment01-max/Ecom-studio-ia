@@ -40,7 +40,7 @@ print(json.dumps([x['id'] for x in medias.ordre_videos([h('courte', 3, 1080, 192
   });
   it("une vidéo plus courte que son plan repart au début au lieu de rester figée", () => {
     const t = lire("moteur/src/formats/media.tsx");
-    expect(t).toContain("import {AbsoluteFill, Img, Loop, OffthreadVideo} from 'remotion';");
+    expect(t).toMatch(/import \{[^}]*\bLoop\b[^}]*\bOffthreadVideo\b[^}]*\} from 'remotion';/);
     expect(t).toContain("const boucle = duree ? Math.floor((duree - depart) * 30) - 1 : 0;");
     expect(t).toContain("<Loop durationInFrames={boucle}>{film}</Loop>");
   });

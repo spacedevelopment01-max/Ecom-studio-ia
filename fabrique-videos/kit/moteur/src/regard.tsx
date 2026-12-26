@@ -48,7 +48,9 @@ function chercher(racine: Element): Defaut[] {
 	const opacite = (e: Element | null): number => {
 		if (!e || e === racine.parentElement) return 1;
 		const vu = opacites.get(e); if (vu !== undefined) return vu;
-		const s = style(e), o = s.visibility === 'hidden' || s.display === 'none' ? 0 : Number(s.opacity) * opacite(e.parentElement);
+		const s = style(e), modele = e.closest('[data-modele]') !== null && e.closest('foreignObject') === null;   // le dessin que le sculpteur refait est caché, mais c'est lui qu'on voit
+		const propre = !modele ? Number(s.opacity) : e.hasAttribute('data-modele') ? 1 : parseFloat((e as SVGElement).style.opacity || e.getAttribute('opacity') || '1');
+		const o = s.visibility === 'hidden' || s.display === 'none' ? 0 : propre * opacite(e.parentElement);
 		opacites.set(e, o); return o;
 	};
 	/** la partie d'un texte que ses boîtes laissent voir (un message qui défile dans un téléphone, un texte qui se découvre) */

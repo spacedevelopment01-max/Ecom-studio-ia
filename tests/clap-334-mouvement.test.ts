@@ -77,7 +77,7 @@ describe.skipIf(!navigateur)("3.34 : les gestes, dans un vrai navigateur", () =>
   it("le titre d'un plan dessiné : les mots entre astérisques en couleur, jamais l'astérisque, sous les onglets, et il s'en va", async () => {
     await montrer("titre", 0.2); expect(await o.p.evaluate(() => document.body.innerText.trim())).toBe("");
     await montrer("titre", 1.6); const t = await o.p.evaluate(() => {
-      const w = document.createTreeWalker(document.getElementById("r")!, NodeFilter.SHOW_TEXT), L: any[] = []; for (let x: any = w.nextNode(); x; x = w.nextNode()) if (x.nodeValue.trim()) { const g = document.createRange(); g.selectNodeContents(x); L.push({ t: x.nodeValue.trim(), c: getComputedStyle(x.parentElement).color, y: g.getBoundingClientRect().top }); } return L; });
+      const w = document.createTreeWalker(document.getElementById("r")!, NodeFilter.SHOW_TEXT), L: any[] = []; for (let x: any = w.nextNode(); x; x = w.nextNode()) if (x.nodeValue.trim()) { const g = document.createRange(); g.selectNodeContents(x); L.push({ t: x.nodeValue.trim(), c: getComputedStyle(x.parentElement).fill, y: g.getBoundingClientRect().top }); } return L; });
     const mots = t.map((x: any) => x.t).join(" "); expect(mots).not.toContain("*"); expect(mots.replace(/\s+/g, " ")).toContain("Sans toucher à rien du tout"); expect(mots).toContain("un petit mot");
     const couleur = (m: string) => t.find((x: any) => x.t === m).c; expect(couleur("rien")).not.toBe(couleur("Sans")); expect(couleur("tout")).toBe(couleur("Sans")); expect(Math.min(...t.map((x: any) => x.y))).toBeGreaterThan(190);
     await montrer("titre", 2.4); expect(await o.p.evaluate(() => document.body.innerText.trim())).toBe("");

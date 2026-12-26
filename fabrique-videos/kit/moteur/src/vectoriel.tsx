@@ -5,6 +5,7 @@
 // Tout est dessiné ici en SVG : gratuit, aucune image générée, aucun personnage réel ni connu.
 import React from 'react';
 import {ACCENT, SUR_ACCENT, POLICE_TITRE} from './identite';
+import {largeurDe, usePolice} from './relief';
 
 // ——— outils ———
 export function nuance(hex: string, k: number) {   // k < 0 : plus foncé, k > 0 : plus clair
@@ -321,16 +322,13 @@ export const Bureau: React.FC<{x: number; y: number; l?: number; bois?: string; 
 				<g transform="translate(-230 -40) rotate(-4)"><rect x={-60} y={-14} width={120} height={30} fill="#f3f0e6" /><rect x={-54} y={-22} width={120} height={30} fill="#fbf9f2" /><path d="M -40 -12 L 40 -12 M -40 -2 L 30 -2" stroke="#b9b4a6" strokeWidth={3} /></g>
 				<g transform="translate(250 -52)"><path d="M -22 -40 L 22 -40 L 18 0 L -18 0 Z" fill="#e9e4da" /><path d="M -22 -40 L 22 -40 L 21 -30 L -21 -30 Z" fill="#5a3a24" /><path d="M 22 -32 Q 40 -24 20 -10" fill="none" stroke="#e9e4da" strokeWidth={6} />
 					{[0, 1].map((i) => <path key={i} d={`M ${-6 + i * 12} -48 Q ${-14 + i * 12 + Math.sin(t * 3 + i) * 6} -70 ${-4 + i * 12} -92`} fill="none" stroke="#fff" strokeWidth={4} strokeLinecap="round" opacity={0.35} />)}</g>
-				<g transform={`translate(${-l / 2 + 70} -60)`}><rect x={-34} y={-10} width={68} height={14} rx={5} fill="#2a2c33" /><path d="M -4 -10 L 26 -150 L 36 -146 L 6 -8 Z" fill="#2a2c33" /><path d="M 10 -170 L 90 -150 L 70 -110 L 0 -130 Z" fill="#c8473f" /><path d="M 0 -130 L 70 -110 L 200 60 L -120 40 Z" fill="#fff4c8" opacity={0.12} /></g>
+				<g transform={`translate(${-l / 2 + 70} -60)`}><rect x={-34} y={-10} width={68} height={14} rx={5} fill="#2a2c33" /><path d="M -4 -10 L 26 -150 L 36 -146 L 6 -8 Z" fill="#2a2c33" /><path d="M 10 -170 L 90 -150 L 70 -110 L 0 -130 Z" fill="#c8473f" /></g>
 			</>}
 		</g>
 	);
 };
 
 // ——— les décors (1080 × 1920) ———
-const Rayons: React.FC<{x: number; y: number; a: number; n?: number; o?: number; l?: number}> = ({x, y, a, n = 4, o = 0.08, l = 1800}) => (
-	<g transform={`translate(${x} ${y}) rotate(${a})`}>{Array.from({length: n}).map((_, i) => <path key={i} d={`M ${i * 70} 0 L ${i * 70 + 46} 0 L ${i * 120 + 240} ${l} L ${i * 120 + 120} ${l} Z`} fill="#fff7d6" opacity={o} />)}</g>
-);
 
 /** un bureau d'affaires : fenêtre à stores et lumière, bibliothèque, tableau, horloge, parquet ; mur = sa couleur */
 export const DecorBureau: React.FC<{t?: number; mur?: string; sol?: number; nuit?: boolean}> = ({t = 0, mur = '#3a4a63', sol = 1450, nuit}) => {
@@ -353,8 +351,6 @@ export const DecorBureau: React.FC<{t?: number; mur?: string; sol?: number; nuit
 				{Array.from({length: 22}).map((_, i) => <rect key={i} x={0} y={i * 26.5} width={360} height={14} fill={nuance('#d8cfbe', i % 2 ? -0.03 : 0)} opacity={0.92} />)}
 				<rect x={176} y={0} width={8} height={580} fill="#e9e2d4" />
 			</g>
-			{!nuit && <Rayons x={150} y={300} a={-28} n={5} o={0.07} />}
-			{nuit && <circle cx={760} cy={180} r={300} fill="#ffd27a" opacity={0.08} />}
 			{/* le tableau et l'horloge */}
 			<g transform="translate(560 330)">
 				<rect x={0} y={0} width={240} height={180} fill="#b88a4a" /><rect x={14} y={14} width={212} height={152} fill="#8bb0c8" />
@@ -400,7 +396,6 @@ export const DecorDesert: React.FC<{t?: number; soir?: boolean; sol?: number}> =
 		<g>
 			<linearGradient id="vd-ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={ciel[0]} /><stop offset=".6" stopColor={ciel[1]} /><stop offset="1" stopColor={ciel[2]} /></linearGradient>
 			<rect x={-400} y={-400} width={1880} height={sol + 600} fill="url(#vd-ciel)" />
-			<circle cx={soir ? 300 : 820} cy={soir ? sol - 260 : 300} r={soir ? 150 : 90} fill={soir ? '#ffcf7a' : '#fff6d6'} opacity={0.25} />
 			<circle cx={soir ? 300 : 820} cy={soir ? sol - 260 : 300} r={soir ? 96 : 62} fill={soir ? '#ffcf7a' : '#fffbe8'} />
 			{[0, 1, 2].map((i) => <path key={i} d={`M ${120 + i * 300 + ((t * 8) % 60)} ${220 + i * 50} q 12 -10 24 0 q 12 -10 24 0`} fill="none" stroke={soir ? '#2a1a2a' : '#3a4a5a'} strokeWidth={4} opacity={0.6} />)}
 			<path d={`M -400 ${sol - 260} L -150 ${sol - 420} L 60 ${sol - 300} L 300 ${sol - 470} L 560 ${sol - 320} L 820 ${sol - 450} L 1100 ${sol - 300} L 1480 ${sol - 380} L 1480 ${sol} L -400 ${sol} Z`} fill={soir ? '#7a4a5a' : '#c9a98a'} />
@@ -423,13 +418,13 @@ export const DecorDesert: React.FC<{t?: number; soir?: boolean; sol?: number}> =
 	);
 };
 
-/** la ville la nuit : ciel, lune, trois rangées d'immeubles aux fenêtres allumées, rue, trottoir, réverbères et leur lumière */
+/** la ville la nuit : ciel, lune, trois rangées d'immeubles aux fenêtres allumées, rue, trottoir, réverbères */
 export const DecorVille: React.FC<{t?: number; sol?: number}> = ({t = 0, sol = 1500}) => (
 	<g>
 		<linearGradient id="vv-ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0d1428" /><stop offset=".7" stopColor="#2a3560" /><stop offset="1" stopColor="#5a4a72" /></linearGradient>
 		<rect x={-400} y={-400} width={1880} height={sol + 400} fill="url(#vv-ciel)" />
 		{Array.from({length: 40}).map((_, i) => <circle key={i} cx={-300 + hasard(i) * 1680} cy={-300 + hasard(i + 50) * 800} r={1.5 + hasard(i + 9) * 2} fill="#fff" opacity={0.4 + 0.5 * Math.abs(Math.sin(t * 2 + i))} />)}
-		<circle cx={820} cy={240} r={130} fill="#fff4d0" opacity={0.08} /><circle cx={820} cy={240} r={70} fill="#f4ecd6" /><circle cx={845} cy={225} r={58} fill="#0d1428" opacity={0.0} />
+		<circle cx={820} cy={240} r={70} fill="#f4ecd6" />
 		{[0, 1, 2].map((rang) => {
 			const n = 9 - rang * 2, base = sol - 30 + rang * 20, coul = ['#232c4a', '#1b2238', '#121828'][rang];
 			return <g key={rang}>{Array.from({length: n}).map((_, i) => {
@@ -450,7 +445,6 @@ export const DecorVille: React.FC<{t?: number; sol?: number}> = ({t = 0, sol = 1
 		{[120, 960].map((x, i) => <g key={i} transform={`translate(${x} ${sol + 40})`}>
 			<path d="M -8 0 L -8 -520 Q -8 -560 30 -560 L 90 -560 L 90 -548 L 30 -548 Q 4 -548 4 -520 L 4 0 Z" fill="#1c1f26" />
 			<path d="M 60 -556 L 120 -556 L 110 -536 L 70 -536 Z" fill="#2a2d36" /><ellipse cx={90} cy={-534} rx={20} ry={6} fill="#ffe6a6" />
-			<path d="M 72 -534 L 108 -534 L 260 40 L -80 40 Z" fill="#ffe6a6" opacity={0.1} />
 		</g>)}
 	</g>
 );
@@ -478,8 +472,22 @@ export const TitreBandes: React.FC<{lignes: (string | {texte: string; fond?: str
 };
 
 /** le titre en bandes dans un plan SVG (dans <Ecran> pour qu'il reste fixe quand la caméra bouge) */
-export const TitreBandesPlan: React.FC<React.ComponentProps<typeof TitreBandes>> = (p) => (
-	<foreignObject x={0} y={0} width={1080} height={1920}>
-		<div style={{position: 'relative', width: 1080, height: 1920}}><TitreBandes {...p} /></div>
-	</foreignObject>
-);
+export const TitreBandesPlan: React.FC<React.ComponentProps<typeof TitreBandes>> = ({lignes, x = 540, y = 220, taille = 92, t = 0, incline = -2.5}) => {
+	usePolice(POLICE_TITRE);
+	const fonds = [ACCENT, '#d7263d', '#ffffff', '#1d2a44'], textes = [SUR_ACCENT, '#ffffff', '#141821', '#ffffff'], L = lignes.map((l) => { const o = typeof l === 'string' ? {texte: l} : l; return {...o, texte: o.texte.toUpperCase()}; });
+	const T = Math.min(taille, ...L.map((l, i) => (900 / (largeurDe(l.texte, POLICE_TITRE, 100, 400, 1) * (i ? 0.86 : 1) + 56)) * 100));
+	let haut = 0;
+	return (
+		<g transform={`translate(${x} ${y}) rotate(${incline}) scale(${(1 + Math.sin(t * 2.4) * 0.008).toFixed(4)})`}>
+			{L.map((l, i) => {
+				const s = T * (i ? 0.86 : 1), w = largeurDe(l.texte, POLICE_TITRE, s, 400, 1) + s * 0.62, h = s * 1.26, y0 = haut; haut += h + 4;
+				return (
+					<g key={i} transform={`translate(${i % 2 ? 14 : -10} ${(y0 + h / 2).toFixed(1)}) rotate(${i % 2 ? 1.6 : -0.6})`}>
+						<rect x={-w / 2} y={-h / 2} width={w} height={h} rx={s * 0.14} fill={l.fond || fonds[i % fonds.length]} />
+						<text x={0} y={s * 0.36} textAnchor="middle" fontFamily={POLICE_TITRE} fontSize={s} letterSpacing={1} fill={l.couleur || textes[i % textes.length]}>{l.texte}</text>
+					</g>
+				);
+			})}
+		</g>
+	);
+};

@@ -35,7 +35,7 @@ function nuance(hex, k) {   // k < 0 : plus foncé, k > 0 : plus clair
 }
 let U = 'p';   // préfixe des identifiants SVG (plusieurs personnages sur une même page)
 /** le volume : la même forme, remplie d'un dégradé de lumière (clair en haut à gauche, ombre en bas à droite) */
-const volume = (d, fort = 1) => `<path d="${d}" fill="url(#${U}vol)" opacity="${fort}" pointer-events="none"/>`;
+const volume = (d, fort = 1) => `<path d="${d}" fill="url(#${U}vol)" opacity="${fort}" pointer-events="none" data-argile="rien"/>`;
 function defs() {
 	return `<defs><linearGradient id="${U}vol" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset=".62" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".26"/></linearGradient>`
 		+ `<radialGradient id="${U}iris" cx=".5" cy=".45" r=".55"><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></radialGradient>`
@@ -683,7 +683,7 @@ export function dessinerPersonnage(config, etat = {}) {
 	const pantalon = c.tenue === 'robe' ? peau : c.tenue === 'salopette' ? c.couleur_tenue : c.espece === 'robot' ? '#8e99a6' : '#33384a';
 	for (const k of [-1, 1]) {
 		s += `<path d="M ${pt(300 + k * 52, K.bas - 30)} L ${pt(300 + k * 60, 950)}" stroke="${TRAIT}" stroke-width="72" stroke-linecap="round"/><path d="M ${pt(300 + k * 52, K.bas - 30)} L ${pt(300 + k * 60, 950)}" stroke="${pantalon}" stroke-width="60" stroke-linecap="round"/>`;
-		s += `<path d="M ${pt(300 + k * 56, K.bas - 10)} L ${pt(300 + k * 62, 930)}" stroke="#000" stroke-width="3" opacity=".18"/><path d="M ${pt(300 + k * 30, K.bas - 20)} L ${pt(300 + k * 36, 930)}" stroke="#fff" stroke-width="8" opacity=".12" stroke-linecap="round"/>`;
+		s += `<path d="M ${pt(300 + k * 56, K.bas - 10)} L ${pt(300 + k * 62, 930)}" stroke="#000" stroke-width="3" opacity=".18" data-argile="rien"/><path d="M ${pt(300 + k * 30, K.bas - 20)} L ${pt(300 + k * 36, 930)}" stroke="#fff" stroke-width="8" opacity=".12" stroke-linecap="round"/>`;
 		const ch = `M ${pt(300 + k * 30, 950)} Q ${pt(300 + k * 62, 918)} ${pt(300 + k * 110, 948)} Q ${pt(300 + k * 120, 975)} ${pt(300 + k * 92, 978)} L ${pt(300 + k * 30, 978)} Z`;
 		s += `<path d="${ch}" fill="#3a2a24" stroke="${TRAIT}" stroke-width="${E}" stroke-linejoin="round"/>${volume(ch)}<path d="M ${pt(300 + k * 32, 972)} L ${pt(300 + k * 108, 972)}" stroke="#d9d2c8" stroke-width="6" stroke-linecap="round"/><path d="M ${pt(300 + k * 52, 940)} l ${k * 14} 4 M ${pt(300 + k * 50, 950)} l ${k * 16} 2" stroke="#d9d2c8" stroke-width="3.5" stroke-linecap="round"/><ellipse cx="${300 + k * 84}" cy="944" rx="10" ry="4" fill="#fff" opacity=".35"/>`;
 	}
@@ -711,7 +711,7 @@ export function dessinerPersonnage(config, etat = {}) {
 		s += oreilles(c, T, peau);
 		s += `<path d="${formeVisage(c, T)}" fill="${peau}" stroke="${TRAIT}" stroke-width="${E}" stroke-linejoin="round"/>`;
 		s += volume(formeVisage(c, T), 0.9);
-		s += `<path d="M ${pt(T.cx - T.rx * 0.55, T.cy + T.ry * 0.86)} Q ${pt(T.cx, T.cy + T.ry * 1.02)} ${pt(T.cx + T.rx * 0.55, T.cy + T.ry * 0.86)}" fill="none" stroke="${nuance(peau, -0.2)}" stroke-width="8" stroke-linecap="round" opacity=".5"/>`;
+		s += `<path d="M ${pt(T.cx - T.rx * 0.55, T.cy + T.ry * 0.86)} Q ${pt(T.cx, T.cy + T.ry * 1.02)} ${pt(T.cx + T.rx * 0.55, T.cy + T.ry * 0.86)}" fill="none" stroke="${nuance(peau, -0.2)}" stroke-width="8" stroke-linecap="round" opacity=".5" data-argile="rien"/>`;
 		if (vieux) s += `<path d="M ${pt(T.cx - 50, T.cy - 96)} q 50 -12 100 0 M ${pt(T.cx - 36, T.cy - 112)} q 36 -9 72 0" fill="none" stroke="${nuance(peau, -0.25)}" stroke-width="4" stroke-linecap="round"/><path d="M ${pt(T.cx - 78, T.cy + 50)} q -6 30 10 52 M ${pt(T.cx + 78, T.cy + 50)} q 6 30 -10 52" fill="none" stroke="${nuance(peau, -0.25)}" stroke-width="4" stroke-linecap="round"/>`;
 		if (c.joues === 'oui') s += `<ellipse cx="${T.cx - 80}" cy="${T.cy + 42}" rx="34" ry="22" fill="url(#${U}joue)"/><ellipse cx="${T.cx + 80}" cy="${T.cy + 42}" rx="34" ry="22" fill="url(#${U}joue)"/>`;
 		s += yeux(c, T, et) + sourcils(c, T, et.expression) + nez(c, T);

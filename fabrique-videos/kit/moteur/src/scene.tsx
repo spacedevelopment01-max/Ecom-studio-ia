@@ -2,6 +2,7 @@ import React from 'react';
 import {AbsoluteFill, useCurrentFrame, Easing} from 'remotion';
 import {versNouveau, versAncien} from './temps';
 import {borne, doux, pose, siClair, useDureeFilm, useDureePlan} from './vie';
+import {Argile, type Matiere} from './pate';
 import {
 	Arbre,
 	INK, BLE, KHAKI, FONT, rnd, lin, pop, sortie, Ciel, Soleil, Nuage, Collines, Sol, Ble, Buisson, Mare, Termitiere,
@@ -9,7 +10,7 @@ import {
 } from './dessins';
 
 type Cam = {z: number; x?: number; y?: number; r?: number};
-type PlanP = {debut: number; fin: number; cam?: (t: number) => Cam; fond?: string; children: (t: number, f: number) => React.ReactNode; secousse?: (t: number) => number; nuit?: boolean; sansEntree?: boolean; sansSortie?: boolean};
+type PlanP = {debut: number; fin: number; cam?: (t: number) => Cam; fond?: string; matiere?: Matiere; children: (t: number, f: number) => React.ReactNode; secousse?: (t: number) => number; nuit?: boolean; sansEntree?: boolean; sansSortie?: boolean};
 
 export const CamCtx = React.createContext<{x: number; y: number; z: number}>({x: 0, y: 0, z: 1});
 /* une couche du décor : d < 1 = loin (bouge moins), d > 1 = près (bouge plus) */
@@ -30,7 +31,7 @@ export const Ecran: React.FC<{children: React.ReactNode}> = ({children}) => {
 };
 
 const ease = Easing.inOut(Easing.cubic);
-export const Plan: React.FC<PlanP> = ({debut, fin, cam, fond = '#000', children, secousse, nuit, sansEntree, sansSortie}) => {
+export const Plan: React.FC<PlanP> = ({debut, fin, cam, fond = '#000', matiere, children, secousse, nuit, sansEntree, sansSortie}) => {
 	const f = useCurrentFrame();
 	const t = versAncien(versNouveau(debut) + f / 30);
 	const dir = Math.floor(debut * 7) % 2 ? 1 : -1;
@@ -63,37 +64,21 @@ export const Plan: React.FC<PlanP> = ({debut, fin, cam, fond = '#000', children,
 	const vite = Math.max(e1, eOut), flou = vite < 0.02 ? 0 : Math.round(46 * vite), vertical = (e1 > eOut ? ay : by) !== 0, dedans = (e1 > eOut ? az : bz) !== 0;
 	return (
 		<AbsoluteFill {...siClair(fond)} style={{background: fond}}>
-			<svg viewBox="0 0 1080 1920" width={1080} height={1920}>
+			<svg width={0} height={0} style={{position: 'absolute'}}><defs>
+				<filter id="mvt" filterUnits="userSpaceOnUse" x={0} y={0} width={1080} height={1920}><feGaussianBlur stdDeviation={dedans ? `${flou * 0.2} ${flou * 0.2}` : vertical ? `${flou * 0.08} ${flou}` : `${flou} ${flou * 0.08}`} result="file" />{/* au bord de l'écran, le flou est à demi transparent : l'image nette est dessous, jamais du noir */}<feMerge><feMergeNode in="SourceGraphic" /><feMergeNode in="file" /></feMerge></filter>
+			</defs></svg>
+			<Argile viewBox="0 0 1080 1920" largeur={1080} hauteur={1920} fixe fond={fond} matiere={matiere} elan={vite > 0.001 ? [gros, 540 + glisse[0] - 540 * gros, 960 + glisse[1] - 960 * gros] : null} styleToile={flou > 0 ? {filter: 'url(#mvt)'} : undefined}>
 				<defs>
 					{[2, 3, 5, 8].map((k) => (
 						<filter key={k} id={`flou${k}`} filterUnits="userSpaceOnUse" x={-1500} y={-1500} width={4200} height={5000}><feGaussianBlur stdDeviation={k} /></filter>
 					))}
-					<filter id="mvt" filterUnits="userSpaceOnUse" x={-1500} y={-1500} width={4200} height={5000}><feGaussianBlur stdDeviation={dedans ? `${flou * 0.2} ${flou * 0.2}` : vertical ? `${flou * 0.08} ${flou}` : `${flou} ${flou * 0.08}`} /></filter>
-					<radialGradient id="vignette" cx="0.5" cy="0.48" r="0.75">
-						<stop offset="0.55" stopColor="#000" stopOpacity={0} />
-						<stop offset="1" stopColor={nuit ? '#050a1a' : '#2a1200'} stopOpacity={nuit ? 0.75 : 0.45} />
-					</radialGradient>
-					<radialGradient id="lumiere" cx="0.85" cy="0.12" r="0.7">
-						<stop offset="0" stopColor={nuit ? '#ffd27a' : '#fff3c4'} stopOpacity={nuit ? 0.1 : 0.4} />
-						<stop offset="1" stopColor="#fff3c4" stopOpacity={0} />
-					</radialGradient>
 				</defs>
-				<g filter={flou > 0 ? 'url(#mvt)' : undefined} transform={vite > 0.001 ? `translate(${(540 + glisse[0]).toFixed(1)} ${(960 + glisse[1]).toFixed(1)}) scale(${gros.toFixed(4)}) translate(-540 -960)` : undefined}>
+				<g transform={vite > 0.001 ? `translate(${(540 + glisse[0]).toFixed(1)} ${(960 + glisse[1]).toFixed(1)}) scale(${gros.toFixed(4)}) translate(-540 -960)` : undefined}>
 					<CamCtx.Provider value={{x: c.x, y: c.y, z: c.z, r: c.r} as any}>
 						<g transform={`translate(${540 + sx} ${960 + sy}) rotate(${c.r}) scale(${c.z}) translate(${-540 + c.x} ${-960 + c.y})`}>{children(t, f)}</g>
 					</CamCtx.Provider>
 				</g>
-				<rect x={0} y={0} width={1080} height={1920} fill="url(#lumiere)" />
-				{/* des rayons qui tournent lentement dans la lumière */}
-				{!nuit && [0, 1, 2, 3].map((i) => <path key={'r' + i} d="M 930 -120 L 610 2150 L 860 2150 Z" fill="#fff6d8" opacity={0.045 + 0.03 * Math.sin((t + i * 1.7) * 0.9)} transform={`rotate(${(i * 15 - 6 + 4 * Math.sin(t * 0.23 + i)).toFixed(2)} 930 -120)`} />)}
-				{Array.from({length: 22}).map((_, i) => {
-					const vx = (rnd(i) - 0.5) * 0.8, vy = -0.3 - rnd(i + 1) * 0.5;
-					const x = ((rnd(i + 2) * 1080 + (f + debut * 30) * vx) % 1080 + 1080) % 1080;
-					const y = ((rnd(i + 3) * 1920 + (f + debut * 30) * vy) % 1920 + 1920) % 1920;
-					return <circle key={i} cx={x} cy={y} r={2 + rnd(i + 4) * 4} fill={nuit ? '#ffe9b0' : '#fffbe8'} opacity={0.25 + 0.25 * Math.sin(f * 0.05 + i)} />;
-				})}
-				<rect x={0} y={0} width={1080} height={1920} fill="url(#vignette)" />
-			</svg>
+			</Argile>
 		</AbsoluteFill>
 	);
 };

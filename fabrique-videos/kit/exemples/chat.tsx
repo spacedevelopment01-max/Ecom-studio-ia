@@ -1,10 +1,12 @@
 // « Il triche ? » : le chat qui tombe sur le dos. LE NIVEAU D'ANIMATION ATTENDU (3.34) : chaque mouvement a un poids, une cause et une suite (l'élan,
-// le dépassement, la retombée, ce qui traîne derrière), le décor a de la profondeur et une lumière, et rien ne reste figé. 25,9 s, 7 plans calés sur la voix.
+// le dépassement, la retombée, ce qui traîne derrière), chaque lieu est un vrai décor en volume, meublé, à plusieurs profondeurs, et rien ne reste figé. 25,9 s, 7 plans
+// calés sur la voix. Le dessin se modèle tout seul : on écrit des formes simples, pleines, sans contour noir, et <Plan> les montre en pâte à modeler.
 // Faits : Marey, 1894, 12 images par seconde ; des savants disaient que le chat prenait appui sur la main ; pattes avant serrées contre le
 // cou, pattes arrière tendues, puis l'inverse (Comptes rendus de l'Académie des sciences, La Nature).
 import React from 'react';
 import {Couche, Plan} from '../scene';
-import {Arrive, Choc, Lueur, TitreHaut, Vitesse, borne, doux, file, hasard, pose, rebond} from '../gestes';
+import {Arrive, Choc, TitreHaut, Vitesse, borne, doux, file, hasard, pose, rebond} from '../gestes';
+import {Bloc, PiecePate, SallePate, tonDedans} from '../decors-pate';
 
 const PI = Math.PI, C = {clair: '#ffcf7d', poil: '#f7a03c', fonce: '#c4681c', raie: '#b95a1d', ventre: '#ffecd0', rose: '#ff8fa3', encre: '#1c1230'}, n = (x: number) => x.toFixed(1);
 /** de `a` à `b` entre les secondes `t0` et `t1` */
@@ -79,34 +81,47 @@ const Chat: React.FC<ChatP> = ({x, y, s = 1, t, av = PI, ar = PI, tav = 1, tar =
 
 /* ---------- les décors ---------- */
 const Fond: React.FC<{id: string; c: string[]}> = ({id, c}) => <><linearGradient id={id} x1="0" y1="0" x2="0" y2="1">{c.map((x, i) => <stop key={i} offset={i / (c.length - 1)} stopColor={x} />)}</linearGradient><rect x={-900} y={-900} width={2900} height={3800} fill={`url(#${id})`} /></>;
+/** une fenêtre d'immeuble : ses volets, sa vitre allumée ou non, et parfois un pot de fleurs sur le rebord */
+const Fenetre: React.FC<{lit: boolean; pot: boolean; c: string}> = ({lit, pot, c}) => (
+	<g>
+		{[-88, 248].map((x) => <g key={x}><rect x={x} y={-4} width={80} height={308} rx={10} fill={c} />{[0, 1, 2, 3, 4].map((i) => <rect key={i} x={x + 13} y={16 + i * 57} width={54} height={40} rx={9} fill="#ffffff" opacity={0.16} data-argile="fin" />)}</g>)}
+		<rect width={240} height={300} rx={12} fill="#fff3df" />{[0, 1, 2, 3].map((i) => <rect key={i} x={20 + (i % 2) * 106} y={20 + Math.floor(i / 2) * 136} width={94} height={124} rx={6} fill={lit ? '#ffc95e' : '#4a5296'} data-ton={lit ? 'rien' : undefined} data-argile="fin" />)}
+		<rect x={-24} y={294} width={288} height={34} rx={12} fill="#f0dfc4" />
+		{pot && <g transform="translate(120 294)">{[-34, 0, 34].map((x, i) => <g key={x}><path d={`M${x * 0.4} -56Q${x} -90 ${x * 1.3} ${-112 - 20 * (i % 2)}`} stroke="#4f9a5a" strokeWidth={10} strokeLinecap="round" fill="none" /><circle cx={x * 1.3} cy={-118 - 20 * (i % 2)} r={22} fill={['#ff6f7f', '#ffd23f', '#ff9a5a'][i]} /></g>)}<path d="M-56 -66H56L42 0H-42Z" fill="#c8663d" /><rect x={-62} y={-78} width={124} height={26} rx={10} fill="#dd7d4f" /></g>}
+	</g>
+);
 /** les façades qui filent vers le haut : c'est le décor qui bouge, le chat reste sous nos yeux */
 const Facades: React.FC<{t: number}> = ({t}) => (
 	<>
-		<Couche d={0.4}>{Array.from({length: 12}).map((_, i) => { const x = -420 + i * 165, y = 1330 - 330 * hasard(i + 3) - t * 74; return <g key={i} transform={`translate(${x} ${n(y)})`}><path d={i % 3 ? 'M0 0H176V2600H0Z' : 'M0 60L88 -40L176 60V2600H0Z'} fill={i % 2 ? '#4b2a80' : '#3d2272'} />{[0, 1, 2, 3, 4, 5].map((k) => hasard(i * 7 + k) > 0.45 && <rect key={k} x={30 + (k % 2) * 72} y={96 + Math.floor(k / 2) * 110} width={42} height={56} rx={5} fill="#ffc46b" opacity={0.8} />)}</g>; })}</Couche>
-		<Couche d={0.9}>
+		<Couche d={0.25}><PiecePate nom="lune" x={790} y={560 - t * 26} s={1.1} t={t} />{[0, 1, 2].map((i) => <PiecePate key={i} nom="nuage" x={250 + i * 330 + t * 14} y={520 + i * 260 - t * 60} s={0.8 + 0.16 * i} c="#f3b6b0" c2="#c986a6" />)}</Couche>
+		<Couche d={0.45}><g transform={`translate(0 ${n(-t * 90)})`}><Bloc ton="#c8b0ea #8a5ab0 0.42">{[0, 1, 2, 3, 4, 5].map((i) => <PiecePate key={i} nom={i % 2 ? 'immeuble_ancien' : 'immeuble'} x={-260 + i * 330} y={2560} s={1.5 + 0.34 * hasard(i + 3)} etat="nuit" c={['#c9788a', '#b98ad0', '#d9a07a'][i % 3]} />)}</Bloc></g></Couche>
+		<Couche d={0.9}><g data-ton="#c4a2dc">
 			{[-500, 836].map((x, k) => (
-				<g key={x}><rect x={x} y={-900} width={740} height={3800} fill={k ? '#2b1a58' : '#241550'} /><rect x={k ? x : x + 724} y={-900} width={16} height={3800} fill="#ff9d7a" opacity={0.5} />
-					{Array.from({length: 8}).map((_, i) => { const y = ((((i * 470 - t * 1150 + k * 210) % 3760) + 3760) % 3760) - 1000, lit = hasard(i * 3 + k) > 0.35; return (
-						<g key={i} transform={`translate(${k ? x + 60 : x + 430} ${n(y)})`}>{lit && <rect x={-30} y={-30} width={300} height={360} rx={40} fill="#ffc46b" opacity={0.16} />}<rect width={240} height={300} rx={12} fill={lit ? '#ffcf7d' : '#4a3488'} /><path d="M120 0V300M0 140H240" stroke="#1b1040" strokeWidth={14} /><rect x={-16} y={300} width={272} height={26} rx={6} fill="#160c38" /></g>); })}
+				<g key={x}><Bloc><rect x={x} y={-900} width={740} height={3800} fill={k ? '#c76f62' : '#b9807a'} /></Bloc>
+					{Array.from({length: 8}).map((_, i) => { const y = ((((i * 470 - t * 1150 + k * 210) % 3760) + 3760) % 3760) - 1000; return (
+						<g key={i} transform={`translate(${k ? x + 118 : x + 400} ${Math.round(y)})`}><Bloc><Fenetre lit={hasard(i * 3 + k) > 0.35} pot={i % 2 === k} c={k ? '#3f8a86' : '#7a5fb0'} />{[0, 1, 2].map((b) => <rect key={b} x={(k ? -104 : 250) + 34 * (b % 2)} y={352 + b * 30} width={74} height={24} rx={7} fill={k ? '#dd8a76' : '#d0988e'} />)}</Bloc></g>); })}
 				</g>
 			))}
-		</Couche>
+		</g></Couche>
 	</>
 );
 /** deux mains de savant (la manche, la manchette, le bouton doré), qui tiennent les pattes puis s'ouvrent */
 const Main: React.FC<{x: number; y: number; ouvre: number}> = ({x, y, ouvre}) => (
 	<g transform={`translate(${n(x)} ${n(y - 150 * ouvre)})`}>
-		<rect x={-84} y={-900} width={168} height={790} rx={20} fill="#232a45" /><rect x={-84} y={-900} width={46} height={790} fill="#39436a" opacity={0.6} /><rect x={-76} y={-140} width={152} height={62} rx={12} fill="#f6f0e2" /><circle cx={48} cy={-109} r={10} fill="#e0a93f" />
+		<rect x={-84} y={-900} width={168} height={790} rx={30} fill="#33406e" /><rect x={-78} y={-142} width={156} height={66} rx={16} fill="#f6f0e2" /><circle cx={48} cy={-109} r={12} fill="#e0a93f" />
 		<path d="M-62 -84H62Q80 -30 58 22H-58Q-80 -30 -62 -84Z" fill="#f2bd98" />
 		{[-46, -15, 16, 47].map((k, i) => <rect key={k} x={n(k - 17 + k * 0.35 * ouvre)} y={-8} width={34} height={n(70 - 22 * ouvre)} rx={17} fill={i % 2 ? '#e8ab84' : '#f2bd98'} transform={`rotate(${n(-k * 0.5 * ouvre)} ${k} 0)`} />)}
 	</g>
 );
-const Savant: React.FC<{x: number; t: number; i: number; doigt?: number}> = ({x, t, i, doigt = 0}) => (
-	<g transform={`translate(${x} ${n(1330 + 9 * Math.sin(t * 2.6 + i * 2))}) rotate(${n(2.2 * Math.sin(t * 1.9 + i))})`} fill="#120d24">
-		<path d="M-210 700Q-200 130 0 110Q200 130 210 700Z" /><ellipse cx={0} cy={20} rx={92} ry={108} /><rect x={-86} y={-210} width={172} height={180} rx={10} /><rect x={-136} y={-52} width={272} height={28} rx={14} />
-		{doigt > 0 && <g transform={`rotate(${n(-46 * (1 - doigt))} 150 260)`}><path d="M150 330L196 60" stroke="#120d24" strokeWidth={62} strokeLinecap="round" /><path d="M196 60L204 -46" stroke="#120d24" strokeWidth={30} strokeLinecap="round" /></g>}
+/** un savant vu de dos, au premier rang : son haut-de-forme, ses oreilles, son col, et le doigt qui accuse */
+const Savant: React.FC<{x: number; t: number; i: number; doigt?: number}> = ({x, t, i, doigt = 0}) => { const c = ['#3f6a9a', '#a5464f'][i], f = ['#2c4c72', '#7a2f38'][i]; return (
+	<g transform={`translate(${x} ${n(1330 + 9 * Math.sin(t * 2.6 + i * 2))}) rotate(${n(2.2 * Math.sin(t * 1.9 + i))})`}>
+		{doigt > 0 && <g transform={`rotate(${n(-46 * (1 - doigt))} 150 260)`}><path d="M150 330L192 96" stroke={c} strokeWidth={74} strokeLinecap="round" /><path d="M189 112L194 84" stroke="#f6f0e2" strokeWidth={78} /><circle cx={198} cy={40} r={38} fill="#f2bd98" /><path d="M200 34L208 -62" stroke="#f2bd98" strokeWidth={28} strokeLinecap="round" /></g>}
+		<path d="M-222 760Q-222 214 -128 158Q0 112 128 158Q222 214 222 760Z" fill={c} /><path d="M0 214V760" stroke={f} strokeWidth={12} strokeLinecap="round" /><path d="M-88 172Q0 232 88 172L70 118H-70Z" fill="#f6f0e2" />
+		{[-1, 1].map((k) => <ellipse key={k} cx={k * 92} cy={40} rx={20} ry={30} fill="#f2bd98" />)}<ellipse cx={0} cy={36} rx={92} ry={104} fill={['#7a4a2c', '#c9b8a8'][i]} />
+		<path d="M-88 -30L-98 -214Q0 -240 98 -214L88 -30Z" fill="#2f2a44" /><rect x={-91} y={-86} width={182} height={44} rx={6} fill={['#e0a93f', '#5d9ac8'][i]} /><rect x={-150} y={-50} width={300} height={36} rx={18} fill="#2f2a44" />
 	</g>
-);
+); };
 /** la caméra de 1894 : du bois, du laiton, une manivelle qui tourne */
 const Camera: React.FC<{x: number; y: number; t: number}> = ({x, y, t}) => (
 	<g transform={`translate(${x} ${y})`}>
@@ -136,8 +151,7 @@ export const PLANS: [number, number, React.FC][] = [
 	[0, 2.6, () => (<>
 		<Plan debut={0} fin={2.6} sansEntree nuit cam={(t) => ({z: 1.08 + 0.03 * t + 0.14 * pose((t - 1.2) / 0.5), x: -84 * pose((t - 1.2) / 0.5), y: -90, r: -4 + 2.8 * t})}>{(t) => (<>
 			<Fond id="soir" c={['#1b1450', '#5a2f8f', '#e0627a', '#ffb36b']} /><Facades t={t} />
-			<Lueur t={t} x={540} y={880} r={620} couleur="#ff9d6b" force={0.7} />
-			<Vitesse t={t} x={540} y={860} largeur={900} longueur={460} nombre={15} force={0.75} />
+			<Vitesse t={t} x={540} y={860} largeur={860} longueur={420} nombre={11} couleur="#ffe9cf" />
 			<Chat x={530 + 16 * Math.sin(t * 2.1)} y={880 + 20 * Math.sin(t * 2.9)} s={1.16} t={t} penche={-5 + 7 * Math.sin(t * 2.4)} pli={-7 + 6 * Math.sin(t * 3.4)} tete={176 + 9 * Math.sin(t * 3.1 - 0.6)} />
 		</>)}</Plan>
 		<TitreHaut texte="Il *triche* ou pas ?" y={215} taille={112} />
@@ -145,9 +159,9 @@ export const PLANS: [number, number, React.FC][] = [
 	// « Sauf qu'en l'air, il n'a rien pour pousser : pas de mur, pas de sol, rien. »
 	[2.6, 6.5, () => (<>
 		<Plan debut={2.6} fin={6.5} nuit cam={(t) => ({z: 1.2 - 0.34 * pose((t - 5.85) / 0.6), x: 0, y: -40})}>{(t) => { const mur = file((t - 5.15) / 0.5), sol = file((t - 5.8) / 0.5), seul = pose((t - 5.85) / 0.6); return (<>
-			<Fond id="vide" c={['#0d1238', '#1a2668', '#0d1238']} />
-			<Couche d={0.5}>{Array.from({length: 60}).map((_, i) => <circle key={i} cx={-300 + 1680 * hasard(i)} cy={-200 + 2300 * hasard(i + 70)} r={3 + 5 * hasard(i + 9)} fill="#9fb6ff" opacity={n(0.25 + 0.35 * (0.5 + 0.5 * Math.sin(t * 2 + i)))} />)}</Couche>
-			<Lueur t={t} x={540} y={840} r={560 + 160 * seul} couleur="#6f8dff" />
+			<Fond id="vide" c={['#131a4a', '#2a3a86', '#4a5cae']} />
+			<Couche d={0.4}><Bloc>{Array.from({length: 26}).map((_, i) => <circle key={i} cx={n(-300 + 1680 * hasard(i))} cy={n(-200 + 1500 * hasard(i + 70))} r={n(4 + 5 * hasard(i + 9))} fill="#ffeeb8" data-argile={i % 4 ? 'plat' : undefined} />)}</Bloc><PiecePate nom="lune" x={846} y={560} s={1.2} t={t} /></Couche>
+			<Couche d={0.6}>{([[150, 470], [330, 640], [690, 380], [950, 860]] as [number, number][]).map(([x, y], i) => <PiecePate key={x} nom="etoile" x={x} y={y} s={0.8} t={t + i} />)}{[0, 1, 2].map((i) => <PiecePate key={i} nom="nuage" x={60 + i * 500 + (t - 2.6) * 22} y={1240 + 130 * (i % 2)} s={1.1} c="#aebcf0" c2="#7f8fd6" />)}</Couche>
 			<Arrive t={t} a={4.5} de="droite" x={960} y={840}><g transform={`translate(0 ${n(1700 * mur)}) rotate(${n(24 * mur)} 960 1300)`}>{Array.from({length: 24}).map((_, i) => <rect key={i} x={850 + (i % 2) * 118 - (Math.floor(i / 2) % 2) * 56} y={420 + Math.floor(i / 2) * 70} width={110} height={62} rx={8} fill={['#c8553d', '#b54a35', '#d9694e'][i % 3]} />)}</g></Arrive>
 			<Arrive t={t} a={5.15} de="bas" x={540} y={1230}><g transform={`translate(0 ${n(1500 * sol)}) rotate(${n(-14 * sol)} 540 1230)`}>{[0, 1, 2].map((i) => <rect key={i} x={-60 + i * 400} y={1205} width={392} height={74} rx={10} fill={['#9a6330', '#87552a', '#a86f38'][i]} />)}</g></Arrive>
 			<Chat x={520} y={840 + 16 * Math.sin(t * 2.6)} s={1.02} t={t} penche={-6 * pose((t - 4.7) / 0.4) + 10 * pose((t - 5.4) / 0.5)} pli={5 * Math.sin(t * 3)} tar={0.85} tete={180 + 14 * Math.sin(t * 2.2)} />
@@ -157,12 +171,10 @@ export const PLANS: [number, number, React.FC][] = [
 	// « Des savants étaient sûrs qu'il trichait, avec un coup de patte sur la main qui le lâche. »
 	[6.5, 10.4, () => (<>
 		<Plan debut={6.5} fin={10.4} cam={(t) => ({z: 1.06 + 0.36 * pose((t - 8.1) / 0.55) - 0.24 * pose((t - 9.75) / 0.4), x: 30, y: -100 - 120 * pose((t - 8.1) / 0.55) + 90 * pose((t - 9.75) / 0.4)})} secousse={(t) => (t > 8.8 && t < 9.05 ? 26 : 0)}>{(t) => { const coup = t < 8.75 ? 0 : Math.exp(-(t - 8.75) * 6) * Math.cos((t - 8.75) * 17), ouvre = pose((t - 9.72) / 0.35), chute = 700 * file((t - 9.78) / 0.62); return (<>
-			<Fond id="cabinet" c={['#143c3a', '#1f5a50', '#0f2c2c']} />
-			<Couche d={0.6}>{Array.from({length: 40}).map((_, i) => <path key={i} d="M0 -46Q26 -18 0 0Q-26 -18 0 -46M0 46Q26 18 0 0Q-26 18 0 46" transform={`translate(${-200 + (i % 8) * 210} ${100 + Math.floor(i / 8) * 260 + (i % 2) * 130})`} fill="#2f7a6b" opacity={0.55} />)}</Couche>
-			<Lueur t={t} x={900} y={330} r={760} couleur="#ffcf7d" force={0.85} />
+			<Couche d={0.8}><SallePate mur="#2f7a6b" motif="panneaux" sol="#a5744a" plinthe="#1f5a50"><PiecePate nom="cadre" x={540} y={470} s={1.1} /><PiecePate nom="bibliotheque" x={60} y={1190} s={1.3} /><PiecePate nom="bibliotheque" x={1030} y={1190} s={1.3} /></SallePate><PiecePate nom="horloge" x={540} y={760} s={0.9} t={t} /></Couche>
 			<Chat x={540} y={930 - 34 * coup + chute} s={1.06} t={t} tav={0.8 + 0.34 * Math.max(0, coup)} tar={0.8 + 0.34 * Math.max(0, coup)} pli={-6 - 10 * coup} tete={180 + 8 * Math.sin(t * 2.4)} regard={t < 8.15 ? 'peur' : 'malin'} />
 			<Main x={704} y={722 - 60 * Math.max(0, coup)} ouvre={ouvre} /><Main x={398} y={722 - 60 * Math.max(0, coup)} ouvre={ouvre} />
-			<Choc t={t} a={8.75} x={704} y={760} couleur="#ffe9a8" force={0.8} /><Choc t={t} a={8.75} x={398} y={760} couleur="#ffe9a8" force={0.8} />
+			<Choc t={t} a={8.75} x={704} y={760} couleur="#ffd23f" force={0.8} poussiere={false} /><Choc t={t} a={8.75} x={398} y={760} couleur="#ffd23f" force={0.8} poussiere={false} />
 			<Couche d={1.25}><Savant x={214} t={t} i={0} doigt={pose((t - 7.35) / 0.45)} /><Savant x={884} t={t} i={1} /></Couche>
 		</>); }}</Plan>
 		<TitreHaut texte="*Tricheur !*" a={1.14} fin={3.2} y={1040} taille={150} vive="#ff5d4d" />
@@ -170,9 +182,11 @@ export const PLANS: [number, number, React.FC][] = [
 	// « Alors en 1894, un Français le filme, image par image. »
 	[10.4, 14.65, () => (<>
 		<Plan debut={10.4} fin={14.65} nuit cam={(t) => ({z: 1.5 - 0.48 * pose((t - 11.75) / 0.6) + 0.02 * (t - 10.4), x: 250 * (1 - pose((t - 11.75) / 0.6)), y: -110 + 60 * pose((t - 11.75) / 0.6) + 14 * (t - 10.4)})}>{(t) => (<>
-			<Fond id="labo" c={['#120e1c', '#1f1a2e', '#120e1c']} /><rect x={520} y={-300} width={420} height={2300} fill="#07060c" />{Array.from({length: 22}).map((_, i) => <rect key={i} x={900} y={i * 80 - 100} width={i % 5 ? 26 : 40} height={6} fill="#e8e0cf" opacity={0.7} />)}
-			<path d="M430 1010L980 420V1560Z" fill="#ffe2a8" opacity={(t < 11.85 ? 0 : (0.13 + 0.06 * Math.sin(t * 30)) * (t < 12.05 && Math.sin(t * 70) > 0 ? 0.3 : 1)).toFixed(2)} />
-			{PHASES.map((p, i) => { const u = t - 12.45 - i * 0.34; return u < 0 ? null : <g key={i} opacity={n(i === 5 ? 1 : 0.6 + 0.4 * Math.exp(-u * 2.6))}><Chat {...p} x={716} y={600 + 620 * (i / 5) ** 1.15} s={0.5} t={12 + i * 0.2} /></g>; })}
+			<Couche d={0.9}><SallePate mur="#a5765a" motif="planches" sol="#8a6a50">
+				<path d="M400 396H1160" stroke="#6a4028" strokeWidth={30} strokeLinecap="round" /><path d="M470 410H1010V1180Q970 1150 930 1180T840 1180T750 1180T660 1180T570 1180T470 1180Z" fill="#3a3550" />{[540, 640, 760, 880, 960].map((x, i) => <path key={x} d={`M${x} 430Q${x + 14 * (i % 2 ? 1 : -1)} 760 ${x} 1140`} stroke="#2a2640" strokeWidth={16} strokeLinecap="round" fill="none" data-argile="fin" />)}
+				<rect x={944} y={450} width={62} height={690} rx={12} fill="#f0dfb8" />{Array.from({length: 12}).map((_, i) => <rect key={i} x={950} y={480 + i * 56} width={i % 5 ? 22 : 40} height={9} rx={4} fill="#5a3a2a" data-argile="plat" />)}
+			</SallePate></Couche>
+			{PHASES.map((p, i) => { const u = t - 12.45 - i * 0.34; return u < 0 ? null : <Chat key={i} {...p} x={704} y={580 + 540 * (i / 5) ** 1.15} s={0.42 + 0.05 * Math.exp(-u * 9)} t={12 + i * 0.2} />; })}
 			{PHASES.map((_, i) => { const u = t - 12.45 - i * 0.34; return u < 0 || u > 0.14 ? null : <rect key={i} x={-900} y={-900} width={2900} height={3800} fill="#fff6dc" opacity={n(0.5 * (1 - u / 0.14))} />; })}
 			<Couche d={1.12}><Camera x={236} y={1010} t={t} /></Couche>
 		</>)}</Plan>
@@ -181,10 +195,10 @@ export const PLANS: [number, number, React.FC][] = [
 	// « Et là, on voit le truc. »
 	[14.65, 15.7, () => (
 		<Plan debut={14.65} fin={15.7} nuit sansSortie cam={(t) => ({z: 1 + 1.12 * file((t - 15.22) / 0.48), x: 0, y: -100})}>{(t) => { const o = -2480 * (1 - pose((t - 14.55) / 0.72)); return (<>
-			<Fond id="table" c={['#2b1a10', '#4a2f1a', '#2b1a10']} />
+			<Bloc>{Array.from({length: 9}).map((_, i) => <rect key={i} x={-760 + i * 290} y={-900} width={284} height={3800} rx={12} fill={['#a86f42', '#98613a', '#b57a4a'][i % 3]} />)}</Bloc>
 			<g transform={`translate(0 ${n(o)}) rotate(${n(-3 * (1 - doux((t - 15.22) / 0.44)))} 540 860)`}><rect x={90} y={-3600} width={900} height={7000} fill="#0b0910" />
 				{Array.from({length: 44}).map((_, i) => <g key={i}>{[112, 916].map((x) => <rect key={x} x={x} y={-3560 + i * 155} width={52} height={74} rx={12} fill="#5b4028" />)}</g>)}
-				{PHASES.slice(0, 6).map((p, i) => <g key={i} transform={`translate(540 ${860 + 620 * i})`}><rect x={-350} y={-290} width={700} height={580} rx={18} fill="#16307c" /><Chat {...p} x={0} y={0} s={0.6} t={12 + i * 0.2} /></g>)}
+				{[-2, -1, 0, 1, 2, 3].map((i) => [i, PHASES[(i + 6) % 6]] as const).map(([i, p]) => <g key={i} transform={`translate(540 ${860 + 620 * i})`}><rect x={-350} y={-290} width={700} height={580} rx={18} fill="#16307c" /><Chat {...p} x={0} y={0} s={0.6} t={12 + i * 0.2} /></g>)}
 			</g>
 			<rect x={-900} y={-900} width={2900} height={3800} fill="#fff" opacity={n(0.9 * file((t - 15.42) / 0.28))} />
 		</>); }}</Plan>
@@ -195,9 +209,9 @@ export const PLANS: [number, number, React.FC][] = [
 			const av = va(t, 18.95, 20.15, PI, 0), ar = va(t, 18.95, 20.15, PI, PI + 0.22) + va(t, 20.75, 21.6, 0, -PI - 0.22), pli = -34 * rebond((t - 16.4) / 0.6) * (1 - doux((t - 20.95) / 0.75)), q = (pli * PI) / 180;
 			const tourAv = {x: 540 + 128 * Math.cos(q), y: 860 + 128 * Math.sin(q), r: pli, k: (t - 18.9) / 1.2}, tourAr = {x: 540 - 128 * Math.cos(q), y: 860 + 128 * Math.sin(q), r: -pli, k: (t - 20.7) / 0.85};
 			return (<>
-				<Fond id="bleu" c={['#0f2261', '#17358c', '#0f2261']} /><Couche d={0.6}>{Array.from({length: 13}).map((_, i) => <path key={i} d={`M-400 ${i * 170}H1500M${-300 + i * 150} -300V2300`} stroke="#5f86ff" strokeWidth={3} opacity={0.22} />)}</Couche>
-				<Lueur t={t} x={540} y={840} r={640} couleur="#6fb8ff" force={0.8} />
-				<Vitesse t={t * 0.35} x={540} y={760} largeur={860} longueur={240} nombre={12} couleur="#a9c8ff" force={0.45} />
+				<Couche d={0.8}><Bloc><rect x={-900} y={-900} width={2900} height={3800} fill="#8a5a3a" /><rect x={-150} y={20} width={1380} height={1640} rx={30} fill="#c98a50" /><rect x={-96} y={74} width={1272} height={1532} rx={14} fill="#234a9e" data-argile="fin" />
+					{Array.from({length: 11}).map((_, i) => <path key={i} d={`M-80 ${190 + i * 128}H1160M${-60 + i * 124} 92V1588`} stroke="#5f8ae0" strokeWidth={5} data-argile="plat" />)}<rect x={-190} y={1646} width={1460} height={52} rx={18} fill="#a86f3a" />{[['#ffffff', 120], ['#ffd23f', 300], ['#ff8fa3', 820]].map(([c, x]) => <rect key={x} x={x as number} y={1618} width={120} height={32} rx={14} fill={c as string} />)}</Bloc></Couche>
+				<Vitesse t={t * 0.35} x={540} y={760} largeur={860} longueur={240} nombre={10} couleur="#bcd4ff" force={0.8} />
 				<Tour {...tourAv} /><Tour {...tourAr} />
 				<Chat x={540} y={860 + 12 * Math.sin(t * 1.6)} s={1.26} t={t * 0.45} av={av} ar={ar} pli={pli} tav={va(t, 18.15, 18.65, 1, 0) + va(t, 20.35, 20.75, 0, 1)} tar={va(t, 20.35, 20.75, 1, 0.1) + va(t, 21.45, 21.85, 0, 0.9)} tete={va(t, 18.8, 19.8, 180, 0)} />
 				<Tour {...tourAv} devant /><Tour {...tourAr} devant />
@@ -210,17 +224,15 @@ export const PLANS: [number, number, React.FC][] = [
 		<Plan debut={21.9} fin={25.9} cam={(t) => ({z: 1.04 + 0.05 * (t - 21.9) + 0.2 * pose((t - 23.65) / 0.7), x: -100 * pose((t - 23.65) / 0.7), y: -40 - 50 * pose((t - 23.65) / 0.7)})} secousse={(t) => (t > SOL && t < SOL + 0.24 ? 34 : t > CASSE && t < CASSE + 0.15 ? 14 : 0)}>{(t) => {
 			const u = t - SOL, k = choc(t), leve = pose((u - 0.75) / 0.6), y = u < 0 ? 1090 - 860 * (1 - ((t - 21.6) / (SOL - 21.6)) ** 2) : 1090, w = borne((t - CASSE + 0.5) / 0.5), vase = u < 0 ? 0 : 13 * Math.exp(-u * 2.2) * Math.sin(u * 15) - 7 * doux((t - 23.85) / 0.5) * (1 - w), surpris = t > CASSE && t < CASSE + 0.55;
 			return (<>
-				<Fond id="salon" c={['#6a2c6b', '#c94f74', '#ff9d7a']} />
-				<Couche d={0.7}><rect x={260} y={520} width={540} height={540} rx={270} fill="#ffcf8a" /><circle cx={620} cy={670} r={66} fill="#fff0c2" /><path d="M530 520V1060M260 790H800" stroke="#a84560" strokeWidth={22} /><rect x={260} y={520} width={540} height={540} rx={270} fill="none" stroke="#8a3357" strokeWidth={30} /><g transform={`rotate(${n(vase * 0.6)} 90 470)`}><rect x={0} y={500} width={180} height={230} rx={10} fill="#8a3350" /><rect x={22} y={522} width={136} height={186} fill="#ffd8a8" /><circle cx={90} cy={612} r={42} fill="#e0627a" /></g></Couche>
-				<path d="M250 960L810 960L1240 1900H-240Z" fill="#fff0c2" opacity={0.3} />
-				<rect x={-900} y={1240} width={2900} height={1500} fill="#7c2f4e" />{Array.from({length: 7}).map((_, i) => <path key={i} d={`M-900 ${1262 + i * i * 16 + i * 26}H2000`} stroke="#5e1f3c" strokeWidth={5} opacity={0.5} />)}
-				<ellipse cx={540} cy={1318} rx={470} ry={82} fill="#ffcf7d" /><ellipse cx={540} cy={1318} rx={400} ry={62} fill="#f2797a" /><ellipse cx={540} cy={1306} rx={n(u < 0 ? 90 + 150 * borne((t - 21.9) / 0.41) : 250 + 40 * k)} ry={30} fill="#4a1430" opacity={0.45} />
-				<path d="M985 1250V1050" stroke="#4a1a34" strokeWidth={28} /><rect x={865} y={1040} width={240} height={28} rx={12} fill="#5e2442" />
-				<Choc t={t} a={SOL} x={540} y={1318} force={1.7} couleur="#fff0d8" />
-				{u < 0 && <Vitesse t={t} x={540} y={y} largeur={520} longueur={420} />}
+				<Couche d={0.8}><SallePate heure="soir" mur="#5a7fa8" motif="rayures" sol="#b98250" lambris="#f0e2c8"><PiecePate nom="fenetre" x={270} y={520} s={1.05} etat="soir" c2="#ffb36b" /></SallePate><g data-ton={tonDedans('soir')} transform={`rotate(${n(vase * 0.6)} 800 520)`}><PiecePate nom="cadre" x={800} y={640} s={1.1} /></g></Couche>
+				<Bloc ton={tonDedans('soir')}><PiecePate nom="canape" x={420} y={1226} s={1.16} c="#3f8a86" /><PiecePate nom="tapis" x={540} y={1330} s={1.3} c="#e2574f" /><path d="M985 1262V1060" stroke="#7a4e34" strokeWidth={34} /><ellipse cx={985} cy={1266} rx={92} ry={22} fill="#7a4e34" /><rect x={860} y={1040} width={250} height={34} rx={16} fill="#a5663a" /></Bloc>
+				<ellipse cx={540} cy={1312} rx={n(u < 0 ? 90 + 150 * borne((t - 21.9) / 0.41) : 250 + 40 * k)} ry={30} fill="#4a1430" opacity={0.35} data-argile="plat" />
+				<PiecePate nom="plante" x={-40} y={1330} s={1.05} t={t} />
+				<Choc t={t} a={SOL} x={540} y={1318} force={1.5} />
+				{u < 0 && <Vitesse t={t} x={540} y={y} largeur={520} longueur={420} couleur="#fff3df" />}
 				<g transform={`translate(540 1306) scale(${n(1 + 0.2 * k) === '1.0' ? 1 : 1 + 0.2 * k} ${u < 0 ? 1.08 : 1 - 0.3 * k}) translate(-540 -1306)`}><Chat x={520} y={y} s={1.06} t={u < 0.6 ? t : t * 0.25} av={0} ar={0} tav={1} tar={1} pli={u < 0 ? 0 : 9 * k} tete={u < 0 ? 0 : 10 * k - 6 * leve + 14 * pose((t - CASSE) / 0.25)} queue={leve} regard={u > 0.75 && !surpris ? 'malin' : 'peur'} /></g>
-				<Choc t={t} a={CASSE} x={800} y={1320} force={0.9} couleur="#fff0d8" />
-				<g transform={`translate(${n(985 - 185 * w)} ${n(1042 + 268 * w * w)}) rotate(${n(vase - 98 * w * w)})`}><path d="M-44 0Q-72 -90 -26 -130H26Q72 -90 44 0Z" fill="#ffe2b0" /><path d="M8 0Q44 -90 10 -130H26Q72 -90 44 0Z" fill="#e8b98a" />{[-1, 0, 1].map((i) => <g key={i}><path d={`M0 -130Q${i * 30} -210 ${n(i * 66 + vase * 2)} -260`} stroke="#3f7a5a" strokeWidth={10} fill="none" /><circle cx={n(i * 66 + vase * 2)} cy={-270 - (i ? 0 : 26)} r={32} fill={i ? '#fff0c2' : '#ffd23f'} /></g>)}</g>
+				<Choc t={t} a={CASSE} x={800} y={1320} force={0.8} />
+				<g transform={`translate(${n(985 - 185 * w)} ${n(1042 + 268 * w * w)}) rotate(${n(vase - 98 * w * w)})`}><path d="M-44 0Q-72 -90 -26 -130H26Q72 -90 44 0Z" fill="#ffe2b0" /><path d="M-57 -62Q0 -44 57 -62" stroke="#e2574f" strokeWidth={14} fill="none" />{[-1, 0, 1].map((i) => <g key={i}><path d={`M0 -130Q${i * 30} -210 ${n(i * 66 + vase * 2)} -260`} stroke="#3f7a5a" strokeWidth={10} fill="none" /><circle cx={n(i * 66 + vase * 2)} cy={-270 - (i ? 0 : 26)} r={32} fill={i ? '#fff0c2' : '#ffd23f'} /></g>)}</g>
 			</>); }}</Plan>
 		<TitreHaut texte="Sans toucher à *rien*" a={1.1} />
 	</>)],
