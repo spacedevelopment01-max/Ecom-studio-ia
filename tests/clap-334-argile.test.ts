@@ -19,7 +19,7 @@ describe.skipIf(!navigateur)("3.34 : le sculpteur, dans un vrai navigateur", () 
   beforeAll(async () => {
     o = await ouvrirMoteur(D, `import React from 'react'; import {createRoot} from 'react-dom/client'; import {flushSync} from 'react-dom';
       import {regarder} from './regard'; import {chargerPolices} from './Film'; import {Plan} from './scene'; import {Argile, ObjetDessin} from './pate'; import {modeler, clarteDe} from './argile';
-      import {Bloc, DecorPate, DECORS_PATE, PiecePate, SallePate, SOL_PATE, ton} from './decors-pate'; import {PIECES_PATE} from './pieces-pate';
+      import {Bloc, DecorPate, DECORS_PATE, PiecePate, SallePate, SOL_PATE, ton} from './decors-pate'; import {PIECES_PATE, PIECES_VIVES} from './pieces-pate';
       const boule = <circle cx={200} cy={200} r={90} fill="#d9402f" />, Tout = ({children, ...p}) => <Argile viewBox="0 0 400 400" largeur={400} hauteur={400} marge={0} {...p}>{children}</Argile>;
       const maison = (k) => <><rect x={60} y={120} width={280} height={240} rx={10} fill="#c98a5a" /><path d="M40 130L200 30L360 130Z" fill="#a8483a" /><rect x={160} y={240} width={80} height={120} rx={8} fill={k ? '#3f8a86' : '#4a2f26'} /></>;
       const X = {
@@ -33,6 +33,11 @@ describe.skipIf(!navigateur)("3.34 : le sculpteur, dans un vrai navigateur", () 
         vif: () => <Tout><g data-bloc=""><circle cx={100 + 4 * window.__f} cy={200} r={50} fill="#3f8ac8" /></g></Tout>,
         jour: () => <Tout><rect width={400} height={400} fill="#e8d6b0" /><rect x={150} y={150} width={100} height={100} fill="#ffd27a" /></Tout>,
         nuit: () => <Tout><g data-ton={ton('nuit')}><rect width={400} height={400} fill="#e8d6b0" /><rect x={150} y={150} width={100} height={100} fill="#ffd27a" data-ton="rien" /></g></Tout>,
+        ombre: () => <Tout><rect width={400} height={400} fill="#e8d6b0" /><g data-bloc="24"><circle cx={200} cy={190} r={80} fill="#d9402f" /></g></Tout>, sansombre: () => <Tout><rect width={400} height={400} fill="#e8d6b0" /><g data-bloc=""><circle cx={200} cy={190} r={80} fill="#d9402f" /></g></Tout>,
+        droite: () => <Tout><g data-bloc="">{boule}</g></Tout>, tournee: () => <Tout><g data-bloc="" transform="rotate(180 200 200)">{boule}</g></Tout>, retournee: () => <Tout><g data-bloc="" transform="translate(400 0) scale(-1 1)">{boule}</g></Tout>, penchee: () => <Tout><g data-bloc="" transform="rotate(-70 200 200)">{boule}</g></Tout>,
+        trait: () => <Tout><rect width={400} height={400} fill="#e2b48a" /><path d="M90 200H310" stroke="#8a4a3a" strokeWidth={10} data-argile="creux" /></Tout>,
+        ciel: () => <Tout><defs><linearGradient id="ciel" gradientUnits="userSpaceOnUse" x1="0" y1="-1000" x2="0" y2="1000"><stop offset="0" stopColor={window.__f >= 900 ? '#c81e1e' : '#1e50c8'} /><stop offset="1" stopColor="#f0a050" /></linearGradient></defs><g transform={'translate(0 ' + (window.__f % 900) * 4 + ')'}><rect x={-900} y={-2000} width={2200} height={4000} fill="url(#ciel)" /></g></Tout>,
+        degrades: () => <Tout><defs><linearGradient id="place" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="400" y2="0"><stop offset="0" stopColor="#1e50c8" /><stop offset="1" stopColor="#f0a050" /></linearGradient></defs><rect x={20} y={40} width={150} height={120} fill="url(#place)" data-argile="plat" /><rect x={230} y={40} width={150} height={120} fill="url(#place)" data-argile="plat" /><circle cx={300} cy={290} r={70} fill="url(#place)" data-argile="plat" /></Tout>,
         objet: () => <Tout><ObjetDessin e="🍅" x={200} y={200} taille={240} /></Tout>,
         recette: () => <Plan debut={0} fin={3} sansEntree cam={() => ({z: 1})}>{(t) => [${MODELES.map((m) => `<>${m}</>`).join(", ")}][window.__q]}</Plan>,
         passage: () => <Plan debut={0} fin={3} cam={() => ({z: 1})}>{() => <><DecorPate nom="salon" t={0} heure="soir" /><PiecePate nom="chaise" x={540} y={SOL_PATE} t={0} /></>}</Plan>,
@@ -53,6 +58,10 @@ describe.skipIf(!navigateur)("3.34 : le sculpteur, dans un vrai navigateur", () 
         for (let n = 0; n < 270 * 480; n++) { const a = d[n * 4 + 3]; if (a > 250) { plein++; clair += (d[n * 4] * 0.3 + d[n * 4 + 1] * 0.59 + d[n * 4 + 2] * 0.11) / 255; } else if (!piece && trous.length < 4) trous.push([n % 270, Math.floor(n / 270)]); if (n % 37 === 0) C.add((d[n * 4] >> 4) * 256 + (d[n * 4 + 1] >> 4) * 16 + (d[n * 4 + 2] >> 4)); }
         return {ok, plein: plein / (270 * 480), trous, couleurs: C.size, clair: clair / Math.max(1, plein), faux: /NaN|undefined|Infinity/.test(s.innerHTML), taille: s.innerHTML.length}; };
       window.noms = () => ({decors: Object.keys(DECORS_PATE), pieces: Object.keys(PIECES_PATE)});
+      /** les pièces dont le dessin change avec le temps, et celles qui se modèlent d'un seul bloc */
+      window.vives = () => { const L = {bougent: [], blocs: [], dedans: []}; for (const nom of Object.keys(PIECES_PATE)) for (const etat of ['jour', 'allume']) { const V = [0, 0.37, 1.9].map((t) => { neuf(); flushSync(() => r.render(<svg id="s"><PiecePate nom={nom} t={t} etat={etat} /></svg>)); return document.getElementById('s').innerHTML; }); if (new Set(V).size > 1 && !L.bougent.includes(nom)) L.bougent.push(nom); if (etat === 'jour') { if (document.querySelector('#s > g').hasAttribute('data-bloc')) L.blocs.push(nom); neuf(); flushSync(() => r.render(<svg id="s"><Bloc><PiecePate nom={nom} /></Bloc></svg>)); if (document.querySelectorAll('#s [data-bloc]').length !== 1) L.dedans.push(nom); } } return {...L, dites: [...PIECES_VIVES]}; };
+      /** ce qui est posé sur la toile affichée pendant une image */
+      window.poses = async (nom, f) => { const P = CanvasRenderingContext2D.prototype, V = {}; let n = 0; for (const k of ['drawImage', 'fill', 'fillRect']) { V[k] = P[k]; P[k] = function (...a) { if (this.canvas.isConnected) n++; return V[k].apply(this, a); }; } await window.montrer(nom, f, true); for (const k of Object.keys(V)) P[k] = V[k]; return n; };
       window.compter = () => { const P = CanvasRenderingContext2D.prototype, f = P.getImageData; window.__calculs = 0; if (!P.__vrai) { P.__vrai = f; P.getImageData = function (...a) { window.__calculs++; return f.apply(this, a); }; } };`);
     o.p.on("pageerror", (e: any) => fautes.push(String(e))); await J(() => (window as any).pret());
   }, 120000);
@@ -88,6 +97,29 @@ describe.skipIf(!navigateur)("3.34 : le sculpteur, dans un vrai navigateur", () 
     await montrer("change", 0); const p0 = (await points([[200, 300]]))[0]; await montrer("change", 12, true); const p1 = (await points([[200, 300]]))[0]; expect(p0[0], "porte brune").toBeGreaterThan(p0[2]); expect(p1[1], "porte verte, dès cette image").toBeGreaterThan(p1[0] + 30);
     for (let f = 0; f < 8; f++) { await montrer("vif", f, f > 0); const q = await J(() => (window as any).boite()); expect(Math.abs(q[0] - (50 + 4 * f)), `image ${f}`).toBeLessThan(4); }
   });
+  it("un groupe posé devant autre chose (`data-bloc` avec une épaisseur) lui fait de l'ombre ; sans épaisseur, non", async () => {
+    await montrer("ombre"); const [a, loin] = await points([[212, 280], [40, 40]]); await montrer("sansombre"); const [b] = await points([[212, 280]]);
+    expect(clarte(a)).toBeLessThan(clarte(b) - 0.06); expect(clarte(a), "douce").toBeGreaterThan(0.3); expect(Math.abs(clarte(b) - clarte(loin))).toBeLessThan(0.04);
+  });
+  it("la lumière vient toujours d'en haut à gauche, même sur une main levée, tournée ou retournée", async () => {
+    for (const v of ["droite", "tournee", "retournee", "penchee"]) { await montrer(v); const [haut, bas] = await points([[146, 146], [252, 254]]); expect(clarte(haut), v).toBeGreaterThan(clarte(bas) + 0.1); }
+  });
+  it("un trait gravé (`creux`) : sombre dans le trait, un filet de lumière sur son bord du bas", async () => {
+    await montrer("trait"); const [trait, sous, plat] = await points([[200, 200, 2], [200, 207, 0], [200, 120, 3]]); expect(clarte(trait)).toBeLessThan(clarte(plat) - 0.15); expect(clarte(sous)).toBeGreaterThan(clarte(plat));
+  });
+  it("un ciel est peint une fois puis posé : la bonne couleur partout où va la caméra, et tout de suite quand il change", async () => {
+    const vrai = (f: number, y: number, c: number[]) => { const k = Math.min(1, Math.max(0, (y - (f % 900) * 4 + 1000) / 2000)); return [0, 1, 2].map((i) => c[i] + ([0xf0, 0xa0, 0x50][i] - c[i]) * k); };
+    for (const [f, suite] of [[0, false], [3, true], [40, true], [140, true], [905, true]] as [number, boolean][]) { await montrer("ciel", f, suite); for (const [x, y] of [[20, 20], [200, 200], [380, 380]]) { const p = (await points([[x, y, 6]]))[0], q = vrai(f, y, f >= 900 ? [0xc8, 0x1e, 0x1e] : [0x1e, 0x50, 0xc8]); expect(p[3]).toBe(255); expect(Math.max(...[0, 1, 2].map((i) => Math.abs(p[i] - q[i]))), `image ${f}, point ${x} ${y} : ${p} / ${q.map(Math.round)}`).toBeLessThan(16); } }
+  });
+  it("un dégradé donné en coordonnées du dessin tombe au bon endroit, quelle que soit la place de la forme", async () => {
+    await montrer("degrades"); for (const [x, y] of [[40, 100], [150, 100], [250, 100], [360, 100], [260, 290], [340, 290]]) { const p = (await points([[x, y, 3]]))[0], q = [0, 1, 2].map((i) => [0x1e, 0x50, 0xc8][i] + ([0xf0, 0xa0, 0x50][i] - [0x1e, 0x50, 0xc8][i]) * (x / 400)); expect(Math.max(...[0, 1, 2].map((i) => Math.abs(p[i] - q[i]))), `${x} ${y} : ${p} / ${q.map(Math.round)}`).toBeLessThan(26); }
+  });
+  it("un dessin qui n'a pas changé n'est pas repeint", async () => {
+    await montrer("groupe", 0); await montrer("groupe", 1, true); expect(await J(() => (window as any).poses("groupe", 2))).toBe(0); await montrer("bouge", 0); expect(await J(() => (window as any).poses("bouge", 1))).toBeGreaterThan(0);
+  });
+  it("la réserve se monte vite : une pièce qui ne bouge pas se modèle d'un bloc, une pièce vive partie par partie, et dans un décor déjà modelé rien n'est modelé deux fois", async () => {
+    const V = await J(() => (window as any).vives()); expect([...V.bougent].sort(), "les pièces dites vives sont celles qui bougent").toEqual([...V.dites].sort()); const { pieces } = await J(() => (window as any).noms()); expect([...V.blocs, ...V.dites].sort()).toEqual([...pieces].sort()); expect(V.dedans).toEqual([]);
+  }, 60000);
   it("la nuit assombrit tout sauf ce qui est allumé", async () => {
     await montrer("jour"); const [mj, fj] = await points([[60, 330], [200, 200]]); await montrer("nuit"); const [mn, fn] = await points([[60, 330], [200, 200]]);
     expect(clarte(mn)).toBeLessThan(clarte(mj) * 0.65); expect(mn[2], "une nuit bleue").toBeGreaterThan(mn[0]); expect(Math.abs(clarte(fn) - clarte(fj)), "la fenêtre allumée garde sa clarté").toBeLessThan(0.06);

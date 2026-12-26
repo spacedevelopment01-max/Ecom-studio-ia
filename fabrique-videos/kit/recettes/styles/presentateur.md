@@ -1,7 +1,7 @@
 # 🧑‍🏫 Le présentateur (`presentateur`)
 
-Le personnage de la chaîne présente la vidéo en grand, debout dans un décor, à côté d'un tableau où apparaissent les
-exemples. Sa bouche suit la voix toute seule, il cligne des yeux, il montre le tableau du doigt, lève l'index, ouvre les bras ;
+Le personnage de la chaîne présente la vidéo en grand, debout dans un vrai lieu, à côté d'un tableau où apparaissent les
+exemples. **Tout est en pâte à modeler** : lui, la pièce et ses meubles, le tableau ; les exemples sont des objets en 3D. Sa bouche suit la voix toute seule, il cligne des yeux, il montre le tableau du doigt, lève l'index, ouvre les bras ;
 ses paroles s'écrivent dans une bulle. **C'est toujours le même personnage** dans toutes les vidéos de la chaîne : celui que
 le client a composé dans l'atelier (Coulisses › Tes vidéos › « Ton présentateur », rangé dans `personnage.json` du compte ;
 `outils/rendu.py` le donne au moteur). Sans personnage gardé, c'est celui de Clap par défaut : propose au client de créer
@@ -26,9 +26,18 @@ le sien. Composants : `moteur/src/formats/presentateur.tsx`. Exemple complet : `
 ## Monter les plans (`import {PlanPresentateur, Ecrit, GrosChiffre, Emojis, Liste, Photo, Compare} from '../formats'`)
 
 - **`<PlanPresentateur decor cote pose expression regard titre accent cadrage tableau titreTableau>`** :
-  - `decor` : `classe` (tableau noir à la craie), `labo` (tableau blanc), `studio` (grand écran), `magasin` (panneau
-    promo), `cuisine` (ardoise), `bureau` (paperboard), `salon` (télé), `exterieur` (panneau en bois). Choisis celui qui va
-    avec le sujet et **change-le d'une vidéo à l'autre** ; dans une vidéo, garde le même (au plus deux).
+  - `decor` : où il se tient. Ses huit pièces, chacune avec son tableau : `classe` (tableau noir), `labo` (tableau blanc),
+    `studio` et `salon` (grand écran), `magasin` (panneau promo), `cuisine` (ardoise), `bureau` (paperboard), `exterieur`
+    (panneau de bois). **Et tous les lieux de la réserve** : dehors `campagne`, `foret`, `montagne`, `desert`, `savane`,
+    `plage`, `mer` (sur un ponton), `fond_marin`, `espace`, `banquise`, `ferme`, `jardin`, `village`, `rue`, `ville`,
+    `marche`, `chateau` ; dedans `chambre`, `salle_de_bain`, `atelier`, `usine`, `musee`, `theatre`, `tribunal`, `palais`,
+    `taverne`, `chaumiere`, `prison`, `cave`, `grenier`, `grotte`. Le tableau s'adapte tout seul (une feuille épinglée sur
+    des planches dehors, un tableau noir sur chevalet dedans). Un autre nom donne la salle de classe.
+    Choisis celui qui va avec le sujet et **change-le d'une vidéo à l'autre**. Dans une vidéo, un lieu, deux au plus : le
+    second quand **il va voir sur place** (il explique en classe, puis finit devant le vrai endroit : `decor="jardin"` pour
+    un parc, `decor="plage"` pour la mer, `decor="chateau"` pour un roi).
+  - `heure` : `jour`, `soir`, `nuit`, `neige` ou `pluie` : la même pièce ou le même lieu dans une autre lumière.
+  - `couleurs` : deux couleurs pour changer les murs et les meubles d'une de ses huit pièces (`couleurs={['#8a4a5a', '#e0a93f']}`).
   - `cote` : `droite` (le personnage à droite, le tableau à gauche) ou `gauche`. Change de côté une ou deux fois par vidéo,
     jamais à chaque plan.
   - `pose` : `parle`, `montre` (il montre le tableau du doigt), `explique`, `bras_ouverts`, `index` (l'index levé : « Attention ! »),
@@ -46,10 +55,16 @@ le sien. Composants : `moteur/src/formats/presentateur.tsx`. Exemple complet : `
   - `titre` (en haut, `accent` = les mots en rouge) : le sujet, sur le premier plan surtout.
   - `cadrage` : `1` (plan large) à `1.7` (gros plan sur lui, le tableau sort du cadre) ; des clés `[[temps, valeur]]` pour
     un zoom au moment fort. `tableau={false}` : il est seul dans le décor.
-- **Sur le tableau** (coordonnées du tableau : 600 de large, 640 de haut ; `titreTableau` = un titre en haut) :
-  `Ecrit` (des lignes qui s'écrivent lettre à lettre, `accent` = l'index de la ligne en couleur), `GrosChiffre` (un nombre
-  qui compte, avec `avant`, `apres`, `legende`), `Emojis` (qui apparaissent un par un), `Liste` (qui se coche), `Photo`
-  (une image de `medias/`, en polaroïd), `Compare` (deux colonnes). Un plan = une idée au tableau, jamais un tableau plein.
+- **Sur le tableau** (coordonnées du tableau : 600 de large, 640 de haut ; `titreTableau` = un titre en haut, 1 à 3 mots) :
+  - `Emojis` : **de vrais objets en 3D**, un par un (`liste={['🦐', '➜', '🪶']}`). Un seul, ou deux, en grand : c'est ce
+    qu'on regarde ; trois au plus, avec une flèche. `Ecrit` : des lignes qui s'écrivent lettre à lettre (`accent` = l'index
+    de la ligne en couleur, `taille` 74 à 82, `y` = sous les objets, 390 à 430).
+  - `GrosChiffre` : un nombre en volume qui compte (`avant`, `apres`, `legende`) ; une année seule s'écrit « 1889 ».
+  - `Liste` : des lignes de 2 à 4 mots ; un émoji au début de la ligne devient son objet, sinon une coche.
+  - `Compare` : deux colonnes, chacune avec son objet, son titre et 1 à 3 mots. `Photo` : une image de `medias/`, en
+    tirage photo.
+  - **Un plan = une idée en grand** : un ou deux objets et 2 à 5 mots. Jamais un tableau plein, jamais une phrase entière
+    (la bulle la dit déjà).
 - `config.json` : `"sousTitres": "aucun"` (ses paroles sont dans la bulle ; sinon elles s'affichent deux fois).
 
 ## Varier d'une vidéo à l'autre
@@ -60,7 +75,9 @@ tableau** : seulement, et rarement, quand on voit une action qui fait vraiment c
 
 ## Pièges
 
+- Un halo, une lueur, des rayons ou des paillettes derrière lui ou derrière un objet : jamais. Ce qui rend l'image belle, c'est
+  le lieu, l'objet en grand et le geste juste.
 - Copier un personnage connu (film, dessin animé, jeu) : jamais, même si le client le demande. Le sien est unique.
 - Un tableau trop chargé, ou un texte qui ne correspond pas à ce qu'il dit à ce moment-là.
 - Le geste `montre` quand rien n'apparaît au tableau.
-- Changer de décor ou de côté à chaque plan : on perd le fil.
+- Changer de lieu ou de côté à chaque plan : on perd le fil.

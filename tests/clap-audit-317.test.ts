@@ -173,9 +173,7 @@ describe("G. Rien d'important sous les onglets du haut de l'application", () => 
     expect(P).toContain("position: 'absolute', top: 196, width: 1080");
     expect(P).toContain("position: 'absolute', top: 214, right: 40");
     expect(lire("moteur/src/formats/objets.tsx")).toContain("position: 'absolute', left: 40, right: 40, top: 180, textAlign: 'center'");
-    const R = lire("moteur/src/formats/presentateur.tsx");
-    expect(R).toContain("position: 'absolute', left: 40, right: 40, top: 185, textAlign: 'center'");
-    expect(R).toContain("tabY = 380");
+    // le présentateur : son titre et son tableau sont mesurés dans un vrai navigateur (clap-334-presentateur.test.ts)
     expect(lire("moteur/src/formats/fondhypnotique.tsx")).toContain("position: 'absolute', top: 185, left: 0, right: 0, display: 'flex', flexDirection: 'column'");
   });
 });

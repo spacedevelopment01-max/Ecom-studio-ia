@@ -6,6 +6,7 @@
 import React, {useId} from 'react';
 import {AbsoluteFill, Easing} from 'remotion';
 import {BALOO, BRICOLAGE, INSTRUMENT, CALADEA, useTA, useTempsVideo, usePolicesA, val, Anime, etat, Suite, ressortA, entreA, boucheA, hasard, insec, SousTitresA} from './trait';
+import {estAnnee} from './base';
 import {pousse} from '../mouvement';
 import {Eclat, Particules, Reflet as Passe, borne, pose, secousse, siClair, useArrivee, useTempsFilm} from '../vie';
 
@@ -454,7 +455,7 @@ export const PancarteObjet: React.FC<{lignes: string[]; x?: number; y?: number; 
 	);
 };
 /** un grand nombre qui compte jusqu'à sa valeur (une date, une durée), avec sa légende */
-export const ChiffreObjet: React.FC<{valeur: number; avant?: string; apres?: string; legende?: string; x?: number; y?: number; debut?: number; duree?: number; annee?: boolean; couleur?: string}> = ({valeur, avant = '', apres = '', legende, x = 540, y = 520, debut = 0.1, duree = 0.55, annee, couleur = '#ffcf3a'}) => {
+export const ChiffreObjet: React.FC<{valeur: number; avant?: string; apres?: string; legende?: string; x?: number; y?: number; debut?: number; duree?: number; annee?: boolean; couleur?: string}> = ({valeur, avant = '', apres = '', legende, x = 540, y = 520, debut = 0.1, duree = 0.55, annee = estAnnee(valeur, avant, apres), couleur = '#ffcf3a'}) => {
 	const t = useTA(), k = ressortA(t, debut, 200, 12);
 	if (t < debut - 0.02) return null;
 	const v = Math.round(valeur * entreA(t, debut, debut + duree, annee ? 0.9 : 0, 1, Easing.out(Easing.cubic))), fini = t - debut - duree, coup = fini > 0 && fini < 0.3 ? 0.14 * Math.sin((fini / 0.3) * Math.PI) : 0;

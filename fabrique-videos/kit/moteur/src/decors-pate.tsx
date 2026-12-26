@@ -4,7 +4,7 @@
 import React from 'react';
 import {Couche} from './scene';
 import {melange} from './relief';
-import {PiecePate, type EtatPiece} from './pieces-pate';
+import {Bloc, PiecePate, type EtatPiece} from './pieces-pate';
 import {DECORS_DEDANS, SallePate, tonDedans} from './decors-pate-dedans';
 
 export type HeurePate = 'jour' | 'soir' | 'nuit' | 'neige' | 'pluie';
@@ -21,16 +21,14 @@ export const LUMIERES: Record<HeurePate, Lum> = {
 };
 /** la lumière d'une couche : l'heure, et la brume du lointain (0 à 1) */
 export const ton = (h: HeurePate, loin = 0) => { const L = LUMIERES[h]; return L.ton || loin ? `${L.ton || '#ffffff'}${loin ? ` ${L.brume} ${loin}` : ''}` : undefined; };
-/** ce qui ne bouge pas : sculpté une fois pour toutes */
-export const Bloc: React.FC<{ton?: string; children: React.ReactNode}> = ({ton: k, children}) => <g data-bloc="" data-ton={k}>{children}</g>;
 const etat = (h: HeurePate): EtatPiece => (h === 'pluie' ? 'jour' : h), neige = (h: HeurePate, c: string) => (h === 'neige' ? '#f2f6fa' : c);
 const colline = (y: number, a: number, c: string, d = 0) => <path d={`M${G} ${y + 40}Q${-140 + d} ${y - a} ${380 + d} ${y}Q${820 + d} ${y + a * 0.7} ${1180 + d * 0.5} ${y - a * 0.35}Q1500 ${y - a * 0.8} ${D} ${y}V${BAS}H${G}Z`} fill={c} />;
 let compte = 0;
 const Ciel: React.FC<{h: HeurePate; t: number; astre?: [number, number, number] | null; nuages?: number; haut?: string; bas?: string}> = ({h, t, astre = [806, 470, 0.95], nuages = 3, haut, bas}) => {
 	const L = LUMIERES[h], id = React.useMemo(() => 'cielp' + (compte++ % 97), []);
 	return <>
-		<defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={haut || L.ciel[0]} /><stop offset="1" stopColor={bas || L.ciel[1]} /></linearGradient></defs>
-		<rect x={G} y={-700} width={D - G} height={2300} fill={`url(#${id})`} />
+		<defs><linearGradient id={id} gradientUnits="userSpaceOnUse" x1="0" y1="-700" x2="0" y2="1600"><stop offset="0" stopColor={haut || L.ciel[0]} /><stop offset="1" stopColor={bas || L.ciel[1]} /></linearGradient></defs>
+		<rect x={G} y={-700} width={D - G} height={BAS + 700} fill={`url(#${id})`} />
 		<Couche d={0.2}>{h === 'nuit' && <Bloc>{N(26).map((i) => <circle key={i} cx={n(G + 200 + al(i + 1) * 2000)} cy={n(-260 + al(i + 60) * 1150)} r={n(4 + 5 * al(i + 9))} fill="#ffeeb8" data-argile={i % 4 ? 'plat' : undefined} />)}</Bloc>}
 			{astre && (h === 'nuit' ? <P nom="lune" x={astre[0]} y={astre[1]} s={astre[2] * 1.05} t={t} /> : h === 'neige' || h === 'pluie' ? null : <P nom="soleil" x={astre[0]} y={astre[1] + (h === 'soir' ? 210 : 0)} s={astre[2]} c={h === 'soir' ? '#ff9a4a' : undefined} c2={h === 'soir' ? '#ff7f3f' : undefined} t={t} />)}</Couche>
 		<Couche d={0.35}><g data-ton={ton(h)}>{N(nuages).map((i) => <P key={i} nom="nuage" x={((i * 560 + 90 + t * (9 + 4 * i) + 700) % 2100) - 560} y={330 + ((i * 197) % 330)} s={0.82 + 0.34 * al(i + 3)} c={h === 'pluie' ? '#c3ccd6' : undefined} c2={h === 'pluie' ? '#a2aebb' : undefined} />)}</g></Couche>
@@ -68,8 +66,8 @@ const DEHORS: Record<string, React.FC<DecorProps>> = {
 		<Couche d={0.72}><Bloc ton={ton(h, 0.16)}>{colline(1090, 50, melange(c, '#8a8a3a', 0.24), 220)}{([[860, 1080, 0.8], [90, 1100, 0.62]] as [number, number, number][]).map(([x, y, s]) => <g key={x} transform={`translate(${x} ${y}) scale(${s})`}><path d="M-16 6Q-30 -190 -70 -300M0 -160Q50 -250 96 -300" stroke="#7a5236" strokeWidth={36} strokeLinecap="round" fill="none" /><ellipse cx={-90} cy={-330} rx={190} ry={54} fill="#6f8f3f" /><ellipse cx={110} cy={-326} rx={160} ry={46} fill="#7f9f48" /><ellipse cx={10} cy={-372} rx={150} ry={46} fill="#86a84e" /></g>)}</Bloc></Couche>
 		<Bloc ton={ton(h)}>{etendue(c)}{N(12).map((i) => <P key={i} nom="herbe" x={G + 220 + i * 176} y={1230 + (i % 2 ? 40 : 330)} s={0.72 + 0.3 * al(i)} c="#c99a3f" c2="#a87a2f" />)}<P nom="rocher" x={1060} y={1330} s={0.9} c="#a8876a" /></Bloc><g data-ton={ton(h)}><P nom="herbe" x={60} y={1470} s={1.7} c="#c99a3f" c2="#a87a2f" t={t} /><P nom="herbe" x={1000} y={1500} s={1.5} c="#c99a3f" c2="#a87a2f" t={t + 1} /></g></>,
 	plage: ({t, heure: h, c = '#f0d49a', c2 = '#2f9ac8'}) => <><Ciel h={h} t={t} astre={[236, 470, 0.95]} />
-		<Couche d={0.45}><g data-ton={ton(h, 0.12)}><rect x={G} y={930} width={D - G} height={500} fill={c2} />{N(3).map((r) => <path key={r} d={`M${G} ${n(976 + r * 56)}${N(13).map((i) => `q${46} ${n(-26 + 10 * Math.sin(t * 1.4 + r))} 92 0t92 0`).join('')}V${1100 + r * 60}H${G}Z`} transform={`translate(${n(26 * Math.sin(t * (0.7 + r * 0.15) + r))} 0)`} fill={melange(c2, r % 2 ? '#8fe0f0' : '#ffffff', 0.12 + 0.12 * r)} />)}</g><g data-ton={ton(h, 0.1)}><P nom="voilier" x={740} y={974} s={0.28} t={t} /></g></Couche>
-		<g data-ton={ton(h)}><path d={`M${G} ${n(1172 + 10 * Math.sin(t * 1.1))}Q200 ${n(1108 + 12 * Math.sin(t * 1.1))} 700 ${n(1160 + 10 * Math.sin(t * 1.1 + 1))}T${D} 1150V${BAS}H${G}Z`} fill="#f4fbfc" /></g>
+		<Couche d={0.45}><g data-ton={ton(h, 0.12)}><rect x={G} y={930} width={D - G} height={500} fill={c2} />{N(3).map((r) => <path key={r} d={`M${G} ${n(976 + r * 56)}${N(13).map((i) => 'q46 -26 92 0t92 0').join('')}V${1100 + r * 60}H${G}Z`} transform={`translate(${n(26 * Math.sin(t * (0.7 + r * 0.15) + r))} ${n(6 * Math.sin(t * 1.4 + r))})`} fill={melange(c2, r % 2 ? '#8fe0f0' : '#ffffff', 0.12 + 0.12 * r)} />)}</g><g data-ton={ton(h, 0.1)}><P nom="voilier" x={740} y={974} s={0.28} t={t} /></g></Couche>
+		<g data-ton={ton(h)}><path d={`M${G} 1172Q200 1108 700 1160T${D} 1150V${BAS}H${G}Z`} transform={`translate(0 ${n(12 * Math.sin(t * 1.1))})`} fill="#f4fbfc" /></g>
 		<Bloc ton={ton(h)}><path d={`M${G} 1206Q200 1146 700 1196T${D} 1186V${BAS}H${G}Z`} fill={c} /><P nom="rocher" x={-30} y={1300} s={0.9} />{N(6).map((i) => <ellipse key={i} cx={120 + i * 176} cy={1420 + 90 * al(i)} rx={18} ry={13} fill={['#ff9a8a', '#ffffff', '#ffd9a0'][i % 3]} />)}<path d="M-20 1560Q200 1530 420 1566" stroke={melange(c, '#b0803f', 0.2)} strokeWidth={14} strokeLinecap="round" fill="none" /></Bloc><g data-ton={ton(h)}><P nom="palmier" x={1010} y={1330} s={1.15} t={t} /><P nom="palmier" x={-110} y={1370} s={1} miroir t={t + 2} /></g></>,
 	mer: ({t, heure: h, c2 = '#2f86b8'}) => <><Ciel h={h} t={t} astre={[770, 480, 1]} />{N(5).map((r) => <Couche key={r} d={0.5 + r * 0.17}><path data-ton={ton(h, 0.3 - r * 0.07)} d={`M${G - 200} ${n(1010 + r * 96)}${N(12).map(() => `q${54 + r * 8} ${-34 - r * 7} ${108 + r * 16} 0t${108 + r * 16} 0`).join('')}V${BAS}H${G - 200}Z`} transform={`translate(${n((40 + r * 14) * Math.sin(t * (0.6 + r * 0.12) + r * 1.4))} ${n(9 * Math.sin(t * 1.3 + r))})`} fill={melange(c2, r % 2 ? '#7fd8ec' : '#0f3a6a', 0.14 + 0.05 * r)} /></Couche>)}</>,
 	fond_marin: ({t, heure: h, c = '#e2c48a', c2 = '#1f86a8'}) => { const K = h === 'nuit' ? '#7a86c8' : undefined; return <><Ciel h="jour" t={t} nuages={0} astre={null} haut={h === 'nuit' ? '#0f2a52' : melange(c2, '#8fe8f0', 0.35)} bas={h === 'nuit' ? '#0a1a3a' : melange(c2, '#0a3a5a', 0.3)} />
@@ -114,4 +112,4 @@ export const DecorPate: React.FC<{nom: NomDecorPate; t?: number; heure?: HeurePa
 	const Q = DECORS_PATE[nom]; if (!Q) return null;
 	return <><Q t={t} heure={heure} c={c} c2={c2} />{DEHORS[nom] && nom !== 'fond_marin' && nom !== 'espace' && <Tombe h={heure} t={t} />}</>;
 };
-export {PiecePate, SallePate, tonDedans};
+export {Bloc, PiecePate, SallePate, tonDedans};

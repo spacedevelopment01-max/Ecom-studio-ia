@@ -21,6 +21,8 @@ export const ressort = (t: number, debut = 0, raideur = 150, amorti = 14) =>
 	spring({frame: Math.round((t - debut) * FPS), fps: FPS, config: {stiffness: raideur, damping: amorti}});
 export const entre = (t: number, a: number, b: number, de = 0, vers = 1) =>
 	interpolate(t, [a, b], [de, vers], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic)});
+/** une année ne s'écrit pas comme un nombre : « 1889 », et non « 1 889 ». Un entier seul de 1000 à 2100, sans rien devant ni derrière, en est une */
+export const estAnnee = (n: number, avant = '', apres = '') => Number.isInteger(n) && n >= 1000 && n <= 2100 && !avant.trim() && !apres.trim();
 export const nombreFr = (n: number, decimales = 0) => n.toLocaleString('fr-FR', {minimumFractionDigits: decimales, maximumFractionDigits: decimales});
 
 export const PALETTES: Record<string, [string, string, string]> = {

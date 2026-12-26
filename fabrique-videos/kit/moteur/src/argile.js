@@ -2,7 +2,7 @@
 // relief est calculé, pas dessiné), modelée au doigt, éclairée d'en haut à gauche, et pose son ombre sur la forme d'en dessous. Aucun
 // contour noir, aucune lueur, aucune 3D à installer : un simple calcul sur une image, le même partout (montage, aperçus, page de Clap).
 const borne = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
-const toile = (l, h, lire) => { const c = document.createElement('canvas'); c.width = Math.max(1, l); c.height = Math.max(1, h); c.g = c.getContext('2d', lire ? {willReadFrequently: true} : undefined); return c; };
+const toile = (l, h, lire, plein) => { const c = document.createElement('canvas'); c.width = Math.max(1, l); c.height = Math.max(1, h); c.g = c.getContext('2d', lire ? {willReadFrequently: true} : plein ? {alpha: false} : undefined); return c; };
 
 // ---------- les couleurs ----------
 const LUES = new Map();
@@ -194,14 +194,15 @@ const teint = (c, ton) => (ton && ton !== 'rien' && c ? tonner(c, ton) : c);
 const teinte = (v, ton) => { if (!ton || ton === 'rien' || !v || v === 'none') return v; const c = couleurDe(v); if (!c) return v; const t = tonner(c, ton); return `rgba(${Math.round(t[0])},${Math.round(t[1])},${Math.round(t[2])},${t[3]})`; };
 const trouver = (racine, id) => racine.querySelector('#' + CSS.escape(id)) || document.getElementById(id);
 const adresse = (v) => { const m = /url\(\s*["']?#([^"')]+)["']?\s*\)/.exec(v || ''); return m ? m[1] : null; };
-/** un dégradé du dessin, refait pour la toile */
-const degrade = (g, racine, id, B, ton) => {
+/** un dégradé du dessin, refait pour la toile. `s` : la forme qu'il remplit (un rond ou un rectangle est tracé à partir de son propre coin ; un dégradé donné en coordonnées du
+ *  dessin, `userSpaceOnUse`, doit donc reculer d'autant) */
+const degrade = (g, racine, id, B, ton, s = null) => {
 	const e = trouver(racine, id); if (!e || !/Gradient$/.test(e.localName)) return null;
 	const pc = (a, d, u) => { const v = e.getAttribute(a); if (v === null) return d; const n = parseFloat(v); return (/%/.test(v) ? n / 100 : n) * (u && /%/.test(v) ? u : 1); }, boite = e.getAttribute('gradientUnits') !== 'userSpaceOnUse', M = e.gradientTransform && e.gradientTransform.baseVal.consolidate(), src = e.querySelector('stop') ? e : trouver(racine, (e.getAttribute('href') || e.getAttribute('xlink:href') || '').slice(1)) || e;
 	const A = e.localName === 'linearGradient' ? g.createLinearGradient(pc('x1', 0), pc('y1', 0), pc('x2', boite ? 1 : 0), pc('y2', 0)) : g.createRadialGradient(pc('fx', pc('cx', 0.5)), pc('fy', pc('cy', 0.5)), 0, pc('cx', 0.5), pc('cy', 0.5), pc('r', 0.5));
-	let r = 0, v = 0, b = 0, o = 0, n = 0, fin = 1; for (const s of src.querySelectorAll('stop')) { const c = teint(couleurDe(s.style.stopColor || s.getAttribute('stop-color') || '#000') || [0, 0, 0, 0], ton), a = c[3] * parseFloat(s.style.stopOpacity || s.getAttribute('stop-opacity') || 1), k = s.getAttribute('offset') || '0'; A.addColorStop(borne(/%/.test(k) ? parseFloat(k) / 100 : parseFloat(k) || 0), `rgba(${c[0]},${c[1]},${c[2]},${a})`); r += c[0]; v += c[1]; b += c[2]; o = Math.max(o, a); fin = Math.min(fin, a); n++; }
-	if (!n) return null; const m = new DOMMatrix(boite ? [B.width || 1, 0, 0, B.height || 1, B.x, B.y] : [1, 0, 0, 1, 0, 0]); if (M) m.multiplySelf(new DOMMatrix([M.matrix.a, M.matrix.b, M.matrix.c, M.matrix.d, M.matrix.e, M.matrix.f]));
-	return {A, m, moyen: [r / n, v / n, b / n, 1], opaque: fin > 0.9, fort: o};
+	let r = 0, v = 0, b = 0, o = 0, n = 0, fin = 1; for (const z of src.querySelectorAll('stop')) { const c = teint(couleurDe(z.style.stopColor || z.getAttribute('stop-color') || '#000') || [0, 0, 0, 0], ton), a = c[3] * parseFloat(z.style.stopOpacity || z.getAttribute('stop-opacity') || 1), k = z.getAttribute('offset') || '0'; A.addColorStop(borne(/%/.test(k) ? parseFloat(k) / 100 : parseFloat(k) || 0), `rgba(${c[0]},${c[1]},${c[2]},${a})`); r += c[0]; v += c[1]; b += c[2]; o = Math.max(o, a); fin = Math.min(fin, a); n++; }
+	if (!n) return null; const m = new DOMMatrix(boite ? [B.width || 1, 0, 0, B.height || 1, B.x, B.y] : [1, 0, 0, 1, 0, 0]), place = !boite && s && (s.x || s.y || s.tour) ? [s.x || 0, s.y || 0, s.tour || 0] : null; if (place) { if (place[2]) m.rotateSelf((-place[2] * 180) / Math.PI); m.translateSelf(-place[0], -place[1]); } if (M) m.multiplySelf(new DOMMatrix([M.matrix.a, M.matrix.b, M.matrix.c, M.matrix.d, M.matrix.e, M.matrix.f]));
+	return {A, m, moyen: [r / n, v / n, b / n, 1], opaque: fin > 0.9, fort: o, get nom() { return e.outerHTML + (src === e ? '' : src.outerHTML) + (place || ''); }};
 };
 /** ce que fait un filtre du dessin : le rayon d'un flou d'arrière-plan (1,2 à 14), 0 pour une ombre portée (le sculpteur fait les siennes), -1 pour une lueur */
 const filtre = (racine, f) => {
@@ -210,8 +211,8 @@ const filtre = (racine, f) => {
 	else { if (/drop-shadow/.test(f)) return 0; const m = /blur\(\s*([\d.]+)/.exec(f); r = m ? +m[1] : 0; }
 	return r < 1.2 ? 0 : r > 14 ? -1 : r;
 };
-const marcher = (racine, ops, clips, images, html, legs = null) => {
-	const base = racine.getScreenCTM(); if (!base) return false; const inv = new DOMMatrix([base.a, base.b, base.c, base.d, base.e, base.f]).inverse(); let sur = true;
+const marcher = (racine, ops, clips, images, html, legs = null, tour = null) => {
+	const base = racine.getScreenCTM(); if (!base) return false; const droit = new DOMMatrix([base.a, base.b, base.c, base.d, base.e, base.f]).inverse(), inv = tour ? tour.multiply(droit) : droit; let sur = true;
 	const matrice = (e) => { const m = e.getScreenCTM(); return m ? inv.multiply(new DOMMatrix([m.a, m.b, m.c, m.d, m.e, m.f])) : null; };
 	const decoupe = (id) => { let v = clips.get(id); if (v === undefined) { v = null; const c = trouver(racine, id); if (c) { v = {p: new Path2D(), sien: c.getAttribute('clipPathUnits') !== 'objectBoundingBox'}; for (const q of c.children) { const s = silhouette(q, q.localName); if (!s) continue; const T = q.transform && q.transform.baseVal.consolidate(), m = T ? new DOMMatrix([T.matrix.a, T.matrix.b, T.matrix.c, T.matrix.d, T.matrix.e, T.matrix.f]) : new DOMMatrix(); m.translateSelf(s.x, s.y); if (s.tour) m.rotateSelf((s.tour * 180) / Math.PI); v.p.addPath(s.p, m); } } clips.set(id, v); } return v; };
 	const va = (n, h) => {
@@ -226,7 +227,7 @@ const marcher = (racine, ops, clips, images, html, legs = null) => {
 			if (q['data-ton'] && nom !== 'g' && nom !== 'svg' && nom !== 'a') { if (q.fill && q.fill[0] !== 'u') q.fill = teinte(q.fill, q['data-ton']); if (q.stroke && q.stroke[0] !== 'u') q.stroke = teinte(q.stroke, q['data-ton']); }
 			let loin = 0; const f = e.getAttribute('filter') || (st && e.style.filter) || ''; if (f && f !== 'none') { const F = filtre(racine, f); if (F < 0) continue; loin = F; }
 			const cp = adresse(e.getAttribute('clip-path') || (st && e.style.clipPath)); if (cp) { const c = decoupe(cp); if (c) q.clip = [...(h.clip || []), {p: c.p, m: matrice(e)}]; }
-			if (nom === 'g' && !loin && e.hasAttribute('data-bloc')) { const c = figer(e); if (c) { q.op = h.op * op; const m = matrice(e); if (m) ops.push({bloc: e, cle: c, m, q}); continue; } }
+			if (nom === 'g' && !loin && e.hasAttribute('data-bloc')) { const c = figer(e); if (c) { q.op = h.op * op; const m = matrice(e); if (m) ops.push({bloc: e, cle: c, m, q, ep: parseFloat(e.getAttribute('data-bloc')) || 0}); continue; } }
 			if (nom === 'g' || nom === 'svg' || nom === 'a') { if ((op < 0.985 && e.childElementCount > 1) || loin) { ops.push({debut: op, loin}); va(e, q); ops.push({fin: 1}); } else { q.op = h.op * op; va(e, q); } continue; }
 			q.op = h.op * op; const m = matrice(e); if (!m) continue;
 			if (nom === 'text') { ops.push({texte: e, m, q}); continue; }
@@ -265,25 +266,46 @@ const RESERVE = [];
 // ---------- un décor qui ne bouge pas ----------
 /** `<g data-bloc="">` : un groupe dont rien ne change d'une image à l'autre (la caméra, elle, peut bouger). Il est sculpté une seule fois, un peu plus grand que
  *  nécessaire, puis posé d'un seul geste : un décor de cent pièces ne coûte plus que le prix d'une image. S'il change quand même, il est refait ; s'il
- *  change à chaque image, il redevient un groupe ordinaire : jamais une image fausse */
+ *  change à chaque image, il redevient un groupe ordinaire : jamais une image fausse. `data-bloc="14"` : il est posé devant autre chose (une tête, une
+ *  main) et lui fait de l'ombre, celle d'une pièce épaisse de 14 */
 const BLOCS = new Map(), SUIVIS = new WeakMap(); let AIRE = 0;
 const figer = (e) => {
 	const t = e.innerHTML; let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); const cle = (h >>> 0).toString(36) + t.length; let S = SUIVIS.get(e); if (!S) SUIVIS.set(e, (S = {cle, n: 0})); else if (S.cle !== cle) { S.cle = cle; S.n++; } else if (S.n) S.n -= 0.25;
 	return S.n > 2 ? null : cle;
 };
-const oublier = (cle) => { const B = BLOCS.get(cle); if (B) { BLOCS.delete(cle); AIRE -= B.c.width * B.c.height; } };
+/** la toile d'un groupe, coupée en morceaux sans leurs vides : poser du vide coûte autant que poser de la pâte. `t` : son épaisseur (0 : pas d'ombre), en points de la toile.
+ *  Chaque morceau : {c, x, y (sa place dans la toile, en points), ombre (sa silhouette floue, quatre fois plus petite, et le cœur qu'elle ne montre jamais)} */
+const decouper = (c, t) => {
+	const n = 16, W = c.width / n, H = c.height / n, p = toile(W, H, true); p.g.imageSmoothingQuality = 'medium'; p.g.drawImage(c, 0, 0, W, H); const D = p.g.getImageData(0, 0, W, H).data, a = new Uint8Array(W * H);
+	for (let y = 0, i = 3; y < H; y++) for (let x = 0; x < W; x++, i += 4) if (D[i]) for (let v = Math.max(0, y - 1); v <= Math.min(H - 1, y + 1); v++) for (let u = Math.max(0, x - 1); u <= Math.min(W - 1, x + 1); u++) a[v * W + u] = 1;
+	let Z = []; const pile = [];
+	for (let q = 0; q < a.length; q++) { if (a[q] !== 1) continue; let x0 = W, y0 = H, x1 = 0, y1 = 0; pile.push(q); a[q] = 2; while (pile.length) { const k = pile.pop(), x = k % W, y = (k / W) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (x && a[k - 1] === 1) { a[k - 1] = 2; pile.push(k - 1); } if (x < W - 1 && a[k + 1] === 1) { a[k + 1] = 2; pile.push(k + 1); } if (y && a[k - W] === 1) { a[k - W] = 2; pile.push(k - W); } if (y < H - 1 && a[k + W] === 1) { a[k + W] = 2; pile.push(k + W); } } Z.push([x0, y0, x1 + 1, y1 + 1]); }
+	// deux morceaux qui se chevauchent, ou presque côte à côte, n'en font qu'un : ils gardent leur ordre
+	const aire = (z) => (z[2] - z[0]) * (z[3] - z[1]), joindre = (u, v) => [Math.min(u[0], v[0]), Math.min(u[1], v[1]), Math.max(u[2], v[2]), Math.max(u[3], v[3])];
+	for (let encore = true; encore;) { encore = false; for (let i = 0; i < Z.length && !encore; i++) for (let k = i + 1; k < Z.length; k++) { const u = Z[i], v = Z[k], w = joindre(u, v); if ((u[0] < v[2] && v[0] < u[2] && u[1] < v[3] && v[1] < u[3]) || aire(w) < (aire(u) + aire(v)) * 1.12 + 40 || Z.length > 60) { Z[i] = w; Z.splice(k, 1); encore = true; break; } } }
+	return Z.map(([x0, y0, x1, y1]) => {
+		const l = (x1 - x0) * n, h = (y1 - y0) * n, x = x0 * n, y = y0 * n, tout = l === c.width && h === c.height, m = {c: tout ? c : toile(l, h), x, y, ombre: null}; if (!tout) m.c.g.drawImage(c, -x, -y);
+		if (t) { const po = 4, f = (2 + t * 0.21) / po, mo = Math.ceil(f * 3) + 1, w2 = l / po + 2 * mo, h2 = h / po + 2 * mo, S = toile(w2, h2, true), O = toile(w2, h2); S.g.imageSmoothingQuality = 'medium'; S.g.drawImage(m.c, mo, mo, l / po, h / po); const d = S.g.getImageData(0, 0, w2, h2).data, o = new Float32Array(w2 * h2); for (let i = 0; i < o.length; i++) o[i] = d[i * 4 + 3] / 255;
+			O.g.filter = `blur(${f.toFixed(2)}px)`; O.g.drawImage(S, 0, 0); O.g.filter = 'none'; O.g.globalCompositeOperation = 'source-in'; O.g.fillStyle = '#1e0e2a'; O.g.fillRect(0, 0, w2, h2); m.ombre = {ombre: O, plein: coeur(o, w2, h2), po, mo}; }
+		return m;
+	});
+};
+const oublier = (cle) => { const B = BLOCS.get(cle); if (B) { BLOCS.delete(cle); AIRE -= B.aire; } };
 /** le groupe `o` posé par `m` sur la toile `t` : seulement ce que la caméra en voit et une marge autour, pour qu'elle puisse glisser et s'approcher sans rien refaire */
 let TOURS = 0;
-const bloc = (o, m, R, t, options) => {
-	const e = R[0] * Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)), cle = o.cle + '|' + options.matiere + options.gros + options.ombre + HERITE.map((a) => o.q[a] || '').join(); let B = BLOCS.get(cle); if (!(e > 0.002)) return null;
+const bloc = (o, m0, R, t, options) => {
+	// il est sculpté dans le sens où on le voit, à 15 degrés près, et du bon côté s'il est retourné : la lumière vient toujours d'en haut à gauche, même sur une main qui se lève
+	const mir = m0.a * m0.d - m0.b * m0.c < 0, sens = Math.round(Math.atan2(mir ? -m0.b : m0.b, mir ? -m0.a : m0.a) / (Math.PI / 12)), tour = sens || mir ? new DOMMatrix().rotate(sens * 15).scale(mir ? -1 : 1, 1) : null, dos = tour && tour.inverse(), m = tour ? m0.multiply(dos) : m0;
+	const e = R[0] * Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)), cle = o.cle + '|' + (tour ? sens + (mir ? 'm' : '') : '') + '|' + o.ep + '|' + options.matiere + options.gros + options.ombre + HERITE.map((a) => o.q[a] || '').join(); let B = BLOCS.get(cle); if (!(e > 0.002)) return null;
 	const i = new DOMMatrix([R[0] * m.a, R[0] * m.b, R[0] * m.c, R[0] * m.d, R[0] * m.e + R[1], R[0] * m.f + R[2]]).inverse(), v = [[0, 0], [t.width, 0], [t.width, t.height], [0, t.height]].map(([x, y]) => i.transformPoint({x, y})), X = v.map((p) => p.x), Y = v.map((p) => p.y);
-	let b = B && B.b; if (!b) { const q = o.bloc.getBBox(); if (!(q.width > 0 && q.height > 0)) return null; b = [q.x - 40, q.y - 40, q.x + q.width + 40, q.y + q.height + 40]; }
+	let b = B && B.b; if (!b) { const q = o.bloc.getBBox(); if (!(q.width > 0 && q.height > 0)) return null; b = [q.x - 40, q.y - 40, q.x + q.width + 40, q.y + q.height + 40]; if (tour) { const C = [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]].map(([x, y]) => tour.transformPoint({x, y})); b = [Math.min(...C.map((p) => p.x)), Math.min(...C.map((p) => p.y)), Math.max(...C.map((p) => p.x)), Math.max(...C.map((p) => p.y))]; } }
 	const vu = (k) => { const x = (Math.max(...X) - Math.min(...X)) * k, y = (Math.max(...Y) - Math.min(...Y)) * k; return [Math.max(b[0], Math.min(...X) - x), Math.max(b[1], Math.min(...Y) - y), Math.min(b[2], Math.max(...X) + x), Math.min(b[3], Math.max(...Y) + y)]; }, z = vu(0); if (z[2] <= z[0] || z[3] <= z[1]) return null;
 	if (B && (B.borne || e <= B.s * 1.16) && e >= B.s * 0.42 && z[0] >= B.z[0] - 1 && z[1] >= B.z[1] - 1 && z[2] <= B.z[2] + 1 && z[3] <= B.z[3] + 1) { BLOCS.delete(cle); BLOCS.set(cle, B); B.tour = TOURS; return B; }
 	let w = vu(0.2); if (B && B.tour === TOURS) w = [Math.min(w[0], B.z[0]), Math.min(w[1], B.z[1]), Math.max(w[2], B.z[2]), Math.max(w[3], B.z[3])]; oublier(cle);   // le même décor posé deux fois dans l'image : une seule toile pour les deux
-	const l = w[2] - w[0], h = w[3] - w[1], s = Math.min(e * 1.2, Math.sqrt(13e6 / (l * h))), c = toile(Math.ceil(l * s), Math.ceil(h * s)); while (BLOCS.size && AIRE + c.width * c.height > 36e6) oublier(BLOCS.keys().next().value);
-	if (!modeler(o.bloc, c, {...options, res: s, dx: -w[0] * s, dy: -w[1] * s, fond: null, legs: o.q})) return null;
-	B = {c, s, b, z: w, borne: s < e * 1.19, tour: TOURS, x: w[0], y: w[1], l: c.width / s, h: c.height / s}; BLOCS.set(cle, B); AIRE += c.width * c.height; return B;
+	const l = w[2] - w[0], h = w[3] - w[1], s = Math.min(e * 1.2, Math.sqrt(13e6 / (l * h))), c = toile(Math.ceil((l * s) / 16) * 16, Math.ceil((h * s) / 16) * 16); while (BLOCS.size && AIRE + c.width * c.height > 36e6) oublier(BLOCS.keys().next().value);
+	if (!modeler(o.bloc, c, {...options, res: s, dx: -w[0] * s, dy: -w[1] * s, fond: null, legs: o.q, tour})) return null;
+	B = {s, b, dos, z: w, borne: s < e * 1.19, tour: TOURS, aire: 0, bouts: decouper(c, o.ep * s).map((q) => { const O = q.ombre, x = w[0] + q.x / s, y = w[1] + q.y / s; return {c: q.c, x, y, l: q.c.width / s, h: q.c.height / s, ombre: O && {ombre: O.ombre, plein: O.plein, po: O.po / s, ox: x - (O.mo * O.po) / s, oy: y - (O.mo * O.po) / s}}; })};
+	for (const q of B.bouts) B.aire += q.c.width * q.c.height; BLOCS.set(cle, B); AIRE += B.aire; return B;
 };
 const couche = (l, h) => { const c = RESERVE.pop() || toile(l, h); if (c.width !== l || c.height !== h) { c.width = l; c.height = h; } else { c.g.setTransform(1, 0, 0, 1, 0, 0); c.g.globalAlpha = 1; c.g.globalCompositeOperation = 'source-over'; c.g.clearRect(0, 0, l, h); } return c; };
 const poser = (g, R, m) => g.setTransform(R[0] * m.a, R[0] * m.b, R[0] * m.c, R[0] * m.d, R[0] * m.e + R[1], R[0] * m.f + R[2]);
@@ -292,8 +314,8 @@ const poser = (g, R, m) => g.setTransform(R[0] * m.a, R[0] * m.b, R[0] * m.c, R[
  *  `matiere` : de quoi il est fait (MATIERES ; un élément peut en changer avec `data-matiere`) ;
  *  `elan` : [agrandissement, x, y] que tout le dessin ne subit qu'un instant (l'arrivée et le départ d'un plan) : les formes sont calculées pour leur taille au repos, une seule fois ;
  *  `html` : le dessin garde ses morceaux de page (`foreignObject`) affichés par-dessus, au lieu d'être refusé. Rend false si le dessin contient quelque chose qu'on ne sait pas sculpter */
-export const modeler = (racine, c, {res = 1, dx = 0, dy = 0, gros = 96, ombre = 0.42, images = null, objet = null, fond: papier = null, html = false, matiere = 'pate', legs = null, elan = null} = {}) => {
-	const MAT = MATIERES[matiere] || MATIERES.pate, ops = [], clips = new Map(); if (!marcher(racine, ops, clips, images, html, legs)) return false; epurer(ops); if (!legs) TOURS++; const E = elan ? new DOMMatrix([elan[0], 0, 0, elan[0], elan[1], elan[2]]).inverse() : null;
+export const modeler = (racine, c, {res = 1, dx = 0, dy = 0, gros = 96, ombre = 0.42, images = null, objet = null, fond: papier = null, html = false, matiere = 'pate', legs = null, elan = null, tour = null} = {}) => {
+	const MAT = MATIERES[matiere] || MATIERES.pate, ops = [], clips = new Map(); if (!marcher(racine, ops, clips, images, html, legs, tour)) return false; epurer(ops); if (!legs) TOURS++; const E = elan ? new DOMMatrix([elan[0], 0, 0, elan[0], elan[1], elan[2]]).inverse() : null;
 	const W = c.width, H = c.height, fond = c.getContext('2d', papier ? {alpha: false} : undefined); let g = fond; const pile = [], R = [res, dx, dy]; fond.setTransform(1, 0, 0, 1, 0, 0); fond.globalAlpha = 1; fond.globalCompositeOperation = 'source-over'; if (papier) { fond.fillStyle = papier; fond.fillRect(0, 0, W, H); } else fond.clearRect(0, 0, W, H);
 	const pousser = (F, m, alpha, ox, oy) => { g.globalCompositeOperation = 'source-atop'; g.globalAlpha = alpha; poser(g, R, m); const T = g.getTransform(), V = g.canvas, l = F.ombre.width * F.po, h = F.ombre.height * F.po, trou = F.plein && cacher(T, F, F.plein); T.e += ox; T.f += oy; g.setTransform(T); const [I, , doux] = fine(F.ombre, Math.hypot(T.a, T.b) * F.po); g.imageSmoothingEnabled = doux;
 		if (!trou) g.drawImage(I, F.ox, F.oy, l, h); else { const X = [T.a * F.ox, T.a * (F.ox + l), T.c * F.oy, T.c * (F.oy + h)], Y = [T.b * F.ox, T.b * (F.ox + l), T.d * F.oy, T.d * (F.oy + h)], x0 = Math.max(0, Math.floor(T.e + Math.min(X[0], X[1]) + Math.min(X[2], X[3])) - 1), x1 = Math.min(V.width, Math.ceil(T.e + Math.max(X[0], X[1]) + Math.max(X[2], X[3])) + 1), y0 = Math.max(0, Math.floor(T.f + Math.min(Y[0], Y[1]) + Math.min(Y[2], Y[3])) - 1), y1 = Math.min(V.height, Math.ceil(T.f + Math.max(Y[0], Y[1]) + Math.max(Y[2], Y[3])) + 1), [a, b, c, d] = trou, bande = (u, v, w, z) => { if (w <= u || z <= v) return; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.beginPath(); g.rect(u, v, w - u, z - v); g.clip(); g.setTransform(T); g.drawImage(I, F.ox, F.oy, l, h); g.restore(); }; bande(x0, y0, x1, Math.min(b, y1)); bande(x0, Math.max(d, y0), x1, y1); const e = Math.max(b, y0), f = Math.min(d, y1); bande(x0, e, Math.min(a, x1), f); bande(Math.max(c, x0), e, x1, f); }
@@ -304,10 +326,12 @@ export const modeler = (racine, c, {res = 1, dx = 0, dy = 0, gros = 96, ombre = 
 		if (o.fin) { const [p, a, avant, k] = pile.pop(), t = g.canvas; g = p; R[0] = avant[0]; R[1] = avant[1]; R[2] = avant[2]; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = a; g.imageSmoothingQuality = 'medium'; g.drawImage(t, 0, 0, t.width, t.height, 0, 0, t.width * k, t.height * k); g.globalAlpha = 1; RESERVE.push(t); continue; }
 		if (o.bloc) {
 			const {m, q} = o, B = bloc(o, E ? E.multiply(m) : m, R, g.canvas, {gros, ombre, images, objet, html, matiere: q['data-matiere'] || matiere}); if (!B) continue;
-			g.save(); if (q.clip) for (const k of q.clip) { poser(g, R, k.m); g.clip(k.p); } poser(g, R, m); g.globalAlpha = q.op; g.imageSmoothingQuality = 'low'; g.drawImage(B.c, B.x, B.y, B.l, B.h); g.restore(); continue;
+			g.save(); if (q.clip) for (const k of q.clip) { poser(g, R, k.m); g.clip(k.p); } const M = B.dos ? m.multiply(B.dos) : m; g.imageSmoothingQuality = 'low';
+			if (o.ep) { const e = Math.min(60, o.ep * Math.sqrt(Math.abs(M.a * M.d - M.b * M.c))) * R[0]; for (const b of B.bouts) pousser(b.ombre, M, q.op * ombre, 0.5 + e * 0.16, 1 + e * 0.34); }
+			poser(g, R, M); g.globalAlpha = q.op; for (const b of B.bouts) g.drawImage(b.c, b.x, b.y, b.l, b.h); g.restore(); continue;
 		}
 		const {q, m} = o, clip = q.clip; if ((!o.s && !o.texte && !o.image) || (o.leger && clip)) continue;
-		if (clip) { g.save(); for (const k of clip) { poser(g, R, k.m); g.clip(k.p); } } const O = {gros, ombre, pousser, W, H, elan: elan ? elan[0] : 1, mat: (q['data-matiere'] && MATIERES[q['data-matiere']]) || MAT};
+		if (clip) { g.save(); for (const k of clip) { poser(g, R, k.m); g.clip(k.p); } } const O = {gros, ombre, pousser, W, H, ecran: !legs, elan: elan ? elan[0] : 1, mat: (q['data-matiere'] && MATIERES[q['data-matiere']]) || MAT};
 		if (o.texte) ecrire(g, o.texte, m, q, R, racine, objet, O); else if (o.image) { const e = o.e, l = nb(e, 'width', o.image.naturalWidth || o.image.width), h = nb(e, 'height', o.image.naturalHeight || o.image.height); coller(g, o.image, m, nb(e, 'x'), nb(e, 'y'), l, h, q.op, R, q['data-argile'] === 'plat' ? 0 : ombre); } else former(g, o.s, m, o.large ? {...q, 'stroke-width': o.large} : q, R, racine, O);
 		if (clip) g.restore();
 	}
@@ -370,6 +394,19 @@ const ecrire = (g, e, m, q, R, racine, objet, O) => {
 };
 /** remplit une forme avec un dégradé du dessin */
 const verser = (g, p, regle, deg, B) => { g.save(); if (p) g.clip(p, regle); g.fillStyle = deg.A; g.transform(deg.m.a, deg.m.b, deg.m.c, deg.m.d, deg.m.e, deg.m.f); const i = deg.m.inverse(), v = [[B.x - 2, B.y - 2], [B.x + B.width + 2, B.y - 2], [B.x + B.width + 2, B.y + B.height + 2], [B.x - 2, B.y + B.height + 2]].map(([x, y]) => i.transformPoint({x, y})); g.beginPath(); v.forEach((z, n) => (n ? g.lineTo(z.x, z.y) : g.moveTo(z.x, z.y))); g.fill(); g.restore(); };
+/** ce qui remplit toute l'image (un ciel, un mur uni) est peint une fois, un peu plus grand que l'écran, puis seulement posé, sans lissage (il n'a pas de bord) : cinq fois plus
+ *  rapide que de le repeindre. Il se repeint quand la caméra sort de ce qui est déjà peint ; un ciel dont la couleur change sans arrêt se peint directement (rend `false`) */
+const NAPPES = new Map();
+const nappe = (g, R, m, O, cle, teinte, peindre) => {
+	const M = new DOMMatrix([R[0] * m.a, R[0] * m.b, R[0] * m.c, R[0] * m.d, R[0] * m.e + R[1], R[0] * m.f + R[2]]), i = M.inverse(), C = [[0, 0], [O.W, 0], [O.W, O.H], [0, O.H]].map(([x, y]) => i.transformPoint({x, y})), X = C.map((p) => p.x), Y = C.map((p) => p.y), v = [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)], e = Math.sqrt(Math.abs(M.a * M.d - M.b * M.c));
+	let N = NAPPES.get(cle); if (N && N.teinte !== teinte && ++N.change > 3) return false;
+	if (!N || N.teinte !== teinte || v[0] < N.z[0] || v[1] < N.z[1] || v[2] > N.z[2] || v[3] > N.z[3] || e > N.s * 1.15 || e < N.s * 0.72) {
+		const l = v[2] - v[0], h = v[3] - v[1], z = [v[0] - l * 0.14, v[1] - h * 0.1, v[2] + l * 0.14, v[3] + h * 0.1], c = toile(Math.ceil((z[2] - z[0]) * e), Math.ceil((z[3] - z[1]) * e), false, true);
+		peindre(c.g, [R[0], -z[0] * e, -z[1] * e], new DOMMatrix([e / R[0], 0, 0, e / R[0], 0, 0]));
+		const change = N ? N.change : 0; NAPPES.delete(cle); while (NAPPES.size > 3) NAPPES.delete(NAPPES.keys().next().value); N = {c, z, s: e, teinte, change}; NAPPES.set(cle, N);
+	}
+	poser(g, R, m); g.imageSmoothingEnabled = false; g.drawImage(N.c, N.z[0], N.z[1], N.c.width / N.s, N.c.height / N.s); g.imageSmoothingEnabled = true; return true;
+};
 const former = (g, s, m, q, R, racine, O) => {
 	const taille = Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)) / O.elan, e = R[0] * taille; if (!(e > 0.002)) return;
 	const mode = q['data-argile'], uF = adresse(q.fill), uS = adresse(q.stroke), cF = s.ouvert && !q.fill ? null : uF ? null : couleurDe(q.fill === undefined ? '#000' : q.fill), cS = uS ? (degrade(g, racine, uS, s.boite(), q['data-ton']) || {}).moyen || null : couleurDe(q.stroke), wS = q.stroke && q.stroke !== 'none' ? parseFloat(q['stroke-width'] || 1) : 0, aF = q.op * parseFloat(q['fill-opacity'] || 1), aS = q.op * parseFloat(q['stroke-opacity'] || 1), regle = q['fill-rule'] || 'nonzero';
@@ -380,21 +417,35 @@ const former = (g, s, m, q, R, racine, O) => {
 		const B = B0 || s.boite(), b = {x: B.x - w / 2, y: B.y - w / 2, w: B.width + w, h: B.height + w}, rang = palier(e) / R[0], mi = Math.min(b.w, b.h) * rang, grand = Math.max(b.w, b.h) * rang;
 		masse(g, m, R, O, {cle, tracer, b, couleur, gros: mode === 'fin' ? 7 : grand > 900 ? 34 : mi > 420 ? 46 : Math.min(O.gros, 26 + mi * 0.42), ombre: mode === 'fin' ? 0.6 : 1, lisse: brille || Boolean(deg && grand > 900), brille: brille ? 0.8 : 0, deg, bord: mode === 'fin' ? null : bord, avant: deg && (() => verser(g, s.p, regle, deg, B))});
 	};
+	// `creux` : un trait gravé à l'outil dans la pâte (une bouche, le pli d'une main, un revers de veste) : la teinte de ce qu'il traverse, en plus sombre, et la lumière sur son bord du bas
+	const creuser = (px) => {
+		const decaler = (x, y) => { poser(g, R, m); const T = g.getTransform(); T.e += x * R[0]; T.f += y * R[0]; g.setTransform(T); };
+		g.save(); g.globalCompositeOperation = 'source-atop'; decaler(0.4 + px * 0.1, 0.6 + px * 0.16); g.globalAlpha = 0.36 * aS; g.strokeStyle = '#fff'; trait(g); g.restore();
+		g.save(); g.globalCompositeOperation = 'multiply'; decaler(0, 0); g.globalAlpha = aS; g.strokeStyle = `rgb(${[196, 142, 160].map((v, i) => Math.round(cS[i] + (v - cS[i]) * 0.46)).join()})`; trait(g); g.restore();
+	};
 	const sombre = cS && cS[3] > 0.6 && clarteDe(cS) < 0.42, plein = (cF && cF[3] * aF > 0.9) || uF;
 	const immense = () => { const b = s.boite(), q4 = [[b.x, b.y], [b.x + b.width, b.y], [b.x + b.width, b.y + b.height], [b.x, b.y + b.height]].map(([x, y]) => [R[0] * (m.a * x + m.c * y + m.e) + R[1], R[0] * (m.b * x + m.d * y + m.f) + R[2]]), X = q4.map((v) => v[0]), Y = q4.map((v) => v[1]); return Math.min(...X) <= 2 && Math.max(...X) >= O.W - 2 && Math.min(...Y) <= 2 && Math.max(...Y) >= O.H - 2; };
-	if (plein && mode !== 'plat' && immense()) { const vetir = () => { if (!O.mat.fond || aF < 0.9) return; const b = s.boite(); poser(g, R, m); habiller(g, O.mat.fond, taille, {x: b.x, y: b.y, w: b.width, h: b.height}, s.cle, (k) => k.fill(s.p, regle), 1 / e); }; if (uF) { const B = s.boite(), deg = degrade(g, racine, uF, B, q['data-ton']); if (!deg) return; g.globalAlpha = aF; poser(g, R, m); verser(g, null, regle, deg, B); g.globalAlpha = 1; } else plat(q.fill === undefined ? '#000' : q.fill, aF, (k) => k.fill(s.p, regle)); vetir(); return; }
+	if (plein && mode !== 'plat' && immense()) {
+		const B = s.boite(), deg = uF ? degrade(g, racine, uF, B, q['data-ton'], s) : null, couleur = q.fill === undefined ? '#000' : q.fill; if (uF && !deg) return;
+		const peindre = (k, T, mm) => { poser(k, T, mm); if (deg) verser(k, null, regle, deg, B); else { k.fillStyle = couleur; k.fill(s.p, regle); } if (O.mat.fond && aF >= 0.9) { poser(k, T, mm); habiller(k, O.mat.fond, taille, {x: B.x, y: B.y, w: B.width, h: B.height}, s.cle, (z) => z.fill(s.p, regle), 1 / (T[0] * taille)); } };
+		if (aF >= 0.9 && (!deg || deg.opaque) && O.ecran && nappe(g, R, m, O, s.cle + (uF || ''), [deg ? deg.nom : couleur, q['data-ton'], O.mat.fond].join('|'), peindre)) return;
+		g.globalAlpha = aF; peindre(g, R, m); g.globalAlpha = 1; return;
+	}
 	if (plein && mode !== 'plat') {
-		const B = s.boite(); let deg = null; if (uF) { deg = degrade(g, racine, uF, B, q['data-ton']); if (!deg) return; if (!deg.opaque || aF < 0.9) { if (!fade(deg.moyen)) { g.globalAlpha = aF; poser(g, R, m); verser(g, s.p, regle, deg, B); g.globalAlpha = 1; } return; } }
+		const B = s.boite(); let deg = null; if (uF) { deg = degrade(g, racine, uF, B, q['data-ton'], s); if (!deg) return; if (!deg.opaque || aF < 0.9) { if (!fade(deg.moyen)) { g.globalAlpha = aF; poser(g, R, m); verser(g, s.p, regle, deg, B); g.globalAlpha = 1; } return; } }
 		const absorbe = sombre && wS * taille <= 26 && !s.ouvert, w = absorbe ? wS : 0, petit = Math.max(B.width, B.height) * taille;
-		if (petit < 5 || (s.rond && s.rond * taille < 11 && cF && clarteDe(cF) > 0.97 && !wS)) plat(cF ? `rgb(${cF[0]},${cF[1]},${cF[2]})` : '#888', aF, (k) => k.fill(s.p, regle));
+		if (petit < 5 || (s.rond && s.rond * taille < 11 && cF && clarteDe(cF) > 0.97 && !wS)) plat(`rgb(${(cF || deg.moyen).slice(0, 3).map(Math.round)})`, aF, (k) => k.fill(s.p, regle));
 		else volume(cF || deg.moyen, (k) => { k.fill(s.p, regle); if (absorbe) { const f = k.fillStyle; k.strokeStyle = f; trait(k); } }, w, s.cle + '|f' + w + regle, mode === 'verre', deg, B, {tracer: (k) => k.stroke(s.p), couper: (k) => k.clip(s.p, regle)});
 		if (wS && !absorbe && cS && cS[3] * aS > 0.05) lisere(); return;
 	}
-	if (plein) { plat(cF ? q.fill : '#888', aF, (k) => k.fill(s.p, regle)); if (wS && cS) plat(teinteS, aS, trait); return; }
+	if (plein) {
+		if (uF) { const B = s.boite(), deg = degrade(g, racine, uF, B, q['data-ton'], s); if (deg) { g.globalAlpha = aF; poser(g, R, m); verser(g, s.p, regle, deg, B); g.globalAlpha = 1; } } else plat(q.fill, aF, (k) => k.fill(s.p, regle));
+		if (wS && cS) plat(teinteS, aS, trait); return;
+	}
 	if (cF && cF[3] * aF > 0.02) { const l = clarteDe(cF); if (cF[3] * aF > 0.36 || (l > 0.12 && l < 0.97) || mode === 'plat') plat(q.fill, aF, (k) => k.fill(s.p, regle)); else plat(q.fill, aF * 0.55, (k) => k.fill(s.p, regle)); }
 	if (wS && cS && cS[3] * aS > 0.02) lisere();
 	function lisere() {
-		const px = wS * taille; if (cS[3] * aS < 0.9 || mode === 'plat') { plat(teinteS, aS, trait); return; }
+		const px = wS * taille; if (mode === 'creux') { creuser(px); return; } if (cS[3] * aS < 0.9 || mode === 'plat') { plat(teinteS, aS, trait); return; }
 		if (px >= 6.5) volume(cS, trait, wS, s.cle + '|t' + wS + (q['stroke-linecap'] || '') + (q['stroke-dasharray'] || ''), false);
 		else { g.save(); poser(g, R, m); const T = g.getTransform(); T.e += 0.8 * R[0]; T.f += 1.1 * R[0]; g.setTransform(T); g.globalAlpha = 0.34 * aS; g.strokeStyle = '#fff'; g.globalCompositeOperation = 'source-atop'; trait(g); g.restore(); plat(teinteS, aS * 0.8, trait); }
 	}

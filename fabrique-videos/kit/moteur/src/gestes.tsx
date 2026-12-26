@@ -89,22 +89,27 @@ const poserTitre = (M: string[], max: number, l: number, lignes: number) => {
 	let R = ranger(px, l); for (let b = l; b > Math.max(...lg) * px; b -= 12) { const Q = ranger(px, b); if (Q.length > R.length) break; R = Q; }
 	return {px, L: R.map((r) => { const total = (r.reduce((s, i) => s + lg[i], 0) + esp * (r.length - 1)) * px; let x = -total / 2; return r.flatMap((i) => g[i]).map((i) => { const o = {i, x: x + (w[i] * px) / 2, l: w[i] * px}; x += (w[i] + esp) * px; return o; }); })};
 };
+/** le bas d'un titre de `TitreHaut`, en pixels : ce qui vient dessous ne le touche jamais */
+export const basTitre = (texte: string, taille = 104, y = 205) => { const nu = texte.replace(/\*/g, ''), {px, L} = poserTitre(nu.split(/\s+/).filter(Boolean), Math.min(taille, nu.length > 30 ? 84 : 200), 930, nu.length > 24 ? 3 : 2); return y + L.length * px * 1.17; };
 /** le titre d'un plan dessiné, posé devant lui et fixe à l'écran, en lettres de pâte : les mots arrivent un par un, ceux entre astérisques prennent
- *  la couleur vive et un trait dessous (« SANS *RIEN* TOUCHER »). `a` et `fin` : son arrivée et son départ, en secondes depuis le début du plan */
-export const TitreHaut: React.FC<{texte: string; sous?: string; a?: number; fin?: number; y?: number; taille?: number; couleur?: string; vive?: string}> = ({texte, sous, a = 0, fin, y = 205, taille = 104, couleur = '#fff', vive = ACCENT}) => {
+ *  la couleur vive et un trait dessous (« SANS *RIEN* TOUCHER »). `a` et `fin` : son arrivée et son départ, en secondes depuis le début du plan.
+ *  `plaque` : la couleur d'une plaque modelée derrière lui, quand le décor est clair ou chargé */
+export const TitreHaut: React.FC<{texte: string; sous?: string; a?: number; fin?: number; y?: number; taille?: number; couleur?: string; vive?: string; plaque?: string}> = ({texte, sous, a = 0, fin, y = 205, taille = 104, couleur = '#fff', vive = ACCENT, plaque}) => {
 	usePolice(POLICE_TITRE);
 	const f = useCurrentFrame() / 30, film = useTempsFilm(), s = fin === undefined ? 0 : file((f - fin) / 0.22); if (f < a - 1e-6 || s >= 1) return null;
 	const nu = texte.replace(/\*/g, ''), M = nu.split(/\s+/).filter(Boolean), F = motsForts(M, [...texte.matchAll(/\*([^*]+)\*/g)].map((m) => m[1])), {px, L} = poserTitre(M, Math.min(taille, nu.length > 30 ? 84 : 200), 930, nu.length > 24 ? 3 : 2);
 	// le premier plan de la vidéo : le titre est déjà écrit en entier à l'image 0 (c'est elle qu'on voit avant de lancer)
-	const t = f - a + (film - f < 0.02 && a < 0.32 ? 1 + M.length * 0.055 : 0), clair = lch(couleur)[0] > 0.6, bord = clair ? '#1d1433' : '#fff8ea', h = px * 1.17, H = L.length * h, b = borne((t - 0.3) / 0.3);
+	const t = f - a + (film - f < 0.02 && a < 0.32 ? 1 + M.length * 0.055 : 0), clair = lch(couleur)[0] > 0.6, bord = plaque ? melange(plaque, clair ? '#120a24' : '#ffffff', 0.5) : clair ? '#1d1433' : '#fff8ea', h = px * 1.17, H = L.length * h, b = borne((t - 0.3) / 0.3);
+	const large = Math.max(...L.map((r) => r[r.length - 1].x + r[r.length - 1].l / 2 - r[0].x + r[0].l / 2)) + 100, kp = rebond((t + 0.06) / 0.4, 1.7);
 	return (
 		<Argile fixe viewBox={`-540 -40 1080 ${n1(H + 150)}`} largeur={1080} hauteur={H + 150} ombre={0.5} style={{left: 0, top: y - 40, pointerEvents: 'none', transform: s ? `translateY(${n1(-160 * s)}px)` : undefined, opacity: 1 - s}}>
+			{plaque && <g transform={`translate(0 ${n1(H / 2)}) scale(${n3(0.5 + 0.5 * kp)}) rotate(${n3((1 - kp) * -5)})`}><rect x={n1(-large / 2)} y={n1(-H / 2 - 24)} width={n1(large)} height={n1(H + 56)} rx={46} fill={plaque} /></g>}
 			{L.map((l, r) => l.map(({i, x, l: w}) => {
 				const u = t - i * 0.055; if (u < 0) return null;
 				const k = rebond(u / 0.42, 1.9), Y = r * h + px * 0.92, fort = F.has(i), q = doux((u - 0.28) / 0.35);
 				return <g key={i} transform={`translate(${n1(x)} ${n1(Y + (1 - k) * px * 0.5)}) rotate(${n3((1 - k) * (i % 2 ? 7 : -7))}) scale(${n3(0.3 + 0.7 * k)})`}>
 					{fort && q > 0 && <path d={`M${n1(-w * 0.5)} ${n1(px * 0.17)}q${n1(w * 0.5 * q)} ${n1(-px * 0.07)} ${n1(w * q)} ${n1(-px * 0.02)}`} stroke={melange(vive, '#7a2a10', 0.28)} strokeWidth={n1(px * 0.1)} strokeLinecap="round" fill="none" />}
-					<text x={0} y={0} textAnchor="middle" fontFamily={POLICE_TITRE} fontSize={px} fill={fort ? vive : couleur} stroke={bord} strokeWidth={n1(px * 0.15)} strokeLinejoin="round" style={{paintOrder: 'stroke'}}>{M[i]}</text>
+					<text x={0} y={0} textAnchor="middle" fontFamily={POLICE_TITRE} fontSize={px} fill={fort ? vive : couleur} stroke={bord} strokeWidth={n1(px * (plaque ? 0.09 : 0.15))} strokeLinejoin="round" style={{paintOrder: 'stroke'}}>{M[i]}</text>
 				</g>; }))}
 			{sous && b > 0 && (() => { const w = largeurDe(sous, 'Inter, sans-serif', 42, 800) + 64; return <g transform={`translate(0 ${n1(H + 48)}) scale(${n3(0.4 + 0.6 * rebond(b, 1.6))})`}><rect x={n1(-w / 2)} y={-38} width={n1(w)} height={76} rx={38} fill={bord} /><text x={0} y={15} textAnchor="middle" fontFamily="Inter, sans-serif" fontWeight={800} fontSize={42} fill={couleur} data-argile="plat">{sous}</text></g>; })()}
 		</Argile>

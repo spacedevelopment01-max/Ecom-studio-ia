@@ -30,26 +30,33 @@ export type {Matiere};
 export const Argile: React.FC<{viewBox: string; largeur: number; hauteur: number; marge?: Marge; html?: string; gros?: number; ombre?: number; fond?: string; fixe?: boolean; elan?: [number, number, number] | null; matiere?: Matiere; style?: React.CSSProperties; styleToile?: React.CSSProperties; children?: React.ReactNode}> = ({viewBox, largeur, hauteur, marge = 0, html, gros, ombre, fond, fixe, elan, matiere, style, styleToile, children}) => {
 	const dessin = useRef<SVGSVGElement>(null), toile = useRef<HTMLCanvasElement>(null), [, refaire] = useState(0); useCurrentFrame();
 	const [h, d, b, g] = typeof marge === 'number' ? [marge, marge, marge, marge] : marge;
-	const sculpter = useRef<() => void>(() => undefined), guet = useRef<MutationObserver | null>(null);
+	const sculpter = useRef<() => void>(() => undefined), guet = useRef<MutationObserver | null>(null), fait = useRef('');
 	// un morceau du dessin peut changer sans que <Argile> soit refait (une police qui arrive, une image chargée) : la toile suit toujours
-	useLayoutEffect(() => { const s = dessin.current; if (!s) return undefined; const o = new MutationObserver(() => sculpter.current()); o.observe(s, {subtree: true, childList: true, attributes: true, characterData: true}); guet.current = o; return () => { guet.current = null; o.disconnect(); }; }, []);
+	useLayoutEffect(() => { const s = dessin.current; if (!s) return undefined; const o = new MutationObserver(() => { fait.current = ''; sculpter.current(); }); o.observe(s, {subtree: true, childList: true, attributes: true, characterData: true}); guet.current = o; fait.current = ''; return () => { guet.current = null; o.disconnect(); }; }, []);
 	sculpter.current = () => {
 		const s = dessin.current, c = toile.current; if (!s || !c) return;
 		// la finesse suit la taille à l'écran (un gros plan reste net, un brouillon va plus vite), par paliers : la toile ne change pas à chaque image
 		const m = s.getScreenCTM(), vb = viewBox.trim().split(/[\s,]+/).map(Number), vu = m && !fixe ? (Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)) * vb[2]) / largeur : 1;
 		const dpr = window.devicePixelRatio || 1, res = fixe ? Math.min(2, dpr) : Math.max(0.35, Math.min(2.2, 1.2 ** Math.ceil(Math.log(Math.max(0.05, vu * dpr)) / Math.log(1.2) - 0.35)));
-		const L = Math.round((largeur + g + d) * res), H = Math.round((hauteur + h + b) * res); if (c.width !== L || c.height !== H) { c.width = L; c.height = H; }
+		// une toile à la taille de l'écran ne couvre que ce qui est dessiné (un personnage, pas tout l'écran), par pas de 64 points : le navigateur en a deux fois moins à afficher
+		const kk = largeur / vb[2]; let x0 = -g, y0 = -h, l = largeur + g + d, v = hauteur + h + b;
+		if (fixe && !fond) { const q = s.getBBox(), bas = (a: number, m: number) => Math.max(m, Math.floor(a / 64) * 64), haut = (a: number, m: number) => Math.min(m, Math.ceil(a / 64) * 64); x0 = bas((q.x - vb[0]) * kk - 56, -g); y0 = bas((q.y - vb[1]) * kk - 56, -h); l = Math.max(64, haut((q.x + q.width - vb[0]) * kk + 56, largeur + d) - x0); v = Math.max(64, haut((q.y + q.height - vb[1]) * kk + 72, hauteur + b) - y0); }
+		const L = Math.round(l * res), H = Math.round(v * res);
+		// rien n'a bougé dans le dessin depuis la dernière fois (un titre posé, un décor immobile) : la toile est déjà bonne
+		let polices = 0; document.fonts.forEach((f) => { if (f.status === 'loaded') polices++; });
+		const cle = [L, H, x0, y0, polices, gros, ombre, fond, elan, matiere, viewBox].join('|'); if (guet.current && guet.current.takeRecords().length) fait.current = ''; if (fait.current === cle) return;
+		if (c.width !== L || c.height !== H) { c.width = L; c.height = H; } c.style.left = `${x0}px`; c.style.top = `${y0}px`; c.style.width = `${l}px`; c.style.height = `${v}px`;
 		const manque = new Set<string>(), prendre = (u: string | null) => { if (!u) return null; const i = IMAGES.get(u); if (i === undefined) manque.add(u); return i || null; };
-		const k = (largeur / vb[2]) * res, ok = modeler(s, c, {res: k, dx: g * res - vb[0] * k, dy: h * res - vb[1] * k, gros, ombre, fond, elan, matiere: matiere || MATIERE, html: true, images: prendre, objet: (e) => prendre(objetDe(e))});
+		const k = kk * res, ok = modeler(s, c, {res: k, dx: -x0 * res - vb[0] * k, dy: -y0 * res - vb[1] * k, gros, ombre, fond, elan, matiere: matiere || MATIERE, html: true, images: prendre, objet: (e) => prendre(objetDe(e))});
 		// un morceau de page posé dans le dessin (`foreignObject`) reste à l'écran, par-dessus : seules les formes se cachent
 		const page = ok && s.querySelector('foreignObject') !== null; if (page) regleTri(); s.toggleAttribute('data-tri', page); s.style.opacity = ok && !page ? '0' : '1'; s.style.filter = ok && !page ? '' : String(styleToile?.filter || ''); c.style.display = ok ? 'block' : 'none';
 		if (manque.size) { const a = delayRender('les objets du dessin'); Promise.all([...manque].map(demander)).then(() => { refaire((n) => n + 1); requestAnimationFrame(() => continueRender(a)); }); }
-		if (guet.current) guet.current.takeRecords();
+		if (guet.current) guet.current.takeRecords(); fait.current = manque.size ? '' : cle;
 	};
 	useLayoutEffect(() => sculpter.current());
 	return (
 		<div style={{position: 'absolute', width: largeur, height: hauteur, ...style}}>
-			<canvas ref={toile} style={{position: 'absolute', left: -g, top: -h, width: largeur + g + d, height: hauteur + h + b, ...styleToile}} />
+			<canvas ref={toile} style={{position: 'absolute', ...styleToile}} />
 			{html === undefined ? <svg ref={dessin} data-modele viewBox={viewBox} width={largeur} height={hauteur} style={{position: 'absolute', left: 0, top: 0, overflow: 'visible', opacity: 0}}>{children}</svg>
 				: <svg ref={dessin} data-modele viewBox={viewBox} width={largeur} height={hauteur} style={{position: 'absolute', left: 0, top: 0, overflow: 'visible', opacity: 0}} dangerouslySetInnerHTML={{__html: html}} />}
 		</div>

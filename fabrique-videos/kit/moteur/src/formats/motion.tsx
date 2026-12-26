@@ -7,7 +7,7 @@
 // y = 1250 (au-dessus : les onglets des applications ; en dessous : les sous-titres).
 import React, {createContext, useContext, useLayoutEffect, useRef} from 'react';
 import {AbsoluteFill, Easing, useCurrentFrame} from 'remotion';
-import {useT, INTER} from './base';
+import {useT, INTER, estAnnee} from './base';
 import {ID, ACCENT, SUR_ACCENT, POLICE_TITRE, fondsChaine} from '../identite';
 import {motsEntiers} from '../insecable';
 import {OBJETS, mele, siClair, useArrivee, useTempsFilm} from '../vie';
@@ -172,7 +172,7 @@ export const Defile: React.FC<{de?: number; a: number; y: number; t0?: number; d
 	({de = 0, a, y, t0 = 0, duree = 1.6, avant = '', apres = '', decimales = 0, taille = 190, couleur, legende, x = 540, fond = false}) => {
 	const t = useT(), amb = useAmbiance(), k = avance(t, t0, duree, 'sortie'), v = mix(de, a, k), arrive = avance(t, t0, 0.4, 'rebond'), fini = avance(t, t0 + duree, 0.3, 'rebond');
 	const c = couleur || (amb.clair && !fond ? (lch(amb.fond)[1] > 0.045 ? amb.encre : encreClaire(undefined, true)) : proches(amb.fond, ACCENT) ? amb.encre : ACCENT);   // sur un décor clair, la couleur sombre de la chaîne, en plus vif : elle se lit de loin
-	const ecrit = v.toLocaleString('fr-FR', {minimumFractionDigits: decimales, maximumFractionDigits: decimales});
+	const ecrit = estAnnee(a, avant, apres) && !decimales ? String(Math.round(v)) : v.toLocaleString('fr-FR', {minimumFractionDigits: decimales, maximumFractionDigits: decimales});
 	return (
 		<div style={{position: 'absolute', left: x - 520, width: 1040, top: y, textAlign: 'center', opacity: t >= t0 ? 1 : 0, transform: `scale(${((0.6 + 0.4 * arrive) * (1 + 0.1 * Math.sin(fini * Math.PI) + 0.008 * Math.sin(t * 2.3))).toFixed(4)}) rotate(${(Math.sin(fini * Math.PI) * -1.6).toFixed(2)}deg)`}}>
 			<div style={{position: 'relative', display: 'inline-flex', alignItems: 'baseline', gap: taille * 0.12, lineHeight: 1, isolation: 'isolate', ...(fond ? {padding: `${(taille * 0.16).toFixed(0)}px ${(taille * 0.34).toFixed(0)}px`} : {})}}>

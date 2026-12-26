@@ -35,6 +35,9 @@ function nuance(hex, k) {   // k < 0 : plus foncé, k > 0 : plus clair
 }
 let U = 'p';   // préfixe des identifiants SVG (plusieurs personnages sur une même page)
 /** le volume : la même forme, remplie d'un dégradé de lumière (clair en haut à gauche, ombre en bas à droite) */
+/** un morceau qui ne change pas d'une image à l'autre (la tête, la veste, une main) : le sculpteur de Clap ne le modèle qu'une fois. `ep` : son épaisseur, celle
+ *  de l'ombre qu'il pose sur ce qu'il y a derrière lui */
+const piece = (s, ep = 0) => (s ? `<g data-bloc="${ep || ''}">${s}</g>` : '');
 const volume = (d, fort = 1) => `<path d="${d}" fill="url(#${U}vol)" opacity="${fort}" pointer-events="none" data-argile="rien"/>`;
 function defs() {
 	return `<defs><linearGradient id="${U}vol" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset=".62" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".26"/></linearGradient>`
@@ -159,7 +162,7 @@ function yeux(c, T, et) {
 		const x = cx + k * 50, y = cy - 14;
 		if (ouvert < 0.18) {   // fermé : un trait (heureux si rire)
 			const d = ex === 'rire' || ex === 'sourire' ? `M ${pt(x - rx, y + 4)} Q ${pt(x, y - 16)} ${pt(x + rx, y + 4)}` : `M ${pt(x - rx, y)} Q ${pt(x, y + 10)} ${pt(x + rx, y)}`;
-			s += `<path d="${d}" fill="none" stroke="${TRAIT}" stroke-width="${E}" stroke-linecap="round"/>`;
+			s += `<path d="${d}" fill="none" stroke="${TRAIT}" stroke-width="${E + 1}" stroke-linecap="round" data-argile="creux"/>`;
 			continue;
 		}
 		const ryo = ry * ouvert, px = x + et.regard * 9 + k * 1, py = y + 3 + (et.regardY || 0) * 6;
@@ -167,11 +170,11 @@ function yeux(c, T, et) {
 		s += `<clipPath id="${U}oeil${k}"><ellipse cx="${x}" cy="${y}" rx="${rx - 1}" ry="${r1(Math.max(1, ryo - 1))}"/></clipPath>`;
 		const iris = c.espece === 'robot' ? '#39e0ff' : c.espece !== 'humain' ? '#7a4a1e' : (c.peau > '#c' ? '#5a7a3a' : '#5a3a22'), ri = enfant ? 16 : 14;
 		s += `<g clip-path="url(#${U}oeil${k})"><circle cx="${r1(px)}" cy="${r1(py)}" r="${ri}" fill="${iris}"/><circle cx="${r1(px)}" cy="${r1(py)}" r="${ri}" fill="url(#${U}iris)"/><path d="M ${pt(px - ri * 0.6, py + ri * 0.3)} A ${ri * 0.7} ${ri * 0.7} 0 0 0 ${pt(px + ri * 0.6, py + ri * 0.3)}" fill="none" stroke="${nuance(iris, 0.45)}" stroke-width="3" opacity=".7"/><circle cx="${r1(px)}" cy="${r1(py)}" r="${enfant ? 8 : 7}" fill="#120d18"/><circle cx="${r1(px + 5)}" cy="${r1(py - 6)}" r="4.5" fill="#fff"/><circle cx="${r1(px - 5)}" cy="${r1(py + 5)}" r="2" fill="#fff" opacity=".8"/></g>`;
-		s += `<path d="M ${pt(x - rx - 1, y + 2)} Q ${pt(x - rx * 0.6, y - ryo - 3)} ${pt(x, y - ryo - 2)} Q ${pt(x + rx * 0.6, y - ryo - 3)} ${pt(x + rx + 1, y + 2)}" fill="none" stroke="${TRAIT}" stroke-width="${E + 1}" stroke-linecap="round"/><path d="M ${pt(x - rx * 0.7, y + ryo * 0.8)} Q ${pt(x, y + ryo + 3)} ${pt(x + rx * 0.7, y + ryo * 0.8)}" fill="none" stroke="${TRAIT}" stroke-width="2.5" stroke-linecap="round" opacity=".55"/>`;
+		s += `<path d="M ${pt(x - rx - 1, y + 2)} Q ${pt(x - rx * 0.6, y - ryo - 3)} ${pt(x, y - ryo - 2)} Q ${pt(x + rx * 0.6, y - ryo - 3)} ${pt(x + rx + 1, y + 2)}" fill="none" stroke="${TRAIT}" stroke-width="${E + 1}" stroke-linecap="round" data-argile="creux"/><path d="M ${pt(x - rx * 0.7, y + ryo * 0.8)} Q ${pt(x, y + ryo + 3)} ${pt(x + rx * 0.7, y + ryo * 0.8)}" fill="none" stroke="${TRAIT}" stroke-width="2.5" stroke-linecap="round" opacity=".55"/>`;
 		// la paupière du haut, plus basse quand il est malicieux ou sérieux : dessinée DANS l'œil, avec son bord
 		const lourde = ex === 'malicieux' ? 0.42 : ex === 'serieux' ? 0.28 : vieux && ex !== 'etonne' ? 0.12 : 0;
 		if (lourde) { const yl = y - ryo + 2 * ryo * lourde;
-			s += `<g clip-path="url(#${U}oeil${k})"><path d="M ${pt(x - rx - 2, y - ryo - 4)} L ${pt(x + rx + 2, y - ryo - 4)} L ${pt(x + rx + 2, yl - 2)} Q ${pt(x, yl + 6)} ${pt(x - rx - 2, yl - 2)} Z" fill="${c.espece === 'humain' ? c.peau : c.fourrure}"/><path d="M ${pt(x - rx - 2, yl - 2)} Q ${pt(x, yl + 6)} ${pt(x + rx + 2, yl - 2)}" fill="none" stroke="${TRAIT}" stroke-width="5"/></g>`; }
+			s += `<g clip-path="url(#${U}oeil${k})"><path d="M ${pt(x - rx - 2, y - ryo - 4)} L ${pt(x + rx + 2, y - ryo - 4)} L ${pt(x + rx + 2, yl - 2)} Q ${pt(x, yl + 6)} ${pt(x - rx - 2, yl - 2)} Z" fill="${c.espece === 'humain' ? c.peau : c.fourrure}"/><path d="M ${pt(x - rx - 2, yl - 2)} Q ${pt(x, yl + 6)} ${pt(x + rx + 2, yl - 2)}" fill="none" stroke="${TRAIT}" stroke-width="5" data-argile="creux"/></g>`; }
 		if (c.silhouette === 'femme' && c.espece === 'humain') s += `<path d="M ${pt(x + k * (rx - 1), y - ryo * 0.45)} q ${k * 8} -4 ${k * 14} -2 M ${pt(x + k * (rx - 6), y - ryo * 0.8)} q ${k * 6} -6 ${k * 12} -7" fill="none" stroke="${TRAIT}" stroke-width="4" stroke-linecap="round"/>`;
 		if (vieux) s += `<path d="M ${pt(x - rx + 4, y + ryo + 9)} Q ${pt(x, y + ryo + 16)} ${pt(x + rx - 4, y + ryo + 9)}" fill="none" stroke="${nuance(c.peau, -0.3)}" stroke-width="3.5" stroke-linecap="round"/><path d="M ${pt(x + k * (rx + 8), y - 6)} l ${k * 12} -6 M ${pt(x + k * (rx + 9), y + 4)} l ${k * 13} 2" stroke="${nuance(c.peau, -0.3)}" stroke-width="3" stroke-linecap="round"/>`;
 	}
@@ -183,7 +186,7 @@ function nez(c, T) {
 	const narines = `<path d="M ${pt(cx - 12, cy + 47)} q 4 4 8 1 M ${pt(cx + 4, cy + 48)} q 4 3 8 -1" fill="none" stroke="${nuance(p, -0.45)}" stroke-width="3.5" stroke-linecap="round"/>`;
 	if (c.nez === 'rond') return `<path d="M ${pt(cx - 8, cy - 10)} Q ${pt(cx - 14, cy + 14)} ${pt(cx - 16, cy + 22)}" fill="none" stroke="${nuance(p, -0.2)}" stroke-width="4" stroke-linecap="round"/><ellipse cx="${cx}" cy="${cy + 34}" rx="25" ry="21" fill="${nuance(p, -0.05)}" ${o}/>${volume(`M ${pt(cx - 25, cy + 34)} a 25 21 0 1 0 50 0 a 25 21 0 1 0 -50 0`)}<ellipse cx="${cx - 8}" cy="${cy + 26}" rx="8" ry="5" fill="#fff" opacity=".55"/>${narines}`;
 	if (c.nez === 'long') return `<path d="M ${pt(cx - 4, cy - 4)} Q ${pt(cx + 4, cy + 30)} ${pt(cx + 22, cy + 46)} Q ${pt(cx + 8, cy + 56)} ${pt(cx - 8, cy + 48)}" fill="${nuance(p, -0.06)}" ${o}/><path d="M ${pt(cx + 2, cy + 6)} Q ${pt(cx + 8, cy + 28)} ${pt(cx + 16, cy + 40)}" fill="none" stroke="#fff" stroke-width="4" opacity=".45" stroke-linecap="round"/>`;
-	return `<path d="M ${pt(cx - 4, cy + 4)} Q ${pt(cx - 10, cy + 26)} ${pt(cx - 12, cy + 34)}" fill="none" stroke="${nuance(p, -0.2)}" stroke-width="4" stroke-linecap="round"/><path d="M ${pt(cx - 14, cy + 40)} Q ${pt(cx, cy + 54)} ${pt(cx + 14, cy + 40)}" fill="none" ${o}/>${narines}`;
+	return `<path d="M ${pt(cx - 4, cy + 4)} Q ${pt(cx - 10, cy + 26)} ${pt(cx - 12, cy + 34)}" fill="none" stroke="${nuance(p, -0.2)}" stroke-width="4" stroke-linecap="round"/><path d="M ${pt(cx - 14, cy + 40)} Q ${pt(cx, cy + 54)} ${pt(cx + 14, cy + 40)}" fill="none" ${o} data-argile="creux"/>${narines}`;
 }
 
 // les formes de bouche du dessin animé (les 9 lettres de Rhubarb Lip Sync, calculées sur la voix) : A fermée (m, b, p),
@@ -195,7 +198,7 @@ function boucheForme(c, T, et, base, f) {
 	if (f === 'X' || f === 'A') {
 		const courbe = f === 'A' ? 0 : ex === 'sourire' || ex === 'content' || ex === 'malicieux' ? 14 : ex === 'serieux' || ex === 'inquiet' ? -5 : 5;
 		const w = f === 'A' ? large * 0.8 : large;
-		return `<path d="M ${pt(cx - w, y)} Q ${pt(cx, y + courbe)} ${pt(cx + w, y - 3)}" fill="none" stroke="${TRAIT}" stroke-width="${f === 'A' ? E + 2 : E}" stroke-linecap="round"/>` +
+		return `<path d="M ${pt(cx - w, y)} Q ${pt(cx, y + courbe)} ${pt(cx + w, y - 3)}" fill="none" stroke="${TRAIT}" stroke-width="${f === 'A' ? E + 2 : E}" stroke-linecap="round" data-argile="creux"/>` +
 			(f === 'A' ? `<path d="M ${pt(cx - w * 0.5, y + 12)} Q ${pt(cx, y + 18)} ${pt(cx + w * 0.5, y + 12)}" fill="none" stroke="${TRAIT}" stroke-width="3" stroke-linecap="round" opacity=".45"/>` : '');
 	}
 	// [demi-largeur, hauteur, ronde, part des dents en haut, dents en bas, langue levée]
@@ -204,7 +207,7 @@ function boucheForme(c, T, et, base, f) {
 	const [w, h, rond, dh, db, lev] = F;
 	const d = rond ? `M ${pt(cx - w, y + h / 2)} A ${r1(w)} ${r1(h / 2)} 0 1 0 ${pt(cx + w, y + h / 2)} A ${r1(w)} ${r1(h / 2)} 0 1 0 ${pt(cx - w, y + h / 2)} Z`
 		: `M ${pt(cx - w, y)} Q ${pt(cx, y - 3)} ${pt(cx + w, y)} Q ${pt(cx + w * 0.94, y + h)} ${pt(cx, y + h + 2)} Q ${pt(cx - w * 0.94, y + h)} ${pt(cx - w, y)} Z`;
-	const id = 'bf' + (et.id || '');
+	const id = U + 'bf';
 	return `<clipPath id="${id}"><path d="${d}"/></clipPath><path d="${d}" fill="#5a1f2b"/><g clip-path="url(#${id})">` +
 		(lev ? `<ellipse cx="${cx}" cy="${r1(y + h * 0.42)}" rx="${r1(w * 0.55)}" ry="${r1(h * 0.32)}" fill="#e0687a"/>` : `<ellipse cx="${cx + 4}" cy="${r1(y + h + 2)}" rx="${r1(w * 0.62)}" ry="${r1(6 + h * 0.3)}" fill="#e0687a"/>`) +
 		(dh ? `<rect x="${r1(cx - w)}" y="${r1(y - 4)}" width="${r1(w * 2)}" height="${r1(4 + h * dh)}" fill="#fff"/>` : '') +
@@ -219,13 +222,13 @@ function bouche(c, T, et, base) {
 	if (o < 0.07 && ex !== 'rire' && ex !== 'etonne') {
 		const courbe = ex === 'sourire' || ex === 'content' || ex === 'malicieux' ? 16 : ex === 'serieux' || ex === 'inquiet' ? -6 : 6;
 		const coin = ex === 'malicieux' ? -8 : 0;
-		return `<path d="M ${pt(cx - large, y + coin)} Q ${pt(cx, y + courbe)} ${pt(cx + large, y - 4)}" fill="none" stroke="${TRAIT}" stroke-width="${E}" stroke-linecap="round"/><path d="M ${pt(cx - large * 0.45, y + courbe * 0.7 + 12)} Q ${pt(cx, y + courbe + 18)} ${pt(cx + large * 0.45, y + courbe * 0.7 + 10)}" fill="none" stroke="${TRAIT}" stroke-width="3" stroke-linecap="round" opacity=".35"/><path d="M ${pt(cx - large - 6, y + coin - 6)} q -4 6 0 12 M ${pt(cx + large + 6, y - 10)} q 4 6 0 12" fill="none" stroke="${TRAIT}" stroke-width="3" stroke-linecap="round" opacity=".45"/>`;
+		return `<path d="M ${pt(cx - large, y + coin)} Q ${pt(cx, y + courbe)} ${pt(cx + large, y - 4)}" fill="none" stroke="${TRAIT}" stroke-width="${E}" stroke-linecap="round" data-argile="creux"/><path d="M ${pt(cx - large * 0.45, y + courbe * 0.7 + 12)} Q ${pt(cx, y + courbe + 18)} ${pt(cx + large * 0.45, y + courbe * 0.7 + 10)}" fill="none" stroke="${TRAIT}" stroke-width="3" stroke-linecap="round" opacity=".35"/><path d="M ${pt(cx - large - 6, y + coin - 6)} q -4 6 0 12 M ${pt(cx + large + 6, y - 10)} q 4 6 0 12" fill="none" stroke="${TRAIT}" stroke-width="3" stroke-linecap="round" opacity=".45"/>`;
 	}
 	const h = 10 + (ex === 'rire' ? 46 : ex === 'etonne' ? 36 : 0) * (ex === 'rire' || ex === 'etonne' ? 1 : 0) + 50 * o * (ex === 'rire' ? 0.4 : 1);
 	const w = ex === 'etonne' ? 26 + 10 * o : large - 6 + 6 * o;
 	const haut = ex === 'sourire' || ex === 'content' || ex === 'rire' ? 6 : 0;
 	const d = `M ${pt(cx - w, y - haut)} Q ${pt(cx, y + haut * 0.4)} ${pt(cx + w, y - haut)} Q ${pt(cx + w * 0.92, y + h)} ${pt(cx, y + h + 2)} Q ${pt(cx - w * 0.92, y + h)} ${pt(cx - w, y - haut)} Z`;
-	return `<clipPath id="bouche"><path d="${d}"/></clipPath><path d="${d}" fill="#5a1f2b"/><g clip-path="url(#bouche)"><rect x="${cx - w}" y="${y - haut - 4}" width="${w * 2}" height="${r1(8 + h * 0.18)}" fill="#fff"/><ellipse cx="${cx + 6}" cy="${r1(y + h + 4)}" rx="${r1(w * 0.6)}" ry="${r1(8 + h * 0.3)}" fill="#e0687a"/></g><path d="${d}" fill="none" stroke="${TRAIT}" stroke-width="${E}" stroke-linejoin="round"/>`;
+	return `<clipPath id="${U}bouche"><path d="${d}"/></clipPath><path d="${d}" fill="#5a1f2b"/><g clip-path="url(#${U}bouche)"><rect x="${cx - w}" y="${y - haut - 4}" width="${w * 2}" height="${r1(8 + h * 0.18)}" fill="#fff"/><ellipse cx="${cx + 6}" cy="${r1(y + h + 4)}" rx="${r1(w * 0.6)}" ry="${r1(8 + h * 0.3)}" fill="#e0687a"/></g><path d="${d}" fill="none" stroke="${TRAIT}" stroke-width="${E}" stroke-linejoin="round"/>`;
 }
 
 function barbe(c, T, et, yb) {
@@ -285,7 +288,7 @@ function teteAnimal(c, T, et) {
 	s += `<ellipse cx="${cx}" cy="${cy + 58}" rx="${rx * 0.52}" ry="${ry * 0.4}" fill="${cl}" stroke="${TRAIT}" stroke-width="${E - 2}"/>`;
 	s += `<path d="M ${pt(cx - 20, cy + 26)} Q ${pt(cx, cy + 20)} ${pt(cx + 20, cy + 26)} Q ${pt(cx + 4, cy + 50)} ${pt(cx, cy + 50)} Q ${pt(cx - 4, cy + 50)} ${pt(cx - 20, cy + 26)} Z" fill="${TRAIT}"/>`;
 	if (c.espece === 'chat' || c.espece === 'renard') s += `<path d="M ${pt(cx - 70, cy + 50)} l -70 -10 M ${pt(cx - 70, cy + 64)} l -72 8 M ${pt(cx + 70, cy + 50)} l 70 -10 M ${pt(cx + 70, cy + 64)} l 72 8" stroke="${TRAIT}" stroke-width="3.5" stroke-linecap="round"/>`;
-	s += sourcils(c, T, et.expression) + yeux(c, T, et) + bouche(c, T, et, cy + 86);
+	s = piece(s, 30) + piece(sourcils(c, T, et.expression) + yeux(c, T, et), 7) + piece(bouche(c, T, et, cy + 86), 4);
 	if (c.joues === 'oui') s += `<ellipse cx="${cx - 92}" cy="${cy + 52}" rx="22" ry="13" fill="#ff7a8a" opacity=".35"/><ellipse cx="${cx + 92}" cy="${cy + 52}" rx="22" ry="13" fill="#ff7a8a" opacity=".35"/>`;
 	return s;
 }
@@ -296,6 +299,7 @@ function teteRobot(c, T, et) {
 	s += `<rect x="${cx - rx - 26}" y="${cy - 20}" width="30" height="70" rx="10" fill="${nuance(m, -0.2)}" ${o}/><rect x="${cx + rx - 4}" y="${cy - 20}" width="30" height="70" rx="10" fill="${nuance(m, -0.2)}" ${o}/>`;
 	s += `<rect x="${cx - rx}" y="${cy - ry}" width="${rx * 2}" height="${ry * 2}" rx="56" fill="${m}" ${o}/>`;
 	s += `<rect x="${cx - rx + 24}" y="${cy - ry + 40}" width="${rx * 2 - 48}" height="${ry * 2 - 90}" rx="34" fill="#132033" ${o}/>`;
+	s = piece(s, 30);
 	for (const k of [-1, 1]) s += `<ellipse cx="${cx + k * 50}" cy="${cy - 20}" rx="22" ry="${r1(26 * ouvert)}" fill="#39e0ff"/><ellipse cx="${cx + k * 50 + 6}" cy="${cy - 28}" rx="6" ry="${r1(7 * ouvert)}" fill="#fff" opacity=".8"/>`;
 	for (let i = 0; i < 7; i++) { const h = 6 + b * 44 * (0.5 + 0.5 * Math.abs(Math.sin(i * 1.7 + (et.t || 0) * 18))); s += `<rect x="${cx - 63 + i * 18}" y="${r1(cy + 60 - h / 2)}" width="12" height="${r1(h)}" rx="5" fill="#39e0ff"/>`; }
 	return s;
@@ -309,7 +313,7 @@ function corps(c) {
 }
 function torse(c, K) {
 	const {ep, bas, hanche, epY} = K, cx = 300;
-	return `M ${pt(cx - 34, epY - 22)} Q ${pt(cx - ep + 6, epY - 18)} ${pt(cx - ep, epY + 30)} L ${pt(cx - hanche, bas)} Q ${pt(cx, bas + 18)} ${pt(cx + hanche, bas)} L ${pt(cx + ep, epY + 30)} Q ${pt(cx + ep - 6, epY - 18)} ${pt(cx + 34, epY - 22)} Z`;
+	return `M ${pt(cx - 34, epY - 22)} Q ${pt(cx - ep + 6, epY - 18)} ${pt(cx - ep, epY + 30)} L ${pt(cx - hanche, bas - 34)} Q ${pt(cx - hanche, bas + 4)} ${pt(cx - hanche + 38, bas + 7)} Q ${pt(cx, bas + 14)} ${pt(cx + hanche - 38, bas + 7)} Q ${pt(cx + hanche, bas + 4)} ${pt(cx + hanche, bas - 34)} L ${pt(cx + ep, epY + 30)} Q ${pt(cx + ep - 6, epY - 18)} ${pt(cx + 34, epY - 22)} Z`;
 }
 function tenue(c, K) {
 	const cx = 300, tc = c.couleur_tenue, fo = nuance(tc, -0.25), o = `stroke="${TRAIT}" stroke-width="${E}" stroke-linejoin="round"`;
@@ -321,8 +325,8 @@ function tenue(c, K) {
 		case 'blouse': {
 			const sous = c.couleur_tenue === '#f4f1ea' ? '#7fa7d8' : tc;
 			s += `<path d="${T0}" fill="${sous}" ${o}/>`;
-			s += `<path d="M ${pt(cx - 36, epY - 22)} Q ${pt(cx - ep + 6, epY - 18)} ${pt(cx - ep, epY + 30)} L ${pt(cx - ep - 6, bas + 120)} L ${pt(cx - 18, bas + 120)} L ${pt(cx - 18, epY + 140)} L ${pt(cx - 30, epY + 20)} Z M ${pt(cx + 36, epY - 22)} Q ${pt(cx + ep - 6, epY - 18)} ${pt(cx + ep, epY + 30)} L ${pt(cx + ep + 6, bas + 120)} L ${pt(cx + 18, bas + 120)} L ${pt(cx + 18, epY + 140)} L ${pt(cx + 30, epY + 20)} Z" fill="#fbfbf8" ${o}/>`;
-			s += `<path d="M ${pt(cx - 30, epY + 20)} L ${pt(cx - 56, epY + 80)} L ${pt(cx - 18, epY + 140)} M ${pt(cx + 30, epY + 20)} L ${pt(cx + 56, epY + 80)} L ${pt(cx + 18, epY + 140)}" fill="none" stroke="${TRAIT}" stroke-width="4" stroke-linejoin="round"/>`;
+			s += `<path d="M ${pt(cx - 36, epY - 22)} Q ${pt(cx - ep + 6, epY - 18)} ${pt(cx - ep, epY + 30)} L ${pt(cx - ep - 6, bas + 92)} Q ${pt(cx - ep - 6, bas + 122)} ${pt(cx - ep + 24, bas + 122)} L ${pt(cx - 34, bas + 122)} Q ${pt(cx - 18, bas + 122)} ${pt(cx - 18, bas + 104)} L ${pt(cx - 18, epY + 140)} L ${pt(cx - 30, epY + 20)} Z M ${pt(cx + 36, epY - 22)} Q ${pt(cx + ep - 6, epY - 18)} ${pt(cx + ep, epY + 30)} L ${pt(cx + ep + 6, bas + 92)} Q ${pt(cx + ep + 6, bas + 122)} ${pt(cx + ep - 24, bas + 122)} L ${pt(cx + 34, bas + 122)} Q ${pt(cx + 18, bas + 122)} ${pt(cx + 18, bas + 104)} L ${pt(cx + 18, epY + 140)} L ${pt(cx + 30, epY + 20)} Z" fill="#fbfbf8" ${o}/>`;
+			s += `<path d="M ${pt(cx - 30, epY + 20)} L ${pt(cx - 56, epY + 80)} L ${pt(cx - 18, epY + 140)} M ${pt(cx + 30, epY + 20)} L ${pt(cx + 56, epY + 80)} L ${pt(cx + 18, epY + 140)}" fill="none" stroke="${TRAIT}" stroke-width="4" stroke-linejoin="round" data-argile="creux"/>`;
 			s += volume(`M ${pt(cx - ep, epY + 30)} L ${pt(cx - ep - 6, bas + 120)} L ${pt(cx + ep + 6, bas + 120)} L ${pt(cx + ep, epY + 30)} Z`, 0.8);
 			s += `<rect x="${cx - ep + 22}" y="${bas - 30}" width="58" height="46" rx="6" fill="#f0efe9" ${o}/>${couture(cx - ep + 22, bas - 30, 58, 46)}<rect x="${cx + ep - 80}" y="${bas - 30}" width="58" height="46" rx="6" fill="#f0efe9" ${o}/>${couture(cx + ep - 80, bas - 30, 58, 46)}`;
 			s += `<rect x="${cx + 50}" y="${epY + 96}" width="44" height="34" rx="5" fill="#f0efe9" stroke="${TRAIT}" stroke-width="4"/>`;
@@ -332,13 +336,13 @@ function tenue(c, K) {
 		}
 		case 'costume':
 			s += `<path d="${T0}" fill="${tc}" ${o}/>` + v('#fbfbf8', 110);
-			s += `<path d="M ${pt(cx - 36, epY - 22)} L ${pt(cx - 64, epY + 50)} L ${pt(cx - 4, epY + 116)} M ${pt(cx + 36, epY - 22)} L ${pt(cx + 64, epY + 50)} L ${pt(cx + 4, epY + 116)}" fill="none" stroke="${TRAIT}" stroke-width="5" stroke-linejoin="round"/>`;
+			s += `<path d="M ${pt(cx - 36, epY - 22)} L ${pt(cx - 64, epY + 50)} L ${pt(cx - 4, epY + 116)} M ${pt(cx + 36, epY - 22)} L ${pt(cx + 64, epY + 50)} L ${pt(cx + 4, epY + 116)}" fill="none" stroke="${TRAIT}" stroke-width="5" stroke-linejoin="round" data-argile="creux"/>`;
 			s += `<circle cx="${cx}" cy="${epY + 170}" r="8" fill="${fo}" stroke="${TRAIT}" stroke-width="3"/><circle cx="${cx}" cy="${epY + 220}" r="8" fill="${fo}" stroke="${TRAIT}" stroke-width="3"/>`;
 			break;
 		case 'chemise':
 			s += `<path d="${T0}" fill="${tc}" ${o}/><path d="M ${pt(cx - 38, epY - 24)} L ${pt(cx - 4, epY + 26)} L ${pt(cx - 30, epY + 36)} Z M ${pt(cx + 38, epY - 24)} L ${pt(cx + 4, epY + 26)} L ${pt(cx + 30, epY + 36)} Z" fill="${nuance(tc, 0.3)}" ${o}/>`;
 			for (let i = 0; i < 4; i++) s += `<circle cx="${cx}" cy="${epY + 60 + i * 56}" r="6" fill="#fff" stroke="${TRAIT}" stroke-width="3"/>`;
-			s += `<path d="M ${pt(cx, epY + 30)} L ${pt(cx, bas)}" stroke="${TRAIT}" stroke-width="3"/>`;
+			s += `<path d="M ${pt(cx, epY + 30)} L ${pt(cx, bas)}" stroke="${TRAIT}" stroke-width="3" data-argile="creux"/>`;
 			break;
 		case 'pull':
 			s += `<path d="${T0}" fill="${tc}" ${o}/><path d="M ${pt(cx - 40, epY - 22)} Q ${pt(cx, epY + 20)} ${pt(cx + 40, epY - 22)}" fill="${nuance(tc, -0.2)}" ${o}/>`;
@@ -400,7 +404,7 @@ function bras(c, K, cote, haut, avant, main) {
 	if (!court) s += `<circle cx="${r1(hx - cote * Math.sin(a2) * 10)}" cy="${r1(hy - Math.cos(a2) * 10)}" r="${w / 2 - 1}" fill="${nuance(manche, -0.12)}" stroke="${TRAIT}" stroke-width="4"/>`;
 	// la main : paume, quatre doigts et un pouce, tournée dans le sens de l'avant-bras
 	const ang = main === 'index' || main === 'pouce' ? 180 : Math.atan2(-cote * Math.sin(a2), Math.cos(a2)) * 180 / Math.PI;
-	s += `<g transform="translate(${r1(hx)} ${r1(hy)}) rotate(${r1(ang)}) scale(${cote * 1.4} 1.4)">${dessinMain(main, peau)}</g>`;
+	s += `<g transform="translate(${r1(hx)} ${r1(hy)}) rotate(${r1(ang)}) scale(${cote * 1.4} 1.4)" data-bloc="8">${dessinMain(main, peau)}</g>`;
 	// la manche : un pli au coude et le poignet
 	if (!court) s += `<path d="M ${pt(ex - 14, ey - 6)} q 10 8 22 2" fill="none" stroke="${TRAIT}" stroke-width="3.5" stroke-linecap="round" opacity=".5"/>`;
 	return s;
@@ -413,10 +417,10 @@ export function dessinMain(type, peau) {
 		return `<path d="M ${pt(x, y)} L ${pt(x2, y2)}" stroke="${TRAIT}" stroke-width="${w + 9}" stroke-linecap="round"/><path d="M ${pt(x, y)} L ${pt(x2, y2)}" stroke="${peau}" stroke-width="${w}" stroke-linecap="round"/><path d="M ${pt(x2 - Math.sin(a) * 5 - 3, y2 - Math.cos(a) * 5)} l 5 0" stroke="${nuance(peau, -0.25)}" stroke-width="3" stroke-linecap="round"/>`; };
 	const paume = `<path d="M -21 4 Q -26 30 -15 46 Q 0 54 17 46 Q 27 30 22 4 Q 0 -4 -21 4 Z" ${o}/>` + `<path d="M -21 4 Q -26 30 -15 46 Q 0 54 17 46 Q 27 30 22 4 Q 0 -4 -21 4 Z" fill="url(#${U}vol)"/>`;
 	const pouceSur = `<path d="M 18 18 Q 4 30 -8 30" stroke="${TRAIT}" stroke-width="22" stroke-linecap="round" fill="none"/><path d="M 18 18 Q 4 30 -8 30" stroke="${peau}" stroke-width="13" stroke-linecap="round" fill="none"/>`;
-	const replies = `<path d="M -14 40 q 7 7 14 0 q 7 7 14 0" fill="none" stroke="${TRAIT}" stroke-width="4" stroke-linecap="round"/>`;
+	const replies = `<path d="M -14 40 q 7 7 14 0 q 7 7 14 0" fill="none" stroke="${TRAIT}" stroke-width="4" stroke-linecap="round" data-argile="creux"/>`;
 	if (type === 'ouverte') return doigt(-14, 40, -16, 26, 14) + doigt(-5, 45, -5, 31, 14) + doigt(5, 45, 5, 30, 14) + doigt(14, 40, 16, 25, 14) + paume + doigt(20, 16, 42, 24, 15) + `<path d="M -8 24 q 9 7 18 0" fill="none" stroke="${nuance(peau, -0.25)}" stroke-width="3" stroke-linecap="round"/>`;
-	if (type === 'pointe' || type === 'index') return paume + doigt(-8, 42, 0, 40, 14) + `<path d="M 0 42 q 6 6 12 0 q 4 4 8 -2" fill="none" stroke="${TRAIT}" stroke-width="4" stroke-linecap="round"/>` + pouceSur;
-	if (type === 'pouce') return doigt(14, 34, 8, 26, 15) + paume + `<path d="M -18 20 q 8 -6 16 0 M -18 32 q 8 -6 16 0" fill="none" stroke="${TRAIT}" stroke-width="4" stroke-linecap="round"/>`;
+	if (type === 'pointe' || type === 'index') return paume + doigt(-8, 42, 0, 40, 14) + `<path d="M 0 42 q 6 6 12 0 q 4 4 8 -2" fill="none" stroke="${TRAIT}" stroke-width="4" stroke-linecap="round" data-argile="creux"/>` + pouceSur;
+	if (type === 'pouce') return doigt(14, 34, 8, 26, 15) + paume + `<path d="M -18 20 q 8 -6 16 0 M -18 32 q 8 -6 16 0" fill="none" stroke="${TRAIT}" stroke-width="4" stroke-linecap="round" data-argile="creux"/>`;
 	// le poing (ou la main au repos)
 	return paume + replies + pouceSur;
 }
@@ -681,25 +685,28 @@ export function dessinerPersonnage(config, etat = {}) {
 	else {
 	s += `<ellipse cx="300" cy="985" rx="170" ry="18" fill="#000" opacity=".18"/>`;
 	const pantalon = c.tenue === 'robe' ? peau : c.tenue === 'salopette' ? c.couleur_tenue : c.espece === 'robot' ? '#8e99a6' : '#33384a';
+	s += '<g data-bloc="">';
 	for (const k of [-1, 1]) {
 		s += `<path d="M ${pt(300 + k * 52, K.bas - 30)} L ${pt(300 + k * 60, 950)}" stroke="${TRAIT}" stroke-width="72" stroke-linecap="round"/><path d="M ${pt(300 + k * 52, K.bas - 30)} L ${pt(300 + k * 60, 950)}" stroke="${pantalon}" stroke-width="60" stroke-linecap="round"/>`;
 		s += `<path d="M ${pt(300 + k * 56, K.bas - 10)} L ${pt(300 + k * 62, 930)}" stroke="#000" stroke-width="3" opacity=".18" data-argile="rien"/><path d="M ${pt(300 + k * 30, K.bas - 20)} L ${pt(300 + k * 36, 930)}" stroke="#fff" stroke-width="8" opacity=".12" stroke-linecap="round"/>`;
 		const ch = `M ${pt(300 + k * 30, 950)} Q ${pt(300 + k * 62, 918)} ${pt(300 + k * 110, 948)} Q ${pt(300 + k * 120, 975)} ${pt(300 + k * 92, 978)} L ${pt(300 + k * 30, 978)} Z`;
 		s += `<path d="${ch}" fill="#3a2a24" stroke="${TRAIT}" stroke-width="${E}" stroke-linejoin="round"/>${volume(ch)}<path d="M ${pt(300 + k * 32, 972)} L ${pt(300 + k * 108, 972)}" stroke="#d9d2c8" stroke-width="6" stroke-linecap="round"/><path d="M ${pt(300 + k * 52, 940)} l ${k * 14} 4 M ${pt(300 + k * 50, 950)} l ${k * 16} 2" stroke="#d9d2c8" stroke-width="3.5" stroke-linecap="round"/><ellipse cx="${300 + k * 84}" cy="944" rx="10" ry="4" fill="#fff" opacity=".35"/>`;
 	}
+	s += '</g>';
 	}
 	s += corpsG;
 	// les cheveux de derrière (longs, queue de cheval, touffes) passent derrière le corps
-	if (c.espece === 'humain') s += tg + cheveuxDerriere(c, T) + '</g>';
+	if (c.espece === 'humain') s += tg + piece(cheveuxDerriere(c, T)) + '</g>';
 	if (c.tenue !== 'robe' && c.tenue !== 'salopette') s += `<rect x="${300 - K.hanche + 4}" y="${K.bas - 24}" width="${(K.hanche - 4) * 2}" height="22" rx="6" fill="#2b2026" stroke="${TRAIT}" stroke-width="4"/><rect x="282" y="${K.bas - 28}" width="36" height="30" rx="5" fill="#d8b45a" stroke="${TRAIT}" stroke-width="4"/>`;
 	// les bras derrière le corps quand ils pendent ; devant quand ils montrent
 	const tient = (m) => G && gk > 0.5 && !Array.isArray(m);
 	const devant = (b, m) => b[0] > 40 || tient(m);
 	if (!devant(B.gauche, G?.G)) s += bras(c, K, -1, ...B.gauche);
 	if (!devant(B.droit, G?.D)) s += bras(c, K, 1, ...B.droit);
-	s += `<rect x="${300 - 34}" y="${K.cou - 30}" width="68" height="70" fill="${peau}" stroke="${TRAIT}" stroke-width="${E}"/><path d="M ${pt(266, K.cou + 10)} Q 300 ${K.cou + 26} 334 ${K.cou + 10}" fill="none" stroke="${nuance(peau, -0.25)}" stroke-width="10" opacity=".7"/>`;
-	s += tenue(c, K) + accessoire(c, K);
-	if (c.espece === 'robot' && c.tenue === 'tshirt') s += `<rect x="250" y="${K.epY + 60}" width="100" height="70" rx="12" fill="#132033" stroke="${TRAIT}" stroke-width="4"/><circle cx="276" cy="${K.epY + 95}" r="10" fill="#39e0ff"/><circle cx="324" cy="${K.epY + 95}" r="10" fill="${c.couleur_tenue}"/>`;
+	let buste = `<rect x="${300 - 34}" y="${K.cou - 30}" width="68" height="70" fill="${peau}" stroke="${TRAIT}" stroke-width="${E}"/><path d="M ${pt(266, K.cou + 10)} Q 300 ${K.cou + 26} 334 ${K.cou + 10}" fill="none" stroke="${nuance(peau, -0.25)}" stroke-width="10" opacity=".7"/>`;
+	buste += tenue(c, K) + accessoire(c, K);
+	if (c.espece === 'robot' && c.tenue === 'tshirt') buste += `<rect x="250" y="${K.epY + 60}" width="100" height="70" rx="12" fill="#132033" stroke="${TRAIT}" stroke-width="4"/><circle cx="276" cy="${K.epY + 95}" r="10" fill="#39e0ff"/><circle cx="324" cy="${K.epY + 95}" r="10" fill="${c.couleur_tenue}"/>`;
+	s += piece(buste, 24);
 	// sans geste, les bras levés passent devant le corps puis la tête ; avec un geste, ils passent aussi devant la tête et le meuble
 	const brasDevant = (devant(B.gauche, G?.G) ? bras(c, K, -1, ...B.gauche) : '') + (devant(B.droit, G?.D) ? bras(c, K, 1, ...B.droit) : '');
 	if (!G) s += brasDevant;
@@ -708,26 +715,24 @@ export function dessinerPersonnage(config, etat = {}) {
 	if (c.espece === 'robot') s += teteRobot(c, T, et);
 	else if (c.espece !== 'humain') s += teteAnimal(c, T, et);
 	else {
-		s += oreilles(c, T, peau);
-		s += `<path d="${formeVisage(c, T)}" fill="${peau}" stroke="${TRAIT}" stroke-width="${E}" stroke-linejoin="round"/>`;
-		s += volume(formeVisage(c, T), 0.9);
-		s += `<path d="M ${pt(T.cx - T.rx * 0.55, T.cy + T.ry * 0.86)} Q ${pt(T.cx, T.cy + T.ry * 1.02)} ${pt(T.cx + T.rx * 0.55, T.cy + T.ry * 0.86)}" fill="none" stroke="${nuance(peau, -0.2)}" stroke-width="8" stroke-linecap="round" opacity=".5" data-argile="rien"/>`;
-		if (vieux) s += `<path d="M ${pt(T.cx - 50, T.cy - 96)} q 50 -12 100 0 M ${pt(T.cx - 36, T.cy - 112)} q 36 -9 72 0" fill="none" stroke="${nuance(peau, -0.25)}" stroke-width="4" stroke-linecap="round"/><path d="M ${pt(T.cx - 78, T.cy + 50)} q -6 30 10 52 M ${pt(T.cx + 78, T.cy + 50)} q 6 30 -10 52" fill="none" stroke="${nuance(peau, -0.25)}" stroke-width="4" stroke-linecap="round"/>`;
-		if (c.joues === 'oui') s += `<ellipse cx="${T.cx - 80}" cy="${T.cy + 42}" rx="34" ry="22" fill="url(#${U}joue)"/><ellipse cx="${T.cx + 80}" cy="${T.cy + 42}" rx="34" ry="22" fill="url(#${U}joue)"/>`;
-		s += yeux(c, T, et) + sourcils(c, T, et.expression) + nez(c, T);
+		let v = oreilles(c, T, peau);
+		v += `<path d="${formeVisage(c, T)}" fill="${peau}" stroke="${TRAIT}" stroke-width="${E}" stroke-linejoin="round"/>`;
+		v += volume(formeVisage(c, T), 0.9);
+		v += `<path d="M ${pt(T.cx - T.rx * 0.55, T.cy + T.ry * 0.86)} Q ${pt(T.cx, T.cy + T.ry * 1.02)} ${pt(T.cx + T.rx * 0.55, T.cy + T.ry * 0.86)}" fill="none" stroke="${nuance(peau, -0.2)}" stroke-width="8" stroke-linecap="round" opacity=".5" data-argile="rien"/>`;
+		if (vieux) v += `<path d="M ${pt(T.cx - 50, T.cy - 96)} q 50 -12 100 0 M ${pt(T.cx - 36, T.cy - 112)} q 36 -9 72 0" fill="none" stroke="${nuance(peau, -0.25)}" stroke-width="4" stroke-linecap="round"/><path d="M ${pt(T.cx - 78, T.cy + 50)} q -6 30 10 52 M ${pt(T.cx + 78, T.cy + 50)} q 6 30 -10 52" fill="none" stroke="${nuance(peau, -0.25)}" stroke-width="4" stroke-linecap="round"/>`;
+		if (c.joues === 'oui') v += `<ellipse cx="${T.cx - 80}" cy="${T.cy + 42}" rx="34" ry="22" fill="url(#${U}joue)"/><ellipse cx="${T.cx + 80}" cy="${T.cy + 42}" rx="34" ry="22" fill="url(#${U}joue)"/>`;
+		s += piece(v, 30) + piece(yeux(c, T, et) + sourcils(c, T, et.expression), 7) + piece(nez(c, T), 9);
 		const yb = T.cy + (c.nez === 'long' ? 92 : 84);
-		s += bouche(c, T, et, yb);
-		s += barbe(c, T, et, yb);
-		if (c.barbe === 'barbe' || c.barbe === 'grande_barbe') s += bouche(c, T, et, yb + 6);
-		s += cheveuxDevant(c, T);
-		s += lunettes(c, T);
+		s += piece(bouche(c, T, et, yb), 4);
+		s += piece(barbe(c, T, et, yb), 12);
+		if (c.barbe === 'barbe' || c.barbe === 'grande_barbe') s += piece(bouche(c, T, et, yb + 6), 4);
+		s += piece(cheveuxDevant(c, T) + lunettes(c, T) + chapeau(c, T), 13);
 	}
-	if (c.espece !== 'robot') s += chapeau(c, T);
-	else if (c.chapeau !== 'aucun') s += chapeau(c, T);
+	if (c.espece !== 'humain' && c.chapeau !== 'aucun') s += piece(chapeau(c, T), 14);
 	s += '</g></g>';   // la tête, puis le corps
 	if (G) {
 		const op = gk < 1 ? ` opacity="${r1(gk)}"` : '';
-		s += `<g${op}>${G.meuble ? comptoir(G.meuble) : ''}${G.derriere || ''}</g>` + corpsG + brasDevant + '</g>' + `<g${op}>${G.devant || ''}</g>`;
+		s += `<g${op}>${G.meuble ? piece(comptoir(G.meuble), 20) : ''}${G.derriere || ''}</g>` + corpsG + brasDevant + '</g>' + `<g${op}>${G.devant || ''}</g>`;
 	}
 	s += '</g>';
 	return s;
