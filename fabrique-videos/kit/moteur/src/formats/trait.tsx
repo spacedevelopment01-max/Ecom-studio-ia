@@ -169,8 +169,20 @@ export const tailleLigne = (mots: string[], police: string, poids: number | stri
 	regle = regle || document.createElement('canvas').getContext('2d'); if (!regle) return taille;
 	regle.font = `${poids} ${taille}px ${police}`;
 	const large = mots.reduce((s, m) => s + regle!.measureText(m).width + marge * taille, 0) + (grossit > 1 ? Math.max(...mots.map((m) => m.length)) * taille * 0.55 * (grossit - 1) : 0);
-	const k = Math.max(0.72, Math.min(1, (LARGE - cadre) / large)), t = k < 1 ? Math.floor(taille * k) : taille;
+	const k = Math.max(0.7, Math.min(1, (LARGE - cadre) / large)), t = k < 1 ? Math.floor(taille * k) : taille;
 	tailles.set(cle, t); return t;
+};
+/** 3.34 : où passer à la ligne, une fois pour toutes, avec la place du mot qui grossit : avant, un groupe tout juste assez court tenait sur une
+ *  ligne, puis sautait sur deux à chaque mot dit, et revenait */
+const couperLignes = (mots: string[], police: string, poids: number | string, taille: number, marge: number, cadre: number, grossit: number) => {
+	const L: number[][] = [[]]; let large = 0, plus = 0;
+	if (regle) regle.font = `${poids} ${taille}px ${police}`;
+	mots.forEach((m, i) => {
+		const l = (regle ? regle.measureText(m).width - m.length : m.length * taille * 0.58) + marge * taille, g = m.length * taille * 0.55 * (grossit - 1);
+		if (L[L.length - 1].length && large + l + Math.max(plus, g) > LARGE + 8 - cadre / 2) { L.push([]); large = 0; plus = 0; }
+		L[L.length - 1].push(i); large += l; plus = Math.max(plus, g);
+	});
+	return L;
 };
 /**
  * Des sous-titres par groupes de 3 mots au plus. `centre` = leur milieu (490 : sous une carte qui laisse la place des boutons). `unParUn` = les mots apparaissent quand ils sont dits ; `grossit` = le mot
@@ -188,8 +200,8 @@ export const SousTitresA: React.FC<{y?: number; centre?: number; police?: string
 	return (
 		<div style={{position: 'absolute', left: centre - 540, width: 1080, bottom: 1920 - bas, display: 'flex', justifyContent: 'center', pointerEvents: 'none'}}>
 			<div data-sous-titres style={{maxWidth: LARGE + 8 + cadre / 2, textAlign: 'center', lineHeight: 1.1, ...(fond ? {background: fond, borderRadius: 26, padding: '10px 26px', boxShadow: '0 10px 30px rgba(0,0,0,.18)', transform: `scale(${0.94 + 0.06 * k0})`} : {})}}>
-				{g.map((m, k) => {
-					const vu = !unParUn || tv >= m.s - 0.04, dit = tv >= m.s - 0.04 && tv <= m.e + 0.05;
+				{couperLignes(mots, police, poids, taille, 0.28, cadre, grossit).map((ligne, n) => <div key={n} style={{whiteSpace: 'nowrap'}}>{ligne.map((k) => {
+					const m = g[k], vu = !unParUn || tv >= m.s - 0.04, dit = tv >= m.s - 0.04 && tv <= m.e + 0.05 && !(g[k + 1] && tv >= g[k + 1].s - 0.04);   // un seul mot à la fois : deux mots grossis ensemble passaient la ligne, le temps de deux images
 					const kk = unParUn ? entreA(tv, m.s - 0.04, m.s + 0.1, 0, 1, Easing.out(Easing.back(2))) : 1;
 					return (
 						<span key={k} style={{display: 'inline-block', margin: `0 ${taille * 0.14 + (dit && grossit > 1 ? mots[k].length * taille * 0.55 * (grossit - 1) / 2 : 0)}px`, fontFamily: police, fontWeight: poids, fontSize: taille, letterSpacing: -1, color: dit ? actif : couleur, opacity: vu ? 1 : 0, transform: `scale(${(dit ? grossit : 1) * (0.6 + 0.4 * kk)})`,
@@ -197,7 +209,7 @@ export const SousTitresA: React.FC<{y?: number; centre?: number; police?: string
 							{mots[k]}
 						</span>
 					);
-				})}
+				})}</div>)}
 			</div>
 		</div>
 	);

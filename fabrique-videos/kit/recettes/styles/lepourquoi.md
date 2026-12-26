@@ -53,24 +53,34 @@ Exemple complet : `exemples/styles/lepourquoi.tsx`.
   l'identité de la chaîne), et le **titre fixe** sous les onglets des applications (y 190), avec sa barre. Le `titre` est
   **le même sur tous les plans** (la question de la vidéo, 4 à 9 mots) ; `debut` = le début du plan en secondes dans la
   vidéo (la barre avance alors juste, de 0 au début à pleine à la fin).
-- **Zones** : titre 190-280, étiquette de partie 345, scène 450-1250, sous-titres en bas (`"sousTitres": "bas"`). Rien
-  d'important sous 1300.
+- **Zones** : titre 190-340 (sa barre est le bord du bas), étiquette de partie 366, scène 450-1300, sous-titres en bas
+  (`"sousTitres": "bas"`). Rien d'important sous 1320.
+- **La chose se VOIT, elle ne se remplace pas par un émoji** : c'est ce qui sépare une vidéo qu'on regarde d'un diaporama. Au
+  moins **deux dessins à toi** par vidéo, dans `<DessinQuotidien>` (la toile SVG 1080 × 1920) : la scène vécue (la main dans le
+  bain) et **le mécanisme ouvert en deux**, qui bouge pour de vrai, calculé à partir du temps (`serre`, `plisse` de 0 à 1 :
+  l'eau arrive, le message part, les vaisseaux se serrent, la peau se plisse). Regarde `Main` et `Doigt` dans l'exemple :
+  formes rondes, aplats, une ombre, un détail qui dit tout de suite ce que c'est (l'ongle dit « doigt »).
 - **`<Rubrique texte ton t0>`** : l'étiquette de la partie, qui saute en arrivant (`ton` : `clair` pour ce qu'on vit, `alerte`
   pour ce qu'on croit à tort ou le détail fou, `vif` pour la vraie raison, `ok` pour la bonne nouvelle). 2 à 4 mots en
   majuscules. Une par plan, qui change à chaque partie.
-- **`<Tete humeur effet peau cheveux coiffure regard>`** : le visage rond qui vit la chose. Humeurs : `neutre`, `sourire`,
+- **`<Etapes etapes y>`** : la légende du mécanisme dessiné, une étape à la fois avec son numéro ([temps, 2 à 4 mots]) ;
+  chaque étape arrive pile sur le mot de la voix, en même temps que le dessin change.
+- **`<Tete humeur effet peau cheveux coiffure regard buste>`** : le visage rond qui vit la chose. Il est **quelque part** (dans
+  le bain, sur l'oreiller, derrière un bureau que tu dessines devant lui), ou il a son `buste` : jamais une tête qui flotte. Humeurs : `neutre`, `sourire`,
   `surpris`, `inquiet`, `fatigue`, `ravi`, `grimace`. Effets : `tic` (l'œil droit qui saute), `eclairs`, `zzz`, `sueur`,
   `question`, `idee`, `frisson` (il tremble). Il cligne tout seul. Varie la peau, les cheveux et la coiffure d'une vidéo à
   l'autre, mais **garde le même visage dans toute une vidéo**. `t0` négatif : déjà là à l'image 0.
 - **`<Icone e effet>`** : un grand émoji dans un halo (l'objet, l'organe, la scène) ; effets `pulse`, `eclairs`, `tourne`, `zzz`.
-- **`<Tuiles items colonnes>`** : les causes ou les exemples, une tuile par cause, qui arrivent une à une ([temps, émoji,
-  2 à 4 mots]) ; 4 au plus en 2 colonnes, 6 en 3 colonnes.
+- **`<Tuiles items colonnes>`** : les causes ou les exemples, une tuile par cause, qui arrivent une à une ([temps, émoji ou
+  dessin, 2 à 4 mots]) ; 4 au plus en 2 colonnes, 6 en 3 colonnes. À la place de l'émoji, un petit dessin à toi dans un carré de
+  -100 à 100 (`<Pneu />` dans l'exemple) : obligatoire quand l'émoji montre autre chose (🛞 est une roue de charrette). La
+  première à 0 ; la place des suivantes se voit déjà.
 - **`<Chaine etapes>`** : ce qui se passe, dans l'ordre, relié par des flèches ; la dernière étape (le résultat qu'on
-  voit) est en couleur vive.
-- **`<LoupeQuotidien e vers legende>`** : le détail de près, avec son trait vers la chose regardée.
+  voit) est en couleur vive. Elle **résume** le mécanisme après l'avoir montré ; elle ne le remplace que s'il ne se dessine pas.
+- **`<LoupeQuotidien e vers legende>`** : le détail de près, avec son trait vers la chose regardée ; un dessin à toi en
+  `children`, centré en 0, 0, vaut mieux qu'un émoji.
 - **`<GrosMot>`** (le nom savant, un chiffre court), **`<Coche ok>`** (vrai / faux), **`<FinQuotidien question sous>`**.
-- Un dessin qui manque (un organe en coupe, un objet précis) se dessine dans `plans.tsx` dans le même esprit : formes
-  rondes, aplats, une ombre douce, jamais réaliste.
+- **La fin revient au lieu du début** (le même bain, la même main) avec `<FinQuotidien>` par-dessus : la vidéo reboucle.
 
 ## Rythme
 

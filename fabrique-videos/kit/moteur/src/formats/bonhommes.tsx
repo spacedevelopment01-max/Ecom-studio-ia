@@ -7,7 +7,7 @@ import React from 'react';
 import {AbsoluteFill, Easing} from 'remotion';
 import {BALOO, Crayon, Trace, Fleche, useTA, useTempsVideo, boucheA, usePolicesA, val, etat, Anime, Suite, ressortA, entreA, hasard, lignesA, insec} from './trait';
 import {pousse} from '../mouvement';
-import {Decor, Particules, clarte, mele, pose, tonsDe, useArrivee, useTempsFilm} from '../vie';
+import {Decor, Particules, borne, clarte, doux, file, mele, pose, rebond, tonsDe, useArrivee, useDureePlan, useTempsFilm} from '../vie';
 
 // ---------- les papiers (thèmes) ----------
 export type ThemeBh = {papier: string; encre: string; tete: string; accent: string; surligne: string; doux: string; motif: 'points' | 'carreaux' | 'lignes' | 'craie' | 'aucun'};
@@ -36,6 +36,32 @@ const Motif: React.FC<{th: ThemeBh}> = ({th}) => {
 	return null;
 };
 
+/**
+ * 3.34 : le lavis. Un bonhomme bâton seul sur une page blanche laissait un grand vide : de larges coups de pinceau, de la couleur du papier,
+ * se peignent derrière lui quand le plan commence. Quatre gestes différents, qui alternent d'un plan à l'autre.
+ */
+const COUPS: string[][] = [
+	['M -160 1120 L 1240 560', 'M -160 860 L 1240 300', 'M -160 1390 L 1240 830'],
+	['M 540 1085 A 215 215 0 0 1 540 655 A 215 215 0 0 1 540 1085 A 215 215 0 0 1 480 1076'],   // un grand rond, refermé avec un petit recouvrement
+	['M -140 520 L 1220 470 M 1240 760 L -160 800 M -140 1100 L 1220 1050'],
+	['M -200 1250 C 200 1070 860 1070 1280 1250', 'M 100 1180 L 100 860 A 440 420 0 0 1 980 860 L 980 1180'],   // une colline, et une arche qui encadre la scène
+];
+const Lavis: React.FC<{th: ThemeBh; n: number; deja: boolean}> = ({th, n, deja}) => {
+	const t = useTA(), clair = clarte(th.papier) > 0.6, C = COUPS[n % 4], ton = mele(th.papier, th.surligne, clair ? 0.5 : 0.17), poils = mele(th.papier, th.surligne, clair ? 0.24 : 0.08);
+	const larg = n % 4 === 1 ? 430 : n % 4 === 3 ? 380 : 250;
+	return (
+		<g fill="none">
+			{C.map((d, i) => {
+				const p = deja ? 1 : pose((t - 0.04 - i * 0.11) / 0.75), l = i && n % 4 === 3 ? 120 : larg;
+				return p <= 0 ? null : <g key={i}>
+					<path d={d} stroke={ton} strokeWidth={l} pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - p} strokeLinecap="butt" />
+					{n % 4 !== 1 && n % 4 !== 3 && [-0.46, -0.3, 0.12, 0.33, 0.47].map((k, j) => <path key={j} d={d} stroke={poils} strokeWidth={5 + 9 * hasard(i * 7 + j)} pathLength={1} strokeDasharray={`${0.1 + 0.32 * hasard(j + i * 3)} 1`} strokeDashoffset={-(0.62 + 0.2 * hasard(j * 5 + i)) * p} transform={`translate(0 ${k * l})`} />)}
+				</g>;
+			})}
+		</g>
+	);
+};
+
 /** le titre du plan, en haut, avec un mot surligné au feutre (il se surligne de gauche à droite) */
 const TitreBh: React.FC<{texte: string; surligne?: string; debut: number; th: ThemeBh; y: number; taille: number}> = ({texte, surligne, debut, th, y, taille}) => {
 	const t = useTA(), k = ressortA(t, debut, 170, 14), p = entreA(t, debut + 0.3, debut + 0.75);
@@ -54,12 +80,15 @@ const TitreBh: React.FC<{texte: string; surligne?: string; debut: number; th: Th
  * Le plan : papier, crayon vivant, caméra qui respire (et zoome si `zoom` est donné), titre fixe en haut.
  * Les enfants sont des éléments SVG (Bonhomme, Trace, Fleche, BulleBh, NoteBh, PictoBh…) en coordonnées 1080 × 1920.
  */
-export const PlanBh: React.FC<{fond?: string | ThemeBh; titre?: string; surligne?: string; titreDebut?: number; titreY?: number; titreTaille?: number; zoom?: Anime; vers?: [number, number]; secousses?: number[]; deco?: boolean; children?: React.ReactNode}> = ({fond = 'papier', titre, surligne, titreDebut = 0, titreY = 190, titreTaille = 84, zoom, vers = [540, 820], secousses = [], deco = true, children}) => {
+export const PlanBh: React.FC<{fond?: string | ThemeBh; titre?: string; surligne?: string; titreDebut?: number; titreY?: number; titreTaille?: number; zoom?: Anime; vers?: [number, number]; secousses?: number[]; deco?: boolean; lavis?: boolean; children?: React.ReactNode}> = ({fond = 'papier', titre, surligne, titreDebut = 0, titreY = 190, titreTaille = 92, zoom, vers = [540, 820], secousses = [], deco = true, lavis = true, children}) => {
 	usePolicesA();
 	const t = useTA();
 	const th = typeof fond === 'string' ? (PAPIERS_BH[fond] || PAPIERS_BH.papier) : fond;
 	// 3.34 : chaque plan est une feuille qu'on fait glisser sur la pile, puis la caméra s'approche ; le monde du sujet est crayonné au bas de la page
-	const film = useTempsFilm(), arr = useArrivee(0.6), z = val(zoom, t, 1, 0.6) * (1 + pousse(t, 0.024, 0.075)), clair = clarte(th.papier) > 0.6;
+	const film = useTempsFilm(), arr = useArrivee(0.6), long = useDureePlan(), clair = clarte(th.papier) > 0.6;
+	// sans `zoom`, la caméra se rapproche et recule d'un coup sec toutes les 2,2 s, comme au montage (jamais dans la dernière seconde du plan)
+	const pas = 2.2, der = Math.max(0, Math.floor((long - 1) / pas)), ic = Math.min(der, Math.floor(t / pas)), CADRES = [1, 1.055, 1.012, 1.065], ca = CADRES[Math.max(0, ic - 1) % 4], cb = CADRES[ic % 4];
+	const z = zoom === undefined ? (ca + (cb - ca) * (ic ? pose((t - ic * pas) / 0.4) : 1)) * (1 + pousse(t, 0.012, 0.03)) : val(zoom, t, 1, 0.6) * (1 + pousse(t, 0.024, 0.075));
 	const tons = clair ? tonsDe([th.papier, th.papier, mele(th.doux, th.encre, 0.3)]) : {loin: mele(th.papier, th.doux, 0.18), moyen: mele(th.papier, th.doux, 0.3), pres: mele(th.papier, '#000000', 0.22), vif: th.doux, lueur: th.encre};
 	let sx = Math.sin(t * 0.8) * 5, sy = Math.cos(t * 0.6) * 4;
 	for (const s of secousses) if (t >= s && t < s + 0.4) { const a = (1 - (t - s) / 0.4) * 18; sx += (hasard(Math.floor(t * 30)) - 0.5) * a * 2; sy += (hasard(Math.floor(t * 30) + 7) - 0.5) * a * 2; }
@@ -68,6 +97,7 @@ export const PlanBh: React.FC<{fond?: string | ThemeBh; titre?: string; surligne
 			<AbsoluteFill style={{background: th.papier}}>
 				<Motif th={th} />
 				{deco && <><Decor tons={tons} bas={150} /><Particules type="signes" t={film} nombre={24} couleur={mele(th.papier, th.doux, 0.6)} force={0.9} /></>}
+				{lavis && <svg viewBox="0 0 1080 1920" width={1080} height={1920} style={{position: 'absolute', inset: 0}}><g transform={`translate(${(540 + sx * 0.5 + (1 - arr.k) * 420 * arr.sens).toFixed(2)} ${(820 + sy * 0.5).toFixed(2)}) scale(${(1 + (z - 1) * 0.5).toFixed(5)}) translate(-540 -820)`}><Lavis th={th} n={Math.round((film - arr.f) * 3.7)} deja={arr.premier} /></g></svg>}
 				<svg viewBox="0 0 1080 1920" width={1080} height={1920} style={{position: 'absolute', inset: 0}}>
 					<defs><Crayon id="crayon-bh" force={6} /><Crayon id="crayon-bh-fort" force={10} /></defs>
 					<g transform={`translate(${(vers[0] + sx + (1 - arr.k) * 760 * arr.sens).toFixed(2)} ${(vers[1] + sy).toFixed(2)}) scale(${z.toFixed(5)}) rotate(${((1 - arr.k) * 10 * arr.sens).toFixed(3)}) translate(${-vers[0]} ${-vers[1]})`}>{children}</g>
@@ -107,6 +137,8 @@ const lerpA = (a: Angles, b: Angles, k: number): Angles => ({
 	d: [a.d[0] + (b.d[0] - a.d[0]) * k, a.d[1] + (b.d[1] - a.d[1]) * k], g: [a.g[0] + (b.g[0] - a.g[0]) * k, a.g[1] + (b.g[1] - a.g[1]) * k],
 	jd: a.jd + (b.jd - a.jd) * k, jg: a.jg + (b.jg - a.jg) * k, pench: a.pench + (b.pench - a.pench) * k, tete: a.tete + (b.tete - a.tete) * k,
 });
+/** 3.34 : un geste prend un peu d'élan en arrière, file, dépasse, puis se pose (0 = la pose d'avant, 1 = la nouvelle) */
+const elan = (t: number, d = 0.5) => { const u = t / d; if (u <= 0) return 0; if (u >= 1) return 1; if (u < 0.18) return -0.1 * Math.sin((u / 0.18) * Math.PI); const v = (u - 0.18) / 0.82; return 1 - Math.exp(-5.2 * v) * Math.cos(v * 8.2); };
 const rad = (d: number) => (d * Math.PI) / 180;
 const vec = (a: number, l: number): [number, number] => [Math.sin(rad(a)) * l, Math.cos(rad(a)) * l];
 
@@ -175,7 +207,9 @@ export const TeteBh: React.FC<{humeur?: HumeurBh; o?: number; cligne?: number; r
 		<g>
 			{ch === 'longs' && <path d="M -78 -40 C -96 30 -90 90 -70 120 M 78 -40 C 96 30 90 90 70 120 M -60 -70 C -30 -100 30 -100 60 -70" stroke={E} strokeWidth={W} fill="none" strokeLinecap="round" />}
 			{ch === 'chignon' && <circle cx={0} cy={-104} r={30} fill={C} stroke={E} strokeWidth={W} />}
-			<circle r={85} fill={F} stroke={E} strokeWidth={9} />
+			<circle r={85} fill={F} stroke={E} strokeWidth={10} />
+			<path d="M 70 -28 A 75 75 0 0 1 -16 73" stroke={E} strokeWidth={12} strokeLinecap="round" fill="none" opacity={0.09} />
+			{(humeur === 'content' || humeur === 'rire' || humeur === 'amoureux' || humeur === 'malin') && <g fill="#ff8fa3" opacity={0.6}><ellipse cx={-55} cy={18} rx={13} ry={8} /><ellipse cx={55} cy={18} rx={13} ry={8} /></g>}
 			{ch === 'meche' && <path d="M -10 -84 C -20 -120 20 -130 30 -110 C 36 -98 22 -92 16 -102" stroke={E} strokeWidth={W} fill="none" strokeLinecap="round" />}
 			{ch === 'pics' && <path d="M -60 -62 L -66 -104 L -36 -80 L -24 -120 L 0 -86 L 20 -122 L 34 -82 L 66 -104 L 60 -62" stroke={E} strokeWidth={W} fill={C} strokeLinejoin="round" />}
 			{ch === 'boucles' && <g stroke={E} strokeWidth={W - 1} fill="none" strokeLinecap="round">{[-60, -30, 0, 30, 60].map((x, i) => <path key={i} d={`M ${x - 14} ${-74 + Math.abs(x) * 0.25} a 14 14 0 1 1 18 -6`} />)}</g>}
@@ -197,14 +231,15 @@ export const TeteBh: React.FC<{humeur?: HumeurBh; o?: number; cligne?: number; r
  * `parle` : true = sa bouche suit la voix (par défaut), false = bouche fermée, ou des intervalles [[début, fin], …] du plan.
  * `x`, `y`, `s`, `regard` acceptent des images clés [[temps, valeur], …]. `baguette` : il tient une baguette de prof.
  */
-export const Bonhomme: React.FC<{x?: Anime; y?: Anime; s?: Anime; pose?: Suite<PoseBh>; humeur?: Suite<HumeurBh>; parle?: boolean | [number, number][]; regard?: Anime; tenue?: TenueBh; baguette?: boolean; flip?: boolean; entree?: 'pop' | 'gauche' | 'droite' | 'bas' | 'aucune'; debut?: number; rot?: Anime; graine?: number; ombre?: boolean}> = ({x = 300, y = 1320, s = 1, pose = 'explique', humeur = 'content', parle = true, regard = 0, tenue = {}, baguette, flip, entree = 'pop', debut = 0, rot = 0, graine = 0, ombre = true}) => {
+export const Bonhomme: React.FC<{x?: Anime; y?: Anime; s?: Anime; pose?: Suite<PoseBh>; humeur?: Suite<HumeurBh>; parle?: boolean | [number, number][]; regard?: Anime; tenue?: TenueBh; baguette?: boolean; flip?: boolean; entree?: 'pop' | 'gauche' | 'droite' | 'bas' | 'aucune'; debut?: number; rot?: Anime; graine?: number; ombre?: boolean}> = ({x = 300, y = 1320, s = 1, pose: poseBh = 'explique', humeur = 'content', parle = true, regard = 0, tenue = {}, baguette, flip, entree = 'pop', debut = 0, rot = 0, graine = 0, ombre = true}) => {
 	const t = useTA(), tv = useTempsVideo(), th = useThemeBh();
 	const E = th.encre;
 	if (t < debut - 0.01 && entree !== 'aucune') return null;
-	const [p1, p0, tp] = etat(pose, t, 'explique');
+	const [p1, p0, tp] = etat(poseBh, t + 0.09, 'explique');   // l'élan part juste avant le mot : la pose tombe dessus
 	const [h1, , th1] = etat(humeur, t, 'content');
-	const kpose = entreA(t, tp, tp + 0.28, 0, 1, Easing.out(Easing.back(1.6)));
-	let a = lerpA(POSES[p0], POSES[p1], kpose);
+	// le haut du bras part le premier, l'avant-bras et l'autre bras suivent, la tête arrive la dernière
+	const u = t + 0.09 - tp, L0 = POSES[p0], L1 = POSES[p1], k1 = lerpA(L0, L1, elan(u)), k2 = lerpA(L0, L1, elan(u - 0.05)), k3 = lerpA(L0, L1, elan(u - 0.03));
+	let a: Angles = {...k1, d: [k1.d[0], k2.d[1]], g: [k3.g[0], k2.g[1]], tete: k2.tete};
 	// la bouche suit la voix
 	const actif = parle === true ? true : parle === false ? false : parle.some(([u, v]) => t >= u && t <= v);
 	const o = actif ? boucheA(tv) : 0;
@@ -212,24 +247,28 @@ export const Bonhomme: React.FC<{x?: Anime; y?: Anime; s?: Anime; pose?: Suite<P
 	// gestes vivants : quand il parle, ses bras accompagnent la parole
 	const geste = actif && o > 0 ? 1 : 0.35;
 	a = {...a, d: [a.d[0] + Math.sin(t * 4.1 * vit + graine) * 5 * geste, a.d[1] + Math.sin(t * 5.3 * vit + graine) * 12 * geste], g: [a.g[0] - Math.sin(t * 3.3 * vit) * 3 * geste, a.g[1] - Math.sin(t * 4.4 * vit) * 6 * geste]};
-	let dy = Math.sin(t * 3.2 * vit + graine) * 4;
+	let dy = Math.sin(t * 3.2 * vit + graine) * 4 - o * 6;   // chaque syllabe le soulève un peu
+	let sol = 1;
 	if (p1 === 'salut') a = {...a, d: [a.d[0], 160 + Math.sin(t * 12) * 22]};
 	if (p1 === 'marche' || p1 === 'court') {
 		const v = p1 === 'court' ? 13 : 8, amp = p1 === 'court' ? 34 : 22, ph = Math.sin(t * v);
 		a = {...a, jd: ph * amp, jg: -ph * amp, d: p1 === 'marche' ? [-ph * 22, -ph * 14] : [a.d[0] - ph * 30, a.d[1] - ph * 30], g: p1 === 'marche' ? [ph * 22, ph * 14] : [a.g[0] + ph * 30, a.g[1] + ph * 30]};
 		dy += -Math.abs(Math.cos(t * v)) * (p1 === 'court' ? 16 : 8);
 	}
-	if (p1 === 'saute') dy += -Math.abs(Math.sin(t * 5)) * 70;
+	if (p1 === 'saute') { const h = Math.abs(Math.sin(t * 5)); dy += -h * 95; sol = h < 0.3 ? 1 - 0.16 * (1 - h / 0.3) : 1 + 0.06 * h; a = {...a, jd: 34 - h * 18, jg: -34 + h * 18}; }
 	if (h1 === 'peur') dy += Math.sin(t * 50) * 2;
 	// clignement (toutes les 3 à 4 s)
 	const per = 3.1 + (graine % 3) * 0.4, ph = ((t + graine * 0.7) % per) / per;
 	const cligne = ph > 0.96 ? Math.sin(((ph - 0.96) / 0.04) * Math.PI) : 0;
 	// petite surprise à chaque changement d'humeur (il se tasse puis rebondit)
-	const ecrase = t >= th1 && t < th1 + 0.35 ? 1 - 0.08 * Math.sin(((t - th1) / 0.35) * Math.PI) : 1;
+	const surprise = t - th1, ecrase = sol * (surprise >= 0 && surprise < 0.5 ? 1 - 0.13 * Math.exp(-6 * surprise) * Math.sin(surprise * 19) : 1);
 	// entrée
-	const ke = entree === 'aucune' ? 1 : ressortA(t, debut, 180, 12);
-	let ex = 0, ey = 0, es = 1;
-	if (entree === 'pop') es = ke; else if (entree === 'gauche') ex = -(1 - ke) * 800; else if (entree === 'droite') ex = (1 - ke) * 800; else if (entree === 'bas') ey = (1 - ke) * 700;
+	// `pop` : il jaillit du sol, s'étire, se tasse, se pose ; `gauche` / `droite` : il arrive en courant et freine
+	const ue = entree === 'aucune' ? 99 : t - debut, ke = pose(ue / 0.62), cote = entree === 'gauche' ? -1 : entree === 'droite' ? 1 : 0;
+	let ex = 0, ey = 0, es = 1, etire = 0, frein = 0;
+	if (entree === 'pop') { es = pose(ue / 0.34); etire = ue < 0.8 ? 0.3 * Math.exp(-5.5 * ue) * Math.cos(ue * 15) : 0; }
+	else if (cote) { ex = cote * (1 - ke) * 900; frein = ue < 1 ? cote * 15 * Math.exp(-4.5 * ue) * Math.cos(ue * 9) : 0; if (ue < 0.4) { const ph = Math.sin(t * 24); a = {...a, jd: ph * 36, jg: -ph * 36}; } }
+	else if (entree === 'bas') ey = (1 - rebond(ue / 0.5)) * 700;
 	const X = val(x, t, 300) + ex, Y = val(y, t, 1320) + ey, S = val(s, t, 1) * es;
 	const HANCHE: [number, number] = [0, -150], EPAULE: [number, number] = [0, -255];
 	const corps = (pt: [number, number]): [number, number] => { const r = rad(-a.pench); return [pt[0] * Math.cos(r) - pt[1] * Math.sin(r), pt[0] * Math.sin(r) + pt[1] * Math.cos(r)]; };
@@ -243,15 +282,18 @@ export const Bonhomme: React.FC<{x?: Anime; y?: Anime; s?: Anime; pose?: Suite<P
 	const bag = baguette ? (() => { const dir = [md[0] - cd[0], md[1] - cd[1]], l = Math.hypot(dir[0], dir[1]) || 1; return [md[0] + (dir[0] / l) * 170, md[1] + (dir[1] / l) * 170]; })() : null;
 	const L = (p: [number, number], q: [number, number]) => `M ${p[0]} ${p[1]} L ${q[0]} ${q[1]}`;
 	return (
-		<g transform={`translate(${X} ${Y}) rotate(${val(rot, t, 0)}) scale(${(flip ? -1 : 1) * S} ${S * ecrase}) translate(0 ${dy})`}>
-			{ombre && <ellipse cx={0} cy={4 - dy} rx={90} ry={14} fill={E} opacity={0.08} />}
-			<g filter="url(#crayon-bh)" stroke={E} strokeWidth={9} strokeLinecap="round" strokeLinejoin="round" fill="none">
+		<g transform={`translate(${X} ${Y}) rotate(${val(rot, t, 0) + frein}) scale(${(flip ? -1 : 1) * S * (1 - etire * 0.7) * (2 - ecrase)} ${S * ecrase * (1 + etire)}) translate(0 ${dy})`}>
+			{ombre && <ellipse cx={0} cy={6 - dy} rx={96 + Math.min(0, dy) * 0.35} ry={15 + Math.min(0, dy) * 0.05} fill={E} opacity={0.13} />}
+			<g filter="url(#crayon-bh)" stroke={E} strokeWidth={11} strokeLinecap="round" strokeLinejoin="round" fill="none">
 				<path d={`${L(HANCHE, gd)} L ${pd[0]} ${pd[1]} ${L(HANCHE, gg)} L ${pg[0]} ${pg[1]}`} />
+				{([[pd, 1], [pg, -1]] as [[number, number], number][]).map(([p, c], i) => <path key={i} transform={`translate(${p[0]} ${p[1]}) scale(${c} 1)`} d="M -12 6 C -14 -14 4 -18 14 -10 C 30 -6 36 0 34 6 Z" fill={tenue.couleur || th.accent} strokeWidth={6} />)}
 				<path d={L(cou, corps(HANCHE))} />
 				{tenue.noeud && <path transform={`translate(${cou[0]} ${cou[1] + 18})`} d="M 0 0 L -22 -12 L -22 12 Z M 0 0 L 22 -12 L 22 12 Z" fill={tenue.couleur || th.accent} strokeWidth={5} />}
 				{bag && <path d={`M ${md[0]} ${md[1]} L ${bag[0]} ${bag[1]}`} stroke="#8a5a2b" strokeWidth={7} />}
 				<path d={`${L(ep, cd)} L ${md[0]} ${md[1]}`} />
 				<path d={`${L(ep, cg)} L ${mg[0]} ${mg[1]}`} />
+				{(p1 === 'montre' || p1 === 'montre_bas') && !baguette && <path d={L(md, [md[0] + ((md[0] - cd[0]) / 86) * 34, md[1] + ((md[1] - cd[1]) / 86) * 34])} strokeWidth={9} />}
+				<circle cx={md[0]} cy={md[1]} r={p1 === 'poing' ? 19 : 14} fill={th.tete} strokeWidth={7} /><circle cx={mg[0]} cy={mg[1]} r={14} fill={th.tete} strokeWidth={7} />
 			</g>
 			<g transform={`translate(${tete[0]} ${tete[1]}) rotate(${a.tete + Math.sin(t * 1.7 + graine) * 2.5 + (flip ? 0 : 0)})`} filter="url(#crayon-bh)">
 				<g transform={flip ? 'scale(-1 1)' : undefined}><TeteBh humeur={h1} o={o} cligne={cligne} regard={(flip ? -1 : 1) * val(regard, t, 0)} tenue={tenue} t={t} /></g>
@@ -265,16 +307,15 @@ export const Bonhomme: React.FC<{x?: Anime; y?: Anime; s?: Anime; pose?: Suite<P
 export const BulleBh: React.FC<{x: number; y: number; w?: number; texte: string; debut?: number; fin?: number; queue?: [number, number]; taille?: number; ecrire?: number; pensee?: boolean; fond?: string; couleur?: string}> = ({x, y, w = 560, texte, debut = 0, fin, queue, taille = 46, ecrire = 0, pensee, fond = '#fff', couleur}) => {
 	const t = useTA(), th = useThemeBh(), E = th.encre === '#f2efe4' || th.encre === '#eef1ff' || th.encre === '#eaf3ff' ? '#1d1d1f' : th.encre;
 	if (t < debut) return null;
-	const k = ressortA(t, debut, 220, 13) * (fin !== undefined ? 1 - entreA(t, fin, fin + 0.25) : 1);
+	const k0 = ressortA(t, debut, 220, 13), k = (k0 > 1 ? 1 + (k0 - 1) * 0.3 : k0) * (fin !== undefined ? 1 - entreA(t, fin, fin + 0.25) : 1);
 	if (k <= 0.001) return null;
 	const max = Math.max(8, Math.floor((w - 70) / (taille * 0.5)));
 	const L = lignesA(insec(texte), max), h = 50 + L.length * taille * 1.1;
 	const n = ecrire > 0 ? Math.floor(entreA(t, debut + 0.15, debut + 0.15 + ecrire, 0, texte.length + 1, Easing.linear)) : 99999;
 	let reste = n;
-	const cx = x + w / 2, cy = y + h / 2;
-	const q = queue || [x + 60, y + h + 70];
+	const cx = x + w / 2, q = queue || [x + 60, y + h + 70];
 	return (
-		<g transform={`translate(${cx} ${cy}) scale(${k}) rotate(${(1 - Math.min(1, k)) * -6}) translate(${-cx} ${-cy})`}>
+		<g transform={`translate(${q[0]} ${q[1]}) scale(${k}) rotate(${(1 - Math.min(1, k)) * -14 + Math.sin(t * 1.7) * 0.7}) translate(${-q[0]} ${-q[1]})`}>
 			<g filter="url(#crayon-bh)">
 				{pensee ? <>
 					{[0.35, 0.6].map((u, i) => <circle key={i} cx={q[0] + (cx - q[0]) * u * 0.6} cy={q[1] + (y + h - q[1]) * u * 0.9} r={10 + i * 8} fill={fond} stroke={E} strokeWidth={5} />)}
@@ -317,9 +358,10 @@ export const OnomatopeeBh: React.FC<{x: number; y: number; texte: string; debut?
 	const k = ressortA(t, debut, 320, 10) * (fin !== undefined ? 1 - entreA(t, fin, fin + 0.2) : 1);
 	const pts: string[] = [];
 	for (let i = 0; i < 14; i++) { const r = i % 2 ? 58 : 92 + hasard(i) * 14, a = (i / 14) * Math.PI * 2; pts.push(`${Math.cos(a) * r * 1.25},${Math.sin(a) * r}`); }
-	const w = Math.sin(t * 14) * 2;
+	const w = Math.sin(t * 14) * 2, u = t - debut, enc = th.encre;
 	return (
 		<g transform={`translate(${x} ${y}) rotate(${rot + w}) scale(${k * taille * 1.3})`}>
+			{u < 0.4 && <g stroke={enc} strokeWidth={8} strokeLinecap="round" opacity={1 - borne((u - 0.2) / 0.2)}>{Array.from({length: 10}).map((_, i) => { const an = (i / 10) * Math.PI * 2 + 0.3, r = 105 + 75 * pose(u / 0.28), l = 34 * (1 - borne(u / 0.4)); return <path key={i} d={`M ${Math.cos(an) * r * 1.2} ${Math.sin(an) * r} l ${Math.cos(an) * l} ${Math.sin(an) * l}`} />; })}</g>}
 			<polygon points={pts.join(' ')} fill={couleur || '#ffd84d'} stroke={th.encre === '#f2efe4' ? '#1d1d1f' : th.encre} strokeWidth={6} strokeLinejoin="round" filter="url(#crayon-bh)" />
 			<text x={0} y={14} textAnchor="middle" fontFamily="Lilita, sans-serif" fontSize={Math.min(44, 300 / Math.max(3, texte.length))} fill="#1d1d1f">{texte}</text>
 		</g>
@@ -400,7 +442,7 @@ export const PictoBh: React.FC<{nom: string; x: number; y: number; s?: number; d
 	const t = useTA(), th = useThemeBh();
 	const parts = PICTOS_BH[nom];
 	if (!parts || t < debut) return null;
-	const k = 0.85 + 0.15 * ressortA(t, debut, 200, 10);
+	const uf = t - debut - duree, k = (0.85 + 0.15 * ressortA(t, debut, 200, 10)) * (uf > 0 && uf < 0.8 ? 1 + 0.13 * Math.exp(-6 * uf) * Math.sin(uf * 17) : 1);
 	const dy = flotte ? Math.sin(t * 2.2 + x) * 6 : 0;
 	const enc = th.encre;
 	return (
@@ -418,37 +460,59 @@ export const PictoBh: React.FC<{nom: string; x: number; y: number; s?: number; d
 };
 
 // ---------- schémas ----------
+/** ce qui circule d'un point à l'autre d'un schéma (un signal, du sang, de l'argent) : des points lumineux qui suivent la même courbe que `Fleche` */
+export const FluxBh: React.FC<{de: [number, number]; a: [number, number]; courbe?: number; debut?: number; fin?: number; nombre?: number; duree?: number; couleur?: string; taille?: number}> = ({de, a, courbe = 0.25, debut = 0, fin = 999, nombre = 3, duree = 0.9, couleur, taille = 17}) => {
+	const t = useTA(), th = useThemeBh(), c = couleur || th.accent;
+	if (t < debut || t > fin) return null;
+	const cx = (de[0] + a[0]) / 2 - (a[1] - de[1]) * courbe, cy = (de[1] + a[1]) / 2 + (a[0] - de[0]) * courbe;
+	return <g>{Array.from({length: nombre}).map((_, i) => {
+		const u = (t - debut) / duree - i / nombre; if (u < 0) return null;
+		const p = doux(u % 1), q = 1 - p, x = q * q * de[0] + 2 * q * p * cx + p * p * a[0], y = q * q * de[1] + 2 * q * p * cy + p * p * a[1], g = Math.sin((u % 1) * Math.PI);
+		return <g key={i} transform={`translate(${x} ${y}) scale(${0.35 + 0.65 * g})`}><circle r={taille * 2.1} fill={c} opacity={0.22} /><circle r={taille} fill={c} stroke={th.encre} strokeWidth={5} /></g>;
+	})}</g>;
+};
 /** une courbe qui se dessine sur deux axes (« ton énergie pendant la journée ») ; `points` = valeurs de 0 à 1 */
-export const CourbeBh: React.FC<{x: number; y: number; w: number; h: number; points: number[]; debut?: number; duree?: number; axeX?: string; axeY?: string; couleur?: string; point?: string}> = ({x, y, w, h, points, debut = 0, duree = 1.4, axeX, axeY, couleur, point}) => {
+export const CourbeBh: React.FC<{x: number; y: number; w: number; h: number; points: number[]; debut?: number; duree?: number; axeX?: string; axeY?: string; couleur?: string; point?: string; coureur?: TenueBh}> = ({x, y, w, h, points, debut = 0, duree = 1.4, axeX, axeY, couleur, point, coureur}) => {
 	const t = useTA(), th = useThemeBh(), c = couleur || th.accent;
 	const P = points.map((v, i) => [x + (i / (points.length - 1)) * w, y + h - v * h] as [number, number]);
 	let d = `M ${P[0][0]} ${P[0][1]}`;
 	for (let i = 1; i < P.length; i++) { const [x0, y0] = P[i - 1], [x1, y1] = P[i], mx = (x0 + x1) / 2; d += ` C ${mx} ${y0} ${mx} ${y1} ${x1} ${y1}`; }
 	const fin = P[P.length - 1], kp = ressortA(t, debut + 0.35 + duree);
+	// la pointe du tracé : où elle est, et la pente à cet endroit
+	const S: [number, number, number][] = [[P[0][0], P[0][1], 0]];
+	for (let i = 1; i < P.length; i++) for (let j = 1; j <= 24; j++) {
+		const u = j / 24, q = 1 - u, [x0, y0] = P[i - 1], [x1, y1] = P[i], mx = (x0 + x1) / 2, D = S[S.length - 1];
+		const X = q * q * q * x0 + 3 * q * u * mx + u * u * u * x1, Y = (q * q * q + 3 * q * q * u) * y0 + (3 * q * u * u + u * u * u) * y1; S.push([X, Y, D[2] + Math.hypot(X - D[0], Y - D[1])]);
+	}
+	const pt = entreA(t, debut + 0.35, debut + 0.35 + duree, 0, 1, Easing.inOut(Easing.quad)), loin = pt * S[S.length - 1][2], js = Math.max(1, S.findIndex((s) => s[2] >= loin - 0.01)), A0 = S[js - 1], A1 = S[js], us = A1[2] > A0[2] ? (loin - A0[2]) / (A1[2] - A0[2]) : 1;
+	const ptx = A0[0] + (A1[0] - A0[0]) * us, pty = A0[1] + (A1[1] - A0[1]) * us, pente = Math.atan2(A1[1] - A0[1], A1[0] - A0[0]) * 180 / Math.PI, court = pt > 0 && pt < 1;
 	return (
 		<g>
 			<Trace d={`M ${x} ${y - 20} L ${x} ${y + h} L ${x + w + 20} ${y + h}`} debut={debut} duree={0.4} couleur={th.encre} epaisseur={7} filtre="crayon-bh" />
 			<Trace d={d} debut={debut + 0.35} duree={duree} couleur={c} epaisseur={11} filtre="crayon-bh" />
-			{axeY && <NoteBh x={x + 18} y={y - 8} texte={axeY} debut={debut + 0.2} taille={32} couleur={th.doux} />}
-			{axeX && <NoteBh x={x + w} y={y + h + 46} texte={axeX} debut={debut + 0.3} taille={32} couleur={th.doux} align="end" />}
-			{point && <g transform={`translate(${fin[0]} ${fin[1]}) scale(${kp})`}><circle r={16} fill={c} stroke={th.encre} strokeWidth={5} /><text x={0} y={-30} textAnchor="middle" fontFamily={BALOO} fontWeight={800} fontSize={40} fill={c}>{point}</text></g>}
+			{axeY && <NoteBh x={x + 20} y={y - 10} texte={axeY} debut={debut + 0.2} taille={42} couleur={mele(th.doux, th.encre, 0.35)} />}
+			{axeX && <NoteBh x={x + w} y={y + h + 56} texte={axeX} debut={debut + 0.3} taille={42} couleur={mele(th.doux, th.encre, 0.35)} align="end" />}
+			{court && !coureur && <g transform={`translate(${ptx} ${pty}) rotate(${28 + Math.sin(t * 22) * 4})`} stroke={th.encre} strokeWidth={5} strokeLinejoin="round"><path d="M 0 0 L -15 -36 L -15 -170 L 15 -170 L 15 -36 Z" fill={th.surligne} /><path d="M 0 0 L -15 -36 L 15 -36 Z" fill={th.tete} /><path d="M -15 -170 L -15 -192 L 15 -192 L 15 -170 Z" fill="#ff8fa3" /></g>}
+			{coureur && pt > 0 && <Bonhomme x={ptx} y={pty - 4} s={0.62} pose={[[0, 'court'], [debut + 0.35 + duree, 'bras_leves']]} humeur={[[0, 'content'], [debut + 0.35 + duree, 'rire']]} rot={Math.max(-26, Math.min(26, pente * 0.45)) * (court ? 1 : 0)} tenue={coureur} parle={false} entree="aucune" ombre={false} />}
+			{point && <g transform={`translate(${fin[0]} ${fin[1]}) scale(${kp})`}><circle r={16} fill={c} stroke={th.encre} strokeWidth={5} /><text x={coureur ? 40 : 0} y={coureur ? 62 : -34} textAnchor={coureur ? 'end' : 'middle'} fontFamily={BALOO} fontWeight={800} fontSize={48} fill={c}>{point}</text></g>}
 		</g>
 	);
 };
 /** des barres dessinées qui montent l'une après l'autre */
-export const BarresBh: React.FC<{x: number; y: number; w: number; h: number; valeurs: {nom: string; valeur: number; couleur?: string}[]; debut?: number; unite?: string}> = ({x, y, w, h, valeurs, debut = 0, unite = ''}) => {
-	const t = useTA(), th = useThemeBh(), max = Math.max(...valeurs.map((v) => v.valeur)), n = valeurs.length, bw = (w / n) * 0.62;
+export const BarresBh: React.FC<{x: number; y: number; w: number; h: number; valeurs: {nom: string; valeur: number; couleur?: string; pose?: PoseBh; humeur?: HumeurBh}[]; debut?: number; unite?: string; tenue?: TenueBh; ecart?: number}> = ({x, y, w, h, valeurs, debut = 0, unite = '', tenue, ecart = 0.35}) => {
+	const t = useTA(), th = useThemeBh(), max = Math.max(...valeurs.map((v) => v.valeur)), n = valeurs.length, bw = (w / n) * 0.66, gens = valeurs.some((v) => v.pose), sg = Math.min(0.72, bw / 300);
 	const C = [th.accent, th.surligne, '#7cc8ff', '#9be38f', '#c9a8ff'];
 	return (
 		<g>
 			<Trace d={`M ${x - 10} ${y + h} L ${x + w + 10} ${y + h}`} debut={debut} duree={0.3} couleur={th.encre} epaisseur={7} filtre="crayon-bh" />
 			{valeurs.map((v, i) => {
-				const p = entreA(t, debut + 0.3 + i * 0.35, debut + 0.9 + i * 0.35, 0, 1, Easing.out(Easing.back(1.3))), bh = (v.valeur / max) * (h - 60) * p;
+				const p = entreA(t, debut + 0.3 + i * ecart, debut + 0.9 + i * ecart, 0, 1, Easing.out(Easing.back(1.3))), bh = (v.valeur / max) * (h - (gens ? 480 * sg + 90 : 70)) * p, dedans = gens && bh > 90;
 				const bx = x + (i + 0.5) * (w / n) - bw / 2;
 				return <g key={i} opacity={p > 0 ? 1 : 0}>
 					<path d={`M ${bx} ${y + h} L ${bx} ${y + h - bh} L ${bx + bw} ${y + h - bh} L ${bx + bw} ${y + h}`} fill={v.couleur || C[i % C.length]} stroke={th.encre} strokeWidth={7} strokeLinejoin="round" filter="url(#crayon-bh)" />
-					<text x={bx + bw / 2} y={y + h - bh - 18} textAnchor="middle" fontFamily={BALOO} fontWeight={800} fontSize={42} fill={th.encre}>{Math.round(v.valeur * Math.min(1, p))}{unite}</text>
-					<text x={bx + bw / 2} y={y + h + 50} textAnchor="middle" fontFamily={BALOO} fontWeight={800} fontSize={34} fill={th.encre}>{v.nom}</text>
+					<text x={bx + bw / 2} y={dedans ? y + h - bh + 74 : y + h - bh - 20} textAnchor="middle" fontFamily={BALOO} fontWeight={800} fontSize={60} fill={dedans && clarte(th.encre) > 0.6 ? '#1d1d1f' : th.encre} opacity={gens && !dedans ? 0 : 1}>{Math.round(v.valeur * Math.min(1, p))}{unite}</text>
+					<text x={bx + bw / 2} y={y + h + 56} textAnchor="middle" fontFamily={BALOO} fontWeight={800} fontSize={Math.min(46, (w / n) / Math.max(4, v.nom.length) * 1.75)} fill={th.encre}>{v.nom}</text>
+					{v.pose && <Bonhomme x={bx + bw / 2} y={y + h - bh - 6} s={sg} pose={v.pose} humeur={v.humeur || 'content'} tenue={tenue} parle={false} debut={debut + 0.3 + i * ecart} graine={i * 2} ombre={false} />}
 				</g>;
 			})}
 		</g>
@@ -457,56 +521,81 @@ export const BarresBh: React.FC<{x: number; y: number; w: number; h: number; val
 
 // ---------- les mèmes dessinés ----------
 type Case = {legende: string; texte?: string; humeur?: HumeurBh; pose?: PoseBh; picto?: string; tenue?: TenueBh};
-/** « Ce que tu crois / La réalité » : deux cases de BD l'une sous l'autre ; la seconde arrive à `revele` */
+/** une feuille posée devant ce qui n'est pas encore montré : hachurée, un « ? » qui s'impatiente, puis elle s'arrache d'un coup et tombe */
+const FeuilleBh: React.FC<{x: number; y: number; w: number; h: number; arrache: number; n?: number}> = ({x, y, w, h, arrache, n = 0}) => {
+	const t = useTA(), th = useThemeBh(), u = t - arrache;
+	if (u > 0.75) return null;
+	const part = u <= 0 ? 0 : file(u / 0.75), im = u > -0.7 && u <= 0 ? (u + 0.7) / 0.7 : 0, cx = x + w / 2, cy = y + h / 2, tr = Math.sin(t * 46) * 7 * im, c = n % 2 ? -1 : 1, clair = clarte(th.papier) > 0.6;
+	return (
+		<g transform={`translate(${cx + tr + c * 520 * part} ${cy + 1500 * part}) rotate(${c * 38 * part + tr * 0.12})`}>
+			<path d={`M ${-w / 2} ${-h / 2} L ${w / 2} ${-h / 2 + 5} L ${w / 2 - 4} ${h / 2 - 2} L ${-w / 2 + 4} ${h / 2 - 5} Z`} fill={mele(th.papier, th.encre, clair ? 0.06 : 0.1)} stroke={th.encre} strokeWidth={7} strokeDasharray="26 18" strokeLinecap="round" />
+			<g stroke={th.doux} strokeWidth={5} opacity={0.42}>{Array.from({length: Math.floor((w + h) / 74)}).map((_, i) => { const a = -w / 2 + 30 + i * 74, x0 = Math.min(w / 2 - 26, a), y0 = -h / 2 + 26 + Math.max(0, a - x0), y1 = Math.min(h / 2 - 26, y0 + (x0 + w / 2 - 26)); return y1 > y0 + 6 ? <path key={i} d={`M ${x0} ${y0} L ${x0 - (y1 - y0)} ${y1}`} /> : null; })}</g>
+			<circle r={Math.min(118, h * 0.36)} fill={th.papier} stroke={th.encre} strokeWidth={7} />
+			<text y={Math.min(118, h * 0.36) * 0.42} textAnchor="middle" fontFamily={BALOO} fontWeight={800} fontSize={Math.min(170, h * 0.5)} fill={th.encre} transform={`rotate(${Math.sin(t * 3 + n) * 9}) scale(${1 + 0.18 * im})`}>?</text>
+		</g>
+	);
+};
+/** « Ce que tu crois / La réalité » : deux cases de BD l'une sous l'autre ; la seconde est là dès le début, cachée sous une feuille qui s'arrache à `revele` */
 export const MemeDeuxCases: React.FC<{haut: Case; bas: Case; revele?: number; fond?: string; tenue?: TenueBh}> = ({haut, bas, revele = 1.8, fond = 'papier', tenue}) => {
 	const t = useTA();
 	const cas = (c: Case, y0: number, debut: number, couleur: string, i: number) => {
-		const k = ressortA(t, debut, 170, 14);
-		if (t < debut) return null;
+		const k = i ? 1 : ressortA(t, debut, 170, 14), vu = i ? t >= debut : true;
 		return (
-			<g transform={`translate(540 ${y0 + 290}) scale(${0.9 + 0.1 * k}) translate(-540 ${-(y0 + 290)})`} opacity={Math.min(1, k * 1.5)}>
-				<Trace d={`M 60 ${y0} L 1020 ${y0 + 6} L 1016 ${y0 + 570} L 64 ${y0 + 566} Z`} debut={debut} duree={0.35} epaisseur={9} remplir="#ffffff" remplirApres={debut} filtre="crayon-bh" />
-				<g transform={`translate(90 ${y0 + 30}) rotate(-2)`}><rect width={c.legende.length * 22 + 60} height={66} rx={16} fill={couleur} stroke="#1d1d1f" strokeWidth={5} /><text x={30} y={46} fontFamily={BALOO} fontWeight={800} fontSize={38} fill="#1d1d1f">{c.legende.toUpperCase()}</text></g>
-				<Bonhomme x={240} y={y0 + 545} s={0.95} pose={c.pose || 'repos'} humeur={c.humeur || 'content'} parle={false} entree="aucune" tenue={c.tenue || tenue} graine={i * 3} />
-				{c.texte && <NoteBh x={470} y={y0 + 190} texte={c.texte} debut={debut + 0.3} taille={58} max={15} />}
-				{c.picto && <PictoBh nom={c.picto} x={830} y={y0 + 440} s={0.8} debut={debut + 0.5} />}
+			<g transform={`translate(540 ${y0 + 290}) scale(${0.9 + 0.1 * k}) translate(-540 ${-(y0 + 290)})`} opacity={i ? 1 : Math.min(1, k * 1.5)}>
+				<path d={`M 60 ${y0} L 1020 ${y0 + 6} L 1016 ${y0 + 570} L 64 ${y0 + 566} Z`} fill="#ffffff" stroke="#1d1d1f" strokeWidth={9} strokeLinejoin="round" filter="url(#crayon-bh)" />
+				{vu && <>
+					<circle cx={250} cy={y0 + 330} r={205 * (i ? rebond((t - debut) / 0.5) : 1)} fill={couleur} opacity={0.5} />
+					<g transform={`translate(84 ${y0 + 28}) rotate(-2)`}><rect width={c.legende.length * 25 + 60} height={74} rx={18} fill={couleur} stroke="#1d1d1f" strokeWidth={5} /><text x={30} y={52} fontFamily={BALOO} fontWeight={800} fontSize={44} fill="#1d1d1f">{c.legende.toUpperCase()}</text></g>
+					<Bonhomme x={250} y={y0 + 548} s={0.84} pose={c.pose || 'repos'} humeur={i ? c.humeur || 'content' : [[0, c.humeur || 'content'], [revele + 0.3, 'perdu']]} parle={false} entree={i ? 'pop' : 'aucune'} debut={i ? debut : 0} tenue={c.tenue || tenue} graine={i * 3} />
+					{c.texte && <NoteBh x={478} y={y0 + (c.picto ? 178 : 262)} texte={c.texte} debut={debut + (i ? 0.2 : 0.3)} taille={66} max={14} />}
+					{c.picto && <PictoBh nom={c.picto} x={840} y={y0 + 425} s={1.15} debut={debut + 0.5} />}
+				</>}
 			</g>
 		);
 	};
 	return (
-		<PlanBh fond={fond}>
+		<PlanBh fond={fond} secousses={[revele + 0.05]}>
 			{cas(haut, 184, 0, '#a8ecd0', 0)}
 			{cas(bas, 784, revele, '#ffd84d', 1)}
+			<FeuilleBh x={60} y={784} w={960} h={570} arrache={revele} />
 		</PlanBh>
 	);
 };
-/** « Le cerveau qui grandit » : 3 ou 4 niveaux d'idées, le cerveau grossit et s'illumine à chaque niveau */
+/** « Le cerveau qui grandit » : 3 ou 4 niveaux d'idées ; le même cerveau tombe de niveau en niveau, plus gros et plus lumineux à chaque fois */
 export const MemeCerveau: React.FC<{niveaux: string[]; ecart?: number; fond?: string}> = ({niveaux, ecart = 1.6, fond = 'papier'}) => {
-	const t = useTA(), n = niveaux.length, H = 1180 / n;
+	const t = useTA(), n = niveaux.length, H = 1180 / n, taille = (i: number) => (0.62 + 0.62 * (i / Math.max(1, n - 1))) * Math.min(1, H / 330), ic = Math.min(n - 1, Math.max(0, Math.floor(t / ecart)));
+	const milieu = (i: number) => 184 + i * H + H / 2 - 4;
 	return (
-		<PlanBh fond={fond}>
+		<PlanBh fond={fond} secousses={niveaux.map((_, i) => i * ecart + 0.3).slice(1)}>
 			{niveaux.map((txt, i) => {
-				const debut = i * ecart, y0 = 160 + i * H;
-				if (t < debut) return null;
-				const k = ressortA(t, debut), lum = i / Math.max(1, n - 1);
+				const debut = i * ecart, y0 = 184 + i * H, L = lignesA(txt, 14), dernier = i === n - 1, ouvert = t >= debut;
 				return (
-					<g key={i} opacity={Math.min(1, k * 1.5)}>
-						<Trace d={`M 50 ${y0 + 8} L 1030 ${y0 + 4} L 1026 ${y0 + H - 10} L 54 ${y0 + H - 6} Z`} debut={debut} duree={0.3} epaisseur={7} remplir={i === n - 1 ? '#fff3b0' : '#ffffff'} remplirApres={debut} filtre="crayon-bh" />
-						<NoteBh x={90} y={y0 + H / 2 - (lignesA(txt, 16).length - 1) * 24 + 14} texte={txt} debut={debut + 0.15} taille={46} max={16} />
-						<g transform={`translate(${820} ${y0 + H / 2})`}>
-							{lum > 0 && <circle r={(70 + 50 * lum) * (1 + 0.06 * Math.sin(t * 6))} fill="#ffd84d" opacity={0.25 + 0.35 * lum} />}
-							{lum > 0.6 && Array.from({length: 10}).map((_, j) => { const a = (j / 10) * Math.PI * 2 + t * 0.8; return <path key={j} d={`M ${Math.cos(a) * 95} ${Math.sin(a) * 95} L ${Math.cos(a) * 140} ${Math.sin(a) * 140}`} stroke="#ffb02e" strokeWidth={8} strokeLinecap="round" />; })}
-							<PictoBh nom="cerveau" x={0} y={0} s={0.45 + 0.35 * lum} debut={debut + 0.1} duree={0.5} flotte={false} />
-						</g>
+					<g key={i}>
+						<path d={`M 50 ${y0 + 4} L 1030 ${y0} L 1026 ${y0 + H - 18} L 54 ${y0 + H - 14} Z`} fill={dernier ? '#fff3b0' : '#ffffff'} stroke="#1d1d1f" strokeWidth={8} strokeLinejoin="round" filter="url(#crayon-bh)" />
+						{ouvert && <NoteBh x={92} y={y0 + H / 2 - (L.length - 1) * (dernier ? 39 : 36) + 16} texte={txt} debut={debut + 0.15} taille={dernier ? 74 : 68} max={14} />}
+						{ouvert && i < ic && <g opacity={0.32}><PictoBh nom="cerveau" x={808} y={milieu(i)} s={taille(i)} debut={-9} flotte={false} /></g>}
 					</g>
 				);
 			})}
+			{niveaux.map((_, i) => i ? <FeuilleBh key={i} x={50} y={184 + i * H} w={980} h={H - 16} arrache={i * ecart} n={i} /> : null)}
+			{(() => {
+				// le cerveau du moment : il tombe du niveau d'avant, s'écrase un peu, et s'allume
+				const debut = ic * ecart, u = t - debut, chute = ic ? borne(u / 0.3) : 1, y = ic ? milieu(ic - 1) + (milieu(ic) - milieu(ic - 1)) * chute * chute : milieu(0), s = ic ? taille(ic - 1) + (taille(ic) - taille(ic - 1)) * pose(u / 0.5) : taille(0) * pose((u + 0.1) / 0.4);
+				const v = u - 0.3, ec = ic && v > 0 && v < 0.9 ? 0.24 * Math.exp(-5 * v) * Math.cos(v * 16) : 0, lum = ic / Math.max(1, n - 1), feu = ic ? borne(v / 0.25) : 0, R0 = 118 * s;
+				return (
+					<g transform={`translate(808 ${y})`}>
+						{feu > 0 && <circle r={R0 * (1.1 + 0.34 * lum) * feu * (1 + 0.05 * Math.sin(t * 6))} fill="#ffd84d" opacity={0.3 + 0.4 * lum} />}
+						{feu > 0 && lum > 0.45 && Array.from({length: 12}).map((_, j) => { const a = (j / 12) * Math.PI * 2 + t * 0.7, r = R0 * (1.32 + 0.1 * Math.sin(t * 7 + j * 2)), l = R0 * (0.22 + 0.24 * lum) * feu; return <path key={j} d={`M ${Math.cos(a) * r} ${Math.sin(a) * r} l ${Math.cos(a) * l} ${Math.sin(a) * l}`} stroke="#ffb02e" strokeWidth={9} strokeLinecap="round" />; })}
+						<g transform={`scale(${1 + ec * 0.8} ${1 - ec})`}><PictoBh nom="cerveau" x={0} y={0} s={s} debut={-9} flotte={false} /></g>
+					</g>
+				);
+			})()}
 		</PlanBh>
 	);
 };
 /** la tête en très gros, avec une légende de mème en haut (« QUAND… ») et une en bas : la réaction qui fait rire */
 export const MemeReaction: React.FC<{haut: string; bas?: string; humeur?: HumeurBh; tenue?: TenueBh; fond?: string; basDebut?: number; parle?: boolean}> = ({haut, bas, humeur = 'choc', tenue, fond = 'papier', basDebut = 1, parle = false}) => {
-	const t = useTA(), tv = useTempsVideo(), k = ressortA(t, 0, 260, 11), kb = ressortA(t, basDebut, 260, 12);
+	const t = useTA(), tv = useTempsVideo(), th = PAPIERS_BH[fond] || PAPIERS_BH.papier, k = ressortA(t, 0, 260, 11), kb = ressortA(t, basDebut, 260, 12), ub = bas ? t - basDebut : -1, ec = ub > 0 && ub < 0.8 ? 0.12 * Math.exp(-6 * ub) * Math.sin(ub * 20) : 0;
 	const texte = (s: string, y: number, kk: number) => (
 		<AbsoluteFill style={{alignItems: 'center', paddingTop: y, pointerEvents: 'none'}}>
 			<div style={{width: y > 800 ? 830 : 980, textAlign: 'center', fontFamily: 'Inter, sans-serif', fontWeight: 900, fontSize: 78, lineHeight: 1.05, textTransform: 'uppercase', color: '#fff', WebkitTextStroke: '9px #111', paintOrder: 'stroke fill', letterSpacing: 1, transform: `scale(${0.8 + 0.2 * kk})`, opacity: Math.min(1, kk * 1.5)} as React.CSSProperties}>{insec(s)}</div>
@@ -514,13 +603,14 @@ export const MemeReaction: React.FC<{haut: string; bas?: string; humeur?: Humeur
 	);
 	return (
 		<AbsoluteFill>
-			<PlanBh fond={fond} zoom={[[0, 1.18], [0.2, 1]]} vers={[540, 860]} secousses={[0.05]}>
-				<g transform={`translate(540 880) scale(${2.9 * (0.7 + 0.3 * k)}) rotate(${Math.sin(t * 2) * 2})`} filter="url(#crayon-bh)">
+			<PlanBh fond={fond} zoom={[[0, 1.18], [0.2, 1], [basDebut, bas ? 1.07 : 1]]} vers={[540, 860]} secousses={bas ? [0.05, basDebut] : [0.05]} lavis={false}>
+				<g transform={`translate(540 905) rotate(${t * 5})`} fill={mele(th.papier, th.surligne, clarte(th.papier) > 0.6 ? 0.62 : 0.2)}>{Array.from({length: 14}).map((_, i) => { const a = (i / 14) * Math.PI * 2, b = a + 0.2; return <path key={i} d={`M ${Math.cos(a) * 250} ${Math.sin(a) * 250} L ${Math.cos(a - 0.03) * 1500} ${Math.sin(a - 0.03) * 1500} L ${Math.cos(b + 0.03) * 1500} ${Math.sin(b + 0.03) * 1500} L ${Math.cos(b) * 250} ${Math.sin(b) * 250} Z`} />; })}</g>
+				<g transform={`translate(540 905) scale(${2.7 * (0.7 + 0.3 * k) * (1 + ec)} ${2.7 * (0.7 + 0.3 * k) * (1 - ec)}) rotate(${Math.sin(t * 2) * 2 + ec * 40})`} filter="url(#crayon-bh)">
 					<TeteBh humeur={humeur} tenue={tenue} t={t} o={parle ? boucheA(tv) : 0} />
 				</g>
 			</PlanBh>
 			{texte(haut, 190, k)}
-			{bas && t >= basDebut && texte(bas, 1160, kb)}
+			{bas && t >= basDebut && texte(bas, 1184, kb)}
 		</AbsoluteFill>
 	);
 };

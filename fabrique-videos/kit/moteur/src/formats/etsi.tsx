@@ -84,9 +84,12 @@ const Temps: React.FC<{texte: string; y: number; debut: number}> = ({texte, y, d
 /** le constat, en gros : une ligne blanche puis la partie forte en jaune (« Les marées deviendraient / bien plus faibles ») */
 const Constat: React.FC<{texte: string; fort?: string; y: number; debut: number; clair: boolean}> = ({texte, fort, y, debut, clair}) => {
 	const t = useTA(), k = ressortA(t, debut, 170, 14), kf = ressortA(t, debut + 0.35, 200, 12);
+	// 3.34 : aussi grand que sa plus longue ligne le permet, et jamais dans la bande des sous-titres (« après la pleine lune » passait dessous)
+	const long = Math.max(texte.length, (fort || '').length), taille = Math.max(50, Math.min(72, Math.floor(830 / (0.55 * Math.max(1, long))))), lignes = [texte, fort || ''].reduce((s, x) => s + (x ? Math.ceil((x.length * taille * 0.55) / 860) : 0), 0);
+	const haut = Math.min(y, Math.round(1378 - lignes * taille * 1.08));
 	return (
-		<AbsoluteFill style={{alignItems: 'center', paddingTop: y, pointerEvents: 'none'}}>
-			<div style={{width: 830, textWrap: 'balance', textAlign: 'center', fontFamily: BRICOLAGE, fontWeight: 800, fontSize: Math.max(texte.length, (fort || '').length) > 26 ? 50 : 56, lineHeight: 1.08, color: clair ? '#0b2544' : '#fff', textShadow: clair ? 'none' : '0 4px 18px #000', opacity: t < debut - 0.02 ? 0 : 1, transform: `translateY(${((1 - k) * 30 + 4 * Math.sin(t * 1.6)).toFixed(2)}px)`}}>
+		<AbsoluteFill style={{alignItems: 'center', paddingTop: haut, pointerEvents: 'none'}}>
+			<div style={{width: 830, textWrap: 'balance', textAlign: 'center', fontFamily: BRICOLAGE, fontWeight: 800, fontSize: taille, lineHeight: 1.08, color: clair ? '#0b2544' : '#fff', textShadow: clair ? 'none' : '0 4px 18px #000', opacity: t < debut - 0.02 ? 0 : 1, transform: `translateY(${((1 - k) * 30 + 4 * Math.sin(t * 1.6)).toFixed(2)}px)`}}>
 				<TitreVivant texte={insec(texte)} t={t - debut} couleur={clair ? '#0b2544' : '#fff'} />{fort && <><br /><span style={{color: clair ? '#d9480f' : ACCENT, display: 'inline-block', transform: `scale(${((0.8 + 0.2 * kf) * (1 + 0.02 * Math.sin(t * 3))).toFixed(4)})`, opacity: t < debut + 0.33 ? 0 : 1}}><TitreVivant texte={insec(fort)} t={t - debut - 0.35} couleur={clair ? '#d9480f' : ACCENT} vive={clair ? '#d9480f' : ACCENT} forts={[insec(fort).toLowerCase()]} /></span></>}
 			</div>
 		</AbsoluteFill>
@@ -305,18 +308,34 @@ export const Horloge24: React.FC<{x?: number; y?: number; r?: number; heures?: A
 };
 
 /** un récif de corail sous l'eau ; `ponte` = des œufs roses montent (0 = rien, 1 = plein) ; `lune` = un rond de lumière en haut */
-export const Recif: React.FC<{ponte?: Anime; lune?: Anime; debut?: number; y?: number}> = ({ponte = 0, lune = 0, debut = 0, y = 1150}) => {
+export const Recif: React.FC<{ponte?: Anime; lune?: Anime; debut?: number; y?: number}> = ({ponte = 0, lune = 0, debut = 0, y = 1115}) => {
 	const t = useTA(), p = val(ponte, t, 0), l = val(lune, t, 0), k = entreA(t, debut, debut + 0.6);
-	const corail = (x: number, s: number, c: string, i: number) => (
-		<g key={i} transform={`translate(${x} ${y}) scale(${s}) rotate(${Math.sin(t * 0.8 + i) * 2})`}>
-			<path d="M 0 0 C -10 -60 -60 -80 -70 -150 M 0 0 C 0 -80 10 -120 0 -200 M 0 0 C 20 -50 70 -90 80 -160 M -35 -90 C -60 -110 -90 -110 -100 -130 M 40 -100 C 60 -120 100 -120 110 -140" stroke={c} strokeWidth={26} strokeLinecap="round" fill="none" />
+	const branches = 'M 0 0 C -10 -60 -60 -80 -70 -150 M 0 0 C 0 -80 10 -120 0 -200 M 0 0 C 20 -50 70 -90 80 -160 M -35 -90 C -60 -110 -90 -110 -100 -130 M 40 -100 C 60 -120 100 -120 110 -140';
+	// 3.34 : du relief (un bord sombre, un trait de lumière), et chacun ondule à son rythme
+	const corail = (x: number, dy: number, s: number, c: string, i: number, loin = false) => (
+		<g key={i} transform={`translate(${x} ${y + dy}) scale(${s}) rotate(${(Math.sin(t * 0.8 + i) * 2.6).toFixed(2)})`} opacity={loin ? 0.55 : 1}>
+			{!loin && <path d={branches} stroke="#04233a" strokeOpacity={0.45} strokeWidth={36} strokeLinecap="round" fill="none" />}
+			<path d={branches} stroke={loin ? '#2f7fa3' : c} strokeWidth={26} strokeLinecap="round" fill="none" />
+			{!loin && <path d={branches} transform="translate(-6 -3)" stroke="#ffffff" strokeOpacity={0.38} strokeWidth={6} strokeLinecap="round" fill="none" />}
 		</g>
 	);
+	const algue = (x: number, dy: number, h: number, i: number) => { const v = 26 * Math.sin(t * 1.3 + i); return <path key={`a${i}`} d={`M ${x} ${y + dy} C ${x - 24} ${y + dy - h * 0.3} ${x + 30 + v * 0.4} ${y + dy - h * 0.6} ${x + v} ${y + dy - h}`} stroke={i % 2 ? '#1f9d7a' : '#2bb68b'} strokeWidth={20} strokeLinecap="round" fill="none" />; };
+	// un banc qui traverse, chacun bat de la queue
+	const poisson = (i: number) => {
+		const sens = i < 5 ? 1 : -1, s = i < 5 ? 0.9 : 0.6, q = (t * (i < 5 ? 0.085 : 0.06) + (i < 5 ? 0.1 + 0.055 * i : 0.25 + 0.06 * i)) % 1, px = sens > 0 ? -120 + 1320 * q : 1200 - 1320 * q, py = y - (i < 5 ? 420 : 560) + 62 * Math.sin(i * 2.4) + 16 * Math.sin(t * 2 + i), qu = 14 * Math.sin(t * 11 + i);
+		return <g key={`p${i}`} transform={`translate(${px.toFixed(1)} ${py.toFixed(1)}) scale(${s * sens} ${s})`}><path d={`M -34 0 L -72 ${-26 + qu} L -62 ${qu * 0.6} L -72 ${26 + qu} Z`} fill={i % 2 ? '#ff9d2e' : '#ffd23f'} /><path d="M 48 0 C 26 -34 -20 -32 -40 0 C -20 32 26 34 48 0 Z" fill={i % 2 ? '#ffb347' : '#ffe07a'} /><path d="M 6 -27 C 14 -10 14 10 6 27 L -8 28 C 0 10 0 -10 -8 -28 Z" fill="#ffffff" opacity={0.85} /><circle cx={28} cy={-7} r={5.5} fill="#0b2544" /></g>;
+	};
 	return (
 		<g opacity={k}>
-			{l > 0 && <g opacity={l}><circle cx={760} cy={480} r={80} fill="#f4f1e6" /><path d="M 700 520 L 380 1300 L 1080 1300 L 820 520 Z" fill="#dfe8ff" opacity={0.08} /></g>}
-			<path d={`M -20 ${y + 40} C 200 ${y - 30} 400 ${y + 60} 600 ${y + 10} C 800 ${y - 30} 950 ${y + 40} 1100 ${y} L 1100 1920 L -20 1920 Z`} fill="#c9a86a" opacity={0.55} />
-			{corail(180, 1, '#ff7aa2', 0)}{corail(420, 1.3, '#ffb347', 1)}{corail(680, 1.1, '#c27cff', 2)}{corail(900, 0.9, '#ff6b6b', 3)}
+			<defs><linearGradient id="sable-e" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#a8864e" /><stop offset="0.3" stopColor="#6a6350" /><stop offset="1" stopColor="#1d3d52" /></linearGradient><radialGradient id="lune-e"><stop offset="0.45" stopColor="#fdf8e4" stopOpacity={0.5} /><stop offset="1" stopColor="#bfe0ff" stopOpacity={0} /></radialGradient></defs>
+			{l > 0 && <g opacity={l}><circle cx={852} cy={540} r={230} fill="url(#lune-e)" /><circle cx={852} cy={540} r={84} fill="#fbf6e2" /><circle cx={828} cy={520} r={15} fill="#dfd7bb" /><circle cx={874} cy={566} r={21} fill="#dfd7bb" /><circle cx={880} cy={512} r={9} fill="#dfd7bb" /><path d="M 800 590 L 380 1300 L 1080 1300 L 900 590 Z" fill="#dfe8ff" opacity={0.1} /></g>}
+			{corail(90, 10, 0.8, '', 10, true)}{corail(300, 0, 0.95, '', 11, true)}{corail(560, 6, 0.85, '', 12, true)}{corail(800, 0, 1, '', 13, true)}{corail(1010, 10, 0.8, '', 14, true)}
+			{[0, 1, 2, 3, 4, 5, 6, 7].map(poisson)}
+			<path d={`M -20 ${y + 40} C 200 ${y - 30} 400 ${y + 60} 600 ${y + 10} C 800 ${y - 30} 950 ${y + 40} 1100 ${y} L 1100 1920 L -20 1920 Z`} fill="url(#sable-e)" />
+			{[0, 1, 2, 3].map((i) => <path key={`r${i}`} d={`M ${60 + i * 260} ${y + 118 + (i % 2) * 34} q 60 -16 120 0 t 120 0`} stroke="#fff1cf" strokeOpacity={0.2} strokeWidth={7} strokeLinecap="round" fill="none" />)}
+			{algue(286, 34, 210, 0)}{algue(318, 38, 150, 1)}{algue(786, 24, 230, 2)}{algue(820, 30, 160, 3)}
+			{corail(170, 48, 1.25, '#ff7aa2', 0)}{corail(470, 40, 1.6, '#ffb347', 1)}{corail(706, 34, 1.3, '#c27cff', 2)}{corail(930, 44, 1.15, '#ff6b6b', 3)}
+			<g transform={`translate(612 ${y + 50})`}>{Array.from({length: 9}).map((_, i) => { const an = (-72 + 18 * i) * Math.PI / 180, v = 0.12 * Math.sin(t * 1.8 + i * 0.7), l2 = 92 + 12 * Math.sin(i * 2); return <path key={i} d={`M ${(18 * Math.sin(an)).toFixed(1)} 0 Q ${(l2 * 0.5 * Math.sin(an)).toFixed(1)} ${(-l2 * 0.7).toFixed(1)} ${(l2 * Math.sin(an + v)).toFixed(1)} ${(-l2 * Math.cos(an + v)).toFixed(1)}`} stroke={i % 2 ? '#7ff0d0' : '#55dcc0'} strokeWidth={15} strokeLinecap="round" fill="none" />; })}<ellipse cy={6} rx={54} ry={22} fill="#1f9d8a" /></g>
 			{p > 0 && Array.from({length: 90}).map((_, i) => { const q = ((t * 0.12 + hasard(i)) % 1); if (hasard(i + 40) > p) return null; return <circle key={i} cx={120 + hasard(i + 2) * 860 + Math.sin(q * 6 + i) * 20} cy={y - 120 - q * 700} r={5 + hasard(i + 5) * 6} fill="#ffc2d4" opacity={0.85 * (1 - q * 0.6)} />; })}
 		</g>
 	);

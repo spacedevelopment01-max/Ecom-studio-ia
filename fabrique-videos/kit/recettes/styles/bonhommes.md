@@ -27,32 +27,43 @@ Composants : `moteur/src/formats/bonhommes.tsx`. Exemple complet : `exemples/sty
 
 ## Monter les plans (`import {PlanBh, Bonhomme, …} from '../formats'`)
 
+- **Remplir la page** : un personnage seul est **grand** (`s` de 1,4 à 1,8), deux personnages à `s` = 1,5 ; le dessin vedette
+  prend au moins le tiers de l'écran ; la scène va de y ≈ 400 à 1350. Un petit bonhomme dans une page vide est la première
+  faute de ce style. Le format peint tout seul un lavis de couleur derrière la scène (`lavis={false}` pour l'enlever).
 - **`<PlanBh fond titre surligne zoom vers secousses>`** : le papier (`papier` crème à points, `cahier` à carreaux,
-  `ardoise` craie, `kraft`, `nuit`, `rose` ligné, `plan` bleu d'architecte), le titre fixe en haut, la caméra qui respire.
+  `ardoise` craie, `kraft`, `nuit`, `rose` ligné, `plan` bleu d'architecte), le titre fixe en haut, la caméra qui respire et
+  se recadre toute seule.
   Les enfants sont en SVG, coordonnées 1080 × 1920. **Tout reste au-dessus de y = 1350** (sous-titres `bas` dessous).
   `zoom={[[0, 1], [0.2, 1.6]]}` + `vers={[x, y]}` = la caméra plonge sur un détail du schéma ; `secousses={[2.8]}` = un choc.
   Titre visible dès l'image 0 au premier plan : `titreDebut={-1}`.
 - **`<Bonhomme x y s pose humeur tenue baguette parle entree debut flip regard rot graine>`** : pieds en (x, y), environ
-  455 px de haut à `s` = 1. Poses : `repos`, `explique`, `montre` (avec `baguette`), `montre_bas`, `bras_leves`, `choc`,
+  490 px de haut à `s` = 1, coiffure comprise. Poses : `repos`, `explique`, `montre` (avec `baguette`), `montre_bas`, `bras_leves`, `choc`,
   `pense`, `haussement`, `bras_croises`, `tete_mains`, `salut`, `poing`, `marche`, `court`, `saute`. Humeurs : `content`,
   `neutre`, `choc`, `triste`, `fache`, `malin`, `perdu`, `rire`, `blase`, `amoureux`, `ko`, `peur`.
-  `pose={[[0, 'choc'], [0.9, 'explique']]}` (de même pour `humeur`, `x`, `y`, `s`) = il change pendant le plan.
+  `pose={[[0, 'choc'], [0.9, 'explique']]}` (de même pour `humeur`, `x`, `y`, `s`) = il change pendant le plan : donne-lui
+  un geste ou une humeur de plus toutes les 1,5 à 2 s, calé sur le mot. `entree` : `pop` (il jaillit du sol), `gauche` ou
+  `droite` (il arrive en courant et freine), `bas`, `aucune`.
   **Sa bouche suit la voix toute seule** (minutage.json) ; `parle={false}` pour un bonhomme qui écoute, ou
   `parle={[[0, 1.2], [3, 4]]}` pour une conversation à deux. `tenue` = {cheveux, chapeau, lunettes, noeud, couleur} :
   **garde la même tenue dans toutes les vidéos d'une chaîne** (c'est son personnage) ; un second personnage a une autre tenue.
 - **Schémas** : `Trace` (n'importe quel chemin SVG qui se dessine, `remplir` pour le colorier après), `Fleche` (de → a,
   courbe), `NoteBh` (étiquette manuscrite qui s'écrit, avec flèche `vers`), `EntoureBh`, `BarreBh` (grande croix),
-  `CocheBh`, `SouligneBh`, `CourbeBh` (une courbe sur deux axes), `BarresBh`. Importe `Trace` et `Fleche` de
+  `CocheBh`, `SouligneBh`, **`FluxBh`** (ce qui circule le long d'une `Fleche` : mêmes `de`, `a`, `courbe` ; un signal, du
+  sang, de l'argent), `CourbeBh` (une courbe sur deux axes ; `coureur={MOI}` : le bonhomme court dessus pendant qu'elle se
+  trace), `BarresBh` (chaque valeur peut avoir sa `pose` et son `humeur` : un bonhomme se tient dessus). Importe `Trace` et `Fleche` de
   `'../formats/trait'` ; passe `filtre="crayon-bh"` pour l'effet crayon.
 - **Bulles et sons écrits** : `BulleBh` (parole, ou `pensee`, texte qui s'écrit avec `ecrire={1.2}`), `OnomatopeeBh`
   (« HIC ! », « PAF », « BIP »).
 - **Pictos dessinés** : `PictoBh nom` parmi coeur, cerveau, ampoule, horloge, reveil, loupe, eclair, goutte, etoile, soleil,
   nuage, maison, terre, telephone, livre, euro, argent, interrogation, exclamation, poumons, estomac, os, dent, microbe,
   fusee, arbre, cafe, lit, cadenas, pizza, feu, zzz, oeil, note, sablier, thermometre, batterie, pomme, verre, bulles, cible.
-  Un dessin propre au sujet (des poumons avec un visage, un cœur qui bat) s'écrit dans `plans.tsx` avec `Trace` (voir
-  l'exemple) : c'est souvent lui qui fait la vidéo.
-- **Mèmes dessinés** (plein écran, chacun est un plan à lui seul) : `MemeDeuxCases` (« Ce que tu crois / La réalité »),
-  `MemeCerveau` (le cerveau qui grandit, 3 ou 4 niveaux), `MemeReaction` (la tête en très gros, légende « QUAND… » en haut).
+  Un dessin propre au sujet (un cœur avec un visage qui bat pour de vrai, une ligne de pouls à la craie) s'écrit dans
+  `plans.tsx` avec `Trace` (voir l'exemple) : **c'est lui qui fait la vidéo**, il en faut au moins un. Un élément qui arrive et
+  repart : `<Arrive de="gauche" a={1.5} fin={3} x y>` (`'../gestes'`).
+- **Mèmes dessinés** (plein écran, chacun est un plan à lui seul) : `MemeDeuxCases` (« Ce que tu crois / La réalité » : la
+  seconde case attend sous une feuille « ? » qui s'arrache à `revele`, pile sur le mot de la voix), `MemeCerveau` (le cerveau
+  qui tombe de niveau en niveau et s'allume, 3 ou 4 niveaux, `ecart` = le temps entre deux), `MemeReaction` (la tête en très
+  gros, légende « QUAND… » en haut).
   Jamais une personne réelle ni un mème qui reprend une photo ou un personnage existant : tout est redessiné en bonhomme.
 
 ## Varier d'une vidéo à l'autre
