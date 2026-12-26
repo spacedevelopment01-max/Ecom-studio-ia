@@ -2,7 +2,7 @@
 import React from 'react';
 import {AbsoluteFill, Easing, interpolate} from 'remotion';
 import {INTER, useT, Fond, nombreFr} from './base';
-import {ACCENT} from '../identite';
+import {ACCENT, SUR_ACCENT} from '../identite';
 import {Eclat, Rayons, Reflet, TitreVivant, borne, doux, pose, rebond, secousse} from '../vie';
 
 /** un nombre qui roule comme un compteur : chaque chiffre tourne dans sa case, les zéros de tête restent en veilleuse */
@@ -68,22 +68,38 @@ export const Barres: React.FC<{titre?: string; elements: {nom: string; valeur: n
 		</AbsoluteFill>
 	);
 };
+/** la vraie taille d'un émoji (il déborde plus ou moins de sa ligne selon l'ordinateur), pour 1 px de police : sa hauteur visible, et ce qui passe sous la ligne */
+const TAILLES: Record<string, {haut: number; bas: number}> = {};
+const tailleEmoji = (e: string) => TAILLES[e] ||= (() => {
+	const c = document.createElement('canvas').getContext('2d'); if (!c) return {haut: 1, bas: 0.12};
+	c.font = `200px ${INTER}`; const m = c.measureText(e), haut = (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) / 200;
+	return haut > 0.5 && haut < 1.6 ? {haut, bas: m.actualBoundingBoxDescent / 200} : {haut: 1, bas: 0.12};
+})();
 /** deux choses côte à côte, à la bonne échelle (« si la Terre était une bille… ») ; 3.34 : la petite se pose, la grande tombe du ciel et
- *  la fait sauter, puis une cote se tire à côté de chacune */
+ *  la fait sauter, puis une cote se tire à côté de chacune ; ensuite la plus petite saute sur place, comme pour se mesurer à l'autre.
+ *  La proportion est la vraie : une chose qui ne serait plus qu'un point reste un point, et une loupe la montre de près */
 export const Comparaison: React.FC<{gauche: {nom: string; emoji: string; taille: number}; droite: {nom: string; emoji: string; taille: number}; titre?: string; palette?: string}> = ({gauche, droite, titre, palette = 'nuit'}) => {
 	const t = useT(), max = Math.max(gauche.taille, droite.taille), px = (v: number) => Math.max(64, (520 * v) / max), SOL = 1130;
-	const quand = [-0.12, 0.75], chute = 0.34, chocs = [gauche, droite].map((o, i) => ({t: quand[i] + chute, f: o.taille / max}));
+	const quand = [-0.12, 0.75], chute = 0.34, chocs = [gauche, droite].map((o, i) => ({t: quand[i] + chute, f: o.taille / max})), pret = quand[1] + chute + 1.3;
 	const bloc = (o: {nom: string; emoji: string; taille: number}, i: number) => {
-		const u = t - quand[i], v = u - chute, s = px(o.taille), coupe = 90 + borne((900 * px(gauche.taille)) / (px(gauche.taille) + px(droite.taille)), 300, 600), large = i === 0 ? coupe - 90 : 990 - coupe, x = i === 0 ? 90 + large / 2 : 990 - large / 2, petit = o.taille < max / 4;
-		const y = u < 0 ? -1500 : v < 0 ? -1500 * (1 - Math.pow(u / chute, 2)) : 0, ecrase = v >= 0 && v < 0.5 ? 0.16 * Math.exp(-v * 9) * Math.cos(v * 26) : 0;
+		const u = t - quand[i], v = u - chute, vrai = (520 * o.taille) / max, loupe = vrai < 64, s = loupe ? Math.max(7, vrai) : vrai, coupe = 90 + borne((900 * px(gauche.taille)) / (px(gauche.taille) + px(droite.taille)), 300, 600), large = i === 0 ? coupe - 90 : 990 - coupe, x = i === 0 ? 90 + large / 2 : 990 - large / 2, petit = o.taille < max / 4 && !loupe;
+		const m = tailleEmoji(o.emoji), y = u < 0 ? -1500 : v < 0 ? -1500 * (1 - Math.pow(u / chute, 2)) : 0, ecrase = v >= 0 && v < 0.5 ? 0.16 * Math.exp(-v * 9) * Math.cos(v * 26) : 0;
 		// l'autre arrive : le choc fait sauter celle-ci, d'autant plus haut qu'elle est petite
-		const w = t - chocs[1 - i].t, saut = v > 0 && w > 0 && w < 0.55 ? -4 * 150 * chocs[1 - i].f * (1 - o.taille / max * 0.85) * (w / 0.55) * (1 - w / 0.55) : 0;
+		const w = t - chocs[1 - i].t, bond = o.taille < 0.8 * max && t > pret ? ((t - pret) % 1.7) / 0.62 : 2;   // deux objets presque aussi grands : aucun ne saute
+		const saut = v > 0 && w > 0 && w < 0.55 ? -4 * 150 * chocs[1 - i].f * (1 - o.taille / max * 0.85) * (w / 0.55) * (1 - w / 0.55) : bond < 1 ? -4 * (90 + 0.25 * s) * bond * (1 - bond) : 0, tourne = (bond < 1 ? Math.sin(bond * 6.283) * 8 : saut ? Math.sin(w * 20) * 9 : Math.sin(t * 1.3 + i) * 1.6).toFixed(2);
 		return (
 			<React.Fragment key={i}>
-				<div style={{position: 'absolute', left: x, top: SOL + 4, width: s * 0.86, height: Math.max(18, s * 0.1), borderRadius: '50%', background: 'rgba(0,0,0,.45)', transform: `translate(-50%, -30%) scale(${v >= 0 ? (1 + saut / 700).toFixed(3) : 0.3})`, opacity: u < 0 ? 0 : 0.8}} />
-				<div style={{position: 'absolute', left: x, top: SOL, fontSize: s, lineHeight: 1, transform: `translate(-50%, -96%) translateY(${(y + saut).toFixed(2)}px) rotate(${(saut ? Math.sin(w * 20) * 9 : Math.sin(t * 1.3 + i) * 1.6).toFixed(2)}deg) scale(${(1 + ecrase).toFixed(4)}, ${(1 - ecrase).toFixed(4)})`, transformOrigin: '50% 100%'}}>{o.emoji}</div>
-				{petit && v > 0.1 && <div style={{position: 'absolute', left: x, top: SOL - s / 2, width: s * 2.2, height: s * 2.2, transform: `translate(-50%,-50%) scale(${(pose((v - 0.1) / 0.4) * (1 + 0.1 * Math.sin(t * 5))).toFixed(4)})`, border: `6px solid ${ACCENT}`, borderRadius: '50%'}} />}
-				<svg width={1080} height={1920} style={{position: 'absolute', inset: 0, overflow: 'visible'}}>{(() => { const k = doux((v - 0.35) / 0.45), xx = i === 0 ? x - s / 2 - (petit ? s * 0.8 : 26) : x + s / 2 + (petit ? s * 0.8 : 26), hh = s * 0.9 * k; return k > 0 ? <g stroke="rgba(255,255,255,.8)" strokeWidth={5} strokeLinecap="round"><path d={`M${xx} ${SOL - 6}v${-hh}M${xx - 14} ${SOL - 6}h28M${xx - 14} ${SOL - 6 - hh}h28`} fill="none" /></g> : null; })()}</svg>
+				<div style={{position: 'absolute', left: x, top: SOL + 4, width: s * 0.86, height: Math.max(Math.min(18, s), s * 0.1), borderRadius: '50%', background: 'rgba(0,0,0,.45)', transform: `translate(-50%, -30%) scale(${v >= 0 ? (1 + saut / 700).toFixed(3) : 0.3})`, opacity: u < 0 ? 0 : 0.8}} />
+				<svg width={1080} height={1920} style={{position: 'absolute', inset: 0, overflow: 'visible'}}><g transform={`translate(${x} ${(SOL + y + saut).toFixed(2)}) rotate(${tourne}) scale(${(1 + ecrase).toFixed(4)} ${(1 - ecrase).toFixed(4)})`}><text textAnchor="middle" y={-m.bas * s / m.haut} fontSize={s / m.haut} fontFamily={INTER}>{o.emoji}</text></g></svg>
+				{petit && v > 0.1 && <div style={{position: 'absolute', left: x, top: SOL - s / 2, width: s * 2.2, height: s * 2.2, transform: `translate(-50%,-50%) translateY(${saut.toFixed(2)}px) scale(${(pose((v - 0.1) / 0.4) * (1 + 0.1 * Math.sin(t * 5))).toFixed(4)})`, border: `6px solid ${ACCENT}`, borderRadius: '50%'}} />}
+				{loupe && v > 0.2 && (() => { const k = rebond(borne((v - 0.2) / 0.5)), haut = SOL - 250; return (
+					<>
+						<svg width={1080} height={1920} style={{position: 'absolute', inset: 0, overflow: 'visible'}}><path d={`M${x} ${SOL - s / 2 + saut}L${x - 78 * k} ${SOL + (saut - s / 2) * (1 - k) - 250 * k}M${x} ${SOL - s / 2 + saut}L${x + 78 * k} ${SOL + (saut - s / 2) * (1 - k) - 250 * k}`} stroke={ACCENT} strokeWidth={5} strokeLinecap="round" opacity={0.65} /></svg>
+						<div style={{position: 'absolute', left: x, top: haut, width: 184, height: 184, transform: `translate(-50%, -50%) scale(${k.toFixed(4)})`, borderRadius: '50%', border: `8px solid ${ACCENT}`, background: '#0c1022', boxShadow: '0 14px 40px rgba(0,0,0,.4)', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center'}}><span style={{fontSize: 116, lineHeight: 1, transform: `translateY(${(saut * 0.3).toFixed(2)}px) rotate(${tourne}deg)`}}>{o.emoji}</span></div>
+						<div style={{position: 'absolute', left: x, top: haut - 128, transform: `translate(-50%, -50%) scale(${rebond(borne((v - 0.45) / 0.4)).toFixed(4)})`, background: ACCENT, color: SUR_ACCENT, borderRadius: 99, padding: '6px 22px', fontWeight: 900, fontSize: 34, whiteSpace: 'nowrap'}}>de près</div>
+					</>
+				); })()}
+				<svg width={1080} height={1920} style={{position: 'absolute', inset: 0, overflow: 'visible'}}>{(() => { const k = loupe ? 0 : doux((v - 0.35) / 0.45), xx = i === 0 ? x - s / 2 - (petit ? s * 0.8 : 26) : x + s / 2 + (petit ? s * 0.8 : 26), hh = s * k; return k > 0 ? <g stroke="rgba(255,255,255,.8)" strokeWidth={5} strokeLinecap="round"><path d={`M${xx} ${SOL - 6}v${-hh}M${xx - 14} ${SOL - 6}h28M${xx - 14} ${SOL - 6 - hh}h28`} fill="none" /></g> : null; })()}</svg>
 				<div style={{position: 'absolute', left: x, top: SOL + 60, width: large - 24, transform: 'translateX(-50%)', textWrap: 'balance' as never, fontWeight: 800, fontSize: 50, lineHeight: 1.14, color: '#fff', textAlign: 'center', textShadow: '0 6px 20px rgba(0,0,0,.45)'}}><TitreVivant texte={o.nom} t={v} /></div>
 			</React.Fragment>
 		);

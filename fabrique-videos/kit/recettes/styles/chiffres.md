@@ -15,7 +15,7 @@ Rendre visible un nombre impossible. `config.json` : `"sousTitres": "bas"`.
 
 ## Monter les plans (`import {Compteur, Barres, Comparaison} from '../formats'`)
 - `<Compteur avant="Pour compter jusqu'à un milliard, il te faudrait…" a={31.7} decimales={1} unite="ans" legende="à un nombre par seconde, sans jamais dormir" />` : le nombre monte.
-- `<Comparaison titre="Si la Terre était une bille…" gauche={{nom, emoji, taille: 1}} droite={{nom, emoji, taille: 109}} />` : deux tailles à la vraie proportion.
+- `<Comparaison titre="Si la Terre était une bille…" gauche={{nom, emoji, taille: 1}} droite={{nom, emoji, taille: 109}} />` : deux tailles à la vraie proportion (`taille` = les vraies mesures, dans la même unité ; la plus petite, si elle n'est plus qu'un point, est aussi montrée dans une loupe).
 - `<Barres titre="Vitesse maximale" unite="km/h" elements={[{nom, valeur, emoji}, …]} />` : quelques valeurs côte à côte.
 - De vraies images (`<Media>`, `recettes/images-reelles.md`) peuvent montrer les choses comparées.
 

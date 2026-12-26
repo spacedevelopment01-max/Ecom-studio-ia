@@ -181,3 +181,15 @@ Tes chaînes et tes vidéos passent toutes seules au nouveau Clap, chacune sur l
 • Ton programme t’obéit : une vidéo que tu places toi-même ne bouge plus, et Clap te dit si c’est toi qui la publies ou si elle part toute seule, et à quelle heure.
 • Ton abonnement Claude dure plus longtemps : Clap relit beaucoup moins de choses pour chaque vidéo.
 Si tu viens d’une version plus ancienne que la 3.31 : les photos de profil, les images et les montages ne bloquent plus sur un fichier que ton image n’utilise pas, « Écrire au support » marche sans logiciel d’e-mail, et tes factures sont dans Coulisses › Aide.
+
+3.34 — Des vidéos d’un autre niveau dans tous les styles, et Clap revu de A à Z. Rien à réinstaller : tes chaînes, tes vidéos, ton programme et tes réglages ne changent pas.
+• Des animations refaites, style par style : les objets ont du poids, les textes s’animent mot par mot, la caméra suit l’action, la lumière donne de la profondeur et les plans s’enchaînent. Tes prochaines vidéos en profitent toutes seules.
+• Un univers par sujet : l’océan, l’espace, la cuisine, le Moyen Âge… chacun des 52 sujets a son décor, ses couleurs et ses détails.
+• Un nouveau style, « La grande descente » : des cubes, des fruits ou des animaux dévalent un parcours d’obstacles, et chacun mise sur le sien. Tu choisis les coureurs, le décor et la règle ; le vainqueur, lui, sort du calcul, jamais de Clap.
+• Plus simple : la création de ta chaîne, le plateau, la salle de montage, le programme et les coulisses te disent en clair où en est chaque vidéo et ce que tu as à faire, sur l’ordinateur comme sur le téléphone.
+• Plus solide : ce que tu coches, écris ou déplaces ne change plus tout seul. Clap demande moins à ton ordinateur, et s’il s’arrête pendant que sa fenêtre est ouverte, il se relance au bout de 40 secondes.
+• Un son et des textes plus soignés : textes à l’écart des boutons de TikTok, YouTube et Instagram, sous-titres coupés là où la voix respire, voix plus régulière d’une phrase à l’autre, bruitages posés sur ce qu’on voit, musique refaite pour monter jusqu’au moment fort.
+• La voix gratuite plus rapide : elle ne relit plus ce qui était déjà bien dit. Si ton ordinateur s’éteint en route, elle reprend où elle en était, et corriger un mot ne relit que sa phrase.
+• Ton programme t’obéit : une vidéo que tu places toi-même ne bouge plus, et Clap te dit si c’est toi qui la publies ou si elle part toute seule, et à quelle heure.
+• Ton abonnement Claude dure plus longtemps, et sert mieux : Clap relit beaucoup moins de choses pour chaque vidéo, et garde tout seul à jour l’outil qui lui donne le modèle le plus récent de ton abonnement.
+Si tu viens d’une version plus ancienne que la 3.31 : les photos de profil, les images et les montages ne bloquent plus sur un fichier que ton image n’utilise pas, « Écrire au support » marche sans logiciel d’e-mail, et tes factures sont dans Coulisses › Aide.
