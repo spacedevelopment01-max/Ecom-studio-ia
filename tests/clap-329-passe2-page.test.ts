@@ -195,7 +195,11 @@ describe("Clap 3.29 : un outil de Clap en panne pendant le contrôle n'envoie pl
 });
 
 describe("Clap 3.29 : les styles en 3D sur un ordinateur qui ne sait pas les monter", () => {
-  const f = (m: any) => new Function("resultatMoteur", "versionClap", entre(S, "const STYLES_3D = ", "function etatMoteur()") + "\nreturn {style3dImpossible, STYLE_3D_NEUF, STYLE_3D_VIDEO};")(() => m, () => "3.29");
+  // 3.34 : plus aucun style n'est en 3D ; la règle reste pour un style qui le serait : l'essai en remet deux dans la liste du serveur
+  const f = (m: any, liste: string[] | null = ["decoupe", "pixels"]) => { const r = new Function("resultatMoteur", "versionClap", entre(S, "const STYLES_3D = ", "function etatMoteur()") + "\nreturn {style3dImpossible, STYLE_3D_NEUF, STYLE_3D_VIDEO, STYLES_3D};")(() => m, () => "3.29"); for (const s of liste || []) r.STYLES_3D.add(s); return r; };
+  it("3.34 : aucun style livré à tous n'est refusé sur un ordinateur qui ne sait pas monter la 3D", () => {
+    const r = f({ version: "3.29", styles_3d: false }, null); expect(r.STYLES_3D.size).toBe(0); for (const s of fs.readdirSync(path.join(KIT, "exemples/styles"))) expect(r.style3dImpossible(s.replace(/\.tsx$/, "")), s).toBe(false);
+  });
   it("refusés seulement quand l'essai en 3D a vraiment échoué avec cette version", () => {
     const non = f({ version: "3.29", styles_3d: false });
     for (const s of ["decoupe", "pixels"]) expect(non.style3dImpossible(s)).toBe(true);
@@ -277,12 +281,10 @@ print(json.dumps({'r': r, 'ffmpeg': moteur.MESSAGES['ffmpeg']}))`));
   });
   it("l'aperçu d'une image en 3D passe en rendu logiciel, écrit avec l'une ou l'autre sorte de guillemets", () => {
     const A = lire("outils/apercu.py");
-    expect(A).toContain(`gl = ['--gl=swangle'] if re.search(r"""(modules/3d|formats/(decoupe|pixels))['"]""", src.read_text(encoding='utf-8')) else []`);
-    const re = /(modules\/3d|formats\/(decoupe|pixels))['"]/;
-    expect(re.test(`import {X} from "../formats/pixels";`)).toBe(true);
-    expect(re.test(`import {X} from "../formats/decryptage";`)).toBe(false);   // 3.34 : ses décors sont calculés d'avance
-    expect(re.test(`import {X} from '../modules/3d';`)).toBe(true);
-    expect(re.test(`import {X} from '../formats/quiz';`)).toBe(false);
+    expect(A).toContain(`gl = ['--gl=swangle'] if re.search(r"""modules/3d['"]""", src.read_text(encoding='utf-8')) else []`);
+    const re = /modules\/3d['"]/;
+    for (const x of ["pixels", "decoupe", "decryptage", "quiz"]) expect(re.test(`import {X} from "../formats/${x}";`), x).toBe(false);   // 3.34 : leurs décors sont calculés d'avance
+    expect(re.test(`import {X} from '../modules/3d';`)).toBe(true); expect(re.test(`import {X} from "../modules/3d";`)).toBe(true);
     expect(A).toMatch(/^import .*\bre\b/m);
   });
   it("le juge du début reçoit le mot de fin (son rapport s'y trouve quand le fichier n'a pas pu s'écrire)", () => {
@@ -305,7 +307,7 @@ describe("Clap 3.29 : la tolérance « bruitage posé avant 3.29 sous Windows »
 
 describe("Clap 3.29 : le mode d'emploi de celui qui fabrique dit les nouvelles règles", () => {
   const C = lire("CLAUDE.md");
-  it("contrôle sans tour d'atelier, textes manquants, pannes d'outil, appel payant sans réponse, styles en 3D", () => {
+  it("contrôle sans tour d'atelier, textes manquants, pannes d'outil, appel payant sans réponse", () => {
     expect(C).toContain("(`rendu.py`, `apercu.py`, `compilation.py`) se fait **un à la fois**");
     expect(C).toContain("des textes de publication absents sont un problème « à corriger »");
     expect(C).toContain("est une panne d'un outil de Clap, pas de la vidéo");
@@ -313,6 +315,7 @@ describe("Clap 3.29 : le mode d'emploi de celui qui fabrique dit les nouvelles r
     expect(C).toContain("**Un appel payant resté sans réponse n'est jamais repayé tout seul**");
     expect(C).toContain("`paiement_en_route.json`");
     expect(lire("outils/voix.py")).toContain("MARQUE_PAIEMENT = 'paiement_en_route.json'");
-    expect(C).toContain("si `donnees/moteur.json` dit `\"styles_3d\": false`");
+    // 3.34 : plus aucun style n'est en 3D : celui qui fabrique n'a plus rien à regarder avant d'en proposer un
+    for (const f of ["CLAUDE.md", "recettes/styles.md"]) expect(lire(f), f).not.toMatch(/styles_3d|styles en 3D/);
   });
 });

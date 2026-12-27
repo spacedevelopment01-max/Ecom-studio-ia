@@ -435,12 +435,12 @@ def main():
     # 3.31 : seules les erreurs des dessins de la vidéo arrêtent le rendu (voir systeme.verifier_dessins)
     if not systeme.verifier_dessins(M): sys.exit('Les dessins de la vidéo (src/courante/) ont des erreurs : corrige-les (voir ci-dessus), puis relance le rendu.')
     nav = [f'--browser-executable={os.environ["NAVIGATEUR"]}'] if os.environ.get('NAVIGATEUR') else []
-    # une vidéo en 3D (nouveauté « 3d », ou les styles « La découpe satisfaisante » et « Devine l'image en pixels ») :
-    # rendu logiciel, qui marche sur tous les ordinateurs, même sans carte graphique
+    # une vidéo en 3D (la nouveauté « 3d ») : rendu logiciel, qui marche sur tous les ordinateurs, même sans carte graphique.
+    # 3.34 : plus aucun style livré à tous n'en a besoin (leurs décors sont photographiés dans l'atelier, le reste se peint point par point)
     pt = (D / 'plans.tsx').read_text(encoding='utf-8')
     # 3.29 : entre guillemets simples ou doubles (avant, seuls les simples comptaient : un import écrit avec des doubles était
     # rendu sans le rendu logiciel, et la 3D sortait noire ou plantait sur un ordinateur sans carte graphique)
-    trois_d = bool(re.search(r"""(modules/3d|formats/(decoupe|pixels))['"]""", pt))
+    trois_d = bool(re.search(r"""modules/3d['"]""", pt))
     rythme = [f'--concurrency={systeme.concurrence(3)}', '--gl=swangle'] if trois_d else [f'--concurrency={systeme.concurrence(4)}']
     if '--sans-musique' in sys.argv:
         V = D / 'video.mp4'

@@ -324,8 +324,9 @@ describe("3.29 : le rendu reconnaît la 3D et rend sa couverture comme la vidéo
     const r = JSON.parse(PY(`import re
 motif = ${m![1]}
 print(json.dumps([bool(re.search(motif, pt)) for pt in ("import {Decoupe} from '../formats/decoupe';", 'import {Decoupe} from "../formats/decoupe";', 'import {Pixels} from "../formats/pixels"',
-    "import {Scene3D} from '../modules/3d'", 'import {Scene3D} from "../modules/3d";', "import {Pixels} from '../formats/pixels'", "import {Quiz} from '../formats'", 'import {x} from "../formats/decoupes"')]))`));
-    expect(r).toEqual([true, true, true, true, true, true, false, false]);
+    "import {Scene3D} from '../modules/3d'", 'import {Scene3D} from "../modules/3d";', "import {Quiz} from '../formats'", 'import {x} from "../modules/3dimensions"')]))`));
+    // 3.34 : la découpe et les pixels sont photographiés dans l'atelier et peints point par point ; il ne reste que la nouveauté « Explications en 3D »
+    expect(r).toEqual([false, false, false, true, true, false, false]);
   });
   it("l'image de couverture reçoit les mêmes réglages de rendu que la vidéo (la 3D logicielle comprise)", () => {
     expect(R).toMatch(/'still', 'src\/index\.ts', 'Video', D \/ 'couverture\.jpg', [^\n]*\*nav, \*rythme\[1:\], '--image-format=jpeg', '--jpeg-quality=92'/);
@@ -429,6 +430,29 @@ print(json.dumps([R, I]))`));
       expect(r[1][1][1]).toMatch(/^La 3D a rendu une image vide : le rendu logiciel ne démarre/);
       expect(r[1][2]).toEqual([true, ""]);
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
+  });
+
+  it("3.34 : plus aucun style livré à tous n'est en 3D, l'image d'essai en 3D ne se fait donc plus ; elle revient dès qu'un style en a besoin", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "clap-334-sans-3d-"));
+    try {
+      const r = JSON.parse(PY(`import moteur, pathlib, types
+T = pathlib.Path(${J(d)}); moteur.D = T; moteur.SORTIE = T / 'moteur.json'; moteur.M = T / 'moteur'; (moteur.M / 'public').mkdir(parents=True); moteur.noter = lambda *a, **k: None
+moteur.controles = lambda: ([], []); moteur.signature = lambda: 'sig'; moteur.trois_d = lambda: False; moteur.remotion_cmd = lambda: ['remotion']; moteur.ffmpeg = lambda: ('ffmpeg', 'ffprobe')
+faits = []
+def executer(cmd, **k):
+    faits.append(k['quoi']); pathlib.Path(str([x for x in cmd if str(x).endswith(('.mp4', '.png'))][-1])).write_bytes(b'x'); return 0, ''
+moteur.executer = executer
+moteur.subprocess = types.SimpleNamespace(run=lambda *a, **k: types.SimpleNamespace(stdout=json.dumps({'streams': [{'codec_type': 'video'}, {'codec_type': 'audio'}], 'format': {'duration': '1.0'}})))
+def trois(*a): faits.append('3D'); return {'ok': False, 'duree_s': 1, 'erreur': 'x'}
+moteur.essai_3d = trois; R = [list(moteur.STYLES_3D)]
+for styles in (moteur.STYLES_3D, ('un-futur-style',)):
+    faits.clear(); moteur.STYLES_3D = styles; r = moteur.verifier(forcer_essai=True); R.append([r['ok'], r['styles_3d'], 'trois_d' in r['essai'], faits[:]])
+print(json.dumps(R))`));
+      expect(r[0]).toEqual([]); expect(r[1]).toEqual([true, null, false, ["rendu d’essai", "son de l’essai", "image de l’essai"]]);   // rien n'est refusé, rien n'est attendu
+      expect(r[2]).toEqual([true, false, true, ["rendu d’essai", "son de l’essai", "image de l’essai", "3D"]]);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+    // les trois listes disent la même chose : aucun style
+    expect(lire("app/page.html").match(/const STYLES_3D = [^\n;]*/)![0]).toBe("const STYLES_3D = []"); expect(lire("app/serveur.mjs").match(/const STYLES_3D = [^\n;]*/)![0]).toBe("const STYLES_3D = new Set([])");
   });
 
   it("une réparation écrit moteur.json au fur et à mesure, sans jamais se dire ratée tant qu'elle travaille", () => {

@@ -33,7 +33,7 @@ if A_FAIRE:
         for t in as_completed(T): f = T[t]; memo[f.stem] = {'age': age_de(f), 'fiche': t.result()}; MEMO.write_text(json.dumps(memo)); print(f.stem, flush=True)
     sys.argv = [a for a in sys.argv if not a.startswith(('ast-', 'mur-'))]
 for f in sorted(E.glob('*.png')):
-    if f.stem.endswith('-r') or f.stem.startswith('cut-'): continue   # cut-* : la découpe, rangée par ranger_decoupe.py
+    if f.stem.endswith('-r') or f.stem.startswith(('cut-', 'pix-')): continue   # cut-* : la découpe, rangée par ranger_decoupe.py ; pix-* : les pixels, par ranger_pixels.py
     age = age_de(f)
     if memo.get(f.stem, {}).get('age') == age and (S / f'{f.stem}.webp').exists() and f.stem not in sys.argv: fiches[f.stem] = memo[f.stem]['fiche']; continue
     if f.stem.startswith('decor-'):   # un décor en vraies couleurs : rangé tel quel ; la partie qui prendra une couleur au choix (son repérage) est ramenée au gris de référence ; `q` : les 4 coins d'une face où écrire

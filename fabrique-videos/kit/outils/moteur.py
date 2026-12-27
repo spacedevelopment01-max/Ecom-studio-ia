@@ -395,7 +395,7 @@ export const Essai: React.FC<{musique: string}> = ({musique}) => {
 };
 """
 
-# 3.29 : les styles en 3D livrés à tous (« La découpe satisfaisante », « Devine l'image en pixels », « Le décryptage ») se
+# 3.29 : les styles en 3D livrés à tous (à l'époque : la découpe, l'image en pixels et le décryptage) se
 # montent avec le rendu logiciel (--gl=swangle) et les pièces 3D du moteur (three, @react-three/fiber, @remotion/three). Le
 # rendu d'essai ne s'en servait que pour la nouveauté « Explications en 3D » : un ordinateur où la 3D ne démarre pas était dit
 # « prêt », et une vidéo de ces styles échouait au montage. Une image d'essai à part, après le rendu d'essai : elle ne change
@@ -422,6 +422,10 @@ export const Essai3D: React.FC = () => (
 );
 """
 ESSAI_3D = {}   # le résultat de la dernière image d'essai en 3D : {ok, duree_s, erreur?}
+# 3.34 : plus aucun style livré à tous n'est en 3D (leurs décors sont photographiés d'avance) : cette image d'essai ne se fait plus,
+# l'installation est plus courte, et un petit ordinateur a tous les styles. Un futur style en 3D s'écrit ici, et dans STYLES_3D
+# (app/page.html et app/serveur.mjs) : l'essai revient tout seul.
+STYLES_3D = ()
 
 def essai_3d(E, T, nav):
     """l'image d'essai en 3D, rendue comme une vidéo de ces styles ; rend {ok, duree_s, erreur?}. Le cube doit se voir sur l'image :
@@ -499,9 +503,9 @@ def essai():
         if os.environ.get('CLAP_GARDER_ESSAI'):   # pour regarder l'essai (mise au point)
             g = pathlib.Path(os.environ['CLAP_GARDER_ESSAI']); g.mkdir(parents=True, exist_ok=True)
             shutil.copy(fin, g / 'essai.mp4'); shutil.copy(T / 'image.png', g / 'essai.png')
-        # 3.29 : puis la 3D des styles livrés à tous ; son résultat ne change pas celui du rendu d'essai (voir ESSAI_3D_INDEX)
+        # 3.29 : puis la 3D des styles livrés à tous, s'il y en a ; son résultat ne change pas celui du rendu d'essai (voir ESSAI_3D_INDEX)
         # (avec la nouveauté « Explications en 3D », le rendu d'essai vient déjà de monter une scène en 3D avec les mêmes pièces)
-        ESSAI_3D.clear(); ESSAI_3D.update({'ok': True, 'duree_s': 0, 'par': 'rendu'} if td else essai_3d(E, T, nav))
+        ESSAI_3D.clear(); ESSAI_3D.update({'ok': True, 'duree_s': 0, 'par': 'rendu'} if td else essai_3d(E, T, nav) if STYLES_3D else {})
         if os.environ.get('CLAP_GARDER_ESSAI') and (T / 'essai-3d.png').exists(): shutil.copy(T / 'essai-3d.png', pathlib.Path(os.environ['CLAP_GARDER_ESSAI']) / 'essai-3d.png')
         return True, ''
     except Exception as x:
@@ -550,7 +554,7 @@ def verifier(rapide=False, forcer_essai=False):
     # faite avec cette installation. Ne change jamais « ok » : le reste de Clap marche sans eux
     e3 = (r['essai'] or {}).get('trois_d') if (r['essai'] or {}).get('signature') == r['signature'] else None
     r['styles_3d'] = e3.get('ok') if isinstance(e3, dict) and e3.get('ok') in (True, False) else None
-    if r['styles_3d'] is False: noter('  ⚠️ Les styles en 3D (la découpe, l’image en pixels, le décryptage) ne peuvent pas se monter sur cet ordinateur : ' + str(e3.get('erreur') or '')[:300])
+    if r['styles_3d'] is False: noter('  ⚠️ Les styles en 3D ne peuvent pas se monter sur cet ordinateur : ' + str(e3.get('erreur') or '')[:300])
     for x in details: noter('  ✗ ' + x)
     noter(('✅ Le moteur vidéo est prêt.' if r['ok'] else '❌ Le moteur vidéo n’est pas prêt : ' + ', '.join(r['manque'])))
     return r

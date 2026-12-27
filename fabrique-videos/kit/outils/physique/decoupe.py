@@ -24,7 +24,7 @@ compte (physique-faites.json).
 Les compteurs sont justes : le nombre de coupes et de morceaux vient de la même forme et de la même règle que l'image
 (moteur/public/objets/decoupe/<objet>.json, la vraie forme de l'objet ; moteur/src/formats/decoupe/morceaux.ts, casesDe).
 """
-import functools, math, pathlib, re, shutil, subprocess, sys, unicodedata
+import functools, math, pathlib, re, shutil, subprocess, sys
 import numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import commun, musique  # noqa: E402
@@ -71,12 +71,8 @@ CREDITS = {'terre': 'Sentinel-2 cloudless by EOX IT Services GmbH (Contains modi
 
 
 def lequel(mot, possibles, quoi):
-    """« Pastèque », « un citron vert », « la Terre » -> le nom que l'outil connaît ; un nom inconnu arrête tout, avec la liste"""
-    m = re.sub(r'[^a-z]', '', re.sub(r"^\s*(?:(?:une|un|les|le|la|des|du)\s+|l['’]\s*)", '', ''.join(c for c in unicodedata.normalize('NFD', str(mot).lower()) if unicodedata.category(c) != 'Mn')))
-    m = AUTREMENT.get(m, m)
-    if m not in possibles and m[:-1] in possibles: m = m[:-1]
-    if m not in possibles: sys.exit(f'{quoi} « {mot} ». Possibles : {", ".join(possibles)}')
-    return m
+    """le nom que l'outil connaît, quelle que soit la façon de l'écrire (« un citron vert », « la Terre », « Pastèque »)"""
+    return commun.lequel(mot, possibles, quoi, AUTREMENT)
 
 
 # ---------------- les morceaux (la vraie forme de l'objet, et la même règle que casesDe dans formats/decoupe/morceaux.ts) ----------------
@@ -228,9 +224,7 @@ def raccourci(x, d):
 
 
 # ---------------- le calcul ----------------
-def pas_encore(rng, possibles, faits):
-    """au hasard, mais jamais un de ceux que la chaîne vient de montrer"""
-    return str(rng.choice([x for x in possibles if x not in faits] or list(possibles)))
+pas_encore = commun.pas_encore
 
 
 def calculer(D, a, noter=True):

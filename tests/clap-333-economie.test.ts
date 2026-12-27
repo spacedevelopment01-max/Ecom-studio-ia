@@ -86,7 +86,7 @@ if (a[0] === 'render') {
   for (let i = 0; i < t.n; i++) fs.writeFileSync(p.join(a[3], 'element-' + i + '.png'), lireD('apercu-' + i + '.tsx') + JSON.stringify([t.l, t.h]));
 } else { if (lireD('apercu.tsx').includes('PLANTE')) process.exit(1); fs.writeFileSync(a[3], lireD('apercu.tsx')); }`);
   fs.writeFileSync(path.join(d, "v/medias/photo.jpg"), "x");
-  for (const [f, t] of [["v/a.tsx", "un"], ["v/b.tsx", "deux"], ["w/c.tsx", "trois"], ["w/3d.tsx", "import {X} from '../formats/pixels';"], ["w/faux.tsx", "pasDefini"], ["w/plante.tsx", "PLANTE"]]) fs.writeFileSync(path.join(d, f), t);
+  for (const [f, t] of [["v/a.tsx", "un"], ["v/b.tsx", "deux"], ["w/c.tsx", "trois"], ["w/3d.tsx", "import {X} from '../modules/3d';"], ["w/faux.tsx", "pasDefini"], ["w/plante.tsx", "PLANTE"]]) fs.writeFileSync(path.join(d, f), t);
   return d;
 }
 const apercu = (d: string, ...a: string[]) => {

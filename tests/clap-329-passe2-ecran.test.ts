@@ -537,8 +537,16 @@ describe("Clap 3.29, écran, point 10 : une erreur de travail se lit dans la sal
 
 describe("Clap 3.29, écran : les styles en 3D quand cet ordinateur ne sait pas les monter", () => {
   const sans3d = (modif?: (e: any) => void) => base((e) => { e.styles = ["dessin", "decoupe", "pixels"]; e.moteur.styles_3d = false; modif?.(e); });
-  it("« Nouvelle prise » : les trois styles sont grisés avec la raison, et la demande ne part pas", async () => {
-    const o = await ouvrir(sans3d());
+  // 3.34 : plus aucun style n'est en 3D (leurs décors sont photographiés d'avance). La page garde la règle pour un style qui le serait : l'essai en remet deux dans sa liste.
+  const ouvrir3d = async (e: any, options?: any) => { const o = await ouvrir(e, options); o.lire("STYLES_3D.length || STYLES_3D.push('decoupe', 'pixels')"); return o; };
+  it("3.34 : la découpe et les pixels se choisissent et se tournent aussi sur un ordinateur qui ne sait pas monter la 3D", async () => {
+    for (const style of ["decoupe", "pixels"]) {
+      const o = await ouvrir(sans3d(), { reponses: { "/api/demande": { id: "x", statut: "en_attente" } } }); o.G.prise_ouverte = true; o.G.prise_style = style;
+      expect(o.lire("prise()"), style).not.toMatch(/disabled|ne se monte pas/); await o.A.tournerPrise(); expect(o.appels.at(-1)![1]).toMatchObject({ type: "nouvelle_video", style });
+    }
+  });
+  it("« Nouvelle prise » : les styles en 3D sont grisés avec la raison, et la demande ne part pas", async () => {
+    const o = await ouvrir3d(sans3d());
     for (const id of ["decoupe", "pixels"]) expect(o.lire(`style3dImpossible(${JSON.stringify(id)})`), id).toBe(true);
     expect(o.lire("style3dImpossible('decryptage')")).toBe(false);   // 3.34 : ses décors sont calculés d'avance, il se monte partout
     expect(o.lire("style3dImpossible('dessin')")).toBe(false);
@@ -553,23 +561,23 @@ describe("Clap 3.29, écran : les styles en 3D quand cet ordinateur ne sait pas 
     expect(o.toasts[0]).toMatch(/^\[erreur\] « .+ » ne se monte pas sur cet ordinateur : choisis un autre style\.$/);
   });
   it("une idée de la réserve dans un de ces styles ne se tourne pas non plus", async () => {
-    const o = await ouvrir(sans3d((e) => { e.idees = [{ id: "i1", titre: "Une pastèque", style: "decoupe", categorie: null, accroche: "Regarde." }]; }));
+    const o = await ouvrir3d(sans3d((e) => { e.idees = [{ id: "i1", titre: "Une pastèque", style: "decoupe", categorie: null, accroche: "Regarde." }]; }));
     await o.A.tournerIdee({ dataset: { id: "i1" } });
     expect(o.appels).toHaveLength(0);
     expect(o.toasts[0]).toMatch(/ne se monte pas sur cet ordinateur/);
   });
   it("le choix du style d'une idée de la réserve grise aussi ces styles, avec la raison", async () => {
     const X = "{id: 'i1', titre: 'Une pastèque', style: 'echappe', categorie: null}";
-    const o = await ouvrir(sans3d((e) => { e.styles = ["echappe", "decoupe", "course"]; }));
+    const o = await ouvrir3d(sans3d((e) => { e.styles = ["echappe", "decoupe", "course"]; }));
     const h = o.lire(`choixStyleIdee(${X})`) as string;
     expect(h).toMatch(/<option value="decoupe" *disabled>[^<]+ \(ne se monte pas sur cet ordinateur\)<\/option>/);
     expect(h).toMatch(/<option value="course" *>[^<(]+<\/option>/);
-    const sait = await ouvrir(sans3d((e) => { e.styles = ["echappe", "decoupe", "course"]; e.moteur.styles_3d = true; }));
+    const sait = await ouvrir3d(sans3d((e) => { e.styles = ["echappe", "decoupe", "course"]; e.moteur.styles_3d = true; }));
     expect(sait.lire(`choixStyleIdee(${X})`)).not.toContain("disabled");
   });
   it("moteur qui sait (true) ou qui ne sait pas encore (null) : rien ne change", async () => {
     for (const s of [true, null, undefined]) {
-      const o = await ouvrir(sans3d((e) => { e.moteur.styles_3d = s; }), { reponses: { "/api/demande": { id: "x", statut: "en_attente" } } });
+      const o = await ouvrir3d(sans3d((e) => { e.moteur.styles_3d = s; }), { reponses: { "/api/demande": { id: "x", statut: "en_attente" } } });
       o.G.prise_style = "decoupe";
       expect(o.lire("prise()")).not.toContain("ne se monte pas sur cet ordinateur");
       await o.A.tournerPrise();

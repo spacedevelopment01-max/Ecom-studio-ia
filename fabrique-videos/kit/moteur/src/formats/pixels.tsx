@@ -1,214 +1,93 @@
-// « Devine l'image en pixels » (style pixels), sans voix. Une vraie photo posée sur un bloc, sur une planche en bois ; chaque
-// coup de couteau coupe UNE bande en deux, l'une après l'autre en avançant sur le bloc (les colonnes de gauche à droite, puis
-// les lignes du haut vers le bas), et chaque carré prend la couleur moyenne de la photo à cet endroit : 1 carré, puis 2, 4,
-// 6, 8, 12, 16, 20… jusqu'à 16 384 en 254 coups. On devine de plus en plus, puis la photo nette apparaît avec la réponse.
-// Les compteurs (coupes et pixels) et les coupes viennent de outils/physique/pixels.py, qui calcule tout : medias/pixels.json
-// (chaque coup : son axe, sa place en 128es, son temps), medias/pixels.bin (la photo en 128 × 128 carrés, d'où se tire la
-// moyenne de chaque bande), medias/pixels.jpg (la photo nette).
+// « Devine l'image en pixels » (style « pixels »), sans voix. Une vraie table vue d'en haut (une confiserie, une savonnerie, un goûter, un atelier de
+// mosaïque, une chocolaterie, un coin bricolage) ; dessus, un pavé de matière colorée qu'un long couteau coupe bande par bande. Chaque petit carré
+// prend la couleur moyenne de la photo à cet endroit : 1, 2, 4, 6, 8, 12, 16… jusqu'à 16 384 en 254 coups. On devine de plus en plus, puis les carrés
+// se retournent, la photo nette apparaît, et la plaque de la réponse tombe sur la question.
+//
+// Tout le calcul est fait par outils/physique/pixels.py : medias/pixels.json (chaque coup : son axe, sa place en 128es, son temps ; la table, le couteau),
+// medias/pixels.bin (la photo en 128 × 128 carrés), medias/pixels.jpg (la photo nette).
 // Dans plans.tsx :  import {Pixels} from '../formats/pixels';   export const PLANS = [[0, <duree>, () => <Pixels />]];
-// Rendu 3D : outils/rendu.py passe --gl=swangle tout seul quand plans.tsx importe '../formats/pixels'.
-// 3.34 : chaque coup écarte les carrés, qui ondulent puis se resserrent ; la caméra suit la lame ; une jauge dit ce qui reste avant la réponse ;
-// à la fin les carrés sautent en vague depuis le milieu, la lumière passe et la photo apparaît sous les confettis.
-import React, {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
-import {AbsoluteFill, useCurrentFrame, Easing, staticFile, delayRender, continueRender} from 'remotion';
-import {ThreeCanvas} from '@remotion/three';
-import {useThree} from '@react-three/fiber';
-import * as THREE from 'three';
-import {hasard, useDonnees, useOctets} from './physique';
-import {AMBIANCES, texBois, Lumiere, geoLame} from './cuisine';
-import {Cuisine, Eclabousses, LameAcier, Planche, texCube, type Coup} from './cuisine';
-import {Eclat, Rayons, TitreVivant, pose as elan} from '../vie';
+//
+// Aucune 3D de la carte graphique : les tables, les panneaux, les couteaux et les plaques sont photographiés dans l'atelier (fabrique-videos/atelier3d/carres.py) ;
+// le pavé est peint point par point (formats/pixels/). Aucune lueur, aucun halo, aucun rayon : seulement le jour de la fenêtre.
+// La réponse n'est jamais visible avant la fin, et les compteurs disent vrai : ils comptent ce que l'on voit.
+import React, {useEffect, useLayoutEffect, useRef, useState} from 'react';
+import {AbsoluteFill, continueRender, delayRender, staticFile, useCurrentFrame} from 'remotion';
+import {imageDe, toileDe, useImages} from '../relief';
+import {Mots} from '../toile';
+import {poser} from './peintre';
+import {IPS, useDonnees, useOctets} from './physique';
+import {BRICOLAGE, usePolicesA} from './trait';
+import {couleurs, peindrePave, ZONE} from './pixels/carres';
+import {AVANCE, FINI, lesMiettes, peindreFin, peindreMiettes, preparerFin, type Fin, type Miette} from './pixels/fin';
+import {instant} from './pixels/geste';
+import {peindreLame, poseA, preparer, type Photo, type Pose} from './pixels/lame';
+import {AVANT, ecrireQuestion, LIBELLES, peindreComptes, plaque, question as lignesQuestion, reperes, reponse as lignesReponse, TABLES, TAILLE_LIBELLE, type Table} from './pixels/panneau';
+import {borne, contact, doux, sommes, type Etape} from './pixels/table';
 
-const L = 1080, H = 1920, IPS = 30;
-const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
-const mix = (a: number, b: number, k: number) => a + (b - a) * k;
-const COTE = 3.2, HAUT = 0.42;   // le bloc : 3,2 de côté, 0,42 de haut
-const FIN = 128;                 // la grille la plus fine : 128 × 128
-// le geste d'un coup (mêmes valeurs que outils/physique/pixels.py) : la lame glisse jusqu'à la bande, descend sur le bloc, le
-// traverse (TRAVERSE de son coup, le temps du son qui tranche), touche la planche à CONTACT, puis remonte
-const GLISSE = 0.3, CONTACT = 0.65, TRAVERSE = 0.2;
+export type ScenePixels = {format: 'pixels'; graine: number; ambiance: string; couteau?: string; question: string; reponse: string; chute?: string | null; duree: number; revele: number; balancement?: number; etapes: Etape[]};
+export const COUTEAUX = ['confiseur', 'sujihiki'];
+/** la table et le couteau de cette vidéo (les vidéos d'avant nommaient une planche) */
+export const choisir = (S: ScenePixels) => ({nom: TABLES[S.ambiance] ? S.ambiance : AVANT[S.ambiance] || 'confiserie', couteau: COUTEAUX.includes(S.couteau || '') ? S.couteau! : COUTEAUX[S.graine % 2]});
+const PHOTO = 'courante/medias/pixels.jpg', adresses = (S: ScenePixels) => { const c = choisir(S); return [`objets/pixels/table-${c.nom}.webp`, `objets/pixels/plaque-${c.nom}.webp`, `objets/pixels/lame-${c.couteau}-x.webp`, `objets/pixels/lame-${c.couteau}-z.webp`, PHOTO]; };
 
-type Etape = {nx: number; nz: number; coupes: number; pixels: number; t: number; d?: number; axe?: 'x' | 'z'; cut?: number};
-export type ScenePixels = {format: 'pixels'; graine: number; ambiance: 'noyer' | 'ardoise' | 'lin'; question: string; reponse: string;
-	chute?: string | null; duree: number; revele: number; balancement: number; etapes: Etape[]};
-type Amb = typeof AMBIANCES.noyer;
+/* ---------- ce qu'il faut avoir lu avant de peindre : la place de chaque photo de l'atelier ---------- */
+type Places = {lames: Record<string, Record<'x' | 'z', [number, number, number]>>; plaques: Record<string, [number, number, number, number]>};
+let PLACES: Places | null = null, ENCOURS: Promise<void> | null = null;
+const usePlaces = () => { const [, bouge] = useState(0); useEffect(() => { let la = true; if (!PLACES) (ENCOURS = ENCOURS || fetch(staticFile('objets/pixels/places.json')).then((r) => { if (!r.ok) throw new Error('Il manque un fichier au style pixels : places.json'); return r.json(); }).then((x) => { PLACES = x as Places; })).then(() => { if (la) bouge((v) => v + 1); }); return () => { la = false; }; }, []); return PLACES !== null; };
+const points = (nom: string, cote?: number): ImageData => { const im = imageDe(nom)! as HTMLImageElement, c = toileDe(cote || im.width, cote || im.height), g = c.getContext('2d', {willReadFrequently: true})!; g.drawImage(im, 0, 0, c.width, c.height); return g.getImageData(0, 0, c.width, c.height); };
 
-/** l'étape visible au temps t : la bande se coupe quand la lame touche la planche */
-const contact = (e: Etape) => e.t + (e.d || 0) * CONTACT;
-function etapeA(S: ScenePixels, t: number) { let i = 0; for (let k = 1; k < S.etapes.length; k++) if (t >= contact(S.etapes[k])) i = k; else break; return i; }
-
-/** les bords des bandes après i coups, en 128es (colonnes bx de gauche à droite, lignes bz du haut vers le bas) */
-function bords(S: ScenePixels, i: number) {
-	const bx = [0, FIN], bz = [0, FIN];
-	for (let k = 1; k <= i; k++) {
-		const e = S.etapes[k], b = e.axe === 'x' ? bx : bz, c = e.cut || 0;
-		let j = 0; while (j < b.length && b[j] < c) j++;
-		b.splice(j, 0, c);
-	}
-	return {bx, bz};
-}
-
-/** les sommes cumulées de la photo 128 × 128 : la moyenne de n'importe quelle bande en quatre lectures */
-function sommes(oct: Uint8Array) {
-	const W = FIN + 1, s = new Float64Array(W * W * 3);
-	for (let z = 0; z < FIN; z++) for (let x = 0; x < FIN; x++) for (let c = 0; c < 3; c++) {
-		const i = ((z + 1) * W + (x + 1)) * 3 + c;
-		s[i] = oct[(z * FIN + x) * 3 + c] + s[(z * W + x + 1) * 3 + c] + s[((z + 1) * W + x) * 3 + c] - s[(z * W + x) * 3 + c];
-	}
-	return s;
-}
-function moyenne(s: Float64Array, x0: number, x1: number, z0: number, z1: number, c: number) {
-	const W = FIN + 1, a = (x1 - x0) * (z1 - z0);
-	return (s[(z1 * W + x1) * 3 + c] - s[(z0 * W + x1) * 3 + c] - s[(z1 * W + x0) * 3 + c] + s[(z0 * W + x0) * 3 + c]) / a;
-}
-
-/** la photo nette (pour la fin) ; le rendu attend qu'elle soit chargée */
-function usePhoto(): THREE.Texture | null {
-	const [tex, setTex] = useState<THREE.Texture | null>(null);
-	const [h] = useState(() => delayRender('photo pixels'));
-	useEffect(() => {
-		new THREE.TextureLoader().load(staticFile('courante/medias/pixels.jpg'), (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; setTex(t); continueRender(h); },
-			undefined, () => continueRender(h));
-	}, [h]);
-	return tex;
-}
-
-/** la caméra se penche vers la bande qu'on coupe, tourne lentement, encaisse chaque coup, puis plonge sur l'image à la réponse. `saut` est le
- *  saut de la version décalée (0 → 1 à la révélation) : elle fonce alors vers la photo et tremble un instant */
-const Camera: React.FC<{t: number; b: number; saut?: number; secousse?: number; vers: [number, number]; coup: number; fin: number}> = ({t, b, saut = 0, secousse = 0, vers, coup, fin}) => {
-	const {camera} = useThree();
-	useLayoutEffect(() => {
-		const c = camera as THREE.PerspectiveCamera, z = (1 - 0.1 * saut) * (1 - 0.055 * fin), tr = secousse * 0.06 + coup * 0.02, az = Math.sin(t * 0.32 + b) * 0.13 * (1 - 0.75 * fin);
-		const y = (8.6 + Math.sin(t * 0.35 + b) * 0.1 + 0.95 * fin) * z, prof = (5.6 - 1.5 * fin) * z + 0.25 * (1 - z), cx = vers[0] * 0.16 * (1 - fin), cz = vers[1] * 0.1 * (1 - fin);
-		c.position.set(Math.sin(az) * prof + cx * 1.6 + Math.sin(t * 61) * tr, y + Math.sin(t * 47) * tr, Math.cos(az) * prof + cz);
-		c.fov = 38; c.near = 0.1; c.far = 100;
-		// 3.33 : l'image monte de 70 px : le compteur tient au-dessus de la légende des applications
-		c.lookAt(cx, 0, 0.25 + cz); c.setViewOffset(L, H, 0, 70, L, H); c.updateProjectionMatrix(); c.updateMatrixWorld();
-	});
-	return null;
+/* ---------- la vidéo prête à peindre ---------- */
+type Prete = {S: ScenePixels; T: Table; fond: HTMLCanvasElement; plaque: HTMLCanvasElement; boite: number[]; lames: Record<'x' | 'z', Photo>; som: Float64Array; M: Miette[]; fin: Fin | null; O: Uint32Array; vu: Uint8ClampedArray};
+const PRETES = new Map<string, Prete>(), MX = 40, MY = 71;
+const dresser = (S: ScenePixels, octets: ArrayBuffer, question: string, reponse: string): Prete => {
+  const {nom, couteau} = choisir(S), cle = [S.graine, nom, couteau, S.duree, question, reponse].join('|'), deja = PRETES.get(cle); if (deja) return deja; const T = TABLES[nom], A = adresses(S), P = PLACES!, boite = P.plaques[nom];
+  const fond = toileDe(1080 + 2 * MX, 1920 + 2 * MY), g = fond.getContext('2d')!; g.imageSmoothingQuality = 'high'; g.drawImage(imageDe(A[0])!, 0, 0, fond.width, fond.height); g.translate(MX, MY); ecrireQuestion(g, question, T);
+  const lame = (i: number, s: 'x' | 'z') => { const d = points(A[i]), [x, y, k] = P.lames[couteau][s]; return preparer(d.data, d.width, d.height, x, y, k); }, som = sommes(new Uint8Array(octets)), O = new Uint32Array(ZONE.l * ZONE.h);
+  const V: Prete = {S, T, fond, plaque: plaque(imageDe(A[1])!, boite, reponse, T), boite, lames: {x: lame(2, 'x'), z: lame(3, 'z')}, som, M: lesMiettes(S.etapes, som, S.revele), fin: null, O, vu: new Uint8ClampedArray(O.buffer)}; if (PRETES.size > 1) PRETES.clear(); PRETES.set(cle, V); return V;
 };
+const laFin = (V: Prete): Fin => V.fin || (V.fin = preparerFin(V.S.etapes, couleurs(V.S.etapes, V.som, V.S.etapes.length - 1, 1).C, new Uint32Array(points(PHOTO, 1024).data.buffer), 1024, V.T.carre));
 
-/** le couteau du coup c : il glisse jusqu'à sa bande, descend, traverse le bloc, touche la planche et remonte. Les colonnes se
- *  coupent lame de face vers le fond, manche vers soi ; les lignes, lame en travers, manche à gauche (comme la référence). */
-const Couteau: React.FC<{S: ScenePixels; c: number; t: number}> = ({S, c, t}) => {
-	const long = COTE + 0.9, lame = useMemo(() => geoLame(long), [long]);
-	const e = S.etapes[c], d = e.d || 0.5, k = (t - e.t) / d;
-	const v = ((e.cut || 0) / FIN - 0.5) * COTE;
-	const p = S.etapes[c - 1], avant = c > 1 && p.axe === e.axe ? ((p.cut || 0) / FIN - 0.5) * COTE : -COTE / 2 - 0.5;
-	const haut = HAUT + clamp(d * 1.3, 0.1, 1.2);   // la lame se lève moins quand les coups se serrent
-	let x = v, y: number, part = 0;
-	if (k < GLISSE) { x = mix(avant, v, Easing.inOut(Easing.quad)(clamp(k / GLISSE))); y = haut; }
-	else if (k < CONTACT - TRAVERSE) y = mix(haut, HAUT, Easing.in(Easing.quad)((k - GLISSE) / (CONTACT - TRAVERSE - GLISSE)));
-	else if (k < CONTACT) y = mix(HAUT, 0, (k - CONTACT + TRAVERSE) / TRAVERSE);
-	else if (k <= 1) y = mix(0, haut, Easing.out(Easing.quad)((k - CONTACT) / (1 - CONTACT)));
-	else { y = haut + (t - e.t - d) * 2.5; part = Math.pow(Math.max(0, t - e.t - d), 1.6) * 34; }   // après le dernier coup, le couteau s'en va vite, par le côté de son manche
-	if (part > 9) return null;
-	const vite = k > CONTACT - TRAVERSE - 0.1 && k < CONTACT + 0.12 ? 1 : 0.25;
-	const piece = <group scale={1.25}><LameAcier lame={lame} long={long} glisse={0.15 + k * 0.5 + v * 0.1} trainee={[[0.1 * vite * haut, 0.24 * vite], [0.22 * vite * haut, 0.12 * vite]]} /></group>;
-	// la lame penche un peu autour de son fil (qui reste sur la ligne de coupe) : on voit sa face, qui prend la lumière
-	return e.axe === 'x'
-		? <group position={[x, y, -COTE / 2 - 0.45 + part]} rotation={[0, -Math.PI / 2, 0]}><group rotation={[0.8, 0, 0]}>{piece}</group></group>
-		: <group position={[COTE / 2 + 0.45 - part, y, x]} rotation={[0, Math.PI, 0]}><group rotation={[0.75, 0, 0]}>{piece}</group></group>;
+/** la caméra ne bouge pas pendant qu'on coupe : on devine. À la réponse, elle avance doucement ; dans la version décalée, elle bondit et tremble */
+const cadre = (S: ScenePixels, t: number) => { const u = t - S.revele; if (u <= 0) return {z: 1, dx: 0, dy: 0}; const lent = .045 * doux(u / Math.max(1, S.duree - S.revele)); if (!S.chute) return {z: 1 + lent, dx: 0, dy: 0}; const k = borne(u / .16), r = Math.exp(-u / .16); return {z: 1 + lent + .10 * (1 - (1 - k) ** 3) + .05 * r * Math.sin(u * 34), dx: 9 * r * Math.sin(u * 61), dy: 9 * r * Math.sin(u * 47)}; };
+const PRISES = [-.5, -.25, 0, .25, .5], OBTURE = .3 / IPS, TOMBE = .10, ARRIVE = .20, MONTE = 9;     // la plaque tombe un instant après la réponse, un peu plus haut que la question : les deux mots des compteurs restent lisibles
+export type Vu = {coupes: number; pixels: number; fini: boolean};
+let TAMPON: HTMLCanvasElement | null = null;
+
+export const peindrePixels = (g: CanvasRenderingContext2D, S: ScenePixels, octets: ArrayBuffer, t: number, image: number, question: string, reponse: string): Vu => {
+  const V = dresser(S, octets, question, reponse), E = S.etapes, u = t - S.revele + AVANCE, F = cadre(S, t), I = instant(E, t), av = instant(E, t - 1 / IPS).pixels, gros = F.z !== 1 || F.dx !== 0 || F.dy !== 0;
+  let p = g; if (gros) { if (!TAMPON) TAMPON = toileDe(1080 + 2 * MX, 1920 + 2 * MY); p = TAMPON.getContext('2d', {alpha: false})!; p.setTransform(1, 0, 0, 1, MX, MY); }     // quand la caméra bouge, tout se peint d'abord à sa taille, avec sa marge
+  const tombe = S.revele + TOMBE + ARRIVE, choc = t >= tombe ? Math.round(5 * Math.exp(-(t - tombe) / .06) * Math.cos((t - tombe) * 58)) : 0, dy = u < 0 ? I.dy : choc;
+  p.globalAlpha = 1; p.save(); p.translate(0, dy); p.imageSmoothingEnabled = false; p.drawImage(V.fond, -MX, -MY); p.imageSmoothingEnabled = true; p.imageSmoothingQuality = 'medium';
+  peindreComptes(p, V.T, I.coupes, I.pixels, I.pixels - av > 9 && I.pixels > 100 && I.coupes < E.length - 1 ? I.pixels - av : 0, image);
+  let bande: [number, number];
+  if (u <= 0) bande = peindrePave(V.O, V.T.carre, couleurs(E, V.som, I.i, I.k), I.G); else { peindreFin(V.O, laFin(V), u); bande = [60, ZONE.h - 1]; }
+  const a = bande[0], b = bande[1]; poser(p, 'pave', {x: ZONE.x, y: ZONE.y + a, l: ZONE.l, h: b - a + 1, d: V.vu.subarray(a * ZONE.l * 4, (b + 1) * ZONE.l * 4), q: 1});
+  peindreMiettes(p, V.M, t, V.T.carre === 'gelee');
+  const L = I.pose ? PRISES.map((d) => poseA(E, t + d * OBTURE * 2)).filter((q): q is Pose => q !== null) : []; if (L.length) poser(p, 'lame', peindreLame(V.lames, L, V.O));
+  const w = (t - S.revele - TOMBE) / ARRIVE;
+  if (w >= 0) {     // la plaque de la réponse, jetée sur la question
+    const [x, y, l, h] = V.boite, k = Math.min(1, w), z = 1 + .75 * (1 - k * k), apres = w > 1 ? .028 * Math.exp(-(w - 1) * ARRIVE / .07) * Math.sin((w - 1) * ARRIVE * 48) : 0; p.save(); p.translate(x + l / 2 + 30 * (1 - k), y + h / 2 - MONTE - 160 * (1 - k * k)); p.rotate(-.10 * (1 - k)); p.scale(z + apres, z - apres); p.drawImage(V.plaque, -l / 2, -h / 2); p.restore();
+  }
+  p.restore();
+  if (gros) { const cx = 540, cy = 905; g.globalAlpha = 1; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'medium'; g.drawImage(TAMPON!, cx - (cx + MX) * F.z + F.dx, cy - (cy + MY) * F.z + F.dy, (1080 + 2 * MX) * F.z, (1920 + 2 * MY) * F.z); }
+  return {coupes: I.coupes, pixels: I.pixels, fini: w >= 1};
 };
+/** pour les contrôles : tout ce qui se calcule sans peindre */
+export const mecaniquePixels = {choisir, adresses, instant, cadre, contact, FINI, AVANCE, TOMBE, ARRIVE};
 
-const Monde: React.FC<{S: ScenePixels; t: number; som: Float64Array; photo: THREE.Texture | null; amb: Amb}> = ({S, t, som, photo, amb}) => {
-	const i = etapeA(S, t), e = S.etapes[i];
-	const bois = useMemo(() => texBois(amb), [amb]), cube = useMemo(() => texCube(false), []);
-	const u0 = COTE / FIN, dtCoup = i > 0 ? t - contact(e) : 9, cut = i > 0 ? ((e.cut || 0) / FIN - 0.5) * COTE : 0, fin = elan((t - S.revele) / 0.9), dtFin = t - S.revele + 0.16;
-	// les miettes de chaque coup : elles ont la vraie couleur des carrés qu'on vient de couper
-	const coups = useMemo<Coup[]>(() => S.etapes.slice(1).map((q) => { const v = ((q.cut || 0) / FIN - 0.5) * COTE; return {t: contact(q), x: q.axe === 'x' ? v : 0, y: HAUT, z: q.axe === 'x' ? 0 : v, lx: q.axe === 'x' ? 0.04 : COTE, lz: q.axe === 'x' ? COTE : 0.04}; }), [S]);
-	const miettes = useMemo(() => [[0, 43, 0, 43], [43, 86, 43, 86], [86, 128, 20, 80], [20, 80, 86, 128]].map(([a, b, c, d]) => '#' + new THREE.Color().setRGB(moyenne(som, a, b, c, d, 0) / 255, moyenne(som, a, b, c, d, 1) / 255, moyenne(som, a, b, c, d, 2) / 255, THREE.SRGBColorSpace).getHexString()), [som]);
-	const inst = useRef<THREE.InstancedMesh>(null);
-	useLayoutEffect(() => {
-		const im = inst.current; if (!im) return;
-		const {bx, bz} = bords(S, i), ob = new THREE.Object3D(), c = new THREE.Color(), u = u0;
-		// le coup écarte les carrés de part et d'autre (moins quand les coups se serrent), une petite vague s'en va, puis tout se resserre
-		const ampli = 0.085 * Math.min(1, (e.d || 0.4) / 0.35), ouvre = ampli * Math.exp(-dtCoup / 0.13), onde = 0.16 * Math.min(1, (e.d || 0.4) / 0.3) * Math.exp(-dtCoup / 0.22);
-		let n = 0;
-		for (let j = 0; j + 1 < bz.length; j++) for (let k = 0; k + 1 < bx.length; k++, n++) {
-			const cw = (bx[k + 1] - bx[k]) * u, cd = (bz[j + 1] - bz[j]) * u;
-			const jx = Math.min(0.03, cw * 0.12), jz = Math.min(0.03, cd * 0.12);   // les rainures du couteau
-			const px = -COTE / 2 + (bx[k] + bx[k + 1]) / 2 * u, pz = -COTE / 2 + (bz[j] + bz[j + 1]) / 2 * u, loin = (e.axe === 'x' ? px : pz) - cut, bord = Math.exp(-Math.abs(loin) / 0.9);
-			let dy = onde * bord * Math.sin(Math.max(0, dtCoup * 17 - Math.abs(loin) * 3.2));
-			// la réponse : les carrés sautent en vague depuis le milieu, et se reposent pile quand la photo est nette
-			if (dtFin > 0) { const q = dtFin - Math.hypot(px, pz) * 0.12; if (q > 0 && q < 0.42) dy += 0.55 * Math.sin((q / 0.42) * Math.PI) * (0.7 + 0.6 * hasard(n)); }
-			ob.position.set(px + (e.axe === 'x' ? Math.sign(loin) * ouvre * (0.4 + 0.6 * bord) : 0), HAUT / 2 + dy, pz + (e.axe === 'z' ? Math.sign(loin) * ouvre * (0.4 + 0.6 * bord) : 0));
-			ob.scale.set(cw - jx, HAUT, cd - jz); ob.updateMatrix(); im.setMatrixAt(n, ob.matrix);
-			c.setRGB(moyenne(som, bx[k], bx[k + 1], bz[j], bz[j + 1], 0) / 255, moyenne(som, bx[k], bx[k + 1], bz[j], bz[j + 1], 1) / 255,
-				moyenne(som, bx[k], bx[k + 1], bz[j], bz[j + 1], 2) / 255, THREE.SRGBColorSpace);
-			im.setColorAt(n, c);
-		}
-		im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
-	});
-	// le coup en cours : le dernier commencé (avant le premier, le couteau attend au-dessus du bloc)
-	let c = 1; for (let k = 1; k < S.etapes.length; k++) if (t >= S.etapes[k].t) c = k; else break;
-	const net = clamp((t - S.revele - 0.3) / 0.45);
-	const co = S.etapes[c], vCo = ((co.cut || 0) / FIN - 0.5) * COTE, pCo = S.etapes[c - 1], avCo = c > 1 && pCo.axe === co.axe ? ((pCo.cut || 0) / FIN - 0.5) * COTE : 0, kCo = elan((t - co.t) / Math.max(0.12, (co.d || 0.4) * 0.6)), suit = mix(avCo, vCo, kCo) * clamp((co.d || 0) / 0.2);
-	const choc = i > 0 ? Math.exp(-dtCoup / 0.07) * Math.min(1, (e.d || 0.4) / 0.3) : 0;
-	return <>
-		<Camera t={t} b={S.balancement} vers={co.axe === 'x' ? [suit, 0] : [0, suit]} coup={choc} fin={fin} saut={S.chute ? Easing.out(Easing.back(1.8))(clamp((t - S.revele) / 0.45)) : 0}
-			secousse={S.chute ? clamp(1 - (t - S.revele) / 0.4) * (t >= S.revele ? 1 : 0) : 0} />
-		<color attach="background" args={[amb.fond]} />
-		<hemisphereLight args={['#fff3e6', '#4a3426', 1.05]} />
-		<ambientLight intensity={0.35} />
-		<Lumiere />
-		<directionalLight position={[4, 3.2, -4.5]} intensity={1.1} color={S.ambiance === 'ardoise' ? '#a9d6ff' : '#ffc890'} />
-		<Cuisine ambiance={amb === AMBIANCES.noyer ? 'noyer' : S.ambiance} mur={false} />
-		<Planche larg={5.2} prof={4.6} bois={bois} />
-		<instancedMesh key={i} ref={inst} args={[undefined as any, undefined as any, e.nx * e.nz]} castShadow receiveShadow frustumCulled={false}>
-			<boxGeometry args={[1, 1, 1]} />
-			<meshStandardMaterial roughness={0.42} map={e.nx * e.nz <= 260 ? cube : null} />
-		</instancedMesh>
-		<Eclabousses coups={coups} t={t} couleurs={miettes} parCoup={8} taille={0.045} force={0.8} brillant={false} />
-		{photo && net > 0 && <mesh position={[0, HAUT + 0.006, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-			<planeGeometry args={[COTE, COTE]} /><meshBasicMaterial map={photo} transparent opacity={net} toneMapped={false} />
-		</mesh>}
-		<Couteau S={S} c={c} t={Math.max(t, S.etapes[1].t)} />
-	</>;
-};
-
-const ombre = (a: Amb, f = 1) => a === AMBIANCES.lin ? `0 ${4 * f}px ${18 * f}px rgba(255,255,255,0.8)` : `0 ${6 * f}px ${26 * f}px rgba(0,0,0,0.7)`;
-const nb = (v: number) => v.toLocaleString('fr-FR').replace(/ | /g, ' ');
-
-/** La vidéo entière, en un seul plan (de 0 à la durée de config.json). question / reponse changent les textes du calcul. */
+/** La vidéo entière (un seul plan, de 0 à la durée de config.json). La question, la réponse et la chute se changent ici sans refaire le calcul. */
 export const Pixels: React.FC<{question?: string; reponse?: string; chute?: string}> = ({question, reponse, chute}) => {
-	const S = useDonnees<ScenePixels>('pixels.json');
-	const bin = useOctets('pixels.bin');
-	const photo = usePhoto();
-	const t = useCurrentFrame() / IPS;
-	const som = useMemo(() => (bin ? sommes(new Uint8Array(bin)) : null), [bin]);
-	if (!S || !som) return null;
-	const amb = AMBIANCES[S.ambiance] || AMBIANCES.noyer, e = S.etapes[etapeA(S, t)];
-	// la question s'efface d'abord (0,12 s), puis la réponse saute à sa place : jamais les deux mêlées
-	const efface = clamp((t - S.revele) / 0.12), r = clamp((t - S.revele - 0.12) / 0.35), saut = r < 1 ? Easing.out(Easing.back(2.2))(r) : 1;
-	const q = (question || S.question).toUpperCase(), rep = (chute || S.chute || reponse || S.reponse).toUpperCase();
-	const tf = rep.length <= 12 ? 124 : rep.length <= 20 ? 104 : rep.length <= 30 ? 88 : 76;   // une chute plus longue tient sur deux lignes
-	const nE = etapeA(S, t), dtE = nE ? t - contact(e) : 9, saute = Math.exp(-dtE / 0.07) * Math.min(1, (e.d || 0.4) / 0.25), reste = clamp(t / S.revele), dtR = t - S.revele, clair = amb === AMBIANCES.lin;
-	return <AbsoluteFill style={{background: amb.fond}}>
-		<AbsoluteFill>
-			<ThreeCanvas width={L} height={H} shadows gl={{antialias: true} as any} dpr={1} camera={{position: [0, 8.6, 5.6], fov: 38}}
-				onCreated={({gl}) => { gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.1; }}>
-				<Monde S={S} t={t} som={som} photo={photo} amb={amb} />
-			</ThreeCanvas>
-		</AbsoluteFill>
-		<AbsoluteFill style={{background: `linear-gradient(180deg, ${amb.voile}0.55) 0%, ${amb.voile}0) 24%, ${amb.voile}0) 66%, ${amb.voile}0.6) 100%)`}} />
-		{/* l'éclair de la réponse, la lumière qui tourne derrière elle et les confettis */}
-		{dtR > 0 && <div style={{position: 'absolute', inset: 0, background: clair ? '#fff' : '#fff3d6', opacity: 0.55 * Math.pow(clamp(1 - dtR / 0.35), 2)}} />}
-		{dtR > 0 && <Rayons t={t} x={540} y={270} r={620} couleur={amb.mot} force={0.5 * clamp(dtR / 0.4)} />}
-		{dtR > 0 && <Eclat t={dtR - 0.05} x={540} y={800} taille={1.7} couleurs={[amb.mot, '#ffffff', '#ffbe5c', '#ff6b4a', '#7fd1ff']} />}
-		{/* la jauge : ce qui reste avant la réponse */}
-		<div style={{position: 'absolute', top: 196, left: 240, width: 600, height: 12, borderRadius: 9, background: clair ? 'rgba(60,40,25,.18)' : 'rgba(255,255,255,.2)', overflow: 'hidden', opacity: 1 - efface}}><div style={{width: `${(100 * reste).toFixed(2)}%`, height: '100%', borderRadius: 9, background: reste > 0.82 ? '#ff5a3c' : amb.mot, opacity: reste > 0.82 ? 0.75 + 0.25 * Math.sin(t * 16) : 1}} /></div>
-		{/* la question, en haut, sous les onglets des applications ; la réponse prend sa place à la fin */}
-		<div style={{position: 'absolute', top: 230, left: 60, width: L - 120, textAlign: 'center', fontFamily: 'Inter, sans-serif', fontWeight: 900, fontSize: 76, lineHeight: 1.08,
-			color: amb.texte, letterSpacing: 1, textShadow: ombre(amb), opacity: 1 - efface, transform: `scale(${(1 + (reste > 0.82 ? 0.025 * Math.sin(t * 8) : 0)).toFixed(4)})`}}><TitreVivant texte={q} t={t} couleur={amb.texte} vive={amb.mot} /></div>
-		{r > 0 && <div style={{position: 'absolute', top: tf >= 124 ? 205 : 192, left: 40, width: L - 80, textAlign: 'center', fontFamily: 'Inter, sans-serif', fontWeight: 900, fontSize: tf, lineHeight: 1.02,
-			color: amb.mot, textShadow: ombre(amb, 1.3), transform: `scale(${(0.4 + 0.6 * saut) * (1 + 0.012 * Math.sin(t * 3.4))}) rotate(${(-1.6 * (1 - saut)).toFixed(2)}deg)`}}>{rep}</div>}
-		{/* 3.33 : le compteur au-dessus de 1500 (la légende de TikTok le cachait), sur un fond sombre : il se lit sur tous les bois */}
-		<div style={{position: 'absolute', top: 1296, width: L, display: 'flex', justifyContent: 'center', fontFamily: 'Inter, sans-serif'}}>
-			<div style={{padding: '16px 44px 12px', borderRadius: 34, background: 'linear-gradient(180deg, rgba(38,29,22,.86), rgba(14,10,8,.86))', boxShadow: `inset 0 2px 0 rgba(255,255,255,.16), 0 18px 44px rgba(0,0,0,.4), 0 0 ${(46 * saute).toFixed(0)}px rgba(255,190,92,${(0.55 * saute).toFixed(2)})`, textAlign: 'center', transform: `translateY(${(-9 * saute).toFixed(1)}px) scale(${(1 + 0.045 * saute).toFixed(4)})`}}>
-				<div style={{fontWeight: 800, fontSize: 40, color: '#fff', opacity: 0.9, letterSpacing: 6}}>{nb(e.coupes)} {e.coupes > 1 ? 'COUPES' : 'COUPE'}</div>
-				<div style={{fontWeight: 900, fontSize: 100, color: '#fff', lineHeight: 1.08, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap'}}>{nb(e.pixels)} <span style={{color: '#ffbe5c'}}>{e.pixels > 1 ? 'PIXELS' : 'PIXEL'}</span></div>
-			</div>
-		</div>
-	</AbsoluteFill>;
+  const S = useDonnees<ScenePixels>('pixels.json'), octets = useOctets('pixels.bin'), f = useCurrentFrame(), t = f / IPS, A = S ? adresses(S) : [], images = useImages(A), places = usePlaces(), polices = usePolicesA(), pret = S !== null && octets !== null && images && places && polices, c = useRef<HTMLCanvasElement>(null), fait = useRef(''), [h] = useState(() => delayRender('la table se prépare')), [dit, dire] = useState<Vu | null>(null);
+  const q = question || S?.question || '', r = chute || S?.chute || reponse || S?.reponse || '';
+  useLayoutEffect(() => { if (!pret || !c.current) return; const cle = `${f}|${q}|${r}`; if (fait.current === cle) return; const v = peindrePixels(c.current.getContext('2d', {alpha: false})!, S!, octets!, Math.min(t, S!.duree - .001), f, q, r); fait.current = cle; if (!dit || dit.coupes !== v.coupes || dit.pixels !== v.pixels || dit.fini !== v.fini) dire(v); });
+  useEffect(() => { if (fait.current) continueRender(h); });
+  const T = S ? TABLES[choisir(S).nom] : null, R = T ? reperes(T) : null, D = pret && dit && T ? (dit.fini ? lignesReponse(r, T) : lignesQuestion(q, T)) : null;
+  return <AbsoluteFill style={{background: '#e9ddd2'}}>
+    <canvas ref={c} width={1080} height={1920} style={{position: 'absolute', left: 0, top: 0, width: 1080, height: 1920}} />
+    {D && R && T && dit && <>
+      <Mots x={R.titre.x} y={R.titre.y} texte={D.lignes.map((l) => l.join(' ')).join('\n')} police={dit.fini ? BRICOLAGE : T.encre.police} taille={D.T * R.titre.k} pas={.98} graisse={dit.fini ? 800 : T.encre.graisse} />
+      <Mots x={R.coupes.x} y={R.coupes.y} texte={LIBELLES[0]} police={BRICOLAGE} taille={TAILLE_LIBELLE * R.coupes.k} graisse={800} /><Mots x={R.pixels.x} y={R.pixels.y} texte={LIBELLES[1]} police={BRICOLAGE} taille={TAILLE_LIBELLE * R.pixels.k} graisse={800} />
+      <Mots x={R.nc.x} y={R.nc.y} texte={String(dit.coupes)} police="Inter" taille={80 * R.nc.k} graisse={900} /><Mots x={R.np.x} y={R.np.y} texte={String(dit.pixels)} police="Inter" taille={80 * R.np.k} graisse={900} />
+    </>}
+  </AbsoluteFill>;
 };

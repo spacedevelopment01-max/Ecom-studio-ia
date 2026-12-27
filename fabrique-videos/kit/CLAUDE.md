@@ -62,7 +62,6 @@ La case se **déduit de l'état réel** de la vidéo, jamais d'un numéro d'éta
 - Le serveur vérifie le moteur à chaque démarrage et **avant toute voix** : tant qu'il n'est pas prêt, `payer_voix` n'arrive pas jusqu'à toi (la demande attend au statut `attente_moteur`, rien n'est payé). `outils/voix.py --oui` refuse aussi de payer si le moteur n'est pas prêt, ou si la vidéo a déjà son `voix.mp3`.
 - `python3 outils/moteur.py --verifier` (gratuit) contrôle tout ce qui monte une vidéo et fait un **vrai rendu d'essai d'une seconde** (résultat : `donnees/moteur.json`, détail : `donnees/moteur.log`). `python3 outils/moteur.py --reparer` (gratuit) répare tout seul ce qui manque, puis contrôle de nouveau. Il ne touche jamais aux données.
 - **Si un rendu échoue** (`rendu.py`, `apercu.py`, `verifier.py`…) sans que ton `plans.tsx` soit en cause : `outils/moteur.py --reparer`, puis refais le rendu, **sans jamais repayer la voix** (elle est dans `voix.mp3`). Si `voix.py` refuse pour le moteur : même réparation, puis `voix.py` une fois (le refus n'a rien coûté). Si le moteur ne se répare pas : `etat.py erreur` ; dis si la voix est payée et gardée, et que « Reprendre le tournage » finira la vidéo sans rien repayer (Coulisses › Aide › « Vérifier et réparer le moteur vidéo »).
-- **Les styles en 3D** (`decoupe`, `pixels`) : si `donnees/moteur.json` dit `"styles_3d": false`, cet ordinateur ne sait pas les monter : n'en propose pas, n'en écris pas. `null` ou `true` : rien ne change.
 
 ## La partie automatique (Clap Pilote)
 

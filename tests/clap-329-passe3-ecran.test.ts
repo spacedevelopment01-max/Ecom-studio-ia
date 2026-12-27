@@ -177,9 +177,9 @@ describe("Clap 3.29 (3e relecture de la page) : la carte ne dit plus « Pilote �
 
 describe("Clap 3.29 (3e relecture de la page) : une vidéo en 3D déjà écrite, sur un ordinateur qui ne monte pas la 3D", () => {
   const sans3d = (e: any) => { e.moteur.styles_3d = false; };
-  // 3.34 : « Le décryptage » se monte maintenant partout (ses décors sont calculés d'avance), et les deux styles en 3D qui restent sont sans voix.
-  // La page garde la règle pour un style en 3D raconté : l'essai en remet un dans sa liste.
-  const ouvrir3d = async (e: any) => { const o = await ouvrir(e); o.lire("STYLES_3D.includes('decryptage') || STYLES_3D.push('decryptage')"); return o; };
+  // 3.34 : plus aucun style n'est en 3D (leurs décors sont calculés d'avance), ils se montent tous partout.
+  // La page garde la règle pour un style qui le serait : l'essai en remet deux dans sa liste, l'un raconté, l'autre sans voix.
+  const ouvrir3d = async (e: any) => { const o = await ouvrir(e); o.lire("STYLES_3D.length || STYLES_3D.push('decryptage', 'pixels')"); return o; };
   it("la salle le dit en clair, avec le chemin de la réparation, et n'offre plus le bouton que Clap refuse", async () => {
     const style = "decryptage"; expect((await ouvrir3d(base())).lire("STYLES_3D.includes('decryptage') && !clapSansVoix({style: 'decryptage'})")).toBe(true);
     for (const prix of [0.3, 0]) {

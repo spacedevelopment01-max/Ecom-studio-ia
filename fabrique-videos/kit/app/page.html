@@ -2153,7 +2153,7 @@ function bandeaux() {
 /** 3.29 : les styles en 3D (découpe, pixels, décryptage) quand le moteur vidéo de cet ordinateur n'arrive pas à les monter
  *  (E.moteur.styles_3d === false ; null ou true : rien ne change). Clap refuse alors d'écrire une vidéo dans ce style : la page
  *  le dit avant, et ne laisse pas partir la demande. */
-const STYLES_3D = ['decoupe', 'pixels'];
+const STYLES_3D = [];   // 3.34 : plus aucun (la découpe, les pixels et le décryptage se montent sur tous les ordinateurs)
 // 3.34 : les styles dont les dessins sont modelés : la chaîne choisit de quoi ils sont faits (le présentateur a sa matière à lui, dans son atelier)
 const STYLES_MODELES = ['dessin', 'miniserie', 'bonhommes', 'lepourquoi', 'dessinvie'];
 const MATIERES = [['pate', 'Pâte à modeler'], ['feutrine', 'Feutrine'], ['laine', 'Laine'], ['bois', 'Bois'], ['papier', 'Papier'], ['vinyle', 'Vinyle']];

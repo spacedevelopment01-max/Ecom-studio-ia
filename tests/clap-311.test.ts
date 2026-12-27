@@ -44,9 +44,10 @@ describe("1. le style est partout où vont les styles sans voix", () => {
     expect(lire("CLAUDE.md")).toContain("**La découpe satisfaisante** (`decoupe`)");
     expect(Number(lire("VERSION").trim())).toBeGreaterThanOrEqual(3.11);
   });
-  it("le rendu passe en 3D logicielle pour ce style", () => {
-    // 3.29 : la même règle, écrite pour les guillemets simples comme doubles (clap-329-montage-controle.test.ts l'essaie pour de vrai)
-    expect(lire("outils/rendu.py")).toMatch(/trois_d = bool\(re\.search\(r"""\(modules\/3d\|formats\/\((?:\w+\|)*decoupe(?:\|\w+)*\)\)\['"\]""", pt\)\)/);
+  it("3.34 : ce style se monte sans 3D, donc sur tous les ordinateurs", () => {
+    const motif = lire("outils/rendu.py").match(/trois_d = bool\(re\.search\((r""".*?"""), pt\)\)/)![1];
+    expect(PY(`import re, pathlib; print(bool(re.search(${motif}, pathlib.Path('exemples/styles/decoupe.tsx').read_text(encoding='utf-8'))))`).trim()).toBe("False");
+    for (const f of ["formats/decoupe.tsx", ...fs.readdirSync(path.join(KIT, "moteur/src/formats/decoupe")).map((x) => `formats/decoupe/${x}`)]) expect(lire(`moteur/src/${f}`), f).not.toMatch(/from 'three'|@react-three|ThreeCanvas|modules\/3d/);
   });
 });
 

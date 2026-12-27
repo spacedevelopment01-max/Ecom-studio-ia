@@ -7,7 +7,7 @@
   controle.txt, config.json (« musique »: null, « sousTitres »: « aucun »), comme le fait outils/sans_voix.py.
 - Les données lues par le moteur vidéo : <dossier>/medias/<nom>.json (et .bin), copiées par outils/rendu.py.
 """
-import datetime, hashlib, json, pathlib, sys
+import datetime, hashlib, json, pathlib, re, sys, unicodedata
 
 ICI = pathlib.Path(__file__).resolve().parent
 RACINE = ICI.parent.parent
@@ -127,6 +127,20 @@ def comme(a):
     f = pathlib.Path(str(a['comme'])).with_suffix('.json')
     try: return json.loads(f.read_text(encoding='utf-8'))
     except Exception: sys.exit(f'Pas de fiche à côté de cette image ({f.name}) : refais l’image avec --apercu, ou lance le calcul sans --comme.')
+
+
+def lequel(mot, possibles, quoi, autrement={}):
+    """« Pastèque », « un citron vert », « la Terre » -> le nom que l'outil connaît ; un nom inconnu arrête tout, avec la liste"""
+    m = re.sub(r'[^a-z]', '', re.sub(r"^\s*(?:(?:une|un|les|le|la|des|du)\s+|l['’]\s*)", '', ''.join(c for c in unicodedata.normalize('NFD', str(mot).lower()) if unicodedata.category(c) != 'Mn')))
+    m = autrement.get(m, m)
+    if m not in possibles and m[:-1] in possibles: m = m[:-1]
+    if m not in possibles: sys.exit(f'{quoi} « {mot} ». Possibles : {", ".join(possibles)}')
+    return m
+
+
+def pas_encore(rng, possibles, faits):
+    """au hasard, mais jamais un de ceux que la chaîne vient de montrer"""
+    return str(rng.choice([x for x in possibles if x not in faits] or list(possibles)))
 
 
 # ---------------- écrire ----------------

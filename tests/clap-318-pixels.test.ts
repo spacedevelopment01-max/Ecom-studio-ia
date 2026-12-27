@@ -1,11 +1,12 @@
 // Clap 3.18 (fabrique-videos/kit) : le style « Devine l'image en pixels » (`pixels`), d'après une vidéo envoyée par le
-// propriétaire (« Je veux se style aussi », décembre 2026) : une vraie photo sur un bloc en 3D, coupé en carrés de plus en
+// propriétaire (« Je veux se style aussi », décembre 2026) : une vraie photo sur un pavé posé sur une table, coupé en carrés de plus en
 // plus fins jusqu'à 16 384 pixels, la réponse à la fin ; sans voix, calculé par l'ordinateur, gratuit.
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
+import { bords, CONTACT, GLISSE, moyenne, sommes, TRAVERSE } from "../fabrique-videos/kit/moteur/src/formats/pixels/table";
 
 const KIT = path.resolve(import.meta.dirname, "../fabrique-videos/kit");
 const lire = (f: string) => fs.readFileSync(path.join(KIT, f), "utf8");
@@ -14,15 +15,17 @@ const CH = new Function(lire("app/choix.js") + "\nreturn {CLAP_STYLES, CLAP_COMP
 const PY = (code: string) => execFileSync("python3", ["-c", code], { cwd: KIT, encoding: "utf8" });
 
 describe("le style « Devine l'image en pixels »", () => {
-  it("est dans la liste, avec son image, sa recette, son exemple, son calcul et son format 3D", () => {
+  it("est dans la liste, avec son image, sa recette, son exemple et son calcul ; il se monte sans 3D, donc sur tous les ordinateurs", () => {
     expect(CH.CLAP_STYLES.find((x) => x[0] === "pixels")?.[2]).toBe("Devine l’image en pixels");
     const img = fs.statSync(path.join(KIT, "app/images/styles/pixels.jpg")).size;
     expect(img).toBeGreaterThan(3000);
     expect(img).toBeLessThan(32000);
     expect(lire("exemples/styles/pixels.tsx")).toContain("from '../formats/pixels'");
     expect(lire("moteur/src/formats/pixels.tsx")).toContain("export const Pixels");
-    // rendu 3D (3.29 : la même règle, écrite pour les guillemets simples comme doubles)
-    expect(lire("outils/rendu.py")).toMatch(/trois_d = bool\(re\.search\(r"""\(modules\/3d\|formats\/\((?:\w+\|)*pixels(?:\|\w+)*\)\)\['"\]""", pt\)\)/);
+    // 3.34 : ni le montage ni l'aperçu ne passent en 3D logicielle, et rien dans son dessin n'en demande
+    const motif = lire("outils/rendu.py").match(/trois_d = bool\(re\.search\((r""".*?"""), pt\)\)/)![1];
+    expect(PY(`import re, pathlib; print(bool(re.search(${motif}, pathlib.Path('exemples/styles/pixels.tsx').read_text(encoding='utf-8'))))`).trim()).toBe("False");
+    for (const f of ["formats/pixels.tsx", "formats/peintre.ts", ...fs.readdirSync(path.join(KIT, "moteur/src/formats/pixels")).map((x) => `formats/pixels/${x}`)]) expect(lire(`moteur/src/${f}`), f).not.toMatch(/from 'three'|@react-three|ThreeCanvas|modules\/3d/);
     expect(fs.existsSync(path.join(KIT, "outils/physique/pixels.py"))).toBe(true);
   });
   it("va avec des sujets qu'une photo montre, jamais avec une affaire ou une histoire racontée", () => {
@@ -119,7 +122,7 @@ print(json.dumps({'chute': S['chute'], 'phys': P['chute'], 'phrases': ph, 'trop'
       expect(o.trop).toBe(true);                 // une chute trop longue est refusée
       const py = lire("outils/physique/pixels.py");
       expect(py).toMatch(/def boing\(rng\):/);
-      expect(lire("moteur/src/formats/pixels.tsx")).toContain("saut={S.chute ?");
+      // (le saut de caméra se rejoue dans un vrai navigateur : clap-334-pixels.test.ts)
       expect(lire("outils/verifier.py")).toContain("{ph.get('chute') or ''}");   // la chute non plus ne s'écrit pas dans le titre
       expect(lire("recettes/styles/pixels.md")).toContain("## La version décalée");
     } finally { fs.rmSync(D, { recursive: true, force: true }); }
@@ -160,13 +163,30 @@ print(json.dumps({'phys': json.loads((d / 'videos' / 'v1' / 'physique.json').rea
       expect(lire("CLAUDE.md")).toContain("un mème que tout le monde connaît (`outils/memes.py`");
     } finally { fs.rmSync(D, { recursive: true, force: true }); }
   });
-  it("la 3D refait les mêmes coupes et tire la couleur de chaque bande de la photo 128 × 128", () => {
-    const t = lire("moteur/src/formats/pixels.tsx");
-    expect(t).toContain("const GLISSE = 0.3, CONTACT = 0.65, TRAVERSE = 0.2;");
-    expect(lire("outils/physique/pixels.py")).toContain("CONTACT = 0.65");
-    expect(lire("outils/physique/pixels.py")).toContain("TRAVERSE = 0.2");
-    expect(t).toMatch(/function bords\(S: ScenePixels, i: number\)/);
-    expect(t).toMatch(/function sommes\(oct: Uint8Array\)/);
+  it("le dessin refait les mêmes coupes que le calcul, et tire la couleur de chaque bande de la photo 128 × 128", () => {
+    const D = fs.mkdtempSync(path.join(os.tmpdir(), "clap-pixels-memes-"));
+    try {
+      // une photo au hasard, coupée par le vrai calcul : ses bandes, et la moyenne de chacune, d'un côté en Python, de l'autre par le dessin
+      const r = JSON.parse(PY(`
+import sys, json, pathlib, numpy as np
+sys.path.insert(0, 'outils/physique')
+from PIL import Image
+import pixels
+d = pathlib.Path(${JSON.stringify(D)}); rng = np.random.default_rng(3)
+Image.fromarray(rng.integers(0, 256, (140, 140, 3), dtype=np.uint8)).save(d / 'photo.png')
+pixels.calculer(d / 'v', {'image': str(d / 'photo.png'), 'reponse': 'Un essai', 'graine': '7', 'duree': 'tres_courte'}, noter=False)
+S = json.loads((d / 'v' / 'medias' / 'pixels.json').read_text()); P = np.frombuffer((d / 'v' / 'medias' / 'pixels.bin').read_bytes(), np.uint8).reshape(128, 128, 3).astype(float)
+bx, bz, M = [0, 128], [0, 128], []
+for i, e in enumerate(S['etapes']):
+    if i: (bx if e['axe'] == 'x' else bz).append(e['cut']); bx.sort(); bz.sort()
+    if i in (0, 1, 7, 20, 60, 130, 254): M.append([i, bx[:], bz[:], [P[bz[b]:bz[b + 1], bx[a]:bx[a + 1]].mean((0, 1)).tolist() for a in (0, (len(bx) - 1) // 2, len(bx) - 2) for b in (0, len(bz) - 2)]])
+print(json.dumps({'E': S['etapes'], 'M': M, 'T': [pixels.CONTACT, pixels.TRAVERSE]}))`).trim().split("\n").pop()!);
+      const som = sommes(new Uint8Array(fs.readFileSync(path.join(D, "v/medias/pixels.bin")))); expect([CONTACT, TRAVERSE]).toEqual(r.T); expect(GLISSE).toBeLessThan(CONTACT - TRAVERSE);
+      for (const [i, x, z, moyennes] of r.M as [number, number[], number[], number[][]][]) {
+        const B = bords(r.E, i); expect([...B.x], `bandes après ${i} coups`).toEqual(x); expect([...B.z]).toEqual(z); let k = 0;
+        for (const a of [0, Math.floor((x.length - 1) / 2), x.length - 2]) for (const b of [0, z.length - 2]) { for (let q = 0; q < 3; q++) expect(moyenne(som, x[a], x[a + 1], z[b], z[b + 1], q), `${i} ${a} ${b}`).toBeCloseTo(moyennes[k][q], 6); k++; }
+      }
+    } finally { fs.rmSync(D, { recursive: true, force: true }); }
     expect(lire("outils/physique/pixels.py")).toMatch(/def tranche\(rng, d\):/);   // une lame qui tranche, pas un choc
     expect(lire("outils/physique/pixels.py")).not.toMatch(/def coup\(rng\)/);
   });
@@ -190,7 +210,7 @@ print(json.dumps({'fichier': F.name, 'lame': len(L) / 48000, 'aigus': float(X[fr
       expect(o.lame).toBeGreaterThan(0.2);
       expect(o.aigus).toBeLessThan(0.25);             // l'ancien couteau calculé : 70 % de son énergie au-dessus de 5 kHz
       const py = lire("outils/physique/pixels.py");
-      expect(py).toContain("piste.reverb(1.4, 0.14, 7000)\n    piste.g += couteau.g");   // le couteau, ajouté après l'écho : sec
+      expect(py).toContain("piste.reverb(1.4, 0.14, 7000)\n    piste.g += sec.g");   // le couteau, ajouté après l'écho : sec
     } finally { fs.rmSync(D, { recursive: true, force: true }); }
   });
 });

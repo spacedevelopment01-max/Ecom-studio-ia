@@ -3858,7 +3858,7 @@ function moteurPret() { const m = resultatMoteur(); return !!(m && m.ok === true
 /** 3.29 : le moteur a essayé un rendu en 3D sur cet ordinateur et n'y arrive pas (moteur.json : styles_3d à false). Ces styles ne
  *  sont alors ni écrits ni payés ici : avant, la voix d'un décryptage pouvait se payer pour une vidéo impossible à monter.
  *  Pas encore essayé (null), ou réussi : rien n'est refusé. */
-const STYLES_3D = new Set(['decoupe', 'pixels']);
+const STYLES_3D = new Set([]);   // 3.34 : plus aucun (la découpe, les pixels et le décryptage se montent sur tous les ordinateurs)
 const STYLE_3D_NEUF = 'Ce style se monte en 3D, et le moteur vidéo n’y arrive pas sur cet ordinateur. Choisis un autre style pour cette vidéo ; ou clique « Vérifier et réparer le moteur vidéo » dans Coulisses › Aide, puis réessaie.';
 const STYLE_3D_VIDEO = 'Cette vidéo se monte en 3D, et le moteur vidéo n’y arrive pas sur cet ordinateur. Rien n’est payé. Clique « Vérifier et réparer le moteur vidéo » dans Coulisses › Aide, puis reviens ici.';
 const STYLE_3D_VOIX_GARDEE = 'Cette vidéo se monte en 3D, et le moteur vidéo n’y arrive pas sur cet ordinateur. Sa voix est gardée : rien ne sera repayé. Clique « Vérifier et réparer le moteur vidéo » dans Coulisses › Aide, puis reviens ici.';

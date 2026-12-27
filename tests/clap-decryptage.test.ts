@@ -32,7 +32,7 @@ describe("le style « Le décryptage »", () => {
     expect(lire("moteur/src/formats/index.ts")).not.toContain("decryptage");
     // 3.34 : ses décors sont calculés d'avance dans l'atelier : plus de 3D pendant le montage, il se monte sur tous les ordinateurs
     expect(f).not.toMatch(/@react-three|from 'three'|ThreeCanvas/);
-    for (const o of ["outils/rendu.py", "outils/apercu.py"]) expect(lire(o), o).toContain(`re.search(r"""(modules/3d|formats/(decoupe|pixels))['"]"""`);
+    for (const o of ["outils/rendu.py", "outils/apercu.py"]) expect(lire(o), o).toContain(`re.search(r"""modules/3d['"]"""`);
     for (const o of ["app/serveur.mjs", "app/page.html"]) expect(lire(o).match(/const STYLES_3D = [^\n]*/)![0], o).not.toContain("decryptage");
     const ex = lire("exemples/styles/decryptage.tsx");
     expect(ex).toContain("from '../formats/decryptage'");

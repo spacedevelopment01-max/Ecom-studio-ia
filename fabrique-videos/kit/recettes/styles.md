@@ -42,11 +42,11 @@ Le client a choisi des `styles` : propose surtout ceux-là, en les alternant (ja
 | `dossier` | 🗂 Le dossier d'enquête | une affaire vraie : carte, gravures et photos anciennes, notes à la machine, tampons |  |
 | `decoupe` | 🔪 La découpe satisfaisante | dans une vraie cuisine, un fruit, un gâteau ou la Terre coupés de plus en plus fin, en milliers de morceaux | **sans voix**, sans sujet, calculé |
 | `lepourquoi` | 🧐 Le pourquoi du quotidien | ce que tout le monde vit sans savoir pourquoi, expliqué étape par étape en icônes |  |
-| `pixels` | 🧩 Devine l'image en pixels | une vraie photo coupée en carrés de plus en plus fins, la réponse à la fin | **sans voix**, calculé, 3D ; une vraie photo libre |
+| `pixels` | 🧩 Devine l'image en pixels | une vraie photo coupée au couteau en carrés de plus en plus fins, sur une vraie table, la réponse à la fin | **sans voix**, calculé ; une vraie photo libre |
 | `motion` | 📐 Le graphique animé | des formes, des mots, des chiffres et des graphiques qui bougent au rythme de la voix |  |
 | `decryptage` | 🗃️ Le décryptage | une règle, une institution ou un grand événement expliqué comme un dossier, en noir et or : marbre, laiton, papier officiel, vrais bâtiments vus du ciel | images d'archives libres ; `outils/lieu.py` |
 
-« Clé Pixabay » : sans la clé du client (gratuite, Coulisses › Argent et clés), ne propose pas ce style et dis-lui en une phrase où la coller. « 3D » : pas si `donnees/moteur.json` dit `"styles_3d": false`. Les jeux partagent `recettes/jeux.md` ; les styles à vraies images, `recettes/images-reelles.md`.
+« Clé Pixabay » : sans la clé du client (gratuite, Coulisses › Argent et clés), ne propose pas ce style et dis-lui en une phrase où la coller. Les jeux partagent `recettes/jeux.md` ; les styles à vraies images, `recettes/images-reelles.md`.
 
 ## Quels sujets pour quel style
 

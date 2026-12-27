@@ -196,3 +196,12 @@ export const rouler = (nb: number, n: number, position: (k: number, i: number) =
 	}
 	return S;
 };
+
+/* ---------- poser sur la toile ce qu'on a peint point par point ---------- */
+const TOILES = new Map<string, HTMLCanvasElement>();
+/** pose une couche : son coin (x, y), sa taille en points (l × h), ses points (d), et de combien l'agrandir (q ; 2 = elle a été calculée deux fois plus petite).
+ *  Sa toile sert d'une image à l'autre : toujours la même taille, et le tour est effacé, sinon le bord de l'image d'avant déteint sur celle-ci
+ *  (deux onglets se partagent la vidéo : une image ne dépend jamais de celle qu'on a peinte avant elle). */
+export const poser = (g: CanvasRenderingContext2D, cle: string, I: {x: number; y: number; l: number; h: number; d: Uint8ClampedArray; q: number} | null) => {
+  if (!I) return; let c = TOILES.get(cle); if (!c) { c = document.createElement('canvas'); c.width = 1088; c.height = 1928; TOILES.set(cle, c); } const p = c.getContext('2d')!; p.clearRect(I.l, 0, 2, I.h + 2); p.clearRect(0, I.h, I.l + 2, 2); p.putImageData(new ImageData(I.d as unknown as Uint8ClampedArray<ArrayBuffer>, I.l, I.h), 0, 0); g.drawImage(c, 0, 0, I.l, I.h, I.x, I.y, I.l * I.q, I.h * I.q);
+};

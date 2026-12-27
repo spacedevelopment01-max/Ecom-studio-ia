@@ -12,6 +12,7 @@ import React, {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {AbsoluteFill, continueRender, delayRender, staticFile, useCurrentFrame} from 'remotion';
 import {imageDe, useImages, toileDe} from '../relief';
 import {Mots} from '../toile';
+import {poser} from './peintre';
 import {compter, IPS, useDonnees} from './physique';
 import {BRICOLAGE, usePolicesA} from './trait';
 import {INTERIEURS} from './decoupe/chairs';
@@ -73,12 +74,6 @@ const camera = (S: SceneDecoupe, i: number, u: number, C: Coupe[]): Vue => {
 const chute = (u: number) => u >= TOMBE ? 0 : 3.4 * (1 - (u / TOMBE) ** 2);
 const front = (k: number) => 2.25 - 9.4 * borne(k) ** 1.75;
 
-const TOILES = new Map<string, HTMLCanvasElement>();
-/** pose une couche. Sa toile sert d'une image à l'autre : toujours la même taille, et le tour est effacé, sinon le bord de l'image d'avant déteint sur celle-ci
- *  (deux onglets se partagent la vidéo : une image ne dépend jamais de celle qu'on a peinte avant elle) */
-const poser = (g: CanvasRenderingContext2D, cle: string, I: Image | null) => {
-  if (!I) return; let c = TOILES.get(cle); if (!c) TOILES.set(cle, c = toileDe(1088, 1928)); const p = c.getContext('2d')!; p.clearRect(I.l, 0, 2, I.h + 2); p.clearRect(0, I.h, I.l + 2, 2); p.putImageData(new ImageData(I.d as unknown as Uint8ClampedArray<ArrayBuffer>, I.l, I.h), 0, 0); g.drawImage(c, 0, 0, I.l, I.h, I.x, I.y, I.l * I.q, I.h * I.q);
-};
 const COUCHES: Uint8ClampedArray[] = [], zone = (i: number) => COUCHES[i] || (COUCHES[i] = new Uint8ClampedArray(ZONE.l * ZONE.h * 4));
 /** les lignes peintes d'une couche */
 const bande = (d: Uint8ClampedArray, [a, b]: number[]) => { const l = ZONE.l * 4; return {x: ZONE.x, y: ZONE.y + (a & ~1), l: ZONE.l, h: Math.max(0, b - (a & ~1) + 1), d: d.subarray((a & ~1) * l, (b + 1) * l), q: 1}; };
