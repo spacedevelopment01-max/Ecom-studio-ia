@@ -22,7 +22,7 @@ import json, os, re, shutil, subprocess, sys, pathlib, tempfile, time, urllib.pa
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 M = RACINE / 'moteur'
 sys.path.insert(0, str(RACINE / 'outils'))
-import systeme
+import objets, systeme
 FIN_MIN, FIN_VISEE, FIN_MAX = 1.5, 1.8, 2.5
 
 def fin_juste(D, cfg):
@@ -152,6 +152,7 @@ def rendre(*a, **k):
             try: x = json.loads(m.group(1)); VUS[int(x['f'])] = [d for d in x['d'] if isinstance(d, dict) and d.get('t')]
             except Exception: pass
             continue
+        if objets.entendre(l): garde = ''; continue   # 3.34 : un nom que Clap ne connaît pas (une pièce du décor, un lieu, un papier…)
         m = re.search(r'/public/courante/([^\]\s]+)\] Failed to load resource.*\b404\b', l)
         if m:
             garde = ''; f = urllib.parse.unquote(m.group(1).split('?')[0])
@@ -231,7 +232,7 @@ def brouillon_rapide(D, rem, nav, rythme, trois_d):
             verifier.planche_de(lot, police).save(nom, format='JPEG', quality=88); noms.append(nom)
     finally: shutil.rmtree(I, ignore_errors=True)
     print(f"Brouillon : regarde {'cette planche' if len(noms) == 1 else f'ces {len(noms)} planches'} ({'une image toutes les 1,5 s' if trois_d else 'une image par seconde'}) : " + ', '.join(str(n) for n in noms))
-    dire_textes(textes_a_revoir(pas))
+    dire_textes(textes_a_revoir(pas)); objets.dire(objets.vus())
 
 # 3.29 : ce qui doit encore se lire à la toute fin du montage, après la ligne « Vidéo : … » (c'est la fin de la sortie que lit
 # celui qui écrit le mot de fin pour le client). Avant, « Effet sur la voix impossible » passait au milieu du journal : le client
@@ -285,6 +286,7 @@ def niveau_final(ffmpeg, entree, cible=-14.0):
                        capture_output=True, text=True)
     try:
         m = json.loads(r.stderr[r.stderr.rindex('{'):r.stderr.rindex('}') + 1])
+        if 'inf' in f"{m['input_i']}{m['input_tp']}{m['target_offset']}": return 'volume=1'   # 3.34 : une vidéo sans aucun son n'a pas de niveau à régler, et FFmpeg refusait
         return (f"loudnorm=I={cible}:TP=-1.5:LRA=20:measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}"
                 f":measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true")
     except Exception:
@@ -424,6 +426,10 @@ def main():
         autre = pathlib.Path(sys.argv[sys.argv.index('--plans') + 1]).resolve()
         if D not in autre.parents or autre.suffix != '.tsx' or not autre.exists(): sys.exit(f'Plans refusés : {autre} (ils doivent être dans le dossier de la vidéo).')
         shutil.copy(autre, M / 'src' / 'courante' / 'plans.tsx')
+    # 3.34 : une pièce du décor ou un lieu qui n'existe pas laisserait un trou dans l'image : dit tout de suite, avec les plus proches
+    inconnus = objets.absents((M / 'src' / 'courante' / 'plans.tsx').read_text(encoding='utf-8'))
+    if inconnus: sys.exit('plans.tsx demande ce que Clap n’a pas :\n' + '\n'.join('- ' + objets.phrase(x) + '.' for x in inconnus)
+        + '\nCorrige ces noms (python3 outils/objets.py --chercher "<mot>" --style <style> trouve le bon), puis relance le rendu.')
     # 3.31 : seules les erreurs des dessins de la vidéo arrêtent le rendu (voir systeme.verifier_dessins)
     if not systeme.verifier_dessins(M): sys.exit('Les dessins de la vidéo (src/courante/) ont des erreurs : corrige-les (voir ci-dessus), puis relance le rendu.')
     nav = [f'--browser-executable={os.environ["NAVIGATEUR"]}'] if os.environ.get('NAVIGATEUR') else []
@@ -455,7 +461,7 @@ def main():
             out = D / 'images' / f'image-{t:05.1f}.jpg'
             rendre(*rem, 'still', paquet, 'Video', out, f'--frame={round(t * 30)}', *nav, *rythme[1:], '--image-format=jpeg', '--scale=0.5', '--log=error', cwd=M)
             print(out)
-        shutil.rmtree(paquet, ignore_errors=True); return
+        shutil.rmtree(paquet, ignore_errors=True); objets.dire(objets.vus()); return
     if '--debut' in sys.argv:
         # 3.21 : la fenêtre se calcule comme le demande l'audit (dernière image incluse = ceil(D × 30) − 1, jamais au-delà du film)
         D_ = float(sys.argv[sys.argv.index('--debut') + 1])
@@ -463,7 +469,7 @@ def main():
         n = derniere + 1
         out = pathlib.Path(sys.argv[sys.argv.index('--sortie') + 1]).resolve() if '--sortie' in sys.argv else D / 'debut.mp4'
         rendre(*rem, 'render', 'src/index.ts', 'Video', out, f'--frames=0-{n - 1}', *nav, *rythme, '--scale=0.5', '--log=error', cwd=M)
-        print(f'Début : {out} ({n / 30:.1f} s)'); return
+        print(f'Début : {out} ({n / 30:.1f} s)'); objets.dire(objets.vus()); return
     if brouillon: brouillon_rapide(D, rem, nav, rythme, trois_d); return
     brut = D / 'brut.mp4'; V = D / 'video.mp4'
     rendre(*rem, 'render', 'src/index.ts', 'Video', brut, *nav, *rythme, *FINITION, '--log=error', cwd=M)
@@ -474,8 +480,8 @@ def main():
     systeme.remplacer(neuve, V)
     brut.unlink()
     # 3.33 : les textes à revoir de cette vidéo-là (outils/verifier.py les donne au relecteur) ; les planches du brouillon ont servi
-    textes = textes_a_revoir()
-    try: (D / 'textes.json').write_text(json.dumps({'octets': V.stat().st_size, 'textes': textes}, ensure_ascii=False, indent=1), encoding='utf-8')
+    textes, inconnus = textes_a_revoir(), objets.vus()
+    try: (D / 'textes.json').write_text(json.dumps({'octets': V.stat().st_size, 'textes': textes, **({'absents': inconnus} if inconnus else {})}, ensure_ascii=False, indent=1), encoding='utf-8')
     except OSError: pass
     retirer(D.glob('controle-[0-9]*.jpg'))
     d = duree(V); I = M / 'public' / 'courante' / 'planche'
@@ -491,7 +497,7 @@ def main():
     try: run(*rem, 'still', 'src/index.ts', 'Video', D / 'couverture.jpg', f'--frame={min(round(tc * 30), max(0, round(d * 30) - 1))}', '--props={"couverture":true}', *nav, *rythme[1:], '--image-format=jpeg', '--jpeg-quality=92', '--log=error', cwd=M)   # 3.29 : *rythme[1:] = le rendu logiciel d'une vidéo en 3D, pour la couverture aussi
     except Exception: run(ffmpeg, '-v', 'error', '-y', '-ss', str(tc), '-i', V, '-frames:v', '1', '-q:v', '2', D / 'couverture.jpg')
     print(f'Vidéo : {V} ({d:.1f} s) — planche : {D / "controle.jpg"} — couverture : {D / "couverture.jpg"}')
-    dire_textes(textes)
+    dire_textes(textes); objets.dire(inconnus)
 
 def main_et_rappels():
     """le montage, puis ce qui doit se lire en dernier (A_REDIRE) ; rien de plus quand le montage échoue"""

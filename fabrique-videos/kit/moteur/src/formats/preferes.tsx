@@ -12,6 +12,7 @@ import {borne, doux, rebond, secousse} from '../vie';
 import {Emo, OmbreSol, Piece, Plateau, Relief, TitreRelief, Touche, fichierEmo, lch, melange, ton, tailleQuiTient} from '../relief';
 import {PIECES} from '../pieces';
 import {Boite3D, Chrono, Confettis, Plaque, PlateauJeu, couleursJeu} from './jeu';
+import {choisi} from '../absents';
 
 /** les paires de couleurs : [clair, foncé, nom dit en commentaire] pour le haut puis pour le bas */
 export const PAIRES_PREFERES: Record<string, {haut: [string, string, string]; bas: [string, string, string]}> = {
@@ -21,7 +22,7 @@ export const PAIRES_PREFERES: Record<string, {haut: [string, string, string]; ba
 	rosenoir: {haut: ['#ff6fae', '#e0287a', 'ROSE'], bas: ['#3a3f4d', '#12141b', 'NOIR']},
 };
 const ORDRE = ['rougebleu', 'violetvert', 'orangeturquoise', 'rosenoir'];
-const paire = (couleurs?: string, numero?: number) => PAIRES_PREFERES[couleurs || ORDRE[((numero || 1) - 1) % ORDRE.length]] || PAIRES_PREFERES.rougebleu;
+const paire = (couleurs?: string, numero?: number) => choisi('palette', PAIRES_PREFERES, couleurs || ORDRE[((numero || 1) - 1) % ORDRE.length], 'rougebleu');
 
 type Dessin = React.ReactNode | ((t: number) => React.ReactNode) | string;
 /** un choix : le texte (court) et une illustration : un objet en 3D (`emoji`, ex. '🍔' ; deux objets : '🍕 🍟'), une vraie image (`src`, dans

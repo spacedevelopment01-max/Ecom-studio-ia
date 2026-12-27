@@ -6,6 +6,7 @@ import {continueRender, delayRender, staticFile, useCurrentFrame} from 'remotion
 import {modeler} from './argile';
 import {croquis} from './croquis';
 import {baigner, colorer, fichierEmo} from './relief';
+import {signaler} from './absents';
 import {MATIERE, type Matiere} from './identite';
 
 // ---------- les images posées dans un dessin : le montage attend qu'elles soient là ----------
@@ -84,6 +85,7 @@ export const Argile: React.FC<{viewBox: string; largeur: number; hauteur: number
 	);
 };
 /** un objet 3D de la réserve posé dans un dessin (un <Plan>, un <Argile>) : il a la même matière et la même lumière que la pâte. (`x`, `y`) = son milieu */
-export const ObjetDessin: React.FC<{e: string; x: number; y: number; taille?: number; r?: number}> = ({e, x, y, taille = 200, r = 0}) => (
-	<text x={0} y={taille * 0.36} textAnchor="middle" fontSize={taille} transform={`translate(${x} ${y})${r ? ` rotate(${r})` : ''}`}>{e}</text>
-);
+export const ObjetDessin: React.FC<{e: string; x: number; y: number; taille?: number; r?: number}> = ({e, x, y, taille = 200, r = 0}) => {
+	if (!fichierEmo(e)) signaler('émoji', e, 'à plat');
+	return <text x={0} y={taille * 0.36} textAnchor="middle" fontSize={taille} transform={`translate(${x} ${y})${r ? ` rotate(${r})` : ''}`}>{e}</text>;
+};

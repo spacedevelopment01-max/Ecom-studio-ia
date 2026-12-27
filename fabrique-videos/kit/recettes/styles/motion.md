@@ -47,7 +47,7 @@ Composants : `moteur/src/formats/motion.tsx`. Exemple complet : `exemples/styles
   (un éventail de papier plié : son centre est à y = 800, mets-y ton objet), `uni` (un mur de studio), `ciel` (la vraie Voie
   lactée) et `etoiles` (un ciel plus calme) pour l'espace. **Alterne** décor sombre et décor clair, et change de motif d'une
   partie à l'autre : c'est le rythme du motion design. Les objets du sujet se posent tout seuls en bas.
-- **De vrais objets** : `<Pastille e x y taille anneau>` : un objet en 3D (presque tous les émojis existent en 3D), sur son
+- **De vrais objets** : `<Pastille e x y taille anneau>` : un objet en 3D (`python3 outils/objets.py --chercher "<mot>" "<mot>" --style motion` trouve le bon), sur son
   jeton ou, avec `anneau={false}`, tout seul et en grand. **Les vraies planètes** : `<Astre nom r x y lumiere? tourne? eteint?>`
   (`terre`, `lune`, `mars`, `jupiter`, `soleil` : les cartes de la NASA, en boules qui tournent et s'éclairent d'un vrai côté).
 - **Zones** : contenu entre y = 330 et y = 1250 ; rien d'important au-dessus (les onglets des applications) ni en dessous

@@ -16,6 +16,7 @@ import type {NomPlateau, Volume} from '../relief';
 import {Bille, Chapelet, FormeRelief, NombreRelief, PlaqueDerriere, TraitRelief, bille, moule, pointSur} from '../formes';
 import {CielReel} from '../astres';
 import {Accessoires, Confettis} from './jeu';
+import {choisi, signaler} from '../absents';
 
 // ───────────────────────────── le temps et les courbes ─────────────────────────────
 const borne = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -327,7 +328,7 @@ export const ICONES: Record<string, string[]> = {
 /** une icône en émail qui se dessine trait après trait (nom : une clé de ICONES), sur un jeton de couleur si rond est donné */
 export const IconeTrait: React.FC<{nom: string; x: number; y: number; taille?: number; couleur?: string; t0?: number; duree?: number; rond?: string; epaisseur?: number}> =
 	({nom, x, y, taille = 220, couleur, t0 = 0, duree = 0.9, rond, epaisseur = 1.9}) => {
-	const t = useT(), amb = useAmbiance(), traits = ICONES[nom] || ICONES.question, c = couleur || (rond ? encreSur(rond) : amb.encre), pop = rond ? avance(t, t0, 0.5, 'rebond') : 1, debut = t0 + (rond ? 0.2 : 0), e = rond ? taille / 36 : taille / 24;
+	const t = useT(), amb = useAmbiance(), traits = choisi('IconeTrait', ICONES, nom, 'question'), c = couleur || (rond ? encreSur(rond) : amb.encre), pop = rond ? avance(t, t0, 0.5, 'rebond') : 1, debut = t0 + (rond ? 0.2 : 0), e = rond ? taille / 36 : taille / 24;
 	const K = traits.map((_, i) => avance(t, debut + (i * duree) / traits.length * 0.8, duree / Math.max(1, traits.length * 0.7), 'douce'));
 	return (
 		<div style={{position: 'absolute', left: x - taille / 2, top: y - taille / 2, width: taille, height: taille, opacity: t >= t0 ? 1 : 0, transform: `rotate(${(Math.sin((t - t0) * 1.6) * 3).toFixed(2)}deg) scale(${(pop * (1 + 0.025 * Math.sin((t - t0) * 2.4))).toFixed(4)})`}}>
@@ -471,6 +472,7 @@ const PERSONNE = 'M0 -0.98A.37 .37 0 1 1 0 -.24A.37 .37 0 1 1 0 -.98ZM-.66 .96V.
 /** une grille d'objets (ou d'icônes) dont les premiers prennent leurs couleurs : montrer une proportion sans pourcentage */
 export const Pictos: React.FC<{total: number; actifs: number; y: number; colonnes?: number; e?: string; icone?: string; couleur?: string; t0?: number; pas?: number; taille?: number}> =
 	({total, actifs, y, colonnes = 5, e, icone = 'personne', couleur = ACCENT, t0 = 0, pas = 0.05, taille = 150}) => {
+	if (!e && !ICONES[icone]) signaler('Pictos', icone, 'personne');
 	const t = useT(), amb = useAmbiance(), ecart = taille * 1.15, x0 = 540 - ((colonnes - 1) * ecart) / 2, eteint = ton(amb.fond, amb.clair ? 0.78 : 0.46, 0.7), u = taille / 24;
 	return (
 		<>

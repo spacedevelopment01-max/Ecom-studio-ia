@@ -62,10 +62,10 @@ une personne, jamais de violence, jamais de sang**. Composants : `moteur/src/for
 - **Une vraie pièce d'archive** (histoire vraie) : un document ou un objet du domaine public (un papier, une lettre, la
   une d'un journal d'époque, jamais une personne ni un corps) se montre en grand avec `<Media>` et
   `outils/medias.py --commons` ; c'est souvent l'image la plus forte de la vidéo.
-- Un lieu qui manque (une église, un pont, une mine, un hôtel) : d'abord une vraie photo ou une gravure du lieu
+- `python3 outils/objets.py --chercher "<mot>" "<mot>" --style peur` dit si un lieu existe. Un lieu qui manque (une église, un pont, une mine, un hôtel) : d'abord une vraie photo ou une gravure du lieu
   (`outils/medias.py --commons`), en grand avec `<Media>`. Sinon, sa silhouette noire (`#070a12`), découpée avec ses vrais
   détails (clocher, arches, cheminées), posée devant le ciel du plan sur un vrai sol : `<Lieu nom="sol-herbe" x={540}
-  y={1260} fond={0.4} />` (`sol-foret`, `sol-neige`, `sol-terre`, `route` aussi). Jamais de personnage : une ombre floue derrière une
+  y={1260} fond={0.4} />` (`sol-foret`, `sol-neige`, `sol-lune`, `route` aussi). Jamais de personnage : une ombre floue derrière une
   fenêtre (`ombre`) suffit, et elle doit rester ambiguë.
 - **Musique** composée `mystere`, `suspense` ou `peur` (0,12 à 0,16). Bruitages : seulement ce qu'on voit (un éclair, une porte qui
   claque). Moins il y en a, plus ils font sursauter.

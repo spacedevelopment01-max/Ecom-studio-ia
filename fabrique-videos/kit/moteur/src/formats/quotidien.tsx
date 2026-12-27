@@ -15,6 +15,7 @@ import {pointSur} from '../formes';
 import {DecorObjets, tenir, type DecorObjet, type Vue} from './objets';
 import {Goutte, Socle} from './anatomie';
 import {etat, val, type Anime, type Suite} from './trait';
+import {choisi} from '../absents';
 
 const DEFAUT: [string, string, string] = ['#170d2e', '#3a2272', '#ffd23f'], ENCRE = '#1d1430', CREME = '#fff4dc', SOL = 1326;
 /** le bord du fond de la table de chaque pièce : c'est derrière lui que passe quelqu'un */
@@ -187,7 +188,7 @@ export const Tete: React.FC<{x?: number; y?: number; s?: number; humeur?: Suite<
 	habit = ACCENT, x = 540, y = 800, s = 1, humeur = 'neutre', effet = 'aucun', geste = 'aucun', peau = '#e0a878', cheveux = '#3a2418', coiffure = 'boucles', barbe, lunettes, t0 = -1, regard = 0}) => {
 	const t = useT(), id = useId().replace(/:/g, ''), cam = useContext(CamQ), piece = cam.decor !== 'studio', bord = bordDe(cam.decor), nu = habit === 'nu', [hum, avant, depuis] = etat(humeur, t, 'neutre'), [eff, , effDepuis] = etat(effet, t, 'aucun'), [ges, , gesDepuis] = etat(geste, t, 'aucun');
 	if (t < t0) return null;
-	const kh = doux((t - depuis) / 0.24), A = HUM[avant] || HUM.neutre, B = HUM[hum] || HUM.neutre, H = Object.fromEntries((Object.keys(B) as (keyof Traits)[]).map((q) => [q, A[q] + (B[q] - A[q]) * kh])) as Traits, ue = effDepuis < 0 ? t + 0.4 : t - effDepuis;
+	const kh = doux((t - depuis) / 0.24), A = choisi('humeur de la tête', HUM, avant, 'neutre'), B = choisi('humeur de la tête', HUM, hum, 'neutre'), H = Object.fromEntries((Object.keys(B) as (keyof Traits)[]).map((q) => [q, A[q] + (B[q] - A[q]) * kh])) as Traits, ue = effDepuis < 0 ? t + 0.4 : t - effDepuis;
 	// ce que l'effet fait au visage, en ce moment même
 	const cloche = (u: number, a: number, b: number, c: number, d: number) => doux((u - a) / (b - a)) * (1 - doux((u - c) / (d - c)));
 	const bail = eff === 'baille' ? cloche(ue % 3.6, 0.15, 0.95, 1.9, 2.5) : 0, uh = ue % 1.55, hoq = eff === 'hoquet' ? cloche(uh, 0.05, 0.12, 0.17, 0.42) : 0, ut = ue % 2.5, inspire = eff === 'eternue' ? cloche(ut, 0.05, 0.85, 0.95, 1.02) : 0, atch = eff === 'eternue' ? cloche(ut, 0.95, 1.03, 1.12, 1.6) : 0;
@@ -222,7 +223,7 @@ export const Tete: React.FC<{x?: number; y?: number; s?: number; humeur?: Suite<
 	};
 
 	// la tête penche et respire ; à l'arrivée elle monte de derrière la table, s'écrase puis se redresse
-	const ka = t0 > -0.6 ? ressort(t, t0, 150, 13) : 1, vit = hum === 'ravi' ? 2 : hum === 'fatigue' || hum === 'dort' ? 0.45 : 1, trem = froid ? Math.sin(t * 50) * 4.5 : 0, C = CHEVEUX[coiffure] || CHEVEUX.boucles;
+	const ka = t0 > -0.6 ? ressort(t, t0, 150, 13) : 1, vit = hum === 'ravi' ? 2 : hum === 'fatigue' || hum === 'dort' ? 0.45 : 1, trem = froid ? Math.sin(t * 50) * 4.5 : 0, C = choisi('coiffure', CHEVEUX, coiffure, 'boucles');
 	const inc = 2.8 * vit * Math.sin(t * 0.95) + (eff === 'question' ? 5 : 0) + (hum === 'dort' ? 9 : 0) - 7 * bail - 9 * inspire + 15 * atch + (ges === 'menton' ? 4 : 0), leve = -6 * vit * Math.abs(Math.sin(t * 1.7 * vit)) - 24 * hoq - 10 * inspire + 26 * atch;
 	const bas = piece ? Math.max(480, (bord + 40 - y) / s) : 470, tissu = nu ? peau : habit, hS = melange(tissu, nu ? '#a8552f' : '#000000', 0.16), clip = `${id}t`;
 	const kg = gesDepuis < 0 ? 1 : pose((t - gesDepuis) / 0.34), yT = (bord - y) / s, gr = Math.sin(t * 13) * 7;

@@ -7,6 +7,7 @@ import {continueRender, delayRender, Img, staticFile} from 'remotion';
 import {PIECES} from './pieces';
 import {EMOS} from './emo-liste';
 import {POLICE_TITRE} from './identite';
+import {signaler} from './absents';
 
 // ---------- les couleurs : ombrer et éclairer une couleur comme une vraie matière (jamais du noir ou du blanc posé dessus) ----------
 type RVB = [number, number, number];
@@ -171,7 +172,7 @@ export const Debout: React.FC<{e: string; h: number; l?: number; ombre?: number;
 };
 /** un objet 3D : un carré de `taille` de côté, posé comme un bloc ordinaire (pour le centrer sur un point : `Debout`, ou `left` et `top` à −taille / 2) ; `pose` : son ombre au sol, sous lui */
 export const Emo: React.FC<{e: string; taille: number; pose?: boolean; style?: React.CSSProperties; secours?: React.ReactNode}> = ({e, taille, pose, style, secours}) => {
-	const f = fichierEmo(e);
+	const f = fichierEmo(e); if (!f && !secours) signaler('émoji', e, 'à plat');
 	return (
 		<div style={{position: 'relative', width: taille, height: taille, flex: 'none', ...style}}>
 			{pose && <OmbreSol l={taille * 0.86} h={taille * 0.17} style={{left: taille * 0.09, top: taille * 0.86}} />}

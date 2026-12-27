@@ -49,7 +49,7 @@ Composants : `moteur/src/formats/objets.tsx`. Exemple complet : `exemples/styles
    s'allume), `parapluie` (1 : il se ferme ; `variante` `ferme`, `retourne`), `chaussette` (`variante` `trou`), `frigo`, `micro_ondes`,
    `machine_a_laver`, `poubelle`, `seche_cheveux`, `aspirateur`, `telecommande`, `oreiller`, `radiateur`.
    `teinte="#3f6fb8"` change leur couleur (`teinte={['#3f6fb8', '#e2643c']}` : la deuxième aussi), pour aller avec la chaîne.
-2. **Un émoji en 3D** : `objet="🔑"`. 606 savent parler, leur visage est déjà à sa place : fruits, légumes, plats, boissons (🍞 🥕 🧀 🍌 🍕 🥚 ☕),
+2. **Un émoji en 3D** : `objet="🔑"`. 606 savent parler, leur visage est déjà à sa place (`python3 outils/objets.py --chercher "<mot>" "<mot>" --style objets` trouve le bon) : fruits, légumes, plats, boissons (🍞 🥕 🧀 🍌 🍕 🥚 ☕),
    vêtements (🧦 👟 🎩 👓 🧤), maison et outils (🪑 🛏️ 🚪 🧻 🧽 🪣 🔨 🔧 🧲 💡 🕯️), école et bureau (✏️ 📏 📚 🎒 📌 ✂️), sports et jeux (⚽ 🏀 🎾 🎲 🧩), musique,
    véhicules (🚗 🚲 🚀), plantes (🌵 🌻 🍄), organes (🧠 🫀 🫁 🦷 🦴). Un émoji qui a déjà des yeux (🧸, un animal, une personne) est refusé avec un message clair.
 3. **Un objet dessiné par toi**, quand rien ne va : Clap lui donne du relief tout seul (« Dessiner un objet », plus bas).

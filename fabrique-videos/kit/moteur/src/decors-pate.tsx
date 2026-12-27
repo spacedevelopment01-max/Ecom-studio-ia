@@ -6,6 +6,7 @@ import {Couche} from './scene';
 import {melange} from './relief';
 import {Bloc, PiecePate, type EtatPiece} from './pieces-pate';
 import {DECORS_DEDANS, SallePate, tonDedans} from './decors-pate-dedans';
+import {signaler} from './absents';
 
 export type HeurePate = 'jour' | 'soir' | 'nuit' | 'neige' | 'pluie';
 export type DecorProps = {t: number; heure: HeurePate; c?: string; c2?: string};
@@ -109,7 +110,7 @@ export const DECORS_PATE: Record<string, React.FC<DecorProps>> = {...DEHORS, ...
 export type NomDecorPate = string;
 /** un décor complet, à mettre en premier dans un `<Plan>`. `heure` : jour, soir, nuit, neige, pluie. `c`, `c2` : ses deux couleurs principales (le sol ou les murs, puis l'accent) */
 export const DecorPate: React.FC<{nom: NomDecorPate; t?: number; heure?: HeurePate; c?: string; c2?: string}> = ({nom, t = 0, heure = 'jour', c, c2}) => {
-	const Q = DECORS_PATE[nom]; if (!Q) return null;
+	const Q = DECORS_PATE[nom]; if (!Q) { signaler('DecorPate', nom); return null; }
 	return <><Q t={t} heure={heure} c={c} c2={c2} />{DEHORS[nom] && nom !== 'fond_marin' && nom !== 'espace' && <Tombe h={heure} t={t} />}</>;
 };
 export {Bloc, PiecePate, SallePate, tonDedans};

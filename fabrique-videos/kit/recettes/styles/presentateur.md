@@ -57,7 +57,7 @@ le sien. Composants : `moteur/src/formats/presentateur.tsx`. Exemple complet : `
   - `cadrage` : `1` (plan large) à `1.7` (gros plan sur lui, le tableau sort du cadre) ; des clés `[[temps, valeur]]` pour
     un zoom au moment fort. `tableau={false}` : il est seul dans le décor.
 - **Sur le tableau** (coordonnées du tableau : 600 de large, 640 de haut ; `titreTableau` = un titre en haut, 1 à 3 mots) :
-  - `Emojis` : **de vrais objets en 3D**, un par un (`liste={['🦐', '➜', '🪶']}`). Un seul, ou deux, en grand : c'est ce
+  - `Emojis` : **de vrais objets en 3D**, un par un (`liste={['🦐', '➜', '🪶']}`), trouvés avec `python3 outils/objets.py --chercher "<mot>" "<mot>" --style presentateur`. Un seul, ou deux, en grand : c'est ce
     qu'on regarde ; trois au plus, avec une flèche. `Ecrit` : des lignes qui s'écrivent lettre à lettre (`accent` = l'index
     de la ligne en couleur, `taille` 74 à 82, `y` = sous les objets, 390 à 430).
   - `GrosChiffre` : un nombre en volume qui compte (`avant`, `apres`, `legende`) ; une année seule s'écrit « 1889 ».

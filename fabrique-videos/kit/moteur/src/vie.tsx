@@ -7,6 +7,7 @@ import {AbsoluteFill, Freeze, Internals, Sequence, interpolate, useCurrentFrame}
 import {DECORS, hasard, type Tons} from './decors';
 import {OBJETS, REGLAGE, SIGNES, UNIV, type Grains, type PassageUnivers} from './univers';
 import {Emo, fichierEmo} from './relief';
+import {choisi} from './absents';
 import {ACCENT} from './identite';
 
 export {hasard} from './decors';
@@ -97,7 +98,7 @@ export const Particules: React.FC<{type?: Grains; t: number; nombre?: number; co
 // ---------- le fond ----------
 /** le décor du sujet, dans les tons du fond ; `bas` : de combien il descend (pixels) quand le bas de l'image est occupé */
 export const Decor: React.FC<{tons: Tons; nom?: string; bas?: number; force?: number}> = ({tons, nom = UNIV.decor, bas = 0, force = 1}) => {
-	const t = useTempsFilm(), C = useContext(Coupes), D = DECORS[nom] || DECORS.collines;
+	const t = useTempsFilm(), C = useContext(Coupes), D = choisi('univers', DECORS, nom, 'collines');
 	return <svg viewBox="0 0 1080 1920" style={{position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none'}} opacity={force}><defs><radialGradient id="halo-decor"><stop offset="0" stopColor={tons.lueur} stopOpacity={0.3} /><stop offset="0.5" stopColor={tons.lueur} stopOpacity={0.1} /><stop offset="1" stopColor={tons.lueur} stopOpacity={0} /></radialGradient></defs><g transform={`translate(0 ${bas})`}>{D(tons, t, voyage(t, C))}</g></svg>;
 };
 /** un fond entier : deux lumières qui se déplacent, le motif de la chaîne, le décor et les particules du sujet, les bords assombris */

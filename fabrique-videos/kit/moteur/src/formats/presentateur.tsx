@@ -21,6 +21,7 @@ import {Bloc, DECORS_PATE, DecorPate, type HeurePate} from '../decors-pate';
 import {SallePate, tonDedans} from '../decors-pate-dedans';
 import {PiecePate as P} from '../pieces-pate';
 import {TitreHaut, basTitre} from '../gestes';
+import {signaler} from '../absents';
 
 export type PosePres = 'repos' | 'parle' | 'montre' | 'explique' | 'bras_ouverts' | 'index' | 'pouce' | 'reflechit' | 'haussement' | GesteQuotidien;
 export type ExpressionPres = 'neutre' | 'sourire' | 'content' | 'etonne' | 'rire' | 'serieux' | 'malicieux' | 'inquiet';
@@ -75,7 +76,7 @@ const LIEUX: Record<string, React.FC<Lieu>> = {
 		<Meubles h={h}><P nom="tapis" x={560} y={1500} s={1.3} c={c2} /><P nom="commode" x={330} y={1290} s={0.7} /></Meubles><g data-ton={tonDedans(h)}><P nom="plante" x={-20} y={1330} s={0.9} t={t} /></g></>,
 	exterieur: ({h, t, c, c2}) => <DecorPate nom="campagne" t={t} heure={h} c={c} c2={c2} />,
 };
-const Lieu: React.FC<Lieu & {nom: string}> = ({nom, ...p}) => { const X = LIEUX[nom]; return X ? <X {...p} /> : DECORS_PATE[nom] ? <DecorPate nom={nom} t={p.t} heure={p.h} c={p.c} c2={p.c2} /> : <LIEUX.classe {...p} />; };
+const Lieu: React.FC<Lieu & {nom: string}> = ({nom, ...p}) => { const X = LIEUX[nom]; if (!X && !DECORS_PATE[nom]) signaler('PlanPresentateur', nom, 'classe'); return X ? <X {...p} /> : DECORS_PATE[nom] ? <DecorPate nom={nom} t={p.t} heure={p.h} c={p.c} c2={p.c2} /> : <LIEUX.classe {...p} />; };
 
 // ---------- le tableau : son intérieur va de (0, 0) à (600, 640) ----------
 const Montants: React.FC<{c: string; e?: number}> = ({c, e = 34}) => <><rect x={-e} y={-e + 4} width={e} height={640 + 2 * e - 8} rx={10} fill={c} /><rect x={600} y={-e + 4} width={e} height={640 + 2 * e - 8} rx={10} fill={c} /><rect x={-e - 6} y={-e} width={612 + 2 * e} height={e} rx={10} fill={melange(c, '#fff4dc', 0.08)} /><rect x={-e - 6} y={640} width={612 + 2 * e} height={e} rx={10} fill={melange(c, '#fff4dc', 0.08)} /></>;

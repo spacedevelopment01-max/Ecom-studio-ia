@@ -2,6 +2,8 @@
 export const OPTIONS: Record<string, [string, string][]>;
 export const PAR_DEFAUT: Record<string, string>;
 export function completer(c: Record<string, string> | undefined): Record<string, string>;
+/** les réglages demandés que Clap ne connaît pas : [réglage, demandé, dessiné à la place] */
+export const ignores: (c: Record<string, string> | undefined) => [string, string, string][];
 export function anglesPose(pose: string, cote?: number, t?: number): {gauche: any[]; droit: any[]};
 export function dessinerPersonnage(config: Record<string, string> | undefined, etat?: Record<string, any>): string;
 export function dessinMain(type: string, peau: string): string;

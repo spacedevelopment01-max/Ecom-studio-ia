@@ -24,6 +24,10 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+Les drapeaux de ce même dossier (emo/1f1….webp, et ceux de l'Angleterre, de l'Écosse et du pays de Galles) : « Noto Emoji » de
+Google (https://github.com/googlefonts/noto-emoji), images sous licence Apache 2.0 (https://www.apache.org/licenses/LICENSE-2.0),
+d'après des drapeaux du domaine public.
+
 2. Les pièces, les plateaux et les lieux (tout le reste) : modelés et rendus pour Clap avec Blender. Les matières et les modèles
    qui n'ont pas été faits pour Clap viennent de Poly Haven (https://polyhaven.com), domaine public (CC0). Les ciels de nuit, d'aube, de
    jour et du soir (ciel-*.webp) sont de vraies photos de Poly Haven, domaine public (CC0).
@@ -40,3 +44,8 @@ SOFTWARE.
    - Jupiter : NASA/JPL/Space Science Institute, carte PIA07782 (sonde Cassini).
    - Le ciel étoilé : NASA/Goddard Space Flight Center, Scientific Visualization Studio, « Deep Star Maps 2020 » (Gaia DR2 : ESA/Gaia/DPAC).
    - Le Soleil : dessiné pour Clap.
+
+5. Les noms français des objets (outils/objets.json), pour les retrouver avec un mot :
+   - Emojibase (https://emojibase.dev), licence MIT, Copyright (c) 2017-2019 Miles Johnson.
+   - Unicode CLDR (https://cldr.unicode.org), Copyright © 1991-2026 Unicode, Inc., licence Unicode
+     (https://www.unicode.org/license.txt).

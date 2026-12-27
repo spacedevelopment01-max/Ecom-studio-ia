@@ -78,7 +78,7 @@ matière de la chaîne. Composants : `moteur/src/formats/quotidien.tsx` et `anat
 - **Un dessin à toi** quand aucun modèle ne convient (le capuchon du stylo ouvert en deux) : des formes rondes, une couleur unie par
   forme, un détail qui dit tout de suite ce que c'est ; le sculpteur leur donne leur volume. Un trait gravé : `data-argile="creux"` ;
   de l'eau ou du verre : `"verre"` ; un texte net : `"plat"`. Anime avec `transform`. Jamais de `mask` ni de `<use>`. Un objet qui
-  existe en émoji est un vrai objet 3D : `<ObjetDessin e="🧽" x y taille />` (`import {ObjetDessin} from '../pate'`).
+  existe en émoji est un vrai objet 3D : `python3 outils/objets.py --chercher "<mot>" "<mot>" --style lepourquoi` donne la ligne à écrire.
 - **Jamais de halo, de rayons ni de lueur** derrière les choses : la lumière est celle de la pièce.
 - **`<Tete humeur effet geste peau cheveux coiffure barbe lunettes habit regard x y s>`** : le grand visage qui vit la chose. Les humeurs
   et les gestes changent pendant le plan : `humeur={[[0, 'surpris'], [1.4, 'ravi']]}`. Humeurs : `neutre`, `sourire`, `surpris`, `inquiet`,

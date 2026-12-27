@@ -8,18 +8,20 @@ import type {NomPlateau} from '../relief';
 import {PIECES} from '../pieces';
 import {OBJETS, borne, doux, pose, rebond, useTempsFilm} from '../vie';
 import {Media} from './media';
+import {choisi} from '../absents';
 
-/** les couleurs d'un plateau de jeu, tirées de la palette de la chaîne : le mur, le sol, les formes, les pièces claires, l'encre, la couleur vive */
+/** les couleurs d'un plateau de jeu, tirées de la palette de la chaîne : le mur, le sol, les formes, les pièces claires, l'encre, la couleur vive ;
+ *  `ailleurs` : la palette vient de la liste d'un autre jeu, qui l'a déjà vérifiée */
 export type Jeu = {mur: string; sol: string; forme: string; clair: string; encre: string; vif: string; survif: string; cadre: string; fond: string; second: string};
 export const VERT = '#16b364', ROUGE = '#ef3b46';
-export const couleursJeu = (palette = 'violet'): Jeu => {
-	const [a, b, c] = fondsChaine(palette) || PALETTES[palette] || PALETTES.violet, clair = lch(a)[0] > 0.7, Lm = clair ? 0.8 : Math.min(0.5, Math.max(0.36, lch(b)[0] + 0.1)), base = clair ? c : b;
+export const couleursJeu = (palette = 'violet', ailleurs = false): Jeu => {
+	const [a, b, c] = fondsChaine(palette) || (ailleurs ? PALETTES[palette] || PALETTES.violet : choisi('palette', PALETTES, palette, 'violet')), clair = lch(a)[0] > 0.7, Lm = clair ? 0.8 : Math.min(0.5, Math.max(0.36, lch(b)[0] + 0.1)), base = clair ? c : b;
 	const vif = ACCENT, second = lch(c)[1] > 0.05 ? ton(c, 0.72, 1.05) : vif;
 	return {mur: ton(base, Lm, 1.2), sol: ton(base, Lm - 0.1, 1.15), forme: ton(base, Lm + 0.09, 1.15), clair: ton(vif, 0.965, 0.16), encre: ton(base, 0.24, 0.9), vif, survif: SUR_ACCENT, cadre: vif, fond: ton(vif, 0.87, 0.62), second};
 };
 /** le plateau entier : le décor en 3D et, au sol, les objets du sujet de la vidéo */
 export const PlateauJeu: React.FC<{nom?: NomPlateau; palette?: string; objets?: boolean; sol?: number; teintes?: string[]; children?: React.ReactNode}> = ({nom = 'cannele', palette, objets = false, sol = 1770, teintes, children}) => {
-	const t = useTempsFilm(), J = couleursJeu(palette);
+	const t = useTempsFilm(), J = couleursJeu(palette, !!teintes);
 	return <div style={{position: 'absolute', inset: 0, overflow: 'hidden', background: J.mur}}><Plateau nom={nom} teintes={teintes || (nom === 'cannele' ? [J.mur, J.forme, J.sol] : nom === 'arches' ? [J.mur, J.forme, J.sol] : nom === 'escalier' ? [J.mur, J.forme, ton(J.mur, lch(J.mur)[0] + 0.02, 1), ton(J.mur, lch(J.mur)[0] - 0.14, 1.05)] : nom === 'rideau' ? [J.mur, J.sol, J.vif] : nom === 'table' ? [J.mur, J.forme] : nom === 'nuages' ? [J.mur, '#ffffff'] : [J.mur, J.forme, J.sol, J.vif])} t={t} />{objets && <Accessoires sol={sol} />}{children}</div>;
 };
 /** les objets du sujet, posés au sol de chaque côté, du plus loin au plus près */

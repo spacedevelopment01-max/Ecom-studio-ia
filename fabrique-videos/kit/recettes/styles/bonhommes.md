@@ -58,7 +58,7 @@ un trait. **Jamais un rond de couleur, un rayon, un halo ni une lueur derrière*
   `Trace` et `Fleche` de `'../formats/trait'`.
 - **Bulles et sons écrits** : `BulleBh` (parole, ou `pensee`, texte qui s'écrit avec `ecrire={1.2}`), `OnomatopeeBh`
   (« HIC ! », « PAF », « BIP »).
-- **Objets** : `PictoBh nom` = un objet en vrai volume, lâché sur la feuille : **n'importe quel émoji** (`nom="🦷"`, `nom="🐘"`), ou un
+- **Objets** : `PictoBh nom` = un objet en vrai volume, lâché sur la feuille : **n'importe quel émoji** (`nom="🦷"`, `nom="🐘"` ; `python3 outils/objets.py --chercher "<mot>" "<mot>" --style bonhommes` trouve le bon), ou un
   nom parmi coeur, cerveau, ampoule, horloge, reveil, loupe, eclair, goutte, etoile, soleil, nuage, maison, terre, telephone,
   livre, euro, argent, interrogation, exclamation, poumons, estomac, os, dent, microbe, fusee, arbre, cafe, lit, cadenas, pizza,
   feu, zzz, oeil, note, sablier, thermometre, batterie, pomme, verre, bulles, cible (avec `couleur`, il est modelé dans cette

@@ -14,10 +14,10 @@ moteur comme pour un rendu : media('medias/…') de '../formats/base' y trouve l
 Une couverture d'idée se fait donc dans idees/<id>/ avec ses images dans idees/<id>/medias/.
 Gratuit : rien n'est envoyé à aucun service.
 """
-import json, shutil, subprocess, sys, os, pathlib, re, tempfile
+import json, shutil, sys, os, pathlib, re, tempfile
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RACINE / 'outils'))
-import systeme
+import objets, systeme
 M = RACINE / 'moteur'; C = M / 'src' / 'courante'; P = M / 'public' / 'courante'
 VALEURS = ('--compte', '--format', '--medias')
 
@@ -68,9 +68,9 @@ def dessiner(lot, fmt, nav):
         l, h = {'profil': (800, 800), 'banniere': (2560, 1440)}.get(fmt, (1080, 1920)); n = len(lot['paires'])
         with tempfile.TemporaryDirectory(prefix='clap-apercus-') as T:
             T = pathlib.Path(T); (T / 'taille.json').write_text(json.dumps({'l': l, 'h': h, 'n': n}), encoding='utf-8')
-            r = subprocess.run([*rem, 'render', 'src/index.ts', 'Apercus', str(T / 'images'), '--sequence', '--image-format=png', '--concurrency=1',
+            code = objets.lancer([*rem, 'render', 'src/index.ts', 'Apercus', str(T / 'images'), '--sequence', '--image-format=png', '--concurrency=1',
                                 f'--props={T / "taille.json"}', *nav, '--log=error'], cwd=M)
-            faites = sorted((T / 'images').glob('*.png'), key=lambda f: int(re.search(r'(\d+)\.png$', f.name).group(1))) if r.returncode == 0 else []
+            faites = sorted((T / 'images').glob('*.png'), key=lambda f: int(re.search(r'(\d+)\.png$', f.name).group(1))) if code == 0 else []
             if len(faites) == n:
                 for f, (_, out) in zip(faites, lot['paires']): out.parent.mkdir(parents=True, exist_ok=True); shutil.copy(f, out)
                 return []
@@ -79,7 +79,7 @@ def dessiner(lot, fmt, nav):
     for src, out in lot['paires']:
         if len(lot['paires']) > 1: poser(lot['med'], [(src, out)])
         out.parent.mkdir(parents=True, exist_ok=True)
-        if subprocess.run([*rem, 'still', 'src/index.ts', comp, str(out), *nav, *lot['gl'], '--log=error'], cwd=M).returncode: rate.append(src)
+        if objets.lancer([*rem, 'still', 'src/index.ts', comp, str(out), *nav, *lot['gl'], '--log=error'], cwd=M): rate.append(src)
     return rate
 
 def main():
@@ -87,6 +87,9 @@ def main():
     if not paires: print(__doc__); sys.exit(1)
     absents = [str(s) for s, _ in paires if not s.is_file()]
     if absents: sys.exit('Dessin introuvable : ' + ', '.join(absents))
+    # 3.34 : une pièce du décor ou un lieu qui n'existe pas laisserait un trou dans l'image : dit tout de suite, avec les plus proches
+    trous = [f'- {s.name}, ' + objets.phrase(x) + '.' for s, _ in paires for x in objets.absents(s.read_text(encoding='utf-8'))]
+    if trous: sys.exit('Ce dessin demande ce que Clap n’a pas :\n' + '\n'.join(trous) + '\nCorrige ces noms (python3 outils/objets.py --chercher "<mot>" --style <style> trouve le bon), puis refais l’image.')
     systeme.tour_moteur(paires[0][1].parent)   # un travail à la fois dans l'atelier du moteur
     if '--compte' in opt:
         # 3.18 : la dernière vidéo montée (peut-être d'une autre chaîne) reste dans l'atelier et importe les dessins de SA chaîne ;
@@ -121,6 +124,7 @@ def main():
             poser(lot['med'], lot['paires']); rate += dessiner(lot, opt.get('--format', ''), nav)
         for src, out in paires:
             if src not in rate: print('Aperçu :', out)
+        objets.dire(objets.vus(), temps=False)
         if rate: sys.exit('Image impossible : ' + ', '.join(s.name for s in rate) + ' (voir l’erreur ci-dessus).')
     finally:
         if (P / 'medias').exists(): shutil.rmtree(P / 'medias', ignore_errors=True)

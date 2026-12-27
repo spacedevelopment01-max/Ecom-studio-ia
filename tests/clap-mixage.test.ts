@@ -31,6 +31,14 @@ describe("le mixage", () => {
     expect(r.match(/niveau_final\(ffmpeg, /g)?.length).toBe(3);   // sa définition, la vidéo, la version sans musique
     expect(r).not.toContain("'loudnorm=I=-14:TP=-1.5:LRA=11'");
   });
+  it("une vidéo sans aucun son se monte aussi : rien à régler, et FFmpeg ne refuse plus (3.34)", () => {
+    const r = spawnSync("python3", ["-c", `import sys, wave, tempfile, pathlib, subprocess; sys.path.insert(0, 'outils'); import rendu, systeme
+D = pathlib.Path(tempfile.mkdtemp()); ff = systeme.ffmpeg()
+for nom, x in (('muet', b'\\0\\0'), ('son', bytes([0, 40, 0, 216]))):
+    w = wave.open(str(D / f'{nom}.wav'), 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(48000); w.writeframes(x * (96000 // (len(x) // 2))); w.close()
+    f = rendu.niveau_final(ff, D / f'{nom}.wav'); print(nom, f.split(':')[0], subprocess.run([ff, '-v', 'error', '-y', '-i', str(D / f'{nom}.wav'), '-af', f, '-c:a', 'aac', str(D / f'{nom}.m4a')], capture_output=True).returncode)`], { cwd: KIT, encoding: "utf8", env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" } });
+    expect(r.stderr).toBe(""); expect(r.stdout.trim().split("\n")).toEqual(["muet volume=1 0", "son loudnorm=I=-14.0 0"]);
+  });
   it("un bruitage posé sur un mot tombe dans le premier blanc après ; « on frappe » n'est plus répété (le vrai enregistrement a déjà ses coups)", () => {
     const r = spawnSync("python3", ["-c", `import sys; sys.path.insert(0, 'outils'); import bruitages as B
 mots = [{'w': 'Puis', 's': 7.69, 'e': 7.9}, {'w': 'frappe', 's': 8.38, 'e': 8.7}, {'w': 'porte.', 's': 8.86, 'e': 9.02}]

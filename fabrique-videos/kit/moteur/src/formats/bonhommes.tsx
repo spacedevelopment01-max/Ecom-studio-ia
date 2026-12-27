@@ -13,6 +13,7 @@ import {Argile, ObjetDessin} from '../pate';
 import {fichierEmo, melange, ombree, usePolice} from '../relief';
 import {OBJETS} from '../univers';
 import {borne, clarte, doux, file, motsForts, pose, rebond, siClair, useArrivee, useDureePlan, useTempsFilm} from '../vie';
+import {choisi, signaler} from '../absents';
 
 // ---------- les papiers et leurs bureaux ----------
 export type ThemeBh = {papier: string; encre: string; tete: string; accent: string; surligne: string; doux: string; motif: 'points' | 'carreaux' | 'lignes' | 'craie' | 'aucun'};
@@ -79,7 +80,7 @@ const TitreBh: React.FC<{texte: string; surligne?: string; debut: number; y: num
  */
 export const PlanBh: React.FC<{fond?: string | ThemeBh; titre?: string; surligne?: string; titreDebut?: number; titreY?: number; titreTaille?: number; zoom?: Anime; vers?: [number, number]; secousses?: number[]; deco?: boolean; lavis?: boolean; children?: React.ReactNode}> = ({fond = 'papier', titre, surligne, titreDebut = 0, titreY = 190, titreTaille = 92, zoom, vers = [540, 820], secousses = [], deco = true, children}) => {
 	usePolicesA();
-	const th = typeof fond === 'string' ? PAPIERS_BH[fond] || PAPIERS_BH.papier : fond, nom = bureauDe(th), F = FEUILLES[nom], t = useTA(), long = useDureePlan(), arr = useArrivee(0.6), clair = clarte(th.papier) > 0.6, film = useTempsFilm(), f = useCurrentFrame() / 30;
+	const th = typeof fond === 'string' ? choisi('PlanBh', PAPIERS_BH, fond, 'papier') : fond, nom = bureauDe(th), F = FEUILLES[nom], t = useTA(), long = useDureePlan(), arr = useArrivee(0.6), clair = clarte(th.papier) > 0.6, film = useTempsFilm(), f = useCurrentFrame() / 30;
 	// 3.34 : sans `zoom`, le plan se recadre tout seul toutes les 2 secondes, avec une lente avancée ; avec `zoom`, la caméra demandée garde une petite dérive
 	const pas = 2.2, der = Math.max(0, Math.floor((long - 1) / pas)), ic = Math.min(der, Math.floor(t / pas)), CADRES = [1, 1.055, 1.012, 1.065], ca = CADRES[Math.max(0, ic - 1) % 4], cb = CADRES[ic % 4];
 	const z = Math.max(1, zoom === undefined ? (ca + (cb - ca) * (ic ? pose((t - ic * pas) / 0.4) : 1)) * (1 + pousse(t, 0.012, 0.03)) : val(zoom, t, 1, 0.6) * (1 + pousse(t, 0.024, 0.075)));
@@ -167,6 +168,8 @@ const BOUCHES: Record<HumeurBh, {y: number; l: number; h: number; b: number; ouv
 	neutre: {y: 32, l: 20, h: 3, b: 5, ouvre: 30, trait: 'M-20 33Q0 41 20 33'}, malin: {y: 30, l: 27, h: -6, b: 9, ouvre: 26, trait: 'M-25 35Q8 47 29 22'}, perdu: {y: 38, l: 15, h: 5, b: 5, ouvre: 20, trait: 'M-27 39q9-10 18 0t18 0t18 0'},
 	blase: {y: 36, l: 18, h: 2, b: 4, ouvre: 20, trait: 'M-21 37L21 33'}, ko: {y: 36, l: 20, h: 5, b: 6, ouvre: 16, trait: 'M-25 37q8-9 16 0t16 0t16 0'}, fache: {y: 24, l: 31, h: 0, b: 0, ouvre: 0},
 };
+const noms = <T extends string>(liste: Record<T, unknown>) => Object.fromEntries(Object.keys(liste).map((n) => [n, n])) as Record<string, T>;
+const NOMS_HUMEURS = noms(BOUCHES), NOMS_POSES = noms(POSES);   // une pose ou une humeur inconnue est dite, puis remplacée partout de la même façon
 const SOURCILS: Record<HumeurBh, [string, string]> = {
 	content: ['M-50-46Q-32-57-13-48', 'M13-48Q32-57 50-46'], rire: ['M-50-46Q-32-59-13-48', 'M13-48Q32-59 50-46'], amoureux: ['M-48-50Q-32-59-14-50', 'M14-50Q32-59 48-50'],
 	choc: ['M-53-60Q-32-74-13-62', 'M13-62Q32-74 53-60'], peur: ['M-54-46L-15-62', 'M15-62L54-46'], triste: ['M-49-37L-15-50', 'M15-50L49-37'], fache: ['M-52-46L-11-27', 'M11-27L52-46'],
@@ -183,8 +186,8 @@ const CHEVEUX: Record<string, {fond?: string; dessus?: string; boucles?: P2[]}> 
 };
 /** la tête : une boule de pâte au visage vivant, centrée en (0,0), d'un rayon de 85 ; `o` = la bouche ouverte (0 à 1), `cligne` = les yeux fermés (0 à 1), `regard` = où il regarde (-1 à 1),
  *  `ronde` = la forme de la bouche (-1 étirée, 1 ronde), `depuis` = secondes depuis que l'humeur a changé (ses yeux et ses sourcils sursautent) */
-export const TeteBh: React.FC<{humeur?: HumeurBh; o?: number; cligne?: number; regard?: number; tenue?: TenueBh; t?: number; encre?: string; fond?: string; accent?: string; ronde?: number; depuis?: number}> = ({humeur = 'content', o = 0, cligne = 0, regard = 0, tenue = {}, t = 0, encre, fond, accent, ronde = 0, depuis = 99}) => {
-	const th = useThemeBh(), E = encre && clarte(encre) < 0.6 ? encre : NOIR, H = fond || peau(th), R = accent || th.accent, C = tenue.couleur || R, K = CHEVEUX[tenue.cheveux || ''] || {}, coiffe = tenue.chapeau && tenue.chapeau !== 'aucun';
+export const TeteBh: React.FC<{humeur?: HumeurBh; o?: number; cligne?: number; regard?: number; tenue?: TenueBh; t?: number; encre?: string; fond?: string; accent?: string; ronde?: number; depuis?: number}> = ({humeur: voulue = 'content', o = 0, cligne = 0, regard = 0, tenue = {}, t = 0, encre, fond, accent, ronde = 0, depuis = 99}) => {
+	const humeur = choisi('humeur du bonhomme', NOMS_HUMEURS, voulue, 'content'), th = useThemeBh(), E = encre && clarte(encre) < 0.6 ? encre : NOIR, H = fond || peau(th), R = accent || th.accent, C = tenue.couleur || R, K = CHEVEUX[tenue.cheveux || ''] || {}, coiffe = tenue.chapeau && tenue.chapeau !== 'aucun';
 	const choque = humeur === 'choc' || humeur === 'peur', sursaut = depuis < 0.7 ? Math.exp(-6 * depuis) * Math.cos(depuis * 16) : 0, yeux = Math.max(0.1, 1 - cligne) * (1 + 0.22 * sursaut), rx = borne(Math.abs(regard)) * Math.sign(regard);
 	// les yeux : deux perles noires qui brillent, ou ce que l'humeur en fait
 	const perle = (x: number, y = -8, k = 1, i = 0) => <g key={i} data-bloc="3" transform={`translate(${(x + rx * 9).toFixed(1)} ${y}) scale(${k} ${(k * yeux).toFixed(3)})`}><ellipse rx={12.5} ry={17.5} fill={E} data-argile="verre" /><circle cx={-4} cy={-6.5} r={4.4} fill="#fff" data-argile="plat" /><circle cx={4} cy={6} r={2} fill="#fff" fillOpacity={0.75} data-argile="plat" /></g>;
@@ -258,7 +261,7 @@ export const Bonhomme: React.FC<{x?: Anime; y?: Anime; s?: Anime; pose?: Suite<P
 	const t = useTA(), tv = useTempsVideo(), th = useThemeBh(), encre = useContext(EncreCtx);
 	const E = th.encre;
 	if (t < debut - 0.01 && entree !== 'aucune') return null;
-	const [p1, p0, tp] = etat(poseBh, t + 0.09, 'explique');   // l'élan part juste avant le mot : la pose tombe dessus
+	const [voulue1, voulue0, tp] = etat(poseBh, t + 0.09, 'explique'), p1 = choisi('pose du bonhomme', NOMS_POSES, voulue1, 'explique'), p0 = choisi('pose du bonhomme', NOMS_POSES, voulue0, 'explique');   // l'élan part juste avant le mot : la pose tombe dessus
 	const [h1, , th1] = etat(humeur, t, 'content');
 	// le haut du bras part le premier, l'avant-bras et l'autre bras suivent, la tête arrive la dernière
 	const u = t + 0.09 - tp, L0 = POSES[p0], L1 = POSES[p1], k1 = lerpA(L0, L1, elan(u)), k2 = lerpA(L0, L1, elan(u - 0.05)), k3 = lerpA(L0, L1, elan(u - 0.03));
@@ -484,6 +487,7 @@ const GRAVES = new Set(['cerveau', 'livre', 'argent', 'dent']);
 /** un objet posé sur la feuille : un nom de PICTOS_BH (« coeur », « horloge »…) ou n'importe quel émoji (« 🦷 »), en vrai volume ; `s` = 1 → environ 200 px */
 export const PictoBh: React.FC<{nom: string; x: number; y: number; s?: number; debut?: number; duree?: number; rot?: number; flotte?: boolean; couleur?: string}> = ({nom, x, y, s = 1, debut = 0, duree = 0.7, rot = 0, flotte = true, couleur}) => {
 	const t = useTA(), th = useThemeBh(), parts = PICTOS_BH[nom], e = couleur ? null : OBJETS_BH[nom] || (parts ? null : fichierEmo(nom) ? nom : null);
+	if (!parts && !e) signaler('PictoBh', nom);
 	if ((!parts && !e) || t < debut) return null;
 	// il est lâché sur la feuille : il arrive d'un peu plus haut (donc plus gros), se tasse, puis se pose. Ensuite il vit, à peine, comme une chose qu'on déplace d'une image à l'autre
 	const u = t - debut, k = u < 0.12 ? 1.34 - 0.34 * (u / 0.12) ** 2 : 1 - 0.13 * Math.exp(-9 * (u - 0.12)) * Math.sin((u - 0.12) * 21), r = rot + (flotte ? Math.sin(t * 1.6 + y) * 2.6 : 0) + (u < 0.5 ? -9 * Math.exp(-7 * u) * Math.cos(u * 16) : 0), E = fonce(th), vive = couleur || th.accent, seul = !parts?.some((p) => p.f && p.f !== NOIR);
@@ -646,8 +650,8 @@ export const MemeCerveau: React.FC<{niveaux: string[]; ecart?: number; fond?: st
 	);
 };
 /** le bonhomme en très gros, avec une légende de mème en haut (« QUAND… ») et une en bas : la réaction qui fait rire */
-export const MemeReaction: React.FC<{haut: string; bas?: string; humeur?: HumeurBh; tenue?: TenueBh; fond?: string; basDebut?: number; parle?: boolean}> = ({haut, bas, humeur = 'choc', tenue, fond = 'papier', basDebut = 1, parle = false}) => {
-	const t = useTA(), k = ressortA(t, 0, 260, 11), kb = ressortA(t, basDebut, 260, 12), ub = bas ? t - basDebut : -1, ec = ub > 0 && ub < 0.8 ? 0.1 * Math.exp(-6 * ub) * Math.sin(ub * 20) : 0;
+export const MemeReaction: React.FC<{haut: string; bas?: string; humeur?: HumeurBh; tenue?: TenueBh; fond?: string; basDebut?: number; parle?: boolean}> = ({haut, bas, humeur: voulue = 'choc', tenue, fond = 'papier', basDebut = 1, parle = false}) => {
+	const humeur = choisi('humeur du bonhomme', NOMS_HUMEURS, voulue, 'choc'), t = useTA(), k = ressortA(t, 0, 260, 11), kb = ressortA(t, basDebut, 260, 12), ub = bas ? t - basDebut : -1, ec = ub > 0 && ub < 0.8 ? 0.1 * Math.exp(-6 * ub) * Math.sin(ub * 20) : 0;
 	// le corps joue la même humeur que le visage ; à la seconde légende, il en rajoute
 	const [p0, p1]: [PoseBh, PoseBh] = ({choc: ['choc', 'tete_mains'], peur: ['choc', 'tete_mains'], rire: ['bras_leves', 'saute'], content: ['salut', 'bras_leves'], fache: ['poing', 'bras_croises'], triste: ['repos', 'tete_mains'], perdu: ['pense', 'haussement'], blase: ['bras_croises', 'haussement'], malin: ['bras_croises', 'montre'], amoureux: ['bras_leves', 'bras_croises'], ko: ['repos', 'tete_mains'], neutre: ['repos', 'haussement']} as Record<HumeurBh, [PoseBh, PoseBh]>)[humeur];
 	const texte = (s: string, y: number, kk: number) => (

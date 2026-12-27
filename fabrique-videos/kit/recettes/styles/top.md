@@ -14,7 +14,7 @@ Un classement où l'on attend le numéro 1. `config.json` : `"sousTitres": "bas"
 - **Leviers** : `curiosite`, `vertige`.
 
 ## Monter les plans (`import {IntroClassement, Place, Media} from '../formats'`)
-- `<IntroClassement titre="…" sous="…" image="medias/…" imageDuree={…} />` (le titre est plein dès la première image, l'image est assombrie toute seule), puis `<Place rang={5} titre="…" sous="le détail qui surprend" src="medias/…" />` (ou `emoji`) du 5 au 1.
+- `<IntroClassement titre="…" sous="…" image="medias/…" imageDuree={…} />` (le titre est plein dès la première image, l'image est assombrie toute seule), puis `<Place rang={5} titre="…" sous="le détail qui surprend" src="medias/…" />` (ou `emoji`, montré en relief : `python3 outils/objets.py --chercher "<mot>" "<mot>" --style top` trouve le bon) du 5 au 1.
 - La fin montre le numéro 1 en vrai (sa vraie image), jamais la même image qu'au début.
 
 ## Pièges

@@ -400,7 +400,7 @@ const masse = (g, m, R, O, {cle, tracer, b, couleur, gros, lisse = false, brille
 	const M = g.createPattern(I, 'no-repeat'); M.setTransform(new DOMMatrix([1 / (F.k * u), 0, 0, 1 / (F.k * u), F.x, F.y])); g.imageSmoothingEnabled = doux; g.fillStyle = g.strokeStyle = M; tracer(g); g.imageSmoothingEnabled = true; g.globalCompositeOperation = 'source-over';
 	if (habit && I !== P.habit) finir(g, mat, taille, b, cle, tracer, couleur, bord, mi);
 };
-export const SEUL = /^\s*(\p{Extended_Pictographic}|\p{Regional_Indicator}{2})[\p{Emoji_Modifier}\ufe0f\u200d\p{Extended_Pictographic}\u20e3]*\s*$/u;
+export const SEUL = /^\s*(\p{Extended_Pictographic}|\p{Regional_Indicator}{2})[\p{Emoji_Modifier}\ufe0f\u200d\p{Extended_Pictographic}\u20e3\u{e0020}-\u{e007f}]*\s*$/u;
 const LETTRES = new Map();
 /** un titre en lettres de pâte : la plaque sombre de son contour, puis les lettres gonflées dessus (posées à l'origine : le même mot resert partout) */
 const lettrer = (g, m, R, O, t, police, serre, p, corps, bord, w) => {

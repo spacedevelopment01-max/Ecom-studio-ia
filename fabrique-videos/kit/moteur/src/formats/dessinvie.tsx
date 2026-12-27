@@ -15,6 +15,7 @@ import {pousse} from '../mouvement';
 import {borne, clarte, mele, siClair} from '../vie';
 import {PIECES} from '../pieces';
 import {SIGNES, UNIV} from '../univers';
+import {choisi} from '../absents';
 
 // ---------- les papiers ----------
 export type PapierDv = {papier: string; bord: string; encre: string; accent: string; grain: number; nuit?: boolean};
@@ -281,7 +282,7 @@ const PageTourne: React.FC<{t: number; nom: string}> = ({t, nom}) => {
  * fin du plan). `titre` = un titre écrit à la main en haut (visible dès l'image 0 avec titreDebut={-1}).
  */
 export const PageDv: React.FC<{fond?: string | PapierDv; titre?: string; titreDebut?: number; titreY?: number; zoom?: Anime; vers?: [number, number]; entree?: 'zoom' | 'page' | 'aucune'; sortie?: number; sortieVers?: [number, number]; sousTitres?: boolean; children?: React.ReactNode}> = ({fond = 'creme', titre, titreDebut = -1, titreY = 262, zoom, vers = [540, 820], entree = 'zoom', sortie, sortieVers = [540, 800], sousTitres = true, children}) => {
-	usePolicesA(); const t = useTA(), pap = typeof fond === 'string' ? (PAPIERS_DV[fond] || PAPIERS_DV.creme) : fond, nom = carnetDe(fond);
+	usePolicesA(); const t = useTA(), pap = typeof fond === 'string' ? choisi('PageDv', PAPIERS_DV, fond, 'creme') : fond, nom = carnetDe(fond);
 	// la caméra au repos (sa lente approche, et le `zoom` demandé), puis ce qui ne dure qu'un instant : on recule en arrivant, on plonge en partant
 	const z0 = Math.max(0.95, val(zoom, t, 1, 0.8)) * (1 + pousse(t, 0.018, 0.12)), ke = entree === 'zoom' ? 1 - entreA(t, 0, 0.6, 0, 1, Easing.out(Easing.cubic)) : 0, ks = sortie !== undefined ? entreA(t, sortie, sortie + 0.7, 0, 1, Easing.in(Easing.cubic)) : 0;
 	const [vx, vy] = vers, z = z0 * (1 + 0.35 * ke) * (1 + 3.2 * ks), va = Math.min(1, ks * 1.6), cx = vx + (sortieVers[0] - vx) * va, cy = vy + (sortieVers[1] - vy) * va, sx = Math.sin(t * 0.7) * 8, sy = Math.cos(t * 0.55) * 6, q = z / z0;

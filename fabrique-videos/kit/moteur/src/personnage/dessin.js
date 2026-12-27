@@ -26,6 +26,9 @@ export function completer(c) {
 	return x;
 }
 
+/** les réglages demandés que Clap ne connaît pas, et ce qu'il dessine à leur place : [réglage, demandé, dessiné] */
+export const ignores = (c) => Object.keys(c || {}).filter((k) => OPTIONS[k] && c[k] !== undefined && c[k] !== null && !OPTIONS[k].some((o) => o[0] === c[k])).map((k) => [k, String(c[k]), PAR_DEFAUT[k]]);
+
 const r1 = (n) => Math.round(n * 10) / 10;
 const pt = (x, y) => `${r1(x)} ${r1(y)}`;
 function nuance(hex, k) {   // k < 0 : plus foncé, k > 0 : plus clair

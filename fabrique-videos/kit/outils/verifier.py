@@ -977,6 +977,9 @@ def verifier_lisible(V, d, P):
     if not isinstance(x, dict) or x.get('octets') != os.stat(V).st_size: return   # le montage a changé depuis : ces remarques ne valent plus
     L = [t for t in x.get('textes') or [] if isinstance(t, dict) and t.get('t') and t.get('quoi')]
     for t in L[:12]: P.append({'gravite': 'a_regarder', 'moment': mmss(float(t.get('de') or 0)), 'quoi': f"texte à regarder sur les planches : « {t['t']} » {t['quoi']}"})
+    # 3.34 : ce que plans.tsx a demandé et que Clap n'a pas. Un trou dans l'image se corrige ; autre chose à la place se regarde
+    for a in [a for a in x.get('absents') or [] if isinstance(a, dict) and a.get('quoi')][:12]:
+        P.append({'gravite': 'a_corriger' if a.get('trou') else 'a_regarder', 'moment': mmss(float(a.get('t') or 0)), 'quoi': f"{a['quoi']}. {'Corrige ce nom dans plans.tsx, puis refais le rendu' if a.get('trou') else 'Regarde ce plan sur les planches'}"})
 
 def lecteur_sain():
     """3.33 : l'outil qui lit les vidéos sait-il lire un petit son livré avec Clap ? Sinon c'est lui qui est abîmé, pas la vidéo"""

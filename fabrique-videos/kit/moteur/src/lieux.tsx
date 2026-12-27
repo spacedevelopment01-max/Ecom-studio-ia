@@ -5,6 +5,7 @@ import React, {createContext, useContext, useLayoutEffect, useMemo, useRef} from
 import {LIEUX} from './lieux-liste';
 import {imageDe, rvb, toileDe, useImages} from './relief';
 import {mailles, type Mer} from './mer';
+import {signaler} from './absents';
 
 /** l'heure et le temps qu'il fait : `mul` = la couleur de la lumière, `sat` = ce qui reste des couleurs, `gam` > 1 = des ombres plus
  *  profondes, `air` = la couleur de la brume, `voile` = ce qu'elle mange (0 à 1) */
@@ -48,6 +49,7 @@ export type Lumiere = {nom: string; force: number};
  */
 export const Lieu: React.FC<{nom: string; x?: number; y?: number; s?: number; miroir?: boolean; tourne?: number; loin?: boolean; heure?: Heure; fond?: number; lumieres?: Lumiere[]; dessus?: Lumiere[]; opacite?: number}> = ({nom, x = 540, y = 1240, s = 1, miroir, tourne = 0, loin, heure, fond = 0, lumieres = [], dessus = [], opacite = 1}) => {
 	// un sol continue sous sa photo (en miroir) : posé plus haut ou plus petit, il descend quand même jusqu'au bas de l'écran
+	for (const n of [nom, ...lumieres.map((v) => v.nom), ...dessus.map((v) => v.nom)]) if (!LIEUX[n]) signaler('Lieu', n);
 	const T = useTemps(), h = heure || (loin ? T.loin : T.heure), F = LIEUX[nom], suite = /^(sol-|recif$|rive|route)/.test(nom) ? 640 : 0, ref = useRef<HTMLCanvasElement>(null), L = lumieres.filter((v) => v.force > 0.004 && LIEUX[v.nom]), D = dessus.filter((v) => v.force > 0.004 && LIEUX[v.nom]);
 	const noms = useMemo(() => [...new Set([nom, ...lumieres.map((v) => v.nom), ...dessus.map((v) => v.nom)])].filter((n) => LIEUX[n]).map((n) => `objets/lieu-${n}.webp`), [nom, lumieres.map((v) => v.nom).join(), dessus.map((v) => v.nom).join()]), la = useImages(noms);
 	// la boîte qui contient le lieu et toutes ses lumières (la lumière d'une porte déborde sur l'herbe)

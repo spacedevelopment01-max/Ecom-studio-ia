@@ -54,7 +54,7 @@ Composants : `moteur/src/formats/astuce.tsx` et `astuce-objets.tsx`. Exemple com
   - `Oeuf` (`etat` = `entier`, `fele`, `epluche`, `coupe`, `colle` : la coquille qui ne part pas), `Coquilles`, `Avocat` (`mur` 0 à 1, `coupe`,
     `dur`), `Banane` (`mur`), `PommeAstuce`, `Citron`, `Cuillere`, `Saliere` (`verse`), `Planche` (à découper, posée à plat), `Bouteille` (sans marque ; `verse` = [début, fin], `vers` = [x, y] là où ça tombe).
 - **Tout le reste : `<Chose e="👟" x pied taille geste quand>`.** N'importe quel émoji devient un objet 3D posé sur la table, avec son ombre
-  (`taille` = la hauteur qu'on lui voit, 250 à 420). `geste` = ce qu'il fait tout seul, de `quand[0]` à `quand[1]` : `secoue`, `tremble`, `frotte` (une éponge qui va et vient),
+  (`python3 outils/objets.py --chercher "<mot>" "<mot>" --style astuce` trouve le bon ; `taille` = la hauteur qu'on lui voit, 250 à 420). `geste` = ce qu'il fait tout seul, de `quand[0]` à `quand[1]` : `secoue`, `tremble`, `frotte` (une éponge qui va et vient),
   `trempe` (il descend de `course` points et remonte), `verse` (`coule` = la couleur, `vers` = [x, y]), `bondit`, `roule`, `ecrase`, `coupe` (en deux), `fume`, `gele`. À la place de `e`, un dessin à toi entre
   les balises (centré en 0, 0, de -150 à 150, au niveau de `recettes/dessin.md`).
 - **Effets** : `Filet` (un liquide qui coule `de` un point `a` un autre), `Vapeur`, `Tache` (`part` de 1 à 0 : elle s'en va), `Tissu` (un linge à plat : `motif` = `uni`, `carreaux`, `rayures`), `Gaz` (un gaz invisible rendu visible, avec son nom), `Plouf` (une éclaboussure), `Etincelles` (c'est réussi), `Verdict` (grande croix

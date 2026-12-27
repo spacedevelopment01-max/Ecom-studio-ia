@@ -82,8 +82,8 @@ changement vaut pour les épisodes suivants, jamais en plein milieu d'un épisod
 - **`<Dessin>`** : ce que la série a en plus (une boîte, un œuf géant, une trappe), dessiné en SVG (1080 × 1920) en formes
   simples et pleines, comme dans un dessin animé : il prend le même volume et la même lumière. Écrit avant un `<Acteur>`, il
   passe derrière lui ; après, devant. Une chose de la réserve : `<Dessin><PiecePate nom="coffre" x={540} y={1500} s={1.6} /></Dessin>`
-  (`import {PiecePate} from '../decors-pate'`, les noms dans `recettes/styles/dessin.md`) ou
-  `<ObjetDessin e="🗝️" x={540} y={1300} taille={260} />` (`'../pate'`). Jamais un halo, une lueur ni des rayons.
+  ou `<ObjetDessin e="🗝️" x={540} y={1300} taille={260} />` ; `python3 outils/objets.py --chercher "<mot>" "<mot>" --style miniserie`
+  dit ce qui existe et donne la ligne à écrire. Jamais un halo, une lueur ni des rayons.
 - **`<Acteur qui cadre x pose expression regard entre muet>`** : `cadre` = `pied`, `genoux`, `buste`, `gros`, `visage`.
   Sa bouche ne suit la voix **que pendant ses répliques** (d'après `repliques`). `regard` de -1 (vers la gauche) à 1 (vers la
   droite) : deux personnages qui se parlent se regardent. Poses : `repos`, `parle`, `montre`, `explique`, `bras_ouverts`,

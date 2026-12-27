@@ -45,7 +45,7 @@ Composants : `moteur/src/formats/etsi.tsx`. Exemple complet : `exemples/styles/e
   `avant` puis va vers `apres`), `CoupeSol` (couches et trou qui descend), `Horloge24` (la durée d'une journée),
   `Recif` (`ponte`, `lune` : deux rangées de coraux, des algues, des poissons, la lune vue de sous l'eau), `PaysageNuit` (`clair` de 1 à 0), `Saisons` (le thermomètre qui s'affole), `ChiffreEtsi`
   (un grand chiffre posé dans la scène).
-- **`<ObjetEtsi e="🌋" x y taille debut>`** : n'importe quel émoji devient un objet en 3D posé dans la scène, ses pieds en (`x`, `y`). Un ou deux grands
+- **`<ObjetEtsi e="🌋" x y taille debut>`** : n'importe quel émoji devient un objet en 3D posé dans la scène, ses pieds en (`x`, `y`) ; `python3 outils/objets.py --chercher "<mot>" "<mot>" --style etsi` trouve le bon, et les lieux. Un ou deux grands
   (300 à 480 de haut), jamais une rangée de petits.
 - Un schéma qui manque (un océan qui gèle, un astéroïde) se compose d'abord avec ces objets, les astres et les lieux en vraie 3D (`<Lieu nom="sol-lune" />`,
   `lieux-liste.ts`), sinon avec une vraie photo dans le cadre (`outils/medias.py`) ; en dernier, un dessin dans `plans.tsx`, étiquettes en Instrument

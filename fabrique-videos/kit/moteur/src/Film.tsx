@@ -14,6 +14,7 @@ import {Insecables} from './insecable';
 import {Coupes, DUREE_ENCHAINE, Elan, Enchaine, PASSAGE_APRES, PASSAGE_AVANT, SignaturePassage, liens, rebond} from './vie';
 import {PALETTES} from './formats/base';
 import {imageDe, Piece, useImages} from './relief';
+import {Instant} from './absents';
 
 const FPS = 30;
 /** entre 0,92 et 1,08, toujours la même pour un son à un moment donné (le rendu est le même à chaque fois) */
@@ -212,6 +213,7 @@ export const Film: React.FC = () => {
 	const mus = mus1 && REGLAGE_MUSIQUE > 0 ? {...mus1, volume: mus1.volume * REGLAGE_MUSIQUE} : null;
 	return (
 		<AbsoluteFill data-film style={{background: '#000'}}>
+			<Instant />
 			<Coupes.Provider value={COUPES}>
 			{PLANS.map(([a, b, P], i) => (
 				<Sequence key={i} from={fr(a)} durationInFrames={Math.max(1, (b >= FIN_PLANS - 0.05 ? Math.max(fr(b), DUREE) : fr(b)) - fr(a))}>

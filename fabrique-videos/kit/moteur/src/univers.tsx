@@ -4,6 +4,7 @@
 // le décor est dessiné dans ses tons, seule la lumière prend un peu de la couleur du sujet.
 // Le sujet vient de la fiche de la vidéo (config.json, « sujet », écrit par outils/rendu.py). Rien à écrire dans plans.tsx.
 import React from 'react';
+import {choisi} from './absents';
 import config from './courante/config.json';
 
 export type Grains = 'poussiere' | 'braises' | 'neige' | 'bulles' | 'feuilles' | 'etoiles' | 'lucioles' | 'pluie' | 'carres' | 'etincelles' | 'papiers' | 'signes' | 'vitesse' | 'cendres' | 'vapeur';
@@ -156,5 +157,5 @@ export const UNIV: Univers = {...(UNIVERS[String(REGLAGE.sujet || '')] || NEUTRE
 /** les objets du sujet de la vidéo en cours */
 export const OBJETS: string[] = (OBJETS_DU_SUJET[String(REGLAGE.sujet || '')] || '💡 🌍 ⭐ 📚 🔍 🎈').split(' ');
 export const Signe: React.FC<{nom?: string; taille?: number; couleur?: string; style?: React.CSSProperties}> = ({nom = UNIV.signe || 'etoile', taille = 100, couleur = '#fff', style}) => (
-	<svg width={taille} height={taille} viewBox="0 0 100 100" style={{display: 'block', overflow: 'visible', ...style}}><path d={SIGNES[nom] || SIGNES.etoile} fill={couleur} fillRule="evenodd" /></svg>
+	<svg width={taille} height={taille} viewBox="0 0 100 100" style={{display: 'block', overflow: 'visible', ...style}}><path d={choisi('univers', SIGNES, nom, 'etoile')} fill={couleur} fillRule="evenodd" /></svg>
 );

@@ -11,6 +11,7 @@ import {pousse} from '../mouvement';
 import {borne, mele, siClair, useArrivee} from '../vie';
 import {BRICOLAGE, INSTRUMENT, useTA, usePolicesA, val, Anime, ressortA, entreA, hasard, insec, SousTitresA} from './trait';
 import {PALETTES_ASTUCE, PalCtx, PaletteAstuce, PhotoAstuce, TableCtx, enc, usePaletteAstuce} from './astuce-objets';
+import {choisi} from '../absents';
 export {PALETTES_ASTUCE, usePaletteAstuce, Avocat, Banane, Bocal, Bol, Bouteille, Casserole, Chose, Citron, Coquilles, Cuillere, Etagere, Etincelles, Filet, Oeuf, Planche, Plouf, Poele, PommeAstuce, SacPapier, Saliere, Tache, Tissu, Vapeur, VerreAstuce} from './astuce-objets';
 export type {GesteAstuce, PaletteAstuce} from './astuce-objets';
 
@@ -119,7 +120,7 @@ const CarteAstuce: React.FC<{carte: Carte; etiquette: string; p: PaletteAstuce; 
  */
 export const PlanAstuce: React.FC<{palette?: string; decor?: DecorAstuceNom; titre?: string; accent?: string; titreDebut?: number; titreTaille?: number; etapes?: string[]; etape?: Anime; carte?: Carte; chrono?: React.ReactNode; zoom?: Anime; sousTitres?: boolean; table?: boolean; children?: React.ReactNode}> = ({palette = 'menthe', decor, sousTitres = true, table = true, titre, accent, titreDebut = -1, titreTaille = 78, etapes, etape = 0, carte, chrono, zoom, children}) => {
 	usePolicesA();
-	const t = useTA(), p = PALETTES_ASTUCE[palette] || PALETTES_ASTUCE.menthe;
+	const t = useTA(), p = choisi('palette', PALETTES_ASTUCE, palette, 'menthe');
 	const n = Math.round(val(etape, t, 0, 0.01));
 	const depuis = typeof etape === 'number' ? 0 : [...(etape as [number, number][])].reverse().find(([ti]) => t >= ti)?.[0] ?? 0;
 	const z = val(zoom, t, 1, 0.6) * (1 + pousse(t, 0.02, 0.05)), arr = useArrivee();

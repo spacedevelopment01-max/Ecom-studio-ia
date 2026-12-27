@@ -12,11 +12,12 @@ import {EmojiCouleur, PALETTES_EMOJIS, usePoliceEmojis} from './emojis';
 import {borne, doux, pose, secousse, useDureePlan} from '../vie';
 import {Emo, OmbreSol, Piece, Relief, TitreRelief, dedans, fichierEmo, lch, melange, ton} from '../relief';
 import {Chrono, Confettis, Jeu, Plaque, PlateauJeu, VERT, couleursJeu} from './jeu';
+import {choisi, signaler} from '../absents';
 
 const LILITA_I = POLICE_TITRE;   // 3.17 : la police des titres de la chaîne
 const ORDRE = ['lagon', 'citron', 'raisin', 'menthe', 'braise', 'nuit'];
 /** [haut, milieu, bas, encre] : la palette donnée, sinon elle tourne d'une manche à l'autre */
-const couleurs = (palette?: string, numero?: number) => PALETTES_EMOJIS[palette || ORDRE[((numero || 1) - 1) % ORDRE.length]] || PALETTES_EMOJIS.lagon;
+const couleurs = (palette?: string, numero?: number) => choisi('palette', PALETTES_EMOJIS, palette || ORDRE[((numero || 1) - 1) % ORDRE.length], 'lagon');
 /** les couleurs du décor d'une manche. Un orange ou un jaune reste clair (assombri, il vire au brun) */
 const jeu = (palette?: string, numero?: number): Jeu => {
 	const [, b, c, encre] = couleurs(palette, numero), d = ((lch(b)[2] * 180) / Math.PI + 360) % 360, chaud = d > 38 && d < 112, J = couleursJeu('violet');
@@ -162,7 +163,7 @@ export const DECORS: Decor[] = ['plage', 'prairie', 'nuit', 'cuisine', 'espace',
 const W = 960, H = 620;
 /** la ligne où commence le sol de chaque lieu : un objet posé dessous a son ombre au sol, un objet au-dessus flotte ou vole */
 const SOLS: Record<Decor, number> = {plage: 424, prairie: 396, nuit: 434, cuisine: 410, espace: 9999, fondmarin: 508};
-export const DecorScene: React.FC<{decor: Decor}> = ({decor}) => <Img src={staticFile(`objets/decor-scene-${DECORS.includes(decor) ? decor : 'prairie'}.webp`)} style={{position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover'}} />;
+export const DecorScene: React.FC<{decor: Decor}> = ({decor}) => { const la = DECORS.includes(decor); if (!la) signaler('Differences', decor, 'prairie'); return <Img src={staticFile(`objets/decor-scene-${la ? decor : 'prairie'}.webp`)} style={{position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover'}} />; };
 /** un objet d'une scène des différences : un émoji en (x, y) dans le décor (960 × 620), de `taille` px.
  *  `b` = ce qui change dans la scène du bas (une différence) : un autre émoji, absent, en miroir, tourné, plus gros
  *  ou plus petit, déplacé. Sans `b`, l'objet est le même en haut et en bas. */

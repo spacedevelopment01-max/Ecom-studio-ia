@@ -44,7 +44,7 @@ Composants : `moteur/src/formats/dessinvie.tsx`. Exemple complet : `exemples/sty
 **1. Un objet, un animal, un visage : son émoji suffit.** `<CroquisDv e="🐢" x={540} y={760} taille={520} debut={0.2} duree={1.2} couleur={0.9} vie={flotterDv(14, 0.4)} />` : le crayon trace ses vrais contours, le pinceau le peint, et il sort de la page en vrai objet en
 relief. `duree` = le tracé, `couleur` = la peinture. **C'est la solution à essayer d'abord**, pour tout ce qui a un émoji.
 
-**2. Une pièce de la réserve** (arbre, puits, voilier, réverbère, fusée… : la liste est dans `recettes/styles/dessin.md`) : la même brique, avec la pièce
+**2. Une pièce ou un objet de la réserve** (arbre, puits, voilier, réverbère, fusée… : `python3 outils/objets.py --chercher "<mot>" "<mot>" --style dessinvie` donne la ligne à écrire) : la même brique, avec la pièce
 dedans, son pied en (0, 0) : `<CroquisDv x={330} y={1080} duree={1.2}><PiecePate nom="puits" x={0} y={0} s={1} /></CroquisDv>`
 (`import {PiecePate} from '../pieces-pate'`). Plusieurs pièces, un personnage, tes propres formes : tout ce que tu mets dedans se
 trace, se peint et se soulève d'un bloc.

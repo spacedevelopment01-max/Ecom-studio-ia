@@ -21,7 +21,7 @@ Le spectateur parie. `config.json` : `"sousTitres": "bas"` (les mots de la voix,
 ## Monter les plans (`import {IntroQuiz, VraiFaux, FinQuiz} from '../formats'`)
 
 - Exemple : `exemples/styles/quiz.tsx`. `<VraiFaux numero={1} total={4} affirmation="…" reponse={true} reflexion={3} compteA={2.4} explication="…" illustration=… illustrationApres=… />` ; la première porte en plus `defi={{total: 4, chances: 2}}`.
-- **Une image à chaque affirmation, en clair, au milieu du jeu** (`illustration`) : sans elle, on ne voit que du texte. Une vraie photo ou vidéo d'`outils/medias.py` (`illustration="medias/…"`, `illustrationDuree` pour une vidéo), ou un dessin à toi, en éléments SVG dans 940 × 440 (`illustration={<Cage />}`), quand il n'y a pas de clé Pixabay ou que le dessin montre mieux. Elle montre l'affirmation comme si elle était vraie, **jamais un indice** ; `illustrationApres` = ce qu'on voit quand la réponse tombe : ce qui se passait vraiment. Écris ces propriétés en dernier.
+- **Une image à chaque affirmation, en clair, au milieu du jeu** (`illustration`) : sans elle, on ne voit que du texte. Une vraie photo ou vidéo d'`outils/medias.py` (`illustration="medias/…"`, `illustrationDuree` pour une vidéo), un objet en relief sur sa petite scène (`illustration="🔭"` : `python3 outils/objets.py --chercher "<mot>" "<mot>" --style vraifaux` trouve le bon), ou un dessin à toi, en éléments SVG dans 940 × 440 (`illustration={<Cage />}`), quand il n'y a pas de clé Pixabay ou que le dessin montre mieux. Elle montre l'affirmation comme si elle était vraie, **jamais un indice** ; `illustrationApres` = ce qu'on voit quand la réponse tombe : ce qui se passait vraiment. Écris ces propriétés en dernier.
 
 ## Pièges
 

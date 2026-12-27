@@ -8,7 +8,7 @@
 // Zones (1080 × 1920) : générique et heure 250-430, image 0-1920, sous-titres 1350-1510 (laisse cette bande libre de texte).
 import React, {createContext, useContext} from 'react';
 import {AbsoluteFill, Freeze, useCurrentFrame, Easing} from 'remotion';
-import {dessinerPersonnage, anglesPose, estGeste, etatGeste, GesteQuotidien} from '../personnage/dessin';
+import {dessinerPersonnage, anglesPose, estGeste, etatGeste, ignores, GesteQuotidien} from '../personnage/dessin';
 import {BRICOLAGE, CALADEA, FPS_A, useTA, useTempsVideo, usePolicesA, val, Anime, etat, Suite, ressortA, entreA, boucheA, hasard, insec, MOTS_A, Mot, COUVERTURE_A, BAS_ST, tailleLigne} from './trait';
 import {grouperMots} from '../groupes';
 import {enRoute, pousse} from '../mouvement';
@@ -19,6 +19,7 @@ import {CamCtx, Couche} from '../scene';
 import {Bloc, DECORS_PATE, DecorPate, SallePate, tonDedans, type HeurePate, type NomDecorPate} from '../decors-pate';
 import {PiecePate as P} from '../pieces-pate';
 import {largeurDe, melange, usePolice} from '../relief';
+import {signaler} from '../absents';
 
 export type PoseMs = 'repos' | 'parle' | 'montre' | 'explique' | 'bras_ouverts' | 'index' | 'pouce' | 'reflechit' | 'haussement' | GesteQuotidien;
 export type ExpressionMs = 'neutre' | 'sourire' | 'content' | 'etonne' | 'rire' | 'serieux' | 'malicieux' | 'inquiet';
@@ -40,6 +41,7 @@ let EP: Episode = {acteurs: {}, repliques: [], serie: '', numero: 1};
  *  ({cuisine: ['#e9d9b8', '#3f8a8a']}), `matiere` = de quoi elle est faite (sans elle, la matière de la chaîne) : les mêmes à chaque épisode */
 export const episode = (e: Episode) => {
 	EP = {...e, repliques: [...e.repliques].sort((a, b) => a[0] - b[0])};
+	for (const [cle, a] of Object.entries(e.acteurs)) for (const [quoi, demande, mis] of ignores(a.config)) signaler(`personnage « ${a.nom || cle} », ${quoi}`, demande, mis);
 };
 /** qui parle au temps tv (temps de la vidéo) : la dernière réplique commencée */
 export const quiParle = (tv: number): string | null => {
@@ -124,7 +126,7 @@ const Dehors: React.FC<LieuProps> = ({t, h, c, c2}) => { const nuit = h === 'nui
 	<g data-ton={nuit ? 'rien' : undefined}><rect x={306} y={1210} width={126} height={50} rx={6} fill={nuit ? feu : '#3a3348'} data-argile="fin" /></g>
 	<g data-bloc="10" data-ton={nuit ? tonDedans(h) : undefined}>{[338, 369, 400].map((x) => <path key={x} d={`M${x} 1204V1266`} stroke="#3a3348" strokeWidth={11} strokeLinecap="round" />)}</g>
 </>; };
-const LieuMs: React.FC<LieuProps & {decor: DecorMs}> = ({decor, ...p}) => decor === 'maison' ? <Dehors {...p} /> : decor !== 'couloir' && DECORS_PATE[decor] ? <DecorPate nom={decor as NomDecorPate} t={p.t} heure={p.h} c={p.c} c2={p.c2} /> : <Couloir {...p} />;
+const LieuMs: React.FC<LieuProps & {decor: DecorMs}> = ({decor, ...p}) => { if (decor !== 'maison' && decor !== 'couloir' && !DECORS_PATE[decor]) signaler('Scene', decor, 'couloir'); return decor === 'maison' ? <Dehors {...p} /> : decor !== 'couloir' && DECORS_PATE[decor] ? <DecorPate nom={decor as NomDecorPate} t={p.t} heure={p.h} c={p.c} c2={p.c2} /> : <Couloir {...p} />; };
 
 /** la lampe torche : tout est noir, sauf son rond de lumière et l'anneau plus sombre qui l'entoure, aux bords nets comme découpés */
 const Torche: React.FC<{x: number; y: number}> = ({x, y}) => <div style={{position: 'absolute', left: -860, top: -1340, width: 2800, height: 4600, willChange: 'transform', transform: `translate(${Math.round(x - 540)}px, ${Math.round(y - 960)}px)`, background: 'radial-gradient(circle at 1400px 2300px, rgba(6,7,22,0) 540px, rgba(6,7,22,.58) 543px, rgba(6,7,22,.58) 640px, rgba(6,7,22,.95) 643px)'}} />;

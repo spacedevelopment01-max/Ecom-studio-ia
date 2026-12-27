@@ -8,6 +8,7 @@ import {FondVivant, Muet, Reflet, TitreVivant, Trame, borne, pose, rebond, useTe
 import type {Grains} from '../univers';
 import {Boite3D, Plaque} from './jeu';
 import {enRoute} from '../mouvement';
+import {choisi} from '../absents';
 
 export const FPS = 30;
 export const INTER = 'Inter, system-ui, sans-serif';
@@ -39,7 +40,7 @@ export const MOTIF: Record<string, (c: string, t: number, o: number) => React.Re
 	aucun: () => null,
 };
 export const Fond: React.FC<{palette?: string; motif?: boolean; decor?: string | false; grains?: Grains | false; bas?: number}> = ({palette = 'nuit', motif = true, decor, grains, bas}) => {
-	const [a, b, c] = fondsChaine(palette) || PALETTES[palette] || PALETTES.nuit;
+	const [a, b, c] = fondsChaine(palette) || choisi('palette', PALETTES, palette, 'nuit');
 	// 3.34 : le fond a sa lumière, le décor et les particules du sujet (univers.tsx) ; il suit le temps du film, sans saut d'un plan à l'autre
 	const t = useTempsFilm();
 	return <FondVivant tons={[a, b, c]} motif={motif ? MOTIF[ID?.motif || 'points'](c, t, 0.1) : null} decor={decor} grains={grains} bas={bas} />;
