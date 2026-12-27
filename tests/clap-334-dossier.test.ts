@@ -5,7 +5,7 @@ import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { KIT, navigateur, ouvrirMoteur } from "./clap-navigateur";
 
-// 3.34 : « Le dossier d'enquête » sur un vrai tableau (liège, feutrine, planches) : papiers punaisés, fil rouge, feutre, loupe, tampon, carte en papier découpé
+// 3.34 : « Le dossier d'enquête » sur un vrai tableau de liège : papiers punaisés, fil rouge, feutre, loupe, tampon, carte en papier découpé
 // (demandes du 26 décembre : « une nette amélioration visuelle dans tout, pas juste un fond » ; « est-ce que Clap sera capable de le faire tout seul ? »).
 // Tout est rejoué dans un vrai navigateur et regardé sur la photo de l'écran : ce que la fiche promet à Clap doit marcher quand il s'en sert seul.
 const D = fs.mkdtempSync(path.join(os.tmpdir(), "clap-dossier-")); afterAll(() => fs.rmSync(D, { recursive: true, force: true }));
@@ -29,7 +29,7 @@ describe.skipIf(!navigateur)("3.34 : le tableau d'enquête, dans un vrai navigat
       const R = {}, el = (q, i) => (typeof q === 'string' ? q : React.createElement(A[q[0]], {...q[1], key: i}, ...q.slice(2).map(el)));
       // un film écrit comme Clap l'écrirait : des places, des pièces, un geste
       const Essai = () => { const t = useCurrentFrame() / 30, geo = A.usePretDossier(R.carte); if (!geo) return null; const piece = ([nom, p], i) => el([nom, {t, ...(nom === 'CarteDossier' ? {geo} : {}), ...p}], i);
-        return <AbsoluteFill>{R.vues ? <A.TableauDossier t={t} tableau={R.tableau} vues={R.vues.map((v) => (v.contenu ? {...v, contenu: <>{v.contenu.map(piece)}</>} : v))} /> : <><A.BureauDossier t={0} tableau={R.tableau} />{(R.pieces || []).map(piece)}</>}</AbsoluteFill>; };
+        return <AbsoluteFill>{R.vues ? <A.TableauDossier t={t} vues={R.vues.map((v) => (v.contenu ? {...v, contenu: <>{v.contenu.map(piece)}</>} : v))} /> : <><A.BureauDossier t={0} />{(R.pieces || []).map(piece)}</>}</AbsoluteFill>; };
       const FILMS = {exemple: PLANS[0][2], essai: Essai}; let r = null, quoi = '';
       const attendre = async () => { for (let i = 0; i < 500; i++) { await new Promise((z) => setTimeout(z, 6)); if (window.__attend() <= 0) return; } };
       const poser = async () => { const X = FILMS[quoi]; flushSync(() => r.render(<X key={quoi + JSON.stringify(R)} />)); await attendre(); };
@@ -37,7 +37,7 @@ describe.skipIf(!navigateur)("3.34 : le tableau d'enquête, dans un vrai navigat
         for (const k of Object.keys(R)) delete R[k]; Object.assign(R, regle); window.__f = Math.round(t * 30); for (let i = 0; i < 3; i++) await poser(); };
       window.suivante = async () => { n = 0; window.__f++; await poser(); return n; };
       window.textes = () => [...document.querySelectorAll('#r [data-modele]')].map((e) => { const q = e.getBoundingClientRect(); return {t: e.textContent, x: q.left, y: q.top, x2: q.right, y2: q.bottom}; });
-      window.noms = () => ({sortis: Object.keys(A), objets: A.OBJETS_DOS, tableaux: A.TABLEAUX_DOS, fin: PLANS[PLANS.length - 1][1]}); window.pret = async () => { await chargerPolices(); await document.fonts.ready; };`,
+      window.noms = () => ({sortis: Object.keys(A), objets: A.OBJETS_DOS, fin: PLANS[PLANS.length - 1][1]}); window.pret = async () => { await chargerPolices(); await document.fonts.ready; };`,
     { servir: (u) => (/^courante\/.*\.(jpe?g|png|webp)$/.test(u) ? photo : null) });
     o.p.on("console", (m: any) => { if (/\[clap-absents\]/.test(m.text())) dits.push(m.text()); }); o.p.on("pageerror", (e: any) => fautes.push(String(e)));
     await o.p.setViewportSize({ width: 1080, height: 1920 }); await J(() => (window as any).pret());
@@ -78,15 +78,15 @@ describe.skipIf(!navigateur)("3.34 : le tableau d'enquête, dans un vrai navigat
     expect(compter(B, [300, 600, 480, 480], rouge)).toBeGreaterThan(9000); expect(compter(B, [0, 0, 1080, 1920], (r, v, b) => r > 240 && v < 20 && b > 240), "aucun trou").toBe(0);
   }, 60000);
 
-  it("les objets d'enquête et les trois tableaux se voient, et un nom inventé ne casse rien", async () => {
-    const { objets, tableaux } = await J(() => (window as any).noms()); expect(objets).toEqual(["cles", "enveloppe", "ruban", "loupe"]); expect(tableaux).toEqual(["liege", "feutre", "planches"]);
-    const nus: Buffer[] = []; for (const t of tableaux) nus.push(await voir("essai", 2, { tableau: t })); expect(change(nus[0], nus[1])).toBeGreaterThan(200000); expect(change(nus[1], nus[2])).toBeGreaterThan(200000);
-    for (const nom of objets) expect(change(nus[0], await voir("essai", 2, { tableau: "liege", pieces: [["ObjetDossier", { a: 0, nom, x: 540, y: 800, e: 1.4 }]] })), nom).toBeGreaterThan(1500);
-    dits.length = 0; expect(change(nus[0], await voir("essai", 2, { tableau: "liege", pieces: [["ObjetDossier", { a: 0, nom: "revolver", x: 540, y: 800 }]] }))).toBeGreaterThan(1000); expect(dits.join(" ")).toContain("revolver");
+  it("le tableau est en liège, les objets d'enquête se voient, et un nom inventé ne casse rien", async () => {
+    const { objets } = await J(() => (window as any).noms()); expect(objets).toEqual(["cles", "enveloppe", "ruban", "loupe"]);
+    const nu = await voir("essai", 2, {}); expect(compter(nu, [200, 300, 680, 800], (r, v, b) => r > v + 25 && v > b + 20), "la couleur du liège, partout").toBeGreaterThan(130000);
+    for (const nom of objets) expect(change(nu, await voir("essai", 2, { pieces: [["ObjetDossier", { a: 0, nom, x: 540, y: 800, e: 1.4 }]] })), nom).toBeGreaterThan(1500);
+    dits.length = 0; expect(change(nu, await voir("essai", 2, { pieces: [["ObjetDossier", { a: 0, nom: "revolver", x: 540, y: 800 }]] }))).toBeGreaterThan(1000); expect(dits.join(" ")).toContain("revolver");
   }, 60000);
 
   it("une pièce arrive au moment demandé, reste, et tombe à sa fin", async () => {
-    const p = (a: number, fin: number) => ({ tableau: "liege", pieces: [["TapeDossier", { a, fin, texte: "Empaillé, exposé à la cour", y: 700 }], ["EtiquetteDossier", { a, fin, texte: "ÉTÉ 1764", x: 262, y: 356 }], ["CoupureDossier", { a, fin, journal: "LE MATIN", date: "3 mai 1907", titre: "Ils ont disparu", y: 900 }]] }), nu = await voir("essai", 1, { tableau: "liege" });
+    const p = (a: number, fin: number) => ({ pieces: [["TapeDossier", { a, fin, texte: "Empaillé, exposé à la cour", y: 700 }], ["EtiquetteDossier", { a, fin, texte: "ÉTÉ 1764", x: 262, y: 356 }], ["CoupureDossier", { a, fin, journal: "LE MATIN", date: "3 mai 1907", titre: "Ils ont disparu", y: 900 }]] }), nu = await voir("essai", 1, {});
     expect(change(nu, await voir("essai", 1, p(1.6, 4))), "pas encore là").toBeLessThan(30); const la = await voir("essai", 3.4, p(1.6, 4)); expect(change(nu, la)).toBeGreaterThan(40000);
     expect((await J(() => (window as any).textes())).map((x: any) => x.t.replace(/\s+/g, " ").trim()).join(" | ")).toMatch(/Empaillé.*ÉTÉ 1764.*Ils ont disparu/); expect(change(nu, await voir("essai", 5.4, p(1.6, 4))), "tombée").toBeLessThan(30);
   }, 60000);
@@ -94,7 +94,7 @@ describe.skipIf(!navigateur)("3.34 : le tableau d'enquête, dans un vrai navigat
   it("la fiche ne cite que ce qui existe", async () => {
     const { sortis } = await J(() => (window as any).noms()), cites = [...new Set([...FICHE.matchAll(/<?\b([A-Z][A-Za-z]*Dossier)\b/g)].map((m) => m[1]))].filter((x) => x !== "Dossier");
     expect(cites.length).toBeGreaterThan(14); expect(cites.filter((x) => !sortis.includes(x))).toEqual([]);
-    for (const x of ["liege", "feutre", "planches", "cles", "enveloppe", "ruban", "loupe", "usePretDossier('monde')", "tout: true", "retour: 0", "vise: ["]) expect(FICHE).toContain(x);
+    for (const x of ["cles", "enveloppe", "ruban", "loupe", "usePretDossier('monde')", "tout: true", "retour: 0", "vise: ["]) expect(FICHE).toContain(x);
     expect(FICHE).not.toMatch(/bureau sombre|halo|lueur/i);
   });
 });

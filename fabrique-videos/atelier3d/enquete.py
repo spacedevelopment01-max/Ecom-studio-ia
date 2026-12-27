@@ -1,5 +1,5 @@
-"""le tableau d'enquête du style « dossier » : un vrai tableau accroché au mur (liège, feutrine ou planches), le bureau devant lui, et ce qu'on y punaise.
-python enquete.py fond:<matiere>[:loin] …  →  sorties/bureau-dos_<matiere>.png (de près : la matière seule, elle remplit l'écran) et bureau-dos_<matiere>_loin.png (le tableau entier, dans son cadre)
+"""le tableau d'enquête du style « dossier » : un vrai tableau de liège accroché au mur, le bureau devant lui, et ce qu'on y punaise.
+python enquete.py fond:liege[:loin]  →  sorties/bureau-dos_liege.png (de près : la matière seule, elle remplit l'écran) et bureau-dos_liege_loin.png (le tableau entier, dans son cadre)
 python enquete.py objet:<nom> …  →  sorties/ast-dos_<nom>.png, -r.png (ce qui prend une couleur) et -o.png (son ombre)
 python enquete.py devant  →  sorties/table-dos_devant.png (le bureau, vu de face)        python enquete.py papiers  →  sorties/piece-pap_<nom>.png
 Repère : 1 unité = 100 points de l'écran, (0, 0) = le milieu de l'écran. La lumière vient d'en haut à gauche, comme celle du sculpteur."""
@@ -37,9 +37,9 @@ def cadre_bois(z=0.34, m=None, e=0.62, boite_=CADRE):
 def fond_tableau(m, z=0.0, boite_=CADRE): x0, y0, x1, y1 = boite_; X, Y = P((x0 + x1) / 2, (y0 + y1) / 2); return plan((x1 - x0) / 100 + 0.1, (y1 - y0) / 100 + 0.1, X, Y, z, m=m)
 
 
-BOIS = {'liege': '#c78a4c', 'feutre': '#a8683a', 'planches': '#8a5a34'}   # le bois du cadre de chaque tableau
+BOIS = {'liege': '#c78a4c'}   # le bois du cadre du tableau
 def cadres():
-    """une baguette du cadre vue de près, une par tableau (1160 × 260 points) : le moteur la répète en miroir le long du bord du tableau"""
+    """une baguette du cadre vue de près (1160 × 260 points) : le moteur la répète en miroir le long du bord du tableau"""
     prise(int(Q * 72)); plan(34, 34, 0, 0, -0.6, m=M('#8a8a86', 0.9))
     for k, (nom, c) in enumerate(BOIS.items()): X, Y = P(540, 400 + 560 * k); poser(boite(16, 2.6, 1.2, 0.26, 8), X, Y, 0, 0, 0, 0, m=texture('oak_veneer_03', '2k', 0.42, 0.4, c, 0.9))
     f = O / 'cadres-dos.tmp.png'; rendre(f); im = Image.open(f).convert('RGB')
@@ -98,15 +98,10 @@ def loupe_corps(m1, m2, r=1.55, z=0.2, ax=-52, at=(0, 0)):
     bout([(0, 0), (.13, 0), (.13, .34), (.19, .36), (.21, .44), (.19, .52), (.22, .55), (.22, .74), (0, .74)], r + .15, m1); bout([(0, 0), (.20, 0), (.24, .10), (.235, .6), (.27, 1.5), (.29, 2.1), (.25, 2.55), (.12, 2.68), (0, 2.70)], r + .86, m2); return L
 
 
-# ---------------------------------------------------------------- les trois tableaux, de près (la matière seule : le moteur la répète en miroir) et de loin (dans leur cadre)
-def feutrine(e=1.0): return M('#2f6d63', 0.98, bosse=(46 / e, 0.5))
+# ---------------------------------------------------------------- le tableau, de près (la matière seule : le moteur la répète en miroir) et de loin (dans son cadre)
 def th_liege(): plan(34, 34, 0, 0, 0, m=liege(0.62))
-def th_feutre(): plan(34, 34, 0, 0, 0, m=feutrine())
-def th_planches(): bureau('weathered_brown_planks', 3.0, z=0, rot=90, teinte='#ffe0b8')
 def loin(m, mur, bois): plan(34, 34, 0, 0, -0.30, m=M(mur, 0.88, bosse=(1.7, 0.12))); fond_tableau(m); cadre_bois(m=texture('oak_veneer_03', '2k', 1.4, 0.42, bois, 0.7))
 def th_liege_loin(): loin(liege(0.42), '#46626b', '#c78a4c')
-def th_feutre_loin(): loin(feutrine(0.42), '#c9b899', '#a8683a')
-def th_planches_loin(): loin(texture('weathered_brown_planks', '2k', 2.2, None, '#ffe0b8', 0.6, rot=90), '#5b6b58', '#8a5a34')
 
 
 # ---------------------------------------------------------------- le bureau de l'enquêteur, devant le tableau (vu de face, comme les pièces d'interieurs.py ; son dessus est à 1330)

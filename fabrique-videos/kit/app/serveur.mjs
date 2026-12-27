@@ -2405,7 +2405,8 @@ const routes = {
 		e.ambiances = ambiances();
 		e.personnage = json(path.join(dossier(c), 'personnage.json'), null);
 		// 3.34 : de quoi sont faits ses dessins : son choix, sinon ce que son identité a reçu, sinon la pâte à modeler (une chaîne d'avant)
-		e.matiere = e.matiere || json(path.join(dossier(c), 'identite.json'), null)?.matiere || 'pate';
+		const connue = (m) => OPTIONS_PERSO?.matiere?.some((o) => o[0] === m) ? m : null;   // une matière que Clap n'a plus ne compte pas
+		e.matiere = connue(e.matiere) || connue(json(path.join(dossier(c), 'identite.json'), null)?.matiere) || 'pate';
 		e.atelier_voix = ATELIER_VOIX ? Object.fromEntries(['genre', 'age', 'timbre', 'texture', 'ton', 'energie', 'debit', 'tics', 'accent'].map((k) => [k, ATELIER_VOIX[k].map((o) => [o[0], o[1]])])) : null;
 		if (e.voix_atelier?.etat === 'en_cours' && !atelierEnCours) e.voix_atelier = {...e.voix_atelier, etat: 'erreur', erreurs: ['La création s’est arrêtée (Clap a été fermé) : relance-la.']};
 		if (e.voix_atelier?.etat === 'en_cours') e.voix_atelier.avancement = avancementAtelier(c, e.voix_atelier);

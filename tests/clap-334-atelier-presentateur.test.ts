@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { avec, montee } from "./clap-page";
 import { navigateur } from "./clap-navigateur";
 
-// 3.34 : dans l'atelier, le client voit son présentateur comme dans ses vidéos (en pâte, en feutrine, en laine…), pas un dessin plat. La vraie page, dans un vrai
+// 3.34 : dans l'atelier, le client voit son présentateur comme dans ses vidéos (en pâte, en papier, en vinyle), pas un dessin plat. La vraie page, dans un vrai
 // navigateur, avec les deux fichiers que le vrai serveur lui donne (/personnage.js et /argile.js).
 const KIT = path.join(process.cwd(), "fabrique-videos/kit"), APP = path.join(KIT, "app"), SERVEUR = fs.readFileSync(path.join(APP, "serveur.mjs"), "utf8");
 const bout = SERVEUR.slice(SERVEUR.indexOf("const DOSSIER_PERSO ="), SERVEUR.indexOf("function ecrirePersonnage("));
@@ -42,14 +42,14 @@ describe.skipIf(!navigateur)("3.34 : l'atelier du présentateur, dans la vraie p
   it("l'aperçu a le relief des vidéos, il bouge, et chaque matière se voit tout de suite ; elle part avec le personnage gardé", async () => {
     const o = await ouvrir(); const a = await vue(o.p); expect(a).toMatchObject({ relief: true, matiere: "pate" }); expect(a.plein).toBeGreaterThan(0.2); expect(a.couleurs, "du volume, pas des aplats").toBeGreaterThan(120);
     const image = () => o.p.evaluate(() => (document.querySelector("#perso_apercu canvas") as HTMLCanvasElement).toDataURL().length); const vues = new Set<number>(); for (let i = 0; i < 8; i++) { vues.add(await image()); await o.p.waitForTimeout(140); } expect(vues.size, "il parle et il bouge").toBeGreaterThan(2);
-    const boutons = await o.p.$$eval('button[data-a="persoRegler"][data-k="matiere"]', (L: any[]) => L.map((b) => b.textContent)); expect(boutons).toEqual(["Pâte à modeler", "Feutrine", "Laine", "Bois", "Papier", "Vinyle"]);
-    for (const m of ["laine", "bois"]) { await o.p.click(`button[data-a="persoRegler"][data-k="matiere"][data-v="${m}"]`); await o.p.waitForTimeout(250); expect(await vue(o.p)).toMatchObject({ relief: true, matiere: m }); expect(await o.p.getAttribute(`button[data-k="matiere"][data-v="${m}"]`, "aria-pressed")).toBe("true"); }
-    await o.p.click('button[data-a="persoGarder"]'); await o.p.waitForTimeout(150); const e = o.envois.find((x) => x[0] === "/api/personnage")!; expect(e[1].config.matiere).toBe("bois"); expect(S.configPerso(e[1].config).matiere, "le serveur la garde").toBe("bois"); expect(S.configPerso({ matiere: "or massif" }).matiere).toBeUndefined();
+    const boutons = await o.p.$$eval('button[data-a="persoRegler"][data-k="matiere"]', (L: any[]) => L.map((b) => b.textContent)); expect(boutons).toEqual(["Pâte à modeler", "Papier", "Vinyle"]);
+    for (const m of ["papier", "vinyle"]) { await o.p.click(`button[data-a="persoRegler"][data-k="matiere"][data-v="${m}"]`); await o.p.waitForTimeout(250); expect(await vue(o.p)).toMatchObject({ relief: true, matiere: m }); expect(await o.p.getAttribute(`button[data-k="matiere"][data-v="${m}"]`, "aria-pressed")).toBe("true"); }
+    await o.p.click('button[data-a="persoGarder"]'); await o.p.waitForTimeout(150); const e = o.envois.find((x) => x[0] === "/api/personnage")!; expect(e[1].config.matiere).toBe("vinyle"); expect(S.configPerso(e[1].config).matiere, "le serveur la garde").toBe("vinyle"); expect(S.configPerso({ matiere: "or massif" }).matiere).toBeUndefined();
     expect(o.erreurs).toEqual([]); await o.fermer();
   }, 60000);
 
   it("les trois propositions de Clap ont chacune leur relief et leur matière, sur l'ordinateur comme sur le téléphone", async () => {
-    const propositions = [{ nom: "Lou", description: "Une renarde", config: { espece: "renard", matiere: "feutrine" } }, { nom: "Zed", description: "Un robot", config: { espece: "robot", matiere: "vinyle" } }, { nom: "Ana", description: "Une cheffe", config: { silhouette: "femme", chapeau: "toque", matiere: "pate" } }];
+    const propositions = [{ nom: "Lou", description: "Une renarde", config: { espece: "renard", matiere: "papier" } }, { nom: "Zed", description: "Un robot", config: { espece: "robot", matiere: "vinyle" } }, { nom: "Ana", description: "Une cheffe", config: { silhouette: "femme", chapeau: "toque", matiere: "pate" } }];
     for (const tel of [false, true]) {
       const o = await ouvrir({ tel, propositions }); for (let i = 0; i < 3; i++) { const v = await vue(o.p, `.perso-propositions button:nth-child(${i + 1}) .perso-dessin`); expect(v, `${tel} ${i}`).toMatchObject({ relief: true, matiere: propositions[i].config.matiere }); expect(v.plein).toBeGreaterThan(0.15); expect(Math.abs(v.l / v.h - 680 / 1100), "jamais étiré").toBeLessThan(0.02); }
       expect(o.erreurs).toEqual([]); await o.fermer();
@@ -62,13 +62,13 @@ describe.skipIf(!navigateur)("3.34 : l'atelier du présentateur, dans la vraie p
   }, 60000);
 
   it("le client choisit la matière de ses dessins sur des images, pour une chaîne qui a des dessins animés ; son présentateur la prend au départ, puis garde la sienne", async () => {
-    const o = await ouvrir({ styles: ["presentateur", "dessin"], matiere: "bois" }), L = await o.p.$$eval(".matieres button", (B: any[]) => B.map((b) => [b.dataset.v, b.textContent, b.getAttribute("aria-pressed"), b.querySelector("img").getAttribute("src"), Math.round(b.getBoundingClientRect().width)]));
-    expect(L.map((x: any) => x[1])).toEqual(["Pâte à modeler", "Feutrine", "Laine", "Bois", "Papier", "Vinyle"]); expect(L.filter((x: any) => x[2] === "true").map((x: any) => x[0])).toEqual(["bois"]); expect(L.map((x: any) => x[0])).toEqual(JSON.parse(fs.readFileSync(path.join(KIT, "moteur/src/personnage/options.json"), "utf8")).matiere.map((x: any) => x[0]));
+    const o = await ouvrir({ styles: ["presentateur", "dessin"], matiere: "vinyle" }), L = await o.p.$$eval(".matieres button", (B: any[]) => B.map((b) => [b.dataset.v, b.textContent, b.getAttribute("aria-pressed"), b.querySelector("img").getAttribute("src"), Math.round(b.getBoundingClientRect().width)]));
+    expect(L.map((x: any) => x[1])).toEqual(["Pâte à modeler", "Papier", "Vinyle"]); expect(L.filter((x: any) => x[2] === "true").map((x: any) => x[0])).toEqual(["vinyle"]); expect(L.map((x: any) => x[0])).toEqual(JSON.parse(fs.readFileSync(path.join(KIT, "moteur/src/personnage/options.json"), "utf8")).matiere.map((x: any) => x[0]));
     for (const x of L as any[]) { const t = fs.statSync(path.join(APP, x[3])).size; expect(t).toBeGreaterThan(8000); expect(t).toBeLessThan(40000); expect(x[4]).toBeGreaterThan(90); }
-    expect(await vue(o.p), "sans présentateur gardé, il est de la même matière que les dessins").toMatchObject({ relief: true, matiere: "bois" });
-    await o.p.click('.matieres button[data-v="laine"]'); await o.p.waitForTimeout(150); expect(o.envois.find((x) => x[0] === "/api/preference")![1]).toMatchObject({ cle: "matiere", valeur: "laine" }); expect(o.erreurs).toEqual([]); await o.fermer();
-    const garde = await ouvrir({ styles: ["presentateur"], matiere: "bois", perso: { nom: "Zoé", config: { espece: "chat", matiere: "papier" } } }); expect(await garde.p.$$(".matieres button"), "aucun dessin animé dans cette chaîne : pas de choix inutile").toHaveLength(0); expect(await vue(garde.p)).toMatchObject({ matiere: "papier" }); expect(await garde.p.textContent('[data-a="persoGarder"]')).toContain("il est gardé"); await garde.fermer();
-    const tel = await ouvrir({ tel: true, styles: ["presentateur", "dessin"] }); const cadre = await tel.p.$$eval(".matieres button", (B: any[]) => ({ rangs: new Set(B.map((b) => Math.round(b.getBoundingClientRect().top))).size, droite: Math.max(...B.map((b) => b.getBoundingClientRect().right)), w: innerWidth })); expect(cadre.rangs).toBe(2); expect(cadre.droite).toBeLessThanOrEqual(cadre.w); await tel.fermer();
+    expect(await vue(o.p), "sans présentateur gardé, il est de la même matière que les dessins").toMatchObject({ relief: true, matiere: "vinyle" });
+    await o.p.click('.matieres button[data-v="papier"]'); await o.p.waitForTimeout(150); expect(o.envois.find((x) => x[0] === "/api/preference")![1]).toMatchObject({ cle: "matiere", valeur: "papier" }); expect(o.erreurs).toEqual([]); await o.fermer();
+    const garde = await ouvrir({ styles: ["presentateur"], matiere: "vinyle", perso: { nom: "Zoé", config: { espece: "chat", matiere: "papier" } } }); expect(await garde.p.$$(".matieres button"), "aucun dessin animé dans cette chaîne : pas de choix inutile").toHaveLength(0); expect(await vue(garde.p)).toMatchObject({ matiere: "papier" }); expect(await garde.p.textContent('[data-a="persoGarder"]')).toContain("il est gardé"); await garde.fermer();
+    const tel = await ouvrir({ tel: true, styles: ["presentateur", "dessin"] }); const cadre = await tel.p.$$eval(".matieres button", (B: any[]) => ({ rangs: new Set(B.map((b) => Math.round(b.getBoundingClientRect().top))).size, droite: Math.max(...B.map((b) => b.getBoundingClientRect().right)), w: innerWidth })); expect(cadre.rangs).toBe(1); expect(cadre.droite).toBeLessThanOrEqual(cadre.w); await tel.fermer();
   }, 60000);
 
   it("une partie de l'atelier ouverte ou fermée par le client le reste quand il clique un réglage", async () => {

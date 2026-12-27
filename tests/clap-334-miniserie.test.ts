@@ -75,8 +75,8 @@ describe.skipIf(!navigateur)("3.34 : la mini-série, dans un vrai navigateur", (
 
   it("personnages et lieux sont faits de la même matière : celle de la chaîne, celle de la série si elle est dite, celle du plan d'abord", async () => {
     await J(() => (window as any).finesse(0.5)); const G = async (p: Record<string, unknown>) => { await montrer("matiere", p); return J<number[][]>(() => (window as any).grain()); };
-    const pate = await G({}), pate2 = await G({ episode: { matiere: "pate" } }), laine = await G({ episode: { matiere: "laine" } }), bois = await G({ scene: "bois", episode: { matiere: "laine" } }), bois2 = await G({ episode: { matiere: "bois" } });
-    for (const i of [0, 1]) { const nom = i ? "le personnage" : "le lieu"; expect(loin(pate[i], pate2[i]), nom).toBeLessThan(0.6); expect(loin(pate[i], laine[i]), nom).toBeGreaterThan(1.2); expect(loin(bois[i], laine[i]), nom).toBeGreaterThan(1.2); expect(loin(bois[i], bois2[i]), nom).toBeLessThan(0.6); }
+    const pate = await G({}), pate2 = await G({ episode: { matiere: "pate" } }), papier = await G({ episode: { matiere: "papier" } }), vinyle = await G({ scene: "vinyle", episode: { matiere: "papier" } }), vinyle2 = await G({ episode: { matiere: "vinyle" } });
+    for (const i of [0, 1]) { const nom = i ? "le personnage" : "le lieu"; expect(loin(pate[i], pate2[i]), nom).toBeLessThan(0.6); expect(loin(pate[i], papier[i]), nom).toBeGreaterThan(1.2); expect(loin(vinyle[i], papier[i]), nom).toBeGreaterThan(1.2); expect(loin(vinyle[i], vinyle2[i]), nom).toBeLessThan(0.6); }
     await J(() => (window as any).finesse(1));
   }, 30000);
 

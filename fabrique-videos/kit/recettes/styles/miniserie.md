@@ -2,7 +2,7 @@
 
 Une histoire de fiction en **épisodes d'environ une minute**, avec des personnages qui reviennent : même dessin, même voix,
 même maison d'un épisode à l'autre. À l'écran, une série **en marionnettes** : des personnages et des lieux en vrai volume
-(pâte à modeler, laine, bois… : la matière de la chaîne). Chaque épisode **coupe net au pire moment** et finit sur la
+(pâte à modeler, papier ou vinyle : la matière de la chaîne). Chaque épisode **coupe net au pire moment** et finit sur la
 pancarte « À suivre… Épisode N+1 ». C'est ce qui fait revenir les gens le lendemain et s'abonner. Comédie, mystère léger, aventure, histoire de
 famille ou de voisins : **toujours une fiction assumée, des personnages inventés**, jamais une vraie personne, jamais une
 vraie marque, jamais un fait présenté comme vrai. Composants : `moteur/src/formats/miniserie.tsx`. Exemple complet :
@@ -108,7 +108,7 @@ changement vaut pour les épisodes suivants, jamais en plein milieu d'un épisod
   fin du dernier mot + 0,1 s), l'image se fige, s'assombrit, et la pancarte « À suivre… / ÉPISODE N+1 » tombe au bout de ses
   cordes.
 - **La matière** est celle de la chaîne, choisie par le client : elle se pose toute seule sur les personnages et les lieux,
-  n'écris rien. `episode({…, matiere: 'laine'})` (pate, feutrine, laine, bois, papier, vinyle) seulement s'il la demande
+  n'écris rien. `episode({…, matiere: 'papier'})` (pate, papier, vinyle) seulement s'il la demande
   pour cette série-là, et alors dans la bible : elle ne change plus d'un épisode à l'autre.
 - **La pancarte reste 3 s** : `config.json` `"duree"` = fin du dernier mot + 3,2 s. `"sousTitres": "aucun"` (le format dessine
   les siens, avec le nom de celui qui parle). Ne mets **pas** `"serie"` dans `config.json` : le générique dit déjà

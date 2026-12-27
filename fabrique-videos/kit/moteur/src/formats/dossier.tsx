@@ -1,4 +1,4 @@
-// Le style « Le dossier d'enquête » (dossier), refait en 3.34 : un vrai tableau d'enquête, en plein jour. Du liège, de la feutrine ou des planches, et devant,
+// Le style « Le dossier d'enquête » (dossier), refait en 3.34 : un vrai tableau d'enquête en liège, en plein jour, et devant,
 // le bureau de l'enquêteur. Chaque pièce y est posée d'un geste, punaisée, et pend vraiment à sa punaise : de vrais tirages de photos et de gravures, des notes
 // tapées à la machine, un tampon de bois qui frappe, un feutre qui entoure, un fil rouge tendu d'un indice à l'autre, une loupe, la France découpée en relief.
 // `TableauDossier` : la caméra glisse d'un indice au suivant sur un grand tableau, puis elle recule et le montre en entier, dans son cadre.
@@ -11,7 +11,6 @@ import {media} from './base';
 import {attendreImages, imagePrete} from '../pate';
 import {CoupDeTampon, Mots, Regie, Toile, type Zone} from '../toile';
 import {choisi} from '../absents';
-import {ID} from '../identite';
 import {PAYS_GEO} from './pays';
 import {NOMS_PAYS} from './pays-noms';
 import {PIECES} from '../pieces';
@@ -367,30 +366,25 @@ export const TitreDossier: React.FC<{numero: string; titre: string; y?: number}>
 };
 
 // ---------- le tableau, et le bureau devant lui ----------
-const TABLEAUX: Record<string, {fond: string; mur: string}> = {liege: {fond: '#c8965c', mur: '#48636c'}, feutre: {fond: '#35705f', mur: '#c4b495'}, planches: {fond: '#5a4030', mur: '#5a6a57'}};
-/** les tableaux possibles */
-export const TABLEAUX_DOS = Object.keys(TABLEAUX);
-export type MatiereDossier = 'liege' | 'feutre' | 'planches';
-/** sans réglage, chaque chaîne garde le même tableau d'une vidéo à l'autre, et deux chaînes n'ont pas forcément le même */
-const TABLEAU = ID ? TABLEAUX_DOS[graineDe(ID.palette + ID.police) % 3] : 'liege';
-const matiereDe = (m?: string) => choisi('le tableau du dossier (tableau=…)', Object.fromEntries(TABLEAUX_DOS.map((q) => [q, q])), m, TABLEAU);
+/** le liège, et le mur derrière lui */
+const FOND_LIEGE = '#c8965c', MUR = '#48636c';
 /** un morceau du tableau vu de près : l'image de la matière, retournée une fois sur deux pour que deux morceaux se touchent sans couture */
-const Dalle: React.FC<{m: string; i: number; j: number}> = ({m, i, j}) => {
-	const u = staticFile(`objets/bureau-dos_${m}.webp`), a = Math.abs(i % 2), b = Math.abs(j % 2);
-	return <Toile local opaque x={i * 1160 - 40} y={j * 2062 - 71} l={1160} h={2062} images={[u]} cle={`dalle|${m}|${a}|${b}`} peindre={(g) => { g.imageSmoothingEnabled = false; g.transform(a ? -1 : 1, 0, 0, b ? -1 : 1, a ? 1160 : 0, b ? 2062 : 0); g.drawImage(imagePrete(u)!, 0, 0); }} />;
+const Dalle: React.FC<{i: number; j: number}> = ({i, j}) => {
+	const u = staticFile('objets/bureau-dos_liege.webp'), a = Math.abs(i % 2), b = Math.abs(j % 2);
+	return <Toile local opaque x={i * 1160 - 40} y={j * 2062 - 71} l={1160} h={2062} images={[u]} cle={`dalle|${a}|${b}`} peindre={(g) => { g.imageSmoothingEnabled = false; g.transform(a ? -1 : 1, 0, 0, b ? -1 : 1, a ? 1160 : 0, b ? 2062 : 0); g.drawImage(imagePrete(u)!, 0, 0); }} />;
 };
 /** le cadre du tableau vu de près, là où la caméra en approche le bord : quatre baguettes autour de `b` (gauche, haut, droite, bas), avec l'ombre de celle du haut sur le tableau */
-const Cadre: React.FC<{m: string; b: [number, number, number, number]; e: number; visible: (x: number, y: number, l: number, h: number) => boolean}> = ({m, b, e, visible}) => {
-	const u = staticFile(`objets/piece-dos_cadre_${m}.webp`), R: React.ReactNode[] = [], [x0, y0, x1, y1] = b, ombre = Math.round(e * 0.42);
+const Cadre: React.FC<{b: [number, number, number, number]; e: number; visible: (x: number, y: number, l: number, h: number) => boolean}> = ({b, e, visible}) => {
+	const u = staticFile('objets/piece-dos_cadre_liege.webp'), R: React.ReactNode[] = [], [x0, y0, x1, y1] = b, ombre = Math.round(e * 0.42);
 	const bois = (g: Pinceau, l: number, h: number, a: boolean) => { g.save(); if (a) g.transform(-1, 0, 0, 1, l, 0); g.drawImage(imagePrete(u)!, 0, 0, 1160, 260, 0, 0, l, h); g.restore(); };
 	const n = Math.ceil((x1 - x0 + 2 * e) / 1160), hv = Math.ceil((y1 - y0) / 1160);
 	for (let i = 0; i < n; i++) for (const haut of [true, false]) {
 		const x = x0 - e + i * 1160, y = haut ? y0 - e : y1, l = 1160, h = e + ombre;
-		if (visible(x, y, l, h)) R.push(<Toile key={`${haut}${i}`} local x={x} y={y} l={l} h={h} images={[u]} cle={`cadre|${m}|${e}|${i % 2}`} peindre={(g) => { const q = g.createLinearGradient(0, e, 0, h); q.addColorStop(0, 'rgba(28,14,4,.5)'); q.addColorStop(0.35, 'rgba(28,14,4,.2)'); q.addColorStop(1, 'rgba(28,14,4,0)'); g.fillStyle = q; g.fillRect(0, e, l, ombre); bois(g, l, e, i % 2 === 1); }} />);
+		if (visible(x, y, l, h)) R.push(<Toile key={`${haut}${i}`} local x={x} y={y} l={l} h={h} images={[u]} cle={`cadre|${e}|${i % 2}`} peindre={(g) => { const q = g.createLinearGradient(0, e, 0, h); q.addColorStop(0, 'rgba(28,14,4,.5)'); q.addColorStop(0.35, 'rgba(28,14,4,.2)'); q.addColorStop(1, 'rgba(28,14,4,0)'); g.fillStyle = q; g.fillRect(0, e, l, ombre); bois(g, l, e, i % 2 === 1); }} />);
 	}
 	for (let i = 0; i < hv; i++) for (const gauche of [true, false]) {
 		const y = y0 + i * 1160, h = Math.min(1160, y1 - y), x = gauche ? x0 - e : x1;
-		if (visible(x, y, e, h)) R.push(<Toile key={`v${gauche}${i}`} local x={x} y={y} l={e} h={h} images={[u]} cle={`montant|${m}|${e}|${i % 2}|${h}`} peindre={(g) => { g.save(); g.transform(0, 1, -1, 0, e, 0); g.beginPath(); g.rect(0, 0, h, e); g.clip(); bois(g, 1160, e, i % 2 === 1); g.restore(); }} />);
+		if (visible(x, y, e, h)) R.push(<Toile key={`v${gauche}${i}`} local x={x} y={y} l={e} h={h} images={[u]} cle={`montant|${e}|${i % 2}|${h}`} peindre={(g) => { g.save(); g.transform(0, 1, -1, 0, e, 0); g.beginPath(); g.rect(0, 0, h, e); g.clip(); bois(g, 1160, e, i % 2 === 1); g.restore(); }} />);
 	}
 	return <>{R}</>;
 };
@@ -402,10 +396,7 @@ const Devant: React.FC<{dx?: number; bas?: number}> = ({dx = 0, bas = 371}) => {
 	return <>{[un, un + 1].filter((i) => X + i * 1160 < 1080).map((i) => <Toile key={i} local x={X + i * 1160} y={y} l={1160} h={f.h} images={[u]} cle={`devant|${Math.abs(i % 2)}`} style={{zIndex: 2}} peindre={(g) => { g.imageSmoothingEnabled = false; if (i % 2) g.transform(-1, 0, 0, 1, 1160, 0); g.drawImage(imagePrete(u)!, 0, 0); }} />)}</>;
 };
 /** le décor d'un dossier dont les pièces se remplacent au même endroit : le tableau de près, et le bureau devant. Pour un grand tableau où la caméra voyage : `TableauDossier` */
-export const BureauDossier: React.FC<{t: number; tableau?: MatiereDossier}> = ({t, tableau}) => {
-	const m = matiereDe(tableau);
-	return <AbsoluteFill data-decor="" style={{background: TABLEAUX[m].fond, overflow: 'hidden'}}><Dalle m={m} i={0} j={0} /><Devant dx={9 * Math.sin(t * 0.33)} /></AbsoluteFill>;
-};
+export const BureauDossier: React.FC<{t: number}> = ({t}) => <AbsoluteFill data-decor="" style={{background: FOND_LIEGE, overflow: 'hidden'}}><Dalle i={0} j={0} /><Devant dx={9 * Math.sin(t * 0.33)} /></AbsoluteFill>;
 
 const PX = 1120, PY = 1330;
 /** ce que la caméra regarde à partir de `a`. Avec `contenu` : une nouvelle place du tableau (ses pièces, aux mêmes coordonnées que sur l'écran). Sans `contenu` : on reste sur la même
@@ -424,8 +415,8 @@ const grille = (nombre: number, feuille: boolean) => {
 };
 /** un grand tableau d'enquête : la caméra glisse d'un indice au suivant, un fil rouge les relie, et à la fin elle recule pour montrer le tableau entier. Rien ne s'efface : tout
  *  s'accumule. `children` = ce qui reste devant (la question finale, son tampon) */
-export const TableauDossier: React.FC<{t: number; vues: VueTableau[]; tableau?: MatiereDossier; fils?: boolean; children?: React.ReactNode}> = ({t, vues, tableau, fils = true, children}) => {
-	const m = matiereDe(tableau); let n = -1; let ici = 0; const PLACE = vues.map((v) => (ici = v.retour !== undefined ? v.retour : v.contenu !== undefined && !v.tout ? ++n : ici)), nombre = Math.max(1, n + 1), G = grille(nombre, aFeuille(vues[0]?.contenu)), {cols, rangs} = G;
+export const TableauDossier: React.FC<{t: number; vues: VueTableau[]; fils?: boolean; children?: React.ReactNode}> = ({t, vues, fils = true, children}) => {
+	let n = -1; let ici = 0; const PLACE = vues.map((v) => (ici = v.retour !== undefined ? v.retour : v.contenu !== undefined && !v.tout ? ++n : ici)), nombre = Math.max(1, n + 1), G = grille(nombre, aFeuille(vues[0]?.contenu)), {cols, rangs} = G;
 	const place = (i: number): Point => { const r = Math.floor(i / cols), c = i % cols; return [(r % 2 ? cols - 1 - c : c) * PX, r * PY]; };
 	const zf = G.z, M: Point = [(cols * PX - PX + 1080) / 2, (G.haut + (rangs - 1) * PY + 1420) / 2];
 	// où est la caméra : le point (x, y) du tableau est en (sx, sy) sur l'écran, à l'échelle z
@@ -441,12 +432,12 @@ export const TableauDossier: React.FC<{t: number; vues: VueTableau[]; tableau?: 
 	const ANCRES: (Pin | null)[] = [], QUAND: number[] = []; vues.forEach((v, j) => { if (v.contenu === undefined || v.tout) return; const [px, py] = place(PLACE[j]), o: Pin | null = v.ancre === false ? null : v.ancre ? {x: v.ancre[0], y: v.ancre[1]} : ancreDe(v.contenu) || {x: 540, y: 330}; ANCRES[PLACE[j]] = o && {...o, x: Math.round(px + o.x), y: Math.round(py + o.y)}; QUAND[PLACE[j]] = departs[j]; });
 	const dalles: Point[] = []; if (pres > 0) for (let a = Math.floor((-X / ech + 40) / 1160); a * 1160 - 40 < (1080 - X) / ech; a++) for (let b = Math.floor((-Y / ech + 71) / 2062); b * 2062 - 71 < (1920 - Y) / ech; b++) dalles.push([a, b]);
 	return (
-		<AbsoluteFill style={{background: TABLEAUX[m].mur, overflow: 'hidden'}}>
-			{pres < 1 && <Toile local opaque x={0} y={0} l={1160} h={2062} images={[staticFile(`objets/bureau-dos_${m}_loin.webp`)]} cle={`loin|${m}`} style={{transformOrigin: '0 0', transform: `translate(${(rx - 580 * rap).toFixed(2)}px, ${(ry - 1004 * rap).toFixed(2)}px) scale(${rap.toFixed(5)})`}} peindre={(g) => g.drawImage(imagePrete(staticFile(`objets/bureau-dos_${m}_loin.webp`))!, 0, 0)} />}
+		<AbsoluteFill style={{background: MUR, overflow: 'hidden'}}>
+			{pres < 1 && <Toile local opaque x={0} y={0} l={1160} h={2062} images={[staticFile('objets/bureau-dos_liege_loin.webp')]} cle="loin" style={{transformOrigin: '0 0', transform: `translate(${(rx - 580 * rap).toFixed(2)}px, ${(ry - 1004 * rap).toFixed(2)}px) scale(${rap.toFixed(5)})`}} peindre={(g) => g.drawImage(imagePrete(staticFile('objets/bureau-dos_liege_loin.webp'))!, 0, 0)} />}
 			<div style={{position: 'absolute', left: 0, top: 0, width: 0, height: 0, transformOrigin: '0 0', transform: droit ? `translate(${X}px, ${Y}px)` : `translate(${X.toFixed(2)}px, ${Y.toFixed(2)}px) scale(${ech.toFixed(5)})`}}>
 				{pres > 0 && <div style={{position: 'absolute', left: 0, top: 0, opacity: pres < 1 ? pres : undefined}}>
-					<div style={{position: 'absolute', left: bords[0], top: bords[1], width: bords[2] - bords[0], height: bords[3] - bords[1], overflow: 'hidden', background: TABLEAUX[m].fond}}><div style={{position: 'absolute', left: -bords[0], top: -bords[1]}}>{dalles.map(([a, b]) => <Dalle key={`${a}|${b}`} m={m} i={a} j={b} />)}</div></div>
-					<Cadre m={m} b={bords} e={Math.round(62 / zf)} visible={visible} />
+					<div style={{position: 'absolute', left: bords[0], top: bords[1], width: bords[2] - bords[0], height: bords[3] - bords[1], overflow: 'hidden', background: FOND_LIEGE}}><div style={{position: 'absolute', left: -bords[0], top: -bords[1]}}>{dalles.map(([a, b]) => <Dalle key={`${a}|${b}`} i={a} j={b} />)}</div></div>
+					<Cadre b={bords} e={Math.round(62 / zf)} visible={visible} />
 				</div>}
 				{/* les places voisines, qu'on aperçoit au bord, sortent de l'écran exprès (`data-gros-plan`, regard.tsx) : seuls les textes de l'indice regardé doivent se lire en entier */}
 				<Regie.Provider value={{res}}>

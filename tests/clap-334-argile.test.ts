@@ -52,7 +52,7 @@ describe.skipIf(!navigateur)("3.34 : le sculpteur, dans un vrai navigateur", () 
         eau: () => <Argile viewBox="0 0 1080 1920" largeur={1080} hauteur={1920} fixe><rect x={-400} y={-400} width={1900} height={2700} fill="#ff2020" data-argile="plat" /><EauPate y={900} bas={window.__q ? 1300 : undefined} calme={window.__q === 1} autour={[[540, 300]]} /></Argile>,
         passage: () => <Plan debut={0} fin={3} cam={() => ({z: 1})}>{() => <><DecorPate nom="salon" t={0} heure="soir" /><PiecePate nom="chaise" x={540} y={SOL_PATE} t={0} /></>}</Plan>,
       };
-      for (const m of ['pate', 'feutrine', 'laine', 'bois', 'papier', 'vinyle']) X['m-' + m] = () => <Tout matiere={m}>{boule}</Tout>;
+      for (const m of ['pate', 'papier', 'vinyle']) X['m-' + m] = () => <Tout matiere={m}>{boule}</Tout>;
       let r = null; const neuf = () => { if (r) r.unmount(); document.body.innerHTML = '<div id="r" data-film="1" style="position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:hidden"></div>'; r = createRoot(document.getElementById('r')); };
       window.montrer = async (nom, f = 0, suite = false) => { window.__f = f; if (!suite) neuf(); const E = X[nom]; flushSync(() => r.render(<E k={f} />)); await new Promise((q) => setTimeout(q, 30)); };
       const lire = () => { const c = [...document.querySelectorAll('canvas')].find((x) => x.style.display !== 'none'); if (!c) return null; const g = c.getContext('2d'); return {c, d: g.getImageData(0, 0, c.width, c.height).data}; };
@@ -163,8 +163,8 @@ describe.skipIf(!navigateur)("3.34 : le sculpteur, dans un vrai navigateur", () 
     await montrer("jour"); const [mj, fj] = await points([[60, 330], [200, 200]]); await montrer("nuit"); const [mn, fn] = await points([[60, 330], [200, 200]]);
     expect(clarte(mn)).toBeLessThan(clarte(mj) * 0.65); expect(mn[2], "une nuit bleue").toBeGreaterThan(mn[0]); expect(Math.abs(clarte(fn) - clarte(fj)), "la fenêtre allumée garde sa clarté").toBeLessThan(0.06);
   });
-  it("les six matières se voient, sans changer la forme ni la couleur", async () => {
-    const V: Record<string, number[][]> = {}, B: number[][] = []; for (const m of ["pate", "feutrine", "laine", "bois", "papier", "vinyle"]) { await montrer("m-" + m); V[m] = await J(() => (window as any).image()); B.push(await J(() => (window as any).boite())); const c = V[m][20 * 40 + 20]; expect(c[0], m).toBeGreaterThan(c[1] + 60); }
+  it("les trois matières se voient, sans changer la forme ni la couleur", async () => {
+    const V: Record<string, number[][]> = {}, B: number[][] = []; for (const m of ["pate", "papier", "vinyle"]) { await montrer("m-" + m); V[m] = await J(() => (window as any).image()); B.push(await J(() => (window as any).boite())); const c = V[m][20 * 40 + 20]; expect(c[0], m).toBeGreaterThan(c[1] + 60); }
     const N = Object.keys(V); for (let i = 0; i < N.length; i++) for (let j = i + 1; j < N.length; j++) expect(ecart(V[N[i]], V[N[j]]), `${N[i]} et ${N[j]}`).toBeGreaterThan(0.7);
     for (const b of B) for (let k = 0; k < 4; k++) expect(Math.abs(b[k] - B[0][k])).toBeLessThan(12);
   });

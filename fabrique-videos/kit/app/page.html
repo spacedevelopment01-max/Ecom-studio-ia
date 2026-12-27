@@ -360,12 +360,11 @@ button.compteur:hover { background: var(--surface-2) }
 .puces button { background: var(--nuit-2); border: 1px solid var(--trait); border-radius: 999px; padding: 6px 11px; font-size: 13px; font-weight: 600; color: var(--doux) }
 .puces button[aria-pressed="true"] { border-color: var(--craie); color: var(--texte); background: color-mix(in srgb, var(--craie) 12%, var(--nuit-2)) }
 .puces.cartes button { border-radius: 12px; text-align: left; display: grid; gap: 2px; padding: 9px 12px; max-width: 260px }
-.matieres { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-top: 8px }
+.matieres { display: grid; grid-template-columns: repeat(3, minmax(0, 200px)); gap: 10px; margin-top: 8px }
 .matieres button { display: grid; gap: 0; padding: 0; overflow: hidden; border: 2px solid var(--trait); border-radius: 14px; background: var(--nuit-2, #1b2140); color: inherit; font: inherit; cursor: pointer; text-align: center }
 .matieres button img { display: block; width: 100%; height: auto; aspect-ratio: 4/3; object-fit: cover }
 .matieres button span { padding: 7px 4px 8px; font-weight: 600; font-size: 13px; line-height: 1.2 }
 .matieres button[aria-pressed="true"] { border-color: var(--craie); box-shadow: 0 0 0 2px var(--craie) }
-@media (max-width: 760px) { .matieres { grid-template-columns: repeat(3, minmax(0, 1fr)) } }
 .puces.cartes button small { color: var(--pale); font-weight: 500; font-size: 12px }
 @media (max-width: 560px) { .puces.cartes { display: grid; grid-template-columns: 1fr } .puces.cartes button { max-width: none } }
 .prise { display: grid; gap: 14px }
@@ -2156,7 +2155,7 @@ function bandeaux() {
 const STYLES_3D = [];   // 3.34 : plus aucun (la découpe, les pixels et le décryptage se montent sur tous les ordinateurs)
 // 3.34 : les styles dont les dessins sont modelés : la chaîne choisit de quoi ils sont faits (le présentateur a sa matière à lui, dans son atelier)
 const STYLES_MODELES = ['dessin', 'miniserie', 'bonhommes', 'lepourquoi', 'dessinvie'];
-const MATIERES = [['pate', 'Pâte à modeler'], ['feutrine', 'Feutrine'], ['laine', 'Laine'], ['bois', 'Bois'], ['papier', 'Papier'], ['vinyle', 'Vinyle']];
+const MATIERES = [['pate', 'Pâte à modeler'], ['papier', 'Papier'], ['vinyle', 'Vinyle']];
 const choixMatiere = () => (E.styles || []).length && !E.styles.some((x) => STYLES_MODELES.includes(x)) ? '' : `<p class="note" style="margin-top:12px">De quoi sont faits tes dessins :</p><div class="matieres">${MATIERES.map(([v, n]) => `<button type="button" data-a="preference" data-cle="matiere" data-v="${v}" aria-pressed="${(E.matiere || 'pate') === v}"><img src="images/matieres/${v}.jpg" alt="" width="400" height="300" loading="lazy"><span>${n}</span></button>`).join('')}</div><p class="note">Tes prochains dessins animés prendront cette matière. Ça ne coûte rien et tu peux en changer quand tu veux.</p>`;
 const style3dImpossible = (id) => E.moteur?.styles_3d === false && STYLES_3D.includes(id);
 const PAS_3D = 'ne se monte pas sur cet ordinateur';

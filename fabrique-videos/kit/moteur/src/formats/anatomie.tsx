@@ -17,7 +17,7 @@ export const Socle: React.FC<{x: number; haut: number; sol?: number; l?: number}
 		<ellipse cx={x + 16} cy={sol + 2} rx={l * 0.6} ry={22} fill="#1a0a06" opacity={0.42} data-argile="plat" style={{filter: 'blur(9px)'}} />
 		<g data-bloc="16">
 			<path d={`M ${x} ${haut - 40} V ${sol - 44}`} stroke="#d9a545" strokeWidth={22} strokeLinecap="round" data-argile="verre" />
-			<rect x={x - l / 2} y={sol - 40} width={l} height={42} rx={19} fill="#8a5230" data-matiere="bois" /><rect x={x - l * 0.36} y={sol - 66} width={l * 0.72} height={32} rx={15} fill="#a9683c" data-matiere="bois" />
+			<rect x={x - l / 2} y={sol - 40} width={l} height={42} rx={19} fill="#8a5230" /><rect x={x - l * 0.36} y={sol - 66} width={l * 0.72} height={32} rx={15} fill="#a9683c" />
 			<rect x={x - 34} y={sol - 84} width={68} height={24} rx={11} fill="#d9a545" data-argile="verre" />
 		</g>
 	</g>

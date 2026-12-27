@@ -313,7 +313,7 @@ export const Bonhomme: React.FC<{x?: Anime; y?: Anime; s?: Anime; pose?: Suite<P
 		<g>
 			<path data-argile="cordon" d={Q(morceau(B.P, 0.3, 1))} stroke={E} strokeWidth={20} />
 			<path data-argile="cordon" d={Q(morceau(B.P, 0, 0.4))} stroke={C} strokeWidth={33} strokeLinecap="butt" />
-			<g transform={`translate(${pt(B.main)}) rotate(${(B.sens + casse * c).toFixed(1)})`}>{baton && <g data-bloc="7"><path d="M0 26V-186" stroke="#a9713c" strokeWidth={10} data-matiere="bois" /></g>}<MainBh forme={forme} couleur={H} c={c} /></g>
+			<g transform={`translate(${pt(B.main)}) rotate(${(B.sens + casse * c).toFixed(1)})`}>{baton && <g data-bloc="7"><path d="M0 26V-186" stroke="#a9713c" strokeWidth={10} /></g>}<MainBh forme={forme} couleur={H} c={c} /></g>
 		</g>
 	);
 	// sans consigne, son regard bouge tout seul, par petits coups, comme celui de quelqu'un qui réfléchit

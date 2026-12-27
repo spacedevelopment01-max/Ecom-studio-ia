@@ -1,5 +1,5 @@
 // La réserve de choses à poser dans un dessin (3.34) : <PiecePate nom="canape" x={540} y={1330} s={1} c="#d9573b" t={t} />.
-// Tout est dessiné en SVG puis sculpté (pâte, feutrine, laine, bois, papier, vinyle) : n'importe quelle couleur, n'importe quelle taille.
+// Tout est dessiné en SVG puis sculpté (pâte, papier, vinyle) : n'importe quelle couleur, n'importe quelle taille.
 // (`x`, `y`) = là où la chose touche le sol (ce qui pend : son clou ou le plafond ; un cadre, une horloge, une fenêtre : son milieu).
 // À l'échelle 1, tout est à la taille d'une personne de 600 pixels de haut.
 import React from 'react';

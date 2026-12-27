@@ -1,5 +1,5 @@
 // Les choses prêtes à poser dans un dessin (3.34) : <PiecePate nom="canape" x={540} y={1330} s={0.8} c="#d9573b" t={t} />, dans un <Plan>, un <Decor…> ou un <Argile>.
-// Dessinées en SVG puis sculptées comme le reste (pâte, feutrine, laine, bois, papier, vinyle) : n'importe quelle couleur, n'importe quelle taille, sans image à charger.
+// Dessinées en SVG puis sculptées comme le reste (pâte, papier, vinyle) : n'importe quelle couleur, n'importe quelle taille, sans image à charger.
 // (`x`, `y`) = là où la chose touche le sol ; pour ce qui pend ou s'accroche (cadre, horloge, fenetre, miroir, nuage, soleil, lune, etoile, tableau_noir, outils) : son milieu ;
 // `suspension`, `hotte`, `placard`, `banniere`, `projecteur`, `rideau` : leur attache. À l'échelle 1, une personne debout fait 600 pixels.
 import React from 'react';

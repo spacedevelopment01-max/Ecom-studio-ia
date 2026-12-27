@@ -257,7 +257,7 @@ export const Tache: React.FC<{x: number; y: number; r?: number; couleur?: string
 /** un tissu posé à plat sur la table (une nappe, un tee-shirt, un torchon) : `l` sa largeur, `p` sa profondeur */
 export const Tissu: React.FC<{x?: number; y?: number; l?: number; p?: number; couleur?: string; motif?: 'uni' | 'carreaux' | 'rayures'; couleur2?: string}> = ({x = 540, y = 1120, l = 760, p = 620, couleur = '#f3ead9', motif = 'uni', couleur2 = '#d95f4b'}) => {
 	const h = p * APLAT, L = -l / 2, H = -h / 2;
-	return <g transform={`translate(${x} ${y})`}><g data-bloc="7" data-matiere="feutrine"><rect x={n2(L)} y={n2(H)} width={l} height={n2(h)} rx={18} fill={couleur} /></g>{motif !== 'uni' && <g data-argile="plat" fill={couleur2} fillOpacity={0.55}>{Array.from({length: Math.floor(l / 92)}, (_, i) => <rect key={i} x={n2(L + 34 + i * 92)} y={n2(H + 5)} width={40} height={n2(h - 10)} />)}{motif === 'carreaux' && Array.from({length: Math.floor(h / 32)}, (_, i) => <rect key={'h' + i} x={n2(L + 5)} y={n2(H + 12 + i * 32)} width={l - 10} height={14} />)}</g>}</g>;
+	return <g transform={`translate(${x} ${y})`}><g data-bloc="7" data-matiere="papier"><rect x={n2(L)} y={n2(H)} width={l} height={n2(h)} rx={18} fill={couleur} /></g>{motif !== 'uni' && <g data-argile="plat" fill={couleur2} fillOpacity={0.55}>{Array.from({length: Math.floor(l / 92)}, (_, i) => <rect key={i} x={n2(L + 34 + i * 92)} y={n2(H + 5)} width={40} height={n2(h - 10)} />)}{motif === 'carreaux' && Array.from({length: Math.floor(h / 32)}, (_, i) => <rect key={'h' + i} x={n2(L + 5)} y={n2(H + 12 + i * 32)} width={l - 10} height={14} />)}</g>}</g>;
 };
 
 // ---------- n'importe quel objet ----------

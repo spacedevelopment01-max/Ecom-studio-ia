@@ -1,6 +1,6 @@
 # 🗂 Le dossier d'enquête (`dossier`)
 
-Une affaire vraie racontée sur un **vrai tableau d'enquête** : du liège (ou de la feutrine, ou des planches), une carte en
+Une affaire vraie racontée sur un **vrai tableau d'enquête** : du liège, une carte en
 papier découpé où le lieu de l'affaire est en carton rouge, de **vraies gravures et photos anciennes du domaine public**
 punaisées, des notes tapées à la machine lettre à lettre, un fil rouge qui relie les indices, un feutre qui entoure, une loupe,
 un vrai tampon. La caméra glisse d'un indice au suivant, **rien ne s'efface**, et à la fin elle recule : on voit toute
@@ -48,11 +48,11 @@ Exemple complet, à relire avant d'écrire les plans : `exemples/styles/dossier.
 Un seul plan pour tout le film (`PLANS = [[0, <durée>, Film]]`), les instants venus de `minutage.json`. En tête :
 `const geo = usePretDossier(); if (!geo) return null;`.
 
-- **`<TableauDossier t vues tableau>`** : `vues` = la liste de ce que la caméra regarde, dans l'ordre. `{a, contenu}` = un nouvel
+- **`<TableauDossier t vues>`** : `vues` = la liste de ce que la caméra regarde, dans l'ordre. `{a, contenu}` = un nouvel
   indice (à l'instant `a`, la caméra y glisse ; ses pièces se placent aux coordonnées de l'écran) ; `{a, vise: [x, y], zoom: 1.4}` =
   elle s'approche d'un détail du même indice ; `{a, retour: 0}` = elle revient à un indice déjà vu ; `{a, tout: true}` = elle
   recule et montre le tableau entier. Le fil rouge se tend tout seul d'un indice au suivant. Après `</TableauDossier>` ou entre
-  ses balises : ce qui reste devant (la question finale). `tableau` : `liege`, `feutre` ou `planches` ; sans lui, chaque chaîne garde le sien.
+  ses balises : ce qui reste devant (la question finale).
 - **La carte** : `<CarteDossier geo t vue code epingles={[{lon, lat, nom, a}]} fil={{de, vers, a}}>` ; `vue` = {lon, lat, s} : s ≈ 4 300
   pour la France, 17 000 pour un département, 1 000 à 3 500 pour un pays ou un continent. `feuille` : elle remplit l'écran (l'ouverture).
 - **Les pièces** (`t`, `a` = l'instant où elle est punaisée) : `<GravureDossier image legende y={450} l={880}>` (une par indice, jamais coupée ;

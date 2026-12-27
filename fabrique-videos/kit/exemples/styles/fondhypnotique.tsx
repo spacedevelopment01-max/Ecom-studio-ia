@@ -127,7 +127,7 @@ const Journal: React.FC<{x: number; y: number; r: number; s?: number; t: number;
 	</g>
 );
 const P5: React.FC = () => <Haut><Plan debut={18.75} fin={23.15} cam={(t) => ({z: 1 + 0.03 * (t - 18.75) - va(t, 21.7, 22.2, 0, 0.13), x: 0, y: 0})}>{(t) => <>
-	<rect x={-700} y={-200} width={2500} height={2900} fill="#7a4a30" data-matiere="bois" />{N(9).map((i) => <rect key={i} x={-700} y={520 + i * 150} width={2500} height={9} fill="#5a3421" data-argile="creux" />)}
+	<rect x={-700} y={-200} width={2500} height={2900} fill="#7a4a30" />{N(9).map((i) => <rect key={i} x={-700} y={520 + i * 150} width={2500} height={9} fill="#5a3421" data-argile="creux" />)}
 	{([[150, 1010, -14, 21.8], [936, 1040, 12, 21.98], [170, 1440, 9, 22.16], [920, 1470, -10, 22.34]] as number[][]).map(([x, y, r, d], i) => { const k = borne((t - d) / 0.24); return k > 0 && <Journal key={i} x={x} y={y - 500 * (1 - k) ** 2} r={r + 16 * (1 - k)} s={0.78 + 0.3 * (1 - k)} t={t} date={i > 1} />; })}
 	<Journal x={540} y={1204 - 420 * (1 - pose((t - 18.7) / 0.5))} r={-3 + 9 * (1 - pose((t - 18.7) / 0.6))} s={0.84} t={t} date />
 </>}</Plan></Haut>;

@@ -49,8 +49,8 @@ ETIQUETTES = ['pilule', 'carre', 'biseau']
 MOTIFS = ['points', 'lignes', 'grille', 'grain', 'aucun']
 # 3.34 : de quoi sont faits les dessins de la chaîne (moteur/src/argile.js). Une chaîne neuve en reçoit une que les autres chaînes de cet
 # ordinateur n'ont pas ; une chaîne d'avant garde la pâte à modeler. Le client en change sur la page : son choix (`matiere` de son état) passe avant
-MATIERES = ['pate', 'feutrine', 'laine', 'bois', 'papier', 'vinyle']
-MATIERES_HUMEUR = {'sombre': ['pate', 'bois', 'papier', 'feutrine'], 'vive': ['pate', 'vinyle', 'feutrine', 'laine'], 'chaude': ['pate', 'feutrine', 'laine', 'bois', 'papier']}
+MATIERES = ['pate', 'papier', 'vinyle']
+MATIERES_HUMEUR = {'sombre': ['pate', 'papier'], 'vive': ['vinyle', 'pate', 'papier'], 'chaude': ['papier', 'pate', 'vinyle']}
 SOMBRES = {'crimes', 'peur', 'mysteres', 'batailles'}
 VIVES = {'humour', 'sketchs', 'savais', 'records', 'jeuxvideo', 'internet', 'etsi', 'astuces'}
 
@@ -128,8 +128,9 @@ def pour_dossier(dossier):
         i = tirer(d.name, categories=e.get('categories') or [])
         try: f.write_text(json.dumps(i, ensure_ascii=False, indent=1), encoding='utf-8')
         except Exception: pass
-    # la matière que le client a choisie sur la page passe avant celle que son identité a reçue
-    return {**i, 'matiere': e['matiere']} if e.get('matiere') in MATIERES else i
+    # la matière que le client a choisie sur la page passe avant celle que son identité a reçue ; une matière que Clap n'a plus devient de la pâte
+    m = e['matiere'] if e.get('matiere') in MATIERES else i.get('matiere')
+    return {**i, 'matiere': m if m in MATIERES else 'pate'} if m else i
 
 
 def univers_video(dossier):
