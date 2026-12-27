@@ -82,7 +82,7 @@ const Cases: React.FC<{reponse: string; indice?: number | null; revele: number; 
 	);
 };
 /** la rangée des objets sur la scène, chacun sur son socle */
-const Scene3D: React.FC<{emojis: string[]; J: Jeu; y: number; deja: boolean; tour?: number; elan?: number; saut?: number}> = ({emojis, J, y, deja, tour = -1, elan = 0, saut = -1}) => {
+const Scene3D: React.FC<{emojis: string[]; J: Jeu; y: number; deja: boolean; tour?: number; elan?: number; approche?: number; saut?: number}> = ({emojis, J, y, deja, tour = -1, elan = 0, approche = 0, saut = -1}) => {
 	const t = useT(), n = emojis.length, k = n <= 2 ? 370 : n === 3 ? 310 : n === 4 ? 246 : 200, pas = Math.min(k * 1.08, 1000 / n), F = PIECES.socle, ks = (pas * 0.98) / (F.large![1] - F.large![0]), hs = (F.pied![1] - (F.dessus as number[])[1]) * ks;
 	return <>{emojis.map((e, i) => {
 		const u = borne((t - (deja ? -0.9 : 0.05) - i * (deja ? 0.08 : 0.26)) / 0.34), c = t - (deja ? -0.9 : 0.05) - i * (deja ? 0.08 : 0.26) - 0.34, tasse = u < 1 ? 0 : Math.exp(-c * 9) * Math.sin(c * 27), vif = tour === i ? elan : 0, b = saut < 0 ? 0 : Math.sin(Math.PI * borne((saut - i * 0.08) / 0.46)), haut = 620 * (1 - u * u) + 62 * vif + 120 * b, x = 540 + (i - (n - 1) / 2) * pas, en3d = fichierEmo(e);
@@ -91,7 +91,7 @@ const Scene3D: React.FC<{emojis: string[]; J: Jeu; y: number; deja: boolean; tou
 				<SocleSeul x={x} y={y} k={ks} teintes={[J.forme, J.vif]} />
 				<div style={{position: 'absolute', left: x, top: y - hs, width: 0, height: 0}}>
 					<OmbreSol l={k * (0.8 - 0.3 * borne(haut / 200))} h={k * 0.14} force={u * (0.6 - 0.35 * borne(haut / 200))} />
-					<div style={{position: 'absolute', left: -k / 2, top: -k * 0.955 - haut, width: k, height: k, transformOrigin: '50% 96%', opacity: borne(u * 6), transform: `perspective(900px) rotateY(${(12 * Math.sin(t * 1.5 + i * 1.7) + 26 * vif).toFixed(2)}deg) scale(${(1 + 0.1 * tasse + 0.06 * vif).toFixed(4)}, ${(1 - 0.13 * tasse + 0.06 * vif).toFixed(4)})`}}>{en3d ? <Emo e={e} taille={k} /> : <div style={{width: k, height: k, display: 'grid', placeItems: 'end center'}}><EmojiCouleur e={e} taille={k * 0.72} /></div>}</div>
+					<div style={{position: 'absolute', left: -k / 2, top: -k * 0.955 - haut, width: k, height: k, transformOrigin: '50% 96%', opacity: borne(u * 6), transform: `perspective(900px) rotateY(${(12 * Math.sin(t * 1.5 + i * 1.7) + 26 * vif).toFixed(2)}deg) scale(${(1 + 0.1 * tasse + 0.06 * vif + 0.05 * approche).toFixed(4)}, ${(1 - 0.13 * tasse + 0.06 * vif + 0.05 * approche).toFixed(4)})`}}>{en3d ? <Emo e={e} taille={k} /> : <div style={{width: k, height: k, display: 'grid', placeItems: 'end center'}}><EmojiCouleur e={e} taille={k * 0.72} /></div>}</div>
 				</div>
 			</React.Fragment>
 		);
@@ -111,7 +111,8 @@ export const Devinette: React.FC<{emojis: string[]; reponse: string; categorie: 
 	const d0 = defi ? -0.4 : 0, kt = ressort(t, d0 - 0.2, 200, 14);
 	// pendant qu'on cherche, chaque objet saute à son tour (on les lit l'un après l'autre) et la caméra s'approche ; à la réponse, tous sautent
 	const u = t - compteA, cherche = u >= 0 && !apres, tour = cherche ? Math.floor(u / 0.55) % emojis.length : -1, elan = cherche ? Math.sin(Math.PI * borne((u % 0.55) / 0.55)) : 0;
-	const zoom = cherche ? 1 + 0.03 * doux(u / reflexion) : apres ? 1.03 - 0.03 * borne(d / 0.4) : 1;
+	// les objets grossissent un peu pendant qu'on cherche ; eux seuls : un décor qui grossit se repeint à chaque image (le montage prenait deux fois plus de temps)
+	const approche = cherche ? doux(u / reflexion) : apres ? 1 - borne(d / 0.4) : 0;
 	// 3.17 (audit) : le défi « Tu fais N/N ? » est sous les onglets de l'application (190 px) et prend la place de l'étiquette ;
 	// sans défi, l'étiquette est elle aussi sous les onglets (190)
 	const dy = defi ? 70 : 40;
@@ -119,9 +120,9 @@ export const Devinette: React.FC<{emojis: string[]; reponse: string; categorie: 
 	return (
 		<AbsoluteFill>
 			<SonJeu t={revele} son="trouve" />
-			<AbsoluteFill style={{transform: `${secousse(d, 0.7)} scale(${zoom.toFixed(5)})`, transformOrigin: '50% 38%'}}>
+			<AbsoluteFill style={{transform: secousse(d, 0.7) || undefined, transformOrigin: '50% 38%'}}>
 				<FondEmojis palette={palette} numero={numero} />
-				<Scene3D emojis={emojis} J={J} y={836 + dy} deja={!!defi} tour={tour} elan={elan} saut={d} />
+				<Scene3D emojis={emojis} J={J} y={836 + dy} deja={!!defi} tour={tour} elan={elan} approche={approche} saut={d} />
 			</AbsoluteFill>
 			{defi && <BandeauDefi defi={defi} encre={J.encre} />}
 			<AbsoluteFill style={{alignItems: 'center', fontFamily: INTER}}>

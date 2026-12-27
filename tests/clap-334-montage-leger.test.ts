@@ -16,7 +16,7 @@ describe.skipIf(!navigateur)("3.34 : un montage léger", () => {
   beforeAll(async () => {
     const photo = await sharp({ create: { width: 700, height: 500, channels: 3, background: "#4a6fa5" } }).jpeg().toBuffer();
     o = await ouvrirMoteur(D, `import React from 'react'; import {createRoot} from 'react-dom/client'; import {flushSync} from 'react-dom'; import {Sequence, AbsoluteFill} from 'remotion';
-      import {Grain, chargerPolices} from './Film'; import {Trame} from './vie'; import {Media, Fond, Duel, PlanBh, PageDv} from './formats'; import {MOTIF} from './formats/base';
+      import {Grain, chargerPolices} from './Film'; import {Trame} from './vie'; import {Media, Fond, Duel, PlanBh, PageDv, Devinette, GrilleIntrus, Differences} from './formats'; import {MOTIF} from './formats/base';
       import {PLANS as peur} from ${JSON.stringify(path.join(KIT, "exemples/styles/peur"))}; import {PLANS as dossier} from ${JSON.stringify(path.join(KIT, "exemples/styles/dossier"))};
       import {PLANS as dessinvie} from ${JSON.stringify(path.join(KIT, "exemples/styles/dessinvie"))}; import {PLANS as miniserie} from ${JSON.stringify(path.join(KIT, "exemples/styles/miniserie"))};
       const EX = {peur, dossier, dessinvie, miniserie}, cadre = (l, h, e) => <div data-cadre="1" style={{position: 'absolute', left: 120, top: 300, width: l, height: h, overflow: 'hidden'}}>{e}</div>;
@@ -27,7 +27,9 @@ describe.skipIf(!navigateur)("3.34 : un montage léger", () => {
         fond: () => <Fond />, bruit: () => <AbsoluteFill><svg width={0} height={0}><filter id="essai-bruit"><feTurbulence type="fractalNoise" baseFrequency="0.8" /></filter></svg><div style={{position: 'absolute', inset: 0, filter: 'url(#essai-bruit)'}} /></AbsoluteFill>,
         trame: () => cadre(600, 400, <Trame t={window.__f / 30} pas={[40, 40]} vx={-26} vy={17} style={{background: '#fff'}} />),
         motifs: () => <>{['points', 'lignes', 'grille', 'grain'].map((m) => <div key={m} data-cadre={m} style={{position: 'absolute', inset: 0, overflow: 'hidden'}}>{MOTIF[m]('#fff', window.__f / 30, 0.1)}</div>)}</>,
-        duel: () => <Duel gauche={{nom: 'Lion', couleur: '#f2b632', visuel: 'p.jpg'}} droite={{nom: 'Tigre', couleur: '#f47b20', visuel: 'p.jpg'}} criteres={[{t: 1, nom: 'Poids', gauche: 180, droite: 260, unite: 'kg', gagnant: 'droite'}]} />};
+        duel: () => <Duel gauche={{nom: 'Lion', couleur: '#f2b632', visuel: 'p.jpg'}} droite={{nom: 'Tigre', couleur: '#f47b20', visuel: 'p.jpg'}} criteres={[{t: 1, nom: 'Poids', gauche: 180, droite: 260, unite: 'kg', gagnant: 'droite'}]} />,
+        devinette: () => <Devinette emojis={['🦁', '👑']} reponse="Le roi" categorie="Un film" compteA={1} reflexion={3} />, grille: () => <GrilleIntrus motif="🦁" intrus="🐯" colonnes={5} lignes={6} position={[2, 3]} categorie="Un essai" compteA={1} reflexion={3} />,
+        scene: () => <Differences decor="prairie" objets={[{e: '🌳', x: 200, y: 300, taille: 120}]} categorie="Un essai" compteA={1} reflexion={3} />};
       let r = null, peint = 0; const vrai = CanvasRenderingContext2D.prototype.drawImage; CanvasRenderingContext2D.prototype.drawImage = function (...a) { peint++; return vrai.apply(this, a); };
       window.peintures = () => { const n = peint; peint = 0; return n; };   // combien de fois une image a été repeinte sur une toile depuis la dernière question
       const poser = (E, duree) => flushSync(() => r.render(<Sequence from={0} durationInFrames={duree ? duree * 30 : undefined}><E /></Sequence>)), page = () => { if (r) r.unmount(); document.body.innerHTML = '<div id="r" style="position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:hidden;background:#000"></div>'; r = createRoot(document.getElementById('r')); };
@@ -40,6 +42,9 @@ describe.skipIf(!navigateur)("3.34 : un montage léger", () => {
       window.grain = async () => { for (let i = 0; i < 100 && [...document.querySelectorAll('[data-grain]')].some((g) => !g.dataset.peint); i++) await new Promise((s) => setTimeout(s, 30)); const V = [...document.querySelectorAll('[data-grain]')].filter((g) => getComputedStyle(g).display !== 'none'), g = V[0], p = g.getContext('2d').getImageData(200, 200, 400, 400).data; let a = 0; for (let i = 3; i < p.length; i += 4) a += p[i]; return {vus: V.length, opacite: Number(getComputedStyle(g).opacity), force: a / 160000 / 255, place: boite(g)}; };
       // une couche peinte une fois : d'une image à la suivante, rien n'y change, sauf sa place (transform)
       const propre = (e) => { const c = e.cloneNode(true); c.style.transform = ''; return c.outerHTML; };
+      // les grands calques (plus de la moitié de l'écran) et la taille qu'ils ont à l'écran : un grand calque qui grossit se repeint tout entier à chaque image
+      // (le décor lui-même, peint une fois sur sa propre couche, respire un peu : mesuré, cela ne coûte rien ; ce qui coûte, c'est de grossir ce qui le contient)
+      window.grands = () => [...document.querySelectorAll('#r *')].filter((e) => !(e.tagName === 'CANVAS' && e.style.willChange)).map((e) => e.getBoundingClientRect()).filter((q) => q.width * q.height > 0.5 * 1080 * 1920).map((q) => q.width.toFixed(2) + 'x' + q.height.toFixed(2));
       window.couches = () => [...document.querySelectorAll('#r [style*="will-change"]')].filter((e) => !e.querySelector('[style*="will-change"]')).map(propre);
       // un bruit (feTurbulence) posé sur presque tout l'écran, et recalculé d'une image à l'autre
       const bruits = () => [...document.querySelectorAll('#r *')].flatMap((e) => { const m = /url\\("?#([^")]+)/.exec(getComputedStyle(e).filter || ''), F = m && document.getElementById(m[1]); if (!F || !F.querySelector('feTurbulence')) return [];
@@ -93,6 +98,14 @@ describe.skipIf(!navigateur)("3.34 : un montage léger", () => {
     let vus = 0;
     for (const nom of ["peur", "dossier", "dessinvie", "miniserie"]) for (let i = 0; i < await f("nombre", nom); i++) { const x = await f("exemple", nom, i, 24); vus += x.n; expect(x.refaits, `${nom}, plan ${i + 1}`).toBe(0); }
     expect(vus, "3.34 : leurs papiers, leurs murs et leurs brumes sont peints d'avance : il n'en reste aucun à calculer").toBe(0);
+  }, 60000);
+
+  it("pendant qu'on cherche, le décor des jeux ne grossit pas (sinon tout l'écran se repeint : une devinette prenait deux fois plus de temps à monter)", async () => {
+    for (const jeu of ["devinette", "grille", "scene"]) {
+      await f("montrer", jeu, 36, 8); const debut = await f("grands"); expect(debut.length, jeu).toBeGreaterThan(0);
+      for (const image of [50, 70, 88]) {   // (la dernière seconde, le panneau de l’intrus tremble exprès)
+        await f("avancer", jeu, image, 8); expect(await f("grands"), `${jeu}, image ${image}`).toEqual(debut); }
+    }
   }, 60000);
 
   it("rien n'a planté", () => expect(fautes).toEqual([]));

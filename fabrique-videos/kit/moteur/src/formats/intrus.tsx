@@ -110,7 +110,7 @@ export const GrilleIntrus: React.FC<{motif: string; intrus?: string; effet?: 'mi
 	// à la solution : on zoome un peu vers l'intrus, les autres pâlissent, lui grossit
 	const z = 1 + 0.34 * pose((t - revele) / 0.7), pali = entre(t, revele, revele + 0.3);
 	// 3.34 : pendant qu'on cherche, une vague soulève toutes les cases l'une après l'autre (l'intrus comme les autres : ce n'est pas un indice)
-	const cherche = t >= compteA && !apres, vague = (l: number, c: number) => { const v = ((t * 1.15 + 40 - (c / colonnes) * 0.9 - (l / lignes) * 0.5) % 2.3) / 0.55; return apres || v > 1 ? 0 : Math.sin(Math.PI * v); }, zoom = cherche ? 1 + 0.02 * doux((t - compteA) / reflexion) : apres ? 1.02 - 0.02 * pose((t - revele) / 0.5) : 1;
+	const cherche = t >= compteA && !apres, vague = (l: number, c: number) => { const v = ((t * 1.15 + 40 - (c / colonnes) * 0.9 - (l / lignes) * 0.5) % 2.3) / 0.55; return apres || v > 1 ? 0 : Math.sin(Math.PI * v); };
 	const tremble = !apres && t > revele - 1 ? Math.sin(t * 60) * 1.2 : 0, kc = ressort(t, defi ? -0.4 : 0, 160, 13);
 	const effetCss = effet === 'miroir' ? 'scaleX(-1)' : effet === 'tourne' ? 'rotate(180deg)' : effet === 'penche' ? 'rotate(24deg)' : effet === 'petit' ? 'scale(.72)' : '';
 	const case_ = (estIntrus: boolean) => {
@@ -124,7 +124,7 @@ export const GrilleIntrus: React.FC<{motif: string; intrus?: string; effet?: 'mi
 			{sons && <SonJeu t={revele} son="trouve" />}
 			<Fond J={J} enqueteur />
 			<Tete numero={numero} total={total} categorie={categorie} consigne={consigne} J={J} defi={defi} />
-			<AbsoluteFill style={{transform: `${secousse(t - revele - 0.18, 0.7)} scale(${zoom.toFixed(5)})`, transformOrigin: '50% 45%'}}>
+			<AbsoluteFill style={{transform: secousse(t - revele - 0.18, 0.7) || undefined, transformOrigin: '50% 45%'}}>
 			<div style={{position: 'absolute', left: gauche, top: sommet, width: larg, height: haut, transform: `scale(${(0.86 + 0.14 * kc).toFixed(4)}) rotate(${tremble.toFixed(2)}deg)`}}>
 				<Piece nom="vitrine" l={larg} h={haut} e={0.6} teintes={['#ffffff', J.fond]} fond={
 					<div style={{position: 'absolute', left: -D.x, top: -D.y, width: larg, height: haut, background: J.fond, transform: `scale(${z.toFixed(4)})`, transformOrigin: `${xi}px ${yi}px`}}>
@@ -205,7 +205,6 @@ export const Differences: React.FC<{decor: Decor; objets: ObjetScene[]; categori
 	const kA = ressort(t, defi ? -0.4 : 0, 170, 13), kB = ressort(t, defi ? -0.3 : 0.12, 170, 13);
 	const quand = (i: number) => revele + premier + i * ecart;
 	const trouve = diffs.filter((_, i) => t >= quand(i)).length, dernier = trouve ? t - quand(trouve - 1) : 9;
-	const zoom = t >= compteA && t < revele ? 1 + 0.018 * doux((t - compteA) / reflexion) : t >= revele ? 1.018 - 0.018 * pose((t - revele) / 0.5) : 1;
 	const image = (variante: 'a' | 'b', haut: number, k: number) => (
 		<div style={{position: 'absolute', left: gauche, top: haut, width: w + 2 * B, height: h + 2 * B, transform: `scale(${(0.85 + 0.15 * k).toFixed(4)})`, opacity: Math.min(1, k * 1.5)}}>
 			<Piece nom="vitrine" l={w + 2 * B} h={h + 2 * B} e={0.5} teintes={['#ffffff', J.fond]} fond={<><DecorScene decor={decor} /><div style={{position: 'absolute', left: B - D.x, top: B - D.y, width: W, height: H, transform: `scale(${S})`, transformOrigin: '0 0'}}><SceneVue decor={decor} objets={objets} variante={variante} /></div></>} />
@@ -218,7 +217,7 @@ export const Differences: React.FC<{decor: Decor; objets: ObjetScene[]; categori
 			{sons && diffs.map((_, i) => <SonJeu key={i} t={quand(i) + 0.05} son="trouve" />)}
 			<Fond J={J} enqueteur />
 			<Tete numero={numero} total={total} categorie={categorie} consigne={consigne || `Trouve les ${n} différences !`} J={J} defi={defi} />
-			<AbsoluteFill style={{transform: `${secousse(dernier, 0.35)} scale(${zoom.toFixed(5)})`, transformOrigin: '50% 45%'}}>
+			<AbsoluteFill style={{transform: secousse(dernier, 0.35) || undefined, transformOrigin: '50% 45%'}}>
 			{image('a', hautA, kA)}{image('b', hautB, kB)}
 			<div style={{position: 'absolute', top: hautB + h + 2 * B + 12, width: 1080, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 26}}>
 				{t < revele ? (
