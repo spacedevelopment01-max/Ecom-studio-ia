@@ -205,12 +205,14 @@ def absents(code):
 
 def lieux_absents(code, medias):
     """les lieux vus du ciel que plans.tsx demande (<CarteDuCiel lieu="…">) et que outils/lieu.py n'a pas encore préparés, et les pays d'un
-    voyage (<VoyageSat>) dont outils/carte.py n'a pas fait la carte : une phrase chacun"""
+    voyage (<VoyageSat>) dont outils/carte.py n'a pas fait la carte, et ce que outils/poser.py doit encore préparer (<ChezToi>) : une phrase chacun"""
     code = re.sub(r'/\*.*?\*/|(?<![:\'"`])//[^\n]*', '', code, flags=re.S)
     noms = dict.fromkeys(m.group(1) for m in re.finditer(r'<CarteDuCiel\b[^>]*?\blieu=\{?["\']([^"\']+)["\']', code))
     L = [f'le lieu « {n} » n’est pas prêt : python3 outils/lieu.py <dossier> "<nom du lieu, ville>" --nom {n}' for n in noms if not medias or not (pathlib.Path(medias) / 'carte' / f'{n}.json').is_file()]
     if '<VoyageSat' in code:
         import carte; L += carte.cartes_absentes(code, medias)
+    if '<ChezToi' in code:
+        import poser; L += poser.pas_prete(code, medias)
     return L
 
 # ——— ce que le moteur a cherché sans le trouver pendant un rendu (moteur/src/absents.ts) : une ligne « [clap-absents] {…} » par nom

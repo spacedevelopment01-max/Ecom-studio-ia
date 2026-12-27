@@ -48,22 +48,22 @@ export const image = (src: string) => { let p = IMAGES.get(src); if (!p) { p = n
 const BORD = 64;   // la carte du monde se répète un peu à droite : la couture du Pacifique ne se voit pas
 const niveaux = (im: CanvasImageSource, l: number, h: number, k: Omit<Peau, 'N' | 'nom'>): Niveau[] => {
 	const N: Niveau[] = []; let src: CanvasImageSource = im, L = l, H = h;
-	for (let n = 0; n < (k.monde ? 4 : 2) && (!n || (L > 90 && H > 90)); n++) {
+	for (let n = 0; n < (k.monde ? 4 : 3) && (!n || (L > 90 && H > 90)); n++) {
 		const c = toile(L + (k.monde ? BORD : 0), H), g = c.getContext('2d', {willReadFrequently: true})!; g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, L, H); if (k.monde) g.drawImage(c, 0, 0, BORD, H, L, 0, BORD, H);
 		N.push({l: c.width, h: H, ex: L / (k.x1 - k.x0), ey: H / (k.y1 - k.y0), d: new Uint32Array(g.getImageData(0, 0, c.width, H).data.buffer)}); src = c; L = Math.round(L / 2); H = Math.round(H / 2);
 		if (n) { const v = src as HTMLCanvasElement; if (k.monde) { const w = toile(v.width - BORD, v.height); w.getContext('2d')!.drawImage(v, 0, 0); src = w; } }
 	}
 	return N;
 };
-const PEAUX = new Map<string, Promise<Peau>>();
-/** la carte `nom` ; les cartes fines d'une vidéo se rangent au fur et à mesure (cinq au plus en même temps), celle du monde reste */
+const PEAUX = new Map<string, Promise<Peau>>(), POIDS = new Map<string, number>();
+/** la carte `nom` ; les cartes fines d'une vidéo se rangent au fur et à mesure (six grandes au plus en même temps, davantage quand elles sont petites), celle du monde reste */
 const peau = (nom: string, b?: CoucheTerre): Promise<Peau> => {
 	const cle = nom + '|' + (b ? [b.x0, b.y0, b.x1, b.y1, b.l].join() : ''); let p = PEAUX.get(cle); if (p) { if (b) { PEAUX.delete(cle); PEAUX.set(cle, p); } return p; }
 	p = image(b ? media(`medias/carte/${nom}.jpg`) : staticFile('cartes/monde-relief.jpg')).then((im) => {
 		const k = b ? {x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, monde: false} : {x0: 0, y0: 0, x1: 1, y1: 1, monde: true}, r = b ? Math.min(1, Math.sqrt(12.5e6 / (im.naturalWidth * im.naturalHeight))) : 1;
 		IMAGES.delete(im.src); return {nom, ...k, N: niveaux(im, Math.round(im.naturalWidth * r), Math.round(im.naturalHeight * r), k)};
 	});
-	PEAUX.set(cle, p); const fines = [...PEAUX.keys()].filter((x) => !x.endsWith('|')); if (fines.length > 5) PEAUX.delete(fines[0]); return p;
+	PEAUX.set(cle, p); if (b) POIDS.set(cle, Math.min(12.5e6, b.l * b.h)); const fines = [...PEAUX.keys()].filter((x) => !x.endsWith('|')); let poids = fines.reduce((a, x) => a + (POIDS.get(x) || 0), 0); while (fines.length > 6 && poids > 6e7) { const x = fines.shift()!; poids -= POIDS.get(x) || 0; PEAUX.delete(x); } return p;
 };
 
 /* ---------- le peintre ---------- */
@@ -102,9 +102,8 @@ const peindreBoule = (D: Uint32Array, l: number, z: Zone, o: Oeil, P: Peau[], r:
 		const wa = W[k], wb = W[k + 1], wc = W[k + L], wd = W[k + L + 1], wm = Math.min(wa, wb, wc, wd), wM = Math.max(wa, wb, wc, wd);
 		// la carte la plus fine qui couvre ce carré, au bon niveau de détail
 		let q = monde, best = 0, tour = 0; const etendue = Math.max(M2 - m2, wM - wm) / PAS;
-		chercher: for (let c = P.length - 1; c > 0; c--) { const p = P[c], gx = 2 / p.N[0].ex, gy = 2 / p.N[0].ey; if (wm > p.y0 + gy && wM < p.y1 - gy) for (const s of m2 >= 1 ? TOURS : PT[c]) if (m2 + s > p.x0 + gx && M2 + s < p.x1 - gx) { q = p; tour = s; break chercher; } }
-		while (best < q.N.length - 1 && etendue * q.N[best].ex > 1.75) best++;
-		if (q !== monde && etendue * q.N[best].ex > 2.2) { q = monde; best = 0; while (best < q.N.length - 1 && etendue * q.N[best].ex > 1.75) best++; }
+		chercher: for (let c = P.length - 1; c > 0; c--) { const p = P[c], gx = 2 / p.N[0].ex, gy = 2 / p.N[0].ey; if (wm > p.y0 + gy && wM < p.y1 - gy) for (const s of m2 >= 1 ? TOURS : PT[c]) if (m2 + s > p.x0 + gx && M2 + s < p.x1 - gx) { best = 0; while (best < p.N.length - 1 && etendue * p.N[best].ex > 1.75) best++; if (etendue * p.N[best].ex > 2.2) break; q = p; tour = s; break chercher; } }   // trop fine vue de si loin : la suivante, plus large
+		if (q === monde) { best = 0; while (best < q.N.length - 1 && etendue * q.N[best].ex > 1.75) best++; }
 		const n = q.N[best], d = n.d, lg = n.l, mx = n.l - 2, my = n.h - 2, off = q === monde ? (m2 >= 1 ? 1 : 0) : q.x0 - tour;
 		const sa = S[k], sb = S[k + 1], sc = S[k + L], sd = S[k + L + 1], ha = H[k], hb = H[k + 1], hc = H[k + L], hd = H[k + L + 1], v = 1 / PAS, ex = n.ex * 65536, ey = n.ey * 65536;
 		// tout se compte en entiers (65 536 = un point de la carte) : c'est ce qui rend le peintre rapide
@@ -215,10 +214,10 @@ const poserUnTour = (k: Peau, p: Pays, t: Tenue, im: HTMLImageElement | null, to
 
 /* ---------- un pays soulevé : un morceau de Terre, ses falaises en couches, son dessus en relief ---------- */
 const COUCHES_TERRE: [number, V3][] = [[0, [98, 66, 40]], [0.15, [189, 133, 76]], [0.43, [139, 94, 60]], [0.74, [142, 134, 126]]];   // chaque couche va jusqu'en bas : la suivante la recouvre
-const JOURS = [1.16, 1, 0.72], bruit = (i: number) => { const s = Math.sin(i * 12.9898) * 43758.5453; return s - Math.floor(s); };
+const JOURS = [1.17, 1.12, 1.06, 0.99, 0.9, 0.8, 0.71], bruit = (i: number) => { const s = Math.sin(i * 12.9898) * 43758.5453; return s - Math.floor(s); };
 type Traces = {sol: Path2D; dessus: Path2D; murs: Path2D[][]; ombres: Path2D[]; z: Zone};
-const tracer = (o: Oeil, A: Anneau[], h: number, ombre: number): Traces => {
-	const c = Math.hypot(...o.C), u = o.C.map((x) => x / c) as V3, sol = new Path2D(), dessus = new Path2D(), ombres = ombre > 0 ? [0.25, 0.5, 0.75, 1].map(() => new Path2D()) : [], murs = COUCHES_TERRE.map(() => JOURS.map(() => new Path2D())), z = {x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9}, r1 = 1 + h;
+const tracer = (o: Oeil, A: Anneau[], h: number, ombre: number, dessous = 0): Traces => {
+	const c = Math.hypot(...o.C), u = o.C.map((x) => x / c) as V3, sol = new Path2D(), dessus = new Path2D(), ombres = ombre > 0 ? [0.25, 0.5, 0.75, 1].map(() => new Path2D()) : [], murs = COUCHES_TERRE.map(() => JOURS.map(() => new Path2D())), z = {x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9}, r0 = 1 + dessous, r1 = r0 + h;
 	const g = -(o.n[0] * o.f[0] + o.n[1] * o.f[1] + o.n[2] * o.f[2]), bas = [0, 1, 2].map((i) => -o.h[i] * g) as V3;
 	const poser = (x: number, y: number, k: number, r: number): [number, number, boolean] => {   // un point derrière l'horizon se range sur l'horizon
 		const q = (x * u[0] + y * u[1] + k * u[2]) * c; if (q >= r) { const e = versEcran(o, x * r, y * r, k * r); return [e[0], e[1], true]; }
@@ -226,15 +225,15 @@ const tracer = (o: Oeil, A: Anneau[], h: number, ombre: number): Traces => {
 	};
 	for (const {p, n} of A) {
 		const S = new Float64Array(2 * n), T = new Float64Array(2 * n), V = new Uint8Array(n); let vus = 0;
-		for (let i = 0; i < n; i++) { const a = poser(p[3 * i], p[3 * i + 1], p[3 * i + 2], 1), b = poser(p[3 * i], p[3 * i + 1], p[3 * i + 2], r1); S[2 * i] = a[0]; S[2 * i + 1] = a[1]; T[2 * i] = b[0]; T[2 * i + 1] = b[1]; V[i] = b[2] ? 1 : 0; vus += V[i]; }
+		for (let i = 0; i < n; i++) { const a = poser(p[3 * i], p[3 * i + 1], p[3 * i + 2], r0), b = poser(p[3 * i], p[3 * i + 1], p[3 * i + 2], r1); S[2 * i] = a[0]; S[2 * i + 1] = a[1]; T[2 * i] = b[0]; T[2 * i + 1] = b[1]; V[i] = b[2] ? 1 : 0; vus += V[i]; }
 		if (!vus) continue;
 		for (let i = 0; i < n; i++) { const x = T[2 * i], y = T[2 * i + 1]; z.x0 = Math.min(z.x0, x); z.x1 = Math.max(z.x1, x); z.y0 = Math.min(z.y0, y); z.y1 = Math.max(z.y1, y); if (i) { dessus.lineTo(x, y); sol.lineTo(S[2 * i], S[2 * i + 1]); } else { dessus.moveTo(x, y); sol.moveTo(S[0], S[1]); } }
 		dessus.closePath(); sol.closePath();
-		ombres.forEach((w, m) => { const k = ombre * (m + 1) / 4; for (let i = 0; i < n; i++) { let x = p[3 * i] + (o.d[0] * 0.8 + bas[0] * 0.35) * k, y = p[3 * i + 1] + (o.d[1] * 0.8 + bas[1] * 0.35) * k, q = p[3 * i + 2] + (o.d[2] * 0.8 + bas[2] * 0.35) * k; const l = 1 / Math.hypot(x, y, q); x *= l; y *= l; q *= l; const e = poser(x, y, q, 1); if (i) w.lineTo(e[0], e[1]); else w.moveTo(e[0], e[1]); } w.closePath(); });
-		if (h * FOCALE / o.dist < 0.8) continue;
+		ombres.forEach((w, m) => { const k = dessous + ombre * (m + 1) / 4; for (let i = 0; i < n; i++) { let x = p[3 * i] + (o.d[0] * 0.8 + bas[0] * 0.35) * k, y = p[3 * i + 1] + (o.d[1] * 0.8 + bas[1] * 0.35) * k, q = p[3 * i + 2] + (o.d[2] * 0.8 + bas[2] * 0.35) * k; const l = 1 / Math.hypot(x, y, q); x *= l; y *= l; q *= l; const e = poser(x, y, q, 1); if (i) w.lineTo(e[0], e[1]); else w.moveTo(e[0], e[1]); } w.closePath(); });
+		if (Math.abs(h) * versEcran(o, p[0] * r1, p[1] * r1, p[2] * r1)[2] < 0.8) continue;
 		// les falaises que l'on voit, en bandes : une bande par côté éclairé de la même façon, ses couches l'une sous l'autre
 		const jour = new Int8Array(n); let debut = 0;
-		for (let i = 0; i < n; i++) { const j = i + 1 < n ? i + 1 : 0, ax = S[2 * i], ay = S[2 * i + 1], bx = S[2 * j], by = S[2 * j + 1]; jour[i] = -1; if ((!V[i] && !V[j]) || (bx - ax) * (T[2 * i + 1] - ay) - (by - ay) * (T[2 * i] - ax) <= 0) continue; const nx = (by - ay) / (Math.hypot(bx - ax, by - ay) || 1); jour[i] = nx < -0.3 ? 0 : nx > 0.4 ? 2 : 1; if (i && jour[i - 1] < 0) debut = i; }
+		for (let i = 0; i < n; i++) { const j = i + 1 < n ? i + 1 : 0, ax = S[2 * i], ay = S[2 * i + 1], bx = S[2 * j], by = S[2 * j + 1]; jour[i] = -1; if ((!V[i] && !V[j]) || (bx - ax) * (T[2 * i + 1] - ay) - (by - ay) * (T[2 * i] - ax) <= 0) continue; const nx = (by - ay) / (Math.hypot(bx - ax, by - ay) || 1); jour[i] = Math.max(0, Math.min(6, Math.round((nx + 0.85) * 3.5))); if (i && jour[i - 1] < 0) debut = i; }
 		for (let q = 0; q < n;) {
 			const i = (debut + q) % n, c1 = jour[i]; if (c1 < 0) { q++; continue; } let m = 1; while (q + m < n && jour[(i + m) % n] === c1) m++;
 			COUCHES_TERRE.forEach(([de], w) => { const M = murs[w][c1]; for (let x = 0; x <= m; x++) { const p1 = (i + x) % n, f1 = de ? de + (bruit(p1) - 0.5) * 0.09 : 0, X = T[2 * p1] + (S[2 * p1] - T[2 * p1]) * f1, Y = T[2 * p1 + 1] + (S[2 * p1 + 1] - T[2 * p1 + 1]) * f1; if (x) M.lineTo(X, Y); else M.moveTo(X, Y); } for (let x = m; x >= 0; x--) { const p1 = (i + x) % n; M.lineTo(S[2 * p1], S[2 * p1 + 1]); } M.closePath(); });
@@ -253,6 +252,65 @@ const plaqueDe = (p: Pays, t: Tenue, e: number, ombres: {im: CanvasImageSource; 
 	k = {nom: 'plaque', x0: c.x0, y0: c.y0, x1: c.x0 + l / d, y1: c.y0 + h / d, monde: false, N: niveaux(cv, l, h, {x0: c.x0, y0: c.y0, x1: c.x0 + l / d, y1: c.y0 + h / d, monde: false})}; PLAQUES.set(cle, k); if (PLAQUES.size > 6) PLAQUES.delete(PLAQUES.keys().next().value!); return k;
 };
 
+/* ---------- un morceau de terrain découpé dans la vraie carte, à sa vraie taille : il se soulève, s'emporte et se pose ailleurs ---------- */
+const RT = 6371.0088;
+const axes = (lon: number, lat: number): [V3, V3, V3] => { const la = lat * RAD, lo = lon * RAD, sl = Math.sin(la), cl = Math.cos(la), so = Math.sin(lo), co = Math.cos(lo); return [[cl * co, cl * so, sl], [-so, co, 0], [-sl * co, -sl * so, cl]]; };
+const surBoule = ([n, E, N]: [V3, V3, V3], x: number, y: number): V3 => { const d = Math.hypot(x, y) / RT, c = Math.cos(d), s = d < 1e-9 ? 1 / RT : Math.sin(d) / (d * RT); return [n[0] * c + (E[0] * x + N[0] * y) * s, n[1] * c + (E[1] * x + N[1] * y) * s, n[2] * c + (E[2] * x + N[2] * y) * s]; };
+/** autour de (lon, lat) : où est le point à x kilomètres à l'est et y kilomètres au nord, à sa vraie distance → [lon, lat] */
+export const enKm = (lon: number, lat: number) => { const R = axes(lon, lat); return (x: number, y: number): [number, number] => { const p = surBoule(R, x, y); return [Math.atan2(p[1], p[0]) / RAD, Math.asin(Math.max(-1, Math.min(1, p[2]))) / RAD]; }; };
+/** l'inverse : à combien de kilomètres à l'est et au nord de (lon, lat) se trouve ce point, à sa vraie distance */
+export const versKm = (lon: number, lat: number) => { const [n, E, N] = axes(lon, lat); return (lo: number, la: number): [number, number] => { const p = boule(lo, la), x = p[0] * E[0] + p[1] * E[1] + p[2] * E[2], y = p[0] * N[0] + p[1] * N[1] + p[2] * N[2], z = p[0] * n[0] + p[1] * n[1] + p[2] * n[2], h = Math.hypot(x, y) || 1, d = Math.atan2(h, z) * RT; return [(x / h) * d, (y / h) * d]; }; };
+/** les vraies côtes d'un pays, en kilomètres autour de son milieu : de quoi le poser ailleurs, à sa vraie taille */
+export const bordsDuPays = (nom: string, lon: number, lat: number): [number, number][][] => {
+	const p = paysDe(nom); if (!p) return []; const v = versKm(lon, lat), L = principales(p).map((q) => q[0].map(([lo, la]) => v(lo, la))), T = Math.max(...L.flat().map(([x, y]) => Math.hypot(x, y)));
+	return L.map((r) => { const s: [number, number][] = []; for (const q of r) if (!s.length || Math.hypot(q[0] - s[s.length - 1][0], q[1] - s[s.length - 1][1]) > T / 260) s.push(q); return s; }).filter((r) => r.length > 5).slice(0, 14);
+};
+/** un bloc que la caméra emporte sous elle : où il est, et à quelle hauteur (en rayons de la Terre), pour garder l'échelle `ech` au milieu de l'image */
+export const porter = (v: VueTerre, ech: number): {lon: number; lat: number; bas: number} => {
+	const o = oeilDe(v), s = Math.max(0, 1 - FOCALE / ech / o.dist), p = o.n.map((x, i) => x + (o.C[i] - x) * s), r = Math.hypot(p[0], p[1], p[2]); return {lon: Math.atan2(p[1], p[0]) / RAD, lat: Math.asin(p[2] / r) / RAD, bas: s ? r - 1 : 0};
+};
+/** ce qu'un bloc porte : le sol qui est dessous ({}), ou celui d'un autre endroit (`de`), à la même échelle ; `terne` = un sol vidé de ses couleurs */
+export type SolTerre = {de?: [number, number]; terne?: boolean};
+/** un bloc : `bords` = ses contours, en kilomètres autour de son milieu [est, nord] ; (lon, lat) = là où il est ; `haut` = son épaisseur en points d'image ; `bas` = la hauteur
+ *  de son dessous quand il vole (en rayons de la Terre) ; `ech` = son échelle à l'écran (celle de la vue par défaut) ; `puis` + `k` (0 à 1) = un autre sol qui le recouvre
+ *  depuis son milieu ; `trou` = là d'où il a été arraché */
+export type BlocTerre = {cle: string; bords: [number, number][][]; lon: number; lat: number; haut: number; bas?: number; ech?: number; sol: SolTerre; puis?: SolTerre; k?: number; trou?: [number, number]; trait?: string};
+const anneauxDe = (b: {bords: [number, number][][]}, lon: number, lat: number): Anneau[] => { const R = axes(lon, lat); return b.bords.map((r) => { const p = new Float64Array(3 * r.length), n = r.length, retourne = r.reduce((a, [x, y], i) => { const q = r[(i + 1) % n]; return a + x * q[1] - q[0] * y; }, 0) > 0; for (let i = 0; i < n; i++) { const [x, y] = r[retourne ? n - 1 - i : i]; p.set(surBoule(R, x, y), 3 * i); } return {p, n}; }); };   // toujours dans le sens des aiguilles d'une montre : les falaises se voient du bon côté
+/** la place d'un bloc sur la carte à plat */
+const boiteBloc = (A: Anneau[], lon: number): Cadre => { const c = mx(lon), B = {x0: 9, y0: 9, x1: -9, y1: -9}; for (const {p, n} of A) for (let i = 0; i < n; i++) { let u = Math.atan2(p[3 * i + 1], p[3 * i]) / (2 * Math.PI) + 0.5; if (u - c > 0.5) u--; else if (c - u > 0.5) u++; const w = haut(p[3 * i + 2]); B.x0 = Math.min(B.x0, u); B.x1 = Math.max(B.x1, u); B.y0 = Math.min(B.y0, w); B.y1 = Math.max(B.y1, w); } return B; };
+const SOLS = new Map<string, {l: number; h: number; N: Uint32Array[]}>(), MAILLE = 16;
+/** le dessus d'un bloc : chaque point va chercher le vrai sol à sa vraie distance du milieu, là d'où il vient */
+const solDe = (b: BlocTerre, s: SolTerre, B: Cadre, e: number, src: Peau[]): Peau | null => {
+	if (!s.de && !s.terne) return null; const q = Math.round(Math.log2(e) * 2) / 2, m = 0.012, X0 = B.x0 - (B.x1 - B.x0) * m, Y0 = B.y0 - (B.y1 - B.y0) * m, X1 = B.x1 + (B.x1 - B.x0) * m, Y1 = B.y1 + (B.y1 - B.y0) * m, gros = Y1 - Y0 > 0.012;
+	const cle = [b.cle, q, s.terne ? 1 : 0, s.de ? s.de.join() + (gros ? '~' + Math.round(b.lat / 3) : '') : b.lon.toFixed(5) + ',' + b.lat.toFixed(5), b.bords.map((r) => r[0].map((v) => v.toPrecision(5))).join('/'), src.map((p) => p.nom).join()].join('|');
+	let S = SOLS.get(cle);
+	if (!S) {
+		const d = Math.min(2 ** q * 2 * Math.PI * Math.cos(Math.min(78, Math.abs(b.lat)) * RAD) * 1.12, Math.sqrt(1.5e6 / ((X1 - X0) * (Y1 - Y0)))), l = Math.max(8, Math.ceil((X1 - X0) * d)), h = Math.max(8, Math.ceil((Y1 - Y0) * d)), D = new Uint32Array(l * h), nx = Math.ceil(l / MAILLE), ny = Math.ceil(h / MAILLE), L = nx + 1, U = new Float64Array(L * (ny + 1)), W = new Float64Array(L * (ny + 1)), ici = axes(b.lon, b.lat), la = s.de && axes(s.de[0], s.de[1]), cu = s.de ? mx(s.de[0]) : 0;
+		for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
+			let u = X0 + (i * MAILLE) / d, w = Y0 + (j * MAILLE) / d; if (la) {
+				const f = Math.atan(Math.sinh(Math.PI * (1 - 2 * w))), p = boule(u * 360 - 180, f / RAD), x = p[0] * ici[1][0] + p[1] * ici[1][1] + p[2] * ici[1][2], y = p[0] * ici[2][0] + p[1] * ici[2][1] + p[2] * ici[2][2], z = p[0] * ici[0][0] + p[1] * ici[0][1] + p[2] * ici[0][2], n = Math.hypot(x, y) || 1, k = Math.atan2(n, z) * RT, t = surBoule(la, (x / n) * k, (y / n) * k);
+				u = Math.atan2(t[1], t[0]) / (2 * Math.PI) + 0.5; if (u - cu > 0.5) u--; else if (cu - u > 0.5) u++; w = haut(t[2]);
+			}
+			U[j * L + i] = u; W[j * L + i] = w;
+		}
+		for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+			const k = j * L + i, ua = U[k], ub = U[k + 1], uc = U[k + L], ud = U[k + L + 1], wa = W[k], wb = W[k + 1], wc = W[k + L], wd = W[k + L + 1], m1 = Math.min(ua, ub, uc, ud), M1 = Math.max(ua, ub, uc, ud), m2 = Math.min(wa, wb, wc, wd), M2 = Math.max(wa, wb, wc, wd); let P = src[0], tour = 0;
+			for (let c = src.length - 1; c > 0; c--) { const p = src[c], s1 = TOURS.find((t) => m1 + t > p.x0 && M1 + t < p.x1); if (s1 !== undefined && m2 > p.y0 && M2 < p.y1) { P = p; tour = s1; break; } }
+			let a = 0; const pas = Math.max(M1 - m1, M2 - m2) / MAILLE; while (a < P.N.length - 1 && pas * P.N[a].ex > 1.6) a++; const n = P.N[a], monde = P.monde;
+			for (let y = 0; y < MAILLE && j * MAILLE + y < h; y++) for (let x = 0; x < MAILLE && i * MAILLE + x < l; x++) {
+				const f = x / MAILLE, v = y / MAILLE; let u = ua + (ub - ua) * f + (uc - ua + (ud - uc - ub + ua) * f) * v; const w = wa + (wb - wa) * f + (wc - wa + (wd - wc - wb + wa) * f) * v; if (monde) u -= Math.floor(u); else u += tour - P.x0;
+				const px = Math.max(0, Math.min(n.l - 1.01, u * n.ex - 0.5)), py = Math.max(0, Math.min(n.h - 1.01, (w - P.y0) * n.ey - 0.5)), ix = px | 0, iy = py | 0, fx = ((px - ix) * 256) | 0, fy = ((py - iy) * 256) | 0, o = iy * n.l + ix, k11 = (fx * fy) >> 8, k01 = fx - k11, k10 = fy - k11, k00 = 256 - fx - k10, A = n.d[o], B2 = n.d[o + 1], C = n.d[Math.min(n.d.length - 1, o + n.l)], E = n.d[Math.min(n.d.length - 1, o + n.l + 1)];
+				let r = ((A & 255) * k00 + (B2 & 255) * k01 + (C & 255) * k10 + (E & 255) * k11) >> 8, g = (((A >> 8) & 255) * k00 + ((B2 >> 8) & 255) * k01 + ((C >> 8) & 255) * k10 + ((E >> 8) & 255) * k11) >> 8, b1 = (((A >> 16) & 255) * k00 + ((B2 >> 16) & 255) * k01 + ((C >> 16) & 255) * k10 + ((E >> 16) & 255) * k11) >> 8;
+				if (s.terne) { const l1 = (r * 77 + g * 150 + b1 * 29) >> 8, g1 = Math.max(0, Math.min(255, (l1 - 104) * 1.12 + 112)); r = Math.max(0, Math.min(255, g1 * 1.03 + (r - l1) * 0.36)); g = Math.max(0, Math.min(255, g1 * 0.99 + (g - l1) * 0.3)); b1 = Math.max(0, Math.min(255, g1 * 0.96 + (b1 - l1) * 0.36)); }
+				D[(j * MAILLE + y) * l + i * MAILLE + x] = 0xff000000 | (b1 << 16) | (g << 8) | r;
+			}
+		}
+		const l2 = l >> 1, h2 = h >> 1, E = new Uint32Array(l2 * h2); for (let y = 0; y < h2; y++) for (let x = 0; x < l2; x++) { const o = 2 * y * l + 2 * x, a = D[o], c = D[o + 1], u = D[o + l], v = D[o + l + 1], k = (n: number) => (((a >>> n) & 255) + ((c >>> n) & 255) + ((u >>> n) & 255) + ((v >>> n) & 255)) >> 2; E[y * l2 + x] = 0xff000000 | (k(16) << 16) | (k(8) << 8) | k(0); }
+		S = {l, h, N: [D, E]}; SOLS.set(cle, S); if (SOLS.size > 6) SOLS.delete(SOLS.keys().next().value!);
+	} else { SOLS.delete(cle); SOLS.set(cle, S); }
+	return {nom: 'plaque', x0: X0, y0: Y0, x1: X1, y1: Y1, monde: false, N: S.N.map((d, i) => ({l: S!.l >> i, h: S!.h >> i, ex: (S!.l >> i) / (X1 - X0), ey: (S!.h >> i) / (Y1 - Y0), d}))};
+};
+
 /* ---------- la pièce prête à servir ---------- */
 /** un pays levé : `haut` = de combien il se soulève (en points d'image), `k` = son drapeau qui se répand depuis son milieu (0 à 1) */
 export type LeveTerre = {pays: string; haut: number; k?: number; couleur?: string};
@@ -266,12 +324,18 @@ const champ = (o: Oeil) => {
 	for (let j = 0; j <= 10; j++) for (let i = 0; i <= 6; i++) { const p = (i / 6) * LARGE - o.cx, q = o.cy - (j / 10) * HAUTE, D = [0, 1, 2].map((k) => o.f[k] * FOCALE + o.d[k] * p + o.h[k] * q), A = D[0] ** 2 + D[1] ** 2 + D[2] ** 2, B = o.C[0] * D[0] + o.C[1] * D[1] + o.C[2] * D[2], d = B * B - A * cc; if (d < 0) continue; const t = (-B - Math.sqrt(d)) / A; let u = Math.atan2(o.C[1] + t * D[1], o.C[0] + t * D[0]) / (2 * Math.PI) + 0.5; if (u - c0 > 0.5) u--; else if (c0 - u > 0.5) u++; L.push([u, haut(o.C[2] + t * D[2])]); }
 	return {x0: Math.min(...L.map((a) => a[0])), x1: Math.max(...L.map((a) => a[0])), y0: Math.min(...L.map((a) => a[1])), y1: Math.max(...L.map((a) => a[1]))};
 };
+/** peint les cartes `Q` sur la boule de rayon r, dans la forme `t.dessus` seulement (et dans le rond, quand un sol se répand depuis le milieu) */
+const couvrir = (g: CanvasRenderingContext2D, o: Oeil, t: Traces, z: Zone, r: number, Q: Peau[], rond?: [number, number, number]) => {
+	const l = z.x1 - z.x0, H = z.y1 - z.y0, D = new Uint32Array(l * H); peindreBoule(D, l, z, o, Q, r, false); DESSUS = DESSUS || toile(LARGE, HAUTE); const q = DESSUS.getContext('2d')!; q.putImageData(new ImageData(new Uint8ClampedArray(D.buffer), l, H), 0, 0);
+	g.save(); if (rond) { g.beginPath(); g.arc(rond[0], rond[1], rond[2], 0, 7); g.clip(); } const M = g.createPattern(DESSUS, 'no-repeat')!; M.setTransform(new DOMMatrix([1, 0, 0, 1, z.x0, z.y0])); g.fillStyle = M; g.fill(t.dessus, 'evenodd'); g.restore();
+};
+const cadrer = (z: Zone): Zone => ({x0: Math.max(0, Math.floor(z.x0) - 2), y0: Math.max(0, Math.floor(z.y0) - 2), x1: Math.min(LARGE, Math.ceil(z.x1) + 2), y1: Math.min(HAUTE, Math.ceil(z.y1) + 2)});
 /** la vraie Terre en relief, vue par une caméra. `visites` = les pays déjà passés : ils portent leur drapeau, à plat ; `leves` = ceux qui sont soulevés ;
  *  `dessus(g, ou)` peint par-dessus (un avion, son ombre, sa route), `ou` = projeter(vue) ; `derriere(g)` peint dans le ciel, que la Terre cache ;
  *  `cle` change quand ces dessins changent. */
-export const Terre: React.FC<{couches?: Record<string, CoucheTerre>; vue: VueTerre; visites?: {pays: string; couleur?: string}[]; leves?: LeveTerre[]; dessus?: (g: CanvasRenderingContext2D, ou: ReturnType<typeof projeter>) => void; derriere?: (g: CanvasRenderingContext2D) => void; cle?: string}> = ({couches = {}, vue, visites = [], leves = [], dessus, derriere, cle = ''}) => {
+export const Terre: React.FC<{couches?: Record<string, CoucheTerre>; vue: VueTerre; visites?: {pays: string; couleur?: string}[]; leves?: LeveTerre[]; blocs?: BlocTerre[]; dessus?: (g: CanvasRenderingContext2D, ou: ReturnType<typeof projeter>) => void; derriere?: (g: CanvasRenderingContext2D) => void; cle?: string}> = ({couches = {}, vue, visites = [], leves = [], blocs = [], dessus, derriere, cle = ''}) => {
 	const ref = useRef<HTMLCanvasElement>(null), fait = useRef(''), o = oeilDe(vue), lies = leves.filter((x) => paysDe(x.pays));
-	const quoi = JSON.stringify([Object.values(vue).map((x) => Math.round(x * 1e5)), visites.map((x) => x.pays), lies.map((x) => [x.pays, Math.round(x.haut * 4), Math.round((x.k ?? 1) * 200)]), cle]);
+	const quoi = JSON.stringify([Object.values(vue).map((x) => Math.round(x * 1e5)), visites.map((x) => x.pays), lies.map((x) => [x.pays, Math.round(x.haut * 4), Math.round((x.k ?? 1) * 200)]), blocs.map((b) => [b.cle, Math.round(b.lon * 1e6), Math.round(b.lat * 1e6), Math.round(b.haut * 4), Math.round((b.bas || 0) * 1e7), Math.round((b.k ?? 0) * 200), b.sol, b.puis, b.trou, b.bords.map((r) => r[0].map((v) => Math.round(v * 500)))]), cle]);
 	useLayoutEffect(() => {
 		if (fait.current === quoi) return; const c = champ(o), fin = vue.e * 2 * Math.PI * Math.cos(vue.lat * RAD);
 		const L: [string, CoucheTerre | undefined][] = [['monde', undefined]];
@@ -280,8 +344,14 @@ export const Terre: React.FC<{couches?: Record<string, CoucheTerre>; vue: VueTer
 		L.sort((a, b) => (a[1] ? a[1].l / (a[1].x1 - a[1].x0) : 0) - (b[1] ? b[1].l / (b[1].x1 - b[1].x0) : 0));
 		const V = visites.map((x) => ({...x, p: paysDe(x.pays)!})).filter((x) => x.p), voulu = new Set(V.map((x) => x.p.geo)), cles = L.map(([n, b]) => n + '|' + (b ? [b.x0, b.y0, b.x1, b.y1, b.l].join() : ''));
 		const drapeau = (p: Pays) => drapeauDe(p.fiche), I = new Map<string, HTMLImageElement>();
+		// un bloc qui porte le sol d'un autre endroit : la carte la plus fine qui le montre
+		const loins = new Map<string, Peau[]>(), dOu = (d: [number, number]) => d.join(), venir = blocs.flatMap((b) => [b.sol, b.puis].flatMap((s) => (s?.de ? [{de: s.de, b}] : [])));
 		const preparer = async () => {
 			const K: Peau[] = [];
+			for (const {de, b} of venir) {
+				if (loins.has(dOu(de))) continue; const B = boiteBloc(anneauxDe(b, de[0], de[1]), de[0]), C = Object.entries(couches).filter(([, c]) => TOURS.some((s) => B.x0 + s > c.x0 && B.x1 + s < c.x1) && B.y0 > c.y0 && B.y1 < c.y1).sort((x, y) => y[1].l / (y[1].x1 - y[1].x0) - x[1].l / (x[1].x1 - x[1].x0))[0];
+				loins.set(dOu(de), [await peau('monde'), ...(C ? [await peau(C[0], C[1])] : [])]);
+			}
 			for (let i = 0; i < L.length; i++) {
 				const [n, b] = L[i], S = HABITS.get(cles[i]); if (S && [...S].some((x) => !voulu.has(x))) { PEAUX.delete(cles[i]); HABITS.delete(cles[i]); }   // on est revenu en arrière dans la vidéo : la carte redevient nue
 				const k = await peau(n, b); for (const x of V) { const d = drapeau(x.p); await poserSur(k, cles[i], x.p, {drapeau: d ? await image(d) : null, couleur: x.couleur || x.p.fiche?.t || '#4d7cff'}, b && !b.ombre ? OMBRE_MONDE() : ombreDe(n, b)).catch(() => undefined); }
@@ -303,12 +373,24 @@ export const Terre: React.FC<{couches?: Record<string, CoucheTerre>; vue: VueTer
 				const p = paysDe(x.pays)!, A = cotes(p, vue.e), h = x.haut / vue.e, t = tracer(o, A, h, x.haut > 2 ? h : 0); if (t.z.x1 < 0 || t.z.x0 > LARGE || t.z.y1 < 0 || t.z.y0 > HAUTE + x.haut) continue;
 				g.fillStyle = 'rgba(3,9,24,.16)'; for (const w of t.ombres) g.fill(w); if (x.haut > 2) { g.fillStyle = 'rgba(3,9,24,.34)'; g.fill(t.sol); }
 				t.murs.forEach((M, i) => M.forEach((w, j) => { g.fillStyle = teinteDe(COUCHES_TERRE[i][1], JOURS[j]); g.fill(w); }));
-				const z = {x0: Math.max(0, Math.floor(t.z.x0) - 2), y0: Math.max(0, Math.floor(t.z.y0) - 2), x1: Math.min(LARGE, Math.ceil(t.z.x1) + 2), y1: Math.min(HAUTE, Math.ceil(t.z.y1) + 2)}, l = z.x1 - z.x0, H = z.y1 - z.y0; if (l < 2 || H < 2) continue;
+				const z = cadrer(t.z); if (z.x1 - z.x0 < 2 || z.y1 - z.y0 < 2) continue;
 				const d = drapeau(p), F = p.fiche?.b, B: Cadre = F ? {x0: mx(F[0]), x1: mx(F[2]), y0: my(F[3]), y1: my(F[1])} : boiteDe(p.polys[0]), k = x.k ?? 1;
 				const O = L.filter(([, b]) => !b || b.ombre).flatMap(([n, b]) => TOURS.map((s) => ({im: I.get(ombreDe(n, b))!, c: decale(b || {x0: 0, y0: 0, x1: 1, y1: 1}, s), monde: !b}))).filter((w) => w.im && croise(w.c, B)), fine = O.filter((w) => !w.monde && w.c.x0 < B.x0 && w.c.x1 > B.x1 && w.c.y0 < B.y0 && w.c.y1 > B.y1).slice(-1);
-				const pose = (Q: Peau[], rond?: [number, number, number]) => { const D = new Uint32Array(l * H); peindreBoule(D, l, z, o, Q, 1 + h, false); DESSUS = DESSUS || toile(LARGE, HAUTE); const q = DESSUS.getContext('2d')!; q.putImageData(new ImageData(new Uint8ClampedArray(D.buffer), l, H), 0, 0); g.save(); if (rond) { g.beginPath(); g.arc(rond[0], rond[1], rond[2], 0, 7); g.clip(); } const M = g.createPattern(DESSUS, 'no-repeat')!; M.setTransform(new DOMMatrix([1, 0, 0, 1, z.x0, z.y0])); g.fillStyle = M; g.fill(t.dessus, 'evenodd'); g.restore(); };
+				const pose = (Q: Peau[], rond?: [number, number, number]) => couvrir(g, o, t, z, 1 + h, Q, rond);
 				const nu = voulu.has(p.geo) && vue.e < 900; if (k < 1 || nu) pose(K); if (k > 0 && !nu) { const a = p.fiche ? versEcran(o, ...(boule(p.fiche.a[0], p.fiche.a[1]).map((v) => v * (1 + h)) as V3)) : null; pose([...K, plaqueDe(p, {drapeau: d ? I.get(d) || null : null, couleur: x.couleur || p.fiche?.t || '#4d7cff'}, vue.e, fine.length ? fine : O.filter((w) => w.monde))], k < 1 && a ? [a[0], a[1], 60 + 1300 * k * k] : undefined); }
 				g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.lineWidth = 3.4; g.stroke(t.dessus);
+			}
+			for (const b of blocs) {
+				const A = anneauxDe(b, b.lon, b.lat), ech = b.ech || vue.e, h = b.haut / ech, sous = b.bas || 0, r = 1 + sous + h;
+				if (b.trou) {   // le trou qu'il a laissé : ses parois de terre, au fond de l'image
+					const q = tracer(o, anneauxDe(b, b.trou[0], b.trou[1]), -h, 0); g.save(); g.clip(q.sol); g.fillStyle = '#1d120a'; g.fill(q.sol); q.murs.forEach((M, i) => M.forEach((w, j) => { g.fillStyle = teinteDe(COUCHES_TERRE[3 - i][1], JOURS[j] * 0.62); g.fill(w); })); g.restore();
+				}
+				if (b.haut < 0.6 && !b.puis && !b.sol.de && !b.sol.terne) continue; const t = tracer(o, A, h, b.haut > 2 && sous < 0.06 ? h : 0, sous), z = cadrer(t.z); if (z.x1 - z.x0 < 2 || z.y1 - z.y0 < 2) continue;
+				g.fillStyle = 'rgba(3,9,24,.16)'; for (const w of t.ombres) g.fill(w); if (b.haut > 2 && !sous) { g.fillStyle = 'rgba(3,9,24,.34)'; g.fill(t.sol); }
+				t.murs.forEach((M, i) => M.forEach((w, j) => { g.fillStyle = teinteDe(COUCHES_TERRE[i][1], JOURS[j]); g.fill(w); }));
+				const B = boiteBloc(A, b.lon), k = b.puis ? b.k ?? 0 : 0, de = (s: SolTerre) => { const S = solDe(b, s, B, ech, s.de ? loins.get(dOu(s.de))! : K); return S ? [...K, S] : K; }, m = versEcran(o, ...(boule(b.lon, b.lat).map((v) => v * r) as V3));
+				if (k < 1) couvrir(g, o, t, z, r, de(b.sol)); if (k > 0) couvrir(g, o, t, z, r, de(b.puis!), k < 1 ? [m[0], m[1], 30 + 1100 * k * k] : undefined);
+				if (b.trait !== '') { g.lineJoin = 'round'; g.strokeStyle = b.trait || '#fff'; g.lineWidth = 3.4; g.stroke(t.dessus); }
 			}
 			if (dessus) { g.save(); dessus(g, projeter(vue)); g.restore(); } fait.current = quoi;
 		};

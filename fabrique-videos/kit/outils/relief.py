@@ -58,20 +58,21 @@ def terre(photo):
     return np.clip(T + (np.array([.90, .77, .58], np.float32) - T) * (.6 * sable)[..., None], 0, 1), lum
 
 
-def eau(photo, lum, z):
-    r, b = photo[..., 0], photo[..., 2]
-    e = np.clip((b - r * 1.25 - .03) / .05, 0, 1) * np.clip((.42 - lum) / .08, 0, 1) * (z < 30)
-    return boite(np.where((z < -60) & (lum < .45), 1, e).astype(np.float32), 1)
+def eau(photo, lum, z, fond=-9.0):
+    """où est l'eau : là où la photo est bleue et basse, et partout où le sol passe sous `fond` mètres (la mer, même trouble ou sableuse)"""
+    r, v, b = photo[..., 0], photo[..., 1], photo[..., 2]
+    e = np.clip((b - r * 1.25 - .03) / .05, 0, 1) * np.clip((b - v + .055) / .03, 0, 1) * np.clip((.42 - lum) / .08, 0, 1) * (z < 30)
+    return boite(np.maximum(e, np.clip((fond - z) / (.6 + .4 * abs(fond)), 0, 1)).astype(np.float32), 1)
 
 
-def relief(photo, z, metre, lat, pas=1.0):
+def relief(photo, z, metre, lat, pas=1.0, fond=-9.0, reste=None, leve=1.0):
     """photo (h × l × 3, de 0 à 1), z (mètres), metre (mètres par point à l'équateur), lat (degrés, une par ligne) ; `pas` = la grosseur du
     grain des altitudes, en points. Rend la carte en relief, et l'ombrage seul (0,5 = plat) qui sert aux pays colorés."""
     h, l = z.shape
     m = (metre * np.cos(np.radians(lat))).astype(np.float32)[:, None]
     e = 30 * (metre / 4892) ** .62
     T, lum = terre(photo)
-    mer = eau(photo, lum, z)
+    mer = eau(photo, lum, z, fond)
     zt = np.where(z > 0, z, z * .55).astype(np.float32)
     g = max(1, round(3 * (4892 / metre) ** .35))
     o = .6 * ombrage(flou(zt, round(pas / 2)) * e, m) + .4 * ombrage(flou(zt, g * max(1, round(pas))) * e * 1.4, m)
@@ -86,12 +87,32 @@ def relief(photo, z, metre, lat, pas=1.0):
         return np.where(f > 1, 1 - (1 - c) * (1 - (f - 1) * k), c * f)
     s = mer[..., None]
     C = eclaire(T, F, .85) * (1 - s) + eclaire(M, G, .6) * s
-    q = np.clip(np.arange(h)[:, None] + soulever(np.where(mer > .5, 0, z), .00175 * (4892 / metre) ** .8), 0, h - 1)
+    y = np.arange(h)[:, None]
+    # tout en bas de la carte, il n'y a plus rien à soulever : les montagnes s'y tassent, au lieu de s'étirer en rayures
+    bout = 1 if reste is None else np.clip((h + reste - y) / (2 * leve), 0, 1)
+    q = np.clip(y + (soulever(np.where(mer > .5, 0, z), .00175 * (4892 / metre) ** .8) * bout).astype(np.int64), 0, h - 1)
     x = np.arange(l)[None]
     return np.clip(C[q, x], 0, 1), np.clip(F[q, x] / 2, 0, 1), mer[q, x]
 
 
-def carte(photo, alt, metre, y0, y1, ouvriers=2):
+def mer(photo, claire, alt, fond=-9.0):
+    """de tout près : la photo garde son sol, mais la mer, trouble, blanche de vagues ou faite de morceaux, est repeinte à sa profondeur, comme
+    sur les cartes de loin. `photo` : l'image brute, `claire` : la même, éclaircie, celle qu'on garde ; `alt` : ses altitudes, bien moins fines"""
+    from PIL import Image
+    if float(alt.min()) > min(fond, -2):
+        return claire
+    l, h = photo.size
+    petit = (max(1, l // 4), max(1, h // 4))
+    p = np.asarray(photo.resize(petit, Image.BOX), np.float32) / 255
+    z = np.asarray(Image.fromarray(alt.astype(np.float32)).resize(petit, Image.BICUBIC), np.float32)
+    e = boite(eau(p, p @ np.array([.30, .59, .11], np.float32), z, fond) * np.clip((4 - z) / 3, 0, 1), 1)
+    f = flou(np.clip(-z, 0, None), 3)
+    M = np.stack([np.interp(f, [a for a, _ in MERS], [((c >> d) & 255) for _, c in MERS]) for d in (16, 8, 0)], -1)
+    grand = lambda a: Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).resize((l, h), Image.BICUBIC)
+    return Image.composite(grand(M), claire, grand(e * 255))
+
+
+def carte(photo, alt, metre, y0, y1, ouvriers=2, fond=-9.0):
     """`photo` : une image en Mercator, de la ligne y0 à la ligne y1 du monde (de 0 à 1) ; `alt` : ses altitudes, aussi fines ou moins (mètres) ;
     `metre` : la taille d'un point à l'équateur. Rend (la carte en relief, son ombrage deux fois plus petit). Par morceaux : peu de mémoire."""
     import concurrent.futures as cf
@@ -99,7 +120,8 @@ def carte(photo, alt, metre, y0, y1, ouvriers=2):
     l, h = photo.size
     pas = l / alt.shape[1]
     g = max(1, round(3 * (4892 / metre) ** .35))
-    m = int(10 * g + np.ceil(max(0, float(alt.max())) * .00175 * (4892 / metre) ** .8) + 10)
+    leve = max(1.0, float(alt.max()) * .00175 * (4892 / metre) ** .8)
+    m = int(10 * g + np.ceil(leve) + 10)
     A, C, O = Image.fromarray(alt.astype(np.float32)), Image.new('RGB', (l, h)), Image.new('L', (l, h))
 
     def morceau(c):
@@ -108,7 +130,7 @@ def carte(photo, alt, metre, y0, y1, ouvriers=2):
         p = np.asarray(photo.crop((a, b, d, e)), np.float32) / 255
         z = np.asarray(A.transform((d - a, e - b), Image.EXTENT, (a / pas, b / pas, d / pas, e / pas), Image.BICUBIC), np.float32)
         n = y0 + (y1 - y0) * (np.arange(b, e) + .5) / h
-        R, F, _ = relief(p, z, metre, np.degrees(np.arctan(np.sinh(np.pi * (1 - 2 * n)))), pas)
+        R, F, _ = relief(p, z, metre, np.degrees(np.arctan(np.sinh(np.pi * (1 - 2 * n)))), pas, fond, h - e, leve)
         k = np.s_[y - b:min(e, y + 1024) - b, x - a:min(d, x + 1024) - a]
         return c, Image.fromarray((R[k] * 255 + .5).astype(np.uint8)), Image.fromarray((F[k] * 255 + .5).astype(np.uint8))
 

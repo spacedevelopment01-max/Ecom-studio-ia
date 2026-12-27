@@ -26,7 +26,6 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import carte  # noqa: E402
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont  # noqa: E402
 
-carte.SRC['usgs'] = 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}'
 CREDIT = {'ign': 'Photo aérienne et bâtiments : IGN, Licence Ouverte', 'usgs': 'Photo aérienne : USGS, domaine public', 'eox': 'Photo satellite : ' + carte.CREDITS['eox']}
 COTE = 2048
 MER = (26, 38, 48)

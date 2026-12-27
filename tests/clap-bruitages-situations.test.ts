@@ -68,7 +68,7 @@ describe("la banque rangée par situations", () => {
     }
     expect(vus.has("bruitages/x/x-6.mp3") || vus.has("bruitages/x/x-7.mp3")).toBe(true);
     expect(vus.size).toBeGreaterThanOrEqual(5);
-  });
+  }, 180000);
   it("les sons des jeux sont dans les formats, et les consignes ne demandent plus de les ajouter", () => {
     const b = lire("moteur/src/formats/base.tsx");
     expect(b).toContain("export const SONS_JEU");

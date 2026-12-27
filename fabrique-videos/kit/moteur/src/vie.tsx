@@ -227,7 +227,7 @@ export const useArrivee = (duree = 0.55) => {
 /** la vie au repos : un élément posé ne se fige jamais tout à fait (quelques pixels, lents, différents pour chaque `n`) */
 export const repos = (t: number, n = 0, a = 1) => `translate(${(Math.sin(t * 0.9 + n * 1.7) * 3.2 * a).toFixed(2)}px, ${(Math.sin(t * 1.25 + n * 2.3) * 5.5 * a).toFixed(2)}px) rotate(${(Math.sin(t * 0.8 + n) * 0.45 * a).toFixed(3)}deg)`;
 /** l'impact : ce qui arrive avec du poids fait trembler l'image un instant (`t` = temps depuis l'impact) */
-export const secousse = (t: number, a = 1) => { if (t < 0 || t > 0.45) return ''; const d = Math.pow(1 - t / 0.45, 2) * a; return `translate(${(Math.sin(t * 92) * 13 * d).toFixed(2)}px, ${(Math.cos(t * 78) * 16 * d).toFixed(2)}px) rotate(${(Math.sin(t * 70) * 0.7 * d).toFixed(3)}deg)`; };
+export const secousse = (t: number, a = 1) => { if (t < 0 || t > 0.45) return ''; const d = Math.pow(1 - t / 0.45, 2) * a; return `translate(${(Math.sin(t * 92) * 13 * d).toFixed(2)}px, ${(Math.cos(t * 78) * 16 * d).toFixed(2)}px) rotate(${(Math.sin(t * 70) * 0.7 * d).toFixed(3)}deg) scale(${(1 + 0.048 * Math.min(d, 2)).toFixed(4)})`; };   // l'image grossit d'autant : la secousse ne découvre jamais le bord
 /** un éclat autour d'un point : un anneau qui s'ouvre, des traits et des confettis (bonne réponse, record, chiffre qui tombe) */
 export const Eclat: React.FC<{t: number; x?: number; y?: number; taille?: number; couleurs?: string[]; confettis?: boolean; ici?: boolean}> = ({t, ici = false, x = ici ? 0 : 540, y = ici ? 0 : 800, taille = 1, couleurs = [ACCENT, '#ffffff', UNIV.lumiere, '#ff5d73', '#3ddc97'], confettis = true}) => {
 	if (t < 0 || t > 2.4) return null;

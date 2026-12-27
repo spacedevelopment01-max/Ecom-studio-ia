@@ -18,6 +18,8 @@ const STYLES = fs.readdirSync(path.join(KIT, "exemples/styles")).map((f) => f.re
 
 /** le lieu vu du ciel de l'exemple « décryptage », en petit (la vraie fiche est faite par outils/lieu.py, voir tests/clap-334-decryptage) */
 const LIEU = Buffer.from(JSON.stringify({ cote: 2048, loin: 4, metre: 3, rayon: 430, batiments: [{ h: 20, p: [[724, 724], [1324, 724], [1324, 1324], [724, 1324]], t: [[[874, 874], [1174, 874], [1174, 1174], [874, 1174]]] }] }));
+/** les endroits de l'exemple « Et si c'était chez toi ? » (la vraie fiche est faite par outils/poser.py, voir tests/clap-334-cheztoi) */
+const CHEZ = Buffer.from(JSON.stringify({ zone: { nom: "Centrale nucléaire de Tchernobyl", lat: 51.3892, lon: 30.0993, rayon: 30, agrandie: 39 }, ville: { nom: "Paris", lat: 48.853, lon: 2.3499 }, lieux: { Versailles: { lat: 48.8014, lon: 2.1301, km: 17.1, ou: "ville", dedans: true }, "Aéroport d'Orly": { lat: 48.7262, lon: 2.3652, km: 14.1, ou: "ville", dedans: true }, "Aéroport de Paris-Charles-de-Gaulle": { lat: 49.0097, lon: 2.5479, km: 22.6, ou: "ville", dedans: true }, "Disneyland Paris": { lat: 48.8722, lon: 2.7758, km: 31.2, ou: "ville", dedans: false } } }));
 /** les contrôles, en deux moitiés (deux fichiers de test) : elles tournent en même temps, et les contrôles de Clap finissent plus tôt */
 export const premiereImage = (moitie: 0 | 1) => {
 describe.skipIf(!navigateur)("3.33 : les exemples de styles, dans un vrai navigateur", () => {
@@ -38,13 +40,13 @@ describe.skipIf(!navigateur)("3.33 : les exemples de styles, dans un vrai naviga
         const avant = window.__attend();   // ce qu'un style précédent, retiré trop tôt, attendait encore
         flushSync(() => r.render(<Sequence key={n + '-' + t} from={Math.round(a * 30)}><X /></Sequence>));
         await Promise.all([...document.images].map((i) => i.decode().catch(() => {})));
-        if (/dossier|gravure|decryptage|chaquepays/.test(s)) for (let i = 0; i < 900 && window.__attend() > avant; i++) await new Promise((z) => setTimeout(z, 6));   // les papiers, les photos et la Terre se peignent quand leurs images sont là
+        if (/dossier|gravure|decryptage|chaquepays|cheztoi/.test(s)) for (let i = 0; i < 900 && window.__attend() > avant; i++) await new Promise((z) => setTimeout(z, 6));   // les papiers, les photos et la Terre se peignent quand leurs images sont là
         return regarder(document.querySelector('[data-film]'));
       };
       window.boites = (motif) => { const L = [], w = document.createTreeWalker(document.getElementById('r'), NodeFilter.SHOW_TEXT), g = document.createRange(), m = new RegExp(motif);
         for (let x = w.nextNode(); x; x = w.nextNode()) if (m.test(x.nodeValue)) { g.selectNodeContents(x); const q = g.getBoundingClientRect(), e = x.parentElement.getBoundingClientRect(); L.push({t: x.nodeValue, x: q.left, y: q.top, x2: q.right, y2: q.bottom, large: e.width}); } return L; };
       window.regarderNu = (html) => { document.body.innerHTML = '<div data-film="1" style="position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:hidden;background:#123">' + html + '</div>'; quoi = ''; return regarder(document.querySelector('[data-film]')); };`,
-    { servir: (u) => (/^courante\/.*\.(jpe?g|png|webp)$/.test(u) ? P[haute ? 1 : 0] : /carte\/assemblee\.json$/.test(u) ? LIEU : null) });
+    { servir: (u) => (/^courante\/.*\.(jpe?g|png|webp)$/.test(u) ? P[haute ? 1 : 0] : /carte\/assemblee\.json$/.test(u) ? LIEU : /carte\/chez-toi\.json$/.test(u) ? CHEZ : /carte\/couches\.json$/.test(u) ? Buffer.from("{}") : null) });
     o.p.on("pageerror", (e: any) => fautes.push(String(e))); o.p.on("console", (m: any) => { if (m.type() === "error" && !/404/.test(m.text())) fautes.push(m.text().slice(0, 300)); });
     await o.p.evaluate(() => (window as any).pret());
   }, 120000);
@@ -65,7 +67,7 @@ describe.skipIf(!navigateur)("3.33 : les exemples de styles, dans un vrai naviga
       return;
     }
     // 3.34 : au-dessus de la vraie Terre, la caméra glisse un peu et le relief est plein de détails : on compare en plus gros (mesuré : 13 quand le pays est là dès la première image, 20 quand il manque)
-    const [l, h] = s === "chaquepays" ? [27, 48] : [108, 192], photo = async (t: number) => { await voir(s, t); return (await o.p.screenshot()) as Buffer; }, gris = (I: Buffer, x = l, y = h) => sharp(I).resize(x, y, { fit: "fill" }).greyscale().raw().toBuffer() as Promise<Buffer>;
+    const [l, h] = /chaquepays|cheztoi/.test(s) ? [27, 48] : [108, 192], photo = async (t: number) => { await voir(s, t); return (await o.p.screenshot()) as Buffer; }, gris = (I: Buffer, x = l, y = h) => sharp(I).resize(x, y, { fit: "fill" }).greyscale().raw().toBuffer() as Promise<Buffer>;
     const A = await photo(0), Z = await photo(0.7), a = await gris(A), z = await gris(Z), fin0 = await gris(A, 108, 192);
     let bouge = 0, bords = 0; for (let k = 0; k < a.length; k++) if (Math.abs(a[k] - z[k]) > 24) bouge += 100 / a.length; for (let k = 0; k < fin0.length; k++) if (k % 108 && Math.abs(fin0[k] - fin0[k - 1]) > 16) bords += 100 / fin0.length;
     expect(bords, "la première image montre déjà quelque chose").toBeGreaterThan(2.9); expect(bouge, "ce qu'on voit à la première image est déjà ce qu'on verra juste après").toBeLessThan(18);

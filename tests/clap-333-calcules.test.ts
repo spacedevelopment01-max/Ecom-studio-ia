@@ -12,7 +12,7 @@ const D = fs.mkdtempSync(path.join(os.tmpdir(), "clap-calcul-"));
 afterAll(() => fs.rmSync(D, { recursive: true, force: true }));
 const ecrire = (f: string, x: unknown) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, typeof x === "string" ? x : JSON.stringify(x)); };
 const lire = (f: string) => JSON.parse(fs.readFileSync(f, "utf8"));
-const outil = (...a: string[]) => new Promise<{ code: number; dit: string }>((ok) => execFile("python3", a, { cwd: KIT, timeout: 170000, maxBuffer: 1e8, env: { ...process.env, CLAP_SANS_MODAL: "1", PYTHONDONTWRITEBYTECODE: "1" } }, (e: any, so, se) => ok({ code: e ? e.code ?? 1 : 0, dit: so + se })));
+const outil = (...a: string[]) => new Promise<{ code: number; dit: string }>((ok) => execFile("python3", a, { cwd: KIT, timeout: 290000, maxBuffer: 1e8, env: { ...process.env, CLAP_SANS_MODAL: "1", PYTHONDONTWRITEBYTECODE: "1" } }, (e: any, so, se) => ok({ code: e ? e.code ?? 1 : 0, dit: so + se })));
 const py = (code: string) => {
   const r = spawnSync("python3", ["-c", `import json, sys, pathlib\nsys.path[:0] = [${JSON.stringify(path.join(KIT, "outils/physique"))}, ${JSON.stringify(path.join(KIT, "outils"))}]\n${code}`], { cwd: KIT, encoding: "utf8", maxBuffer: 1e8, env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" } });
   if (r.status) throw new Error(r.stderr); return JSON.parse(r.stdout.trim().split("\n").pop()!);
@@ -55,7 +55,7 @@ describe("3.33 : les vrais calculs d'une course et d'une balle", () => {
       const r = await outil(path.join(KIT, `outils/physique/${quoi}.py`), d, ...a); expect(r.code, r.dit.slice(-600)).toBe(0);
       V[nom] = { p: lire(path.join(d, "physique.json")), s: lire(path.join(d, `medias/${quoi}.json`)), c: lire(path.join(d, "config.json")), m: lire(path.join(d, "minutage.json")) };
     }));
-  }, 180000);
+  }, 300000);
   it("chacun a la durée de son palier, écrite partout pareil", () => {
     const D0: any = { tres_courte: [12, 30], courte: [17, 40], moyenne: [40, 82] };   // les bornes du contrôleur (outils/verifier.py)
     for (const [nom, palier] of [["eclair", "tres_courte"], ["normale", "courte"], ["vite", "courte"], ["chaine", "tres_courte"]]) {

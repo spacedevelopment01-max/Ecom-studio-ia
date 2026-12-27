@@ -37,8 +37,8 @@ Le client a choisi des `styles` : propose surtout ceux-là, en les alternant (ja
 | `objets` | 🗣 Les objets qui parlent | un objet de la maison raconte sa vie, avec humour et des faits vrais |  |
 | `dessinvie` | ✍️ Le dessin qui prend vie | dans un vrai carnet, un crayon trace le dessin pendant la voix, un pinceau le colore, puis il sort de la page en relief et vit |  |
 | `miniserie` | 🎬 La mini-série | une fiction en épisodes d'une minute qui coupe au pire moment | plusieurs voix ; les mêmes personnages à chaque épisode |
-| `chaquepays` | 🌐 De chaque pays | on survole la vraie Terre, pays après pays, avec les vraies choses de chacun |  |
-| `cheztoi` | 📍 Et si c'était chez toi ? | un lieu ou un événement célèbre posé à la vraie échelle sur une ville connue, vue du ciel |  |
+| `chaquepays` | 🌐 De chaque pays | on survole la vraie Terre, pays après pays, avec les vraies choses de chacun | `outils/carte.py --pays` |
+| `cheztoi` | 📍 Et si c'était chez toi ? | un vrai morceau de terrain (une zone, une île, un pays) posé à sa vraie taille sur une ville connue, vue du ciel en relief | `outils/poser.py`, **avant d'écrire le texte** |
 | `dossier` | 🗂 Le dossier d'enquête | une affaire vraie : carte, gravures et photos anciennes, notes à la machine, tampons |  |
 | `decoupe` | 🔪 La découpe satisfaisante | un fruit ou un savon en 3D coupé de plus en plus fin, en milliers de cubes | **sans voix**, sans sujet, calculé, 3D |
 | `lepourquoi` | 🧐 Le pourquoi du quotidien | ce que tout le monde vit sans savoir pourquoi, expliqué étape par étape en icônes |  |

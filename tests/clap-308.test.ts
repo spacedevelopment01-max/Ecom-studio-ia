@@ -31,7 +31,7 @@ describe("1. les trois styles cartes", () => {
     expect(index).toContain("export * from './satellite'");
     expect(index).toContain("export * from './dossier'");
     expect(lire("exemples/styles/chaquepays.tsx")).toContain("<VoyageSat etapes={ETAPES}");
-    expect(lire("exemples/styles/cheztoi.tsx")).toContain("<FondSatellite");
+    expect(lire("exemples/styles/cheztoi.tsx")).toContain("<ChezToi");
     expect(lire("exemples/styles/dossier.tsx")).toContain("<CarteDossier");
     expect(fs.existsSync(path.join(KIT, "moteur/public/cartes/departements.geojson"))).toBe(true);
     for (const f of ["SpecialElite-400.ttf", "LICENCE-SpecialElite.txt", "Oswald-variable.ttf", "OFL-Oswald.txt"]) expect(fs.existsSync(path.join(KIT, "moteur/public/polices", f)), f).toBe(true);

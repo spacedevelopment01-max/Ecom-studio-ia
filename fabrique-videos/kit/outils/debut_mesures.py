@@ -72,13 +72,36 @@ def lire_mots(d):
         if M: return [m for m in M if isinstance(m, dict) and str(m.get('w', '')).strip()]
     return []
 
-TITRES_FIXES = ('<TitreSujetSat', '<TitreDossier', '<TitreQuotidien', '<TitreDv')   # un titre en haut de l'écran de la première à la dernière image
+# les titres posés en haut de l'écran dès la première image : la brique, et le réglage qui porte les mots
+TITRES_FIXES = {'TitreSujetSat': 'texte|lignes', 'VoyageSat': 'titre', 'ChezToi': 'titre', 'TitreDossier': 'titre', 'PlanQuotidien': 'titre', 'TitreQuotidien': 'texte',
+                'PageDv': 'titre', 'TitreDv': 'texte'}
+
+def _valeur(t, i):
+    """la valeur écrite à partir de t[i] : "…" ou {…} (les accolades et crochets comptés), sinon jusqu'au bout de la ligne"""
+    if t[i:i + 1] in '"\'`': return t[i:t.find(t[i], i + 1) + 1]
+    fond = 0
+    for j in range(i, len(t)):
+        if t[j] in '{[(': fond += 1
+        elif t[j] in '}])': fond -= 1
+        if (fond == 0 and t[j] in '}])') or (fond == 0 and t[j] in ';,\n' and j > i): return t[i:j + 1]
+    return t[i:]
 
 def titre_fixe(d):
-    """le texte de plans.tsx quand la vidéo a un titre fixe dès 0 s (styles cartes, le pourquoi), sinon ''"""
+    """les mots du titre que la vidéo montre dès 0 s (styles cartes, dossier, le pourquoi, dessin qui prend vie), sinon ''"""
     try: t = lire_texte(d / 'plans.tsx')
     except Exception: return ''
-    return t if any(x in t for x in TITRES_FIXES) else ''
+    pose = False
+    for m in re.finditer(r'<(' + '|'.join(TITRES_FIXES) + r')\b', t):
+        pose = True
+        a = re.compile(r'\b(?:' + TITRES_FIXES[m[1]] + r')=').search(t, m.end(), m.end() + 1500)
+        if not a: continue
+        v = _valeur(t, a.end())
+        for nom in re.findall(r'\b[A-Za-z_]\w*\b', re.sub(r'(["\'`]).*?\1', '', v)):   # titre={T} : les mots sont dans « const T = … »
+            c = re.search(r'(?:\bconst\s+|,\s*)' + nom + r'\b(?:\s*:[^=;\n]+)?\s*=(?![=>])\s*', t)
+            if c: v += ' ' + _valeur(t, c.end())
+        dits = ' '.join(x[1] for x in re.findall(r'(["\'`])(.*?)\1', v, re.S) if not re.fullmatch(r'#[0-9a-fA-F]{3,8}', x[1]))
+        if dits.strip(): return dits.replace('\\n', ' ')
+    return t if pose else ''
 
 def mot_porteur(d, v, ecran=''):
     C = candidats(v)
