@@ -1,2 +1,9 @@
 departements.geojson : contours des départements français (version simplifiée), d'après france-geojson de Grégoire David,
 lui-même tiré d'Admin Express (IGN), Licence Ouverte Etalab 2.0. Contours orientés pour d3-geo, propriétés {code, nom}.
+
+monde-relief.jpg et monde-ombre.jpg : la Terre en relief, faite par Clap. Photos : « Sentinel-2 cloudless 2016 » par EOX IT Services GmbH
+(https://s2maps.eu), contient des données Copernicus Sentinel modifiées 2016, CC BY 4.0. Altitudes et fonds des mers : « Terrain Tiles »
+(https://registry.opendata.aws/terrain-tiles/ : ETOPO1, GMTED2010, SRTM). Barrières de glace de l'Antarctique : Natural Earth, domaine public.
+Contours des pays (moteur/src/formats/pays.ts et pays-fins.json) : Natural Earth, par world-atlas (ISC).
+drapeaux/ : flag-icons de Panayiotis Lipiridis, licence MIT (drapeaux/LICENCE.txt).
+avion.webp et nuage1 à nuage4.webp : dessinés en 3D pour Clap.

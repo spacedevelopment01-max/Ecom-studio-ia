@@ -33,15 +33,19 @@ describe.skipIf(!outils)("3.33 : les outils des images et du son d'essai", () =>
     son("sine=frequency=220:sample_rate=44100"); expect(regle().equals(fs.readFileSync(path.join(V, "voix_finale.wav")))).toBe(false);
   });
   it("la carte vue du ciel s'éclaircit sans brûler ce qui est déjà clair, et dit qu'elle l'est (une ancienne couche, non)", () => {
+    // 3.34 : les altitudes viennent aussi (ici un plateau à 200 m), et la carte prend son relief ; sans elles, elle s'éclaircit comme avant
+    for (const altitudes of ["im = Image.new('RGB', (256, 256), (128, 200, 0))", "return None"]) {
     const r = py(`import carte as C
 from PIL import Image
 def tuile(src, z, x, y):
+    if src == 'ter':
+        ${altitudes}; f = pathlib.Path(sys.argv[1]) / f'ter-{x}-{y}.png'; im.save(f); return f
     f = pathlib.Path(sys.argv[1]) / f'{x}-{y}.png'; im = Image.new('RGB', (256, 256), (40, 60, 34)); im.paste((226, 206, 164), (128, 0, 256, 256)); im.save(f); return f
 C.tuile = tuile; d = pathlib.Path(sys.argv[1]) / 'carte'
 info = C.construire(str(d), {'pays': ['eox', 6, 1.0, 7.0, 48.0, 45.0]})
 im = Image.open(d / 'medias/carte/pays.jpg'); print(json.dumps({'info': info['pays'], 'sombre': im.getpixel((40, 40)), 'clair': im.getpixel((200, 40)), 'ciel': (d / 'medias/carte/CREDITS.txt').read_text()}))`, [D]);
     expect(r.stderr).toBe(""); const x = JSON.parse(r.stdout.trim().split("\n").pop()!);
     expect(x.info.ton).toBe(1); expect(x.sombre[1]).toBeGreaterThan(72); for (const v of x.clair) expect(v).toBeLessThan(254);   // avant : le désert virait au jaune brûlé
-    expect(x.clair[0] - x.clair[2]).toBeGreaterThan(20); expect(x.ciel).toMatch(/Sentinel/);
+    expect(x.clair[0] - x.clair[2]).toBeGreaterThan(20); expect(x.ciel).toMatch(/Sentinel/); expect(!!x.info.ombre).toBe(altitudes !== "return None"); }
   });
 });

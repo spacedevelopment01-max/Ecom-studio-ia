@@ -431,7 +431,7 @@ def main():
     if inconnus: sys.exit('plans.tsx demande ce que Clap n’a pas :\n' + '\n'.join('- ' + objets.phrase(x) + '.' for x in inconnus)
         + '\nCorrige ces noms (python3 outils/objets.py --chercher "<mot>" --style <style> trouve le bon), puis relance le rendu.')
     lieux = objets.lieux_absents((M / 'src' / 'courante' / 'plans.tsx').read_text(encoding='utf-8'), D / 'medias')
-    if lieux: sys.exit('Il manque un lieu vu du ciel :\n' + '\n'.join('- ' + x for x in lieux) + '\nPuis relance le rendu.')
+    if lieux: sys.exit('Avant le rendu, il manque des images de la Terre :\n' + '\n'.join('- ' + x for x in lieux) + '\nPuis relance le rendu.')
     # 3.31 : seules les erreurs des dessins de la vidéo arrêtent le rendu (voir systeme.verifier_dessins)
     if not systeme.verifier_dessins(M): sys.exit('Les dessins de la vidéo (src/courante/) ont des erreurs : corrige-les (voir ci-dessus), puis relance le rendu.')
     nav = [f'--browser-executable={os.environ["NAVIGATEUR"]}'] if os.environ.get('NAVIGATEUR') else []

@@ -1,10 +1,11 @@
 """La carte du monde en relief de Clap (style « De chaque pays ») : moteur/public/cartes/monde-relief.jpg (les couleurs) et monde-ombre.jpg (l'ombrage
 seul, 0,5 = plat, pour poser les drapeaux sur le relief). Mercator, 4096 x 4096, faite deux fois plus grande puis réduite.
-Photos : Sentinel-2 sans nuages 2016 d'EOX (CC BY 4.0) ; altitudes et fonds marins : Terrain Tiles (GMTED2010, SRTM, ETOPO1), sur AWS.
+Photos : Sentinel-2 sans nuages 2016 d'EOX (CC BY 4.0) ; altitudes et fonds marins : Terrain Tiles (GMTED2010, SRTM, ETOPO1), sur AWS ; les barrières de
+glace de l'Antarctique : Natural Earth (domaine public).
 Usage : ATELIER=<dossier de travail> python3 terre_relief.py"""
-import concurrent.futures as cf, os, pathlib, sys, time, urllib.request
+import concurrent.futures as cf, json, os, pathlib, sys, time, urllib.request
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 KIT = pathlib.Path(__file__).resolve().parent.parent / 'kit'; sys.path.insert(0, str(KIT / 'outils'))
 from relief import TOUR, flou, relief
 D = pathlib.Path(os.environ.get('ATELIER', '.')) / 'monde'; Image.MAX_IMAGE_PIXELS = None
@@ -18,6 +19,11 @@ def tuile(a):
         try: p.write_bytes(urllib.request.urlopen(urllib.request.Request(SRC[src].format(z=Z0, x=x, y=y), headers={'User-Agent': 'atelier-3d'}), timeout=40).read())
         except Exception: time.sleep(1 + 2 * i)
     raise SystemExit(f'tuile introuvable : {a}')
+
+def glaces():
+    p = D / 'glaces.json'
+    if not p.exists(): p.write_bytes(urllib.request.urlopen(urllib.request.Request('https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_antarctic_ice_shelves_polys.geojson', headers={'User-Agent': 'atelier-3d'}), timeout=60).read())
+    return json.loads(p.read_text(encoding='utf-8'))['features']
 
 def lire():
     if (D / 'z5.npy').exists(): return np.load(D / 'z5.npy'), np.asarray(Image.open(D / 'eox5.png').convert('RGB'), np.float32) / 255
@@ -40,10 +46,20 @@ if __name__ == '__main__':
     ice = np.array([.88, .935, .97], np.float32) * np.clip(1 + .035 * b2 + .02 * b1, .9, 1.06)[..., None]
     ombre = np.clip((g[..., 0] - np.roll(g[..., 0], (-3, -3), (0, 1))) * -1, 0, 1)[..., None]   # le bord des plaques porte une ombre sur l'eau
     C = np.clip(C * (1 - .45 * ombre) * (1 - g) + ice * g, 0, 1)
+    # l'Antarctique : ses barrières de glace flottent sur la mer (les altitudes n'y voient que le fond), et la photo s'arrête avant le pôle
+    b = Image.new('L', (N, N)); d = ImageDraw.Draw(b)
+    for f in glaces():
+        G = f['geometry']
+        for q in G['coordinates'] if G['type'] == 'MultiPolygon' else [G['coordinates']]:
+            d.polygon([((x + 180) / 360 * N, (1 - np.arcsinh(np.tan(np.radians(max(-85.05, y)))) / np.pi) / 2 * N) for x, y in q[0]], fill=255)
+    g = flou((np.asarray(b, np.float32) / 255), 1)[..., None]; neige = np.array([.925, .945, .965], np.float32)
+    ombre = np.clip((g[..., 0] - np.roll(g[..., 0], (-3, -3), (0, 1))) * -1, 0, 1)[..., None] * (mer > .3)[..., None]
+    C = np.clip(C * (1 - .45 * ombre) * (1 - g) + neige * np.clip(1 + .02 * b2 + .012 * b1, .94, 1.04)[..., None] * g, 0, 1); F = F * (1 - g[..., 0]) + .5 * g[..., 0]
     P = KIT / 'moteur/public/cartes'; P.mkdir(exist_ok=True)
     # tout près des pôles, une rangée de la carte devient un tout petit rond : elle prend sa couleur moyenne, sinon elle dessine des rayons
     w = np.clip((np.abs(lat) - 83.4) / 1.4, 0, 1)[:, None].astype(np.float32); w = w * w * (3 - 2 * w)
-    C = C * (1 - w[..., None]) + C.mean(1, keepdims=True) * w[..., None]; F = F * (1 - w) + F.mean(1, keepdims=True) * w
+    M = C.mean(1, keepdims=True); M[lat < 0] = neige
+    C = C * (1 - w[..., None]) + M * w[..., None]; F = F * (1 - w) + F.mean(1, keepdims=True) * w
     Image.fromarray((C * 255 + .5).astype(np.uint8)).resize((4096, 4096), Image.LANCZOS).save(P / 'monde-relief.jpg', quality=85, optimize=True, progressive=False)
     Image.fromarray((F * 255 + .5).astype(np.uint8)).resize((3072, 3072), Image.LANCZOS).save(P / 'monde-ombre.jpg', quality=70, optimize=True)
     print({f: (P / f).stat().st_size for f in ('monde-relief.jpg', 'monde-ombre.jpg')})

@@ -64,8 +64,10 @@ describe.skipIf(!navigateur)("3.33 : les exemples de styles, dans un vrai naviga
       expect(union, "un grand dessin").toBeGreaterThan(2200); expect(commun / union, "le même dessin, à la même place").toBeGreaterThan(0.85); expect(peint[1]).toBeGreaterThan(1200); expect(peint[0] / peint[1], "déjà peint à la première image").toBeGreaterThan(0.8);
       return;
     }
-    const gris = async (t: number) => { await voir(s, t); return sharp(await o.p.screenshot()).resize(108, 192, { fit: "fill" }).greyscale().raw().toBuffer(); }, a = await gris(0), z = await gris(0.7);
-    let bouge = 0, bords = 0; for (let k = 0; k < a.length; k++) { if (Math.abs(a[k] - z[k]) > 24) bouge += 100 / a.length; if (k % 108 && Math.abs(a[k] - a[k - 1]) > 16) bords += 100 / a.length; }
+    // 3.34 : au-dessus de la vraie Terre, la caméra glisse un peu et le relief est plein de détails : on compare en plus gros (mesuré : 13 quand le pays est là dès la première image, 20 quand il manque)
+    const [l, h] = s === "chaquepays" ? [27, 48] : [108, 192], photo = async (t: number) => { await voir(s, t); return (await o.p.screenshot()) as Buffer; }, gris = (I: Buffer, x = l, y = h) => sharp(I).resize(x, y, { fit: "fill" }).greyscale().raw().toBuffer() as Promise<Buffer>;
+    const A = await photo(0), Z = await photo(0.7), a = await gris(A), z = await gris(Z), fin0 = await gris(A, 108, 192);
+    let bouge = 0, bords = 0; for (let k = 0; k < a.length; k++) if (Math.abs(a[k] - z[k]) > 24) bouge += 100 / a.length; for (let k = 0; k < fin0.length; k++) if (k % 108 && Math.abs(fin0[k] - fin0[k - 1]) > 16) bords += 100 / fin0.length;
     expect(bords, "la première image montre déjà quelque chose").toBeGreaterThan(2.9); expect(bouge, "ce qu'on voit à la première image est déjà ce qu'on verra juste après").toBeLessThan(18);
   }, 240000);
   if (moitie) return;

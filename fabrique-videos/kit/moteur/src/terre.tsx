@@ -8,12 +8,13 @@ import {cancelRender, continueRender, delayRender, staticFile} from 'remotion';
 import {media} from './formats/base';
 import {PAYS_GEO} from './formats/pays';
 import FICHES from './formats/pays-fiches.json';
+import FINS from './formats/pays-fins.json';
 
 const RAD = Math.PI / 180, FOCALE = 2300, PAS = 8, LARGE = 1080, HAUTE = 1920;
 /** la caméra vise (lon, lat), qui tombe en (cx, cy) à l'écran ; e = l'échelle à cet endroit (points par rayon de la Terre) ; pente = 0 vue d'en haut, 60 au ras du sol ; cap = où elle regarde (0 = le nord) */
 export type VueTerre = {lon: number; lat: number; e: number; pente?: number; cap?: number; cx?: number; cy?: number};
 export type CoucheTerre = {x0: number; y0: number; x1: number; y1: number; l: number; h: number; ton?: number; ombre?: number};
-export type FichePays = {iso: string | null; nom: string; c: number[]; a: number[]; e: number; b: number[]};
+export type FichePays = {iso: string | null; nom: string; c: number[]; a: number[]; e: number; b: number[]; p?: number; t?: string};
 const NOMS = new Map<string, string>(), simple = (x: string) => x.normalize('NFD').replace(/[^a-zA-Z]/g, '').toLowerCase();
 for (const [k, v] of Object.entries(FICHES as unknown as Record<string, FichePays>)) { NOMS.set(simple(k), k); if (!NOMS.has(simple(v.nom))) NOMS.set(simple(v.nom), k); }
 /** le nom anglais d'un pays (celui de la carte), à partir de son nom anglais ou français ; null s'il n'existe pas */
@@ -74,11 +75,11 @@ const BRUME = [196, 222, 244];   // l'air, au loin : il éclaircit le sol au ras
 const peindreBoule = (D: Uint32Array, l: number, z: Zone, o: Oeil, P: Peau[], r: number, air: boolean) => {
 	const nx = Math.ceil((z.x1 - z.x0) / PAS), ny = Math.ceil((z.y1 - z.y0) / PAS), L = nx + 1, U = new Float64Array(L * (ny + 1)), W = new Float64Array(L * (ny + 1)), S = new Float32Array(L * (ny + 1)), H = new Float32Array(L * (ny + 1)), T = new Uint8Array(L * (ny + 1));
 	const [Cx, Cy, Cz] = o.C, cc = Cx * Cx + Cy * Cy + Cz * Cz - r * r, monde = P[0], jour: V3 = [o.h[0] * 0.55 - o.d[0] * 0.5 - o.f[0] * 0.66, o.h[1] * 0.55 - o.d[1] * 0.5 - o.f[1] * 0.66, o.h[2] * 0.55 - o.d[2] * 0.5 - o.f[2] * 0.66];
-	let u = 0, w = 0, s = 0, a = 0, vu = false, plein = 0;
+	let u = 0, w = 0, s = 0, a = 0, vu = false, plein = 0; const PT = P.map((p) => (p.x1 > 1 || p.x0 < 0 ? TOURS : [0]));
 	const tir = (X: number, Y: number) => {
 		const p = X - o.cx, q = o.cy - Y, dx = o.f[0] * FOCALE + o.d[0] * p + o.h[0] * q, dy = o.f[1] * FOCALE + o.d[1] * p + o.h[1] * q, dz = o.f[2] * FOCALE + o.d[2] * p + o.h[2] * q, A = dx * dx + dy * dy + dz * dz, B = Cx * dx + Cy * dy + Cz * dz, disc = B * B - A * cc; vu = disc >= 0 && B < 0; plein = B < 0 ? 0.5 + (disc * FOCALE) / (2 * r * -B * Math.sqrt(A)) : 0;
 		const t = (-B - (vu ? Math.sqrt(disc) : 0)) / A; let x = Cx + t * dx, y = Cy + t * dy, k = Cz + t * dz; const n = 1 / Math.sqrt(x * x + y * y + k * k); x *= n; y *= n; k *= n;
-		u = Math.atan2(y, x) * 0.15915494309 + 0.5; w = haut(k);
+		u = Math.atan2(y, x) * 0.15915494309 + 0.5; w = haut(k); if (w > 0.99999) w = 0.99999; else if (w < 0.00001) w = 0.00001;
 		const rase = vu ? -(dx * x + dy * y + dz * k) / Math.sqrt(A) : 0;   // 1 = vu de face, 0 = au ras de l'horizon
 		const lum = x * jour[0] + y * jour[1] + k * jour[2]; s = 256 * Math.max(0.3, Math.min(1, 0.52 + 0.62 * lum)); a = 0;
 		if (air) { const e = 1 - rase, v = e * e * e; a = Math.min(150, 205 * v * v + 26 * v); s = Math.min(s, 256 - a); }
@@ -86,7 +87,8 @@ const peindreBoule = (D: Uint32Array, l: number, z: Zone, o: Oeil, P: Peau[], r:
 	for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { tir(z.x0 + i * PAS + 0.5, z.y0 + j * PAS + 0.5); const k = j * L + i; U[k] = u; W[k] = w; S[k] = s; H[k] = a; T[k] = vu ? 1 : 0; }
 	const [br, bg, bb] = BRUME, brb = (bb << 16) | br, zl = z.x1 - z.x0, zh = z.y1 - z.y0;
 	const point = (k: number, u1: number, w1: number, s1: number, a1: number, f: number) => {   // un point seul, au bord de la Terre : f = la part de ce point que la Terre couvre
-		const n = monde.N[0]; let q = u1 - Math.floor(u1); const X = q * n.ex, Y = Math.max(0, Math.min(n.h - 2, w1 * n.ey)), ix = X | 0, iy = Y | 0, c = n.d[iy * n.l + ix], S1 = s1 | 0, A1 = a1 | 0;
+		// au bord de la Terre et tout près des pôles, point par point : la carte du monde, ou le dessus du pays soulevé quand il couvre le pôle
+		const q = u1 - Math.floor(u1), k2 = P[P.length - 1], ici = k2.nom === 'plaque' && w1 > k2.y0 && w1 < k2.y1 ? TOURS.find((t) => q + t > k2.x0 && q + t < k2.x1) : undefined, n = ici === undefined ? monde.N[0] : k2.N[0], ix = ici === undefined ? (q * n.ex) | 0 : Math.min(n.l - 1, ((q + ici - k2.x0) * n.ex) | 0), iy = Math.max(0, Math.min(n.h - 2, ((w1 - (ici === undefined ? 0 : k2.y0)) * n.ey) | 0)), c = n.d[iy * n.l + ix], S1 = s1 | 0, A1 = a1 | 0;
 		const n1 = (((Math.imul(c & 0xff00ff, S1) + Math.imul(brb, A1)) >>> 8) & 0xff00ff) | (((((c >>> 8) & 255) * S1 + bg * A1) >> 8) << 8); if (f >= 1) { D[k] = 0xff000000 | n1; return; }
 		const F1 = (f * 256) | 0, G1 = 256 - F1, v = D[k]; D[k] = 0xff000000 | (((Math.imul(n1 & 0xff00ff, F1) + Math.imul(v & 0xff00ff, G1)) >>> 8) & 0xff00ff) | (((((n1 >>> 8) & 255) * F1 + ((v >>> 8) & 255) * G1) >> 8) << 8);
 	};
@@ -99,11 +101,11 @@ const peindreBoule = (D: Uint32Array, l: number, z: Zone, o: Oeil, P: Peau[], r:
 		if (t < 4 || M2 - m2 > 0.02) { for (let y = 0; y < Y1; y++) for (let x = 0; x < X1; x++) { tir(z.x0 + i * PAS + x + 0.5, z.y0 + j * PAS + y + 0.5); if (plein > 0.004) point((j * PAS + y) * l + i * PAS + x, u, w, s, a, plein); } continue; }
 		const wa = W[k], wb = W[k + 1], wc = W[k + L], wd = W[k + L + 1], wm = Math.min(wa, wb, wc, wd), wM = Math.max(wa, wb, wc, wd);
 		// la carte la plus fine qui couvre ce carré, au bon niveau de détail
-		let q = monde, best = 0; const etendue = Math.max(M2 - m2, wM - wm) / PAS;
-		for (let c = P.length - 1; c > 0; c--) { const p = P[c]; if (m2 > p.x0 + 2 / p.N[0].ex && M2 < p.x1 - 2 / p.N[0].ex && wm > p.y0 + 2 / p.N[0].ey && wM < p.y1 - 2 / p.N[0].ey) { q = p; break; } }
+		let q = monde, best = 0, tour = 0; const etendue = Math.max(M2 - m2, wM - wm) / PAS;
+		chercher: for (let c = P.length - 1; c > 0; c--) { const p = P[c], gx = 2 / p.N[0].ex, gy = 2 / p.N[0].ey; if (wm > p.y0 + gy && wM < p.y1 - gy) for (const s of m2 >= 1 ? TOURS : PT[c]) if (m2 + s > p.x0 + gx && M2 + s < p.x1 - gx) { q = p; tour = s; break chercher; } }
 		while (best < q.N.length - 1 && etendue * q.N[best].ex > 1.75) best++;
 		if (q !== monde && etendue * q.N[best].ex > 2.2) { q = monde; best = 0; while (best < q.N.length - 1 && etendue * q.N[best].ex > 1.75) best++; }
-		const n = q.N[best], d = n.d, lg = n.l, mx = n.l - 2, my = n.h - 2, off = q === monde ? (m2 >= 1 ? 1 : 0) : q.x0;
+		const n = q.N[best], d = n.d, lg = n.l, mx = n.l - 2, my = n.h - 2, off = q === monde ? (m2 >= 1 ? 1 : 0) : q.x0 - tour;
 		const sa = S[k], sb = S[k + 1], sc = S[k + L], sd = S[k + L + 1], ha = H[k], hb = H[k + 1], hc = H[k + L], hd = H[k + L + 1], v = 1 / PAS, ex = n.ex * 65536, ey = n.ey * 65536;
 		// tout se compte en entiers (65 536 = un point de la carte) : c'est ce qui rend le peintre rapide
 		const sur = (m2 - off) * n.ex > 0.6 && (M2 - off) * n.ex < mx && (wm - q.y0) * n.ey > 0.6 && (wM - q.y0) * n.ey < my, plat = Math.min(sa, sb, sc, sd) > 255.4 && Math.max(ha, hb, hc, hd) < 0.6;
@@ -131,7 +133,22 @@ const peindreBoule = (D: Uint32Array, l: number, z: Zone, o: Oeil, P: Peau[], r:
 type Anneau = {p: Float64Array; n: number};   // des points sur la boule de rayon 1
 type Pays = {geo: string; polys: number[][][][]; fiche: FichePays | null};
 const PAYS = new Map<string, Pays | null>();
-const paysDe = (nom: string): Pays | null => { if (PAYS.has(nom)) return PAYS.get(nom)!; const geo = nomDuPays(nom), g = geo && PAYS_GEO.find((x) => x.properties?.name === geo)?.geometry, p = g ? {geo, polys: g.type === 'Polygon' ? [g.coordinates] : g.coordinates, fiche: ficheDuPays(geo)} as Pays : null; PAYS.set(nom, p); return p; };
+/** la Russie et les Fidji sont coupées en deux par la ligne de changement de date : leurs morceaux se rejoignent autour de `milieu`, et se recousent */
+const recoudre = (P: number[][][][], milieu: number): number[][][][] => {
+	// une île à cheval sur la ligne saute de 180 à -180 : ses points se suivent de nouveau (sauf l'Antarctique, qui fait vraiment le tour de la Terre)
+	const suivre = (r: number[][]) => { let s = 0; const n = r.map(([x, y], i) => { if (i) { const d = x - r[i - 1][0]; if (d > 180) s -= 360; else if (d < -180) s += 360; } return [x + s, y]; }); return s ? r : n; };
+	const L = P.map((q) => q.map(suivre)).map((q) => { const r = q[0], s = 360 * Math.round((milieu - r.reduce((a, x) => a + x[0], 0) / r.length) / 360); return s ? q.map((a) => a.map(([x, y]) => [x + s, y])) : q; });
+	const coupe = (r: number[][], i: number) => Math.abs(Math.abs(r[i][0] % 360) - 180) < 1e-3 && Math.abs(r[i][0] - r[i + 1][0]) < 1e-3 && Math.abs(r[i][1] - r[i + 1][1]) > 1e-3, C = L.map((q) => q[0].flatMap((_, i) => (i < q[0].length - 1 && coupe(q[0], i) ? [i] : [])));
+	for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) for (const a of C[i]) {
+		const A = L[i][0], B = L[j][0], b = C[j].find((k) => Math.abs(A[a][0] - B[k][0]) < 1e-3 && Math.abs(A[a][1] - B[k + 1][1]) < 0.05 && Math.abs(A[a + 1][1] - B[k][1]) < 0.05); if (b === undefined) continue;
+		const ra = A.slice(0, -1), rb = B.slice(0, -1), n = [...ra.slice(a + 1), ...ra.slice(0, a + 1), ...rb.slice(b + 2), ...rb.slice(0, b)]; L[i] = [[...n, n[0]], ...L[i].slice(1), ...L[j].slice(1)]; L.splice(j, 1); C.splice(j, 1); C[i] = L[i][0].flatMap((_, k) => (k < L[i][0].length - 1 && coupe(L[i][0], k) ? [k] : [])); j--; break;
+	}
+	return L;
+};
+const paysDe = (nom: string): Pays | null => {
+	if (PAYS.has(nom)) return PAYS.get(nom)!; const geo = nomDuPays(nom), fin = geo && (FINS as unknown as Record<string, number[][][][]>)[geo], g = geo && !fin && PAYS_GEO.find((x) => x.properties?.name === geo)?.geometry, fiche = geo ? ficheDuPays(geo) : null;
+	const P = fin || (g ? (g.type === 'Polygon' ? [g.coordinates] : g.coordinates) : null), p = P ? {geo: geo!, polys: recoudre(P, fiche?.c[0] ?? 0), fiche} as Pays : null; PAYS.set(nom, p); return p;
+};
 const COTES = new Map<string, Anneau[]>();
 /** les côtes d'un pays, au détail utile à l'échelle e (un point tous les 1,6 point d'image au plus) */
 const principales = (p: Pays) => { const f = p.fiche; if (!f) return p.polys; const [o, s, e, n] = f.b, L = p.polys.filter((q) => { let a = 999, b = -999, c = 99, d = -99; for (const [lo, la] of q[0]) { let l = lo; while (l - f.c[0] > 180) l -= 360; while (l - f.c[0] < -180) l += 360; a = Math.min(a, l); b = Math.max(b, l); c = Math.min(c, la); d = Math.max(d, la); } return a > o - 0.3 && b < e + 0.3 && c > s - 0.3 && d < n + 0.3; }); const aire = (q: number[][][]) => { let a = 0; const r = q[0]; for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += (r[j][0] - r[i][0]) * (r[j][1] + r[i][1]); return Math.abs(a); }; return (L.length ? L : p.polys).slice().sort((x, y) => aire(y) - aire(x)); };
@@ -156,18 +173,26 @@ const cotes = (p: Pays, e: number): Anneau[] => {
 };
 const mx = (lon: number) => (lon + 180) / 360, my = (lat: number) => { const r = (Math.max(-85.05, Math.min(85.05, lat)) * Math.PI) / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2; };
 type Cadre = {x0: number; y0: number; x1: number; y1: number};
+/** les tours possibles d'une carte à l'autre bout du monde : Fidji est à la fois tout à droite et tout à gauche de la carte */
+const TOURS = [0, 1, -1], croise = (a: Cadre, b: Cadre, s = 0) => a.x1 + s >= b.x0 && a.x0 + s <= b.x1 && a.y1 >= b.y0 && a.y0 <= b.y1, decale = (c: Cadre, s: number): Cadre => ({...c, x0: c.x0 + s, x1: c.x1 + s});
 const boiteDe = (poly: number[][][]): Cadre => { let x0 = 9, y0 = 9, x1 = -9, y1 = -9; for (const [lo, la] of poly[0]) { const x = mx(lo), y = my(la); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return {x0, y0, x1, y1}; };
 export const drapeauDe = (f: FichePays | null) => (f?.iso ? staticFile(`cartes/drapeaux/${f.iso}.webp`) : null);
 type Tenue = {drapeau: HTMLImageElement | null; couleur: string};
 /** habille un pays dans une image de Mercator (dont le coin est en (X, Y), à d points par unité) : son drapeau tendu sur ses terres, creusé par le relief, un liseré clair */
+/** la côte de l'Antarctique fait le tour de la Terre : à plat, elle se referme par le pôle, sinon le bout du monde reste un trou */
+const autourDuPole = (r: number[][]) => {
+	const i = r.findIndex((q, k) => k > 0 && Math.abs(q[0] - r[k - 1][0]) > 180), a = i > 0 ? r[i - 1] : r[r.length - 1], b = r[Math.max(0, i)], s = a[0] > b[0] ? 180 : -180, bas = r.reduce((m, q) => m + q[1], 0) < 0 ? -90 : 90;
+	if (i < 0 && Math.abs(a[0] - b[0]) < 350) return r;
+	return [[-s * 1.05, b[1]], ...(i > 0 ? [...r.slice(i), ...r.slice(1, i)] : r), [s * 1.05, a[1]], [s * 1.05, bas], [-s * 1.05, bas]];   // elle se referme en dehors de la carte : aucun trait blanc jusqu'au pôle
+};
 const habiller = (g: CanvasRenderingContext2D, p: Pays, t: Tenue, ombres: {im: CanvasImageSource; c: Cadre}[], X: number, Y: number, d: number, trait: number) => {
-	const tout = new Path2D(), B = p.fiche ? {x0: mx(p.fiche.b[0]), x1: mx(p.fiche.b[2]), y0: my(p.fiche.b[3]), y1: my(p.fiche.b[1])} : boiteDe(p.polys[0]);
+	const tout = new Path2D(), B = p.fiche ? {x0: mx(p.fiche.b[0]), x1: mx(p.fiche.b[2]), y0: my(p.fiche.b[3]), y1: my(p.fiche.b[1])} : boiteDe(p.polys[0]); if (B.x1 - B.x0 > 0.99) { B.x0 = 0; B.x1 = 1; }
 	const tendre = (b: Cadre) => {   // le drapeau, tendu sur les terres, sans jamais l'étirer plus d'une fois et demie
 		const l = (b.x1 - b.x0) * d, h = (b.y1 - b.y0) * d; if (!t.drapeau) { g.fillStyle = t.couleur; g.fillRect((b.x0 - X) * d - 4, (b.y0 - Y) * d - 4, l + 8, h + 8); return; }
 		const f = 4 / 3, k = Math.max(f / 1.55, Math.min(f * 1.55, l / h)), L = Math.max(l, h * k) + 6, H = L / k; g.drawImage(t.drapeau, (b.x0 - X) * d + (l - L) / 2, (b.y0 - Y) * d + (h - H) / 2, L, H);
 	};
 	g.save(); g.beginPath(); g.imageSmoothingQuality = 'high'; const loin: Cadre[] = [];
-	for (const poly of p.polys) { const b = boiteDe(poly), dedans = b.x0 > B.x0 - 0.004 && b.x1 < B.x1 + 0.004 && b.y0 > B.y0 - 0.004 && b.y1 < B.y1 + 0.004; if (!dedans) loin.push(b); for (const r of poly) r.forEach(([lo, la], i) => { const x = (mx(lo) - X) * d, y = (my(la) - Y) * d; if (i) tout.lineTo(x, y); else tout.moveTo(x, y); }), tout.closePath(); }
+	for (const poly of p.polys) { const b = boiteDe(poly), dedans = b.x0 > B.x0 - 0.004 && b.x1 < B.x1 + 0.004 && b.y0 > B.y0 - 0.004 && b.y1 < B.y1 + 0.004; if (!dedans) loin.push(b); for (const r of poly) autourDuPole(r).forEach(([lo, la], i) => { const x = (mx(lo) - X) * d, y = ((la < -89 ? 1.02 : la > 89 ? -0.02 : my(la)) - Y) * d; if (i) tout.lineTo(x, y); else tout.moveTo(x, y); }), tout.closePath(); }
 	g.clip(tout, 'evenodd'); loin.forEach(tendre); tendre(B);
 	g.globalCompositeOperation = 'hard-light'; for (const o of ombres) g.drawImage(o.im, (o.c.x0 - X) * d, (o.c.y0 - Y) * d, (o.c.x1 - o.c.x0) * d, (o.c.y1 - o.c.y0) * d); g.globalCompositeOperation = 'source-over';
 	g.lineJoin = 'round'; g.lineWidth = trait * 2.4; g.strokeStyle = 'rgba(20,16,30,.30)'; g.save(); g.translate(-trait * 0.7, -trait * 0.7); g.stroke(tout); g.restore(); g.lineWidth = trait * 2; g.strokeStyle = 'rgba(255,255,255,.92)'; g.stroke(tout); g.restore();
@@ -177,13 +202,15 @@ const ombreDe = (nom: string, b?: CoucheTerre) => (b ? media(`medias/carte/${nom
 const HABITS = new Map<string, Set<string>>();   // les pays déjà posés sur chaque carte
 /** pose un pays sur une carte prête à peindre, à tous ses niveaux de détail */
 const poserSur = async (k: Peau, cle: string, p: Pays, t: Tenue, ombre: string | null) => {
-	const S = HABITS.get(cle) || new Set<string>(); HABITS.set(cle, S); if (S.has(p.geo)) return; S.add(p.geo);
-	let b: Cadre = {x0: 9, y0: 9, x1: -9, y1: -9}; for (const poly of p.polys) { const q = boiteDe(poly); if (q.x1 < k.x0 || q.x0 > k.x1 || q.y1 < k.y0 || q.y0 > k.y1) continue; b = {x0: Math.min(b.x0, q.x0), y0: Math.min(b.y0, q.y0), x1: Math.max(b.x1, q.x1), y1: Math.max(b.y1, q.y1)}; }
-	if (b.x1 < b.x0) return; const n = k.N[0], im = ombre ? await image(ombre) : null, X = Math.max(0, Math.floor((b.x0 - k.x0) * n.ex) - 4) & ~7, Y = Math.max(0, Math.floor((b.y0 - k.y0) * n.ey) - 4) & ~7, x2 = Math.min(n.l - (k.monde ? BORD : 0), Math.ceil((b.x1 - k.x0) * n.ex) + 4), y2 = Math.min(n.h, Math.ceil((b.y1 - k.y0) * n.ey) + 4), l = x2 - X, h = y2 - Y; if (l < 2 || h < 2) return;
-	const c = toile(l, h), g = c.getContext('2d', {willReadFrequently: true})!; habiller(g, p, t, im ? [{im, c: k}] : [], k.x0 + X / n.ex, k.y0 + Y / n.ey, n.ex, k.monde ? 0.8 : 1.5); const s = g.getImageData(0, 0, l, h).data;
+	const S = HABITS.get(cle) || new Set<string>(); HABITS.set(cle, S); if (S.has(p.geo)) return; S.add(p.geo); const im = ombre ? await image(ombre) : null; for (const s of TOURS) poserUnTour(k, p, t, im, s);
+	if (k.monde) for (const B of k.N) for (let y = 0; y < B.h; y++) B.d.copyWithin(y * B.l + B.l - BORD, y * B.l, y * B.l + BORD);
+};
+const poserUnTour = (k: Peau, p: Pays, t: Tenue, im: HTMLImageElement | null, tour: number) => {
+	let b: Cadre = {x0: 9, y0: 9, x1: -9, y1: -9}; for (const poly of p.polys) { const q = decale(boiteDe(poly), tour); if (!croise(q, k)) continue; b = {x0: Math.min(b.x0, q.x0), y0: Math.min(b.y0, q.y0), x1: Math.max(b.x1, q.x1), y1: Math.max(b.y1, q.y1)}; }
+	if (b.x1 < b.x0) return; const n = k.N[0], X = Math.max(0, Math.floor((b.x0 - k.x0) * n.ex) - 4) & ~7, Y = Math.max(0, Math.floor((b.y0 - k.y0) * n.ey) - 4) & ~7, x2 = Math.min(n.l - (k.monde ? BORD : 0), Math.ceil((b.x1 - k.x0) * n.ex) + 4), y2 = Math.min(n.h, Math.ceil((b.y1 - k.y0) * n.ey) + 4), l = x2 - X, h = y2 - Y; if (l < 2 || h < 2) return;
+	const c = toile(l, h), g = c.getContext('2d', {willReadFrequently: true})!; habiller(g, p, t, im ? [{im, c: decale(k, -tour)}] : [], k.x0 + X / n.ex - tour, k.y0 + Y / n.ey, n.ex, k.monde ? 0.8 : 1.5); const s = g.getImageData(0, 0, l, h).data;
 	for (let y = 0; y < h; y++) for (let x = 0, i = y * l * 4, o = (Y + y) * n.l + X; x < l; x++, i += 4, o++) { const a = s[i + 3]; if (!a) continue; const f = Math.round(a * 0.94), q = 255 - f, v = n.d[o]; n.d[o] = 0xff000000 | ((((s[i + 2] * f + ((v >>> 16) & 255) * q) / 255) | 0) << 16) | ((((s[i + 1] * f + ((v >>> 8) & 255) * q) / 255) | 0) << 8) | (((s[i] * f + (v & 255) * q) / 255) | 0); }
 	for (let i = 1; i < k.N.length; i++) { const A = k.N[i - 1], B = k.N[i], z = 2 ** i, X0 = X / z | 0, Y0 = Y / z | 0, X1 = Math.min((B.l - 1) | 0, Math.ceil(x2 / z)), Y1 = Math.min(B.h - 1, Math.ceil(y2 / z)); for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) { const o = 2 * y * A.l + 2 * x, a = A.d[o], b2 = A.d[o + 1], c2 = A.d[o + A.l], d = A.d[o + A.l + 1]; if (d === undefined) continue; const m = (v: number) => (((a >>> v) & 255) + ((b2 >>> v) & 255) + ((c2 >>> v) & 255) + ((d >>> v) & 255)) >> 2; B.d[y * B.l + x] = 0xff000000 | (m(16) << 16) | (m(8) << 8) | m(0); } }
-	if (k.monde) for (const B of k.N) for (let y = 0; y < B.h; y++) B.d.copyWithin(y * B.l + B.l - BORD, y * B.l, y * B.l + BORD);
 };
 
 /* ---------- un pays soulevé : un morceau de Terre, ses falaises en couches, son dessus en relief ---------- */
@@ -220,7 +247,7 @@ const PLAQUES = new Map<string, Peau>();
 /** le dessus d'un pays soulevé : son drapeau tendu sur son relief, net à l'échelle e */
 const plaqueDe = (p: Pays, t: Tenue, e: number, ombres: {im: CanvasImageSource; c: Cadre}[]): Peau => {
 	const q = Math.round(Math.log2(e) * 2) / 2, cle = `${p.geo}|${q}|${t.couleur}|${!!t.drapeau}`; let k = PLAQUES.get(cle); if (k) return k;
-	const b = p.polys.map(boiteDe).reduce((a, x) => ({x0: Math.min(a.x0, x.x0), y0: Math.min(a.y0, x.y0), x1: Math.max(a.x1, x.x1), y1: Math.max(a.y1, x.y1)})), f = p.fiche ? {x0: Math.max(b.x0, mx(p.fiche.b[0]) - 0.012), x1: Math.min(b.x1, mx(p.fiche.b[2]) + 0.012), y0: Math.max(b.y0, my(p.fiche.b[3]) - 0.012), y1: Math.min(b.y1, my(p.fiche.b[1]) + 0.012)} : b;
+	const b = p.polys.map(boiteDe).reduce((a, x) => ({x0: Math.min(a.x0, x.x0), y0: Math.min(a.y0, x.y0), x1: Math.max(a.x1, x.x1), y1: Math.max(a.y1, x.y1)})), f = p.fiche ? {x0: Math.max(b.x0, mx(p.fiche.b[0]) - 0.012), x1: Math.min(b.x1, mx(p.fiche.b[2]) + 0.012), y0: Math.max(b.y0, my(p.fiche.b[3]) - 0.012), y1: Math.min(b.y1, my(p.fiche.b[1]) + 0.012)} : b; if (p.fiche && p.fiche.b[2] - p.fiche.b[0] > 356) { f.x0 = 0; f.x1 = 1; }
 	const lat = p.fiche ? p.fiche.c[1] : 45, d0 = 2 ** q * 2 * Math.PI * Math.cos(Math.min(75, Math.abs(lat)) * RAD) * 1.2, d = Math.min(d0, Math.sqrt(3.4e6 / ((f.x1 - f.x0) * (f.y1 - f.y0)))), m = 6 / d, c: Cadre = {x0: f.x0 - m, y0: f.y0 - m, x1: f.x1 + m, y1: f.y1 + m}, l = Math.ceil((c.x1 - c.x0) * d), h = Math.ceil((c.y1 - c.y0) * d);
 	const cv = toile(l, h), g = cv.getContext('2d', {willReadFrequently: true})!; g.fillStyle = '#fff'; g.fillRect(0, 0, l, h); habiller(g, p, t, ombres, c.x0, c.y0, d, 1.5 * d / d0 * 1.2);
 	k = {nom: 'plaque', x0: c.x0, y0: c.y0, x1: c.x0 + l / d, y1: c.y0 + h / d, monde: false, N: niveaux(cv, l, h, {x0: c.x0, y0: c.y0, x1: c.x0 + l / d, y1: c.y0 + h / d, monde: false})}; PLAQUES.set(cle, k); if (PLAQUES.size > 6) PLAQUES.delete(PLAQUES.keys().next().value!); return k;
@@ -249,7 +276,7 @@ export const Terre: React.FC<{couches?: Record<string, CoucheTerre>; vue: VueTer
 		if (fait.current === quoi) return; const c = champ(o), fin = vue.e * 2 * Math.PI * Math.cos(vue.lat * RAD);
 		const L: [string, CoucheTerre | undefined][] = [['monde', undefined]];
 		for (const [n, b] of Object.entries(couches)) { if (b.x1 - b.x0 > 0.99 || b.l / (b.x1 - b.x0) < 4500 || fin < 4600) continue;   // de loin, la carte du monde est déjà nette
-			 if (b.x1 < c.x0 || b.x0 > c.x1 || b.y1 < c.y0 || b.y0 > c.y1) continue; L.push([n, b]); }
+			if (TOURS.some((s) => croise(b, c, s))) L.push([n, b]); }
 		L.sort((a, b) => (a[1] ? a[1].l / (a[1].x1 - a[1].x0) : 0) - (b[1] ? b[1].l / (b[1].x1 - b[1].x0) : 0));
 		const V = visites.map((x) => ({...x, p: paysDe(x.pays)!})).filter((x) => x.p), voulu = new Set(V.map((x) => x.p.geo)), cles = L.map(([n, b]) => n + '|' + (b ? [b.x0, b.y0, b.x1, b.y1, b.l].join() : ''));
 		const drapeau = (p: Pays) => drapeauDe(p.fiche), I = new Map<string, HTMLImageElement>();
@@ -257,7 +284,7 @@ export const Terre: React.FC<{couches?: Record<string, CoucheTerre>; vue: VueTer
 			const K: Peau[] = [];
 			for (let i = 0; i < L.length; i++) {
 				const [n, b] = L[i], S = HABITS.get(cles[i]); if (S && [...S].some((x) => !voulu.has(x))) { PEAUX.delete(cles[i]); HABITS.delete(cles[i]); }   // on est revenu en arrière dans la vidéo : la carte redevient nue
-				const k = await peau(n, b); for (const x of V) { const d = drapeau(x.p); await poserSur(k, cles[i], x.p, {drapeau: d ? await image(d) : null, couleur: x.couleur || '#4d7cff'}, b && !b.ombre ? OMBRE_MONDE() : ombreDe(n, b)).catch(() => undefined); }
+				const k = await peau(n, b); for (const x of V) { const d = drapeau(x.p); await poserSur(k, cles[i], x.p, {drapeau: d ? await image(d) : null, couleur: x.couleur || x.p.fiche?.t || '#4d7cff'}, b && !b.ombre ? OMBRE_MONDE() : ombreDe(n, b)).catch(() => undefined); }
 				K.push(k);
 			}
 			for (const x of lies) { const d = drapeau(paysDe(x.pays)!); if (d) I.set(d, await image(d)); } for (const [n, b] of L) if (!b || b.ombre) { const u = ombreDe(n, b); I.set(u, await image(u)); }
@@ -277,9 +304,10 @@ export const Terre: React.FC<{couches?: Record<string, CoucheTerre>; vue: VueTer
 				g.fillStyle = 'rgba(3,9,24,.16)'; for (const w of t.ombres) g.fill(w); if (x.haut > 2) { g.fillStyle = 'rgba(3,9,24,.34)'; g.fill(t.sol); }
 				t.murs.forEach((M, i) => M.forEach((w, j) => { g.fillStyle = teinteDe(COUCHES_TERRE[i][1], JOURS[j]); g.fill(w); }));
 				const z = {x0: Math.max(0, Math.floor(t.z.x0) - 2), y0: Math.max(0, Math.floor(t.z.y0) - 2), x1: Math.min(LARGE, Math.ceil(t.z.x1) + 2), y1: Math.min(HAUTE, Math.ceil(t.z.y1) + 2)}, l = z.x1 - z.x0, H = z.y1 - z.y0; if (l < 2 || H < 2) continue;
-				const d = drapeau(p), O = L.filter(([, b]) => !b || b.ombre).map(([n, b]) => ({im: I.get(ombreDe(n, b))!, c: b || {x0: 0, y0: 0, x1: 1, y1: 1}})).filter((w) => w.im), k = x.k ?? 1, F = p.fiche?.b, fine = F ? O.filter((w) => w.c.x0 < mx(F[0]) && w.c.x1 > mx(F[2]) && w.c.y0 < my(F[3]) && w.c.y1 > my(F[1])) : O;
+				const d = drapeau(p), F = p.fiche?.b, B: Cadre = F ? {x0: mx(F[0]), x1: mx(F[2]), y0: my(F[3]), y1: my(F[1])} : boiteDe(p.polys[0]), k = x.k ?? 1;
+				const O = L.filter(([, b]) => !b || b.ombre).flatMap(([n, b]) => TOURS.map((s) => ({im: I.get(ombreDe(n, b))!, c: decale(b || {x0: 0, y0: 0, x1: 1, y1: 1}, s), monde: !b}))).filter((w) => w.im && croise(w.c, B)), fine = O.filter((w) => !w.monde && w.c.x0 < B.x0 && w.c.x1 > B.x1 && w.c.y0 < B.y0 && w.c.y1 > B.y1).slice(-1);
 				const pose = (Q: Peau[], rond?: [number, number, number]) => { const D = new Uint32Array(l * H); peindreBoule(D, l, z, o, Q, 1 + h, false); DESSUS = DESSUS || toile(LARGE, HAUTE); const q = DESSUS.getContext('2d')!; q.putImageData(new ImageData(new Uint8ClampedArray(D.buffer), l, H), 0, 0); g.save(); if (rond) { g.beginPath(); g.arc(rond[0], rond[1], rond[2], 0, 7); g.clip(); } const M = g.createPattern(DESSUS, 'no-repeat')!; M.setTransform(new DOMMatrix([1, 0, 0, 1, z.x0, z.y0])); g.fillStyle = M; g.fill(t.dessus, 'evenodd'); g.restore(); };
-				const nu = voulu.has(p.geo) && vue.e < 900; if (k < 1 || nu) pose(K); if (k > 0 && !nu) { const a = p.fiche ? versEcran(o, ...(boule(p.fiche.a[0], p.fiche.a[1]).map((v) => v * (1 + h)) as V3)) : null; pose([...K, plaqueDe(p, {drapeau: d ? I.get(d) || null : null, couleur: x.couleur || '#4d7cff'}, vue.e, fine.slice(-1))], k < 1 && a ? [a[0], a[1], 60 + 1300 * k * k] : undefined); }
+				const nu = voulu.has(p.geo) && vue.e < 900; if (k < 1 || nu) pose(K); if (k > 0 && !nu) { const a = p.fiche ? versEcran(o, ...(boule(p.fiche.a[0], p.fiche.a[1]).map((v) => v * (1 + h)) as V3)) : null; pose([...K, plaqueDe(p, {drapeau: d ? I.get(d) || null : null, couleur: x.couleur || p.fiche?.t || '#4d7cff'}, vue.e, fine.length ? fine : O.filter((w) => w.monde))], k < 1 && a ? [a[0], a[1], 60 + 1300 * k * k] : undefined); }
 				g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.lineWidth = 3.4; g.stroke(t.dessus);
 			}
 			if (dessus) { g.save(); dessus(g, projeter(vue)); g.restore(); } fait.current = quoi;
