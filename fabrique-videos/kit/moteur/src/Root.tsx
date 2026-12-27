@@ -12,11 +12,11 @@ const POLICES_MARQUE: [string, string, string, string?][] = [['Bricolage Grotesq
 	['Instrument Sans', 'polices/Instrument-400.ttf', '400'], ['Instrument Sans', 'polices/Instrument-700.ttf', '700']];
 const chargerPolicesMarque = () => Promise.all(POLICES_MARQUE.map(([nom, f, w, s]) => new FontFace(nom, `url(${staticFile(f)})`, {weight: w, style: s || 'normal'}).load()
 	.then((ff) => { (document.fonts as any).add(ff); }).catch(() => {})));
-const Apercu: React.FC = () => {
-	const [h] = useState(() => delayRender('police'));
-	useEffect(() => {
-		Promise.all([chargerPolices(), chargerPolicesMarque()]).then(() => continueRender(h));
-	}, [h]);
+export const Apercu: React.FC = () => {
+	// 3.34 : redessiné une fois les polices là, puis seulement photographié (avant, un mot modelé dans un dessin pouvait garder une police de secours)
+	const [h] = useState(() => delayRender('police')), [pret, setPret] = useState(false);
+	useEffect(() => { Promise.all([chargerPolices(), chargerPolicesMarque()]).then(() => setPret(true)); }, []);
+	useEffect(() => { if (pret) continueRender(h); }, [pret, h]);
 	return <><APERCU /><Insecables /></>;
 };
 // 3.33 : plusieurs aperçus d'un coup, un par image (outils/apercu.py) : le moteur ne se prépare qu'une fois

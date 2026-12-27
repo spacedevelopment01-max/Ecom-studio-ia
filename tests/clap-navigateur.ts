@@ -42,7 +42,8 @@ export async function ouvrirMoteur(dossier: string, code: string, { courante = {
       x.onResolve({ filter: /courante\// }, (a: any) => ({ path: a.path, namespace: "courante" }));
       x.onResolve({ filter: /^\.\/[a-z-]+\.json$/ }, (a: any) => /exemples/.test(a.importer) ? { path: a.path, namespace: "courante" } : undefined);   // un exemple est écrit comme un plans.tsx de src/courante
       x.onLoad({ filter: /.*/, namespace: "courante" }, (a: any) => {
-        const n = path.basename(a.path, ".json"); if (n === "plans") return { contents: "export const PLANS = [];", loader: "js" };
+        const n = path.basename(a.path, ".json"); if (!a.path.endsWith(".json") && typeof courante[n] === "string") return { contents: courante[n], loader: "tsx", resolveDir: path.join(MOTEUR, "src/courante") };   // un fichier donné en toutes lettres (apercu)
+        if (n === "plans") return { contents: "export const PLANS = [];", loader: "js" };
         return { contents: JSON.stringify(n in courante ? courante[n] : n === "minutage" ? { mots: [] } : n === "personnage" ? null : {}), loader: "json" };
       });
     } }],
