@@ -336,6 +336,8 @@ def main():
     if garder:
         inconnues = sum(not b['connue'] for _, b in garder)
         print(f'{len(garder)} bâtiment{"s" if len(garder) > 1 else ""} en relief, le plus haut {haut:.0f} m' + (f' ; hauteur inconnue pour {inconnues} (dessinée d’après ses étages, à ne jamais dire dans la vidéo)' if inconnues else ''))
+        if any(b.get('n') and b['h'] > 90 for _, b in garder):
+            print('ATTENTION : un monument aussi haut sort en blocs simples (la tour Eiffel n’a pas sa dentelle). Si tout le monde connaît sa silhouette, montre plutôt une vraie photo (outils/medias.py --commons)')
         print(f'REGARDE {sortie}/controle-{court}.jpg : le bon lieu ? Un bâtiment de trop : --sans <numéros> ; un seul à montrer : --garder <numéro> ; mauvais endroit : --point <latitude>,<longitude>')
     else:
         print('Aucun bâtiment connu ici : un repère de laiton marquera le lieu (ou son contour écrit à la main : contour={[[x, y], …]}, en points de ' + f'medias/carte/{court}.jpg, {COTE} × {COTE})')

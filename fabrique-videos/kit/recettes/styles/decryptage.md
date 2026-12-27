@@ -74,7 +74,8 @@ Composants : `moteur/src/formats/decryptage.tsx`. Exemple complet : `exemples/st
   `--point <latitude>,<longitude>` remplace le nom quand il ne suffit pas. Puis `<CarteDuCiel lieu="assemblee" nom="ASSEMBLÉE
   NATIONALE" sous="PARIS" />`, et le `credit` que l'outil écrit. Hors de France, il n'y a pas de bâtiments : une plaque
   de laiton marque le lieu, ou son contour écrit à la main (`contour={[[x, y], …]}`, en points de la photo) sort de terre d'un
-  bloc. Une hauteur que l'outil dit « inconnue » ne se dit jamais dans la vidéo. L'État floute certains lieux (prisons, bases
+  bloc. Un monument dont tout le monde connaît la
+  silhouette (la tour Eiffel) sort en blocs simples : prends sa vraie photo. Une hauteur que l'outil dit « inconnue » ne se dit jamais dans la vidéo. L'État floute certains lieux (prisons, bases
   militaires, palais) : l'outil le dit ; montre alors plutôt une vraie photo de la façade.
 - **Les pièces** (chacune prend son temps dans le plan, 0 = début du plan ; cale chaque moment sur `phrases.txt`) :
   - `<CarteDuCiel lieu nom sous d>` : la vraie vue du ciel, la caméra qui tourne, les bâtiments qui sortent de terre ; `d` = la
