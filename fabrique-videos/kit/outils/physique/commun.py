@@ -115,6 +115,20 @@ def choisir_graine(a, fmt, video):
     return int(g)
 
 
+# ---------------- une vidéo qui ressemble à l'image d'accroche choisie ----------------
+def ranger_fiche(image, scene):
+    """à côté d'une image d'accroche, tout ce que le calcul a choisi pour elle (graine, décor, nombre de coupes…)"""
+    ecrire_json(pathlib.Path(image).with_suffix('.json'), scene)
+
+
+def comme(a):
+    """--comme <image d'accroche> : ce que montrait l'image que la personne a choisie, pour que la vidéo soit bien celle-là ; {} sans --comme"""
+    if not a.get('comme'): return {}
+    f = pathlib.Path(str(a['comme'])).with_suffix('.json')
+    try: return json.loads(f.read_text(encoding='utf-8'))
+    except Exception: sys.exit(f'Pas de fiche à côté de cette image ({f.name}) : refais l’image avec --apercu, ou lance le calcul sans --comme.')
+
+
 # ---------------- écrire ----------------
 def ecrire_json(chemin, x, joli=False):
     pathlib.Path(chemin).parent.mkdir(parents=True, exist_ok=True)

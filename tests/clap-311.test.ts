@@ -1,14 +1,17 @@
 // Clap 3.11 (fabrique-videos/kit) : le style « La découpe satisfaisante » (decoupe), d'après la vidéo de l'oignon coupé
 // envoyée par le propriétaire (« oui fais en un style », décembre 2026) :
-// - un objet en 3D coupé de plus en plus finement, manche après manche, qui s'effondre en cubes comptés ;
+// - un objet coupé de plus en plus finement, manche après manche, qui s'effondre en morceaux comptés ;
 // - sans voix, sans sujet, gratuit : l'image et le son sont calculés sur l'ordinateur (outils/physique/decoupe.py) ;
-// - les compteurs sont justes (même grille en Python et dans le moteur) ;
-// - le nombre final de cubes ne se dit jamais avant la fin.
+// - les compteurs sont justes (la vraie forme de l'objet, la même règle en Python et dans le moteur) ;
+// - le nombre final de morceaux ne se dit jamais avant la fin.
+// 3.34 : refaite dans une vraie cuisine (« je veux une nette amélioration Visuel dans tout pas juste un fond ») ; son dessin est dans clap-334-decoupe.test.ts.
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
+import { INTERIEURS } from "../fabrique-videos/kit/moteur/src/formats/decoupe/chairs";
+import { casesDe } from "../fabrique-videos/kit/moteur/src/formats/decoupe/morceaux";
 
 const KIT = path.resolve(import.meta.dirname, "../fabrique-videos/kit");
 const lire = (f: string) => fs.readFileSync(path.join(KIT, f), "utf8");
@@ -23,7 +26,7 @@ describe("1. le style est partout où vont les styles sans voix", () => {
     expect(lire("recettes/styles/decoupe.md")).toContain("outils/physique/decoupe.py");
     expect(lire("exemples/styles/decoupe.tsx")).toContain("from '../formats/decoupe'");
     expect(lire("moteur/src/formats/decoupe.tsx")).toContain("export const Decoupe");
-    // le format n'est pas dans formats/index.ts : les autres vidéos n'emportent pas la 3D
+    // le format n'est pas dans formats/index.ts : les autres vidéos n'emportent pas son dessin
     expect(lire("moteur/src/formats/index.ts")).not.toContain("decoupe");
     // et il ne dépend d'aucune nouveauté achetée
     expect(lire("moteur/src/formats/decoupe.tsx")).not.toContain("modules/3d");
@@ -48,16 +51,11 @@ describe("1. le style est partout où vont les styles sans voix", () => {
 });
 
 describe("2. le calcul", () => {
-  it("le catalogue des objets est le même dans le moteur et dans le calcul (formes et rayons)", () => {
-    const tsx = lire("moteur/src/formats/decoupe.tsx");
-    const py = JSON.parse(PY("import sys, json; sys.path.insert(0, 'outils/physique'); import decoupe; print(json.dumps({k: [v['forme'], list(v['R'])] for k, v in decoupe.OBJETS.items()}))").trim()) as Record<string, [string, number[]]>;
-    expect(Object.keys(py)).toHaveLength(8);
-    for (const [id, [forme, R]] of Object.entries(py)) {
-      const m = tsx.match(new RegExp(`\\n\\t${id}: \\{forme: '(\\w+)', R: \\[([^\\]]+)\\]`));
-      expect(m, id).not.toBeNull();
-      expect(m![1], id).toBe(forme);
-      expect(m![2].split(",").map(Number), id).toEqual(R);
-    }
+  it("le catalogue des objets est le même dans le moteur et dans le calcul (mêmes noms, mêmes mesures)", () => {
+    const py = JSON.parse(PY("import sys, json; sys.path.insert(0, 'outils/physique'); import decoupe; print(json.dumps({k: [float(x) for x in decoupe.forme(k)[0]] for k in decoupe.OBJETS}))").trim()) as Record<string, number[]>;
+    expect(Object.keys(py).sort()).toEqual(Object.keys(INTERIEURS).sort());
+    expect(Object.keys(py)).toHaveLength(14);
+    for (const [id, R] of Object.entries(py)) { expect(JSON.parse(lire(`moteur/public/objets/decoupe/${id}.json`)).R, id).toEqual(R); expect(Math.min(...R), id).toBeGreaterThan(0.4); }
   });
   it("écrit une vidéo complète, des manches qui grandissent, des compteurs justes, sans dire le total d'avance", () => {
     const D = fs.mkdtempSync(path.join(os.tmpdir(), "clap-311-"));
@@ -70,8 +68,9 @@ describe("2. le calcul", () => {
       expect(S.manches).toHaveLength(4);
       const n = S.manches.map((m: { n: number }) => m.n);
       for (let i = 1; i < n.length; i++) expect(n[i]).toBeGreaterThan(n[i - 1]);
-      // un savon est une boîte : (n + 1)³ cubes, tous comptés
-      for (const m of S.manches) { expect(m.cubes).toBe((m.n + 1) ** 3); expect(m.coupes).toBe(3 * m.n); expect(m.cubes).toBeLessThanOrEqual(120000); }
+      // le nombre annoncé est celui des morceaux que le moteur découpe dans la vraie forme du savon, dont les coins sont ronds
+      const savon = JSON.parse(lire("moteur/public/objets/decoupe/savon.json"));
+      for (const m of S.manches) { expect(m.cubes).toBe(casesDe(savon, m.axes).n); expect(m.cubes).toBeGreaterThan((m.axes[0] + 1) * (m.axes[1] + 1) * (m.axes[2] + 1) * 0.8); expect(m.coupes).toBe(3 * m.n); expect(m.cubes).toBeLessThanOrEqual(120000); }
       // chaque manche laisse voir le tas, mais sans attente (« le temps entre les découpes quand les dés tombent, c'est beaucoup
       // trop ») : moins d'une demi-seconde entre la chute des derniers cubes et l'objet suivant ; plus de coupes, plus de temps
       S.manches.slice(0, -1).forEach((m: { accord: number; vague: number; duree: number }) => {
@@ -92,19 +91,19 @@ describe("2. le calcul", () => {
       expect(S.accroche).not.toContain(total);
     } finally { fs.rmSync(D, { recursive: true, force: true }); }
   }, 120000);
-  it("des coupes bien plus fines à la dernière manche : jusqu'à 120 000 cubes environ", () => {
-    const sortie = PY("import sys, numpy as np; sys.path.insert(0, 'outils/physique'); import decoupe; print(max(decoupe.suite_manches(decoupe.OBJETS['pasteque'], 6, np.random.default_rng(1))))");
+  it("des coupes bien plus fines à la dernière manche : jusqu'à 120 000 morceaux environ", () => {
+    const sortie = PY("import sys, numpy as np; sys.path.insert(0, 'outils/physique'); import decoupe; print(max(decoupe.suite_manches('pasteque', 6, np.random.default_rng(1))))");
     expect(Number(sortie.trim())).toBeGreaterThanOrEqual(45);
   });
-  it("le nombre de cubes d'une forme ronde suit la grille du moteur (centres des cellules dans l'ellipsoïde)", () => {
-    const n = Number(PY("import sys; sys.path.insert(0, 'outils/physique'); import decoupe; print(decoupe.nombre_cubes(decoupe.OBJETS['oignon'], 2))").trim());
-    // 3 × 3 × 3 cellules d'un oignon de rayons 1 / 0,9 / 1 : les 8 coins sortent, il en reste 19
-    expect(n).toBe(19);
+  it("le nombre de morceaux suit la vraie forme de l'objet : un coin coupé dans le vide n'est pas compté", () => {
+    const [oignon, pomme] = JSON.parse(PY("import sys, json; sys.path.insert(0, 'outils/physique'); import decoupe as d; print(json.dumps([d.nombre_morceaux(o, d.axes_de(o, 2)) for o in ('oignon', 'pomme')]))").trim());
+    // 3 × 3 × 3 cases : les 8 coins d'un oignon, pointu, sont dans le vide, il en reste 19 ; une pomme, bien ronde, remplit les 27
+    expect(oignon).toBe(19); expect(pomme).toBe(27);
   });
 });
 
 describe("3. le contrôleur", () => {
-  it("refuse le nombre final de cubes dans le titre, et prend la durée du calcul", () => {
+  it("refuse le nombre final de morceaux dans le titre, et prend la durée du calcul", () => {
     const D = fs.mkdtempSync(path.join(os.tmpdir(), "clap-311-"));
     try {
       const sortie = PY(`
@@ -119,12 +118,12 @@ verifier.comptes.dossier = lambda c: d
 (d / 'config.json').write_text(json.dumps({'sousTitres': 'aucun', 'duree': 20.0}))
 (d / 'plans.tsx').write_text("<Decoupe />")
 P = []
-verifier.verifier_style('c', {'publication': {'titre': 'Une pastèque en 24 464 cubes !'}}, d, 'decoupe', P)
+verifier.verifier_style('c', {'publication': {'titre': 'Une pastèque en 24 464 morceaux !'}}, d, 'decoupe', P)
 Q = []
-verifier.verifier_style('c', {'publication': {'titre': 'Combien de cubes dans une pastèque ?'}}, d, 'decoupe', Q)
+verifier.verifier_style('c', {'publication': {'titre': 'Combien de morceaux dans une pastèque ?'}}, d, 'decoupe', Q)
 print(json.dumps([P, Q], ensure_ascii=False))`);
       const [P, Q] = JSON.parse(sortie.trim().split("\n").pop()!) as { quoi: string }[][];
-      expect(P.map((p) => p.quoi).join(" | ")).toContain("le nombre final de cubes (24464)");
+      expect(P.map((p) => p.quoi).join(" | ")).toContain("le nombre final de morceaux (24464)");
       expect(Q.map((p) => p.quoi).join(" | ")).not.toContain("nombre final");
     } finally { fs.rmSync(D, { recursive: true, force: true }); }
   });
@@ -137,7 +136,7 @@ R = []
 for o in decoupe.OBJETS:
   for p, (t, k) in decoupe.PALIERS.items():
     for g in range(3):
-      S = decoupe.suite_manches(decoupe.OBJETS[o], k, np.random.default_rng(g), t)
+      S = decoupe.suite_manches(o, k, np.random.default_rng(g), t)
       dc = decoupe.repartir(S, t)
       R.append(min(d / (3 * n) for d, n in zip(dc, S)))
 print(json.dumps([decoupe.PAS_MIN, min(R)]))`);
@@ -149,7 +148,7 @@ print(json.dumps([decoupe.PAS_MIN, min(R)]))`);
     const s = lire("outils/physique/decoupe.py");
     expect(s).toContain("LAME, CHOCS, DES = 'lame-tranche-1', ('bois-choc-1', 'bois-choc-2', 'bois-choc-3'), 'des-tombent-1'");
     expect(lire("moteur/public/bruitages/LICENCES.txt")).toContain("des-tombent-1.mp3 : https://freesound.org/people/dhallcomposer/sounds/656727/");
-    // jamais plus des centaines de petits chocs par cube (« C'est quoi ce son dégueulasse des cubes qui tombent ») : un seul enregistrement par chute
+    // jamais plus des centaines de petits chocs par morceau (« C'est quoi ce son dégueulasse des cubes qui tombent ») : un seul enregistrement par chute
     for (const cube of ["crayon-tombe", "GRAIN", "grains"]) expect(s, cube).not.toContain(cube);
     expect(s).toContain("from pixels import lire_lame, coup_de_lame");
     for (const ancien of ["def coup(", "def bois(", "def choc(", "def grain(", "rng.standard_normal"]) expect(s, ancien).not.toContain(ancien);

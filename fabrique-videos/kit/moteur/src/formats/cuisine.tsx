@@ -131,3 +131,32 @@ export const texCube = (grain = true) => texture(uneFois('face-cube' + grain, 96
 	if (grain) for (let i = 0; i < 220; i++) { c.fillStyle = `rgba(90,60,30,${0.03 + 0.07 * hasard(i * 3)})`; c.beginPath(); c.arc(hasard(i) * 96, hasard(i * 7) * 96, 0.8 + 1.8 * hasard(i * 5), 0, 7); c.fill(); }
 	c.strokeStyle = 'rgba(70,40,20,.30)'; c.lineWidth = 5; c.strokeRect(1, 1, 94, 94); c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 2; c.strokeRect(6, 6, 84, 84);
 }));
+
+/* ---------- le plan de travail, la lumière et la lame de « Devine l'image en pixels » ---------- */
+const alea = (graine: number) => { let s = graine; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; };
+export const AMBIANCES = {
+	noyer: {fond: '#1d1917', mur: '#3a302b', plan: '#2c2a2b', bois: ['#c99561', 'rgba(120,70,30,', 'rgba(240,200,150,'], texte: '#fff7ef', mot: '#f2b14a', voile: 'rgba(0,0,0,'},
+	ardoise: {fond: '#171b20', mur: '#2b333b', plan: '#23282e', bois: ['#d9b285', 'rgba(130,85,40,', 'rgba(250,220,180,'], texte: '#f4f8ff', mot: '#8fd3ff', voile: 'rgba(0,0,0,'},
+	lin: {fond: '#e8dfd3', mur: '#ddd2c4', plan: '#c9bcab', bois: ['#b98552', 'rgba(110,60,25,', 'rgba(235,190,140,'], texte: '#2b221c', mot: '#b5562b', voile: 'rgba(255,248,240,'},
+};
+export function texBois(a: typeof AMBIANCES.noyer): THREE.Texture {
+	const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512; const g = cv.getContext('2d')!;
+	g.fillStyle = a.bois[0]; g.fillRect(0, 0, 1024, 512);
+	const h = alea(11);
+	for (let i = 0; i < 160; i++) { const y = h() * 512; g.strokeStyle = h() < 0.5 ? `${a.bois[1]}${0.08 + h() * 0.18})` : `${a.bois[2]}${0.08 + h() * 0.12})`; g.lineWidth = 1 + h() * 3; g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= 1024; x += 64) g.lineTo(x, y + Math.sin(x / 140 + i) * 4); g.stroke(); }
+	const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+export const Lumiere: React.FC = () => {
+	const l = useRef<THREE.DirectionalLight>(null);
+	useLayoutEffect(() => {
+		const d = l.current; if (!d) return; d.target.position.set(0, 0.5, 0); d.target.updateMatrixWorld();
+		const s = d.shadow.camera as THREE.OrthographicCamera; s.left = -4; s.right = 4; s.top = 4; s.bottom = -4; s.near = 1; s.far = 30; s.updateProjectionMatrix();
+	});
+	return <directionalLight ref={l} position={[-4.5, 7.5, 4]} intensity={2.4} color="#fff1dc" castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.02} shadow-radius={4} />;
+};
+
+export function geoLame(long: number): THREE.BufferGeometry {
+	const f = new THREE.Shape();
+	f.moveTo(0, 0.02); f.quadraticCurveTo(long * 0.27, -0.01, long, 0); f.lineTo(long, 0.5); f.quadraticCurveTo(long * 0.45, 0.48, 0, 0.02);
+	return new THREE.ExtrudeGeometry(f, {depth: 0.014, bevelEnabled: false, curveSegments: 24}).translate(0, 0, -0.007);
+}

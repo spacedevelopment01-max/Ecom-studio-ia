@@ -40,7 +40,7 @@ Le client a choisi des `styles` : propose surtout ceux-là, en les alternant (ja
 | `chaquepays` | 🌐 De chaque pays | on survole la vraie Terre, pays après pays, avec les vraies choses de chacun | `outils/carte.py --pays` |
 | `cheztoi` | 📍 Et si c'était chez toi ? | un vrai morceau de terrain (une zone, une île, un pays) posé à sa vraie taille sur une ville connue, vue du ciel en relief | `outils/poser.py`, **avant d'écrire le texte** |
 | `dossier` | 🗂 Le dossier d'enquête | une affaire vraie : carte, gravures et photos anciennes, notes à la machine, tampons |  |
-| `decoupe` | 🔪 La découpe satisfaisante | un fruit ou un savon en 3D coupé de plus en plus fin, en milliers de cubes | **sans voix**, sans sujet, calculé, 3D |
+| `decoupe` | 🔪 La découpe satisfaisante | dans une vraie cuisine, un fruit, un gâteau ou la Terre coupés de plus en plus fin, en milliers de morceaux | **sans voix**, sans sujet, calculé |
 | `lepourquoi` | 🧐 Le pourquoi du quotidien | ce que tout le monde vit sans savoir pourquoi, expliqué étape par étape en icônes |  |
 | `pixels` | 🧩 Devine l'image en pixels | une vraie photo coupée en carrés de plus en plus fins, la réponse à la fin | **sans voix**, calculé, 3D ; une vraie photo libre |
 | `motion` | 📐 Le graphique animé | des formes, des mots, des chiffres et des graphiques qui bougent au rythme de la voix |  |

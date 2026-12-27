@@ -36,6 +36,9 @@ d'après des drapeaux du domaine public.
    - Hauteurs des montagnes et fonds des mers : « Terrain Tiles » (https://registry.opendata.aws/terrain-tiles/), d'après ETOPO1
      (NOAA, États-Unis), GMTED2010 et SRTM (USGS et NASA, États-Unis), domaine public.
    - Couleurs du sol et contours des pays : Natural Earth (https://www.naturalearthdata.com), domaine public.
+   La Terre qu'on coupe dans « La découpe satisfaisante » (decoupe/terre*.webp) vient de moteur/public/cartes/monde-relief.jpg : photos
+   « Sentinel-2 cloudless 2016 » par EOX IT Services GmbH (https://s2maps.eu), contient des données Copernicus Sentinel modifiées 2016,
+   CC BY 4.0. L'outil met ce crédit dans medias/CREDITS.txt, pour la description de la vidéo.
 
 4. Les planètes et le ciel (astre-*.webp, decor-ciel.webp, decor-etoiles.webp) : images de la NASA (États-Unis), domaine public.
    - La Terre de jour et de nuit : NASA, « Blue Marble » et « Black Marble » (Visible Earth).

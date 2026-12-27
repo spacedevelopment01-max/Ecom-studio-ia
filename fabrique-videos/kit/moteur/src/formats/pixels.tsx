@@ -15,7 +15,7 @@ import {ThreeCanvas} from '@remotion/three';
 import {useThree} from '@react-three/fiber';
 import * as THREE from 'three';
 import {hasard, useDonnees, useOctets} from './physique';
-import {AMBIANCES, texBois, Lumiere, geoLame} from './decoupe';
+import {AMBIANCES, texBois, Lumiere, geoLame} from './cuisine';
 import {Cuisine, Eclabousses, LameAcier, Planche, texCube, type Coup} from './cuisine';
 import {Eclat, Rayons, TitreVivant, pose as elan} from '../vie';
 

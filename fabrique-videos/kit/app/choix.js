@@ -188,7 +188,7 @@ var CLAP_STYLES = [
 	['chaquepays', '🌐', 'De chaque pays', 'On survole la vraie Terre, pays après pays, avec les vrais logos'],
 	['cheztoi', '📍', 'Et si c’était chez toi ?', 'Un lieu célèbre posé sur ta ville, en vraie vue satellite'],
 	['dossier', '🗂', 'Le dossier d’enquête', 'Une affaire vraie : carte, archives, notes à la machine, tampons'],
-	['decoupe', '🔪', 'La découpe satisfaisante', 'Un fruit ou un savon coupé de plus en plus fin, en milliers de cubes, sans voix'],
+	['decoupe', '🔪', 'La découpe satisfaisante', 'Un fruit, un gâteau ou la Terre coupés de plus en plus fin, en milliers de morceaux, sans voix'],
 	['lepourquoi', '🧐', 'Le pourquoi du quotidien', 'Ce que tout le monde vit sans savoir pourquoi, expliqué en icônes'],
 	['pixels', '🧩', 'Devine l’image en pixels', 'Une vraie photo découpée en carrés de plus en plus fins : trouve avant la fin, sans voix'],
 	['motion', '📐', 'Le graphique animé', 'Des formes, des mots et des chiffres qui bougent au rythme de la voix'],

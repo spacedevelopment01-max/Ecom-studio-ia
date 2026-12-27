@@ -910,12 +910,12 @@ def verifier_style(c, v, d, style, P):
             P.append({'gravite': 'a_corriger', 'quoi': f'l’issue de la course (« {gagnant} ») est écrite dans le titre ou le texte TikTok : ça gâche le suspense'})
         if ph.get('fin') and float(cfg.get('couverture', 0)) >= float(ph['fin']):
             P.append({'gravite': 'a_corriger', 'quoi': 'la couverture est prise après l’arrivée : elle montrerait qui a gagné'})
-    # la découpe : le nombre final de cubes ne se dit pas avant la fin (titre, texte TikTok), sinon plus rien à deviner
+    # la découpe : le nombre final de morceaux ne se dit pas avant la fin (titre, texte TikTok), sinon plus rien à deviner
     if style == 'decoupe':
         ph = lire_json(d / 'physique.json', {}) or {}; n = ph.get('cubes')
         pub = textes_de(v)
         if n and any(re.search(rf'\b{n}\b|\b{n // 1000}[  .]{n % 1000:03d}\b', str(pub.get(k, ''))) for k in ('titre', 'tiktok')):
-            P.append({'gravite': 'a_corriger', 'quoi': f'le nombre final de cubes ({n}) est écrit dans le titre ou le texte TikTok : il n’y a plus rien à deviner'})
+            P.append({'gravite': 'a_corriger', 'quoi': f'le nombre final de morceaux ({n}) est écrit dans le titre ou le texte TikTok : il n’y a plus rien à deviner'})
     # devine l'image en pixels : la réponse ne se dit pas avant la fin (titre, texte TikTok), et la couverture est prise avant elle
     if style == 'pixels':
         ph = lire_json(d / 'physique.json', {}) or {}
