@@ -38,7 +38,7 @@ describe.skipIf(!navigateur)("3.33 : les exemples de styles, dans un vrai naviga
         const avant = window.__attend();   // ce qu'un style précédent, retiré trop tôt, attendait encore
         flushSync(() => r.render(<Sequence key={n + '-' + t} from={Math.round(a * 30)}><X /></Sequence>));
         await Promise.all([...document.images].map((i) => i.decode().catch(() => {})));
-        if (/dossier|gravure|decryptage/.test(s)) for (let i = 0; i < 300 && window.__attend() > avant; i++) await new Promise((z) => setTimeout(z, 6));   // les papiers et les photos se peignent quand leurs images sont là
+        if (/dossier|gravure|decryptage|chaquepays/.test(s)) for (let i = 0; i < 900 && window.__attend() > avant; i++) await new Promise((z) => setTimeout(z, 6));   // les papiers, les photos et la Terre se peignent quand leurs images sont là
         return regarder(document.querySelector('[data-film]'));
       };
       window.boites = (motif) => { const L = [], w = document.createTreeWalker(document.getElementById('r'), NodeFilter.SHOW_TEXT), g = document.createRange(), m = new RegExp(motif);
