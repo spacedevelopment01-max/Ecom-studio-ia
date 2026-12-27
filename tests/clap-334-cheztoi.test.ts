@@ -168,6 +168,18 @@ describe.skipIf(!navigateur)("3.34 : l'endroit posé sur la ville, dans un vrai 
     expect(vus.join("\n")).toBe(""); expect(fautes).toEqual([]); expect(dits.filter((x) => !/clap-textes/.test(x))).toEqual([]);
   }, 170000);
 
+  it("sept lieux au même endroit : le plus ancien cède sa place, jamais deux panneaux l'un sur l'autre ; un lieu et sa distance arrivent toujours", async () => {
+    const N = ["Le grand marché", "La vieille ville", "Le port de plaisance", "La cathédrale", "Le stade", "L'université", "Le tribunal"], v = ronde.ville, places = Object.fromEntries(N.map((n, i) => [n, { lat: v.lat + 0.03 + 0.008 * i, lon: v.lon + 0.07 - 0.006 * i, km: 6 + i, ou: "ville", dedans: true }]));
+    const p = { ...RP, donnees: { ...ronde, lieux: { ...ronde.lieux, ...places } }, vols: [], explosion: undefined, vide: undefined, rayon: undefined, agrandie: undefined, photos: [], phrases: [{ texte: "Tout est dedans", t: 0, fin: 1.4 }], question: 20, fin: 23, lieux: N.map((n, i) => ({ nom: n, t: 1.6 + i * 2.4, etat: ["Évacué", 2.6 + i * 2.4], ...(i % 2 ? { mesure: 2.2 + i * 2.4 } : {}) })) };
+    const serres = [] as string[]; let partis = 0;
+    for (let i = 0; i < 7; i++) { const t = 3.4 + i * 2.4; await film(p, t); const X = (await textes()).filter((x) => x.x2 - x.x > 4 && x.y > 380 && x.y < 1390), dit = X.map((x) => x.t.toUpperCase()).join(" "); for (const m of N[i].toUpperCase().split(" ")) expect(dit, `${t} s : ${N[i]}`).toContain(m); if (i % 2) expect(dit).toContain(`${6 + i} KM`); if (i > 3 && !dit.includes("MARCHÉ")) partis++;
+      for (let a = 0; a < X.length; a++) for (let b = a + 1; b < X.length; b++) { const l = Math.min(X[a].x2, X[b].x2) - Math.max(X[a].x, X[b].x), h = Math.min(X[a].y2, X[b].y2) - Math.max(X[a].y, X[b].y); if (l > 6 && h > 6 && !N.some((n) => [X[a], X[b]].every((x) => n.toUpperCase().includes(x.t.trim().toUpperCase())))) serres.push(`${t.toFixed(1)} s : ${X[a].t} / ${X[b].t}`); } }
+    expect(serres.join("\n")).toBe(""); expect(partis).toBeGreaterThan(0); expect(fautes).toEqual([]);
+    // une phrase dite dès le début est déjà là, allumée, sur la toute première image
+    const zone = async (t: number) => { await film(p, t); const B = await photo(); let k = 0; for (let y = 440; y < 640; y += 2) for (let x = 140; x < 940; x += 2) { const i = (y * 1080 + x) * 3; if (B[i] > 200 && B[i + 1] > 120 && B[i + 2] < 120) k++; } return k; }, debut = await zone(0), apres = await zone(0.8);
+    expect(debut).toBeGreaterThan(1500); expect(Math.abs(debut - apres) / apres).toBeLessThan(0.25);
+  }, 120000);
+
   it("les falaises se voient du bon côté, que le contour tourne dans un sens ou dans l'autre ; une île garde son terrain, une évacuation montre la ville", async () => {
     const terreux = (B: Buffer) => { let k = 0; for (let y = 800; y < 1376; y += 2) for (let x = 100; x < 980; x += 2) { const i = (y * 1080 + x) * 3; if (B[i] > 120 && B[i] - B[i + 2] > 60 && B[i] - B[i + 1] > 25) k++; } return k; }, ecart = (A: Buffer, B: Buffer) => { let s = 0; for (let i = 0; i < A.length; i += 61) s += Math.abs(A[i] - B[i]); return s / (A.length / 61); };
     const vues = [] as Buffer[]; for (const j of [ile, ileInverse]) { await film({ ...IP, donnees: j }, 0.5); vues.push(await photo()); } expect(terreux(vues[0]), "les falaises de terre").toBeGreaterThan(4000); expect(ecart(vues[0], vues[1])).toBeLessThan(1.5);
