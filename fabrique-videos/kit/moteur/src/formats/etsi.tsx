@@ -363,7 +363,7 @@ export const Recif: React.FC<{ponte?: Anime; lune?: Anime; debut?: number; y?: n
 	// un banc qui traverse : chacun ondule et bat de la queue
 	const poisson = (i: number, loin: boolean) => { const sens = i % 5 < 3 ? 1 : -1, h = (loin ? 62 : 108) * (0.8 + 0.4 * hasard(i)), q = (film * (loin ? 0.045 : 0.07) * (0.8 + 0.4 * hasard(i + 4)) + hasard(i + 11)) % 1, px = sens > 0 ? -140 + 1360 * q : 1220 - 1360 * q, py = y - (loin ? 470 : 300) + 150 * (hasard(i + 21) - 0.5) + 16 * Math.sin(film * 1.6 + i), b = Math.sin(film * 9 + i * 2); return <div key={i} style={{position: 'absolute', left: px, top: py, opacity: loin ? 0.8 : 1, transform: `scaleX(${(-sens * (1 + 0.07 * b)).toFixed(3)}) skewY(${(2.4 * b).toFixed(2)}deg) rotate(${(4 * Math.sin(film * 1.3 + i)).toFixed(1)}deg)`}}><Emo e={['🐠', '🐟', '🐠', '🐡', '🐠'][i % 5]} taille={h} style={{position: 'absolute', left: -h / 2, top: -h / 2}} /></div>; };
 	return (
-		<g opacity={k}>
+		<g opacity={debut > 0 ? k : 1}>
 			{l > 0.01 && <g opacity={l}><Ici x={852} y={560}><Astre nom="lune" r={92} tourne={0} depart={8} lumiere={[-0.3, -0.3, 0.92]} ambiance={0.16} teinte={[1.02, 1.12, 1.2]} style={{transform: `scale(${(1 + 0.014 * Math.sin(film * 2.1)).toFixed(4)}, ${(1 + 0.02 * Math.sin(film * 1.6 + 1)).toFixed(4)}) skewX(${(1.6 * Math.sin(film * 1.3)).toFixed(2)}deg)`}} /></Ici></g>}
 			<Lieu nom="recif-loin" x={540} y={y - 10} s={1.02} heure={EAU_LOIN} />
 			<Ici>{[0, 1, 2, 3, 4, 5].map((i) => poisson(i + 20, true))}</Ici>
