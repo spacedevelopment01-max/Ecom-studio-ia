@@ -14,8 +14,10 @@ const D = fs.mkdtempSync(path.join(os.tmpdir(), "clap-img0-"));
 afterAll(() => fs.rmSync(D, { recursive: true, force: true }));
 const sharp = navigateur && createRequire(path.join(process.cwd(), "package.json"))("sharp");
 /** les styles en 3D et ceux qui lisent un calcul se regardent ailleurs (vrais rendus, tests/clap-333-calcules) */
-const STYLES = fs.readdirSync(path.join(KIT, "exemples/styles")).map((f) => f.replace(/\.tsx$/, "")).filter((s) => !["decoupe", "pixels", "decryptage", "course", "echappe", "descente", "illusion"].includes(s));
+const STYLES = fs.readdirSync(path.join(KIT, "exemples/styles")).map((f) => f.replace(/\.tsx$/, "")).filter((s) => !["decoupe", "pixels", "course", "echappe", "descente", "illusion"].includes(s));
 
+/** le lieu vu du ciel de l'exemple « décryptage », en petit (la vraie fiche est faite par outils/lieu.py, voir tests/clap-334-decryptage) */
+const LIEU = Buffer.from(JSON.stringify({ cote: 2048, loin: 4, metre: 3, rayon: 430, batiments: [{ h: 20, p: [[724, 724], [1324, 724], [1324, 1324], [724, 1324]], t: [[[874, 874], [1174, 874], [1174, 1174], [874, 1174]]] }] }));
 /** les contrôles, en deux moitiés (deux fichiers de test) : elles tournent en même temps, et les contrôles de Clap finissent plus tôt */
 export const premiereImage = (moitie: 0 | 1) => {
 describe.skipIf(!navigateur)("3.33 : les exemples de styles, dans un vrai navigateur", () => {
@@ -33,15 +35,16 @@ describe.skipIf(!navigateur)("3.33 : les exemples de styles, dans un vrai naviga
       window.voir = async (s, t) => {
         const Q = TOUS[s], n = Q.findLastIndex(([a, b]) => t >= a - 1e-6 && t < b), [a, , X] = Q[n]; window.__f = Math.round(t * 30);
         if (quoi !== s) { document.body.innerHTML = '<div id="r" data-film="1" style="position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:hidden;background:#000"></div>'; r = createRoot(document.getElementById('r')); quoi = s; }
+        const avant = window.__attend();   // ce qu'un style précédent, retiré trop tôt, attendait encore
         flushSync(() => r.render(<Sequence key={n + '-' + t} from={Math.round(a * 30)}><X /></Sequence>));
         await Promise.all([...document.images].map((i) => i.decode().catch(() => {})));
-        if (/dossier|gravure/.test(s)) for (let i = 0; i < 300 && window.__attend() > 0; i++) await new Promise((z) => setTimeout(z, 6));   // les papiers et les photos se peignent quand leurs images sont là
+        if (/dossier|gravure|decryptage/.test(s)) for (let i = 0; i < 300 && window.__attend() > avant; i++) await new Promise((z) => setTimeout(z, 6));   // les papiers et les photos se peignent quand leurs images sont là
         return regarder(document.querySelector('[data-film]'));
       };
       window.boites = (motif) => { const L = [], w = document.createTreeWalker(document.getElementById('r'), NodeFilter.SHOW_TEXT), g = document.createRange(), m = new RegExp(motif);
         for (let x = w.nextNode(); x; x = w.nextNode()) if (m.test(x.nodeValue)) { g.selectNodeContents(x); const q = g.getBoundingClientRect(), e = x.parentElement.getBoundingClientRect(); L.push({t: x.nodeValue, x: q.left, y: q.top, x2: q.right, y2: q.bottom, large: e.width}); } return L; };
       window.regarderNu = (html) => { document.body.innerHTML = '<div data-film="1" style="position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:hidden;background:#123">' + html + '</div>'; quoi = ''; return regarder(document.querySelector('[data-film]')); };`,
-    { servir: (u) => (/^courante\/.*\.(jpe?g|png|webp)$/.test(u) ? P[haute ? 1 : 0] : null) });
+    { servir: (u) => (/^courante\/.*\.(jpe?g|png|webp)$/.test(u) ? P[haute ? 1 : 0] : /carte\/assemblee\.json$/.test(u) ? LIEU : null) });
     o.p.on("pageerror", (e: any) => fautes.push(String(e))); o.p.on("console", (m: any) => { if (m.type() === "error" && !/404/.test(m.text())) fautes.push(m.text().slice(0, 300)); });
     await o.p.evaluate(() => (window as any).pret());
   }, 120000);

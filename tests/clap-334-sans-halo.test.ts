@@ -12,7 +12,7 @@ const D = fs.mkdtempSync(path.join(os.tmpdir(), "clap-halo-"));
 afterAll(() => fs.rmSync(D, { recursive: true, force: true }));
 const sharp = navigateur && createRequire(path.join(process.cwd(), "package.json"))("sharp");
 /** les styles en 3D et ceux qui lisent un calcul se regardent ailleurs (vrais rendus) */
-const STYLES = fs.readdirSync(path.join(KIT, "exemples/styles")).map((f) => f.replace(/\.tsx$/, "")).filter((s) => !["decoupe", "pixels", "decryptage", "course", "echappe", "descente", "illusion"].includes(s));
+const STYLES = fs.readdirSync(path.join(KIT, "exemples/styles")).map((f) => f.replace(/\.tsx$/, "")).filter((s) => !["decoupe", "pixels", "course", "echappe", "descente", "illusion"].includes(s));
 /** ceux qui ne sont pas encore refaits : cette liste ne peut que raccourcir */
 const A_REFAIRE = ["fondhypnotique"];
 

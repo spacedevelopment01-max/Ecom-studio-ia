@@ -21,8 +21,8 @@ export const Sequence = ({from = 0, durationInFrames = 1e9, layout, style, child
   if (f < 0 || f >= durationInFrames) return null; const x = React.createElement(Dedans.SequenceContext.Provider, {value: {cumulatedFrom: d, relativeFrom: from, durationInFrames: duree}}, React.createElement(Duree.Provider, {value: duree}, React.createElement(Decalage.Provider, {value: d + from}, children))); return layout === 'none' ? x : React.createElement('div', {style: {...plein, ...style}}, x); };
 export const Freeze = ({frame, children}) => { const vrai = window.__f || 0; return React.createElement(Decalage.Provider, {value: vrai - frame}, children); };
 export const getInputProps = () => ({}); export const Audio = () => null; export const Loop = ({children}) => children; export const staticFile = (f) => '/' + f;
-const PRISES = new Set(); let prise = 0; window.__attend = () => PRISES.size;   // ce que le vrai montage attendrait avant de prendre l'image (des photos, des polices)
-export const delayRender = () => { PRISES.add(++prise); return prise; }; export const continueRender = (h) => { PRISES.delete(h); }; export const cancelRender = (e) => { window.__faute = String(e); };
+const PRISES = new Map(); let prise = 0; window.__attend = () => PRISES.size; window.__attendus = () => [...PRISES.values()];   // ce que le vrai montage attendrait avant de prendre l'image (des photos, des polices)
+export const delayRender = (nom) => { PRISES.set(++prise, String(nom || '?')); return prise; }; export const continueRender = (h) => { PRISES.delete(h); }; export const cancelRender = (e) => { window.__faute = String(e); };
 export const Img = ({src, style, ...p}) => React.createElement('img', {src, style, ...Object.fromEntries(Object.entries(p).filter(([k]) => k.startsWith('data-')))});
 const film = ({style}) => React.createElement('div', {'data-video': 1, style: {background: '#3a6b8c', ...style}}); export const OffthreadVideo = film, Video = film, Html5Video = film;
 export const getRemotionEnvironment = () => ({isRendering: true, isStudio: false, isPlayer: false});`;

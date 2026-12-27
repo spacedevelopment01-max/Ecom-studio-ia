@@ -203,6 +203,12 @@ def absents(code):
             L.append({'quoi': c, 'nom': nom, 'proches': proches(nom, familles)})
     return L
 
+def lieux_absents(code, medias):
+    """les lieux vus du ciel que plans.tsx demande (<CarteDuCiel lieu="…">) et que outils/lieu.py n'a pas encore préparés : une phrase par lieu"""
+    code = re.sub(r'/\*.*?\*/|(?<![:\'"`])//[^\n]*', '', code, flags=re.S)
+    noms = dict.fromkeys(m.group(1) for m in re.finditer(r'<CarteDuCiel\b[^>]*?\blieu=\{?["\']([^"\']+)["\']', code))
+    return [f'le lieu « {n} » n’est pas prêt : python3 outils/lieu.py <dossier> "<nom du lieu, ville>" --nom {n}' for n in noms if not medias or not (pathlib.Path(medias) / 'carte' / f'{n}.json').is_file()]
+
 # ——— ce que le moteur a cherché sans le trouver pendant un rendu (moteur/src/absents.ts) : une ligne « [clap-absents] {…} » par nom
 VUS = {}
 def entendre(ligne):
@@ -259,8 +265,8 @@ def main():
     if '--verifier' in A:
         D = pathlib.Path((suite('--verifier') or ['.'])[0]); f = D / 'plans.tsx' if D.is_dir() else D
         if not f.is_file(): sys.exit(f'Pas de plans.tsx dans {D}.')
-        L = absents(f.read_text(encoding='utf-8'))
-        print('\n'.join('- ' + phrase(x) + '.' for x in L) if L else 'Tous les noms de plans.tsx existent.'); sys.exit(1 if L else 0)
+        code = f.read_text(encoding='utf-8'); L = ['- ' + phrase(x) + '.' for x in absents(code)] + (['- ' + x for x in lieux_absents(code, D / 'medias')] if D.is_dir() else [])
+        print('\n'.join(L) if L else 'Tous les noms de plans.tsx existent.'); sys.exit(1 if L else 0)
     if '--liste' in A:
         g = (suite('--liste') or [''])[0]; G = FAMILLES.get(g.lower(), g)
         if G not in repertoire()['genres']: sys.exit('Familles : ' + ', '.join(FAMILLES))

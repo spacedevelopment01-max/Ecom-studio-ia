@@ -3,7 +3,7 @@
 // sources sérieuses, chaque image avec sa source écrite en bas, les vraies photos seulement de personnes publiques dans leur
 // rôle public (Wikimédia Commons, licence libre, auteur et licence recopiés de medias.json), jamais retouchées.
 // config.json : "sousTitres": "bas", "sousTitresTaille": "petit". Les temps viennent de phrases.txt (secondes de la vidéo).
-// La carte vue du ciel : python3 outils/carte.py <dossier> '…' (medias/carte/) ; les photos : outils/medias.py --commons.
+// Le lieu vu du ciel : python3 outils/lieu.py <dossier> "Palais Bourbon, Paris" --nom assemblee ; les photos : outils/medias.py --commons.
 import React from 'react';
 import {PlanDecryptage, TitreDec, CarteDuCiel, GrandNumero, TexteOfficiel, Hemicycle, FichePersonne, GrandChiffre, Compteur, ListeCoches,
 	LivreSalle, PorteSalle} from '../formats/decryptage';
@@ -15,21 +15,20 @@ const T = {livre: 3.01, numero: 5.09, article: 6.96, texte: 8.76, engage: 9.39, 
 	borne: 19.18, reforme: 22.15, age: 23.28, vote: 25.8, n278: 27.93, fallait: 29.62, manque: 30.86, compteur: 31.95, rocard: 34.64, vingthuit: 36.07, rocard2: 36.89,
 	limite: 39.98, budgets: 41.78, unSeul: 42.28, fin: 44.01, duree: 48.0};
 const r = (x: number, a: number) => x - a;   // un moment de la vidéo, en temps du plan qui commence à a
-const IGN = 'Photo aérienne : IGN, Licence Ouverte', CONST = 'Texte : Constitution de 1958, art. 49 (Légifrance)', AN = 'Source : Assemblée nationale, scrutin du 20 mars 2023';
-const BORNE = 'Photo : European Parliament, CC BY 2.0, Wikimedia Commons', ROCARD = 'Photo : Roland Godefroy, CC BY 3.0, Wikimedia Commons', CLAP3D = 'Image en 3D : Clap';
+const IGN = 'Photo aérienne et bâtiments : IGN, Licence Ouverte', CONST = 'Texte : Constitution de 1958, art. 49 (Légifrance)', AN = 'Source : Assemblée nationale, scrutin du 20 mars 2023';
+const BORNE = 'Photo : Benoît Granier (gouvernement.fr), Licence Ouverte 2.0', ROCARD = 'Photo de 1991 : Jean Weber / INRA, CC BY 2.0', CLAP = 'Illustration : Clap';
 const COMPTE = 'Sources : Assemblée nationale, vie-publique.fr';
 
 export const PLANS: [number, number, React.FC][] = [
 	// l'accroche : à l'image 0, le lieu déjà là, son contour doré qui monte, et l'enjeu écrit (« une loi adoptée sans vote »)
 	[0, T.livre, () => (
 		<PlanDecryptage {...CADRE} chapitre={0} image={1} tag="PARIS · 7e" credit={IGN}>
-			<CarteDuCiel image="medias/carte/bourbon.jpg" contour={[[1030, 945], [1175, 930], [1260, 1045], [1255, 1170], [1145, 1165], [1140, 1070], [1045, 1065]]} centre={[1150, 1050]}
-				nom="ASSEMBLÉE NATIONALE" sous="PALAIS BOURBON · PARIS · 577 DÉPUTÉS" d={T.livre} />
+			<CarteDuCiel lieu="assemblee" nom="ASSEMBLÉE NATIONALE" sous="PALAIS BOURBON · PARIS · 577 DÉPUTÉS" d={T.livre} />
 			<TitreDec a={-1} texte="UNE LOI ADOPTÉE SANS VOTE" y={260} taille={66} />
 		</PlanDecryptage>
 	)],
 	[T.livre, T.numero, () => (
-		<PlanDecryptage {...CADRE} chapitre={0} image={2} tag="CONSTITUTION" credit={CLAP3D}>
+		<PlanDecryptage {...CADRE} chapitre={0} image={2} tag="CONSTITUTION" credit={CLAP}>
 			<LivreSalle titre="Constitution" sous="de la République française" bas="4 octobre 1958" grand="49.3" />
 			<TitreDec a={0.2} texte="ÉCRIT DANS LA CONSTITUTION" y={1150} taille={56} />
 		</PlanDecryptage>
@@ -50,8 +49,8 @@ export const PLANS: [number, number, React.FC][] = [
 		</PlanDecryptage>
 	)],
 	[T.porte, T.majorite, () => (
-		<PlanDecryptage {...CADRE} chapitre={1} image={5} tag="LA SEULE PORTE" credit={CLAP3D}>
-			<PorteSalle plaque="Motion de censure" ouvre={r(T.renverser, T.porte)} />
+		<PlanDecryptage {...CADRE} chapitre={1} image={5} tag="LA SEULE PORTE" credit={CLAP}>
+			<PorteSalle plaque="Motion de censure" ouvre={r(T.renverser, T.porte) - 0.45} />
 			<TitreDec a={r(T.renverser, T.porte)} texte="RENVERSER LE GOUVERNEMENT" y={1180} taille={56} />
 		</PlanDecryptage>
 	)],
@@ -85,7 +84,7 @@ export const PLANS: [number, number, React.FC][] = [
 	)],
 	[T.rocard, T.rocard2, () => (
 		<PlanDecryptage {...CADRE} chapitre={3} image={11} tag="ARCHIVE" credit={ROCARD}>
-			<FichePersonne photo="rocard-c1.jpg" nom="MICHEL ROCARD" fonction="PREMIER MINISTRE · 1988 – 1991" archive="ARCHIVE"
+			<FichePersonne photo="rocard-c1.jpg" nom="MICHEL ROCARD" fonction="PREMIER MINISTRE · 1988 – 1991" archive="ARCHIVE" cadrage="50% 12%"
 				lignes={[['49.3 UTILISÉS', '28 FOIS', r(T.vingthuit, T.rocard)], ['RECORD', 'TOUJOURS PAS BATTU', r(T.vingthuit, T.rocard) + 0.6]]} />
 		</PlanDecryptage>
 	)],
@@ -103,7 +102,7 @@ export const PLANS: [number, number, React.FC][] = [
 	)],
 	// la chute : retour au livre, la caméra recule
 	[T.fin, T.duree, () => (
-		<PlanDecryptage {...CADRE} chapitre={4} image={14} tag="CONSTITUTION" credit={CLAP3D}>
+		<PlanDecryptage {...CADRE} chapitre={4} image={14} tag="CONSTITUTION" credit={CLAP}>
 			<LivreSalle titre="Constitution" sous="de la République française" bas="4 octobre 1958" grand="49.3" cles={[[0, [1.7, 2.3, 2.6]], [5, [4.4, 3.8, 6.0]]]} cible={[0, 0.6, 0]} />
 			<TitreDec a={0.3} texte="L'ARME EST TOUJOURS LÀ" y={1160} taille={64} />
 		</PlanDecryptage>

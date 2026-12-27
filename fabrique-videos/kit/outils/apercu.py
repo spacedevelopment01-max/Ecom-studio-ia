@@ -37,9 +37,9 @@ def lots(paires, medias=None):
     for src, out in paires:
         med = pathlib.Path(medias).resolve() if medias else src.parent / 'medias'
         med = med if med.is_dir() else None
-        # 3.29 : une image en 3D (le style « Le décryptage » a des décors en 3D) : rendu logiciel, comme au montage
+        # 3.29 : une image en 3D : rendu logiciel, comme au montage
         # (les deux sortes de guillemets, comme outils/rendu.py : écrit avec des guillemets doubles, l'aperçu en 3D sortait vide)
-        gl = ['--gl=swangle'] if re.search(r"""(modules/3d|formats/(decoupe|pixels|decryptage))['"]""", src.read_text(encoding='utf-8')) else []
+        gl = ['--gl=swangle'] if re.search(r"""(modules/3d|formats/(decoupe|pixels))['"]""", src.read_text(encoding='utf-8')) else []
         l = L[-1] if L else None
         if l and not gl and not l['gl'] and (med is None or l['med'] in (None, med)): l['paires'].append((src, out)); l['med'] = l['med'] or med
         else: L.append({'med': med, 'gl': gl, 'paires': [(src, out)]})
@@ -89,6 +89,7 @@ def main():
     if absents: sys.exit('Dessin introuvable : ' + ', '.join(absents))
     # 3.34 : une pièce du décor ou un lieu qui n'existe pas laisserait un trou dans l'image : dit tout de suite, avec les plus proches
     trous = [f'- {s.name}, ' + objets.phrase(x) + '.' for s, _ in paires for x in objets.absents(s.read_text(encoding='utf-8'))]
+    trous += [f'- {s.name}, {x}' for s, _ in paires for x in objets.lieux_absents(s.read_text(encoding='utf-8'), opt.get('--medias') or s.parent / 'medias')]
     if trous: sys.exit('Ce dessin demande ce que Clap n’a pas :\n' + '\n'.join(trous) + '\nCorrige ces noms (python3 outils/objets.py --chercher "<mot>" --style <style> trouve le bon), puis refais l’image.')
     systeme.tour_moteur(paires[0][1].parent)   # un travail à la fois dans l'atelier du moteur
     if '--compte' in opt:

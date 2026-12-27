@@ -124,7 +124,7 @@ export const lettresVives = (texte: string, e: Ecriture, f: Fonte = {}): Lettres
 export type Gravure = {texte: string; x: number; y: number; e: Ecriture; aligne?: 'gauche' | 'centre' | 'droite'; encre?: string};
 /** une plaque de métal et ses mots gravés, peinte en une fois */
 export const plaqueGravee = (l: number, h: number, G: Gravure[], f: Fonte & {rayon?: number; vis?: number; graine?: number} = {}): PieceMetal => {
-	const p = plaqueMetal(l, h, f), cle = `${p.cle}|${JSON.stringify(G)}`, c = uneToile(cle, p.c.width, p.c.height, (g) => { g.drawImage(p.c, 0, 0); g.translate(p.x, p.y); for (const q of G) graver(g, q.texte, q.x, q.y, q.e, {centre: (q.aligne || 'centre') === 'centre', droite: q.aligne === 'droite', ...(q.encre ? {encre: q.encre} : f.metal === 'bronze' ? {encre: '#080402'} : {})}); }); return {...p, cle, c};
+	const p = plaqueMetal(l, h, f), cle = `${p.cle}|${JSON.stringify(G)}`, c = uneToile(cle, p.c.width, p.c.height, (g) => { g.drawImage(p.c, 0, 0); g.translate(p.x, p.y); for (const q of G) graver(g, q.texte, q.x, q.y, q.e, {centre: (q.aligne || 'centre') === 'centre', droite: q.aligne === 'droite', ...(q.encre ? {encre: q.encre} : f.metal === 'bronze' ? {encre: '#f6e8c6', jour: 'rgba(0,0,0,.35)'} : {})}); }); return {...p, cle, c};
 };
 /** une plaque de laque noire dans son filet de laiton : ce qu'on y pose (des lettres de métal) se détache toujours */
 export const laqueNoire = (l: number, h: number, {filet = 6, vis: v = 0, graine = 1, ep = 10, ombre = 22}: {filet?: number; vis?: number; graine?: number; ep?: number; ombre?: number} = {}): PieceMetal => {
@@ -142,8 +142,10 @@ export const laqueNoire = (l: number, h: number, {filet = 6, vis: v = 0, graine 
 /** coupe un texte en lignes qui tiennent dans `largeur` : chaque ligne avec la place de ses mots */
 export const couper = (texte: string, e: Ecriture, largeur: number): {l: number; mots: {texte: string; x: number; l: number}[]}[] => {
 	const g = uneToile('mesure-metal', 4, 4, () => undefined).getContext('2d')!; regler(g, e); const W = (x: string) => g.measureText(x).width - (e.serre || 0), R: {l: number; mots: {texte: string; x: number; l: number}[]}[] = [];
-	for (const bout of texte.split('\n')) { let ligne = ''; for (const m of bout.split(' ').filter(Boolean)) { const essai = ligne ? `${ligne} ${m}` : m, l = W(essai); if (ligne && l > largeur) { ligne = m; R.push({l: W(m), mots: [{texte: m, x: 0, l: W(m)}]}); } else { const x = ligne ? l - W(m) : 0; if (!ligne) R.push({l, mots: []}); ligne = essai; const L = R[R.length - 1]; L.l = l; L.mots.push({texte: m, x, l: W(m)}); } } }
+	for (const bout of lier(texte).split('\n')) { let ligne = ''; for (const m of bout.split(' ').filter(Boolean)) { const essai = ligne ? `${ligne} ${m}` : m, l = W(essai); if (ligne && l > largeur) { ligne = m; R.push({l: W(m), mots: [{texte: m, x: 0, l: W(m)}]}); } else { const x = ligne ? l - W(m) : 0; if (!ligne) R.push({l, mots: []}); ligne = essai; const L = R[R.length - 1]; L.l = l; L.mots.push({texte: m, x, l: W(m)}); } } }
 	return R;
 };
 /** une graine à partir d'un texte (deux plaques n'ont jamais les mêmes vis) */
 export const graineMetal = graineDe;
+/** ce qui ne se sépare jamais en fin de ligne : « 15 000 euros », « 23 % », « quoi ? », « n° 3 » (des espaces qui ne se coupent pas) */
+export const lier = (x: string): string => x.replace(/(\d) (?=\d{3}(?!\d))/g, '$1\u00a0').replace(/(\d) (?=(?:%|€|euros?|ans?|mois|jours?|fois|voix|km|m|kg|millions?|milliards?)(?![\wÀ-ÿ]))/gi, '$1\u00a0').replace(/ (?=[:;!?»%€])/g, '\u00a0').replace(/« /g, '«\u00a0').replace(/(n°|art\.|p\.) /gi, '$1\u00a0');

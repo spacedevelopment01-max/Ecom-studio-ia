@@ -2153,7 +2153,7 @@ function bandeaux() {
 /** 3.29 : les styles en 3D (découpe, pixels, décryptage) quand le moteur vidéo de cet ordinateur n'arrive pas à les monter
  *  (E.moteur.styles_3d === false ; null ou true : rien ne change). Clap refuse alors d'écrire une vidéo dans ce style : la page
  *  le dit avant, et ne laisse pas partir la demande. */
-const STYLES_3D = ['decoupe', 'pixels', 'decryptage'];
+const STYLES_3D = ['decoupe', 'pixels'];
 // 3.34 : les styles dont les dessins sont modelés : la chaîne choisit de quoi ils sont faits (le présentateur a sa matière à lui, dans son atelier)
 const STYLES_MODELES = ['dessin', 'miniserie', 'bonhommes', 'lepourquoi', 'dessinvie'];
 const MATIERES = [['pate', 'Pâte à modeler'], ['feutrine', 'Feutrine'], ['laine', 'Laine'], ['bois', 'Bois'], ['papier', 'Papier'], ['vinyle', 'Vinyle']];
@@ -2197,7 +2197,7 @@ function choixStyleIdee(x) {
 	const L = STYLES.filter((s) => s[0] === x.style || ((E.styles || []).includes(s[0]) && ok(s[0])));
 	if (L.length < 2) return '';
 	// 3.29 : un style en 3D que cet ordinateur ne sait pas monter est dit, et ne se choisit pas
-	const pas3d = (id) => E.moteur?.styles_3d === false && ['decoupe', 'pixels', 'decryptage'].includes(id);
+	const pas3d = style3dImpossible;
 	return `<select class="champ" style="padding:6px 8px;font-size:13px;width:auto;min-width:0" aria-label="Le style de cette vidéo" onchange="G.style_idee = {...(G.style_idee || {}), ['${h(x.id)}']: this.value}">${L.map(([id, , n]) => `<option value="${id}" ${pris === id ? 'selected' : ''}${pas3d(id) ? ' disabled' : ''}>${h(n)}${pas3d(id) ? ' (ne se monte pas sur cet ordinateur)' : ''}</option>`).join('')}</select>`;
 }
 const besoinPixabay = (style) => !E.cle_pixabay?.enregistree && IMAGES_REELLES.includes(style);

@@ -198,13 +198,13 @@ describe("Clap 3.29 : les styles en 3D sur un ordinateur qui ne sait pas les mon
   const f = (m: any) => new Function("resultatMoteur", "versionClap", entre(S, "const STYLES_3D = ", "function etatMoteur()") + "\nreturn {style3dImpossible, STYLE_3D_NEUF, STYLE_3D_VIDEO};")(() => m, () => "3.29");
   it("refusés seulement quand l'essai en 3D a vraiment échoué avec cette version", () => {
     const non = f({ version: "3.29", styles_3d: false });
-    for (const s of ["decoupe", "pixels", "decryptage"]) expect(non.style3dImpossible(s)).toBe(true);
-    for (const s of ["dessin", "quiz", "", null, undefined]) expect(non.style3dImpossible(s)).toBe(false);
-    expect(f({ version: "3.29", styles_3d: true }).style3dImpossible("decryptage")).toBe(false);
-    expect(f({ version: "3.29", styles_3d: null }).style3dImpossible("decryptage")).toBe(false);   // pas encore essayé
-    expect(f({ version: "3.29" }).style3dImpossible("decryptage")).toBe(false);
-    expect(f({ version: "3.28", styles_3d: false }).style3dImpossible("decryptage")).toBe(false);   // l'essai d'une autre version ne vaut plus
-    expect(f(null).style3dImpossible("decryptage")).toBe(false);
+    for (const s of ["decoupe", "pixels"]) expect(non.style3dImpossible(s)).toBe(true);
+    for (const s of ["dessin", "quiz", "decryptage", "", null, undefined]) expect(non.style3dImpossible(s)).toBe(false);
+    expect(f({ version: "3.29", styles_3d: true }).style3dImpossible("pixels")).toBe(false);
+    expect(f({ version: "3.29", styles_3d: null }).style3dImpossible("pixels")).toBe(false);   // pas encore essayé
+    expect(f({ version: "3.29" }).style3dImpossible("pixels")).toBe(false);
+    expect(f({ version: "3.28", styles_3d: false }).style3dImpossible("pixels")).toBe(false);   // l'essai d'une autre version ne vaut plus
+    expect(f(null).style3dImpossible("pixels")).toBe(false);
     expect(non.STYLE_3D_VIDEO).toMatch(/Rien n’est payé\./);
     expect(non.STYLE_3D_NEUF).toMatch(/Choisis un autre style/);
   });
@@ -277,9 +277,10 @@ print(json.dumps({'r': r, 'ffmpeg': moteur.MESSAGES['ffmpeg']}))`));
   });
   it("l'aperçu d'une image en 3D passe en rendu logiciel, écrit avec l'une ou l'autre sorte de guillemets", () => {
     const A = lire("outils/apercu.py");
-    expect(A).toContain(`gl = ['--gl=swangle'] if re.search(r"""(modules/3d|formats/(decoupe|pixels|decryptage))['"]""", src.read_text(encoding='utf-8')) else []`);
-    const re = /(modules\/3d|formats\/(decoupe|pixels|decryptage))['"]/;
-    expect(re.test(`import {X} from "../formats/decryptage";`)).toBe(true);
+    expect(A).toContain(`gl = ['--gl=swangle'] if re.search(r"""(modules/3d|formats/(decoupe|pixels))['"]""", src.read_text(encoding='utf-8')) else []`);
+    const re = /(modules\/3d|formats\/(decoupe|pixels))['"]/;
+    expect(re.test(`import {X} from "../formats/pixels";`)).toBe(true);
+    expect(re.test(`import {X} from "../formats/decryptage";`)).toBe(false);   // 3.34 : ses décors sont calculés d'avance
     expect(re.test(`import {X} from '../modules/3d';`)).toBe(true);
     expect(re.test(`import {X} from '../formats/quiz';`)).toBe(false);
     expect(A).toMatch(/^import .*\bre\b/m);

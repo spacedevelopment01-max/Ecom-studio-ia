@@ -430,15 +430,17 @@ def main():
     inconnus = objets.absents((M / 'src' / 'courante' / 'plans.tsx').read_text(encoding='utf-8'))
     if inconnus: sys.exit('plans.tsx demande ce que Clap n’a pas :\n' + '\n'.join('- ' + objets.phrase(x) + '.' for x in inconnus)
         + '\nCorrige ces noms (python3 outils/objets.py --chercher "<mot>" --style <style> trouve le bon), puis relance le rendu.')
+    lieux = objets.lieux_absents((M / 'src' / 'courante' / 'plans.tsx').read_text(encoding='utf-8'), D / 'medias')
+    if lieux: sys.exit('Il manque un lieu vu du ciel :\n' + '\n'.join('- ' + x for x in lieux) + '\nPuis relance le rendu.')
     # 3.31 : seules les erreurs des dessins de la vidéo arrêtent le rendu (voir systeme.verifier_dessins)
     if not systeme.verifier_dessins(M): sys.exit('Les dessins de la vidéo (src/courante/) ont des erreurs : corrige-les (voir ci-dessus), puis relance le rendu.')
     nav = [f'--browser-executable={os.environ["NAVIGATEUR"]}'] if os.environ.get('NAVIGATEUR') else []
-    # une vidéo en 3D (nouveauté « 3d », ou les styles « La découpe satisfaisante », « Devine l'image en pixels » et
-    # « Le décryptage ») : rendu logiciel, qui marche sur tous les ordinateurs, même sans carte graphique
+    # une vidéo en 3D (nouveauté « 3d », ou les styles « La découpe satisfaisante » et « Devine l'image en pixels ») :
+    # rendu logiciel, qui marche sur tous les ordinateurs, même sans carte graphique
     pt = (D / 'plans.tsx').read_text(encoding='utf-8')
     # 3.29 : entre guillemets simples ou doubles (avant, seuls les simples comptaient : un import écrit avec des doubles était
     # rendu sans le rendu logiciel, et la 3D sortait noire ou plantait sur un ordinateur sans carte graphique)
-    trois_d = bool(re.search(r"""(modules/3d|formats/(decoupe|pixels|decryptage))['"]""", pt))
+    trois_d = bool(re.search(r"""(modules/3d|formats/(decoupe|pixels))['"]""", pt))
     rythme = [f'--concurrency={systeme.concurrence(3)}', '--gl=swangle'] if trois_d else [f'--concurrency={systeme.concurrence(4)}']
     if '--sans-musique' in sys.argv:
         V = D / 'video.mp4'

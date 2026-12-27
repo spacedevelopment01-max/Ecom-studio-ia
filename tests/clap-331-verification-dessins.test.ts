@@ -27,16 +27,16 @@ print(json.dumps({'ok': ok, 'journal': L}))`], { encoding: "utf8" });
 
 describe("Clap 3.31 : seules les erreurs du dessin lui-même arrêtent une image ou un montage", () => {
   it("une erreur dans un format de Clap (un style en 3D) : on le dit, on le note au journal, et on continue", () => {
-    const r = verifier("src/formats/decryptage.tsx(14,10): error TS2305: Module '\"@react-three/fiber\"' has no exported member 'useThree'.\n", 2);
+    const r = verifier("src/formats/pixels.tsx(14,10): error TS2305: Module '\"@react-three/fiber\"' has no exported member 'useThree'.\n", 2);
     expect(r.ok).toBe(true);
-    expect(r.sortie).toContain("des fichiers de Clap ne se vérifient pas sur cet ordinateur (src/formats/decryptage.tsx)");
+    expect(r.sortie).toContain("des fichiers de Clap ne se vérifient pas sur cet ordinateur (src/formats/pixels.tsx)");
     expect(r.sortie).toContain("ce dessin-ci n’a aucune erreur, je continue");
-    expect(r.journal[0]).toContain("src/formats/decryptage.tsx");
+    expect(r.journal[0]).toContain("src/formats/pixels.tsx");
     expect(r.journal[0]).toContain("TS2305");
   });
   it("une erreur dans le dessin (src/courante/) arrête, avec le message de TypeScript", () => {
     for (const f of ["src/courante/apercu.tsx", "src\\courante\\plans.tsx", "src/courante/style/propositions/1.tsx"]) {
-      const r = verifier(`${f}(3,1): error TS2304: Cannot find name 'Rond'.\nsrc/formats/decryptage.tsx(14,10): error TS2305: x\n`, 2);
+      const r = verifier(`${f}(3,1): error TS2304: Cannot find name 'Rond'.\nsrc/formats/pixels.tsx(14,10): error TS2305: x\n`, 2);
       expect(r.ok, f).toBe(false);
       expect(r.sortie, f).toContain("Cannot find name 'Rond'");
     }

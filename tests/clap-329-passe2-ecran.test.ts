@@ -539,7 +539,8 @@ describe("Clap 3.29, écran : les styles en 3D quand cet ordinateur ne sait pas 
   const sans3d = (modif?: (e: any) => void) => base((e) => { e.styles = ["dessin", "decoupe", "pixels"]; e.moteur.styles_3d = false; modif?.(e); });
   it("« Nouvelle prise » : les trois styles sont grisés avec la raison, et la demande ne part pas", async () => {
     const o = await ouvrir(sans3d());
-    for (const id of ["decoupe", "pixels", "decryptage"]) expect(o.lire(`style3dImpossible(${JSON.stringify(id)})`), id).toBe(true);
+    for (const id of ["decoupe", "pixels"]) expect(o.lire(`style3dImpossible(${JSON.stringify(id)})`), id).toBe(true);
+    expect(o.lire("style3dImpossible('decryptage')")).toBe(false);   // 3.34 : ses décors sont calculés d'avance, il se monte partout
     expect(o.lire("style3dImpossible('dessin')")).toBe(false);
     o.G.prise_ouverte = true; o.G.prise_style = "decoupe";
     const h = o.lire("prise()") as string;

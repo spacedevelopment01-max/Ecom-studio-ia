@@ -1,12 +1,13 @@
 # 🗃️ « Le décryptage » (`decryptage`)
 
 Une règle, une institution, une décision ou un grand événement public **expliqué comme un dossier d'archives**, en noir et
-or : un cadre fixe (le sujet écrit en haut de la première à la dernière image, les chapitres et leur barre qui avance en
-bas, la source de chaque image écrite en dessous, le numéro de l'image), et des plans qui montrent au lieu de raconter : le
-lieu vu du ciel avec son contour doré qui monte en relief, le grand numéro, le texte officiel dont les mots se surlignent
-quand la voix les dit, le tampon, l'hémicycle qui se remplit siège par siège, la fiche d'une personne publique, le grand
-chiffre qui change, le compteur, la liste cochée, la citation de presse datée, et deux décors en 3D (le livre sur ses
-marches dans une salle à colonnes, la porte immense qui s'entrouvre). Aucune clé Pixabay.
+or, dans de vraies matières : le marbre noir, le cuir, la boiserie, des lettres et des plaques de laiton vissées, du papier
+officiel. Un cadre fixe (le sujet en haut de la première à la dernière image, les chapitres et leur barre qui avance en bas,
+la source de chaque image écrite en dessous, le numéro de l'image), et des plans qui montrent au lieu de raconter : le lieu
+vu du ciel dont **les vrais bâtiments sortent de terre en laiton**, le grand numéro en métal massif, le texte officiel que le
+feutre surligne quand la voix le dit, le tampon de bois, l'assemblée qui s'allume siège par siège, la photo d'une personne
+publique dans son cadre, le chiffre qui change sur un panneau à palettes, le compteur et ses lingots, la liste qui se coche,
+la coupure de presse datée, le grand livre et la porte monumentale qui s'entrouvre. Aucune clé Pixabay.
 Composants : `moteur/src/formats/decryptage.tsx`. Exemple complet : `exemples/styles/decryptage.tsx` (le 49.3).
 
 ## Choisir le sujet
@@ -24,8 +25,9 @@ Composants : `moteur/src/formats/decryptage.tsx`. Exemple complet : `exemples/st
 - **Chaque fait dans deux sources sérieuses** (le texte officiel lui-même, l'institution, la presse sérieuse) ; un chiffre
   qui varie s'écrit « environ » ; ce qui est discuté se dit comme discuté. Jamais un chiffre sur les gens inventé.
 - **Chaque image dit sa source** en bas du cadre (`credit` de `<PlanDecryptage>`, obligatoire) : « Photo : auteur, licence,
-  Wikimedia Commons », « Photo aérienne : IGN, Licence Ouverte », « Texte : Constitution de 1958, art. 49 (Légifrance) »,
-  « Source : Assemblée nationale, scrutin du 20 mars 2023 », « Image en 3D : Clap ».
+  Wikimedia Commons », « Photo aérienne et bâtiments : IGN, Licence Ouverte »,
+  « Texte : Constitution de 1958, art. 49 (Légifrance) », « Source : Assemblée nationale, scrutin du 20 mars 2023 »,
+  « Illustration : Clap » pour le livre et la porte.
 - **Les vrais visages : seulement des personnes publiques, dans leur rôle public** (une Première ministre, un président,
   un juge d'une cour suprême, un sportif dans sa compétition). Seulement de **vraies photos sous licence libre**, prises avec
   `python3 outils/medias.py <dossier> --commons "<son nom seul>"` (« Élisabeth Borne », jamais suivi de sa fonction) :
@@ -53,7 +55,7 @@ Composants : `moteur/src/formats/decryptage.tsx`. Exemple complet : `exemples/st
 
 ## Le début
 
-- **Image 0** : la pièce du dossier **déjà là** (le lieu vu du ciel avec son contour doré, le grand numéro, le texte officiel), et l'enjeu en 3 à 6 mots entre deux filets dorés (`<TitreDec a={-1}>` : « UNE LOI ADOPTÉE SANS VOTE »).
+- **Image 0** : la pièce du dossier **déjà là** (le lieu vu du ciel et ses bâtiments de laiton, le grand numéro, le texte officiel), et l'enjeu en 3 à 6 mots sur sa plaque noire (`<TitreDec a={-1}>` : « UNE LOI ADOPTÉE SANS VOTE »).
 - **Première phrase** : le paradoxe, dit comme un pote (« En France, une loi peut passer sans que les députés votent »).
 - **Juste après** : la pièce qui prouve que c'est vrai (le texte exact, le numéro, la date).
 - **Leviers** : `curiosite`, `renversement`, `enjeu`, `toi`. **Le piège** : ouvrir sur un cours (« L'article 49 alinéa 3 de la Constitution dispose… »).
@@ -63,34 +65,49 @@ Composants : `moteur/src/formats/decryptage.tsx`. Exemple complet : `exemples/st
 - **`<PlanDecryptage {...CADRE} chapitre image tag credit>`** sur **chaque** plan : `CADRE` = {sujet, chapitres}, le même
   pour toute la vidéo ; `chapitre` = l'index du chapitre en cours (la barre avance) ; `image` = 1, 2, 3… ; `tag` = deux ou
   trois mots en haut à droite (« ARTICLE 49 », « ARCHIVE », « VOTE ») ; `credit` = la source de ce qu'on voit.
-- **Zones** : contenu entre y = 260 et y = 1480 ; rien au-dessus du titre du sujet (y = 172) ni sous la barre des
-  chapitres (y = 1548). `"sousTitres": "bas"` et `"sousTitresTaille": "petit"` dans `config.json`.
+- **Zones** : contenu entre y = 270 et y = 1385 (les sous-titres passent entre 1400 et 1510) ; rien au-dessus de la plaque du
+  sujet (y = 230) ni sous celle des chapitres (y = 1550). `"sousTitres": "bas"` et `"sousTitresTaille": "petit"` dans
+  `config.json`.
+- **Le lieu : `python3 outils/lieu.py <dossier> "Palais Bourbon, Paris" --nom assemblee`** (gratuit, sans clé). En France,
+  l'IGN donne la photo aérienne, la forme exacte et la hauteur de chaque bâtiment : il suffit du nom du lieu. **Regarde
+  l'image `controle-<nom>.jpg`** (le bon lieu ? rien de trop ?) : `--garder 1,4` ou `--sans 3` trient les bâtiments,
+  `--point <latitude>,<longitude>` remplace le nom quand il ne suffit pas. Puis `<CarteDuCiel lieu="assemblee" nom="ASSEMBLÉE
+  NATIONALE" sous="PARIS" />`, et le `credit` que l'outil écrit. Hors de France, il n'y a pas de bâtiments : une plaque
+  de laiton marque le lieu, ou son contour écrit à la main (`contour={[[x, y], …]}`, en points de la photo) sort de terre d'un
+  bloc. Une hauteur que l'outil dit « inconnue » ne se dit jamais dans la vidéo. L'État floute certains lieux (prisons, bases
+  militaires, palais) : l'outil le dit ; montre alors plutôt une vraie photo de la façade.
 - **Les pièces** (chacune prend son temps dans le plan, 0 = début du plan ; cale chaque moment sur `phrases.txt`) :
-  - `<CarteDuCiel image contour centre nom sous>` : la vraie vue du ciel (`outils/carte.py`, `medias/carte/`), le contour
-    du lieu en points de l'image, qui monte en relief doré ; idéale à l'image 0.
-  - `<GrandNumero texte sous sous2 a>` : « 49.3 », « ARTICLE 16 », « 1961 » en très grand.
-  - `<TexteOfficiel numero titre morceaux tampon>` : le texte exact, `morceaux` = [[texte], [texte à surligner, moment]] ;
-    `tampon` = {texte, a}, avec le son `tampon` à poser au même instant (`"sons": [[a + début du plan + 0,14, "tampon", 0.5]]`).
-  - `<Hemicycle allumes remplir ordre ligneMilieu haut titre sous compte verdict>` : une assemblée (`total` = 577 par
-    défaut) ; `compte` = {sur, legende, a} pour un vote (« 278 / 287 ») ; `verdict` = {texte, a} pour le bandeau final.
-  - `<FichePersonne photo nom fonction lignes archive>` : la personne publique, ses lignes (date, rôle, chiffre) qui
-    arrivent au rythme de la voix.
-  - `<GrandChiffre de vers unite haut legende>` : un chiffre qui change (62 → 64 ans), l'ancien barré.
-  - `<Compteur titre max lignes>` : des cases qui se remplissent ligne par ligne (23 fois, puis le record de 28) ; une
-    ligne déjà remplie au début du plan a un `a` négatif.
-  - `<ListeCoches grand sous lignes>` : une date et ce qu'elle a changé, ligne cochée par ligne cochée.
-  - `<Citation texte qui source date>` : les mots exacts, avec la source et la date.
-  - `<LivreSalle titre sous grand bas cles cible>` : le livre (une constitution, un code, un traité) sur ses marches, en
-    3D, caméra en images clés ; `<PorteSalle plaque ouvre>` : la porte qui s'entrouvre (la seule issue, la seule procédure).
-  - `<TitreDec a b texte sous y taille>` : l'enjeu écrit en grand, entre deux filets dorés, par-dessus une pièce.
+  - `<CarteDuCiel lieu nom sous d>` : la vraie vue du ciel, la caméra qui tourne, les bâtiments qui sortent de terre ; `d` = la
+    durée du plan. Idéale à l'image 0.
+  - `<GrandNumero texte sous sous2 a>` : « 49.3 », « ARTICLE 16 », « 1961 » en lettres de métal massif, qui tombent une à une.
+  - `<TexteOfficiel numero titre morceaux tampon>` : la feuille officielle, le texte exact ; `morceaux` = [[texte], [texte à
+    surligner, moment]] : le feutre passe dessus ; un texte long s'écrit plus petit tout seul ; `tampon` = {texte, a}, avec le
+    son `tampon` à poser au même instant (`"sons": [[a + début du plan + 0,14, "tampon", 0.5]]`).
+  - `<Hemicycle allumes remplir ordre ligneMilieu haut titre sous compte verdict>` : les gradins d'une assemblée (`total` = 577
+    par défaut) dont les sièges s'allument ; `compte` = {sur, legende, a} pour un vote (« 278 / 287 ») ; `verdict` = {texte, a}
+    pour la plaque finale.
+  - `<FichePersonne photo nom fonction lignes archive cadrage>` : la photo de la personne publique dans son cadre de laiton, sa
+    plaque, puis ses lignes (date, rôle, chiffre) au rythme de la voix ; `cadrage="50% 12%"` si le visage est haut dans la photo.
+  - `<GrandChiffre de vers quand unite haut legende>` : un panneau à palettes qui tourne (62 → 64 ans), l'ancien chiffre rayé dessous.
+  - `<Compteur titre max lignes>` : un lingot tombe dans chaque case (23 fois, puis le record de 28) ; une seule ligne : le
+    nombre prend toute la place ; une ligne déjà remplie au début du plan a un `a` négatif.
+  - `<ListeCoches grand sous lignes>` : une date et ce qu'elle a changé, quatre lignes au plus, cochées une à une.
+  - `<Citation texte qui source date a>` : la coupure de presse, les mots exacts, la source et la date.
+  - `<LivreSalle titre sous grand bas couverture cles cible>` : le livre (une constitution, un code, un traité) sur ses marches de
+    marbre, son titre doré à chaud ; `<PorteSalle plaque ouvre>` : la porte monumentale qui s'entrouvre à l'instant `ouvre` (la
+    seule issue, la seule procédure), le nom gravé sur sa plaque.
+  - `<TitreDec a b texte sous y taille>` : l'enjeu en lettres de laiton sur sa plaque noire, par-dessus une pièce.
 - **Les couleurs et les polices sont celles du style** (noir, or, crème ; Oswald et Caladea) : elles font sa signature et
   ne prennent pas l'identité de la chaîne.
-- Un dessin qui manque se fait dans `plans.tsx` dans le même esprit : sobre, doré, sur fond nuit, jamais un dessin animé.
+- **Une pièce qui manque** se fait dans `plans.tsx` avec les mêmes matières, jamais avec un dessin animé ni une lumière
+  posée derrière : `plaqueGravee`, `lettres`, `laqueNoire`, `cadreMetal` (`../metal`), `feuille`, `outil`, `fil` (`../papiers`),
+  peints une fois sur une `<Toile>` (`../toile`).
+- **Jamais de halo ni de lueur** : c'est le métal qui prend la lumière.
 
 ## Rythme
 
 Une pièce par idée, 2 à 4 s par plan ; quelque chose arrive toutes les 1,5 à 2 s (un mot surligné, une ligne de la fiche,
-des sièges, le tampon). Les deux décors en 3D, deux fois au plus : ils sont plus lents à monter.
+des sièges, le tampon). La vue du ciel, deux fois au plus : c'est le plan le plus long à monter.
 
 ## Musique et son
 

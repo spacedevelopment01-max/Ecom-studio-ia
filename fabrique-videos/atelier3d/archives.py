@@ -54,13 +54,19 @@ def cuir(c='#171310', e=1.0, rug=0.40, plat=False, force=0.75):
 def fond_cuir():
     """le sous-main d'un bureau de ministre : du cuir noir, grainé, éclairé de biais"""
     s = prise(int(96 * Q)); [bpy.data.objects.remove(o) for o in list(s.collection.objects) if o.type == 'LIGHT']; ciel('#fff6ea', 0.30); plan(34, 34, 0, 0, 0, m=cuir('#120e0c', 0.62, 0.44, True, 0.5)); aire(-13, 15, 9, 6500, 7, '#fff3e0', (0, 0, 0)); rendre(O / 'bureau-dec_cuir.png')
+def etalonner(f, gamma, couleur, contraste, clarte=1.0):
+    """le bois sort pâle et gris de l'atelier : on lui rend sa profondeur et sa chaleur"""
+    from PIL import Image, ImageEnhance
+    im = Image.open(f).convert('RGB').point([round(255 * (v / 255) ** gamma) for v in range(256)] * 3)
+    for outil, k in ((ImageEnhance.Color, couleur), (ImageEnhance.Contrast, contraste), (ImageEnhance.Brightness, clarte)): im = outil(im).enhance(k)
+    im.save(f)
 def fond_bois():
     """un panneau de noyer sombre, avec sa moulure : le mur d'un grand bureau"""
     prise(int(96 * Q)); m = texture('smoked_walnut_veneer', '2k', 2.0, 0.34, '#4e3a2a', 0.8, rot=90); plan(34, 34, 0, 0, 0, m=m)
     for a, l, r in ((0.0, 0.34, 0.10), (0.52, 0.10, 0.045)):
         x0, y0, x1, y1 = -5.02 + a, -7.35 + a, 5.02 - a, 7.75 - a
         for X, Y, L, z in (((x0 + x1) / 2, y1, x1 - x0 + l, 0), ((x0 + x1) / 2, y0, x1 - x0 + l, 0), (x0, (y0 + y1) / 2, y1 - y0 - l * .96, 90), (x1, (y0 + y1) / 2, y1 - y0 - l * .96, 90)): poser(boite(L, l, 2 * r, r * .9, 8), X, Y, r * .3, 0, 0, z, m=m if a == 0 else laiton(0.3))
-    rendre(O / 'bureau-dec_bois.png')
+    rendre(O / 'bureau-dec_bois.png'); etalonner(O / 'bureau-dec_bois.png', 1.2, 1.28, 1.62, 0.86)
 
 
 # ---------------------------------------------------------------- l'assemblée : des gradins en demi-cercle, vus depuis la tribune

@@ -28,11 +28,12 @@ describe("le style « Le décryptage »", () => {
     // la source de chaque image est obligatoire, et le format ne dépend d'aucune nouveauté vendue à part
     expect(f).toMatch(/credit: string; children/);
     expect(f).not.toContain("modules/3d");
-    // il a de la 3D : il ne passe pas par '../formats' (index), et le montage comme l'aperçu passent en rendu logiciel
+    // il ne passe pas par '../formats' (index) : ses grandes images ne sont lues que par les vidéos de ce style
     expect(lire("moteur/src/formats/index.ts")).not.toContain("decryptage");
-    // 3.29 : la même règle, écrite pour les guillemets simples comme doubles
-    expect(lire("outils/rendu.py")).toMatch(/trois_d = bool\(re\.search\(r"""\(modules\/3d\|formats\/\((?:\w+\|)*decryptage(?:\|\w+)*\)\)\['"\]""", pt\)\)/);
-    expect(lire("outils/apercu.py")).toContain(`re.search(r"""(modules/3d|formats/(decoupe|pixels|decryptage))['"]""", src.read_text(encoding='utf-8'))`);
+    // 3.34 : ses décors sont calculés d'avance dans l'atelier : plus de 3D pendant le montage, il se monte sur tous les ordinateurs
+    expect(f).not.toMatch(/@react-three|from 'three'|ThreeCanvas/);
+    for (const o of ["outils/rendu.py", "outils/apercu.py"]) expect(lire(o), o).toContain(`re.search(r"""(modules/3d|formats/(decoupe|pixels))['"]"""`);
+    for (const o of ["app/serveur.mjs", "app/page.html"]) expect(lire(o).match(/const STYLES_3D = [^\n]*/)![0], o).not.toContain("decryptage");
     const ex = lire("exemples/styles/decryptage.tsx");
     expect(ex).toContain("from '../formats/decryptage'");
     expect(ex).toContain("export const PLANS");

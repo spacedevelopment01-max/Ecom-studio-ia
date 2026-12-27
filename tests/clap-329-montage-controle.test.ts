@@ -324,7 +324,7 @@ describe("3.29 : le rendu reconnaît la 3D et rend sa couverture comme la vidéo
     const r = JSON.parse(PY(`import re
 motif = ${m![1]}
 print(json.dumps([bool(re.search(motif, pt)) for pt in ("import {Decoupe} from '../formats/decoupe';", 'import {Decoupe} from "../formats/decoupe";', 'import {Pixels} from "../formats/pixels"',
-    "import {Scene3D} from '../modules/3d'", 'import {Scene3D} from "../modules/3d";', "import {Cadre} from '../formats/decryptage'", "import {Quiz} from '../formats'", 'import {x} from "../formats/decoupes"')]))`));
+    "import {Scene3D} from '../modules/3d'", 'import {Scene3D} from "../modules/3d";', "import {Pixels} from '../formats/pixels'", "import {Quiz} from '../formats'", 'import {x} from "../formats/decoupes"')]))`));
     expect(r).toEqual([true, true, true, true, true, true, false, false]);
   });
   it("l'image de couverture reçoit les mêmes réglages de rendu que la vidéo (la 3D logicielle comprise)", () => {
