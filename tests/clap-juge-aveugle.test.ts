@@ -3,7 +3,7 @@
 // explication arrive avant 2 s.
 import { describe, it, expect } from "vitest";
 import { execFileSync, spawnSync } from "node:child_process";
-import { readFileSync, mkdtempSync, writeFileSync, mkdirSync } from "node:fs";
+import { readFileSync, mkdtempSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -145,7 +145,18 @@ describe("Clap 3.21 : comparer des débuts sans refaire la vidéo", () => {
   it("le rendu peut ne faire que les 5 premières secondes, avec d'autres plans pris dans le dossier de la vidéo", () => {
     const r = lire("outils/rendu.py");
     expect(r).toContain("f'--frames=0-{n - 1}'");
-    expect(r).toContain("if D not in autre.parents");
+    // rejoué : des plans pris ailleurs que dans le dossier de la vidéo sont refusés avant d'attendre son tour ; les siens passent
+    const D = mkdtempSync(join(tmpdir(), "clap-debut-")), V = join(D, "video"), code = "export const PLANS = [];\n";
+    try {
+      mkdirSync(join(V, "debuts/b"), { recursive: true }); for (const x of [join(V, "plans.tsx"), join(V, "debuts/b/plans.tsx"), join(D, "ailleurs.tsx")]) writeFileSync(x, code);
+      const essai = (plans: string) => PY(`import sys, rendu, systeme
+def tour(*a, **k): raise SystemExit('ATTEND SON TOUR')
+systeme.tour_moteur = tour
+sys.argv = ['rendu.py', ${JSON.stringify(V)}, '--debut', '5', '--plans', ${JSON.stringify(plans)}]
+try: rendu.main()
+except SystemExit as e: print(e)`);
+      expect(essai(join(V, "debuts/b/plans.tsx"))).toBe("ATTEND SON TOUR"); expect(essai(join(D, "ailleurs.tsx"))).toMatch(/^Plans refusés : .*ils doivent être dans le dossier de la vidéo/); expect(essai(join(V, "debuts/../../ailleurs.tsx"))).toMatch(/^Plans refusés/);
+    } finally { rmSync(D, { recursive: true, force: true }); }
   });
   it("un début ne gagne que s'il est préféré dans les deux ordres ; sinon le témoin reste", () => {
     const d = lire("outils/debuts.py");
