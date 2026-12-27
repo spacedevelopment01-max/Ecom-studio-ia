@@ -1,15 +1,17 @@
 // L'univers visuel du sujet (3.34, « je veux que tu apportes ces améliorations à tous les styles et thématiques de vidéo »).
-// Chaque sujet de Clap (app/choix.js) a son décor, ses particules, sa lumière et sa façon de passer d'un plan à l'autre : une vidéo
-// sur les océans ne bouge pas comme une vidéo sur les châteaux forts. Les couleurs restent celles de la chaîne (outils/identite.py) :
-// le décor est dessiné dans ses tons, seule la lumière prend un peu de la couleur du sujet.
-// Le sujet vient de la fiche de la vidéo (config.json, « sujet », écrit par outils/rendu.py). Rien à écrire dans plans.tsx.
+// Chaque sujet de Clap (app/choix.js) a ses objets en relief (posés dans les décors, emportés par les passages), son signe et sa façon
+// de passer d'un plan à l'autre : une vidéo sur les océans ne bouge pas comme une vidéo sur les châteaux forts. Les couleurs restent
+// celles de la chaîne (outils/identite.py), réchauffées ou refroidies par la teinte du sujet.
+// Le sujet vient de la fiche de la vidéo (config.json, « sujet », écrit par outils/rendu.py). Rien à écrire dans plans.tsx. Un sujet
+// libre, ou une histoire qui se passe ailleurs, donne ses objets dans config.json (« univers »).
 import React from 'react';
-import {choisi} from './absents';
+import {choisi, signaler} from './absents';
+import {fichierEmo} from './relief';
 import config from './courante/config.json';
 
-export type Grains = 'poussiere' | 'braises' | 'neige' | 'bulles' | 'feuilles' | 'etoiles' | 'lucioles' | 'pluie' | 'carres' | 'etincelles' | 'papiers' | 'signes' | 'vitesse' | 'cendres' | 'vapeur';
 export type PassageUnivers = 'bandes' | 'vague' | 'encre' | 'fumee' | 'carres' | 'iris' | 'vitesse' | 'feuilles' | 'page' | 'rideau' | 'etoiles' | 'lumiere' | 'paupieres';
-export type Univers = {decor: string; grains: Grains; lumiere: string; passage: PassageUnivers; signe?: string};
+/** `lumiere` : la teinte du sujet ; `objets` : des émojis de la réserve en relief, séparés par des espaces */
+export type Univers = {lumiere: string; passage: PassageUnivers; signe?: string; objets?: string};
 
 // un signe par sujet, dessiné dans un carré de 100 sur 100 (jamais une image d'émoji : le même dessin sur tous les ordinateurs)
 export const SIGNES: Record<string, string> = {
@@ -67,29 +69,29 @@ export const SIGNES: Record<string, string> = {
 };
 
 // ce que chaque sujet a à lui. Un sujet libre, ou une vidéo sans sujet, prend l'univers neutre
-const U = (decor: string, grains: Grains, lumiere: string, passage: PassageUnivers, signe: string): Univers => ({decor, grains, lumiere, passage, signe});
+const U = (lumiere: string, passage: PassageUnivers, signe: string): Univers => ({lumiere, passage, signe});
 export const UNIVERS: Record<string, Univers> = {
 	// histoire et passé
-	histoire: U('parchemin', 'poussiere', '#e8b86a', 'page', 'plume'), mysteres: U('brume', 'poussiere', '#7fa4c9', 'encre', 'oeil'), peur: U('foret_noire', 'cendres', '#6f86b8', 'encre', 'lune'),
-	nostalgie: U('retro', 'signes', '#ff9f6b', 'bandes', 'cassette'), vies: U('projecteur', 'poussiere', '#ffd58a', 'lumiere', 'etoile'), antiquite: U('colonnes', 'poussiere', '#f0c27a', 'page', 'colonne'),
-	moyenage: U('chateau', 'braises', '#ff9d4d', 'fumee', 'tour'), batailles: U('etendards', 'cendres', '#ff7a45', 'fumee', 'bouclier'), crimes: U('stores', 'pluie', '#8fb0d8', 'encre', 'loupe'),
+	histoire: U('#e8b86a', 'page', 'plume'), mysteres: U('#7fa4c9', 'encre', 'oeil'), peur: U('#6f86b8', 'encre', 'lune'),
+	nostalgie: U('#ff9f6b', 'bandes', 'cassette'), vies: U('#ffd58a', 'lumiere', 'etoile'), antiquite: U('#f0c27a', 'page', 'colonne'),
+	moyenage: U('#ff9d4d', 'fumee', 'tour'), batailles: U('#ff7a45', 'fumee', 'bouclier'), crimes: U('#8fb0d8', 'encre', 'loupe'),
 	// sciences et nature
-	science: U('molecules', 'etincelles', '#6fe3d6', 'iris', 'atome'), espace: U('planetes', 'etoiles', '#9a8cff', 'etoiles', 'planete'), animaux: U('savane', 'lucioles', '#ffc46b', 'feuilles', 'patte'),
-	corps: U('cellules', 'bulles', '#ff8f8f', 'iris', 'helice'), volcans: U('volcan', 'braises', '#ff6a3d', 'fumee', 'flamme'), oceans: U('fonds_marins', 'bulles', '#4fd8ff', 'vague', 'poisson'),
-	dinos: U('jungle', 'cendres', '#b9d46a', 'feuilles', 'fougere'), plantes: U('jungle', 'lucioles', '#8be08a', 'feuilles', 'feuille'),
+	science: U('#6fe3d6', 'iris', 'atome'), espace: U('#9a8cff', 'etoiles', 'planete'), animaux: U('#ffc46b', 'feuilles', 'patte'),
+	corps: U('#ff8f8f', 'iris', 'helice'), volcans: U('#ff6a3d', 'fumee', 'flamme'), oceans: U('#4fd8ff', 'vague', 'poisson'),
+	dinos: U('#b9d46a', 'feuilles', 'fougere'), plantes: U('#8be08a', 'feuilles', 'feuille'),
 	// le monde
-	pays: U('monuments', 'signes', '#ffb46b', 'bandes', 'lampion'), lois: U('colonnes', 'papiers', '#d9c59a', 'page', 'balance'), politique: U('hemicycle', 'papiers', '#a9c0ff', 'bandes', 'urne'),
-	langues: U('meridiens', 'signes', '#ffcf6b', 'page', 'lettre'), villes: U('immeubles', 'lucioles', '#8fc2ff', 'bandes', 'immeuble'), lieux: U('montagnes', 'neige', '#9fd8e8', 'fumee', 'boussole'), metiers: U('atelier', 'etincelles', '#ffb35c', 'bandes', 'outil'),
+	pays: U('#ffb46b', 'bandes', 'lampion'), lois: U('#d9c59a', 'page', 'balance'), politique: U('#a9c0ff', 'bandes', 'urne'),
+	langues: U('#ffcf6b', 'page', 'lettre'), villes: U('#8fc2ff', 'bandes', 'immeuble'), lieux: U('#9fd8e8', 'fumee', 'boussole'), metiers: U('#ffb35c', 'bandes', 'outil'),
 	// vie quotidienne
-	pourquoi: U('rayons', 'signes', '#ffd76b', 'iris', 'question'), astuces: U('salon', 'poussiere', '#ffd98a', 'lumiere', 'ampoule'), cuisine: U('cuisine', 'vapeur', '#ffb56b', 'fumee', 'toque'), argent: U('courbe', 'signes', '#ffd75c', 'bandes', 'piece'),
-	psycho: U('ondes', 'etincelles', '#d79bff', 'iris', 'cerveau'), couple: U('fenetres', 'signes', '#ff8fb0', 'lumiere', 'coeur'), fabrique: U('usine', 'etincelles', '#ffb04d', 'bandes', 'engrenage'), compagnie: U('salon', 'signes', '#ffc79a', 'lumiere', 'patte'),
+	pourquoi: U('#ffd76b', 'iris', 'question'), astuces: U('#ffd98a', 'lumiere', 'ampoule'), cuisine: U('#ffb56b', 'fumee', 'toque'), argent: U('#ffd75c', 'bandes', 'piece'),
+	psycho: U('#d79bff', 'iris', 'cerveau'), couple: U('#ff8fb0', 'lumiere', 'coeur'), fabrique: U('#ffb04d', 'bandes', 'engrenage'), compagnie: U('#ffc79a', 'lumiere', 'patte'),
 	// culture et loisirs
-	cinema: U('pellicule', 'poussiere', '#ffe0a3', 'iris', 'bobine'), musique: U('egaliseur', 'signes', '#c58bff', 'rideau', 'note'), jeuxvideo: U('pixels', 'carres', '#6bf0c0', 'carres', 'manette'), sport: U('stade', 'papiers', '#a7ffb0', 'vitesse', 'ballon'),
-	mode: U('soie', 'etincelles', '#ffb0d6', 'rideau', 'robe'), art: U('cadres', 'poussiere', '#ffcf9a', 'encre', 'palette'), livres: U('bibliotheque', 'poussiere', '#ffc987', 'page', 'livre'), mythes: U('olympe', 'etincelles', '#ffe38a', 'lumiere', 'trident'), contes: U('foret_magique', 'lucioles', '#b8a4ff', 'etoiles', 'baguette'),
+	cinema: U('#ffe0a3', 'iris', 'bobine'), musique: U('#c58bff', 'rideau', 'note'), jeuxvideo: U('#6bf0c0', 'carres', 'manette'), sport: U('#a7ffb0', 'vitesse', 'ballon'),
+	mode: U('#ffb0d6', 'rideau', 'robe'), art: U('#ffcf9a', 'encre', 'palette'), livres: U('#ffc987', 'page', 'livre'), mythes: U('#ffe38a', 'lumiere', 'trident'), contes: U('#b8a4ff', 'etoiles', 'baguette'),
 	// technologie et business
-	techno: U('circuit', 'carres', '#63d2ff', 'carres', 'puce'), marques: U('immeubles', 'signes', '#ffd35c', 'bandes', 'fusee'), internet: U('reseau', 'signes', '#7fb2ff', 'carres', 'bulle'), voitures: U('route', 'vitesse', '#ff8a5c', 'vitesse', 'voiture'), aviation: U('nuages', 'vitesse', '#a5dcff', 'fumee', 'avion'),
+	techno: U('#63d2ff', 'carres', 'puce'), marques: U('#ffd35c', 'bandes', 'fusee'), internet: U('#7fb2ff', 'carres', 'bulle'), voitures: U('#ff8a5c', 'vitesse', 'voiture'), aviation: U('#a5dcff', 'fumee', 'avion'),
 	// pour rire et s'étonner
-	humour: U('rayons', 'signes', '#ffe14d', 'rideau', 'masque'), sketchs: U('scene', 'poussiere', '#ffd08a', 'rideau', 'masque'), savais: U('rayons', 'signes', '#ffe066', 'bandes', 'eclair'), records: U('podium', 'papiers', '#ffd75c', 'vitesse', 'medaille'), etsi: U('planetes', 'etoiles', '#8fd6ff', 'iris', 'terre'), explique: U('cahier', 'signes', '#ffdf80', 'page', 'crayon'),
+	humour: U('#ffe14d', 'rideau', 'masque'), sketchs: U('#ffd08a', 'rideau', 'masque'), savais: U('#ffe066', 'bandes', 'eclair'), records: U('#ffd75c', 'vitesse', 'medaille'), etsi: U('#8fd6ff', 'iris', 'terre'), explique: U('#ffdf80', 'page', 'crayon'),
 };
 // 26 décembre 2026 : les vrais objets de chaque sujet (en 3D, public/objets/emo), posés sur les plateaux, du plus parlant au moins parlant
 export const OBJETS_DU_SUJET: Record<string, string> = {
@@ -146,7 +148,7 @@ export const OBJETS_DU_SUJET: Record<string, string> = {
 	etsi: '🌍 🌕 ☄️ 🌊 ❄️ ☀️ 🦖 🛸',
 	explique: '✏️ 📐 📚 💡 🧮 🎓 🔍 🗂️',
 };
-export const NEUTRE: Univers = {decor: 'collines', grains: 'poussiere', lumiere: '#ffe2a8', passage: 'bandes', signe: 'etoile'};
+export const NEUTRE: Univers = {lumiere: '#ffe2a8', passage: 'bandes', signe: 'etoile'};
 
 /** où est le sujet d'une photo détachée de son décor (outils/profondeur.py) : sa boîte (part de l'image) et la carte de ce qu'il cache (27 x 48 cases) */
 export type FichePhoto = {b: [number, number, number, number]; m: string};
@@ -154,8 +156,9 @@ type Reglage = {sujet?: string | null; style?: string | null; passages?: string;
 export const REGLAGE = config as unknown as Reglage;
 /** l'univers de la vidéo en cours */
 export const UNIV: Univers = {...(UNIVERS[String(REGLAGE.sujet || '')] || NEUTRE), ...(REGLAGE.univers || {})};
-/** les objets du sujet de la vidéo en cours */
-export const OBJETS: string[] = (OBJETS_DU_SUJET[String(REGLAGE.sujet || '')] || '💡 🌍 ⭐ 📚 🔍 🎈').split(' ');
+/** les objets de la vidéo en cours : ceux qu'elle s'est donnés (`univers.objets`, un émoji sans objet en relief est signalé), sinon ceux de son sujet */
+const SIENS = String(UNIV.objets || '').split(/\s+/).filter((e) => e && (fichierEmo(e) || signaler('univers.objets', e, 'oublié')));
+export const OBJETS: string[] = SIENS.length ? SIENS : (OBJETS_DU_SUJET[String(REGLAGE.sujet || '')] || '💡 🌍 ⭐ 📚 🔍 🎈').split(' ');
 export const Signe: React.FC<{nom?: string; taille?: number; couleur?: string; style?: React.CSSProperties}> = ({nom = UNIV.signe || 'etoile', taille = 100, couleur = '#fff', style}) => (
 	<svg width={taille} height={taille} viewBox="0 0 100 100" style={{display: 'block', overflow: 'visible', ...style}}><path d={choisi('univers', SIGNES, nom, 'etoile')} fill={couleur} fillRule="evenodd" /></svg>
 );

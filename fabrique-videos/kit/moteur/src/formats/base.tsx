@@ -4,8 +4,7 @@ import React, {useContext} from 'react';
 import {AbsoluteFill, Audio, Easing, interpolate, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import {NIVEAU_SONS, REGLAGE_BRUITAGES} from '../niveau-sons';
 import {ID, POLICE_TITRE, fondsChaine, arrondiEtiquette} from '../identite';
-import {FondVivant, Muet, Reflet, TitreVivant, Trame, borne, pose, rebond, useTempsFilm} from '../vie';
-import type {Grains} from '../univers';
+import {Muet, TitreVivant, Trame, borne, pose, rebond, siClair, useTempsFilm} from '../vie';
 import {Boite3D, Plaque} from './jeu';
 import {enRoute} from '../mouvement';
 import {choisi} from '../absents';
@@ -39,15 +38,14 @@ export const MOTIF: Record<string, (c: string, t: number, o: number) => React.Re
 	grain: (c, t, o) => <><Trame t={t} pas={[23, 23]} vy={6} opacity={o} style={{backgroundImage: `radial-gradient(${c} 1px, transparent 1.4px)`, backgroundSize: '23px 23px'}} /><Trame t={t} pas={[37, 37]} vy={-4} opacity={o} style={{backgroundImage: `radial-gradient(${c} 1px, transparent 1.4px)`, backgroundSize: '37px 37px'}} /></>,
 	aucun: () => null,
 };
-export const Fond: React.FC<{palette?: string; motif?: boolean; decor?: string | false; grains?: Grains | false; bas?: number}> = ({palette = 'nuit', motif = true, decor, grains, bas}) => {
-	const [a, b, c] = fondsChaine(palette) || choisi('palette', PALETTES, palette, 'nuit');
-	// 3.34 : le fond a sa lumière, le décor et les particules du sujet (univers.tsx) ; il suit le temps du film, sans saut d'un plan à l'autre
-	const t = useTempsFilm();
-	return <FondVivant tons={[a, b, c]} motif={motif ? MOTIF[ID?.motif || 'points'](c, t, 0.1) : null} decor={decor} grains={grains} bas={bas} />;
+/** le fond uni des vidéos d'avant la 3.34 (elles se remontent toujours) : les couleurs de la chaîne et son motif. Les styles d'aujourd'hui ont chacun leur vrai décor */
+export const Fond: React.FC<{palette?: string; motif?: boolean}> = ({palette = 'nuit', motif = true}) => {
+	const [a, b, c] = fondsChaine(palette) || choisi('palette', PALETTES, palette, 'nuit'), t = useTempsFilm();
+	return <AbsoluteFill {...siClair(a)} style={{overflow: 'hidden', background: `linear-gradient(180deg, ${b} 0%, ${a} 78%)`}}>{motif ? MOTIF[ID?.motif || 'points'](c, t, 0.1) : null}</AbsoluteFill>;
 };
 /** petite étiquette arrondie (« QUESTION 2/5 », « POV », « 1925 »…) */
 export const Etiquette: React.FC<{texte: string; couleur?: string; fond?: string; taille?: number; style?: React.CSSProperties}> = ({texte, couleur = ID?.sur_accent || '#0b1020', fond = ID?.accent || '#ffd23f', taille = 38, style}) => (
-	<div style={{display: 'inline-block', position: 'relative', overflow: 'hidden', background: fond, color: couleur, fontFamily: ID ? POLICE_TITRE : INTER, fontWeight: 900, fontSize: taille, letterSpacing: 2, textTransform: 'uppercase', padding: `${taille * 0.32}px ${taille * 0.75}px`, borderRadius: arrondiEtiquette(taille), transform: ID?.etiquette === 'biseau' ? 'skewX(-8deg)' : undefined, boxShadow: '0 10px 30px rgba(0,0,0,.35)', ...style}}>{texte}<Reflet t={useT() - 0.45} force={0.55} /></div>
+	<div style={{display: 'inline-block', position: 'relative', overflow: 'hidden', background: fond, color: couleur, fontFamily: ID ? POLICE_TITRE : INTER, fontWeight: 900, fontSize: taille, letterSpacing: 2, textTransform: 'uppercase', padding: `${taille * 0.32}px ${taille * 0.75}px`, borderRadius: arrondiEtiquette(taille), transform: ID?.etiquette === 'biseau' ? 'skewX(-8deg)' : undefined, boxShadow: '0 10px 30px rgba(0,0,0,.35)', ...style}}>{texte}</div>
 );
 /** 3.12 (recettes/accroche.md) : la vraie chance d'avoir tout bon en répondant au hasard, calculée et jamais inventée.
  *  `chances` = le nombre de réponses possibles, un pour toutes les questions ou un par question (3 choix, 2 pour vrai ou faux,

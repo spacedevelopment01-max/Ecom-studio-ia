@@ -3,17 +3,15 @@
 // formats, on ne l'écrit pas : c'est le temps depuis le début du plan. Seul <TitreHaut> se pose à côté du plan :
 // () => <><Plan …>…</Plan><TitreHaut texte="…" /></>.
 import React from 'react';
-import {hasard} from './decors';
 import {useCurrentFrame} from 'remotion';
-import {borne, doux, file, motsColles, motsForts, pose, rebond, useTempsFilm} from './vie';
+import {borne, doux, file, hasard, motsColles, motsForts, pose, rebond, useTempsFilm} from './vie';
 import {ACCENT, POLICE_TITRE} from './identite';
 import {Argile} from './pate';
 import {largeurDe, lch, melange, usePolice} from './relief';
 import {UNIV} from './univers';
 import {useT} from './formats/base';
 
-export {borne, doux, file, pose, rebond, mele, voile, roulement, repos, secousse, Eclat, Rayons, TitreVivant, useTempsFilm, useDureePlan} from './vie';
-export {hasard} from './decors';
+export {borne, doux, file, hasard, pose, rebond, mele, voile, roulement, repos, secousse, TitreVivant, useTempsFilm, useDureePlan} from './vie';
 
 const n1 = (x: number) => x.toFixed(1), n3 = (x: number) => x.toFixed(3), useTemps = (t?: number) => { const plan = useT(); return t ?? plan; };
 export type De = 'zoom' | 'bas' | 'haut' | 'gauche' | 'droite' | 'tombe' | 'pousse';
@@ -61,8 +59,8 @@ export const Choc: React.FC<{t?: number; a: number; x: number; y: number; force?
 	);
 };
 
-/** ne dessine plus rien (les halos derrière les choses ont été retirés) : gardé pour les vidéos déjà écrites */
-export const Lueur: React.FC<{t?: number; x?: number; y?: number; r?: number; couleur?: string; force?: number}> = () => null;
+/** ne dessinent plus rien (règle du propriétaire : ni halo, ni rayon, ni éclat de lumière derrière les choses) : gardés pour que les vidéos déjà écrites se remontent */
+export const Lueur: React.FC<Record<string, unknown>> = () => null, Rayons = Lueur, Eclat = Lueur;
 
 /** les traits de vitesse derrière ce qui file ou qui tombe : `angle` = la direction du mouvement en degrés (0 = vers la droite, 90 = vers le bas) */
 export const Vitesse: React.FC<{t?: number; x: number; y: number; angle?: number; largeur?: number; longueur?: number; nombre?: number; couleur?: string; force?: number}> = ({t: tp, x, y, angle = 90, largeur = 420, longueur = 300, nombre = 11, couleur = '#ffffff', force = 1}) => {

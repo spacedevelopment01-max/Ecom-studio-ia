@@ -111,10 +111,10 @@ def main():
     # 3.34 : et le monde du sujet de SA vidéo, pas celui de la dernière vidéo montée (peut-être d'une autre chaîne)
     try: cfg = json.loads((C / 'config.json').read_text(encoding='utf-8'))
     except Exception: cfg = {}
-    try: propre = json.loads((paires[0][0].resolve().parent / 'config.json').read_text(encoding='utf-8')).get('sujet')
-    except Exception: propre = None
+    try: propre = json.loads((paires[0][0].resolve().parent / 'config.json').read_text(encoding='utf-8'))
+    except Exception: propre = {}
     monde = identite.univers_video(paires[0][0].resolve().parent)
-    (C / 'config.json').write_text(json.dumps({**cfg, **monde, 'sujet': propre or monde['sujet'], 'univers': None}, ensure_ascii=False), encoding='utf-8')
+    (C / 'config.json').write_text(json.dumps({**cfg, **monde, 'sujet': propre.get('sujet') or monde['sujet'], 'univers': propre.get('univers')}, ensure_ascii=False), encoding='utf-8')
     nav, rate = [f'--browser-executable={os.environ["NAVIGATEUR"]}'] if os.environ.get('NAVIGATEUR') else [], []
     try:
         # 3.31 : seules les erreurs de ces dessins arrêtent l'image (voir systeme.verifier_dessins)

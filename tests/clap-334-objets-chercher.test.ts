@@ -159,16 +159,18 @@ print("[Tab 2, plans.js:12:3]", file=E); print('http://localhost:3000/bundle.js:
 print('[clap-absents] {"q":"PlanBh","n":"papyrus","t":1,"m":"papier","l":["papier","cahier","ardoise"]}', file=E)
 print('[clap-absents] {"q":"palette","n":"violette","t":0,"m":"nuit","l":["nuit","violet","braise"]}', file=E)
 print('[clap-absents] {"q":"émoji","n":"fusée","t":9,"m":"à plat"}', file=E); print('[clap-absents] {"q":"émoji","n":"🆔","t":12,"m":"à plat"}', file=E)
+print('[clap-absents] {"q":"univers.objets","n":"requin","t":20,"m":"oublié"}', file=E)
 print("une vraie panne", file=E)`);
     for (const lancer of ["R.rendre(sys.executable, F)", "O.lancer([sys.executable, F])"]) {
       const r = spawnSync("python3", ["-c", `import sys, json; sys.path.insert(0, 'outils')\nimport rendu as R, objets as O\nF = ${JSON.stringify(faux)}\n${lancer}\nL = O.vus(); O.dire(L); print(json.dumps(L))`], { cwd: KIT, encoding: "utf8", timeout: 60000, env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" } });
       expect(r.stderr).toBe("une vraie panne\n"); const L = r.stdout.trim().split("\n");
-      expect(L[0]).toBe("⚠️ 5 noms que Clap ne connaît pas :");
+      expect(L[0]).toBe("⚠️ 6 noms que Clap ne connaît pas :");
       expect(L[1]).toBe("- à 0,0 s : palette : « violette » n'existe pas, « nuit » est montré à la place. Prends « violet ».");
       expect(L[2]).toMatch(/^- à 1,0 s : PlanBh : « papyrus » n'existe pas, « papier » est montré à la place\. Prends « /);
       expect(L[3]).toBe("- à 3,2 s : PiecePate : « coffre_au_tresor » n'existe pas, l'image garde un trou. Prends « coffre » (coffre au trésor), « coffre_fort ».");
       expect(L[4]).toMatch(/^- à 9,0 s : « fusée » n'est pas un émoji : il s'affiche tel quel\. Prends « 🚀 »/); expect(L[5]).toContain("l'émoji 🆔 n'a pas d'objet en relief : il reste à plat");
-      expect(JSON.parse(L[6]).map((x: any) => x.trou)).toEqual([false, false, true, false, false]);
+      expect(L[6]).toMatch(/^- à 20,0 s : config\.json, « univers\.objets » : requin n'a pas d'objet en relief, il n'apparaît nulle part/);
+      expect(JSON.parse(L[7]).map((x: any) => x.trou)).toEqual([false, false, true, false, false, false]);
     }
   });
   it("après le montage, le contrôleur demande de corriger un trou, et fait seulement regarder ce qui est remplacé", () => {

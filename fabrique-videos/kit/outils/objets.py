@@ -229,6 +229,7 @@ def entendre(ligne):
 def phrase(x):
     """un nom absent, en une phrase : ce qui manque, ce qu'on voit à la place, et quoi prendre"""
     q, nom, P = x['quoi'], x['nom'], x.get('proches')
+    if q == 'univers.objets': return f"config.json, « univers.objets » : {nom} n'a pas d'objet en relief, il n'apparaît nulle part. Prends-en un autre (outils/objets.py --chercher)"
     if q == 'émoji':
         if est_emoji(nom): return f"l'émoji {nom} n'a pas d'objet en relief : il reste à plat. Prends-en un autre (outils/objets.py --chercher)"
         P = proches(nom, ['emoji']); return f"« {nom} » n'est pas un émoji : il s'affiche tel quel" + (f'. Prends {dit(P)}' if P else '')

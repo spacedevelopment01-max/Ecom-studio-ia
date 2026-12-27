@@ -19,8 +19,8 @@ describe.skipIf(!navigateur)("3.34 : les gestes, dans un vrai navigateur", () =>
   beforeAll(async () => {
     const photo = await sharp({ create: { width: 540, height: 960, channels: 3, background: "#4a6fa5" } }).jpeg().toBuffer();
     o = await ouvrirMoteur(D, `import React from 'react'; import {createRoot} from 'react-dom/client'; import {flushSync} from 'react-dom'; import {Sequence} from 'remotion';
-      import {regarder} from './regard'; import {chargerPolices} from './Film'; import {Plan} from './scene'; import {Arrive, Choc, Lueur, Vitesse, TitreHaut, arc} from './gestes';
-      import {PlanBh, Place, AvantApres, Duel, TuPreferes, Expression} from './formats'; import {cadreur} from './mouvement'; import {UNIV, UNIVERS} from './univers';
+      import {regarder} from './regard'; import {chargerPolices} from './Film'; import {Plan} from './scene'; import {Arrive, Choc, Eclat, Lueur, Rayons, Vitesse, TitreHaut, arc} from './gestes';
+      import {PlanBh, Place, AvantApres, Duel, TuPreferes, Expression} from './formats'; import {cadreur} from './mouvement'; import {OBJETS, UNIV, UNIVERS} from './univers';
       import {PLANS as CHAT} from ${JSON.stringify(path.join(KIT, "exemples/chat"))};
       const B = ({id = 'b', y = 800, h = 100}) => <rect data-b={id} x={490} y={y} width={100} height={h} fill="#f00" />;
       const svg = (e) => <svg viewBox="0 0 1080 1920" width={1080} height={1920}>{e}</svg>;
@@ -30,7 +30,7 @@ describe.skipIf(!navigateur)("3.34 : les gestes, dans un vrai navigateur", () =>
         cotes: () => svg(['gauche', 'droite', 'haut', 'bas', 'zoom', 'pousse'].map((d) => <Arrive key={d} t={window.__f / 30} a={0} fin={2} de={d} x={540} y={900}><B id={d} /></Arrive>)),
         sansTemps: () => <PlanBh><Arrive a={0.5} de="tombe" x={540} y={900}><B /></Arrive></PlanBh>,
         titre: () => <TitreHaut texte="Sans toucher à *rien* du tout" sous="un petit mot" a={0.4} fin={2} />,
-        choc: () => svg(<><Lueur t={1} /><Vitesse t={1} x={540} y={900} /><Choc t={window.__f / 30} a={1} x={540} y={900} /></>),
+        choc: () => svg(<><g data-rien="1"><Lueur t={1} /><Rayons t={1} /><Eclat t={1} x={540} /></g><Vitesse t={1} x={540} y={900} /><Choc t={window.__f / 30} a={1} x={540} y={900} /></>),
         premier: () => <Plan debut={0} fin={2} sansSortie cam={() => ({z: 1})}>{() => <B />}</Plan>, second: () => <Plan debut={2} fin={4} sansEntree cam={() => ({z: 1})}>{() => <B />}</Plan>,
         ordinaire: () => <Plan debut={0} fin={2} cam={() => ({z: 1})}>{() => <B />}</Plan>,
         place: () => <Place rang={1} titre="Le guépard" sous="110 km/h" src="p.jpg" />, avantapres: () => <AvantApres avant={{src: 'p.jpg', etiquette: '1900'}} apres={{src: 'p.jpg', etiquette: '2026'}} />,
@@ -44,8 +44,8 @@ describe.skipIf(!navigateur)("3.34 : les gestes, dans un vrai navigateur", () =>
       window.plans = () => CHAT.map(([a, b]) => [a, b]); window.regarder = () => regarder(document.querySelector('[data-film]'));
       window.boite = (id) => { const e = document.querySelector('[data-b="' + id + '"]'); if (!e) return null; const q = e.getBoundingClientRect(); return {x: q.left, y: q.top, x2: q.right, y2: q.bottom, l: q.width, h: q.height}; };
       window.flou = () => { let e = document.querySelector('[data-b]'); while (e && e !== document.body) { if (/blur\\((?!0)/.test(getComputedStyle(e).filter)) return true; if (getComputedStyle(e).filter.includes('url(')) return true; e = e.parentElement; } return false; };
-      window.arc = arc; window.cadreur = cadreur; window.univ = () => [UNIV, UNIVERS]; window.pret = async () => { await chargerPolices(); await document.fonts.ready; };`,
-    { courante: { config: { style: "dessin", sujet: "oceans", univers: { decor: "olympe" } } }, servir: (u) => (/p\.jpg$/.test(u) ? photo : null) });
+      window.arc = arc; window.cadreur = cadreur; window.univ = () => [UNIV, UNIVERS, OBJETS]; window.pret = async () => { await chargerPolices(); await document.fonts.ready; };`,
+    { courante: { config: { style: "dessin", sujet: "oceans", univers: { signe: "trident", objets: "🐙 ⚓ requin  🐚" } } }, servir: (u) => (/p\.jpg$/.test(u) ? photo : null) });
     o.p.on("pageerror", (e: any) => fautes.push(String(e))); await o.p.evaluate(() => (window as any).pret());
   }, 120000);
   afterAll(async () => { await o?.b.close(); });
@@ -99,7 +99,7 @@ describe.skipIf(!navigateur)("3.34 : les gestes, dans un vrai navigateur", () =>
     for (let t = 2.6; t < 6; t += 0.5) { await montrer("loupe", t); expect(await o.p.evaluate(() => (window as any).regarder()), `${t} s`).toEqual([]); }
   });
   it("le monde écrit dans config.json passe avant celui du sujet, et le reste du sujet est gardé", async () => {
-    const [u, tous]: any[] = await o.p.evaluate(() => (window as any).univ()); expect(u.decor).toBe("olympe"); expect(u.grains).toBe(tous.oceans.grains); expect(u.passage).toBe(tous.oceans.passage); expect(Object.keys(tous)).toHaveLength(52);
+    const [u, tous, objets]: any[] = await o.p.evaluate(() => (window as any).univ()); expect(u.signe).toBe("trident"); expect(u.lumiere).toBe(tous.oceans.lumiere); expect(u.passage).toBe(tous.oceans.passage); expect(objets).toEqual(["🐙", "⚓", "🐚"]);   // « requin » n'est pas un émoji de la réserve : oublié, et signalé expect(Object.keys(tous)).toHaveLength(52);
   });
   it("l'exemple à égaler (le chat) : aucun texte caché, coupé ou sous les boutons, aucun trou entre deux plans, et le sujet dès la première image", async () => {
     const P: [number, number][] = await o.p.evaluate(() => (window as any).plans()), fin = P[P.length - 1][1]; expect(P[0][0]).toBe(0); for (let i = 1; i < P.length; i++) expect(P[i][0]).toBe(P[i - 1][1]);
@@ -112,18 +112,24 @@ describe.skipIf(!navigateur)("3.34 : les gestes, dans un vrai navigateur", () =>
 describe("3.34 : ce que la recette enseigne existe vraiment", () => {
   const recette = lire("recettes/dessin.md"), moteur: any = (() => {
     const sortie = path.join(D, "moteur.cjs"), esbuild = R("esbuild");
-    esbuild.buildSync({ stdin: { contents: "export * as gestes from './gestes'; export {DECORS} from './decors'; export {SIGNES, UNIVERS} from './univers';", resolveDir: path.join(MOTEUR, "src"), loader: "tsx" }, bundle: true, platform: "node", format: "cjs", outfile: sortie, logLevel: "silent",
+    esbuild.buildSync({ stdin: { contents: "export * as gestes from './gestes'; export {SIGNES, UNIVERS, OBJETS_DU_SUJET} from './univers'; export {fichierEmo} from './relief';", resolveDir: path.join(MOTEUR, "src"), loader: "tsx" }, bundle: true, platform: "node", format: "cjs", outfile: sortie, logLevel: "silent",
       nodePaths: [path.join(MOTEUR, "node_modules")], alias: { react: path.join(MOTEUR, "node_modules/react") } });
     return createRequire(sortie)(sortie);
   })();
-  it("chaque geste cité s'importe, et chaque décor et chaque grain cités sont dans le moteur (tous y sont)", () => {
+  it("chaque geste cité s'importe ; chaque passage et chaque signe cités sont dans le moteur (tous y sont), et les objets de l'exemple sont dans la réserve", () => {
     const g = [...recette.matchAll(/import \{([^}]+)\} from '\.\.\/gestes'/g)].flatMap((m) => m[1].split(",").map((x) => x.trim())); expect(g.length).toBeGreaterThan(8); for (const x of g) expect(moteur.gestes[x], x).toBeTruthy();
-    expect(recette.match(/Décors : ([^.]+)\./)![1].split(", ").sort()).toEqual(Object.keys(moteur.DECORS).sort());
-    const grains = lire("moteur/src/univers.tsx").match(/export type Grains = ([^;]+);/)![1].match(/[a-z]+/g)!.sort(); expect(recette.match(/Grains : ([^.]+)\./)![1].split(", ").sort()).toEqual(grains);
-    const ex = JSON.parse("{" + recette.match(/`("univers": \{[^`]+\})`/)![1] + "}").univers; expect(moteur.DECORS[ex.decor]).toBeTruthy(); expect(grains).toContain(ex.grains); expect(moteur.SIGNES[ex.signe]).toBeTruthy();
+    expect(recette.match(/Signes : ([^.]+)\./)![1].split(", ").sort()).toEqual(Object.keys(moteur.SIGNES).sort());
+    const passages = lire("moteur/src/univers.tsx").match(/export type PassageUnivers = ([^;]+);/)![1].match(/[a-z]+/g)!.sort(); expect(recette.match(/Passages : ([^.]+)\./)![1].split(", ").sort()).toEqual(passages);
+    const ex = JSON.parse("{" + recette.match(/`("univers": \{[^`]+\})`/)![1] + "}").univers; expect(Object.keys(ex)).toEqual(["objets", "passage", "signe"]); expect(passages).toContain(ex.passage); expect(moteur.SIGNES[ex.signe]).toBeTruthy(); for (const e of ex.objets.split(" ")) expect(moteur.fichierEmo(e), e).toBeTruthy();
   });
-  it("les cinquante-deux sujets ont chacun un décor, un signe et un passage qui existent", () => {
-    for (const [k, u] of Object.entries<any>(moteur.UNIVERS)) { expect(moteur.DECORS[u.decor], k).toBeTruthy(); if (u.signe) expect(moteur.SIGNES[u.signe], k).toBeTruthy(); }
+  it("les cinquante-deux sujets ont chacun une teinte, un signe, un passage et des objets qui existent", () => {
+    expect(Object.keys(moteur.UNIVERS)).toHaveLength(52);
+    for (const [k, u] of Object.entries<any>(moteur.UNIVERS)) { expect(u.lumiere, k).toMatch(/^#[0-9a-f]{6}$/); expect(moteur.SIGNES[u.signe], k).toBeTruthy(); const O = moteur.OBJETS_DU_SUJET[k].split(" "); expect(O.length, k).toBeGreaterThanOrEqual(6); for (const e of O) expect(moteur.fichierEmo(e), `${k} ${e}`).toBeTruthy(); }
+  });
+  it("plus aucune brique de lumière dans le moteur : ni fond qui luit, ni rayons, ni reflet, ni poussière, ni décor plat", () => {
+    const L = (fs.readdirSync(path.join(MOTEUR, "src"), { recursive: true }) as string[]).filter((f) => /\.(tsx?|js)$/.test(f) && !/^(courante|modules)\//.test(f)); expect(L.length).toBeGreaterThan(60);
+    for (const f of L) expect(fs.readFileSync(path.join(MOTEUR, "src", f), "utf8"), f).not.toMatch(/\b(FondVivant|Reflet|HorizonSat|Pellicule|Tension)\b|halo-decor|from '[./]*decors'/);
+    expect(fs.existsSync(path.join(MOTEUR, "src/decors.tsx"))).toBe(false); for (const n of ["Lueur", "Rayons", "Eclat"]) expect(moteur.gestes[n]({ t: 1 }), n).toBeNull();   // gardés vides : une vidéo déjà écrite se remonte
   });
   it("le chat est le premier exemple montré, dans la recette, la fiche du style et la liste des exemples ; et il n'est plus un sujet à refaire en dessin animé", () => {
     expect(recette).toContain("`exemples/chat.tsx`"); expect(lire("recettes/styles/dessin.md")).toContain("`exemples/chat.tsx`");

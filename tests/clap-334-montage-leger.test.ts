@@ -16,15 +16,15 @@ describe.skipIf(!navigateur)("3.34 : un montage léger", () => {
   beforeAll(async () => {
     const photo = await sharp({ create: { width: 700, height: 500, channels: 3, background: "#4a6fa5" } }).jpeg().toBuffer();
     o = await ouvrirMoteur(D, `import React from 'react'; import {createRoot} from 'react-dom/client'; import {flushSync} from 'react-dom'; import {Sequence, AbsoluteFill} from 'remotion';
-      import {Grain, chargerPolices} from './Film'; import {FondVivant, Pellicule, Trame} from './vie'; import {Media, Fond, Duel, PlanBh, PageDv} from './formats'; import {MOTIF} from './formats/base';
+      import {Grain, chargerPolices} from './Film'; import {Trame} from './vie'; import {Media, Fond, Duel, PlanBh, PageDv} from './formats'; import {MOTIF} from './formats/base';
       import {PLANS as peur} from ${JSON.stringify(path.join(KIT, "exemples/styles/peur"))}; import {PLANS as dossier} from ${JSON.stringify(path.join(KIT, "exemples/styles/dossier"))};
       import {PLANS as dessinvie} from ${JSON.stringify(path.join(KIT, "exemples/styles/dessinvie"))}; import {PLANS as miniserie} from ${JSON.stringify(path.join(KIT, "exemples/styles/miniserie"))};
       const EX = {peur, dossier, dessinvie, miniserie}, cadre = (l, h, e) => <div data-cadre="1" style={{position: 'absolute', left: 120, top: 300, width: l, height: h, overflow: 'hidden'}}>{e}</div>;
       const vues = {}; for (const m of ['', 'avant', 'arriere', 'gauche', 'droite', 'fixe', 'marche']) { vues['plein-' + m] = () => <Media src="p.jpg" mouvement={m || undefined} />; vues['petit-' + m] = () => cadre(520, 300, <Media src="p.jpg" mouvement={m || undefined} />); }
       const X = {...vues,
-        nuit: () => <AbsoluteFill><FondVivant tons={['#0f1535', '#1c2560', '#7c8cff']} /><Grain /></AbsoluteFill>, papier: () => <AbsoluteFill><FondVivant tons={['#f7efe1', '#f1dcc0', '#d9773b']} /><Grain /></AbsoluteFill>,
+        nuit: () => <AbsoluteFill><Fond palette="nuit" /><Grain /></AbsoluteFill>, papier: () => <AbsoluteFill><Fond palette="creme" /><Grain /></AbsoluteFill>,
         bonhommes: () => <AbsoluteFill><PlanBh>{null}</PlanBh><Grain /></AbsoluteFill>, ardoise: () => <AbsoluteFill><PlanBh fond="ardoise">{null}</PlanBh><Grain /></AbsoluteFill>, page: () => <AbsoluteFill><PageDv>{null}</PageDv><Grain /></AbsoluteFill>,
-        fond: () => <Fond decor={false} grains={false} />, bruit: () => <AbsoluteFill><svg width={0} height={0}><filter id="essai-bruit"><feTurbulence type="fractalNoise" baseFrequency="0.8" /></filter></svg><div style={{position: 'absolute', inset: 0, filter: 'url(#essai-bruit)'}} /></AbsoluteFill>, matiere: () => <Pellicule id="essai" teinte={[1, 0.9, 0.7]} dose={0.5} force={0.16} />,
+        fond: () => <Fond />, bruit: () => <AbsoluteFill><svg width={0} height={0}><filter id="essai-bruit"><feTurbulence type="fractalNoise" baseFrequency="0.8" /></filter></svg><div style={{position: 'absolute', inset: 0, filter: 'url(#essai-bruit)'}} /></AbsoluteFill>,
         trame: () => cadre(600, 400, <Trame t={window.__f / 30} pas={[40, 40]} vx={-26} vy={17} style={{background: '#fff'}} />),
         motifs: () => <>{['points', 'lignes', 'grille', 'grain'].map((m) => <div key={m} data-cadre={m} style={{position: 'absolute', inset: 0, overflow: 'hidden'}}>{MOTIF[m]('#fff', window.__f / 30, 0.1)}</div>)}</>,
         duel: () => <Duel gauche={{nom: 'Lion', couleur: '#f2b632', visuel: 'p.jpg'}} droite={{nom: 'Tigre', couleur: '#f47b20', visuel: 'p.jpg'}} criteres={[{t: 1, nom: 'Poids', gauche: 180, droite: 260, unite: 'kg', gagnant: 'droite'}]} />};
@@ -75,7 +75,7 @@ describe.skipIf(!navigateur)("3.34 : un montage léger", () => {
   }, 30000);
 
   it("d'une image à la suivante, une photo, une lumière, une matière ou une moitié de duel ne sont pas repeintes : elles bougent", async () => {
-    for (const nom of ["plein-", "petit-marche", "fond", "nuit", "matiere", "trame", "motifs", "duel"]) {
+    for (const nom of ["plein-", "petit-marche", "fond", "nuit", "trame", "motifs", "duel"]) {
       // les pièces en 3D se peignent quand leur image est arrivée : on attend qu'elles soient posées, puis on avance d'une image
       await f("montrer", nom, 90, 9); let avant: string[] = await f("couches"); for (let i = 0; i < 60; i++) { await o.p.waitForTimeout(40); const b = await f("couches"); if (i > 4 && b.join() === avant.join()) break; avant = b; } expect(avant.length, nom).toBeGreaterThan(0);
       await f("peintures"); await f("avancer", nom, 91, 9); const apres: string[] = await f("couches"); expect(apres.length, nom).toBe(avant.length); expect(await f("peintures"), `${nom} : aucune pièce en 3D repeinte`).toBe(0);
