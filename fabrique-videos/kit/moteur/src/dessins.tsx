@@ -167,7 +167,7 @@ export const Emu: React.FC<EmuP> = ({x, y, s = 1, f, court, vitesse = 0.42, mang
 	const ex = 190, ey = -45;
 	const vif = court ? 0 : 1 - hh;
 	const Hx = tx + (ex - tx) * hh + Math.sin(f * 0.09 + ph) * 10 * vif, Hy = ty + (ey - ty) * hh + Math.cos(f * 0.07 + ph * 2) * 7 * vif;
-	const cligneAuto = ((f + ph * 37) % 83) < 3;
+	const cligneAuto = f > 20 && ((f + ph * 37) % 83) < 3;
 	const cx = baseX + 60 + hh * 60, cy = (baseY + Hy) / 2 - 20 * (1 - hh);
 	const rot = hh * 80 + Math.sin(f * 0.05 + ph) * 8 * vif + (court ? Math.sin(phase) * 6 : 0);
 	return (
@@ -236,7 +236,7 @@ type HP = {
 };
 export const Humain: React.FC<HP> = ({x, y, s = 1, f, pose = 'debout', humeur = 'neutre', chapeau = 'brousse', moustache, medailles = 0, flip, couleur = KHAKI, regard = 0, ph = 0, drapeauC = '#2f5fa8', pas, jambesC = KHAKI_F, meche, peau = PEAU, cravate, cheveux = '#6a4426', barbe}) => {
 	const marche = pas || pose === 'marche' || pose === 'accroupi';
-	const ferme = ['neutre', 'fache', 'triste', 'perplexe', 'content'].includes(humeur) && ((f + ph * 29) % 97) < 3;
+	const ferme = ['neutre', 'fache', 'triste', 'perplexe', 'content'].includes(humeur) && f > 20 && ((f + ph * 29) % 97) < 3;
 	const p = f * 0.35 + ph;
 	const bas = pose === 'accroupi' ? 50 : 0;
 	const by = (marche ? -Math.abs(Math.sin(p)) * 8 : Math.sin(f * 0.07 + ph) * 2) + bas;
@@ -570,7 +570,7 @@ export const Lapin: React.FC<LapinP> = ({x, y, s = 1, f, ph = 0, saute, vitesse 
 	const by = -air * 70;
 	const rot = saute ? -Math.cos(p) * 12 : 0;
 	const oreille = Math.sin(f * 0.15 + ph) * 6 + (saute ? -Math.cos(p) * 14 : 0);
-	const cligne = ((f + ph * 31) % 71) < 3;
+	const cligne = f > 20 && ((f + ph * 31) % 71) < 3;
 	const m = grignote ? Math.abs(Math.sin(f * 0.9 + ph)) * 4 : 0;
 	const hy = debout ? -150 : -105;
 	return (

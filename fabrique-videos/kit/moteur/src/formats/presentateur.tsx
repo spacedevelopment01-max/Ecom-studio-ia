@@ -111,8 +111,8 @@ export const Personnage: React.FC<{config?: Record<string, string>; pose?: Suite
 	const [ex, , de] = etat<ExpressionPres>(expression, t, 'sourire');
 	// la bouche : elle s'ouvre à chaque syllabe du mot dit (lissée pour ne pas claquer)
 	const bouche = parle ? Math.min(1, lisse(boucheA, tv) * 0.9) : 0;
-	// les yeux : un clignement toutes les 3 à 5 secondes
-	const per = 3.1 + hasard(Math.floor(tv / 4.3)) * 1.8, ph = tv % per;
+	// les yeux : un clignement toutes les 3 à 5 secondes, jamais à la première image
+	const per = 3.1 + hasard(Math.floor(tv / 4.3)) * 1.8, ph = (tv + 1.4) % per;
 	const yeux = ph < 0.07 ? 0.25 : ph < 0.14 ? 0.05 : ph < 0.2 ? 0.45 : 1;
 	const rg = val(regard, t, p1 === 'montre' ? cote * 0.85 : Math.sin(tv * 0.37) * 0.15, 0.3);
 	// comme une vraie marionnette de pâte : douze bouches et quelques regards, modelés une fois, qu'on échange d'une image à l'autre

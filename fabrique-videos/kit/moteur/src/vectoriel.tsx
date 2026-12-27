@@ -168,7 +168,7 @@ export const Personne: React.FC<{x: number; y: number; h?: number; gens?: Gens; 
 		</g>
 	);
 	const yeuxY = -650, ty = regard * 3;
-	const cligne = (Math.floor(t * 30) % 97) < 3;
+	const cligne = t > 0.7 && (Math.floor(t * 30) % 97) < 3;   // jamais les yeux fermés sur la première image d'un plan (l'accroche, la couverture)
 	const bouche = parle ? 3 + Math.abs(Math.sin(t * 17)) * 9 : 0;
 	const tete = (
 		<g>

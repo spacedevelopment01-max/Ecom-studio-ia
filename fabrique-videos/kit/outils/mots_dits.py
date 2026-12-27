@@ -23,6 +23,28 @@ PETITS = set('dans pour avec sans plus moins tout tous toute toutes cette elle e
 CHIFFRES = set('un une deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize vingt vingts trente '
                'quarante cinquante soixante cent cents mille million millions milliard milliards kilometres km metres '
                'centimetres grammes kilogrammes kilos litres pourcent pourcents euros dollars'.split())
+# les nombres écrits en lettres, d'un seul tenant : « trente-trois » perd son trait d'union à la comparaison (« trentetrois »)
+# et la transcription écrit « 33 ». Vu le 27 décembre 2026 sur une vraie vidéo : « la voix ne dit pas le mot « trentetrois » »
+# alors qu'on l'entendait très bien. Dans les langues que Clap sait écrire (français, anglais, espagnol, allemand, italien, portugais).
+_CARDINAUX = '''zero un une deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize vingt vingts trente quarante
+ cinquante soixante septante octante nonante cent cents mille million millions milliard milliards
+ one two three four five seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty
+ forty fifty sixty seventy eighty ninety hundred hundreds thousand thousands billion billions
+ uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieci veinte veinti treinta cuarenta cincuenta sesenta
+ setenta ochenta noventa cien ciento cientos quinientos novecientos setecientos mil millon millones
+ ein eins eine zwei drei vier funf sechs sieben acht neun zehn elf zwolf sech sieb zwanzig dreissig dreiig vierzig funfzig sechzig siebzig
+ achtzig neunzig hundert tausend millionen
+ due tre quattro cinque sei sette otto nove undici dodici tredici quattordici quindici sedici diciassette diciotto diciannove venti vent
+ trenta trent quaranta quarant cinquanta cinquant sessanta sessant settanta settant ottanta ottant novanta novant cento mila milione milioni
+ dois quatro sete oito dez doze treze quatorze dezesseis dezasseis dezessete dezassete dezoito dezenove dezanove vinte trinta quarenta
+ cinquenta sessenta oitenta cem centos duzentos trezentos quinhentos milhao milhoes'''.split()
+_ORDINAUX = r'''(?:deux|trois|quatr|cinqu|six|sept|huit|neuv|dix|onz|douz|treiz|quatorz|quinz|seiz|vingt|trent|quarant|cinquant|soixant|cent|mill)iemes?
+|premiere?|(?:four|fif|six|seven|eigh|nin|ten|eleven|twelf|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twentie|thirtie|fortie|fiftie|hundred)th
+|first|second|third'''.replace('\n', '')
+_N = '|'.join(sorted(_CARDINAUX, key=len, reverse=True))
+# et les siècles (« XIXe » entendu « 19e »)
+_ROMAIN = r'(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,3})(?:e|er|eme|ieme)?'
+NOMBRE_EN_LETTRES = re.compile(rf'(?:(?:{_N})(?:et|und|and)?)*(?:{_N}|{_ORDINAUX})|{_ROMAIN}')
 
 
 def norme(w):
@@ -33,7 +55,7 @@ def norme(w):
 def compte(w):
     """un mot dont l'absence change le sens"""
     w = norme(w)
-    return len(w) >= 4 and not w.isdigit() and w not in PETITS and w not in CHIFFRES
+    return len(w) >= 4 and not w.isdigit() and w not in PETITS and w not in CHIFFRES and not NOMBRE_EN_LETTRES.fullmatch(w)
 
 
 def proche(a, b):

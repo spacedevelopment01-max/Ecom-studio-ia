@@ -29,6 +29,19 @@ describe("Les mots que la voix n'a pas dits (outils/mots_dits.py)", () => {
     expect(manquants("à Paris sa vedette le kipferl", "à paris ça veut d être le kipferl")).toEqual([]);
     expect(manquants("sept mille kilomètres plus loin", "7000 km plus loin")).toEqual([]);
   });
+  // 3.34 : la vraie phrase d'une vidéo faite par Clap tout seul (« trente-trois ans », bien dit, transcrit « 33 ans ») : son contrôleur
+  // croyait le nombre oublié, et Clap avait récrit son texte en chiffres pour le contenter
+  it("un nombre écrit en lettres, entendu en chiffres, n'est jamais une faute ; le mot d'à côté, oublié, reste trouvé", () => {
+    expect(manquants("Lui il continue trentetrois ans Résultat un palais de vingtsix mètres de long", "lui il continue 33 ans résultat un palais de 26 mètres de long")).toEqual([]);
+    expect(manquants("au XIXe siècle le dixneuvième roi et la trentetroisième pierre", "au 19e siècle le 19e roi et la 33e pierre")).toEqual([]);
+    expect(manquants("quatre-vingt-dix-sept pierres soixante-et-onze lettres", "97 pierres 71 lettres")).toEqual([]);
+    expect(manquants("thirty-three years dreiunddreißig Jahre veintidós años", "33 years 33 jahre 22 anos")).toEqual([]);
+    expect(manquants("Lui il continue trentetrois ans vers le nord du village", "lui il continue 33 ans vers le du village")).toEqual([[7, "absent"]]);
+    // un vrai mot qui ressemble à un nombre compte toujours
+    const compte = py(`import mots_dits as M
+print(json.dumps({w: bool(M.compte(w)) for w in ${JSON.stringify(["centre", "ville", "vive", "civile", "exil", "trentaine", "premiers", "sentier", "trentetrois", "vingtsix", "xviiie", "troisième"])}}))`);
+    expect(Object.entries(compte).filter(([, v]) => v).map(([w]) => w)).toEqual(["centre", "ville", "vive", "civile", "exil", "trentaine", "premiers", "sentier"]);
+  });
   it("les petits mots ne comptent pas (leur absence ne change pas le sens)", () => {
     expect(manquants("il est parti vers la mer", "il est parti la mer")).toEqual([]);
   });

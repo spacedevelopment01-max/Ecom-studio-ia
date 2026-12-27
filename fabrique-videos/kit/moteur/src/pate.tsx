@@ -16,6 +16,12 @@ const demander = (u: string) => {
 	p = new Promise<void>((fini) => { const i = new Image(); i.onload = () => { (i.decode ? i.decode() : Promise.resolve()).catch(() => undefined).then(() => { IMAGES.set(u, i); fini(); }); }; i.onerror = () => { IMAGES.set(u, null); fini(); }; i.src = u; });
 	ATTENTE.set(u, p); return p;
 };
+/** une image déjà arrivée (null : elle n'existe pas ; undefined : pas encore demandée, voir `attendreImages`) */
+export const imagePrete = (u: string) => IMAGES.get(u);
+/** le montage attend ces images, puis `suite` est appelée ; rend vrai si elles sont déjà toutes là */
+export const attendreImages = (U: string[], suite: () => void): boolean => {
+	const manque = U.filter((u) => IMAGES.get(u) === undefined); if (!manque.length) return true; const a = delayRender('images : ' + manque[0].slice(-60)); Promise.all(manque.map(demander)).then(() => { suite(); requestAnimationFrame(() => continueRender(a)); }); return false;
+};
 const objetDe = (e: string) => { const f = fichierEmo(e); return f ? staticFile(f) : null; };
 
 /** un dessin qui garde des morceaux de page : ses formes se cachent, ses morceaux de page restent */

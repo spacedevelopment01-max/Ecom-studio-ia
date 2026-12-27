@@ -496,7 +496,7 @@ def main():
     tc = float(cfg.get('couverture', 1.0))
     try: run(*rem, 'still', 'src/index.ts', 'Video', D / 'couverture.jpg', f'--frame={min(round(tc * 30), max(0, round(d * 30) - 1))}', '--props={"couverture":true}', *nav, *rythme[1:], '--image-format=jpeg', '--jpeg-quality=92', '--log=error', cwd=M)   # 3.29 : *rythme[1:] = le rendu logiciel d'une vidéo en 3D, pour la couverture aussi
     except Exception: run(ffmpeg, '-v', 'error', '-y', '-ss', str(tc), '-i', V, '-frames:v', '1', '-q:v', '2', D / 'couverture.jpg')
-    print(f'Vidéo : {V} ({d:.1f} s) — planche : {D / "controle.jpg"} — couverture : {D / "couverture.jpg"}')
+    print(f'Vidéo : {V} ({d:.1f} s) — planche (la seule, pour toute la vidéo) : {D / "controle.jpg"} — couverture : {D / "couverture.jpg"}')
     dire_textes(textes); objets.dire(inconnus)
 
 def main_et_rappels():

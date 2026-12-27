@@ -157,7 +157,7 @@ export const Acteur: React.FC<ActeurProps> = ({qui, cadre = 'buste', x = 540, de
 	const sienne = !muet && quiParle(tv) === qui;
 	const bouche = sienne ? Math.min(1, lisse(boucheA, tv) * 0.95) : 0;
 	const per = 2.9 + hasard(Math.floor(tv / 4.1) + qui.length) * 1.9, ph = (tv + qui.length * 0.7) % per;
-	const yeux = ph < 0.07 ? 0.25 : ph < 0.14 ? 0.05 : ph < 0.2 ? 0.45 : 1;
+	const yeux = tv < 0.6 ? 1 : ph < 0.07 ? 0.25 : ph < 0.14 ? 0.05 : ph < 0.2 ? 0.45 : 1;
 	// une vraie marionnette : douze bouches et quelques regards, modelés une fois, qu'on échange d'une image à l'autre
 	const svg = dessinerPersonnage(f.config, {bouche: Math.round(bouche * 12) / 12, yeux, expression: ex, regard: Math.round(rg * 12) / 12, regardY, cote, t: tv + qui.length, bras: {gauche: mix(a0.gauche, a1.gauche), droit: mix(a0.droit, a1.droit)}, id: 'ms' + qui, geste, gesteK});
 	const C = CADRES[cadre], s = C.w / 600, h = 1000 * s, bx = x + (entre ? (1 - entreA(t, 0, 0.55, 0, 1, Easing.out(Easing.cubic))) * (entre === 'gauche' ? -900 : 900) : 0), by = C.y + decale;

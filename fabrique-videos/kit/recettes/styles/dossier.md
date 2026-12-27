@@ -1,17 +1,18 @@
 # 🗂 Le dossier d'enquête (`dossier`)
 
-Une affaire vraie racontée comme un **dossier posé sur un bureau sombre** : la carte des départements (le département de
-l'affaire en rouge, qui bat), de **vraies gravures et photos anciennes du domaine public** punaisées sur du papier, des
-notes tapées à la machine qui s'écrivent lettre à lettre, des flèches rouges, des tampons (« AFFAIRE CLASSÉE », barré en
-rouge quand elle repart), et en haut, toujours, « DOSSIER 48 · LA BÊTE DU GÉVAUDAN ». On a l'impression d'ouvrir les
-archives. Composants : `moteur/src/formats/dossier.tsx`. Exemple complet : `exemples/styles/dossier.tsx`.
+Une affaire vraie racontée sur un **vrai tableau d'enquête** : du liège (ou de la feutrine, ou des planches), une carte en
+papier découpé où le lieu de l'affaire est en carton rouge, de **vraies gravures et photos anciennes du domaine public**
+punaisées, des notes tapées à la machine lettre à lettre, un fil rouge qui relie les indices, un feutre qui entoure, une loupe,
+un vrai tampon. La caméra glisse d'un indice au suivant, **rien ne s'efface**, et à la fin elle recule : on voit toute
+l'enquête d'un coup. En haut, toujours, « DOSSIER 48 · LA BÊTE DU GÉVAUDAN ». Composants : `moteur/src/formats/dossier.tsx`.
+Exemple complet, à relire avant d'écrire les plans : `exemples/styles/dossier.tsx`.
 
 ## Écrire
 
 - **Le sujet** : une affaire vraie, datée, avec des traces (gravures, journaux, photos d'époque) : un mystère, une
   disparition, une bête, un trésor, une évasion, une énigme d'archives. Une affaire française se range par département
   (`DOSSIER <numéro>`) : c'est la force du style (« le dossier de ton département ») ; ailleurs, le numéro est l'année.
-- **Le déroulé** : les faits dans l'ordre, une date par étape (« Été 1764 »), ce que disent les témoins, qui enquête, le
+- **Le déroulé** : 4 à 8 indices, dans l'ordre, une date par étape (« Été 1764 »), ce que disent les témoins, qui enquête, le
   faux dénouement (« Affaire classée. Sauf que trois mois plus tard… »), le vrai, puis **la question qui reste ouverte**.
 - **Vérité** : chaque date, lieu et chiffre affiché a au moins deux sources (`faits`) ; ce qui n'est pas prouvé se dit
   « selon les récits » ou « d'après la légende », à la voix **et** à l'écran. Pour `crimes`, les règles du sujet
@@ -22,44 +23,50 @@ archives. Composants : `moteur/src/formats/dossier.tsx`. Exemple complet : `exem
 ## Le début
 
 - **Aucune présentation** : on est déjà dans l'affaire.
-- **Image 0** : le dossier ouvert, le lieu rougi sur la carte, et **la pièce la plus troublante** déjà posée dessus.
+- **Image 0** : la carte, le lieu en rouge, et **la pièce la plus troublante** déjà punaisée dessus.
 - **Première phrase** : le détail qui ne colle pas, concret (un nombre, un objet, une distance), jamais « l'affaire qui… » sans le fait.
 - **Juste après** : ce que les enquêteurs n'ont jamais pu expliquer, ou la promesse de la réponse.
 - **Leviers** : `curiosite`, `frisson`, `enjeu`.
 
 ## Les images (toujours vraies)
 
-- **La carte** : déjà dans Clap (`moteur/public/cartes/departements.geojson`, IGN, Licence Ouverte) ; rien à télécharger.
+- **La carte** : déjà dans Clap, rien à télécharger. En France, les départements (`usePretDossier()`, `code="48"`) ; ailleurs,
+  tous les pays (`usePretDossier('monde')`, `code="Royaume-Uni"`).
 - **Les gravures et photos anciennes** : du **domaine public** seulement (Wikimédia Commons : vérifie la licence sur la page du
-  fichier, et note-la dans `faits`), en `medias/gravures/<nom>.jpg`, passées en sépia. **Jamais une image sanglante ou
-  choquante** (on en écarte une plutôt que de la recadrer). Un animal, un objet ou un lieu d'aujourd'hui : une vraie photo
-  détourée avec `outils/autocollant.py` (crédit dans `autocollants.json`) ; un bâtiment dont le pied est caché (arbres,
-  voitures) : `--bas-net`, jamais un bas en dents de scie.
+  fichier, et note-la dans `faits`), en `medias/gravures/<nom>.jpg`, telles quelles : Clap les tire sur papier photo. **Jamais
+  une image sanglante ou choquante** (on en écarte une plutôt que de la recadrer). Un animal, un objet ou un lieu
+  d'aujourd'hui : une vraie photo détourée avec `outils/autocollant.py` (crédit dans `autocollants.json`), montrée dans un
+  sachet de pièce à conviction ; un bâtiment dont le pied est caché (arbres, voitures) : `--bas-net`.
 - **Une affaire criminelle** (`crimes`) : la règle du sujet passe avant celle du style (`recettes/categories.md`) : aucune
   photo d'une victime ni d'un lieu de crime, même ancienne ; d'un criminel, seulement ce que permet « Le vrai visage du
-  condamné » ; le dossier se remplit de la carte, des dates, des
-  unes de journaux d'époque du domaine public (sans photo de personne), d'objets d'enquête détourés (une loupe, une
-  empreinte, une clé, une portière) et des tampons.
-- **Une affaire hors de France** : la carte des départements ne sert pas ; mets le lieu sur la vraie Terre vue du ciel
-  (`python3 outils/carte.py`, comme les styles cartes) ou garde le dossier sans carte (le numéro est l'année). Si l'affaire
-  n'a ni lieu ni document à montrer, prends plutôt l'histoire à l'écran ou le dessin animé.
+  condamné » ; le tableau se remplit de la carte, des dates, de coupures de presse d'époque (vrai titre, vrai journal, vraie
+  date), d'objets d'enquête (`<ObjetDossier>`, sachets) et de tampons.
+- Si l'affaire n'a ni lieu ni document à montrer, prends plutôt l'histoire à l'écran ou le dessin animé.
 
-## Monter les plans (`import {usePretDossier, CarteDossier, …} from '../formats'`)
+## Monter les plans (`import {usePretDossier, TableauDossier, …} from '../formats'`)
 
-- **En tête du film** : `const geo = usePretDossier(); if (!geo) return null;` (attend la police de machine à écrire, la
-  police des titres et la carte), puis `<BureauDossier t>` en fond.
-- **`<CarteDossier geo vue t code="48" epingles fil>`** : `vue` = {lon, lat, s} (s ≈ 4 300 pour la France, 17 000 pour un
-  département ; `melangeVue` pour zoomer), des épingles étiquetées, un fil rouge entre deux lieux (Versailles → l'affaire).
-- **`<GravureDossier image a b legende>`** : une image punaisée (une par grande étape), jamais coupée ; `l` = sa largeur, `x` = son
-  milieu, `y` = son haut, `h` = sa hauteur au plus (une petite, `l` sous 600, posée près d'un lieu de la carte, est recadrée) ; `<TapeDossier>` pour les dates et les
-  notes (en haut : y ≈ 300 ; sous l'image : y ≈ 1170) ; `<FlecheDossier>` vers un détail de la gravure ;
-  `<TamponDossier>` pour les tournants ; `<RatureDossier>` pour barrer un tampon démenti.
-- **Rien ne descend sous y ≈ 1350** : c'est la place des sous-titres.
+Un seul plan pour tout le film (`PLANS = [[0, <durée>, Film]]`), les instants venus de `minutage.json`. En tête :
+`const geo = usePretDossier(); if (!geo) return null;`.
+
+- **`<TableauDossier t vues tableau>`** : `vues` = la liste de ce que la caméra regarde, dans l'ordre. `{a, contenu}` = un nouvel
+  indice (à l'instant `a`, la caméra y glisse ; ses pièces se placent aux coordonnées de l'écran) ; `{a, vise: [x, y], zoom: 1.4}` =
+  elle s'approche d'un détail du même indice ; `{a, retour: 0}` = elle revient à un indice déjà vu ; `{a, tout: true}` = elle
+  recule et montre le tableau entier. Le fil rouge se tend tout seul d'un indice au suivant. Après `</TableauDossier>` ou entre
+  ses balises : ce qui reste devant (la question finale). `tableau` : `liege`, `feutre` ou `planches` ; sans lui, chaque chaîne garde le sien.
+- **La carte** : `<CarteDossier geo t vue code epingles={[{lon, lat, nom, a}]} fil={{de, vers, a}}>` ; `vue` = {lon, lat, s} : s ≈ 4 300
+  pour la France, 17 000 pour un département, 1 000 à 3 500 pour un pays ou un continent. `feuille` : elle remplit l'écran (l'ouverture).
+- **Les pièces** (`t`, `a` = l'instant où elle est punaisée) : `<GravureDossier image legende y={450} l={880}>` (une par indice, jamais coupée ;
+  `loupe={{a, de: [0.2, 0.6], vers: [0.5, 0.5]}}` : une loupe passe sur le détail dont la voix parle, en parts de l'image) ;
+  `<EtiquetteDossier texte="ÉTÉ 1764" x={262} y={356}>` (la date, en haut à gauche) ; `<TapeDossier texte y={1170}>` (une note, qui se tape au rythme de la voix ; `tenue="scotch"`) ;
+  `<CoupureDossier journal date titre>` ; `<SachetDossier image legende>` ; `<ObjetDossier nom="cles" | "enveloppe" | "ruban" | "loupe">`.
+- **Les gestes** : `<EntoureDossier x y l h>` et `<SouligneDossier x y l>` (un feutre rouge le fait sous nos yeux) ; `<FlecheDossier>` ;
+  `<TamponDossier texte="AFFAIRE CLASSÉE">` aux tournants ; `<RatureDossier>` pour le barrer s'il est démenti ; `<FilDossier de vers>` entre deux points.
+- **Rien ne descend sous y ≈ 1350** : c'est la place des sous-titres. Les pièces d'un même indice ne se cachent pas l'une l'autre.
 - **Le titre permanent** : `<TitreDossier numero="48" titre="LA BÊTE DU GÉVAUDAN" />`, dès la première image, jusqu'à la fin.
-- **La fin** : l'image de l'affaire seule au centre, la question en note tapée, le tampon « NON RÉSOLU » (ou « RÉSOLU »).
+- **La fin** : `{tout: true}`, la question en grande note tapée devant le tableau, le tampon « NON RÉSOLU » (ou « RÉSOLU »).
 - `config.json` : `"sousTitres": "bas"`, musique composée `mystere` (ou `peur` pour une affaire qui fait peur).
 
 ## Contrôler
 
-Le bon département en rouge, chaque date tapée est juste, aucun tampon ne cache un sous-titre ou une note, les tampons se
-lisent sur le fond sombre, le titre est là de la première à la dernière image.
+Le bon lieu en rouge, chaque date tapée est juste, aucun tampon ne cache un sous-titre ou une note, l'étiquette de la date se
+lit en entier (le fil arrive par le haut ou par le côté), le titre est là de la première à la dernière image.

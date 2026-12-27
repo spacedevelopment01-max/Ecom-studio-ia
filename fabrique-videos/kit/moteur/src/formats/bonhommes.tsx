@@ -285,7 +285,7 @@ export const Bonhomme: React.FC<{x?: Anime; y?: Anime; s?: Anime; pose?: Suite<P
 	if (h1 === 'peur') dy += Math.sin(t * 50) * 2;
 	// clignement (toutes les 3 à 4 s)
 	const per = 3.1 + (graine % 3) * 0.4, ph = ((t + graine * 0.7) % per) / per;
-	const cligne = ph > 0.96 ? Math.sin(((ph - 0.96) / 0.04) * Math.PI) : 0;
+	const cligne = t > 0.6 && ph > 0.96 ? Math.sin(((ph - 0.96) / 0.04) * Math.PI) : 0;
 	// petite surprise à chaque changement d'humeur (il se tasse puis rebondit)
 	const surprise = t - th1, ecrase = sol * (surprise >= 0 && surprise < 0.5 ? 1 - 0.13 * Math.exp(-6 * surprise) * Math.sin(surprise * 19) : 1);
 	// entrée

@@ -190,7 +190,7 @@ export const Plateau: React.FC<{nom: NomPlateau; teintes: string[]; t?: number; 
 };
 
 // ---------- les lettres en relief ----------
-const distances = (A: Float32Array, l: number, h: number): Float32Array => {   // la distance de chaque point de la lettre à son bord
+export const distances = (A: Float32Array, l: number, h: number): Float32Array => {   // la distance de chaque point de la lettre à son bord
 	const INF = 1e12, f = new Float64Array(l * h), n = Math.max(l, h), v = new Int32Array(n), z = new Float64Array(n + 1), g = new Float64Array(n), o = new Float64Array(n);
 	for (let i = 0; i < f.length; i++) f[i] = A[i] > 0.5 ? INF : 0;
 	const passe = (m: number) => { let k = 0; v[0] = 0; z[0] = -INF; z[1] = INF; for (let q = 1; q < m; q++) { let s = (g[q] + q * q - (g[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]); while (k > 0 && s <= z[k]) { k--; s = (g[q] + q * q - (g[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]); } k++; v[k] = q; z[k] = s; z[k + 1] = INF; } k = 0; for (let q = 0; q < m; q++) { while (z[k + 1] < q) k++; o[q] = (q - v[k]) ** 2 + g[v[k]]; } };
@@ -198,7 +198,7 @@ const distances = (A: Float32Array, l: number, h: number): Float32Array => {   /
 	const D = new Float32Array(l * h); for (let y = 0; y < h; y++) { for (let x = 0; x < l; x++) g[x] = f[y * l + x]; passe(l); for (let x = 0; x < l; x++) D[y * l + x] = Math.sqrt(o[x]); }
 	return D;
 };
-const flouter = (a: Float32Array, l: number, h: number, r: number) => { const b = new Float32Array(a.length), n = 2 * r + 1; for (let p = 0; p < 2; p++) { for (let y = 0; y < h; y++) { let s = 0; for (let x = -r; x < l; x++) { s += a[y * l + Math.min(l - 1, x + r)] || 0; if (x - r - 1 >= 0) s -= a[y * l + x - r - 1]; if (x >= 0) b[y * l + x] = s / n; } } for (let x = 0; x < l; x++) { let s = 0; for (let y = -r; y < h; y++) { s += b[Math.min(h - 1, y + r) * l + x] || 0; if (y - r - 1 >= 0) s -= b[(y - r - 1) * l + x]; if (y >= 0) a[y * l + x] = s / n; } } } return a; };
+export const flouter = (a: Float32Array, l: number, h: number, r: number) => { const b = new Float32Array(a.length), n = 2 * r + 1; for (let p = 0; p < 2; p++) { for (let y = 0; y < h; y++) { let s = 0; for (let x = -r; x < l; x++) { s += a[y * l + Math.min(l - 1, x + r)] || 0; if (x - r - 1 >= 0) s -= a[y * l + x - r - 1]; if (x >= 0) b[y * l + x] = s / n; } } for (let x = 0; x < l; x++) { let s = 0; for (let y = -r; y < h; y++) { s += b[Math.min(h - 1, y + r) * l + x] || 0; if (y - r - 1 >= 0) s -= b[(y - r - 1) * l + x]; if (y >= 0) a[y * l + x] = s / n; } } } return a; };
 export type Matiere = 'email' | 'metal' | 'mat';
 /** le volume d'un objet découpé : sa couleur, sa tranche (`cote`, `ep`), l'arrondi de ses bords, sa matière, son ombre portée */
 export type Volume = {couleur: string; cote?: string; ep?: number; biseau?: number; matiere?: Matiere; ombre?: number};

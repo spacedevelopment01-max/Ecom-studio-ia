@@ -97,7 +97,8 @@ describe("Les consignes qui se contredisaient", () => {
   it("le dossier d'enquête dit quoi montrer pour une affaire criminelle et pour une affaire hors de France", () => {
     const R = lire("recettes/styles/dossier.md");
     expect(R).toContain("**Une affaire criminelle** (`crimes`) : la règle du sujet passe avant celle du style");
-    expect(R).toContain("**Une affaire hors de France** : la carte des départements ne sert pas");
+    // 3.34 : hors de France, le tableau a maintenant sa carte du monde (rejouée dans un vrai navigateur : clap-334-dossier)
+    expect(R).toMatch(/En France, les départements \(`usePretDossier\(\)`, `code="48"`\) ; ailleurs,\s+tous les pays \(`usePretDossier\('monde'\)`, `code="Royaume-Uni"`\)/);
   });
   it("le champ format d'une idée est défini", () => {
     expect(lire("CLAUDE.md")).toContain("format (la forme d'écriture en 2 à 4 mots, d'après `recettes/formats.md`");

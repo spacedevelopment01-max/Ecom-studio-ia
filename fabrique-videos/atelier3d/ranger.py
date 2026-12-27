@@ -36,8 +36,12 @@ for f in sorted(E.glob('*.png')):
     if f.stem.endswith('-r'): continue
     age = age_de(f)
     if memo.get(f.stem, {}).get('age') == age and (S / f'{f.stem}.webp').exists() and f.stem not in sys.argv: fiches[f.stem] = memo[f.stem]['fiche']; continue
-    if f.stem.startswith('decor-'):   # un décor en vraies couleurs : rangé tel quel
-        im = Image.open(f).convert('RGB'); im.save(S / f'{f.stem}.webp', quality=86, method=5); fiches[f.stem] = {'l': im.width, 'h': im.height, 'r': False}; memo[f.stem] = {'age': age, 'fiche': fiches[f.stem]}; continue
+    if f.stem.startswith('decor-'):   # un décor en vraies couleurs : rangé tel quel ; la partie qui prendra une couleur au choix (son repérage) est ramenée au gris de référence ; `q` : les 4 coins d'une face où écrire
+        im = Image.open(f); im = im.convert('RGBA' if im.mode == 'RGBA' else 'RGB'); rep = f.with_name(f.stem + '-r.png'); j = json.loads(f.with_suffix('.json').read_text()) if f.with_suffix('.json').exists() else {}
+        if rep.exists():
+            a = np.asarray(im.convert('RGB')).astype(np.float32) / 255; m = np.asarray(Image.open(rep).convert('RGB')).astype(np.float32)[..., 0] / 255; L = a @ np.array([0.2126, 0.7152, 0.0722], np.float32); V = np.clip(L * PIVOT / max(0.05, float(np.median(L[m > .98]))), 0, 1); V = np.where(V > 0.86, 0.86 + 0.14 * (1 - np.exp(-(V - 0.86) / 0.14)), V)
+            a = a * (1 - m[..., None]) + V[..., None] * m[..., None]; im = Image.fromarray((np.clip(a, 0, 1) * 255).round().astype(np.uint8)); Image.fromarray((m * 255).round().astype(np.uint8)).save(S / f'{f.stem}-r.webp', quality=78, method=6)
+        im.save(S / f'{f.stem}.webp', quality=86, method=5); fiches[f.stem] = {'l': im.width, 'h': im.height, 'r': rep.exists(), **({'q': [round(v, 1) for v in j['q']]} if 'q' in j else {})}; memo[f.stem] = {'age': age, 'fiche': fiches[f.stem]}; continue
     if f.stem.startswith('piece-'):   # le fond d'une pièce (interieurs.py), déjà flou : la moitié des points suffit
         im = Image.open(f).convert('RGB'); im.save(S / f'{f.stem}.webp', quality=84, method=6); fiches[f.stem] = {'l': im.width, 'h': im.height, 'r': False}; memo[f.stem] = {'age': age, 'fiche': fiches[f.stem]}; continue
     if f.stem.startswith('bureau-'):   # une feuille posée sur son bureau (feuilles.py), vue d'en haut : vraies couleurs, nette partout
@@ -75,5 +79,5 @@ for f in sorted(E.glob('*.png')):
         else: d[c] = v
     fiches[f.stem] = d; memo[f.stem] = {'age': age, 'fiche': d}
 MEMO.write_text(json.dumps(memo))
-T = '// Écrit par atelier3d/ranger.py : la place de chaque pièce en vraie 3D dans son image (en points). Ne se modifie pas à la main.\nexport type FichePiece = {l: number; h: number; r: boolean; face?: number[]; dedans?: number[]; coins?: number[]; cadran?: number[]; dome?: number[]; pied?: number[]; dessus?: number | number[]; large?: number[]; pointe?: number[]; boule?: number[]; y?: number; o?: number[]; k?: number};\nexport const PIECES: Record<string, FichePiece> = {\n' + ''.join(f"\t'{k}': {json.dumps(v)},\n" for k, v in sorted(fiches.items())) + '};\n'
+T = '// Écrit par atelier3d/ranger.py : la place de chaque pièce en vraie 3D dans son image (en points). Ne se modifie pas à la main.\nexport type FichePiece = {l: number; h: number; r: boolean; face?: number[]; dedans?: number[]; coins?: number[]; cadran?: number[]; dome?: number[]; pied?: number[]; dessus?: number | number[]; large?: number[]; pointe?: number[]; boule?: number[]; y?: number; o?: number[]; k?: number; q?: number[]};\nexport const PIECES: Record<string, FichePiece> = {\n' + ''.join(f"\t'{k}': {json.dumps(v)},\n" for k, v in sorted(fiches.items())) + '};\n'
 (K / 'src' / 'pieces.ts').write_text(T); print(len(fiches), 'pieces,', sum(f.stat().st_size for f in S.glob('*.webp')) // 1024, 'Ko')
