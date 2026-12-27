@@ -96,10 +96,10 @@ describe.skipIf(!navigateur)("3.34 : le dessin qui prend vie, dans un vrai navig
       await photo([], 4); await garder(); await photo([q], 4); expect((await change(R, 90)).n, `${nom} : peint et sorti`).toBeGreaterThan(trace * 1.6); expect(await J(() => (window as any).relief()), nom).toBeGreaterThan(0);
     }
   }, 40000);
-  it("les 38 décors deviennent des paysages peints ; ce qui est fini n'est jamais redessiné (le montage reste rapide)", async () => {
-    const { decors } = await J(() => (window as any).noms()); expect(decors.length).toBe(38);
+  it("les 39 décors deviennent des paysages peints ; ce qui est fini n'est jamais redessiné (le montage reste rapide)", async () => {
+    const { decors } = await J(() => (window as any).noms()); expect(decors.length).toBe(39);
     for (const nom of decors) { await photo([["PaysageDv", { nom, cadre: [80, 240, 920, 1100], debut: -5, duree: 1, couleur: 1 }]], 0); const c = await J((a) => (window as any).couvert("creme", a, 45), [120, 280, 840, 1020]); expect(c, `${nom} : peint d'un bord à l'autre`).toBeGreaterThan(0.6); const n = await J(() => (window as any).suivante(0.2)); expect(n, `${nom} : la page est bien repeinte`).toBeGreaterThanOrEqual(0); expect(n, `${nom} : fini, il est posé d'un geste`).toBeLessThan(60); }
-    const cites = [...FICHE.split("38 décors de Clap (")[1].split(")")[0].matchAll(/[a-z_]+/g)].map((m) => m[0]); expect(cites.length).toBeGreaterThan(20); for (const n of cites) expect(decors, n).toContain(n);
+    const cites = [...FICHE.split("39 décors de Clap (")[1].split(")")[0].matchAll(/[a-z_]+/g)].map((m) => m[0]); expect(cites.length).toBeGreaterThan(20); for (const n of cites) expect(decors, n).toContain(n);
   }, 90000);
   it("les jours du calendrier se barrent un à un, jusqu'au dernier", async () => {
     const N: number[] = []; for (const t of [1, 1.8, 2.6, 3.4, 4.2]) { await photo([["CalendrierDv", { y: 800, debut: -2, jours: 30, coche: [1.2, 4] }]], t); N.push(await J((r) => (window as any).rouges(r), [250, 620, 580, 500])); }

@@ -1,204 +1,52 @@
-{
-	"motifs": [
-		{
-			"id": "spirographe",
-			"nom": "Le spirographe"
-		},
-		{
-			"id": "rose-polaire",
-			"nom": "La rose de lumière"
-		},
-		{
-			"id": "orbites",
-			"nom": "Les orbites"
-		},
-		{
-			"id": "cercle-de-perles",
-			"nom": "Le cercle de perles"
-		},
-		{
-			"id": "points-sur-droites",
-			"nom": "Les points qui roulent"
-		},
-		{
-			"id": "billard-lumineux",
-			"nom": "Le billard lumineux"
-		},
-		{
-			"id": "billard-carre-tournant",
-			"nom": "Le billard qui tourne"
-		},
-		{
-			"id": "berceau-de-newton",
-			"nom": "Le berceau de Newton"
-		},
-		{
-			"id": "serpent-de-billes",
-			"nom": "Le serpent de billes"
-		},
-		{
-			"id": "danse-des-billes",
-			"nom": "La danse des billes"
-		},
-		{
-			"id": "fontaine",
-			"nom": "La fontaine de lumière"
-		},
-		{
-			"id": "jongleur",
-			"nom": "Le jongleur de lumière"
-		},
-		{
-			"id": "atome",
-			"nom": "L'atome"
-		},
-		{
-			"id": "essaim",
-			"nom": "L'essaim"
-		},
-		{
-			"id": "vague-de-points",
-			"nom": "La vague de points"
-		},
-		{
-			"id": "ondes-croisees",
-			"nom": "Les ondes croisées"
-		},
-		{
-			"id": "rideau-de-lignes",
-			"nom": "Le rideau de lumière"
-		},
-		{
-			"id": "egaliseur",
-			"nom": "L'égaliseur"
-		},
-		{
-			"id": "damier-ondulant",
-			"nom": "Le damier ondulant"
-		},
-		{
-			"id": "cercles-qui-respirent",
-			"nom": "Les cercles qui respirent"
-		},
-		{
-			"id": "fils-ondulants",
-			"nom": "Les fils de soie"
-		},
-		{
-			"id": "collines-synthwave",
-			"nom": "Les collines rétro"
-		},
-		{
-			"id": "tore-filaire",
-			"nom": "Le tore de lumière"
-		},
-		{
-			"id": "sphere-de-points",
-			"nom": "La sphère de points"
-		},
-		{
-			"id": "cube-de-points",
-			"nom": "Le cube de lumière"
-		},
-		{
-			"id": "tunnel-infini",
-			"nom": "Le tunnel infini"
-		},
-		{
-			"id": "tri-de-barres",
-			"nom": "Le tri de barres"
-		},
-		{
-			"id": "tri-en-cercle",
-			"nom": "La roue qui se trie"
-		},
-		{
-			"id": "engrenages",
-			"nom": "Les engrenages"
-		},
-		{
-			"id": "dominos-en-spirale",
-			"nom": "Les dominos en spirale"
-		},
-		{
-			"id": "sablier",
-			"nom": "Le sablier"
-		},
-		{
-			"id": "bocal-de-couleurs",
-			"nom": "Le bocal de couleurs"
-		},
-		{
-			"id": "horloge-de-points",
-			"nom": "L'horloge de points"
-		},
-		{
-			"id": "ruban-torsade",
-			"nom": "Le ruban torsadé"
-		},
-		{
-			"id": "tissage",
-			"nom": "Le métier à tisser"
-		},
-		{
-			"id": "cubes-isometriques",
-			"nom": "Les cubes en vague"
-		},
-		{
-			"id": "anneaux-de-progression",
-			"nom": "Les anneaux de progression"
-		},
-		{
-			"id": "bulles",
-			"nom": "Les bulles"
-		},
-		{
-			"id": "lissajous",
-			"nom": "La figure de Lissajous"
-		},
-		{
-			"id": "harmonographe",
-			"nom": "L’harmonographe"
-		},
-		{
-			"id": "tournesol",
-			"nom": "Le tournesol de lumière"
-		},
-		{
-			"id": "polygones-emboites",
-			"nom": "Les polygones emboîtés"
-		},
-		{
-			"id": "tunnel-de-cercles",
-			"nom": "Le puits de cercles"
-		},
-		{
-			"id": "tables-de-multiplication",
-			"nom": "Le cercle des tables"
-		},
-		{
-			"id": "etoile-qui-respire",
-			"nom": "L'étoile qui respire"
-		},
-		{
-			"id": "kaleidoscope",
-			"nom": "Le kaléidoscope"
-		},
-		{
-			"id": "spirale-archimede",
-			"nom": "La spirale d'Archimède"
-		},
-		{
-			"id": "vortex",
-			"nom": "Le tourbillon de galaxie"
-		},
-		{
-			"id": "pluie-de-neons",
-			"nom": "La pluie de néons"
-		},
-		{
-			"id": "lignes-de-champ",
-			"nom": "Les lignes de champ"
-		}
-	]
-}
+{"motifs": [
+  {"id": "spirographe", "nom": "Le spirographe"},
+  {"id": "rose-polaire", "nom": "La rose dans le sable"},
+  {"id": "orbites", "nom": "Le planétaire"},
+  {"id": "cercle-de-perles", "nom": "Le cercle de perles"},
+  {"id": "points-sur-droites", "nom": "Les billes qui roulent droit"},
+  {"id": "billard-lumineux", "nom": "Le billard"},
+  {"id": "billard-carre-tournant", "nom": "La peinture à la bille"},
+  {"id": "berceau-de-newton", "nom": "Le berceau de Newton"},
+  {"id": "serpent-de-billes", "nom": "Le serpent de bois"},
+  {"id": "danse-des-billes", "nom": "La danse des billes"},
+  {"id": "fontaine", "nom": "La fontaine de perles"},
+  {"id": "jongleur", "nom": "L'automate jongleur"},
+  {"id": "atome", "nom": "L'atome de laiton"},
+  {"id": "essaim", "nom": "Le banc de poissons"},
+  {"id": "vague-de-points", "nom": "La mer de billes"},
+  {"id": "ondes-croisees", "nom": "Les blocs qui ondulent"},
+  {"id": "rideau-de-lignes", "nom": "Le rideau de perles"},
+  {"id": "egaliseur", "nom": "Les colonnes qui dansent"},
+  {"id": "damier-ondulant", "nom": "La nappe à carreaux"},
+  {"id": "cercles-qui-respirent", "nom": "Les rondelles de papier"},
+  {"id": "fils-ondulants", "nom": "Les écheveaux de soie"},
+  {"id": "collines-synthwave", "nom": "Les collines de papier"},
+  {"id": "tore-filaire", "nom": "Le nœud en sucre d'orge"},
+  {"id": "sphere-de-points", "nom": "La boule d'épingles"},
+  {"id": "cube-de-points", "nom": "Le cube de laiton"},
+  {"id": "tunnel-infini", "nom": "Le tunnel de papier"},
+  {"id": "tri-de-barres", "nom": "Le grand rangement"},
+  {"id": "tri-en-cercle", "nom": "La roue des couleurs"},
+  {"id": "engrenages", "nom": "Les engrenages"},
+  {"id": "dominos-en-spirale", "nom": "Les dominos"},
+  {"id": "sablier", "nom": "Le sablier"},
+  {"id": "bocal-de-couleurs", "nom": "Le bocal de bonbons"},
+  {"id": "horloge-de-points", "nom": "Les perles qui font le tour"},
+  {"id": "ruban-torsade", "nom": "Le ruban de satin"},
+  {"id": "tissage", "nom": "Le métier à tisser"},
+  {"id": "cubes-isometriques", "nom": "Les cubes de bois"},
+  {"id": "anneaux-de-progression", "nom": "Les anneaux d'émail"},
+  {"id": "bulles", "nom": "Les bulles de savon"},
+  {"id": "lissajous", "nom": "Le pendule de sable"},
+  {"id": "harmonographe", "nom": "L'harmonographe"},
+  {"id": "tournesol", "nom": "Le tournesol de perles"},
+  {"id": "polygones-emboites", "nom": "Les papiers tordus"},
+  {"id": "tunnel-de-cercles", "nom": "Le puits de cerceaux"},
+  {"id": "tables-de-multiplication", "nom": "Les fils tendus"},
+  {"id": "etoile-qui-respire", "nom": "Les élastiques"},
+  {"id": "kaleidoscope", "nom": "Le kaléidoscope"},
+  {"id": "spirale-archimede", "nom": "La grande sucette"},
+  {"id": "vortex", "nom": "Le tourbillon de pétales"},
+  {"id": "pluie-de-neons", "nom": "La pluie sur l'étang"},
+  {"id": "lignes-de-champ", "nom": "Le relief de papier"}
+]}

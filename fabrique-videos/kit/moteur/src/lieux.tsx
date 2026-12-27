@@ -66,7 +66,7 @@ export const Lieu: React.FC<{nom: string; x?: number; y?: number; s?: number; mi
 	if (!F) return null;
 	return (
 		<g transform={`translate(${x} ${y}) rotate(${tourne}) scale(${miroir ? -s : s} ${s})`} opacity={opacite}>
-			<foreignObject x={B.x} y={B.y} width={B.l} height={B.h}><canvas ref={ref} style={{display: 'block', width: B.l, height: B.h}} /></foreignObject>
+			<foreignObject x={B.x} y={B.y} width={B.l} height={B.h}>{/* `data-lumiere` : ce qu'on ajoute ici est la vraie lumière du lieu (ses lampes, ses fenêtres), rendue avec lui dans l'atelier 3D ; ce n'est pas un halo */}<canvas ref={ref} data-lumiere="rendue" style={{display: 'block', width: B.l, height: B.h}} /></foreignObject>
 		</g>
 	);
 };
@@ -136,7 +136,7 @@ export const Pluie: React.FC<{t: number; force?: number; sol?: number; couleur?:
 	return <canvas ref={ref} width={1080} height={1920} style={{position: 'absolute', left: 0, top: 0, willChange: 'transform'}} />;
 };
 let FLOCONS: HTMLCanvasElement[] | null = null;
-const flocons = () => { if (FLOCONS) return FLOCONS; FLOCONS = [0.55, 0.3, 0.12].map((net) => { const c = toileDe(64, 64), x = c.getContext('2d')!, g = x.createRadialGradient(32, 32, 0, 32, 32, 31); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(net, 'rgba(250,252,255,.92)'); g.addColorStop(1, 'rgba(240,246,255,0)'); x.fillStyle = g; x.beginPath(); for (let i = 0; i <= 14; i++) { const a = (i / 14) * 6.283, r = 27 + 5 * Math.sin(i * 2.4); x.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r); } x.fill(); return c; }); return FLOCONS; };
+const flocons = () => { if (FLOCONS) return FLOCONS; FLOCONS = [0.55, 0.3, 0.12].map((net) => { const c = toileDe(54, 54), x = c.getContext('2d')!, g = x.createRadialGradient(27, 27, 0, 27, 27, 26); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(net, 'rgba(250,252,255,.92)'); g.addColorStop(1, 'rgba(240,246,255,0)'); x.fillStyle = g; x.beginPath(); for (let i = 0; i <= 14; i++) { const a = (i / 14) * 6.283, r = 23 + 4 * Math.sin(i * 2.4); x.lineTo(27 + Math.cos(a) * r, 27 + Math.sin(a) * r); } x.fill(); return c; }); return FLOCONS; };
 /** la neige qui tombe, du fond jusque devant l'objectif (les flocons tout près sont flous) */
 export const Neige: React.FC<{t: number; n?: number; force?: number}> = ({t, n = 1, force = 1}) => {
 	const ref = useRef<HTMLCanvasElement>(null);

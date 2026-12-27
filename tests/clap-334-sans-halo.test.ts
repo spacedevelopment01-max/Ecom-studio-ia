@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { KIT, lueurs, navigateur, ouvrirMoteur } from "./clap-navigateur";
+import { guetter, KIT, lueurs, navigateur, ouvrirMoteur } from "./clap-navigateur";
 
 // 3.34 : « Amélioration ne veux pas dire juste mettre des halo lumineux en arrière plan, je vois que tu en mets de partout et ça va pas me
 // plaire ». Chaque exemple que Clap recopie est rejoué ici dans un vrai navigateur, plan par plan : ni rond clair qui s'éteint, ni rayons,
@@ -14,7 +14,9 @@ const sharp = navigateur && createRequire(path.join(process.cwd(), "package.json
 /** les styles en 3D et ceux qui lisent un calcul se regardent ailleurs (vrais rendus) */
 const STYLES = fs.readdirSync(path.join(KIT, "exemples/styles")).map((f) => f.replace(/\.tsx$/, "")).filter((s) => !["decoupe", "pixels", "course", "echappe", "descente", "illusion"].includes(s));
 /** ceux qui ne sont pas encore refaits : cette liste ne peut que raccourcir */
-const A_REFAIRE = ["fondhypnotique"];
+const A_REFAIRE = [] as string[];
+/** les joues roses des visages : un rose peu opaque, posé sur la peau (rgba(255,111,127,.45) et ses ombres) ; ce n'est pas de la lumière */
+const JOUE = /\(2\d\d,(9\d|1[01]\d)(\.\d+)?,1[0-3]\d(\.\d+)?,0\.45\)\)/;
 
 describe.skipIf(!navigateur)("3.34 : aucun halo dans les exemples de styles, dans un vrai navigateur", () => {
   let o: any; const fautes: string[] = [];
@@ -27,6 +29,8 @@ describe.skipIf(!navigateur)("3.34 : aucun halo dans les exemples de styles, dan
       window.plans = (s) => TOUS[s].map(([a, b]) => [a, b]); window.pret = async () => { await chargerPolices(); await document.fonts.ready; };
       window.voir = (s, n, t) => { const [a, , X] = TOUS[s][n]; page('#000'); r = createRoot(document.getElementById('r')); window.__f = Math.round(t * 30); flushSync(() => r.render(<Sequence from={Math.round(a * 30)}><X /></Sequence>)); };
       window.nu = (html) => { page('#123'); document.getElementById('r').innerHTML = html; };`, { servir: (u) => (/^courante\/.*\.(jpe?g|png|webp)$/.test(u) ? photo : null) });
+    // le guetteur se pose avant le moteur : il voit aussi ce qui est peint dans les toiles (canvas), qu'aucune balise ne montre
+    await o.p.reload(); await o.p.evaluate(guetter); await o.p.addScriptTag({ content: o.js });
     o.p.on("pageerror", (e: any) => fautes.push(String(e))); await o.p.evaluate(() => (window as any).pret());
   }, 120000);
   afterAll(async () => { await o?.b.close(); });
@@ -43,6 +47,7 @@ describe.skipIf(!navigateur)("3.34 : aucun halo dans les exemples de styles, dan
   it.each(STYLES.filter((s) => !A_REFAIRE.includes(s)))("%s", async (s) => {
     const P: [number, number][] = await o.p.evaluate((x: string) => (window as any).plans(x), s), L = new Set<string>();
     for (const [n, [a, b]] of P.entries()) for (const k of [0.12, 0.6]) { await o.p.evaluate(([x, i, t]: any) => (window as any).voir(x, i, t), [s, n, a + (b - a) * k]); for (const x of await o.p.evaluate(lueurs)) L.add(x); }
+    for (const x of await o.p.evaluate(() => { const g = (window as any).__lueurs as Set<string>, v = [...g]; g.clear(); return v; })) if (!JOUE.test(x)) L.add(`dans une toile : ${x}`);
     expect([...L]).toEqual([]);
     expect(fautes.splice(0).filter((f) => !/Fichier introuvable dans medias/.test(f)), "(un motif calculé n'est pas là sans son calcul)").toEqual([]);
   }, 120000);

@@ -9,9 +9,11 @@ import {DECORS_DEDANS, SallePate, tonDedans} from './decors-pate-dedans';
 import {signaler} from './absents';
 
 export type HeurePate = 'jour' | 'soir' | 'nuit' | 'neige' | 'pluie';
-export type DecorProps = {t: number; heure: HeurePate; c?: string; c2?: string};
+export type DecorProps = {t: number; heure: HeurePate; c?: string; c2?: string; passe?: React.ReactNode};
 /** la ligne où les personnages posent les pieds */
 export const SOL_PATE = 1330;
+/** dans le décor « gare », la ligne des rails : `<DecorPate nom="gare"><PiecePate nom="train" x={…} y={VOIE_PATE} /></DecorPate>` */
+export const VOIE_PATE = 1210;
 const G = -640, D = 1720, BAS = 2700, N = (k: number) => Array.from({length: k}, (_, i) => i), n = (x: number) => x.toFixed(1), al = (i: number) => { const x = Math.sin(i * 91.7 + 17.3) * 43758.5453; return x - Math.floor(x); };
 /** une chose posée dans le décor (aucune fleur sous la neige) */
 const P: typeof PiecePate = (p) => (p.nom === 'fleurs' && p.etat === 'neige' ? null : <PiecePate {...p} />);
@@ -98,6 +100,16 @@ const DEHORS: Record<string, React.FC<DecorProps>> = {
 		<Couche d={0.45}><Bloc ton={ton(h, 0.46)}>{N(8).map((i) => <P key={i} nom="immeuble" x={-420 + i * 260} y={1200} s={0.56 + 0.28 * al(i + 2)} etat={etat(h)} c={['#8a93b8', '#a89ab0', '#7f9fb8'][i % 3]} c2="#5a6488" />)}</Bloc></Couche>
 		<Couche d={0.72}><Bloc ton={ton(h, 0.14)}>{([[-130, 0.92, c], [250, 0.7, '#b0705a'], [810, 0.76, '#4f8a8a'], [1200, 0.98, '#8a6a9a']] as [number, number, string][]).map(([x, s, k]) => <P key={x} nom="immeuble" x={x} y={1250} s={s} etat={etat(h)} c={k} c2={melange(k, '#1c1030', 0.35)} />)}</Bloc></Couche>
 		<Bloc ton={ton(h)}>{route()}<P nom="banc" x={860} y={1266} s={0.6} /></Bloc><g data-ton={ton(h)}><P nom="feu_tricolore" x={120} y={1290} s={0.86} etat={Math.floor(t / 3) % 2 ? 'allume' : undefined} /><P nom="arbre" x={1060} y={1280} s={0.7} etat={etat(h)} t={t} /><P nom="voiture" x={1900 - ((t * 210 + 300) % 2700)} y={1480} s={0.9} miroir t={t} /></g></>,
+	// un quai : la voie est derrière les personnages (ce qui y passe se met entre les balises de <DecorPate>, à y = VOIE_PATE), l'autre quai et sa halle au fond
+	gare: ({t, heure: h, c = '#8a5a3c', c2 = '#e0b04a', passe}) => <><Ciel h={h} t={t} nuages={2} astre={[806, 330, 0.7]} />
+		<Couche d={0.42}><Bloc ton={ton(h, 0.42)}>{colline(1010, 130, neige(h, '#7f9a72'))}{([[-330, 0.5], [-70, 0.44], [170, 0.52], [420, 0.42], [650, 0.5], [900, 0.44], [1160, 0.52], [1420, 0.46]] as [number, number][]).map(([x, s], i) => <P key={x} nom={i % 3 === 1 ? 'immeuble_ancien' : 'maison_ancienne'} x={x} y={1090} s={i % 3 === 1 ? s * 0.8 : s} etat={etat(h)} c={['#ead9b8', '#d9b79a', '#cfd0bc', '#e4c9a4'][i % 4]} />)}</Bloc></Couche>
+		<Couche d={0.78}><Bloc ton={ton(h, 0.12)}><rect x={G} y={1072} width={D - G} height={70} rx={8} fill="#b9ab98" /><rect x={G} y={1132} width={D - G} height={60} fill="#8f8273" />
+			{N(6).map((i) => <path key={i} d={`M${-420 + i * 400} 1080V640M${-420 + i * 400} 760L${-520 + i * 400} 652M${-420 + i * 400} 760L${-320 + i * 400} 652`} stroke={melange(c, '#2a1a20', 0.1)} strokeWidth={30} strokeLinecap="round" fill="none" />)}
+			<path d={`M${G} 566H${D}V648H${G}Z`} fill={neige(h, melange(c, '#c4543c', 0.5))} />{N(24).map((i) => <rect key={i} x={G + 10 + i * 99} y={556} width={84} height={108} rx={30} fill={neige(h, melange(melange(c, '#c4543c', 0.5), i % 2 ? '#ffe0b0' : '#30141c', 0.12))} />)}<rect x={G} y={652} width={D - G} height={24} rx={8} fill={melange(c, '#fff0d0', 0.22)} /></Bloc></Couche>
+		<Bloc ton={ton(h)}><rect x={G} y={1150} width={D - G} height={90} fill={h === 'neige' ? '#c9ced6' : '#6b6059'} />{N(30).map((i) => <rect key={i} x={G + 20 + i * 80} y={1160} width={52} height={56} rx={10} fill={melange('#5a3d2c', '#8a6446', al(i))} />)}<rect x={G} y={1172} width={D - G} height={14} rx={6} fill="#c3c8d0" /><rect x={G} y={1198} width={D - G} height={16} rx={6} fill="#dfe3e8" /></Bloc>
+		{passe && <g data-ton={ton(h)}>{passe}</g>}
+		<Bloc ton={ton(h)}><rect x={G} y={1224} width={D - G} height={BAS - 1224} fill={neige(h, '#a8937c')} /><rect x={G} y={1218} width={D - G} height={30} rx={8} fill={neige(h, '#d8c6a8')} />{N(8).map((r) => { const y0 = 1288 + r * 40 + r * r * 13, y1 = y0 + 30 + r * 26, X = (k: number, y: number) => n(540 + k * 250 * ((y - 860) / 470)); return N(12).map((i) => { const k = i - 6 + (r % 2 ? 0.5 : 0); return <path key={`${r}-${i}`} d={`M${X(k + 0.02, y0)} ${y0}L${X(k + 0.98, y0)} ${y0}L${X(k + 0.98, y1)} ${n(y1)}L${X(k + 0.02, y1)} ${n(y1)}Z`} fill={neige(h, melange('#b49f86', al(r * 31 + i) > 0.5 ? '#d9c6a6' : '#8d7762', 0.34 * al(r * 17 + i)))} data-argile="fin" />; }); })}<rect x={G} y={1254} width={D - G} height={24} rx={10} fill={c2} data-argile="fin" /></Bloc>
+		<g data-ton={ton(h)}><P nom="reverbere" x={1010} y={1300} s={0.78} etat={etat(h)} /><P nom="banc" x={120} y={1306} s={0.62} /></g></>,
 	marche: ({t, heure: h, c = '#c0ad92'}) => <><Ciel h={h} t={t} astre={[806, 330, 0.7]} />
 		<Couche d={0.65}><Bloc ton={ton(h, 0.26)}>{[-160, 210, 580, 950, 1320].map((x, i) => <P key={x} nom="maison_ancienne" x={x} y={1180} s={0.9 + 0.1 * (i % 2)} etat={etat(h)} c={['#f2e4c6', '#eacfae', '#dfe0c8'][i % 3]} />)}</Bloc></Couche>
 		<Bloc ton={ton(h)}>{pavés(c)}<P nom="etal" x={60} y={1290} s={0.9} /><P nom="etal" x={1020} y={1290} s={0.9} c="#3f8a7a" /><P nom="caisse" x={300} y={1420} s={0.56} /><P nom="tonneau" x={800} y={1400} s={0.56} /></Bloc></>,
@@ -108,9 +120,10 @@ const DEHORS: Record<string, React.FC<DecorProps>> = {
 };
 export const DECORS_PATE: Record<string, React.FC<DecorProps>> = {...DEHORS, ...DECORS_DEDANS};
 export type NomDecorPate = string;
-/** un décor complet, à mettre en premier dans un `<Plan>`. `heure` : jour, soir, nuit, neige, pluie. `c`, `c2` : ses deux couleurs principales (le sol ou les murs, puis l'accent) */
-export const DecorPate: React.FC<{nom: NomDecorPate; t?: number; heure?: HeurePate; c?: string; c2?: string}> = ({nom, t = 0, heure = 'jour', c, c2}) => {
+/** un décor complet, à mettre en premier dans un `<Plan>`. `heure` : jour, soir, nuit, neige, pluie. `c`, `c2` : ses deux couleurs principales (le sol ou les murs, puis l'accent).
+ *  Entre ses balises : ce qui passe au fond du lieu (« gare » : le train, sur la voie, derrière le quai) */
+export const DecorPate: React.FC<{nom: NomDecorPate; t?: number; heure?: HeurePate; c?: string; c2?: string; children?: React.ReactNode}> = ({nom, t = 0, heure = 'jour', c, c2, children}) => {
 	const Q = DECORS_PATE[nom]; if (!Q) { signaler('DecorPate', nom); return null; }
-	return <><Q t={t} heure={heure} c={c} c2={c2} />{DEHORS[nom] && nom !== 'fond_marin' && nom !== 'espace' && <Tombe h={heure} t={t} />}</>;
+	return <><Q t={t} heure={heure} c={c} c2={c2} passe={children} />{nom !== 'gare' && children}{DEHORS[nom] && nom !== 'fond_marin' && nom !== 'espace' && <Tombe h={heure} t={t} />}</>;
 };
 export {Bloc, PiecePate, SallePate, tonDedans};

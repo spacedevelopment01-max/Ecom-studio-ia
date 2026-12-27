@@ -174,7 +174,7 @@ export const FondPeintDv: React.FC<{couleur: string; cadre?: [number, number, nu
 };
 
 /**
- * Un paysage peint sur la page : l'un des 38 décors de la réserve (« foret », « village », « fond_marin »…), esquissé au crayon puis peint à l'aquarelle, dans un
+ * Un paysage peint sur la page : l'un des 39 décors de la réserve (« foret », « village », « fond_marin »…), esquissé au crayon puis peint à l'aquarelle, dans un
  * cadre `[x, y, largeur, hauteur]` aux bords laissés à la main. Il reste sur le papier : ce qui vit sort de la page devant lui. `sol` : où tombe son sol sur la page.
  */
 export const PaysageDv: React.FC<{nom: string; cadre?: [number, number, number, number]; sol?: number; x?: number; s?: number; debut?: number; duree?: number; couleur?: number; heure?: HeurePate; plume?: boolean; op?: number}> = ({nom, cadre = [66, 420, 930, 880], sol, x = 540, s = 0.86, debut = 0, duree = 1.6, couleur = 1.6, heure = 'jour', plume = true, op = 1}) => {

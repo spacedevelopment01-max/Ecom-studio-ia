@@ -44,7 +44,7 @@ const TABLEAUX: Record<string, Tableau> = {
 /** dehors, un panneau de bois planté dans le sol ; dedans, une ardoise sur son chevalet */
 /** les décors qu'on retourne : ce qu'ils ont de haut (un jet d'eau, un phare…) passe derrière le tableau, jamais derrière la tête de celui qui parle */
 const RETOURNES = new Set(['jardin', 'salle_de_bain']);
-const DEHORS = new Set(['campagne', 'foret', 'montagne', 'desert', 'savane', 'plage', 'mer', 'fond_marin', 'espace', 'banquise', 'ferme', 'jardin', 'village', 'rue', 'ville', 'marche', 'chateau', 'grotte']);
+const DEHORS = new Set(['campagne', 'foret', 'montagne', 'desert', 'savane', 'plage', 'mer', 'fond_marin', 'espace', 'banquise', 'ferme', 'jardin', 'village', 'rue', 'ville', 'marche', 'gare', 'chateau', 'grotte']);
 const tableauDe = (d: string): Tableau => TABLEAUX[d] || (DEHORS.has(d) ? TABLEAUX.exterieur : DECORS_PATE[d] ? {...TABLEAUX.classe, genre: 'chevalet'} : TABLEAUX.classe);
 const TabCtx = createContext<Tableau>(TABLEAUX.classe);
 export const useTableau = () => useContext(TabCtx);

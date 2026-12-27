@@ -71,7 +71,7 @@ changement vaut pour les épisodes suivants, jamais en plein milieu d'un épisod
     `ouverte`, `cle` = une clé qui tourne dans la serrure), `maison` (dehors, avec le soupirail de la cave éclairé la nuit),
     `noir` ;
   - et tous ceux de la réserve. Dehors : campagne, foret, montagne, desert, savane, plage, mer, fond_marin, espace,
-    banquise, ferme, jardin, village, rue, ville, marche, chateau. Dedans : salon, cuisine, chambre, salle_de_bain,
+    banquise, ferme, jardin, village, rue, ville, marche, chateau, gare. Dedans : salon, cuisine, chambre, salle_de_bain,
     bureau, classe, labo, atelier, usine, musee, theatre, tribunal, palais, taverne, chaumiere, prison, cave, grenier,
     grotte, studio, magasin. Dans n'importe lequel, `plateaux` = 1 à 3 plateaux sur une table au premier plan.
   - Lumières : `jour`, `matin`, `soir`, `nuit` (les fenêtres et les lampes restent allumées), `lampe` (le rond net d'une

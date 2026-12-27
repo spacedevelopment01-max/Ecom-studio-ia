@@ -31,7 +31,7 @@ le sien. Composants : `moteur/src/formats/presentateur.tsx`. Exemple complet : `
     `studio` et `salon` (grand écran), `magasin` (panneau promo), `cuisine` (ardoise), `bureau` (paperboard), `exterieur`
     (panneau de bois). **Et tous les lieux de la réserve** : dehors `campagne`, `foret`, `montagne`, `desert`, `savane`,
     `plage`, `mer` (sur un ponton), `fond_marin`, `espace`, `banquise`, `ferme`, `jardin`, `village`, `rue`, `ville`,
-    `marche`, `chateau` ; dedans `chambre`, `salle_de_bain`, `atelier`, `usine`, `musee`, `theatre`, `tribunal`, `palais`,
+    `marche`, `gare`, `chateau` ; dedans `chambre`, `salle_de_bain`, `atelier`, `usine`, `musee`, `theatre`, `tribunal`, `palais`,
     `taverne`, `chaumiere`, `prison`, `cave`, `grenier`, `grotte`. Le tableau s'adapte tout seul (une feuille épinglée sur
     des planches dehors, un tableau noir sur chevalet dedans). Un autre nom donne la salle de classe.
     Choisis celui qui va avec le sujet et **change-le d'une vidéo à l'autre**. Dans une vidéo, un lieu, deux au plus : le

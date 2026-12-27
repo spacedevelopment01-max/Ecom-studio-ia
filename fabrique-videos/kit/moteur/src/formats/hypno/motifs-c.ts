@@ -1,688 +1,187 @@
-// Famille C : les vagues, les grilles et la 3D. Chaque motif est une fonction pure du temps : rien n'est gardé d'une
-// image à l'autre (les seules mémoires sont des images pré-dessinées, toujours les mêmes pour une teinte donnée).
-import {CX, CY, H, L, TAU, borne, doux, entier, entre, fract, halo, hasard, parmi, signe, teinte, type Motif} from './outils';
+// Famille C : les vagues, les étoffes et les volumes, en vraies matières : mer de billes, blocs de bois qui montent, rideau de perles, nappe à carreaux,
+// écheveaux de soie, collines de papier, nœud en sucre d'orge, boule d'épingles, cubes de laiton.
+import {CX, CY, H, L, TAU, borne, entier, entre, hasard, mod, parmi, signe, type Motif} from './outils';
+import {bloc, chemin, degrade, eclaire, ETAGERE, feuille, grain, nuance, ombre, ombreEtagere, PEINTURES, piece, poser, PROFONDEURS, quadrilatere, rectangle, rond, tige, tirer, tour3, tourne, type P2} from './matieres';
 
-/* ---------- petites briques propres à la famille C ---------- */
+const LAITON = '#d3a24a';
+type Vague = {kx: number; ky: number; w: number; a: number; ph: number};
+const vagues = (r: () => number, nb: number, lmin: number, lmax: number, amp: number): Vague[] => { const d0 = entre(r, 0, TAU); return Array.from({length: nb}, (_, i) => { const an = d0 + entre(r, -0.8, 0.8) + (i === 3 ? 1.3 : 0), k = TAU / (entre(r, lmin, lmax) / (1 + i * 0.4)); return {kx: k * Math.cos(an), ky: k * Math.sin(an), w: entre(r, 0.9, 1.5) * (1 + i * 0.25), a: (amp / nb) * entre(r, 0.8, 1.2) / (1 + i * 0.3), ph: entre(r, 0, TAU)}; }); };
 
-/** une teinte arrondie (pour réutiliser les mêmes images pré-dessinées) */
-const hq = (h: number) => (((Math.round(h / 3) * 3) % 360) + 360) % 360;
-
-/** une pastille de lumière colorée (moins blanche que le halo : faite pour les nuées de points qui se superposent) */
-const pastilles: Record<number, HTMLCanvasElement> = {};
-function pastille(h: number): HTMLCanvasElement {
-	const k = hq(h);
-	if (pastilles[k]) return pastilles[k];
-	const r = 32, cv = document.createElement('canvas');
-	cv.width = cv.height = r * 2;
-	const c = cv.getContext('2d')!, g = c.createRadialGradient(r, r, 0, r, r, r);
-	g.addColorStop(0, teinte(k, 100, 86, 1)); g.addColorStop(0.22, teinte(k, 100, 68, 0.95)); g.addColorStop(0.45, teinte(k, 100, 58, 0.4)); g.addColorStop(1, teinte(k, 100, 50, 0));
-	c.fillStyle = g; c.fillRect(0, 0, r * 2, r * 2);
-	return (pastilles[k] = cv);
-}
-/** pose une pastille centrée en (x, y), de rayon s, d'opacité a (en mode 'lighter' de préférence) */
-function point(c: CanvasRenderingContext2D, h: number, x: number, y: number, s: number, a = 1) {
-	c.globalAlpha = a; c.drawImage(pastille(h), x - s, y - s, s * 2, s * 2);
-}
-/** pose un halo (cœur blanc) centré en (x, y), de rayon s */
-function lueur(c: CanvasRenderingContext2D, h: number, x: number, y: number, s: number, a = 1) {
-	c.globalAlpha = a; c.drawImage(halo(hq(h)), x - s, y - s, s * 2, s * 2);
-}
-/** un trait néon en trois passages (le chemin doit être tracé, le mode 'lighter' posé) */
-function neon(c: CanvasRenderingContext2D, h: number, a: number, w: number, l = 60) {
-	c.globalAlpha = 1;
-	c.strokeStyle = teinte(h, 100, l, 0.07 * a); c.lineWidth = w * 5.5; c.stroke();
-	c.strokeStyle = teinte(h, 100, l, 0.26 * a); c.lineWidth = w * 2.4; c.stroke();
-	c.strokeStyle = teinte(h, 100, Math.min(90, l + 20), 0.95 * a); c.lineWidth = w; c.stroke();
-}
-/** une lueur douce de fond (dégradé radial) */
-function voile(c: CanvasRenderingContext2D, x: number, y: number, r: number, h: number, a: number) {
-	const g = c.createRadialGradient(x, y, 0, x, y, r);
-	g.addColorStop(0, teinte(h, 90, 50, a)); g.addColorStop(0.5, teinte(h, 90, 40, a * 0.35)); g.addColorStop(1, teinte(h, 90, 30, 0));
-	c.fillStyle = g; c.fillRect(0, 0, L, H);
-}
-/** tourne un point 3D autour des axes X, Y puis Z (cosinus et sinus déjà calculés) */
-type Rot = {ca: number; sa: number; cb: number; sb: number; cc: number; sc: number};
-const rot = (a: number, b: number, g: number): Rot => ({ca: Math.cos(a), sa: Math.sin(a), cb: Math.cos(b), sb: Math.sin(b), cc: Math.cos(g), sc: Math.sin(g)});
-function tourner(x: number, y: number, z: number, R: Rot): [number, number, number] {
-	let y1 = y * R.ca - z * R.sa, z1 = y * R.sa + z * R.ca;
-	const x2 = x * R.cb + z1 * R.sb, z2 = -x * R.sb + z1 * R.cb;
-	const x3 = x2 * R.cc - y1 * R.sc; y1 = x2 * R.sc + y1 * R.cc;
-	return [x3, y1, z2];
-}
-
-/* ---------- 1. la vague de points ---------- */
-/** Une mer de points en perspective, soulevée par la houle (vagues de Gerstner) : les crêtes s'allument, les creux s'éteignent. */
+/** 1. La mer de billes : des rangées de billes montées sur des tiges montent et descendent en houle. */
 const vagueDePoints: Motif = {
-	id: 'vague-de-points',
-	nom: 'La vague de points',
-	reglages: (r) => {
-		const dir0 = entre(r, -0.5, 0.5), vagues = [];
-		for (let i = 0; i < 4; i++) {
-			const ang = dir0 + entre(r, -0.8, 0.8) + (i === 3 ? signe(r) * 1.2 : 0);
-			const lam = entre(r, 1.6, 3.2) / (1 + i * 0.45), k = TAU / lam;
-			const dx = Math.sin(ang), dz = -Math.cos(ang);
-			vagues.push({kx: k * dx, kz: k * dz, dx, dz, w: Math.sqrt(9.8 * k) * entre(r, 0.32, 0.5), a: entre(r, 0.09, 0.14) / (1 + i * 0.55), ph: entre(r, 0, TAU), q: entre(r, 0.8, 1.6)});
-		}
-		return {vagues, h0: entre(r, 0, 360), plage: entre(r, 90, 200) * signe(r), camH: entre(r, 1.05, 1.4), y0: entre(r, -70, 10), lignes: r() < 0.55, cols: entier(r, 46, 56), derive: entre(r, 4, 10)};
-	},
+	id: 'vague-de-points', nom: 'La mer de billes', sol: ['noyer', 'nuit'],
+	reglages: (r) => ({V: vagues(r, 4, 330, 560, 60), pal: parmi(r, PROFONDEURS), pas: entier(r, 38, 43), matiere: parmi(r, ['laque', 'perle', 'laque'])}),
 	dessiner: (c, t, p) => {
-		const C = p.cols, R = 54, f = 760, zn = 0.85, zf = 12;
-		let amax = 0; for (const v of p.vagues) amax += v.a;
-		c.globalCompositeOperation = 'lighter';
-		voile(c, CX, Math.max(0, p.y0 + 80), 760, p.h0 + p.plage, 0.22);
-		const X = new Float32Array(C), Y = new Float32Array(C);
-		for (let j = R - 1; j >= 0; j--) {
-			const u = j / (R - 1), z0 = zn * Math.pow(zf / zn, Math.pow(u, 1.3));
-			const brume = 1 - doux((z0 - zf * 0.45) / (zf * 0.55));
-			for (let i = 0; i < C; i++) {
-				const x0 = ((i / (C - 1) - 0.5) * 1320 * z0) / f;
-				let x = x0, z = z0, y = 0;
-				for (const v of p.vagues) {
-					const th = v.kx * x0 + v.kz * z0 - v.w * t + v.ph, s = Math.sin(th), co = Math.cos(th);
-					y += v.a * s; x += v.q * v.a * v.dx * co; z += v.q * v.a * v.dz * co;
-				}
-				const sx = CX + (x * f) / z, sy = p.y0 + ((p.camH - y) * f) / z;
-				X[i] = sx; Y[i] = sy;
-				if (sy < -20 || sy > H + 20 || sx < -20 || sx > L + 20) continue;
-				const hn = 0.5 + (0.5 * y) / amax;
-				point(c, p.h0 + p.plage * hn + t * p.derive, sx, sy, (2.2 + 9 / z) * (0.7 + 0.6 * hn), brume * (0.25 + 0.75 * hn * hn));
-			}
-			if (p.lignes) {
-				c.beginPath();
-				for (let i = 0; i < C; i++) if (i === 0) c.moveTo(X[i], Y[i]); else c.lineTo(X[i], Y[i]);
-				c.globalAlpha = 1; c.strokeStyle = teinte(p.h0 + p.plage * 0.5 + t * p.derive, 100, 60, 0.22 * brume); c.lineWidth = 1.2; c.stroke();
-			}
-		}
-		c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+		const n = Math.floor(960 / p.pas), m = Math.floor(840 / p.pas), x0 = CX - ((n - 1) * p.pas) / 2, y0 = CY + 14 - ((m - 1) * p.pas) / 2, R = p.pas * 0.45, Q: [number, number, number, string][] = []; let A = 0; for (const v of p.V) A += v.a;
+		for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const x = x0 + i * p.pas, y = y0 + j * p.pas; let z = 0, dx = 0, dy = 0; for (const v of p.V) { const th = v.kx * x + v.ky * y - v.w * t + v.ph; z += v.a * Math.sin(th); const q = v.a * 0.22 * Math.cos(th), k = Math.hypot(v.kx, v.ky); dx += (q * v.kx) / k; dy += (q * v.ky) / k; } const h = z / A; ombre(c, x + dx * 0.5, y, R * (1 - h * 0.08), 10 + 18 * (h + 1), 0.42); Q.push([x + dx, y + dy - z * 0.62, R * (1 + 0.13 * h), degrade(p.pal, 0.5 + 0.56 * h, false, 28)]); }
+		for (const [x, y, q, k] of Q) poser(c, p.matiere, k, x, y, q);
 	},
 };
 
-/* ---------- 2. les ondes croisées ---------- */
-/** Deux ou trois sources qui se promènent et lancent des ondes : leurs cercles se croisent et dessinent des moirés vivants. */
+/** 2. Les blocs qui ondulent : un parquet de blocs peints, soulevé par des ondes qui se croisent. */
 const ondesCroisees: Motif = {
-	id: 'ondes-croisees',
-	nom: 'Les ondes croisées',
-	reglages: (r) => {
-		const n = entier(r, 2, 3), h0 = entre(r, 0, 360), sources = [];
-		for (let i = 0; i < n; i++) sources.push({ax: entre(r, 180, 380), ay: entre(r, 120, 300), fx: entre(r, 0.07, 0.16) * signe(r), fy: entre(r, 0.06, 0.14) * signe(r), px: entre(r, 0, TAU), py: entre(r, 0, TAU)});
-		const lam = entre(r, 105, 160);
-		return {sources, k: TAU / lam, w: (TAU / lam) * entre(r, 60, 100), pas: entre(r, 15, 19), hexa: r() < 0.6, h0, h1: h0 + entre(r, 110, 200) * signe(r), anneaux: r() < 0.7, derive: entre(r, 5, 12)};
-	},
+	id: 'ondes-croisees', nom: 'Les blocs qui ondulent', sol: ['noyer'],
+	reglages: (r) => { const lam = entre(r, 230, 330); return {S: Array.from({length: entier(r, 2, 3)}, () => ({ax: entre(r, 180, 380), ay: entre(r, 120, 300), fx: entre(r, 0.03, 0.07) * signe(r), fy: entre(r, 0.03, 0.06) * signe(r), px: entre(r, 0, TAU), py: entre(r, 0, TAU)})), k: TAU / lam, w: (TAU / lam) * entre(r, 90, 130), pal: parmi(r, PROFONDEURS), pas: parmi(r, [45, 48, 54])}; },
 	dessiner: (c, t, p) => {
-		const S = p.sources.map((s: any) => [CX + s.ax * Math.sin(t * s.fx * TAU + s.px), CY + s.ay * Math.sin(t * s.fy * TAU + s.py)]);
-		const n = S.length, pas = p.pas, dy = p.hexa ? pas * 0.866 : pas, ph = p.w * t;
-		c.globalCompositeOperation = 'lighter';
-		const hA = p.h0 + t * p.derive, hB = p.h1 + t * p.derive;
-		for (let j = 0, y = 4; y < H + pas; j++, y += dy) {
-			const dec = p.hexa && j % 2 ? pas / 2 : 0;
-			for (let x = 4 + dec - pas / 2; x < L + pas; x += pas) {
-				let s = 0;
-				for (let q = 0; q < n; q++) { const ex = x - S[q][0], ey = y - S[q][1]; s += Math.cos(p.k * Math.sqrt(ex * ex + ey * ey) - ph); }
-				s /= n;
-				const I = s * s;
-				if (I < 0.015) continue;
-				point(c, s > 0 ? hA + 30 * I : hB - 30 * I, x, y, 1.6 + pas * 0.42 * I, 0.18 + 0.82 * I);
-			}
-		}
-		// les cercles des crêtes et les sources
-		if (p.anneaux) {
-			c.globalAlpha = 1; c.lineWidth = 1.4;
-			const lam = TAU / p.k, d0 = ((p.w * t) / p.k) % lam;
-			S.forEach((s: number[], q: number) => {
-				for (let d = d0; d < 900; d += lam) {
-					if (d < 4) continue;
-					c.strokeStyle = teinte(q % 2 ? hB : hA, 100, 70, 0.16 * (1 - d / 900));
-					c.beginPath(); c.arc(s[0], s[1], d, 0, TAU); c.stroke();
-				}
-			});
-		}
-		S.forEach((s: number[], q: number) => lueur(c, q % 2 ? hB : hA, s[0], s[1], 46 + 6 * Math.sin(t * 3 + q), 0.9));
-		c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+		const S = p.S.map((s: any): P2 => [CX + s.ax * Math.sin(t * s.fx * TAU + s.px), CY + s.ay * Math.sin(t * s.fy * TAU + s.py)]), n = Math.ceil(L / p.pas), x0 = CX - (n * p.pas) / 2, m = Math.ceil((H + 50) / p.pas); c.fillStyle = '#1c1016'; c.fillRect(0, 0, L, H);
+		const U = (i: number, j: number) => { let s = 0; for (const [a, b] of S) s += Math.cos(p.k * Math.hypot(x0 + i * p.pas - a, 10 + j * p.pas - b) - p.w * t); return 0.5 + (0.5 * s) / S.length; }, V = new Float32Array((n + 1) * (m + 1)); for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) V[j * (n + 1) + i] = U(i - 1, j - 1);
+		for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const x = x0 + i * p.pas + 1, a = (j + 1) * (n + 1) + i + 1, u = V[a], h = 6 + 40 * u, y = 10 + j * p.pas, l = p.pas - 2, g = Math.min(l, (V[a - 1] - u) * 52), d = Math.min(l, (V[a - n - 1] - u) * 34); bloc(c, x, y, l, h, degrade(p.pal, u, false, 28)); c.fillStyle = 'rgba(16,4,14,.30)'; if (g > 1) c.fillRect(x, y - h, g, l); if (d > 1) c.fillRect(x + Math.max(0, g), y - h, l - Math.max(0, g), d); }
 	},
 };
 
-/* ---------- 3. le rideau de lignes ---------- */
-/** Un rideau de fils de lumière verticaux qui ondulent comme une étoffe : les plis se forment, glissent et s'éclairent. */
+/** 3. Le rideau de perles : des dizaines de fils de perles pendus à une tringle ondulent dans un courant d'air. */
 const rideauDeLignes: Motif = {
-	id: 'rideau-de-lignes',
-	nom: 'Le rideau de lumière',
-	reglages: (r) => ({
-		n: entier(r, 40, 64), h0: entre(r, 0, 360), plage: entre(r, 80, 220) * signe(r),
-		af: entre(r, 40, 80), kf: entre(r, 0.006, 0.012), wf: entre(r, 0.35, 0.7) * signe(r), pente: entre(r, 0.002, 0.005) * signe(r),
-		a1: entre(r, 14, 30), k1: entre(r, 0.006, 0.012), w1: entre(r, 0.6, 1.2), p1: entre(r, 0.08, 0.2),
-		a2: entre(r, 6, 14), k2: entre(r, 0.014, 0.024), w2: entre(r, 0.9, 1.6), p2: entre(r, 0.1, 0.3),
-		gouttes: entier(r, 1, 2), vg: entre(r, 0.08, 0.16), derive: entre(r, 6, 14),
-	}),
+	id: 'rideau-de-lignes', nom: 'Le rideau de perles', sol: ['ocre', 'bleu'],
+	reglages: (r) => ({n: entier(r, 28, 34), pal: tirer(r, parmi(r, PEINTURES)), dessin: parmi(r, ['chevron', 'losange', 'vague']), kf: entre(r, 0.0055, 0.009), wf: entre(r, 0.7, 1.1) * signe(r), a1: entre(r, 18, 30), a2: entre(r, 7, 13), w2: entre(r, 1.6, 2.4) * signe(r), p2: entre(r, 0.25, 0.5), larg: entier(r, 3, 4)}),
 	dessiner: (c, t, p) => {
-		const n = p.n, marge = 60, ecart = (L + 2 * marge) / (n - 1);
-		const xDe = (i: number, y: number) => {
-			const xi = -marge + i * ecart;
-			return xi + p.af * Math.sin(p.kf * xi + p.wf * t + p.pente * y) + p.a1 * Math.sin(p.k1 * y + p.w1 * t + i * p.p1) + p.a2 * Math.sin(p.k2 * y - p.w2 * t + i * p.p2);
-		};
-		c.globalCompositeOperation = 'lighter';
-		voile(c, CX, CY, 620, p.h0 + p.plage / 2, 0.16);
-		c.lineCap = 'round'; c.lineJoin = 'round';
-		for (let i = 0; i < n; i++) {
-			const xi = -marge + i * ecart, eclat = 0.5 + 0.5 * Math.cos(p.kf * xi + p.wf * t + p.pente * CY);
-			const h = p.h0 + (p.plage * i) / n + t * p.derive;
-			c.beginPath();
-			for (let y = -20; y <= H + 20; y += 16) { const x = xDe(i, y); if (y === -20) c.moveTo(x, y); else c.lineTo(x, y); }
-			neon(c, h, 0.3 + 0.7 * eclat * eclat, 1.5);
-			for (let g = 0; g < p.gouttes; g++) {
-				const y = fract(t * p.vg * (0.7 + 0.6 * hasard(i * 7 + g)) + hasard(i * 13 + g * 5)) * (H + 160) - 80;
-				lueur(c, h, xDe(i, y), y, 16, 0.55 + 0.45 * eclat);
-			}
-		}
-		c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+		const n = p.n, e = 960 / (n - 1), R = Math.min(13.5, e * 0.42), pas = R * 1.92, m = Math.floor(730 / pas), y0 = 62;
+		const X = (i: number, j: number) => { const x = 60 + i * e, k = Math.pow(j / m, 1.25); return x + k * (p.a1 * Math.sin(p.kf * x + p.wf * t + j * 0.05) * 1.7 + p.a2 * Math.sin(p.w2 * t + i * p.p2 - j * 0.16)); };
+		const P = new Path2D(); for (let i = 0; i < n; i++) { P.moveTo(60 + i * e, y0 - 20); for (let j = 0; j <= m; j += 3) P.lineTo(X(i, j), y0 + j * pas); } c.save(); c.translate(26, 36); c.strokeStyle = 'rgba(50,24,24,.17)'; c.lineWidth = R * 1.7; c.lineJoin = 'round'; c.stroke(P); c.restore(); c.strokeStyle = 'rgba(245,238,224,.8)'; c.lineWidth = 2; c.stroke(P);
+		for (let j = 0; j <= m; j++) for (let i = 0; i < n; i++) { const a = Math.abs(i - (n - 1) / 2), b = p.dessin === 'chevron' ? j + Math.round(a) : p.dessin === 'losange' ? Math.abs(((j + 200) % 16) - 8) + Math.abs(((Math.round(a) + 200) % 16) - 8) : j + Math.round(3.4 * Math.sin(i * 0.5)); const bout = j === m; poser(c, bout ? 'laiton' : 'perle', bout ? LAITON : p.pal[mod(Math.floor(b / p.larg), 8)], X(i, j), y0 + j * pas, bout ? R * 0.8 : R); }
+		tige(c, 26, 40, 1054, 40, 15, 'bois', '#8a5a3a', 22, 0.3); for (const x of [26, 1054]) { ombre(c, x, 40, 22, 20, 0.35); poser(c, 'laiton', LAITON, x, 40, 22); }
 	},
 };
 
-/* ---------- 4. l'égaliseur ---------- */
-/** Un égaliseur symétrique : des barres de lumière qui montent et descendent en musique, avec leurs pics qui retombent. */
+/** 4. L'égaliseur : des colonnes de bois peint sortent d'une boîte et font sauter une bille, ou des crayons de couleur battent en soleil. */
 const egaliseur: Motif = {
-	id: 'egaliseur',
-	nom: "L'égaliseur",
-	reglages: (r) => {
-		const ondes = [];
-		for (let m = 0; m < 5; m++) ondes.push({f: entre(r, 0.6, 2.4) * (1 + m * 0.35), g: (m < 2 ? entre(r, 0.12, 0.4) : entre(r, 0.9, 2.3)) * signe(r), ph: entre(r, 0, TAU), a: m < 2 ? entre(r, 0.7, 1) : entre(r, 0.35, 0.6)});
-		return {
-			mode: r() < 0.5 ? 'miroir' : 'cercle', n: entier(r, 14, 22), nc: entier(r, 30, 44), ondes,
-			h0: entre(r, 0, 360), plage: entre(r, 100, 220) * signe(r), couleur: r() < 0.5 ? 'hauteur' : 'colonne',
-			battement: entre(r, 1.6, 2.2), rot: entre(r, 0.03, 0.08) * signe(r),
-		};
-	},
+	id: 'egaliseur', nom: 'Les colonnes qui dansent', sol: ['ocre', 'bleu'],
+	reglages: (r) => ({n: entier(r, 7, 9), ondes: Array.from({length: 5}, (_, m) => ({f: entre(r, 0.6, 2.2) * (1 + m * 0.3), g: (m < 2 ? entre(r, 0.25, 0.6) : entre(r, 0.9, 2)) * signe(r), ph: entre(r, 0, TAU), a: m < 2 ? entre(r, 0.7, 1) : entre(r, 0.35, 0.6)})), pal: tirer(r, parmi(r, PEINTURES)), battement: entre(r, 1.6, 2.1), bois: parmi(r, ['#a86a42', '#c98a55', '#5a3a28']), blocs: r() < 0.6}),
 	dessiner: (c, t, p) => {
 		let somme = 0; for (const o of p.ondes) somme += o.a;
-		const niveau = (i: number, tt: number) => {
-			let v = 0; for (const o of p.ondes) v += o.a * Math.sin(o.f * tt + i * o.g + o.ph);
-			const coup = Math.pow(0.5 + 0.5 * Math.sin(tt * p.battement * Math.PI), 6) * 0.25;
-			return borne(0.4 + (0.62 * v) / somme + coup * (1 - i / (p.mode === 'miroir' ? p.n : p.nc)), 0.05, 1);
-		};
-		const pic = (i: number) => { let m = 0; for (let k = 0; k < 28; k++) { const d = k * 0.05; m = Math.max(m, niveau(i, t - d) - 1.6 * d * d); } return m; };
-		c.globalCompositeOperation = 'lighter';
-		if (p.mode === 'miroir') {
-			const n = p.n, larg = L / (2 * n), bw = larg * 0.62, seg = 15, gap = 5, max = 26;
-			voile(c, CX, CY, 600, p.h0, 0.18);
-			for (let i = 0; i < n; i++) {
-				const v = niveau(i, t), nb = Math.max(1, Math.round(v * max)), pk = pic(i);
-				for (const sg of [-1, 1]) {
-					const x = CX + sg * (i + 0.5) * larg;
-					const hc = p.h0 + (p.couleur === 'colonne' ? (p.plage * i) / n : p.plage * v * 0.6) + t * 6;
-					c.globalAlpha = 0.18; c.drawImage(halo(hq(hc)), x - bw * 1.6, CY - nb * (seg + gap) - 40, bw * 3.2, nb * (seg + gap) * 2 + 80);
-					c.globalAlpha = 1;
-					for (let k = 0; k < nb; k++) {
-						const h = p.couleur === 'colonne' ? hc : p.h0 + (p.plage * k) / max + t * 6;
-						c.fillStyle = teinte(h, 100, 52 + (k / max) * 20, 0.95);
-						const dy = 3 + k * (seg + gap);
-						c.fillRect(x - bw / 2, CY - dy - seg, bw, seg);
-						c.fillRect(x - bw / 2, CY + dy, bw, seg);
-					}
-					const yp = 3 + Math.round(pk * max) * (seg + gap) + 6;
-					c.fillStyle = teinte(hc, 60, 92, 0.95);
-					c.fillRect(x - bw / 2, CY - yp - 5, bw, 5); c.fillRect(x - bw / 2, CY + yp, bw, 5);
-					lueur(c, hc, x, CY - yp, bw * 0.9, 0.5); lueur(c, hc, x, CY + yp, bw * 0.9, 0.5);
-				}
-			}
-		} else {
-			const nc = p.nc, K = nc * 2, R0 = 150 + 18 * Math.pow(0.5 + 0.5 * Math.sin(t * p.battement * Math.PI), 6), lmax = 270, a0 = t * p.rot * TAU;
-			voile(c, CX, CY, 520, p.h0, 0.25);
-			c.lineCap = 'round';
-			for (let k = 0; k < K; k++) {
-				const i = k <= nc ? k : K - k, v = niveau(i, t), pk = pic(i), a = a0 + (k / K) * TAU - Math.PI / 2;
-				const ca = Math.cos(a), sa = Math.sin(a), h = p.h0 + (p.couleur === 'colonne' ? (p.plage * i) / nc : p.plage * v * 0.6) + t * 6;
-				const l = 10 + v * lmax;
-				c.beginPath(); c.moveTo(CX + ca * R0, CY + sa * R0); c.lineTo(CX + ca * (R0 + l), CY + sa * (R0 + l));
-				neon(c, h, 0.9, (TAU * R0) / K * 0.42);
-				const rp = R0 + 10 + pk * lmax + 12;
-				lueur(c, h, CX + ca * rp, CY + sa * rp, 14, 0.9);
-			}
-			for (let q = 1; q <= 4; q++) { const rq = (R0 - 10) * fract(q / 4 - t * 0.35); c.beginPath(); c.arc(CX, CY, rq, 0, TAU); neon(c, p.h0 + q * 25 + t * 6, 0.5 * Math.sin(Math.PI * rq / (R0 - 10)), 1.6); }
-			c.beginPath(); c.arc(CX, CY, R0 - 6, 0, TAU); neon(c, p.h0 + t * 6, 0.8, 2.2);
-			lueur(c, p.h0 + t * 6, CX, CY, 60 + 20 * Math.pow(0.5 + 0.5 * Math.sin(t * p.battement * Math.PI), 6), 0.5);
+		const niveau = (i: number, tt: number) => { let v = 0; for (const o of p.ondes) v += o.a * Math.sin(o.f * tt + i * o.g + o.ph); return borne(0.52 + (0.62 * v) / somme + Math.pow(0.5 + 0.5 * Math.sin(tt * p.battement * Math.PI), 6) * 0.22 * (1 - i / p.n), 0.05, 1); };
+		const pic = (i: number) => { let m = 0; for (let k = 0; k < 30; k++) { const d = k * 0.045; m = Math.max(m, niveau(i, t - d) - 1.5 * d * d); } return m; };
+		const n = p.n, larg = 900 / (2 * n), bw = Math.round(larg * 0.78), base = 800, hmax = 620; ombreEtagere(c, CX, 1000, 0.55); const V = Array.from({length: n}, (_, i) => [niveau(i, t), pic(i)]);
+		const x = (i: number, s: number) => CX + s * (i + 0.5) * larg; c.fillStyle = 'rgba(46,22,22,.17)'; for (let i = 0; i < n; i++) for (const s of [-1, 1]) { const h = 40 + V[i][0] * hmax; c.fillRect(x(i, s) - bw / 2 + 26, base - h + 36, bw, h - 36); } for (let i = 0; i < n; i++) for (const s of [-1, 1]) ombre(c, x(i, s), base - 40 - V[i][1] * hmax - bw * 0.42, bw * 0.4, 46, 0.3);
+		for (let i = 0; i < n; i++) for (const s of [-1, 1]) {
+			const X = x(i, s) - bw / 2, h = 40 + V[i][0] * hmax, y = base - h, k = p.pal[i % 8]; c.save(); c.beginPath(); c.roundRect(X, y, bw, h + 30, 7); c.clip();
+			if (p.blocs) { const e = bw * 0.92; for (let q = 0; q * e < h + 30; q++) { const kk = p.pal[(i + q) % 8]; c.fillStyle = kk; c.fillRect(X, y + q * e, bw, e + 1); c.fillStyle = 'rgba(255,252,240,.45)'; c.fillRect(X, y + q * e, bw, 3); c.fillStyle = 'rgba(20,8,16,.32)'; c.fillRect(X, y + q * e + e - 3, bw, 3); } } else { c.fillStyle = k; c.fillRect(X, y, bw, h + 30); c.fillStyle = 'rgba(255,252,240,.5)'; c.fillRect(X, y, bw, 3); }
+			c.fillStyle = 'rgba(255,252,240,.30)'; c.fillRect(X, y, bw * 0.13, h + 30); c.fillStyle = 'rgba(20,8,16,.26)'; c.fillRect(X + bw * 0.80, y, bw * 0.2, h + 30); c.restore(); poser(c, 'laque', p.pal[(i + 4) % 8], x(i, s), base - 40 - V[i][1] * hmax - bw * 0.42, bw * 0.4);
 		}
-		c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+		piece(c, rectangle(CX, (base + ETAGERE + 14) / 2 + 2, 980, ETAGERE + 14 - base, 8), p.bois, {ep: 8, haut: 2, genre: 'bois', force: 0.25}); piece(c, rectangle(CX, base + 4, 1000, 18, 5), nuance(p.bois, -0.12), {ep: 5, haut: 3, genre: 'bois', force: 0.3});
 	},
 };
 
-/* ---------- 5. le damier ondulant ---------- */
-/** Un damier qui ondule comme sous l'eau (ou qui tourbillonne vers le centre), ses cases changeant de couleur sans fin. */
+/** 5. La nappe à carreaux : le tissu se plisse, la lumière glisse sur les plis ; ou une marqueterie qui tourbillonne sans fin. */
 const damierOndulant: Motif = {
-	id: 'damier-ondulant',
-	nom: 'Le damier ondulant',
-	reglages: (r) => ({
-		mode: r() < 0.5 ? 'plan' : 'polaire', cols: entier(r, 13, 18), h0: entre(r, 0, 360), pasH: entre(r, 4, 9) * signe(r), cycle: entre(r, 8, 16) * signe(r), ecartH: entre(r, 40, 90), duo: entre(r, 140, 200),
-		a: entre(r, 18, 32), k1: entre(r, 0.006, 0.011), w1: entre(r, 0.5, 0.9), b: entre(r, 10, 20), k2: entre(r, 0.004, 0.008), w2: entre(r, 0.3, 0.6),
-		tour: entre(r, 0.6, 1.4) * signe(r), wt: entre(r, 0.12, 0.25),
-		secteurs: 2 * entier(r, 8, 14), vit: entre(r, 0.25, 0.5), torsion: entre(r, 0.25, 0.7) * signe(r), rot: entre(r, 0.04, 0.1) * signe(r),
-	}),
+	id: 'damier-ondulant', nom: 'La nappe à carreaux', sol: ['noyer'],
+	reglages: (r) => ({mode: r() < 0.6 ? 'plan' : 'polaire', V: vagues(r, 4, 420, 760, 78), duo: parmi(r, [['#d5333a', '#fbf4e6'], ['#1f4fa0', '#f6f1e4'], ['#1f7a5a', '#fbf4e6'], ['#f0a92e', '#fdf6e4'], ['#7a2f6e', '#f8e9ee'], ['#22242e', '#f4efe4']]), cols: entier(r, 11, 14), secteurs: 2 * entier(r, 7, 11), vit: entre(r, 0.3, 0.5), torsion: entre(r, 0.35, 0.7) * signe(r), rot: entre(r, 0.02, 0.05) * signe(r)}),
 	dessiner: (c, t, p) => {
-		c.globalCompositeOperation = 'lighter';
 		if (p.mode === 'plan') {
-			const nx = p.cols, cell = L / (nx - 2), ny = Math.ceil(H / cell) + 3, ox = -cell, oy = CY - (ny * cell) / 2;
-			const ang = p.tour * Math.sin(t * p.wt * TAU) * 0.35, sig2 = 380 * 380;
-			const VX = new Float32Array((nx + 1) * (ny + 1)), VY = new Float32Array((nx + 1) * (ny + 1));
-			for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
-				const x = ox + i * cell, y = oy + j * cell;
-				let X = x + p.a * Math.sin(y * p.k1 + t * p.w1) + p.b * Math.sin((x + y) * p.k2 - t * p.w2);
-				let Y = y + p.a * Math.sin(x * p.k1 + t * p.w1 * 0.8 + 1) + p.b * Math.cos((x - y) * p.k2 - t * p.w2);
-				const dx = X - CX, dy = Y - CY, th = ang * Math.exp(-(dx * dx + dy * dy) / sig2), ct = Math.cos(th), st = Math.sin(th);
-				X = CX + dx * ct - dy * st; Y = CY + dx * st + dy * ct;
-				VX[j * (nx + 1) + i] = X; VY[j * (nx + 1) + i] = Y;
-			}
-			const aire0 = cell * cell;
-			for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-				const a = j * (nx + 1) + i, b = a + 1, d = a + nx + 1, e = d + 1;
-				const aire = 0.5 * Math.abs((VX[e] - VX[a]) * (VY[d] - VY[b]) - (VX[d] - VX[b]) * (VY[e] - VY[a]));
-				const relief = borne(0.5 + (aire / aire0 - 1) * 2.2), plein = (i + j) % 2 === 0;
-				const h = p.h0 + p.ecartH * Math.sin(i * 0.22 + j * 0.17 + t * 0.25) + (i + j) * p.pasH * 0.3 + t * p.cycle;
-				c.beginPath(); c.moveTo(VX[a], VY[a]); c.lineTo(VX[b], VY[b]); c.lineTo(VX[e], VY[e]); c.lineTo(VX[d], VY[d]); c.closePath();
-				c.fillStyle = plein ? teinte(h, 92, 22 + 40 * relief, 0.95) : teinte(h + p.duo, 45, 4 + 8 * relief, 0.92);
-				c.fill();
-				c.strokeStyle = teinte(h, 100, 70, 0.2 + 0.5 * relief); c.lineWidth = 1.3; c.stroke();
-			}
-		} else {
-			const ns = p.secteurs, s = 0.2, R0 = 6, u = t * p.vit, n0 = Math.floor(-u) - 1, n1 = Math.ceil(Math.log(900 / R0) / s - u) + 1;
-			const rayon = (n: number) => R0 * Math.exp((n + u) * s);
-			const angle = (n: number, i: number, rr: number) => (i / ns) * TAU + p.torsion * Math.log(rr) + t * p.rot * TAU + 0.18 * Math.sin(Math.log(rr) * 2.2 - t * 1.3);
-			for (let n = n0; n <= n1; n++) {
-				const ra = rayon(n), rb = rayon(n + 1);
-				if (rb < 2) continue;
-				const lum = borne(ra / 120);
-				for (let i = 0; i < ns; i++) {
-					const plein = ((n + i) % 2 + 2) % 2 === 0, h = p.h0 + n * p.pasH + t * p.cycle;
-					c.beginPath();
-					for (let q = 0; q <= 3; q++) { const a = angle(n, i + q / 3, ra); c.lineTo(CX + ra * Math.cos(a), CY + ra * Math.sin(a)); }
-					for (let q = 3; q >= 0; q--) { const a = angle(n + 1, i + q / 3, rb); c.lineTo(CX + rb * Math.cos(a), CY + rb * Math.sin(a)); }
-					c.closePath();
-					c.fillStyle = plein ? teinte(h, 92, 26 + 34 * lum, 0.95) : teinte(h + p.duo, 45, 4 + 7 * lum, 0.92);
-					c.fill();
-				}
-			}
-			lueur(c, p.h0 + t * p.cycle, CX, CY, 70, 0.7);
+			const N = 4, nx = p.cols, s = L / (nx - 2), ny = Math.ceil(H / s) + 2, pt = (u: number, v: number): P2 => { const x = (u - 1) * s, y = (v - 1) * s; let dx = 0, dy = 0, z = 0; for (const o of p.V) { const th = o.kx * x + o.ky * y - o.w * 0.8 * t + o.ph, k = Math.hypot(o.kx, o.ky), q = o.a * 0.55 * Math.cos(th); z += o.a * Math.sin(th); dx += (q * o.kx) / k; dy += (q * o.ky) / k; } return [x + dx, y + dy - z * 0.2]; };
+			for (const f of [0, 1]) { const q = new Path2D(); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { if ((i + j) % 2 !== f) continue; const C: P2[] = []; for (let k = 0; k < N; k++) C.push(pt(i + k / N, j)); for (let k = 0; k < N; k++) C.push(pt(i + 1, j + k / N)); for (let k = N; k > 0; k--) C.push(pt(i + k / N, j + 1)); for (let k = N; k > 0; k--) C.push(pt(i, j + k / N)); C.forEach(([x, y], k) => (k ? q.lineTo(x, y) : q.moveTo(x, y))); q.closePath(); } if (!f) { c.fillStyle = grain(c, p.duo[1], 'feutre'); c.fillRect(0, 0, L, H); } else { c.fillStyle = grain(c, p.duo[0], 'feutre'); c.fill(q); } }
+			// les plis : la lumière reçue, calculée en petit puis étirée
+			const l = 90, h = 80, cv = p.plis || (p.plis = Object.assign(document.createElement('canvas'), {width: l, height: h})), g = cv.getContext('2d')!, im = g.createImageData(l, h); for (let j = 0; j < h; j++) for (let i = 0; i < l; i++) { const x = ((i + 0.5) / l) * L, y = ((j + 0.5) / h) * H; let zx = 0, zy = 0, z = 0; for (const o of p.V) { const th = o.kx * x + o.ky * y - o.w * 0.8 * t + o.ph, q = o.a * Math.cos(th); zx += q * o.kx; zy += q * o.ky; z += o.a * Math.sin(th); } const n = Math.hypot(zx * 1.7, zy * 1.7, 1), v = ((0.40 + 0.72 * Math.max(0, (zx * 1.7 * 0.46 + zy * 1.7 * 0.64 + 0.615) / n)) / 0.843) * borne(1 + z / 260, 0.66, 1.06), q = (j * l + i) * 4, d = v < 1 ? 14 : 255; im.data[q] = d; im.data[q + 1] = v < 1 ? 6 : 250; im.data[q + 2] = v < 1 ? 16 : 236; im.data[q + 3] = 255 * borne(v < 1 ? (1 - v) * 1.02 : (v - 1) * 1.3); } g.putImageData(im, 0, 0); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'low'; c.drawImage(cv, 0, 0, L, H);
+			return;
 		}
-		c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+		const ns = p.secteurs, s = 0.24, R0 = 5, u = t * p.vit, n0 = Math.floor(-u) - 1, n1 = Math.ceil(Math.log(860 / R0) / s - u) + 1, ray = (n: number) => R0 * Math.exp((n + u) * s), an = (i: number, rr: number) => (i / ns) * TAU + p.torsion * Math.log(rr) + t * p.rot * TAU; c.fillStyle = '#2a1a12'; c.fillRect(0, 0, L, H);
+		for (let n = n0; n <= n1; n++) { const ra = ray(n) * 1.012, rb = ray(n + 1) * 0.988; if (rb < 3) continue; for (let i = 0; i < ns; i++) { const q = new Path2D(), j = 0.02; for (let k = 0; k <= 3; k++) { const a = an(i + j + (k / 3) * (1 - 2 * j), ra); q.lineTo(CX + ra * Math.cos(a), CY + ra * Math.sin(a)); } for (let k = 3; k >= 0; k--) { const a = an(i + j + (k / 3) * (1 - 2 * j), rb); q.lineTo(CX + rb * Math.cos(a), CY + rb * Math.sin(a)); } q.closePath(); const k = p.duo[mod(n + i, 2)], g = hasard(mod(n, 97) * 31 + i * 7), teinte = nuance(k, Math.round((g - 0.5) * 6) * 0.05); if (rb - ra > 46) piece(c, q, teinte, {ep: 0, genre: 'bois', arete: 2, force: 0}); else { c.fillStyle = teinte; c.fill(q); } } }
+		ombre(c, CX, CY, 34, 6, 0.5); poser(c, 'laiton', LAITON, CX, CY, 34);
 	},
 };
 
-/* ---------- 6. les cercles qui respirent ---------- */
-/** Une trame de cercles qui gonflent et se dégonflent en vague : en se chevauchant, leurs couleurs s'additionnent. */
+/** 6. Les rondelles de papier : des pastilles découpées, empilées, qui respirent en vague. */
 const cerclesQuiRespirent: Motif = {
-	id: 'cercles-qui-respirent',
-	nom: 'Les cercles qui respirent',
-	reglages: (r) => ({
-		pas: entre(r, 105, 145), hexa: r() < 0.6, vague: parmi(r, ['diagonale', 'centre', 'spirale']), k: entre(r, 0.006, 0.012), w: entre(r, 1.1, 1.8) * signe(r),
-		h0: entre(r, 0, 360), plage: entre(r, 90, 200) * signe(r), derive: entre(r, 6, 14), bras: entier(r, 2, 4), dir: entre(r, 0, TAU), double: r() < 0.6,
-	}),
+	id: 'cercles-qui-respirent', nom: 'Les rondelles de papier', sol: ['papier', 'lin', 'nuit'],
+	reglages: (r) => ({pas: entre(r, 118, 142), hexa: r() < 0.6, vague: parmi(r, ['diagonale', 'centre', 'spirale']), k: entre(r, 0.006, 0.010), w: entre(r, 1.3, 1.9) * signe(r), pal: tirer(r, parmi(r, PEINTURES)), bras: entier(r, 2, 4), dir: entre(r, 0, TAU)}),
 	dessiner: (c, t, p) => {
-		const pas = p.pas, dy = p.hexa ? pas * 0.866 : pas, cd = Math.cos(p.dir), sd = Math.sin(p.dir);
-		c.globalCompositeOperation = 'lighter';
-		voile(c, CX, CY, 640, p.h0, 0.14);
-		c.lineWidth = 2;
-		for (let j = -1, y = CY - Math.ceil(CY / dy + 1) * dy; y < H + pas; j++, y += dy) {
-			const dec = p.hexa && ((j % 2) + 2) % 2 ? pas / 2 : 0;
-			for (let x = CX - Math.ceil(CX / pas + 1) * pas + dec; x < L + pas; x += pas) {
-				const ex = x - CX, ey = y - CY, d = Math.sqrt(ex * ex + ey * ey);
-				const phase = p.vague === 'diagonale' ? (ex * cd + ey * sd) * p.k : p.vague === 'centre' ? d * p.k : d * p.k * 0.7 + p.bras * Math.atan2(ey, ex);
-				const s = 0.5 + 0.5 * Math.sin(t * p.w - phase), rr = pas * (0.12 + 0.68 * s);
-				const h = p.h0 + p.plage * (0.5 + 0.5 * Math.sin(phase * 0.5)) + t * p.derive;
-				c.beginPath(); c.arc(x, y, rr, 0, TAU);
-				c.globalAlpha = 1; c.fillStyle = teinte(h, 100, 55, 0.06 + 0.06 * s); c.fill();
-				neon(c, h, 0.45 + 0.55 * s, 1.8);
-				if (p.double) { c.beginPath(); c.arc(x, y, rr * 0.55, 0, TAU); neon(c, h + 40, 0.35 + 0.4 * (1 - s), 1.2); }
-				point(c, h, x, y, 6 + 6 * (1 - s), 0.8);
-			}
-		}
-		c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+		const g = p.sol === 'papier' ? 58 : 50, W = L - 2 * g, B = H - 2 * g, nx = Math.floor(W / p.pas), pas = W / nx, dy = p.hexa ? pas * 0.866 : pas, ny = Math.floor((B - pas) / dy) + 1, cd = Math.cos(p.dir), sd = Math.sin(p.dir);
+		for (let j = 0; j < ny; j++) { const impair = p.hexa && j % 2, y = CY + (j - (ny - 1) / 2) * dy; for (let i = 0; i < nx - (impair ? 1 : 0); i++) { const x = g + pas * (i + (impair ? 1 : 0.5)); const ex = x - CX, ey = y - CY, d = Math.hypot(ex, ey), ph = p.vague === 'diagonale' ? (ex * cd + ey * sd) * p.k : p.vague === 'centre' ? d * p.k : d * p.k * 0.7 + p.bras * Math.atan2(ey, ex);
+			for (let q = 0; q < 4; q++) { const s = 0.5 + 0.5 * Math.sin(t * p.w - ph - q * 0.9), R = pas * [0.485, 0.37, 0.25, 0.12][q] * (0.66 + 0.34 * s), k = p.pal[mod(i * 2 + j * 3 + q * 2, 8)]; feuille(c, rond(x, y, R), k, 7 + 5 * s); } } }
 	},
 };
 
-/* ---------- 7. les fils ondulants ---------- */
-/** Des rubans de fils de soie lumineux qui ondulent, se tordent sur eux-mêmes et se croisent. */
+/** 7. Les écheveaux de soie : des rubans de fils qui ondulent, se tordent et se croisent. */
 const filsOndulants: Motif = {
-	id: 'fils-ondulants',
-	nom: 'Les fils de soie',
-	reglages: (r) => {
-		const nb = entier(r, 3, 4), rubans = [], h0 = entre(r, 0, 360), ecart = entre(r, 150, 210);
-		for (let b = 0; b < nb; b++) rubans.push({
-			y: CY + (b - (nb - 1) / 2) * ecart * (4 / (nb + 1)), a1: entre(r, 60, 120), k1: entre(r, 0.003, 0.006), w1: entre(r, 0.35, 0.7) * signe(r), p1: entre(r, 0, TAU),
-			a2: entre(r, 20, 50), k2: entre(r, 0.007, 0.013), w2: entre(r, 0.5, 1.0) * signe(r), p2: entre(r, 0, TAU),
-			W: entre(r, 110, 200), k3: entre(r, 0.003, 0.007), w3: entre(r, 0.3, 0.7) * signe(r), p3: entre(r, 0, TAU),
-			h: h0 + b * entre(r, 50, 110), plage: entre(r, 60, 140) * signe(r), M: entier(r, 20, 30),
-		});
-		return {rubans, derive: entre(r, 5, 12)};
-	},
+	id: 'fils-ondulants', nom: 'Les écheveaux de soie', sol: ['lin', 'nuit', 'prune'],
+	reglages: (r) => { const nb = entier(r, 3, 4), pal = tirer(r, parmi(r, PEINTURES)); return {R: Array.from({length: nb}, (_, b) => ({y: CY + (b - (nb - 1) / 2) * (nb === 4 ? 172 : 215), a1: entre(r, 50, 92), k1: entre(r, 0.004, 0.007), w1: entre(r, 0.5, 0.9) * signe(r), p1: entre(r, 0, TAU), a2: entre(r, 16, 34), k2: entre(r, 0.008, 0.013), w2: entre(r, 0.7, 1.2) * signe(r), p2: entre(r, 0, TAU), W: entre(r, 105, 150), k3: entre(r, 0.004, 0.0075), w3: entre(r, 0.5, 0.9) * signe(r), p3: entre(r, 0, TAU), c: [pal[b * 2], pal[(b * 2 + 1) % 8]], M: entier(r, 15, 19)}))}; },
 	dessiner: (c, t, p) => {
-		c.globalCompositeOperation = 'lighter';
-		c.lineCap = 'round'; c.lineJoin = 'round';
-		voile(c, CX, CY, 640, p.rubans[0].h, 0.14);
-		for (const rb of p.rubans) {
-			const g = c.createLinearGradient(0, 0, L, 0), h = rb.h + t * p.derive;
-			const fond = c.createLinearGradient(0, 0, L, 0);
-			for (let q = 0; q <= 4; q++) {
-				g.addColorStop(q / 4, teinte(h + (rb.plage * q) / 4, 100, 64, 1));
-				fond.addColorStop(q / 4, teinte(h + (rb.plage * q) / 4, 100, 55, 0.07));
-			}
-			for (let k = 0; k < rb.M; k++) {
-				const f = k / (rb.M - 1) - 0.5;
-				c.beginPath();
-				for (let x = -30; x <= L + 30; x += 18) {
-					const yc = rb.y + rb.a1 * Math.sin(x * rb.k1 + t * rb.w1 + rb.p1) + rb.a2 * Math.sin(x * rb.k2 + t * rb.w2 + rb.p2);
-					const larg = rb.W * (0.15 + Math.sin(x * rb.k3 + t * rb.w3 + rb.p3));
-					const y = yc + larg * f + 5 * Math.sin(x * 0.02 + t * 1.3 + k * 0.7);
-					if (x === -30) c.moveTo(x, y); else c.lineTo(x, y);
-				}
-				const bord = 1 - Math.abs(f) * 1.2;
-				c.globalAlpha = 1; c.strokeStyle = fond; c.lineWidth = 7; c.stroke();
-				c.globalAlpha = 0.35 + 0.6 * bord; c.strokeStyle = g; c.lineWidth = 1.7; c.stroke();
-			}
-		}
-		c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
-	},
-};
-
-/* ---------- 8. les collines synthwave ---------- */
-const AMBIANCES = [
-	{grille: 315, soleil: ['#ffe45e', '#ff3d8b'], ciel: 275},
-	{grille: 185, soleil: ['#ffd23f', '#ff4d6d'], ciel: 255},
-	{grille: 275, soleil: ['#fff07a', '#ff7b3d'], ciel: 300},
-	{grille: 150, soleil: ['#f9ff8a', '#18c6ff'], ciel: 220},
-	{grille: 25, soleil: ['#ffe9a8', '#ff2fa0'], ciel: 330},
-];
-/** Un paysage rétro : des montagnes en fil de néon défilent vers nous sous un grand soleil rayé, dans un ciel étoilé. */
-const collinesSynthwave: Motif = {
-	id: 'collines-synthwave',
-	nom: 'Les collines rétro',
-	reglages: (r) => ({...parmi(r, AMBIANCES), horizon: entre(r, 360, 430), rs: entre(r, 160, 220), v: entre(r, 1.6, 3.0), route: entre(r, 1.0, 2.2), haut: entre(r, 0.8, 1.3), sx: entre(r, 0.25, 0.5), ph: entre(r, 0, 100), balance: entre(r, 0.4, 1.2)}),
-	dessiner: (c, t, p) => {
-		const yh = p.horizon, f = 620, camH = 1.0, dz = 0.8, NR = 40, camX = p.balance * Math.sin(t * 0.11 + p.ph);
-		// le ciel et les étoiles
-		const ciel = c.createLinearGradient(0, 0, 0, yh);
-		ciel.addColorStop(0, '#05040c'); ciel.addColorStop(1, teinte(p.ciel, 70, 22, 1));
-		c.fillStyle = ciel; c.fillRect(0, 0, L, yh + 2);
-		c.globalCompositeOperation = 'lighter';
-		for (let k = 0; k < 90; k++) {
-			const x = hasard(k * 3.1) * L, y = hasard(k * 7.7) * (yh - 30), sc = 0.5 + 0.5 * Math.sin(t * (1 + hasard(k) * 2) + k);
-			point(c, 200 + hasard(k * 2) * 80, x, y, 1.5 + 2.5 * sc * hasard(k * 5), 0.25 + 0.6 * sc);
-		}
-		// le soleil rayé
-		const sy = yh - p.rs * 0.35;
-		c.globalCompositeOperation = 'source-over';
-		voile(c, CX, sy, p.rs * 2.4, p.grille, 0.35);
-		const gs = c.createLinearGradient(0, sy - p.rs, 0, sy + p.rs);
-		gs.addColorStop(0, p.soleil[0]); gs.addColorStop(1, p.soleil[1]);
-		c.save(); c.beginPath(); c.arc(CX, sy, p.rs, 0, TAU); c.clip();
-		c.fillStyle = gs; c.fillRect(CX - p.rs, sy - p.rs, p.rs * 2, p.rs * 2);
-		c.fillStyle = teinte(p.ciel, 70, 16, 1);
-		for (let k = 0; k < 9; k++) {
-			const u = fract(k / 9 + t * 0.06), y = sy - p.rs * 0.15 + u * p.rs * 1.2, e = 2 + u * 14;
-			c.fillRect(CX - p.rs, y, p.rs * 2, e);
+		c.save(); c.beginPath(); c.rect(30, 30, L - 60, H - 60); c.clip();
+		for (const b of p.R) {
+			const F: Path2D[] = [], E: P2[][] = [[], []]; for (let k = 0; k < b.M; k++) { const f = k / (b.M - 1) - 0.5, q = new Path2D(); for (let x = -20; x <= L + 20; x += 20) { const y = b.y + b.a1 * Math.sin(x * b.k1 + t * b.w1 + b.p1) + b.a2 * Math.sin(x * b.k2 + t * b.w2 + b.p2) + b.W * (0.1 + Math.sin(x * b.k3 + t * b.w3 + b.p3)) * f + 3 * Math.sin(x * 0.02 + t * 1.3 + k * 0.7); if (x < 0) q.moveTo(x, y); else q.lineTo(x, y); if (!k) E[0].push([x, y]); if (k === b.M - 1) E[1].unshift([x, y]); } F.push(q); }
+			const O = chemin([...E[0], ...E[1]], true); c.lineJoin = 'bevel'; c.save(); c.translate(13, 19); c.fillStyle = 'rgba(14,6,14,.34)'; c.fill(O); c.restore(); c.strokeStyle = c.fillStyle = nuance(b.c[0], -0.5); c.lineWidth = 7.8; c.fill(O); c.stroke(O);
+			F.forEach((q, k) => { const co = degrade(b.c, k / b.M, false, 10); c.save(); c.translate(-0.6, -1); c.strokeStyle = co; c.lineWidth = 5.2; c.stroke(q); c.translate(-0.4, -1); c.strokeStyle = nuance(co, 0.5); c.lineWidth = 1.5; c.stroke(q); c.restore(); });
 		}
 		c.restore();
-		// le terrain, du plus loin au plus près (chaque rangée cache ce qui est derrière elle)
-		const u = (t * p.v) / dz, base = Math.floor(u), fr = u - base;
-		const xs: number[] = []; for (let x = -26; x <= 26; x += 0.8) xs.push(x);
-		const relief = (x: number, zw: number) => {
-			const m = doux((Math.abs(x) - p.route) / 3.5);
-			return m * p.haut * (1.3 + 0.8 * Math.sin(zw * 0.31 + x * 0.42) + 0.55 * Math.sin(zw * 0.83 - x * 0.71 + 1) + 0.3 * Math.sin(zw * 1.7 + x * 1.3)) + 0.04 * Math.sin(x * 2 + zw);
-		};
-		let prev: number[] | null = null;
-		const sol = teinte(p.ciel, 60, 6, 1);
-		for (let j = NR; j >= 0; j--) {
-			const z = 0.4 + (j - fr) * dz, zw = (j + base) * dz;
-			if (z <= 0.15) continue;
-			const pts: number[] = [];
-			for (const x of xs) { const h = relief(x, zw); pts.push(CX + ((x - camX) * f) / z, yh + ((camH - h) * f) / z); }
-			const brume = 1 - doux((z - NR * dz * 0.55) / (NR * dz * 0.45));
-			c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
-			c.beginPath(); c.moveTo(pts[0], H + 10);
-			for (let q = 0; q < pts.length; q += 2) c.lineTo(pts[q], pts[q + 1]);
-			c.lineTo(pts[pts.length - 2], H + 10); c.closePath(); c.fillStyle = sol; c.fill();
-			c.beginPath();
-			for (let q = 0; q < pts.length; q += 2) if (q === 0) c.moveTo(pts[q], pts[q + 1]); else c.lineTo(pts[q], pts[q + 1]);
-			if (prev) for (let q = 0; q < pts.length; q += 2) { c.moveTo(prev[q], prev[q + 1]); c.lineTo(pts[q], pts[q + 1]); }
-			c.globalCompositeOperation = 'lighter';
-			neon(c, p.grille, 0.25 + 0.75 * brume, Math.min(3, 0.9 + 1.4 / z));
-			prev = pts;
-		}
-		// la ligne d'horizon
-		c.globalCompositeOperation = 'lighter';
-		const gl = c.createLinearGradient(0, 0, L, 0);
-		gl.addColorStop(0, teinte(p.grille, 100, 60, 0)); gl.addColorStop(0.5, teinte(p.grille, 100, 75, 0.7)); gl.addColorStop(1, teinte(p.grille, 100, 60, 0));
-		c.globalAlpha = 1; c.fillStyle = gl; c.fillRect(0, yh + f * camH / (0.4 + NR * dz) - 3, L, 4);
-		c.globalCompositeOperation = 'source-over';
 	},
 };
 
-/* ---------- 9. le tore filaire ---------- */
-const NOEUDS = [[2, 3], [3, 2], [2, 5], [3, 4], [3, 5], [2, 7]];
-/** Un tore (ou un nœud) en fil de lumière qui tourne dans l'espace ; ses anneaux glissent autour de lui sans fin. */
+/** 8. Les collines de papier : des feuilles découpées glissent les unes devant les autres sous un soleil de papier. */
+const PAYSAGES = [['#fbd8a5', '#f7b27a', '#ef8566', '#cf5a5e', '#93406a', '#54305f', '#2b2148', '#ffe9a8'], ['#cfe8ea', '#a5d3d8', '#74b6bf', '#46929b', '#2a6e77', '#1c4d58', '#123440', '#fff3c9'], ['#fbe3ea', '#f3bccb', '#dd8fae', '#b3679b', '#7c4a86', '#4c346b', '#2a2247', '#fff0c9'], ['#fdf0c8', '#f3d98a', '#c9c56a', '#8fae5a', '#558f55', '#2f6a4e', '#1b4640', '#f7a24a']];
+const collinesSynthwave: Motif = {
+	id: 'collines-synthwave', nom: 'Les collines de papier', sol: ['bleu'],
+	reglages: (r) => ({pal: parmi(r, PAYSAGES), couches: Array.from({length: 6}, (_, i) => ({y: 330 + i * 102, a: entre(r, 34, 62) + i * 4, k: entre(r, 0.0042, 0.0068), k2: entre(r, 0.010, 0.017), ph: entre(r, 0, TAU), p2: entre(r, 0, TAU), v: (10 + i * i * 6 + i * 9) * 1.5})), sens: signe(r), sx: entre(r, 330, 750), rs: entre(r, 108, 142), nuages: Array.from({length: 4}, () => [entre(r, 0, 1300), entre(r, 90, 300), entre(r, 0.7, 1.25)]), tour: entre(r, 26, 36)}),
+	dessiner: (c, t, p) => {
+		const T = p.pal; c.fillStyle = T[0]; c.fillRect(0, 0, L, H); const haut = 250 - 46 * Math.sin((t * TAU) / p.tour), S = [1, 0.8, 0.6]; S.forEach((k, i) => feuille(c, rond(p.sx, haut, p.rs * (k + 0.02 * Math.sin(t * 1.1 + i))), nuance(T[7], i * 0.28), 9));
+		for (const [x, y, k] of p.nuages) { const X = mod(x + p.sens * -t * 14 * k, 1400) - 160, q = new Path2D(); q.roundRect(X - 110 * k, y, 220 * k, 44 * k, 22 * k); const g = new Path2D(); g.arc(X - 34 * k, y + 6 * k, 42 * k, 0, TAU); g.arc(X + 34 * k, y + 4 * k, 32 * k, 0, TAU); q.addPath(g); feuille(c, q, '#fffaf0', 10); }
+		p.couches.forEach((o: any, i: number) => {
+			const dx = p.sens * o.v * t, f = (x: number) => o.y - o.a * Math.sin(o.k * (x + dx) + o.ph) - o.a * 0.34 * Math.sin(o.k2 * (x + dx) + o.p2), q = new Path2D(); q.moveTo(-40, H + 60); for (let x = -40; x <= L + 40; x += 16) q.lineTo(x, f(x)); q.lineTo(L + 40, H + 60); q.closePath();
+			// des sapins de papier, plantés sur les crêtes
+			if (i > 1) { const pas = 190 - i * 8, a = Math.floor((dx - 90) / pas), b = Math.ceil((dx + L + 90) / pas); for (let k = a; k <= b; k++) { if (hasard(k * 3.7 + i * 91) < 0.42) continue; const x = k * pas - dx + (hasard(k * 1.9 + i * 17) - 0.5) * 60, y = f(x) + 8, e = (0.55 + i * 0.13) * (0.8 + 0.4 * hasard(k * 5.3 + i)), s = new Path2D(); s.moveTo(x - 5 * e, y + 6); s.lineTo(x - 5 * e, y - 22 * e); for (const [l, h] of [[34, 22], [20, 50], [27, 50], [15, 78], [20, 78]]) s.lineTo(x - l * e, y - h * e); s.lineTo(x, y - 116 * e); for (const [l, h] of [[20, 78], [15, 78], [27, 50], [20, 50], [34, 22], [5, 22]]) s.lineTo(x + l * e, y - h * e); s.lineTo(x + 5 * e, y + 6); s.closePath(); feuille(c, s, nuance(T[i + 1], -0.18), 6); } }
+			feuille(c, q, T[i + 1], 15);
+		});
+	},
+};
+
+/** 9. Le nœud en sucre d'orge : un tube rayé, noué sur lui-même, tourne dans l'espace. */
+const NOEUDS = [[2, 3], [3, 2], [2, 5], [3, 4]];
 const toreFilaire: Motif = {
-	id: 'tore-filaire',
-	nom: 'Le tore de lumière',
-	reglages: (r) => ({
-		mode: r() < 0.5 ? 'tore' : 'noeud', noeud: parmi(r, NOEUDS), wa: entre(r, 0.08, 0.16) * signe(r), wb: entre(r, 0.1, 0.2) * signe(r), wc: entre(r, 0.03, 0.08) * signe(r),
-		flux: entre(r, 0.4, 0.9) * signe(r), h0: entre(r, 0, 360), plage: entre(r, 120, 300) * signe(r), petit: entre(r, 0.32, 0.46), nu: entier(r, 32, 44), nv: entier(r, 14, 20),
-	}),
+	id: 'tore-filaire', nom: "Le nœud en sucre d'orge", sol: ['marbre', 'prune', 'nuit'],
+	reglages: (r) => ({mode: r() < 0.3 ? 'tore' : 'noeud', noeud: parmi(r, NOEUDS), wa: entre(r, 0.18, 0.3) * signe(r), wb: entre(r, 0.2, 0.34) * signe(r), wc: entre(r, 0.05, 0.12) * signe(r), flux: entre(r, 0.5, 0.9) * signe(r), duo: parmi(r, [['#e0353f', '#fdf8ef'], ['#1f9e8a', '#fdf3df'], ['#ee6c9d', '#fff6ee'], ['#2f6fd0', '#f8f4ea'], ['#f0a02c', '#fff8e6']]), raies: parmi(r, [3, 5]), vrille: entre(r, 7, 11)}),
 	dessiner: (c, t, p) => {
-		const R = rot(0.9 + t * p.wa, t * p.wb, t * p.wc), dist = 3.4, f = 1000, B = 5, G = 6;
-		// la forme : une grille (i autour du grand cercle, j autour du tube)
-		let nu: number, nv: number, pos: (i: number, j: number) => [number, number, number];
-		if (p.mode === 'tore') {
-			nu = p.nu; nv = p.nv;
-			const rr = p.petit * (1 + 0.12 * Math.sin(t * 0.7));
-			pos = (i, j) => {
-				const u = ((i + t * p.flux) / nu) * TAU, v = (j / nv) * TAU + t * 0.25;
-				return [(1 + rr * Math.cos(v)) * Math.cos(u), rr * Math.sin(v), (1 + rr * Math.cos(v)) * Math.sin(u)];
-			};
-		} else {
-			const [P, Q] = p.noeud; nu = 220; nv = 8;
-			const courbe = (s: number): [number, number, number] => { const rr = 0.62 + 0.3 * Math.cos(Q * s); return [rr * Math.cos(P * s), 0.3 * Math.sin(Q * s), rr * Math.sin(P * s)]; };
-			const tube = 0.1 + 0.02 * Math.sin(t * 0.8);
-			pos = (i, j) => {
-				const s = ((i + t * p.flux * 3) / nu) * TAU, e = 0.001, a = courbe(s), b = courbe(s + e), d = courbe(s - e);
-				const T = [b[0] - d[0], b[1] - d[1], b[2] - d[2]], A = [b[0] + d[0] - 2 * a[0], b[1] + d[1] - 2 * a[1], b[2] + d[2] - 2 * a[2]];
-				let Bn = [T[1] * A[2] - T[2] * A[1], T[2] * A[0] - T[0] * A[2], T[0] * A[1] - T[1] * A[0]];
-				const lb = Math.hypot(Bn[0], Bn[1], Bn[2]) || 1; Bn = Bn.map((x) => x / lb);
-				const lt = Math.hypot(T[0], T[1], T[2]) || 1, Tn = T.map((x) => x / lt);
-				const N = [Bn[1] * Tn[2] - Bn[2] * Tn[1], Bn[2] * Tn[0] - Bn[0] * Tn[2], Bn[0] * Tn[1] - Bn[1] * Tn[0]];
-				const v = (j / nv) * TAU + t * 0.6, cv = Math.cos(v) * tube, sv = Math.sin(v) * tube;
-				return [(a[0] + N[0] * cv + Bn[0] * sv) * 1.35, (a[1] + N[1] * cv + Bn[1] * sv) * 1.35, (a[2] + N[2] * cv + Bn[2] * sv) * 1.35];
-			};
-		}
-		const PX = new Float32Array(nu * nv), PY = new Float32Array(nu * nv), PZ = new Float32Array(nu * nv);
-		for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
-			const [x, y, z] = pos(i, j), [X, Y, Z] = tourner(x, y, z, R), k = i * nv + j, s = f / (Z + dist);
-			PX[k] = CX + X * s; PY[k] = CY + Y * s; PZ[k] = Z;
-		}
-		// les segments rangés par profondeur et par couleur : quelques chemins seulement
-		const chemins: Path2D[] = []; for (let q = 0; q < B * G; q++) chemins.push(new Path2D());
-		const seg = (a: number, b: number, g: number) => {
-			const zb = borne(((PZ[a] + PZ[b]) / 2 + 1.5) / 3, 0, 0.999), ch = chemins[Math.floor(zb * B) * G + g];
-			ch.moveTo(PX[a], PY[a]); ch.lineTo(PX[b], PY[b]);
-		};
-		const pasAnneau = p.mode === 'tore' ? 1 : 4;
-		for (let i = 0; i < nu; i++) {
-			const g = Math.floor((i / nu) * G);
-			for (let j = 0; j < nv; j++) {
-				const a = i * nv + j;
-				seg(a, ((i + 1) % nu) * nv + j, g);
-				if (i % pasAnneau === 0) seg(a, i * nv + ((j + 1) % nv), g);
-			}
-		}
-		c.globalCompositeOperation = 'lighter';
-		voile(c, CX, CY, 560, p.h0, 0.2);
-		c.lineCap = 'round';
-		for (let b = 0; b < B; b++) {
-			const proche = 1 - b / (B - 1), a = 0.2 + 0.8 * proche;
-			for (let g = 0; g < G; g++) {
-				const h = p.h0 + (p.plage * g) / G + t * 8, ch = chemins[b * G + g];
-				c.globalAlpha = 1;
-				c.strokeStyle = teinte(h, 100, 58, 0.09 * a); c.lineWidth = 9; c.stroke(ch);
-				c.strokeStyle = teinte(h, 100, 62, 0.25 * a); c.lineWidth = 3.5; c.stroke(ch);
-				c.strokeStyle = teinte(h, 100, 78, a); c.lineWidth = 1.2 + 1.3 * proche; c.stroke(ch);
-			}
-		}
-		c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+		const T = tour3(0.9 + t * p.wa, t * p.wb, t * p.wc), noeud = p.mode === 'noeud', [Pn, Qn] = p.noeud, nu = noeud ? 216 : 130, nv = 20, dist = 3.6, f = 1060, tube = noeud ? (Pn > 2 || Qn > 4 ? 0.15 : 0.19) : 0.40;
+		const cou = (s: number): [number, number, number] => { if (!noeud) return [0.98 * Math.cos(s), 0, 0.98 * Math.sin(s)]; const rr = 0.72 + 0.34 * Math.cos(Qn * s); return [rr * Math.cos(Pn * s), 0.36 * Math.sin(Qn * s), rr * Math.sin(Pn * s)]; };
+		const glisse = t * p.flux * 1.4, X = new Float32Array(nu * nv), Y = new Float32Array(nu * nv), NX = new Float32Array(nu * nv), NY = new Float32Array(nu * nv), NZ = new Float32Array(nu * nv), ZC = new Float32Array(nu), ax: P2[] = [];
+		for (let i = 0; i < nu; i++) { const s = (i / nu) * TAU, e = 0.01, a = cou(s), b = cou(s + e), d = cou(s - e), Tg = [b[0] - d[0], b[1] - d[1], b[2] - d[2]], lt = Math.hypot(...(Tg as [number, number, number])), u = Tg.map((q) => q / lt), up = noeud ? [a[0], a[1] * 3, a[2]] : [0, 1, 0]; let N = [up[1] * u[2] - up[2] * u[1], up[2] * u[0] - up[0] * u[2], up[0] * u[1] - up[1] * u[0]]; const ln = Math.hypot(...(N as [number, number, number])) || 1; N = N.map((q) => q / ln); const B = [u[1] * N[2] - u[2] * N[1], u[2] * N[0] - u[0] * N[2], u[0] * N[1] - u[1] * N[0]];
+			const [x0, y0, z0] = tourne(a[0], a[1], a[2], T), k0 = f / (dist - z0); ZC[i] = z0; ax.push([CX + x0 * k0, CY + y0 * k0]);
+			for (let j = 0; j < nv; j++) { const v = (j / nv) * TAU + (i / nu) * TAU * Math.round(p.vrille * (noeud ? 1 : 0.6)) + glisse, cv = Math.cos(v), sv = Math.sin(v), n = tourne(N[0] * cv + B[0] * sv, N[1] * cv + B[1] * sv, N[2] * cv + B[2] * sv, T), q = i * nv + j, z = z0 + n[2] * tube, k = f / (dist - z); X[q] = CX + (x0 + n[0] * tube) * k; Y[q] = CY + (y0 + n[1] * tube) * k; NX[q] = n[0]; NY[q] = n[1]; NZ[q] = n[2]; } }
+		c.save(); c.translate(64, 88); c.lineJoin = c.lineCap = 'round'; const om = chemin(ax, true); for (const [k, a] of [[0.72, 0.13], [0.56, 0.14], [0.38, 0.12]]) { c.strokeStyle = `rgba(14,6,14,${a})`; c.lineWidth = tube * f * k * 0.62; c.stroke(om); } c.restore();
+		const ordre = Array.from({length: nu}, (_, i) => i).sort((a, b) => ZC[a] - ZC[b]);
+		for (const i of ordre) { const i2 = (i + 1) % nu; for (let j = 0; j < nv; j++) { const j2 = (j + 1) % nv, a = i * nv + j, b = i2 * nv + j, d = i2 * nv + j2, e = i * nv + j2, nz = NZ[a] + NZ[b] + NZ[d] + NZ[e]; if (nz < -0.5) continue; const raie = p.raies === 3 ? (j % 10 < 4 ? 0 : 1) : j % 4 < 1 ? 0 : 1; quadrilatere(c, [X[a], Y[a]], [X[b], Y[b]], [X[d], Y[d]], [X[e], Y[e]], eclaire(p.duo[raie], NX[a] + NX[b] + NX[d] + NX[e], NY[a] + NY[b] + NY[d] + NY[e], nz, 0.75, 0.74 + 0.26 * borne((ZC[i] + 1.1) / 2))); } }
 	},
 };
 
-/* ---------- 10. la sphère de points ---------- */
-/** Une sphère de points lumineux qui tourne et respire ; des vagues la parcourent, parfois entourée d'un anneau. */
+/** 10. La boule d'épingles : des centaines de têtes de perle piquées dans une boule de velours ; des vagues la parcourent. */
 const sphereDePoints: Motif = {
-	id: 'sphere-de-points',
-	nom: 'La sphère de points',
-	reglages: (r) => ({
-		n: entier(r, 1000, 1500), h0: entre(r, 0, 360), plage: entre(r, 80, 200) * signe(r), couleur: r() < 0.5 ? 'latitude' : 'vague',
-		wy: entre(r, 0.06, 0.12) * signe(r), incl: entre(r, -0.5, 0.5), amp: entre(r, 0.05, 0.1), freq: entier(r, 2, 5), ww: entre(r, 1.0, 1.8),
-		axe: [entre(r, -1, 1), entre(r, -1, 1), entre(r, -1, 1)], souffle: entre(r, 5, 9), anneau: r() < 0.55, incAnneau: entre(r, 0.25, 0.5) * signe(r),
-	}),
+	id: 'sphere-de-points', nom: "La boule d'épingles", sol: ['bleu', 'ocre'],
+	reglages: (r) => ({n: entier(r, 600, 700), pal: tirer(r, parmi(r, PEINTURES)), couleur: r() < 0.5 ? 'latitude' : 'vague', wy: entre(r, 0.05, 0.09) * signe(r), incl: entre(r, -0.4, 0.4), amp: entre(r, 0.035, 0.055), freq: entier(r, 2, 4), ww: entre(r, 1.6, 2.4), axe: [entre(r, -1, 1), entre(r, -1, 1), entre(r, -1, 1)], velours: parmi(r, ['#4a1d3a', '#1f2a56', '#17443c'])}),
 	dessiner: (c, t, p) => {
-		const N = p.n, ga = Math.PI * (3 - Math.sqrt(5)), dist = 3.4, f = 3.4 * 330, rs = 1 + 0.07 * Math.sin((t * TAU) / p.souffle);
-		const la = Math.hypot(p.axe[0], p.axe[1], p.axe[2]) || 1, ax = p.axe[0] / la, ay = p.axe[1] / la, az = p.axe[2] / la;
-		const R = rot(p.incl + 0.2 * Math.sin(t * 0.13), t * p.wy * TAU, 0.15 * Math.sin(t * 0.09));
-		c.globalCompositeOperation = 'lighter';
-		voile(c, CX, CY, 480, p.h0 + p.plage / 2, 0.16);
-		for (let k = 0; k < N; k++) {
-			const y = 1 - (2 * (k + 0.5)) / N, rad = Math.sqrt(1 - y * y), ph = k * ga, x = rad * Math.cos(ph), z = rad * Math.sin(ph);
-			const onde = Math.sin(p.freq * Math.PI * (x * ax + y * ay + z * az) - t * p.ww), d = rs * (1 + p.amp * onde);
-			const [X, Y, Z] = tourner(x * d, y * d, z * d, R), s = f / (Z + dist), proche = borne((1.15 - Z) / 2.3);
-			const h = p.h0 + (p.couleur === 'latitude' ? p.plage * (0.5 + 0.5 * y) : p.plage * (0.5 + 0.5 * onde)) + t * 6;
-			const cr = Math.max(0, onde - 0.6) * 2.5;
-			point(c, h, CX + X * s, CY + Y * s, 3 + 7 * proche + 4 * cr, 0.2 + 0.8 * proche);
-		}
-		if (p.anneau) {
-			const Ra = rot(p.incl + p.incAnneau + 1.25, 0, 0.3), M = 520;
-			for (let k = 0; k < M; k++) {
-				const bande = k % 3, a = (k / M) * TAU * 3 + t * (0.3 - bande * 0.06), rr = 1.38 + bande * 0.07, [X, Y, Z] = tourner(rr * Math.cos(a), 0, rr * Math.sin(a), Ra);
-				const s = f / (Z + dist), proche = borne((1.5 - Z) / 3);
-				point(c, p.h0 + p.plage + 40 + bande * 20 + t * 6, CX + X * s, CY + Y * s, 2.5 + 4 * proche, 0.25 + 0.75 * proche);
-			}
-		}
-		c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+		const Y0 = 432, R = 296, la = Math.hypot(...(p.axe as [number, number, number])), T = tour3(p.incl, t * p.wy * TAU, 0.12 * Math.sin(t * 0.2)), ga = Math.PI * (3 - Math.sqrt(5)), Q: [number, number, number, number, string, number, number][] = [];
+		for (let k = 0; k < p.n; k++) { const y = 1 - (2 * (k + 0.5)) / p.n, ra = Math.sqrt(1 - y * y), x = ra * Math.cos(k * ga), z = ra * Math.sin(k * ga), o = Math.sin(p.freq * Math.PI * ((x * p.axe[0] + y * p.axe[1] + z * p.axe[2]) / la) - t * p.ww), d = 1.02 + p.amp * (1 + o), [X, Y, Z] = tourne(x, y, z, T); if (Z < -0.22) continue; const u = p.couleur === 'latitude' ? 0.5 + 0.5 * y : 0.5 + 0.5 * o; Q.push([CX + X * d * R, Y0 + Y * d * R, Z, 17.5 * (0.84 + 0.2 * Z), degrade(p.pal, u * 0.86, true, 40), CX + X * R * 0.98, Y0 + Y * R * 0.98]); }
+		Q.sort((a, b) => a[2] - b[2]); ombre(c, CX, Y0, R * 1.08, 70, 0.34); ombreEtagere(c, CX, 420, 0.6); tige(c, CX, 720, CX, ETAGERE - 6, 26, 'laiton', LAITON, 20, 0.2); poser(c, 'mat', p.velours, CX, Y0, R);
+		for (const [x, y, z, r, k, x0, y0] of Q) { if (z > -0.1) { c.globalAlpha = 0.3; c.fillStyle = '#0c060c'; c.beginPath(); c.arc(x0 + 5, y0 + 7, r * 0.95, 0, TAU); c.fill(); c.globalAlpha = 1; } poser(c, 'perle', k, x, y, r); }
+		piece(c, rectangle(CX, ETAGERE - 4, 230, 30, 8), LAITON, {ep: 5, haut: 2, genre: 'metal', force: 0.25});
 	},
 };
 
-/* ---------- 11. le cube de points ---------- */
-/** Un cube (ou un hypercube à quatre dimensions) fait de points et d'arêtes de lumière, qui tourne et se retourne. */
+/** 11. Le cube de laiton : des tiges et des billes, un cube dans un cube qui se retourne, ou un bloc de billes aimantées. */
 const cubeDePoints: Motif = {
-	id: 'cube-de-points',
-	nom: 'Le cube de lumière',
-	reglages: (r) => ({
-		mode: parmi(r, ['hypercube', 'reseau', 'emboites']), h0: entre(r, 0, 360), plage: entre(r, 100, 240) * signe(r),
-		w1: entre(r, 0.12, 0.22) * signe(r), w2: entre(r, 0.08, 0.16) * signe(r), w3: entre(r, 0.05, 0.12) * signe(r), w4: entre(r, 0.1, 0.2) * signe(r),
-		n: entier(r, 7, 8), k: entre(r, 2.5, 4.5), ww: entre(r, 1.2, 2.0), nb: entier(r, 3, 5),
-	}),
+	id: 'cube-de-points', nom: 'Le cube de laiton', sol: ['nuit', 'marbre', 'prune'],
+	reglages: (r) => ({mode: parmi(r, ['hypercube', 'reseau', 'emboites']), pal: tirer(r, parmi(r, PEINTURES)), w1: entre(r, 0.2, 0.34) * signe(r), w2: entre(r, 0.14, 0.26) * signe(r), w3: entre(r, 0.07, 0.15) * signe(r), w4: entre(r, 0.16, 0.28) * signe(r), n: entier(r, 5, 6), k: entre(r, 2.2, 3.6), ww: entre(r, 1.6, 2.4), metal: parmi(r, ['laiton', 'acier'])}),
 	dessiner: (c, t, p) => {
-		const dist = 4, f = 4 * 200;
-		c.globalCompositeOperation = 'lighter';
-		voile(c, CX, CY, 560, p.h0, 0.22);
-		c.lineCap = 'round';
-		const proj = (x: number, y: number, z: number, R: Rot): [number, number, number] => { const [X, Y, Z] = tourner(x, y, z, R); const s = f / (Z + dist); return [CX + X * s, CY + Y * s, Z]; };
-		const arete = (a: number[], b: number[], h: number, lg = 1.4) => {
-			const pr = borne(1 - ((a[2] + b[2]) / 2 + 1.6) / 3.2);
-			c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); neon(c, h, 0.2 + 0.8 * pr, lg * (0.6 + 0.7 * pr));
-		};
-		if (p.mode === 'hypercube') {
-			const V: number[][] = [];
-			const a1 = t * p.w1, a2 = t * p.w2, c1 = Math.cos(a1), s1 = Math.sin(a1), c2 = Math.cos(a2), s2 = Math.sin(a2), R = rot(0.5 + t * p.w3, t * p.w4, 0.2);
-			for (let q = 0; q < 16; q++) {
-				let x = q & 1 ? 1 : -1, y = q & 2 ? 1 : -1, z = q & 4 ? 1 : -1, w = q & 8 ? 1 : -1;
-				[x, w] = [x * c1 - w * s1, x * s1 + w * c1];
-				[y, z] = [y * c2 - z * s2, y * s2 + z * c2];
-				const k = 2.05 / (2.6 - w * 0.7);
-				V.push(proj(x * k, y * k, z * k, R));
-			}
-			for (let a = 0; a < 16; a++) for (let b = 0; b < 4; b++) {
-				const e = a ^ (1 << b);
-				if (e < a) continue;
-				const h = p.h0 + (p.plage * b) / 4 + t * 8;
-				arete(V[a], V[e], h, 2.2);
-				for (let m = 0; m < 3; m++) {
-					const u = fract(t * 0.25 + m / 3 + hasard(a * 4 + b) * 0.33);
-					const x = V[a][0] + (V[e][0] - V[a][0]) * u, y = V[a][1] + (V[e][1] - V[a][1]) * u, pr = borne(1 - ((V[a][2] + V[e][2]) / 2 + 1.6) / 3.2);
-					point(c, h + 30, x, y, 5 + 5 * pr, 0.4 + 0.6 * pr);
-				}
-			}
-			V.forEach((v, q) => lueur(c, p.h0 + (q * p.plage) / 16, v[0], v[1], 16 + 14 * borne(1 - (v[2] + 1.6) / 3.2), 0.9));
-		} else if (p.mode === 'reseau') {
-			const R = rot(0.6 + t * p.w1, t * p.w2, t * p.w3 * 0.5), n = p.n, demi = 1.0;
-			const C = [-1, 1].flatMap((x) => [-1, 1].flatMap((y) => [-1, 1].map((z) => proj(x * demi * 1.08, y * demi * 1.08, z * demi * 1.08, R))));
-			for (let a = 0; a < 8; a++) for (let b = 0; b < 3; b++) { const e = a ^ (1 << b); if (e > a) arete(C[a], C[e], p.h0 + t * 8, 2.4); }
-			for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) for (let k = 0; k < n; k++) {
-				let x = (i / (n - 1)) * 2 - 1, y = (j / (n - 1)) * 2 - 1, z = (k / (n - 1)) * 2 - 1;
-				const d = Math.sqrt(x * x + y * y + z * z), o = Math.sin(d * p.k - t * p.ww), m = 1 + 0.12 * o;
-				x *= m * demi * 0.92; y *= m * demi * 0.92; z *= m * demi * 0.92;
-				const [X, Y, Z] = proj(x, y, z, R), pr = borne(1 - (Z + 1.6) / 3.2);
-				point(c, p.h0 + p.plage * (0.5 + 0.5 * o) + t * 8, X, Y, 5 + 9 * pr * (0.75 + 0.35 * o), 0.35 + 0.65 * pr);
-			}
-		} else {
-			for (let q = 0; q < p.nb; q++) {
-				const taille = 0.42 + (0.8 * (q + 1)) / p.nb, sens = q % 2 ? -1 : 1;
-				const R = rot(0.6 + t * p.w1 * sens * (1 + q * 0.2), t * p.w2 * (1 + q * 0.35), t * p.w3 * sens);
-				const C = [-1, 1].flatMap((x) => [-1, 1].flatMap((y) => [-1, 1].map((z) => proj(x * taille * 0.85, y * taille * 0.85, z * taille * 0.85, R))));
-				const h = p.h0 + (p.plage * q) / p.nb + t * 8;
-				for (let a = 0; a < 8; a++) for (let b = 0; b < 3; b++) {
-					const e = a ^ (1 << b);
-					if (e < a) continue;
-					arete(C[a], C[e], h, 1.8);
-					for (let m = 0; m < 2; m++) {
-						const u = fract(t * 0.3 * sens + m / 2 + hasard(q * 31 + a * 3 + b) * 0.5);
-						point(c, h + 40, C[a][0] + (C[e][0] - C[a][0]) * u, C[a][1] + (C[e][1] - C[a][1]) * u, 6, 0.8);
-					}
-				}
-				C.forEach((v) => lueur(c, h, v[0], v[1], 12 + 8 * borne(1 - (v[2] + 1.6) / 3.2), 0.8));
-			}
-		}
-		c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+		const dist = 4.2, f = 4.2 * 214, D: [number, () => void][] = [], proj = (x: number, y: number, z: number, T: any): number[] => { const [X, Y, Z] = tourne(x, y, z, T), s = f / (dist - Z); return [CX + X * s, CY - 12 + Y * s, Z, s / 214]; }, O = new Path2D(), OB: [number, number, number][] = [];
+		const arete = (a: number[], b: number[], r: number) => { O.moveTo(a[0], a[1]); O.lineTo(b[0], b[1]); const N = 4; for (let k = 0; k < N; k++) { const u = k / N, v = (k + 1) / N, m = (q: number, w: number) => a[q] + (b[q] - a[q]) * w; D.push([m(2, (u + v) / 2), () => tige(c, m(0, u), m(1, u), m(0, v), m(1, v), r * m(3, u), p.metal, LAITON, 0, 0)]); } };
+		const boule = (a: number[], r: number, k: string, mat: any = 'laque') => { OB.push([a[0], a[1], r * a[3]]); D.push([a[2] + 0.04, () => poser(c, mat, k, a[0], a[1], r * a[3])]); };
+		if (p.mode === 'hypercube') { const V: number[][] = [], a1 = t * p.w1, a2 = t * p.w2, T = tour3(0.5 + t * p.w3, t * p.w4, 0.2); for (let q = 0; q < 16; q++) { let x = q & 1 ? 1 : -1, y = q & 2 ? 1 : -1, z = q & 4 ? 1 : -1, w = q & 8 ? 1 : -1; [x, w] = [x * Math.cos(a1) - w * Math.sin(a1), x * Math.sin(a1) + w * Math.cos(a1)]; [y, z] = [y * Math.cos(a2) - z * Math.sin(a2), y * Math.sin(a2) + z * Math.cos(a2)]; const k = 1.9 / (2.6 - w * 0.7); V.push(proj(x * k, y * k, z * k, T)); } for (let a = 0; a < 16; a++) for (let b = 0; b < 4; b++) { const e = a ^ (1 << b); if (e > a) arete(V[a], V[e], 6.5); } V.forEach((v, q) => boule(v, 24, p.pal[q % 8])); }
+		else if (p.mode === 'reseau') { const T = tour3(0.6 + t * p.w1, t * p.w2, t * p.w3 * 0.5), n = p.n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) for (let k = 0; k < n; k++) { const x = (i / (n - 1)) * 2 - 1, y = (j / (n - 1)) * 2 - 1, z = (k / (n - 1)) * 2 - 1, d = Math.hypot(x, y, z), o = Math.sin(d * p.k - t * p.ww), m = 0.92 * (1 + 0.10 * o); boule(proj(x * m, y * m, z * m, T), (214 * 0.92) / (n - 1) * 0.93, degrade(p.pal, 0.42 + 0.40 * o, true, 40)); } }
+		else for (let q = 0; q < 3; q++) { const e = [0.44, 0.78, 1.14][q], s = q % 2 ? -1 : 1, T = tour3(0.6 + t * p.w1 * s * (1 + q * 0.2), t * p.w2 * (1 + q * 0.35), t * p.w3 * s), V = Array.from({length: 8}, (_, k) => proj((k & 1 ? 1 : -1) * e, (k & 2 ? 1 : -1) * e, (k & 4 ? 1 : -1) * e, T)); for (let a = 0; a < 8; a++) for (let b = 0; b < 3; b++) { const g = a ^ (1 << b); if (g > a) arete(V[a], V[g], 5 + q * 1.4); } V.forEach((v) => boule(v, 16 + q * 5, p.pal[(q * 3) % 8])); }
+		c.save(); c.translate(58, 80); c.strokeStyle = 'rgba(12,4,12,.20)'; c.lineCap = 'round'; c.lineWidth = 14; c.stroke(O); c.restore(); if (p.mode !== 'reseau') for (const [x, y, r] of OB) ombre(c, x, y, r, 96, 0.36); else ombre(c, CX + 6, CY, 250, 74, 0.5);
+		D.sort((a, b) => a[0] - b[0]); for (const [, g] of D) g();
 	},
 };
 
-/* ---------- 12. le tunnel infini ---------- */
-/** Des anneaux de néon arrivent du fond sans fin et nous traversent, dans un tunnel qui tourne et serpente. */
+/** 12. Le tunnel de papier : des feuilles percées, l'une derrière l'autre, arrivent sans fin du fond. */
 const tunnelInfini: Motif = {
-	id: 'tunnel-infini',
-	nom: 'Le tunnel infini',
-	reglages: (r) => ({
-		cotes: parmi(r, [3, 4, 5, 6, 8, 0, 0]), v: entre(r, 1.6, 2.8), torsion: entre(r, 0.05, 0.16) * signe(r), rot: entre(r, 0.05, 0.15) * signe(r),
-		h0: entre(r, 0, 360), pasH: entre(r, 6, 16) * signe(r), filaire: r() < 0.6, courbe: entre(r, 0.6, 1.2), kc: entre(r, 0.12, 0.22), perles: r() < 0.6, lobes: entier(r, 3, 7), creux: entre(r, 0.06, 0.12),
-	}),
+	id: 'tunnel-infini', nom: 'Le tunnel de papier', sol: ['papier'],
+	reglages: (r) => ({cotes: parmi(r, [0, 0, 5, 6, 8, 4]), v: entre(r, 1.5, 2.3), torsion: entre(r, 0.015, 0.04) * signe(r), rot: entre(r, 0.02, 0.05) * signe(r), pal: tirer(r, parmi(r, PEINTURES)), courbe: entre(r, 0.5, 0.95), kc: entre(r, 0.12, 0.2), lobes: entier(r, 5, 9), creux: entre(r, 0.09, 0.16)}),
 	dessiner: (c, t, p) => {
-		const N = 30, dz = 0.5, f = 440, Rw = 1.25, u = t * p.v, n0 = Math.floor(u), S = p.cotes || 48;
-		const centre = (W: number) => [p.courbe * Math.sin(W * p.kc + 0.7 * Math.sin(W * p.kc * 0.37)), 0.7 * p.courbe * Math.sin(W * p.kc * 0.8 + 1.3)];
-		const cam = centre(u * dz);
-		c.globalCompositeOperation = 'lighter';
-		const fondP = centre(u * dz + N * dz);
-		voile(c, CX + ((fondP[0] - cam[0]) * f) / (N * dz), CY + ((fondP[1] - cam[1]) * f) / (N * dz), 420, p.h0, 0.16);
-		c.lineJoin = 'round';
-		let avant: number[] | null = null;
+		const N = 22, dz = 0.62, f = 470, Rw = 1.12, u = t * p.v, n0 = Math.floor(u), S = p.cotes || 72, centre = (W: number) => [p.courbe * Math.sin(W * p.kc + 0.7 * Math.sin(W * p.kc * 0.37)), 0.7 * p.courbe * Math.sin(W * p.kc * 0.8 + 1.3)], cam = centre(u * dz);
+		c.fillStyle = nuance(p.pal[mod(n0 + N + 1, 8)], -0.45); c.fillRect(0, 0, L, H); c.lineJoin = 'round';
 		for (let n = n0 + N; n > n0; n--) {
-			const z = (n - u) * dz;
-			if (z < 0.18) break;
-			const o = centre(n * dz), ox = o[0] - cam[0], oy = o[1] - cam[1], s = f / z, a0 = n * p.torsion * TAU + t * p.rot * TAU;
-			const loin = z / (N * dz), vis = (1 - loin) * (1 - loin) * doux(z / 0.6);
-			const h = p.h0 + n * p.pasH, pts: number[] = [];
-			c.beginPath();
-			for (let k = 0; k <= S; k++) {
-				const a = a0 + (k / S) * TAU, rr = p.cotes ? Rw : Rw * (1 + p.creux * Math.sin(p.lobes * (a - a0) + n * 0.6 + t * 1.5));
-				const X = CX + (ox + rr * Math.cos(a)) * s, Y = CY + (oy + rr * Math.sin(a)) * s;
-				pts.push(X, Y);
-				if (k === 0) c.moveTo(X, Y); else c.lineTo(X, Y);
-			}
-			neon(c, h, vis, Math.min(5, 1.2 + 1.5 / z));
-			if (p.filaire && avant) {
-				const sauts = S <= 8 ? 1 : 4;
-				c.beginPath();
-				for (let k = 0; k < S; k += sauts) { c.moveTo(avant[k * 2], avant[k * 2 + 1]); c.lineTo(pts[k * 2], pts[k * 2 + 1]); }
-				neon(c, h + 30, vis * 0.6, Math.min(3, 0.6 + 0.6 / z));
-			}
-			if (p.perles && n % 3 === 0) for (let k = 0; k < Math.min(S, 8); k++) { const q = Math.floor((k * S) / Math.min(S, 8)); lueur(c, h + 60, pts[q * 2], pts[q * 2 + 1], Math.min(40, 4 + 12 / z), vis); }
-			avant = pts;
+			const z = (n - u) * dz; if (z < 0.16) break; const o = centre(n * dz), s = f / z, X = CX + (o[0] - cam[0]) * s, Y = CY + (o[1] - cam[1]) * s, a0 = n * p.torsion * TAU + t * p.rot * TAU, q = new Path2D(), dehors = Rw * s * 1.9 + 70; if (Rw * s > 1500) continue;
+			q.rect(X - dehors, Y - dehors, 2 * dehors, 2 * dehors); for (let k = 0; k <= S; k++) { const a = a0 + (k / S) * TAU, rr = Rw * s * (p.cotes ? 1 : 1 + p.creux * Math.cos(p.lobes * (a - a0))), x = X + rr * Math.cos(a), y = Y + rr * Math.sin(a); if (k) q.lineTo(x, y); else q.moveTo(x, y); } q.closePath();
+			const k = p.pal[mod(n, 8)], loin = borne((z - 1) / (N * dz)), h = Math.min(60, 26 / z); c.save(); c.fillStyle = 'rgba(14,6,14,.20)'; c.translate(h * 0.5, h * 0.7); c.fill(q, 'evenodd'); c.translate(h * 0.45, h * 0.63); c.fill(q, 'evenodd'); c.restore(); c.save(); c.translate(1.2, 1.7); c.fillStyle = nuance(k, 0.55); c.fill(q, 'evenodd'); c.restore(); c.fillStyle = z < 1.6 ? grain(c, k, 'papier') : nuance(k, -Math.round(loin * 9) * 0.05); c.fill(q, 'evenodd');
 		}
-		c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
 	},
 };
 
-export const MOTIFS_C: Motif[] = [
-	vagueDePoints, ondesCroisees, rideauDeLignes, egaliseur, damierOndulant, cerclesQuiRespirent,
-	filsOndulants, collinesSynthwave, toreFilaire, sphereDePoints, cubeDePoints, tunnelInfini,
-];
+export const MOTIFS_C: Motif[] = [vagueDePoints, ondesCroisees, rideauDeLignes, egaliseur, damierOndulant, cerclesQuiRespirent, filsOndulants, collinesSynthwave, toreFilaire, sphereDePoints, cubeDePoints, tunnelInfini];

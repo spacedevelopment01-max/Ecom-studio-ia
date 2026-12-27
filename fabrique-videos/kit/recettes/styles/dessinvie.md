@@ -50,8 +50,8 @@ dedans, son pied en (0, 0) : `<CroquisDv x={330} y={1080} duree={1.2}><PiecePate
 trace, se peint et se soulève d'un bloc.
 
 **3. Un lieu entier : un paysage peint.** `<PaysageDv nom="foret" cadre={[80, 200, 930, 1160]} debut={0} duree={1.2} couleur={1.2} heure="nuit" />` : un des
-38 décors de Clap (campagne, foret, montagne, desert, savane, plage, mer, fond_marin, espace, banquise, ferme, jardin, village, rue, ville,
-marche, chateau, salon, cuisine, chambre, classe, labo, atelier, musee, theatre, grotte, cave, grenier…), dessiné puis peint dans un bord laissé au pinceau. Il **reste peint**
+39 décors de Clap (campagne, foret, montagne, desert, savane, plage, mer, fond_marin, espace, banquise, ferme, jardin, village, rue, ville,
+marche, chateau, gare, salon, cuisine, chambre, classe, labo, atelier, musee, theatre, grotte, cave, grenier…), dessiné puis peint dans un bord laissé au pinceau. Il **reste peint**
 sur la page ; le héros, devant lui, sort en relief : c'est ce contraste qui fait le style. `heure` : `jour`, `soir`, `nuit`, `neige`, `pluie`.
 `<FondPeintDv couleur="#8fc1d6" cadre={[…]} />` = un simple grand lavis (une mer autour d'une carte, un ciel).
 

@@ -55,10 +55,6 @@ print(json.dumps({'choix': sorted(choix), 'deja': deja}))`);
     expect(r.choix.length).toBeGreaterThan(1);
   });
 
-  it("le format dessine une animation de la liste quand fond.json dit mode = motif", () => {
-    const f = lire("moteur/src/formats/fondhypnotique.tsx");
-    expect(f).toContain("import {dessinerMotif} from './hypno'");
-    expect(f).toMatch(/S\.mode === 'motif'\) dessinerMotif\(c, S\.motif, S\.graine, t, MI\)/);
-    expect(lire("recettes/styles/fondhypnotique.md")).toContain("une cinquantaine");
-  });
+  // que l'écran montre bien l'animation demandée se vérifie en vrai, dans un navigateur : clap-334-fond-hypnotique.test.ts
+  it("la fiche du style dit qu'il y en a une cinquantaine", () => { expect(lire("recettes/styles/fondhypnotique.md")).toContain("une cinquantaine"); });
 });

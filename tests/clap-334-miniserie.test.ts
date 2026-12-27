@@ -53,9 +53,9 @@ describe.skipIf(!navigateur)("3.34 : la mini-série, dans un vrai navigateur", (
   const photo = async (P: number[][]) => J<number[][]>(([b, q]) => (window as any).photo(b, q), [(await o.p.screenshot({ type: "png" })).toString("base64"), P]);
   const clarte = (p: number[]) => (p[0] * 0.3 + p[1] * 0.59 + p[2] * 0.11) / 255, loin = (a: number[], b: number[]) => a.reduce((n, v, i) => n + Math.abs(v - b[i]), 0) / a.length;
 
-  it("la série va partout : la maison, le couloir et les 38 lieux de la réserve remplissent l'écran, de loin comme derrière un visage, de jour comme de nuit", async () => {
+  it("la série va partout : la maison, le couloir et les 39 lieux de la réserve remplissent l'écran, de loin comme derrière un visage, de jour comme de nuit", async () => {
     await J(() => (window as any).finesse(0.125));
-    const lieux = [...(await J<string[]>(() => (window as any).lieux())), "maison", "couloir"]; expect(lieux.length).toBe(40); const vus: string[] = [];
+    const lieux = [...(await J<string[]>(() => (window as any).lieux())), "maison", "couloir"]; expect(lieux.length).toBe(41); const vus: string[] = [];
     for (const decor of lieux) {
       await montrer("lieu", { decor, lumiere: "jour" }); const jour = await J(() => (window as any).lieu()); await montrer("lieu", { decor, lumiere: "nuit" }); const nuit = await J(() => (window as any).lieu());
       if (jour.nu > 0.004 || nuit.nu > 0.02) vus.push(`${decor} : du vide (${jour.nu.toFixed(3)}, ${nuit.nu.toFixed(3)})`); if (!["espace", "fond_marin", "cave", "grotte"].includes(decor) && nuit.clair > jour.clair * 0.8) vus.push(`${decor} : la nuit est aussi claire que le jour`);

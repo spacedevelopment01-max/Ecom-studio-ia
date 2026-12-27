@@ -13,7 +13,7 @@ calculées ici (la physique), toutes les autres se dessinent directement à l'im
             colonne est pleine, le fond s'ouvre, tout s'écoule et ça recommence ;
   pendules  une rangée de pendules de longueurs différentes : leurs balancements dessinent des vagues, des spirales,
             puis se réalignent (une vraie loi physique : la période dépend de la longueur) ;
-  anneaux   des balles lumineuses rebondissent sans fin dans un anneau qui tourne, avec leurs traînées.
+  anneaux   des balles rebondissent sans fin dans un anneau de laiton qui tourne, chacune tire son ruban.
 Écrit medias/fond.json (et medias/fond.bin pour galton et anneaux), lus par <FondHypnotique />. Aucun son : la voix
 et la musique de config.json restent seules (le fond est fait pour apaiser, pas pour distraire).
 """
@@ -23,20 +23,20 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import commun, balles  # noqa: E402
 
 HAUT, BAS = 960, 1920          # la moitié basse de l'écran
-PALETTES = [
-    ['#ff4d6d', '#ff9f1c', '#ffd23f', '#3ddc97', '#2ec4f1', '#5b6cff', '#b15cff', '#ff5cc8'],
-    ['#f94144', '#f3722c', '#f8961e', '#f9c74f', '#90be6d', '#43aa8b', '#4d908e', '#277da1'],
-    ['#ffadad', '#ffd6a5', '#fdffb6', '#caffbf', '#9bf6ff', '#a0c4ff', '#bdb2ff', '#ffc6ff'],
-    ['#ef476f', '#ffd166', '#06d6a0', '#118ab2', '#e9f5db', '#f78c6b', '#83d483', '#8338ec'],
-    ['#00f5d4', '#00bbf9', '#fee440', '#f15bb5', '#9b5de5', '#ff8fab', '#80ffdb', '#fb5607'],
+PALETTES = [                    # des peintures, les mêmes que celles des autres animations (hypno/matieres.ts)
+    ['#e2483d', '#f08a24', '#f6c445', '#4fb477', '#2f9ec4', '#3f5fd0', '#8a5bd0', '#ee7fa8'],
+    ['#c8402f', '#e8833a', '#f3c969', '#8fb76b', '#3c8f86', '#24648c', '#3b3f78', '#9b3f63'],
+    ['#f2a0a4', '#f8c48a', '#fbe5a0', '#a9dcb4', '#8fd0dc', '#9db3ee', '#c3a5e8', '#f0b0d6'],
+    ['#e63b5c', '#ff8a4a', '#ffd15c', '#25b99a', '#1794d1', '#5a4fd6', '#b04ad0', '#ff6fae'],
+    ['#1f4e8c', '#2d86b8', '#6fc3d6', '#f3e6c4', '#f2b84b', '#e8713a', '#c03a48', '#6a2c5c'],
 ]
 
 
 # ---------------- galton : la planche à clous ----------------
 def galton(rng, duree):
-    rb = float(rng.uniform(7.5, 9.0))                 # rayon des billes
-    dx = float(rng.choice([42, 46, 50])); dy = dx * 0.85; rp = 5.5
-    lignes = int(rng.integers(9, 12))
+    dx = float(rng.choice([58, 62, 66])); dy = dx * 0.85; rp = 6.5
+    rb = dx / 6 * float(rng.uniform(0.91, 0.965))     # rayon des billes : trois de front par colonne, et elles se lisent sur un téléphone
+    lignes = 9 if dx < 62 else 8                      # les colonnes gardent assez de hauteur pour une belle cloche
     y0 = HAUT + 90                                    # première rangée de clous (un seul clou : un triangle qui s'élargit)
     ybac = y0 + lignes * dy + 18                       # haut des colonnes
     sol = BAS - 52
@@ -48,7 +48,7 @@ def galton(rng, duree):
     pas_rang = (2 * rb) * 0.9
     rangs = int((sol - ybac - 10) // pas_rang)
     cap = par_rang * rangs
-    debit = float(rng.uniform(9, 12))                 # billes par seconde
+    debit = float(rng.uniform(8.5, 10.5)) * (62 / dx) ** 2.2                 # billes par seconde
     vague = float(rng.uniform(1.6, 2.6))               # une nouvelle couleur toutes les … secondes
     pal = PALETTES[int(rng.integers(len(PALETTES)))]
     g = 1700.0; DT = 1 / 600; ech = 10
@@ -177,7 +177,7 @@ def pendules(rng, duree):
 # ---------------- anneaux : des balles qui rebondissent sans fin ----------------
 def anneaux(rng, duree):
     centre = (540, HAUT + 480)
-    R = float(rng.uniform(380, 420))
+    R = float(rng.uniform(380, 415))
     M = balles.Monde(rng, centre, [{'R': R, 'ouverture': 0.0, 'angle0': 0.0, 'omega': 0.0}], gravite=float(rng.uniform(700, 1100)),
                      balles=int(rng.integers(5, 10)), rayon=float(rng.uniform(13, 18)), vitesse=float(rng.uniform(600, 900)), ferme=True, ecart=3.0)
     M.enregistrer()
@@ -187,7 +187,7 @@ def anneaux(rng, duree):
         if i % balles.ECH == 0: M.enregistrer()
     T = balles.tableau(M)
     return {'mode': 'anneaux', 'centre': centre, 'R': R, 'nbEch': int(T.shape[0]), 'nbBalles': int(T.shape[1]), 'hz': 60,
-            'teinte0': float(rng.uniform(0, 360)), 'rebonds': [[round(x[0], 3), x[1], round(x[2], 1), round(x[3], 1)] for x in M.rebonds],
+            'palette': PALETTES[int(rng.integers(len(PALETTES)))], 'teinte0': float(rng.uniform(0, 360)), 'rebonds': [[round(x[0], 3), x[1], round(x[2], 1), round(x[3], 1)] for x in M.rebonds],
             'tourne': float(rng.choice([-1, 1]) * rng.uniform(0.15, 0.4))}, T
 
 

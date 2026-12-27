@@ -54,6 +54,8 @@ export const gamme = (c: string): Uint8ClampedArray => {
 // ---------- les images, chargées une fois et attendues par le montage ----------
 const PRETES = new Map<string, HTMLImageElement>(), EN_ROUTE = new Map<string, Promise<void>>();
 const prendre = (n: string) => { let p = EN_ROUTE.get(n); if (!p) { p = new Promise<void>((ok) => { const i = new Image(); i.onload = () => { (i.decode ? i.decode().catch(() => undefined) : Promise.resolve()).then(() => { PRETES.set(n, i); ok(); }); }; i.onerror = () => ok(); i.src = staticFile(n); }); EN_ROUTE.set(n, p); } return p; };
+/** charge une image tout de suite, sans passer par un composant (les contrôles s'en servent) */
+export const chargerImage = (n: string) => prendre(n);
 /** vrai quand toutes les images demandées sont là ; le montage attend */
 export const useImages = (noms: string[]): boolean => {
 	const cle = noms.join('|'), [, bouge] = useState(0), la = noms.every((n) => PRETES.has(n)), prise = useRef<number | null>(null);

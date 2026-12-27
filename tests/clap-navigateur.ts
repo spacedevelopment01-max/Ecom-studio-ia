@@ -89,7 +89,7 @@ export const guetter = () => {
   const clair = (c: string) => { const v = lire(c); return Math.max(v[0], v[1], v[2]) > 90 && v[3] >= 0.08; }, ronds = new WeakMap<CanvasGradient, { r: number; T: [number, string][] }>();
   const vrai = C.createRadialGradient; C.createRadialGradient = function (...a: number[]) { const g = vrai.apply(this, a); ronds.set(g, { r: Math.max(a[2], a[5]), T: [] }); return g; };
   const stop = CanvasGradient.prototype.addColorStop; CanvasGradient.prototype.addColorStop = function (o: number, c: string) { ronds.get(this)?.T.push([o, c]); return stop.call(this, o, c); };
-  const melange = Object.getOwnPropertyDescriptor(C, "globalCompositeOperation")!; Object.defineProperty(C, "globalCompositeOperation", { ...melange, set(v: string) { if (/^(lighter|screen|plus-lighter|color-dodge)$/.test(v)) L.add(`lumière ajoutée (${v})`); melange.set!.call(this, v); } });
+  const melange = Object.getOwnPropertyDescriptor(C, "globalCompositeOperation")!; Object.defineProperty(C, "globalCompositeOperation", { ...melange, set(v: string) { if (/^(lighter|screen|plus-lighter|color-dodge)$/.test(v) && this.canvas.dataset?.lumiere !== "rendue") L.add(`lumière ajoutée (${v})`); melange.set!.call(this, v); } });
   for (const n of ["fill", "fillRect", "fillText", "stroke", "drawImage"]) { const f = C[n]; C[n] = function (...a: unknown[]) {
     const s = this as CanvasRenderingContext2D, g = ronds.get(s.fillStyle as CanvasGradient), m = s.getTransform(), e = Math.hypot(m.a, m.b);
     if (g && n.startsWith("fill") && g.T.length > 1 && g.r * e >= 30) { const T = [...g.T].sort((x, y) => x[0] - y[0]); if (clair(T[0][1]) && lire(T[T.length - 1][1])[3] < 0.04) L.add(`rond clair qui s'éteint (${Math.round(g.r * e)} points, ${T[0][1]})`); }

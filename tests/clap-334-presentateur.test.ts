@@ -49,7 +49,7 @@ describe.skipIf(!navigateur)("3.34 : le présentateur, dans un vrai navigateur",
   afterAll(async () => { await o?.b.close(); expect(fautes).toEqual([]); });
   const montrer = (p: Record<string, unknown>, f = 30, suite = false) => J(([a, b, c]) => (window as any).montrer(a, b, c), [p, f, suite]);
 
-  it("il va partout : ses 8 pièces et les 38 lieux de la réserve remplissent l'écran, à gauche comme à droite ; un lieu inventé devient la salle de classe", async () => {
+  it("il va partout : ses 8 pièces et les 39 lieux de la réserve remplissent l'écran, à gauche comme à droite ; un lieu inventé devient la salle de classe", async () => {
     await J(() => (window as any).finesse(0.125));
     const lieux = [...new Set([...(await J<string[]>(() => (window as any).lieux())), "classe", "labo", "cuisine", "studio", "salon", "magasin", "bureau", "exterieur"])]; expect(lieux.length).toBeGreaterThanOrEqual(39);
     const vues = new Map<string, number[]>();
