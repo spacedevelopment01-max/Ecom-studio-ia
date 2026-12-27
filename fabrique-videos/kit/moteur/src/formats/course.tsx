@@ -291,7 +291,9 @@ export const Course: React.FC<{accroche?: string; accent?: number; regle?: strin
 		if (!S || !D) return {camX: 540, camY: 960, z: 1, kF: 0, kZ: 0}; const {cx, cy, n, pos, temps} = D, fini = t >= S.tv, dF = t - S.tv, nS = temps.filter((x) => x <= t).length, dE = nS ? t - temps[nS - 1] : 99, seuil = n >= 14 ? 6 : n >= 10 ? 5 : 4, kF = doux((t - (temps[n - seuil - 1] ?? 1e9) - 0.3) / 1.05), kZ = fini ? doux(dF / 0.9) : 0;
 		const V = S.equipes.map((_, i) => i).filter((i) => S.elim[i] === null || (S.elim[i] as number) > t || i === S.vainqueur), m = V.reduce((q, i) => { const p = pos(i, Math.min(t, S.tv)); return [q[0] + p[0] / V.length, q[1] + p[1] / V.length]; }, [0, 0]), cE = !fini && dE < 0.6 ? Math.exp(-dE / 0.16) : 0, cV = fini && dF < 1.2 ? Math.exp(-dF / 0.3) : 0, suit = (0.05 + 0.05 * kF) * (1 - kZ);
 		const z = 1 + 0.2 * kF + 0.034 * cE + 0.06 * cV + (0.2 * (1 - kF) + 0.015) * kZ, sx = Math.sin(t * 83) * 9 * (cE + 1.6 * cV), sy = Math.cos(t * 71) * 9 * (cE + 1.6 * cV);
-		return {z: z < 1.0005 ? 1 : z, kF, kZ, camX: cx + (540 - cx) * Math.max(kF, kZ) - (m[0] - cx) * suit + sx, camY: cy - 4 * kF - (m[1] - cy) * suit + sy};
+		// vers la gauche, elle ralentit avant de découvrir le bord droit des gradins (l'image d'avant y resterait)
+		const x0 = cx + (540 - cx) * Math.max(kF, kZ) + sx, dx = (m[0] - cx) * suit, libre = Math.max(0.5, x0 + 456 * z - 1082);
+		return {z: z < 1.0005 ? 1 : z, kF, kZ, camX: x0 - (dx > 0 ? libre * (1 - Math.exp(-dx / libre)) : dx), camY: cy - 4 * kF - (m[1] - cy) * suit + sy};
 	})();
 	useLayoutEffect(() => { const c = cv.current; if (!c || !bon) return; const g = c.getContext('2d', {alpha: false})!; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; dessin(g); });
 	if (!S || !D || !bon) return <AbsoluteFill style={{background: '#c99a63'}}><canvas ref={cv} width={1080} height={1920} /></AbsoluteFill>;
