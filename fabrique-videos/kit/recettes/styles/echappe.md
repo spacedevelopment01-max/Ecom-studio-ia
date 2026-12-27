@@ -1,8 +1,21 @@
 # 🔵 La balle va-t-elle s'échapper ? (`echappe`)
 
-Une ou plusieurs balles lumineuses rebondissent dans un cercle percé d'une ouverture qui tourne (ou dans des anneaux
-emboîtés). Le spectateur attend l'évasion. **Sans voix, rien à payer** : l'ordinateur calcule tout, la trajectoire et le
+Une ou plusieurs billes rebondissent dans un anneau percé d'une ouverture qui tourne (ou dans des anneaux emboîtés), sur
+un vrai plateau vu de dessus. Le spectateur attend l'évasion. **Sans voix, rien à payer** : l'ordinateur calcule tout, la trajectoire et le
 son. Ce n'est pas un dessin animé : c'est une vraie simulation, et c'est elle qui décide de l'issue.
+
+## Ce qu'on voit (tout est déjà dans `<Echappe />`, rien à ajouter)
+- **Cinq mondes**, un par tirage : anneaux de **porcelaine peinte** sur une ardoise, de **sucre d'orge** sur un plateau de
+  sucre, de **verre de couleur** sur de la pierre, de **glace à l'eau** sur un plateau givré, de **biscuits glacés** sur un plan
+  fariné. Deux vidéos de suite ne se ressemblent pas. Quand la règle parle de « la blanche », jamais un plateau blanc.
+- **La bille roule pour de vrai** et laisse sa trace : la craie, ou le sucre, le givre et la farine qu'elle repousse. À la
+  fin, on voit tout le dessin qu'elle a fait.
+- **Chaque choc marque l'anneau** (une fêlure, un éclat) ; quand la bille passe, l'anneau éclate en morceaux qui volent,
+  retombent et s'entassent en bas.
+- **En haut**, un panneau émaillé suspendu à deux cordes : la question, trois compteurs à rouleaux, la règle. Une question
+  courte s'écrit en plus gros ; elle se coupe de préférence après un point ou une virgule.
+- **La fin** : le mot en grand, et la bille évadée qui revient faire le point du « ! ».
+- **Jamais de lueur, de halo ni de rayon** ajoutés par-dessus : ce sont les objets qui attirent l'œil.
 
 ## Quand l'utiliser
 - Pour faire vivre une chaîne entre deux histoires racontées, ou pour une chaîne « satisfaisante » (vidéos qu'on regarde
@@ -32,7 +45,7 @@ son. Ce n'est pas un dessin animé : c'est une vraie simulation, et c'est elle q
 | `grossit` | la balle grossit à chaque rebond ; elle peut devenir trop grosse pour sortir (« Coincée ! ») | Rebonds, Taille |
 | `naissance` | chaque rebond de la balle blanche fait naître une balle ; la vidéo finit quand la première sort | Rebonds, Balles |
 | `accelere` | la balle va plus vite à chaque rebond, l'ouverture est étroite | Rebonds, Vitesse |
-Le chronomètre tourne en haut ; la règle est écrite en clair sous les compteurs pendant toute la vidéo.
+Le chronomètre tourne sur le panneau ; la règle est écrite en clair sous les compteurs pendant toute la vidéo.
 
 ## Le début
 
@@ -43,7 +56,7 @@ Le chronomètre tourne en haut ; la règle est écrite en clair sous les compteu
 - **Leviers** : `satisfaction`, `camp`. **Le piège** : une question qui ne dit pas l'enjeu.
 
 ## Varier d'une vidéo à l'autre
-- **Une graine nouvelle à chaque vidéo** (`--graine auto --compte <compte>`) : couleurs, vitesse, gravité, ouvertures,
+- **Une graine nouvelle à chaque vidéo** (`--graine auto --compte <compte>`) : monde, matières, vitesse, gravité, ouvertures,
   sens de rotation, nombre d'anneaux, gamme et timbre de la mélodie changent. Même graine = même vidéo, à l'image près.
 - Le registre `donnees/comptes/<compte>/physique-faites.json` garde, par format, chaque graine utilisée (graine, vidéo,
   date, résumé : règle, issue, rebonds). `--graine auto` ne reprend jamais une graine du registre.
