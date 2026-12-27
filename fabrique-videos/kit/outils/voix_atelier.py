@@ -12,6 +12,7 @@ voix-gratuites/atelier.json.
 choix = {"genre": "homme", "age": "age", "timbre": "grave", "texture": "rauque", "ton": "savant", "energie": "vive",
          "debit": "irregulier", "tics": ["rires", "chuchote"], "accent": "standard", "detail": "texte libre (facultatif)"}
 """
+import aide   # « --help » : le mode d’emploi, tout de suite
 import json, pathlib, random, re, subprocess, sys, unicodedata
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 A = json.loads((RACINE / 'voix-gratuites' / 'atelier.json').read_text(encoding='utf-8'))

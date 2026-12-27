@@ -10,6 +10,7 @@ Affiche un JSON : {"pseudos": {pseudo: {"youtube": "libre"|"pris"|"inconnu", "ti
 Mode conforme (3.21, le même interrupteur que outils/decortiquer.py) : aucune page de YouTube ni de TikTok n'est ouverte par le
 programme ; YouTube répond par son interface officielle si une clé existe (channels, forHandle), TikTok reste « inconnu ».
 """
+import aide   # « --help » : le mode d’emploi, tout de suite
 import json, re, sys, pathlib, unicodedata, urllib.parse, urllib.request, urllib.error
 
 RACINE = pathlib.Path(__file__).resolve().parent.parent

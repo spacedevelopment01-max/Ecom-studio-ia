@@ -7,6 +7,8 @@ import glob, os, shutil, pathlib, sys
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 WIN = sys.platform.startswith('win')
 
+import aide   # 3.34 : « --help » répond tout de suite, sans attendre son tour (outils/aide.py)
+
 def _remotion(nom):
     for d in sorted(glob.glob(str(RACINE / 'moteur' / 'node_modules' / '@remotion' / 'compositor-*'))):
         f = pathlib.Path(d) / (nom + ('.exe' if WIN else ''))

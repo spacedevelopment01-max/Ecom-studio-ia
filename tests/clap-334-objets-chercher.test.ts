@@ -150,6 +150,33 @@ for f, a in ((rendu.main, ['rendu.py', ${JSON.stringify(f)}, '--brouillon']), (a
     expect(r.stderr).toBe(""); const dits = [...r.stdout.matchAll(/<<([\s\S]*?)>>/g)].map((m) => m[1]); expect(dits.length).toBe(2);
     for (const x of dits) { expect(x).toContain("PiecePate : « coffre_au_tresor » n'existe pas, l'image garde un trou. Prends « coffre » (coffre au trésor)"); expect(x).toContain("--chercher"); expect(x).not.toContain("appelé"); }
   });
+  it("3.34 : ce qui empêche le montage se dit avant d'attendre son tour, jamais après dix minutes derrière une voix gratuite", () => {
+    const V = path.join(D, "avant-le-tour"); fs.mkdirSync(path.join(V, "medias"), { recursive: true });
+    const essai = (suite: string[]) => { const r = spawnSync("python3", ["-c", `import sys; sys.path.insert(0, 'outils')
+import rendu, systeme
+def tour(*a, **k): raise SystemExit('ATTEND SON TOUR')
+systeme.tour_moteur = tour; sys.argv = ['rendu.py'] + ${JSON.stringify(suite)}
+rendu.main()`], { cwd: KIT, encoding: "utf8", timeout: 60000, env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" } }); expect(r.stdout).toBe(""); return r.stderr.trim(); };
+    expect(essai([path.join(D, "nulle-part"), "--brouillon"])).toContain("Dossier introuvable"); expect(essai([V, "--brouillon"])).toContain("Il manque plans.tsx dans avant-le-tour"); expect(essai([V, "--sans-musique"])).toBe("ATTEND SON TOUR");
+    const bon = "import React from 'react';\nimport {PiecePate} from '../pieces-pate';\nexport const PLANS: any = [[0, 1, () => <PiecePate nom=\"coffre\" />]];"; fs.writeFileSync(path.join(V, "plans.tsx"), bon.replace("coffre", "coffre_au_tresor"));
+    expect(essai([V])).toMatch(/plans\.tsx demande ce que Clap n’a pas :\n- .*coffre_au_tresor/); fs.writeFileSync(path.join(V, "plans.tsx"), bon); expect(essai([V])).toBe("ATTEND SON TOUR"); expect(essai([V, "--plans", path.join(D, "ailleurs.tsx")])).toContain("Plans refusés");
+  });
+  it("3.34 : « --help » sur n'importe quel outil donne son mode d'emploi tout de suite, sans attendre son tour et sans rien créer", () => {
+    const R = fs.mkdtempSync(path.join(D, "aide-")); fs.cpSync(path.join(KIT, "outils"), path.join(R, "outils"), { recursive: true, filter: (f) => !/__pycache__|modeles$|cosyvoice$/.test(f) });
+    // un autre programme garde le gros tour : une voix gratuite en cours
+    const r = spawnSync("python3", ["-c", `import subprocess, sys, glob, os, time
+sys.path.insert(0, 'outils'); import systeme
+systeme.tour('lourd', 'une voix'); env = {k: v for k, v in os.environ.items() if not k.startswith('CLAP_TOUR')}
+for f in sorted(glob.glob('outils/*.py') + glob.glob('outils/physique/*.py') + ['outils/illusions/fabriquer.py', 'outils/illusions/controle_illusion.py']):
+    if "__main__" not in open(f, encoding='utf-8').read() or os.path.basename(f) in ('arreter.py', 'mise_a_jour.py', 'moteur.py', 'aide.py'): continue
+    t = time.time()
+    try: r = subprocess.run([sys.executable, f, '--help'], capture_output=True, text=True, timeout=20, env=env, stdin=subprocess.DEVNULL); d = [r.returncode, len(r.stdout) > 60, r.stderr[-200:]]
+    except subprocess.TimeoutExpired: d = ['attend', False, '']
+    if d != [0, True, '']: print('PAS BON', f, d)
+    else: print('bon', f)`], { cwd: R, encoding: "utf8", timeout: 150000, env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" } });
+    expect(r.stderr).toBe(""); const L = r.stdout.trim().split("\n"); expect(L.filter((x) => !x.startsWith("bon "))).toEqual([]); expect(L.length).toBeGreaterThan(55); expect(L).toContain("bon outils/rendu.py");
+    expect(fs.readdirSync(R).filter((x) => !["outils", "donnees"].includes(x)), "rien de créé, surtout pas un dossier « --help »").toEqual([]);
+  }, 160000);
   it("pendant le montage : ce que dit le moteur est gardé, redit en français avec sa seconde, et le reste de ses messages passe", () => {
     // un faux moteur qui parle comme le vrai : l'onglet annoncé d'abord, le même nom vu par deux onglets
     const faux = path.join(D, "faux.py"); fs.writeFileSync(faux, `import sys

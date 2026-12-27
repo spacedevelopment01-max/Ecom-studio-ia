@@ -23,6 +23,7 @@ import json, math, pathlib, re, shutil, subprocess, sys, tempfile
 import numpy as np
 ICI = pathlib.Path(__file__).resolve().parent; RACINE = ICI.parents[1]
 sys.path.insert(0, str(RACINE / 'outils')); sys.path.insert(0, str(ICI))   # le dossier du style d'abord : son.py est le sien
+import aide   # noqa: E402  « --help » : le mode d’emploi, tout de suite
 
 DESSIN = RACINE / 'moteur' / 'src' / 'formats' / 'illusion'
 LARGEUR_ACCROCHE, LARGEUR_DEFI = 924, 960

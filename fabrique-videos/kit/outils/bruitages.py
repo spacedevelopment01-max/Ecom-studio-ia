@@ -21,6 +21,7 @@ hasard dans une catégorie.
 Gratuit. Les sons viennent de banques du domaine public (CC0, voir moteur/public/bruitages/LICENCES.txt) ou sont fabriqués par
 le calcul ; au montage, chacun est joué un peu plus grave ou plus aigu selon son moment.
 """
+import aide   # « --help » : le mode d’emploi, tout de suite
 import difflib, json, pathlib, random, re, shutil, subprocess, sys, time, unicodedata
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 BANQUE = RACINE / 'moteur' / 'public' / 'bruitages'

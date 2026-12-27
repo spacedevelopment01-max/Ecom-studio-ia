@@ -15,6 +15,7 @@ vérifiés qu'à la taille : un fichier abîmé en route passait pour bon, et la
 Pendant le téléchargement, une ligne dit où il en est toutes les 10 secondes (sans elle, 485 Mo passaient sans un mot).
 La dernière ligne écrite commence par « PRET » ou « ERREUR : » (lue par l'installation).
 """
+import aide   # « --help » : le mode d’emploi, tout de suite
 import os, sys, pathlib, time, shutil, urllib.request
 
 for k, v in (('HF_HUB_DISABLE_SYMLINKS_WARNING', '1'), ('HF_HUB_DISABLE_TELEMETRY', '1'), ('HF_HUB_VERBOSITY', 'error'),

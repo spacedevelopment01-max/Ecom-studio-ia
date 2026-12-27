@@ -16,6 +16,7 @@ trompé, ou s'il ne trouve pas : "Nom=latitude,longitude" (par exemple "Le bunke
 
 Tout va dans <dossier>/medias/carte/ : chez-toi.json (la zone, la ville, les lieux), les cartes, CREDITS.txt (à mettre dans la description).
 """
+import aide   # « --help » : le mode d’emploi, tout de suite
 import difflib
 import json
 import math

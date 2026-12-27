@@ -11,6 +11,7 @@ puis, sur l'entrée, une ligne JSON par morceau : {"langue": "nl", "texte": "...
 "reference": "<fichier audio>" ou null (la voix de base de Chatterbox)} ; il répond une ligne JSON {"ok": true} ou {"erreur": "..."}.
 Chaque morceau porte la marque invisible de Chatterbox (elle dit qu'une voix est fabriquée ; elle ne s'entend pas).
 """
+import aide   # « --help » : le mode d’emploi, tout de suite
 import json, os, sys, time
 
 

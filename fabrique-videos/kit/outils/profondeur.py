@@ -4,6 +4,7 @@ peu en arrière, le sujet avance, et un titre peut passer derrière lui. Lancé 
 Pour les 5 premières photos des plans <Media src="medias/…"> : écrit à côté de la photo <nom>-sujet.webp et <nom>-fond.webp, et
 <…/public/courante>/profondeur.json (où est le sujet). Une photo dont le sujet ne se détache pas nettement reste comme avant. Ce qui est déjà
 découpé est gardé dans <dossier_video>/profondeur/ : un nouveau montage ne le refait pas."""
+import aide   # « --help » : le mode d’emploi, tout de suite
 import hashlib, json, pathlib, re, shutil, sys
 import numpy as np
 from PIL import Image, ImageFilter

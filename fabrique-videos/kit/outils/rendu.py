@@ -412,9 +412,29 @@ def preparer_moteur(D):
 # réseaux recompressent la vidéo : plus elle arrive propre, plus elle reste belle après.
 FINITION = ['--crf=17', '--jpeg-quality=95', '--color-space=bt709', '--x264-preset=slow']
 
+def avant_le_tour(D):
+    """3.34 : ce qui empêcherait le montage se dit avant d'attendre son tour, pas après : derrière une voix gratuite, Clap attendait dix minutes
+    pour apprendre qu'un nom était faux. Rend les plans à monter (ceux de la vidéo, ou ceux de --plans)."""
+    if not D.is_dir(): sys.exit(f'Dossier introuvable : {D}')
+    plans = D / 'plans.tsx'
+    if '--plans' in sys.argv:   # 3.21 : un autre début à essayer (outils/debuts.py), rangé dans le dossier de la vidéo
+        plans = pathlib.Path(sys.argv[sys.argv.index('--plans') + 1]).resolve()
+        if D not in plans.parents or plans.suffix != '.tsx' or not plans.exists(): sys.exit(f'Plans refusés : {plans} (ils doivent être dans le dossier de la vidéo).')
+    if not plans.exists():
+        if '--sans-musique' in sys.argv: return plans   # la version sans musique repart de la vidéo déjà montée
+        sys.exit(f'Il manque plans.tsx dans {D.name} : écris les plans, puis relance le rendu.')
+    # une pièce du décor ou un lieu qui n'existe pas laisserait un trou dans l'image : dit tout de suite, avec les plus proches
+    texte = plans.read_text(encoding='utf-8'); inconnus = objets.absents(texte)
+    if inconnus: sys.exit('plans.tsx demande ce que Clap n’a pas :\n' + '\n'.join('- ' + objets.phrase(x) + '.' for x in inconnus)
+        + '\nCorrige ces noms (python3 outils/objets.py --chercher "<mot>" --style <style> trouve le bon), puis relance le rendu.')
+    lieux = objets.lieux_absents(texte, D / 'medias')
+    if lieux: sys.exit('Avant le rendu, il manque des images de la Terre :\n' + '\n'.join('- ' + x for x in lieux) + '\nPuis relance le rendu.')
+    return plans
+
 def main():
     if len(sys.argv) < 2: print(__doc__); sys.exit(1)
     D = pathlib.Path(sys.argv[1]).resolve(); brouillon = '--brouillon' in sys.argv
+    plans = avant_le_tour(D)
     systeme.tour_moteur(D, lourd=True)   # un montage à la fois dans l'atelier du moteur, et jamais pendant une voix gratuite (3.04)
     if '--sans-musique' in sys.argv:   # formats calculés : la musique est dans voix_finale.wav, on la retirerait mal ici
         if (D / 'son_tiktok.wav').exists(): run(sys.executable, RACINE / 'outils' / 'physique' / 'tiktok.py', D); return
@@ -422,16 +442,7 @@ def main():
             run(sys.executable, RACINE / 'outils' / 'illusions' / 'sans_musique.py', D); return
     cfg = preparer_moteur(D)
     rem = systeme.remotion(); ffmpeg = systeme.ffmpeg()
-    if '--plans' in sys.argv:   # 3.21 : un autre début à essayer (outils/debuts.py), rangé dans le dossier de la vidéo
-        autre = pathlib.Path(sys.argv[sys.argv.index('--plans') + 1]).resolve()
-        if D not in autre.parents or autre.suffix != '.tsx' or not autre.exists(): sys.exit(f'Plans refusés : {autre} (ils doivent être dans le dossier de la vidéo).')
-        shutil.copy(autre, M / 'src' / 'courante' / 'plans.tsx')
-    # 3.34 : une pièce du décor ou un lieu qui n'existe pas laisserait un trou dans l'image : dit tout de suite, avec les plus proches
-    inconnus = objets.absents((M / 'src' / 'courante' / 'plans.tsx').read_text(encoding='utf-8'))
-    if inconnus: sys.exit('plans.tsx demande ce que Clap n’a pas :\n' + '\n'.join('- ' + objets.phrase(x) + '.' for x in inconnus)
-        + '\nCorrige ces noms (python3 outils/objets.py --chercher "<mot>" --style <style> trouve le bon), puis relance le rendu.')
-    lieux = objets.lieux_absents((M / 'src' / 'courante' / 'plans.tsx').read_text(encoding='utf-8'), D / 'medias')
-    if lieux: sys.exit('Avant le rendu, il manque des images de la Terre :\n' + '\n'.join('- ' + x for x in lieux) + '\nPuis relance le rendu.')
+    if '--plans' in sys.argv: shutil.copy(plans, M / 'src' / 'courante' / 'plans.tsx')
     # 3.31 : seules les erreurs des dessins de la vidéo arrêtent le rendu (voir systeme.verifier_dessins)
     if not systeme.verifier_dessins(M): sys.exit('Les dessins de la vidéo (src/courante/) ont des erreurs : corrige-les (voir ci-dessus), puis relance le rendu.')
     nav = [f'--browser-executable={os.environ["NAVIGATEUR"]}'] if os.environ.get('NAVIGATEUR') else []

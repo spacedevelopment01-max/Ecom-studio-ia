@@ -9,6 +9,7 @@
 
 Une config ne garde que des réglages et des valeurs de la liste (--options) : le reste est refusé, avec la raison.
 """
+import aide   # « --help » : le mode d’emploi, tout de suite
 import json, pathlib, subprocess, sys
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RACINE / 'outils'))

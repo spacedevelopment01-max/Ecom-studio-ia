@@ -15,6 +15,7 @@ c'est le rythme de base. Le client peut choisir plus posé (Coulisses › Mes vi
 
   python3 outils/rythme.py --liste    -> les rythmes en JSON
 """
+import aide   # « --help » : le mode d’emploi, tout de suite
 import json, pathlib, sys
 
 BASE = 'vif'

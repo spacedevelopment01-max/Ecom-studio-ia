@@ -16,6 +16,7 @@ l'outil d'analyse de la voix seul, puis elle est gardée à côté de la référ
 le modèle sans cet outil (environ 1 Go de moins). Mesuré le 7 décembre 2026 : 7,3 Go au plus fort tout chargé, contre 4,5 Go
 ainsi (dont 0,85 Go seulement à elle : le reste, ce sont les poids lus dans leur fichier). Le code de CosyVoice (outils/cosy/, Apache 2.0, et Matcha-TTS, licence MIT) est réduit à ce qui sert à lire.
 """
+import aide   # « --help » : le mode d’emploi, tout de suite
 import sys, os, io, json, re, time, pathlib, types, hashlib
 ICI = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(ICI / 'cosy')]
