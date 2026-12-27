@@ -7,7 +7,8 @@ import glob, os, shutil, pathlib, sys
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 WIN = sys.platform.startswith('win')
 
-import aide   # 3.34 : « --help » répond tout de suite, sans attendre son tour (outils/aide.py)
+try: import aide   # 3.34 : « --help » répond tout de suite, sans attendre son tour (outils/aide.py)
+except ImportError: pass   # une copie coupée en route (mise à jour, retour en arrière) : il ne manque que le mode d'emploi, jamais le reste (la réparation passe par ici)
 
 def _remotion(nom):
     for d in sorted(glob.glob(str(RACINE / 'moteur' / 'node_modules' / '@remotion' / 'compositor-*'))):

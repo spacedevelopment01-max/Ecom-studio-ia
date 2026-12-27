@@ -177,6 +177,13 @@ for f in sorted(glob.glob('outils/*.py') + glob.glob('outils/physique/*.py') + [
     expect(r.stderr).toBe(""); const L = r.stdout.trim().split("\n"); expect(L.filter((x) => !x.startsWith("bon "))).toEqual([]); expect(L.length).toBeGreaterThan(55); expect(L).toContain("bon outils/rendu.py");
     expect(fs.readdirSync(R).filter((x) => !["outils", "donnees"].includes(x)), "rien de créé, surtout pas un dossier « --help »").toEqual([]);
   }, 160000);
+  it("3.34 : une copie coupée en route, sans le fichier du mode d'emploi, laisse travailler ce qui répare Clap", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "clap-sans-aide-")), o = path.join(d, "outils"); fs.mkdirSync(o);
+    for (const f of ["systeme.py", "mise_a_jour.py"]) fs.copyFileSync(path.join(KIT, "outils", f), path.join(o, f));
+    const essai = () => spawnSync("python3", ["-c", "import os, sys; sys.path.insert(0, sys.argv[1]); import mise_a_jour as m, systeme; print(bool(systeme._naissance(os.getpid())), m._naissance(os.getpid()) == str(systeme._naissance(os.getpid())))", o], { cwd: d, encoding: "utf8", timeout: 30000, env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" } }).stdout.trim();
+    expect(fs.existsSync(path.join(o, "aide.py"))).toBe(false); expect(essai()).toBe("True True");
+    fs.copyFileSync(path.join(KIT, "outils", "aide.py"), path.join(o, "aide.py")); expect(essai()).toBe("True True"); fs.rmSync(d, { recursive: true, force: true });
+  });
   it("pendant le montage : ce que dit le moteur est gardé, redit en français avec sa seconde, et le reste de ses messages passe", () => {
     // un faux moteur qui parle comme le vrai : l'onglet annoncé d'abord, le même nom vu par deux onglets
     const faux = path.join(D, "faux.py"); fs.writeFileSync(faux, `import sys
