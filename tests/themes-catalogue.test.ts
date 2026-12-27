@@ -180,7 +180,8 @@ describe("Catalogue de thèmes : trente choix réellement différents", () => {
     for (const t of ["ap-split", "ap-compare", "ap-article", "ap-confirm"]) outside.add(t);
     const missing = SECTION_LIBRARY.map((e) => e.type).filter((t) => !outside.has(t) && !used.has(t));
     expect(missing).toEqual([]);
-  });
+    // Neuf démonstrations entières se composent ici, photos comprises : trois quarts de minute sur une machine libre, davantage quand toute la série tourne.
+  }, 180_000);
 
   it("une section qui attend une information du marchand est posée masquée, jamais affichée avec « [À compléter »", () => {
     for (const id of CATALOG_IDS) for (const spec of [products[id], services[id]]) {
