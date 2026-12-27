@@ -28,6 +28,25 @@ l'outil. Ce qui manque, laisse l'outil le tirer : il évite ce que les dernière
 Sa phrase vaut un réglage (« une course de fruits dans la lave ») : traduis-la en options. Des prénoms : ceux qu'il donne, ou ceux
 que l'outil invente, jamais ceux de vraies personnes citées pour s'en moquer. Des pays : jamais deux pays en guerre l'un contre l'autre.
 
+## Ce qu'on voit (tout est déjà fait, rien à dessiner)
+Un vrai jouet filmé d'en haut, éclairé du même côté du début à la fin. Chaque décor a son sol, ses bords et ses obstacles en
+vraie matière :
+
+| Décor | Le parcours |
+|---|---|
+| `cahier` | une page de cahier entre deux règles : crayons de couleur, équerres, punaises, boules d'élastiques |
+| `neon` | un flipper : tiges chromées, champignons à ressort, ampoules le long de la caisse |
+| `glace` | une mare gelée : glaçons fêlés, bouées, boules de neige, sapins autour |
+| `lave` | une croûte de roche fendue : barres de bronze, cornes d'ivoire, tambours, la lave autour |
+| `jungle` | la terre et la mousse : bambous, pieux taillés, cactus en fleur, champignons, feuillage autour |
+| `bonbon` | un glaçage rose : sucres d'orge, cornets, beignets, tablettes de chocolat |
+| `espace` | la coque d'une station : tubes blancs, nez de fusée, soucoupes, panneaux solaires, planètes au loin |
+| `chantier` | une dalle de béton : tubes d'échafaudage, cônes, pneus, casques, planches |
+
+Chaque coureur laisse sa trace au sol, les chocs font sauter des éclats de la matière du décor, le plancher se fend avant de
+casser, un éliminé part en morceaux, l'accroche est sur un panneau suspendu. **Jamais de lueur, de halo ni de rayon** :
+n'ajoute rien par-dessus `<Descente />`.
+
 ## La fabrication (dossier de la vidéo = D)
 1. `python3 outils/physique/descente.py D --graine auto --compte <compte> [options]` (moins d'une minute de calcul).
    `--duree tres_courte|courte|moyenne` : sinon la durée de la vidéo, ou celle de la chaîne ; plus long devient `moyenne`.

@@ -242,7 +242,7 @@ var CLAP_ANCIENNES = {hypnotique: ['illusion', 'echappe'], jeux: ['emojis', 'pre
 var CLAP_REGLAGES = {
 	descente: {
 		coureurs: {question: 'Qui court ?', choix: {cubes: 'Des cubes avec un visage', billes: 'Des billes de couleur', drapeaux: 'Des pays', fruits: 'Des fruits', animaux: 'Des animaux', prenoms: 'Des prénoms'}},
-		decor: {question: 'Dans quel décor ?', choix: {cahier: 'Un cahier d’école', neon: 'Une nuit de néons', glace: 'Un glacier', lave: 'Un volcan', jungle: 'La jungle', bonbon: 'Une usine à bonbons', espace: 'L’espace', chantier: 'Un chantier'}},
+		decor: {question: 'Dans quel décor ?', choix: {cahier: 'Un cahier d’école', neon: 'Un flipper', glace: 'Un glacier', lave: 'Un volcan', jungle: 'La jungle', bonbon: 'Une usine à bonbons', espace: 'L’espace', chantier: 'Un chantier'}},
 		regle: {question: 'Avec quelle règle ?', choix: {arrivee: 'Le premier en bas gagne', elimination: 'Le dernier disparaît à chaque barrière', dernier: 'Le dernier arrivé a perdu'}}
 	}
 };

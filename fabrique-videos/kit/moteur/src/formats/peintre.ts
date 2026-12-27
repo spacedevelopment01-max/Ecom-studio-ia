@@ -107,6 +107,45 @@ export const ombreAnneau = (E: Ecran, cx: number, cy: number, R: number, s: numb
 	}
 };
 
+/* ---------- les tiges, les cubes, les palets ---------- */
+const serrer = (v: number) => (v > 0.99 ? 0.99 : v < -0.99 ? -0.99 : v);
+/** une tige couchée (un crayon, un tube, un bambou, un sucre d'orge…), tournée d'un angle `a` autour de son départ : `long` est sa longueur, `prof` son épaisseur
+ *  (un demi-diamètre tous les demi-points, d'un bout à l'autre, avant l'échelle `e`). Son dessin est une bague déroulée ; elle peut rouler sur elle-même (`roule`, de 0 à 1 pour un tour) */
+export const peindreTige = (E: Ecran, B: Bague, x0: number, y0: number, a: number, long: number, prof: Float32Array, gros: number, roule = 0, e = 1) => {
+	const {l, h, px} = E, {lu, hv, coul, bu, bv, passe, teinte, rang} = B, {jour, eclat, dedans} = B.lum, ca = Math.cos(a), sa = Math.sin(a), pp = 2 / e, [t0, t1, t2] = teinte || [0, 0, 0], nb = prof.length - 1, dv = Math.round(roule * hv * 2), ku = lu / long;
+	const X = [x0, x0 + ca * long], Y = [y0, y0 + sa * long], xa = Math.max(0, Math.floor(Math.min(...X) - gros - 1)), xb = Math.min(l - 1, Math.ceil(Math.max(...X) + gros + 1)), ya = Math.max(0, Math.floor(Math.min(...Y) - gros - 1)), yb = Math.min(h - 1, Math.ceil(Math.max(...Y) + gros + 1));
+	for (let y = ya; y <= yb; y++) for (let x = xa, i = y * l + xa; x <= xb; x++, i++) {
+		const dx = x + 0.5 - x0, dy = y + 0.5 - y0, v = dy * ca - dx * sa, av = v < 0 ? -v : v; if (av > gros + 1) continue; const u = dx * ca + dy * sa; if (u < -0.5 || u > long + 0.5) continue;
+		const up = u * pp, iu = up < 0 ? 0 : up > nb ? nb : up | 0, r = prof[iu] * e; let couv = (r - av + 0.5) * Math.min(1, u + 0.5, long - u + 0.5); if (couv <= 0) continue; if (couv > 1) couv = 1;
+		const q = v / (r || 1), pen = (prof[Math.min(nb, iu + 2)] - prof[Math.max(0, iu - 2)]) * 0.5, im = 1 / Math.sqrt(1 + pen * pen); let rg = rang[q <= -1 ? 0 : q >= 1 ? 256 : ((q + 1) * 128) | 0]; if (dv) rg = (rg + dv) % hv;
+		const k = rg * lu + Math.min(lu - 1, Math.max(0, (u * ku) | 0)), m = coul[k]; let nl = -pen * im, nv = q * im; if (bu) { nl += bu[k] * 0.0075; nv += bv![k] * 0.0075; }
+		const nx = serrer(nl * ca - nv * sa), ny = serrer(nl * sa + nv * ca), li = (((ny + 1) * 64) | 0) * 128 + (((nx + 1) * 64) | 0), j = jour[li], ec = eclat[li]; let R_: number, G_: number, B_: number, op = 1;
+		if (passe) { const aq = q < 0 ? -q : q, iz = aq >= 1 ? 96 : ((aq * 32) | 0) * 3, mo = (m >>> 24) / 255, dd = dedans[li]; op = 0.66 + 0.34 * aq * aq; R_ = (((235 * passe[iz]) >> 8) * j >> 8) + ((dd * t0) >> 8); G_ = (((235 * passe[iz + 1]) >> 8) * j >> 8) + ((dd * t1) >> 8); B_ = (((235 * passe[iz + 2]) >> 8) * j >> 8) + ((dd * t2) >> 8); if (mo) { R_ += ((((m & 255) * j) >> 8) - R_) * mo; G_ += (((((m >> 8) & 255) * j) >> 8) - G_) * mo; B_ += (((((m >> 16) & 255) * j) >> 8) - B_) * mo; op += (1 - op) * mo; } R_ += ec; G_ += ec; B_ += ec; if (ec > 60) op += (1 - op) * (ec / 255); }
+		else { R_ = (((m & 255) * j) >> 8) + ec; G_ = ((((m >> 8) & 255) * j) >> 8) + ec; B_ = ((((m >> 16) & 255) * j) >> 8) + ec; }
+		if (R_ > 255) R_ = 255; if (G_ > 255) G_ = 255; if (B_ > 255) B_ = 255; px[i] = ((couv * op * 255) << 24) | ((B_ | 0) << 16) | ((G_ | 0) << 8) | (R_ | 0);
+	}
+};
+/** le dessus d'un cube posé, vu d'en haut : un carré de demi-côté `d`, aux arêtes arrondies (`b`), tourné d'un angle `a` ; la lumière, elle, reste à sa place */
+export const peindreCube = (E: Ecran, genre: Genre, c: [number, number, number], x: number, y: number, d: number, b: number, a: number, creux = 0) => {
+	const {l, h, px} = E, {jour, eclat} = lumiere(genre), ca = Math.cos(a), sa = Math.sin(a), g = d * (Math.abs(ca) + Math.abs(sa)) + 1, int = d - b, x0 = Math.max(0, Math.floor(x - g)), x1 = Math.min(l - 1, Math.ceil(x + g)), y1 = Math.min(h - 1, Math.ceil(y + g)), plat = 64 * 128 + 64, bombe = creux / d;
+	for (let j = Math.max(0, Math.floor(y - g)); j <= y1; j++) for (let i = x0, k = j * l + x0; i <= x1; i++, k++) {
+		const dx = i + 0.5 - x, dy = j + 0.5 - y, u = dx * ca + dy * sa, v = dy * ca - dx * sa, qu = (u < 0 ? -u : u) - int, qv = (v < 0 ? -v : v) - int; if (qu > b + 1 || qv > b + 1) continue; let li = plat, couv = 1;
+		const pu = qu > 0 ? qu : 0, pv = qv > 0 ? qv : 0, r = Math.sqrt(pu * pu + pv * pv);
+		if (r > 0 || bombe) { couv = b - r + 0.5; if (couv <= 0) continue; if (couv > 1) couv = 1; const nu = (r ? (u < 0 ? -pu : pu) / b : 0) + u * bombe / d, nv = (r ? (v < 0 ? -pv : pv) / b : 0) + v * bombe / d, nx = serrer(nu * ca - nv * sa), ny = serrer(nu * sa + nv * ca); li = (((ny + 1) * 64) | 0) * 128 + (((nx + 1) * 64) | 0); }
+		const w = jour[li], e = eclat[li]; let R_ = ((c[0] * w) >> 8) + e, G_ = ((c[1] * w) >> 8) + e, B_ = ((c[2] * w) >> 8) + e; if (R_ > 255) R_ = 255; if (G_ > 255) G_ = 255; if (B_ > 255) B_ = 255; px[k] = ((couv * 255) << 24) | (B_ << 16) | (G_ << 8) | R_;
+	}
+};
+/** un gros jeton de jeu : son bord arrondi porte `n` raies claires qui tournent avec lui, une rainure le sépare du dessus */
+export const peindrePalet = (E: Ecran, c: [number, number, number], raie: [number, number, number], dessus: [number, number, number], x: number, y: number, r: number, a: number, n = 8) => {
+	const {l, h, px} = E, {jour, eclat} = lumiere('glacee'), x0 = Math.max(0, Math.floor(x - r - 1)), x1 = Math.min(l - 1, Math.ceil(x + r + 1)), y1 = Math.min(h - 1, Math.ceil(y + r + 1)), b = r * 0.20, g0 = r * 0.70, ra = Math.round(a / KA) & 65535;
+	for (let j = Math.max(0, Math.floor(y - r - 1)); j <= y1; j++) for (let i = x0, k = j * l + x0; i <= x1; i++, k++) {
+		const dx = i + 0.5 - x, dy = j + 0.5 - y, d2 = dx * dx + dy * dy; if (d2 > (r + 1) * (r + 1)) continue; const d = Math.sqrt(d2); let m = dessus, q = 0;
+		if (d > g0) { const ax = dx < 0 ? -dx : dx, ay = dy < 0 ? -dy : dy; let t = ax > ay ? AT[((ay / ax) * 1024) | 0] : 16384 - AT[((ax / (ay || 1e-6)) * 1024) | 0]; if (dx < 0) t = 32768 - t; if (dy < 0) t = 65536 - t; m = ((((t - ra) & 65535) * n) >> 15) & 1 ? raie : c; q = d > r - b ? (d - r + b) / b : d < g0 + 2.6 ? -0.55 : 0; } else if (d > g0 - 2.4) q = 0.6;
+		let couv = r - d + 0.5; if (couv <= 0) continue; if (couv > 1) couv = 1; const nx = serrer((dx / (d || 1)) * q), ny = serrer((dy / (d || 1)) * q), li = (((ny + 1) * 64) | 0) * 128 + (((nx + 1) * 64) | 0), w = jour[li], e = eclat[li];
+		let R_ = ((m[0] * w) >> 8) + e, G_ = ((m[1] * w) >> 8) + e, B_ = ((m[2] * w) >> 8) + e; if (R_ > 255) R_ = 255; if (G_ > 255) G_ = 255; if (B_ > 255) B_ = 255; px[k] = ((couv * 255) << 24) | (B_ << 16) | (G_ << 8) | R_;
+	}
+};
+
 /* ---------- les billes ---------- */
 /** ce qui est peint sur une bille : la couleur de chaque direction (x, y, z), rangée dans un carré plié en huit */
 export type Peau = {n: number; px: Uint32Array; lum: Lumiere; clair: boolean};

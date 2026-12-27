@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { KIT, navigateur, ouvrirMoteur } from "./clap-navigateur";
+import { guetter, KIT, lueurs, navigateur, ouvrirMoteur } from "./clap-navigateur";
 import { avec, ouvrir } from "./clap-page";
 
 // 3.34 : « La grande descente », demandée par le propriétaire (26 décembre 2026, vidéo à l'appui : des cubes de couleur dévalent un
@@ -164,36 +164,89 @@ describe("la grande descente : le client choisit sa variante", () => {
   });
 });
 
+// 3.34, refaite le 27 décembre 2026 (« Amélioration ne veux pas dire juste mettre des halo lumineux en arrière plan […] je veux une nette amélioration Visuel
+// dans tout ») : huit vrais jouets vus d'en haut, une seule toile. Les textes de la toile ont leur double invisible : c'est lui que Clap relit.
+const DECORS = ["cahier", "neon", "glace", "lave", "jungle", "bonbon", "espace", "chantier"];
 describe.skipIf(!navigateur)("la grande descente : le dessin, dans un vrai navigateur", () => {
-  let o: any; const fautes: string[] = [];
+  let o: any, nom = ""; const fautes: string[] = [];
   beforeAll(async () => {
-    o = await ouvrirMoteur(D, `import React from 'react'; import {createRoot} from 'react-dom/client'; import {flushSync} from 'react-dom'; import {regarder} from './regard'; import {chargerPolices} from './Film'; import {Descente} from './formats/descente';
-      let r = null, course = ''; window.pret = async () => { await chargerPolices(); await document.fonts.ready; };
-      window.voir = async (nom, t) => { window.__course = nom; window.__f = Math.round(t * 30);
-        if (course !== nom) { document.body.innerHTML = '<div id="r" data-film="1" style="position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:hidden;background:#000"></div>'; r = createRoot(document.getElementById('r')); course = nom; flushSync(() => r.render(<Descente key={nom} />)); for (let k = 0; k < 100 && !document.querySelector('canvas'); k++) await new Promise((x) => setTimeout(x, 30)); }
-        flushSync(() => r.render(<Descente key={nom} />)); await new Promise((x) => requestAnimationFrame(() => x())); return {fautes: regarder(document.querySelector('[data-film]')), texte: document.getElementById('r').innerText}; };`,
-    { servir: (u) => { const m = /courante\/medias\/(descente\.(?:json|bin))$/.exec(u); return m ? fs.readFileSync(path.join(dossier(nomCourant), "medias", m[1])) : null; } });
+    o = await ouvrirMoteur(D, `import React from 'react'; import {createRoot} from 'react-dom/client'; import {flushSync} from 'react-dom'; import {regarder} from './regard'; import {chargerPolices} from './Film'; import {Descente, mecaniqueDescente} from './formats/descente';
+      let r = null; const attendre = async () => { for (let k = 0; k < 400 && window.__attend() > 0; k++) await new Promise((x) => setTimeout(x, 20)); };
+      let P = {}; window.monter = async (t, p = {}) => { P = p; await chargerPolices(); await document.fonts.ready; r?.unmount(); window.__f = Math.round(t * 30); document.body.innerHTML = '<div id="r" data-film="1" style="position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:hidden;background:#000"></div>'; r = createRoot(document.getElementById('r')); flushSync(() => r.render(<Descente {...P} />)); await attendre(); await new Promise((x) => setTimeout(x, 40)); flushSync(() => r.render(<Descente {...P} />)); };
+      const mots = () => [...document.querySelectorAll('[data-film] [data-modele]')];
+      window.voir = (t) => { window.__f = Math.round(t * 30); flushSync(() => r.render(<Descente {...P} />)); return {fautes: regarder(document.querySelector('[data-film]')), texte: mots().map((e) => e.textContent).join(' | ')}; };
+      window.toutes = (de, a) => { const F = []; for (let f = Math.round(de * 30); f <= Math.round(a * 30); f++) { window.__f = f; try { flushSync(() => r.render(<Descente {...P} />)); } catch (e) { F.push(f + ' : ' + e); if (F.length > 2) break; } } return F; };
+      window.places = () => mots().map((e) => { const q = e.getBoundingClientRect(); return {t: e.textContent, x: q.left, x2: q.right, y: q.top, h: q.height}; });
+      window.image = (x, y, l, h) => Uint8ClampedArray.from(document.querySelector('canvas').getContext('2d').getImageData(x, y, l, h).data);
+      window.M = mecaniqueDescente;`,
+    { servir: (u) => { const m = /courante\/medias\/(descente\.(?:json|bin))$/.exec(u); return m ? fs.readFileSync(path.join(dossier(nom), "medias", m[1])) : null; } });
     o.p.on("pageerror", (e: any) => fautes.push(String(e))); o.p.on("console", (m: any) => { if (m.type() === "error" && !/404/.test(m.text())) fautes.push(m.text().slice(0, 300)); });
-    await o.p.evaluate(() => (window as any).pret());
   }, 120000);
   afterAll(async () => { await o?.b.close(); });
-  let nomCourant = "";
-  const voir = async (nom: string, t: number) => {
-    if (nomCourant !== nom) { nomCourant = nom; await o.p.reload(); await o.p.addScriptTag({ content: o.js }); await o.p.evaluate(() => (window as any).pret()); }   // le calcul est lu une seule fois par page
-    return await o.p.evaluate(([a, b]: any) => (window as any).voir(a, b), [nom, t]) as { fautes: any[]; texte: string };
-  };
-  it.each(CAS.map((c) => c[0]))("%s : l'accroche dès la première image, aucun texte caché ou coupé, le nom du vainqueur jamais avant l'arrivée", async (nom) => {
-    const { s } = V[nom], W = s.coureurs[s.vainqueur].nom, verdict = /gagne !|a survécu !|a perdu !/;
-    const z = await voir(nom, 0); expect(z.texte.replace(/\s+/g, " ")).toContain(s.accroche.split(" ")[0]); expect(z.texte).toContain("3");
-    let avant: any[] = []; for (let t = 0; t < s.duree - 0.05; t += 0.5) { const x = await voir(nom, t); if (t < s.tv) expect(x.texte, `${t} s`).not.toMatch(verdict); for (const d of x.fautes) if (avant.some((e) => e.q === d.q && e.t === d.t)) throw new Error(`${nom}, ${t} s : « ${d.t} » ${d.q} ${d.cote || d.par || ""}`); avant = x.fautes; }
-    const fin = await voir(nom, s.duree - 0.1); expect(fin.texte).toMatch(verdict); expect(fin.texte).toContain(W); expect(fin.texte).toMatch(/Tu avais (misé|trouvé)/); expect(fautes.splice(0)).toEqual([]);
+  /** une course déjà calculée, avec d'autres coureurs, un autre décor : seul le dessin change, le calcul est le même */
+  const variante = (n: string, de: string, plus: any) => { const d = dossier(n); fs.mkdirSync(path.join(d, "medias"), { recursive: true }); const S = { ...V[de].s, ...plus }; fs.writeFileSync(path.join(d, "medias/descente.json"), JSON.stringify(S)); fs.copyFileSync(path.join(dossier(de), "medias/descente.bin"), path.join(d, "medias/descente.bin")); return S; };
+  const ouvrir_ = async (n: string, t = 0) => { nom = n; await o.p.reload(); await o.p.evaluate(guetter); await o.p.addScriptTag({ content: o.js }); await o.p.evaluate((x: number) => (window as any).monter(x), t); };
+  const voir = (t: number) => o.p.evaluate((x: number) => (window as any).voir(x), t) as Promise<{ fautes: any[]; texte: string }>;
+  const plat = (s: string) => s.replace(/[\s\u00a0\u202f]+/g, " "), propre = async () => { expect([...await o.p.evaluate(lueurs), ...await o.p.evaluate(() => [...(window as any).__lueurs])]).toEqual([]); expect(fautes.splice(0)).toEqual([]); };
+
+  it.each(CAS.map((c) => c[0]))("%s : l'accroche dès la première image, aucun texte caché ou coupé, aucune lueur, le nom du vainqueur jamais avant l'arrivée", async (n) => {
+    const { s } = V[n], W = s.coureurs[s.vainqueur].nom, verdict = /gagne !|a survécu !|a perdu !/; await ouvrir_(n);
+    const z = await voir(0); for (const m of plat(s.accroche).split(" ")) expect(plat(z.texte)).toContain(m); expect(z.texte).toMatch(/(^| )3( |$)/); expect(z.fautes).toEqual([]);
+    let avant: any[] = []; for (let t = 0; t < s.duree - 0.05; t += 0.5) { const x = await voir(t); if (t < s.tv) expect(plat(x.texte), `${t} s`).not.toMatch(verdict); for (const d of x.fautes) if (avant.some((e) => e.q === d.q && e.t === d.t)) throw new Error(`${n}, ${t} s : « ${d.t} » ${d.q} ${d.cote || d.par || ""}`); avant = x.fautes; }
+    const fin = await voir(s.duree - 0.1); expect(plat(fin.texte)).toMatch(verdict); expect(plat(fin.texte)).toContain(plat(W)); expect(plat(fin.texte)).toMatch(/Tu avais (misé|trouvé)/); await propre();
+  }, 120000);
+  // le 27 décembre 2026, une couronne de taille zéro, sur une seule image, arrêtait tout le montage : une vérification toutes les demi-secondes ne la voyait pas
+  it.each(CAS.map((c) => c[0]))("%s : toutes les images de la course se dessinent, une par une, sans une seule erreur", async (n) => {
+    await ouvrir_(n); expect(await o.p.evaluate((d: number) => (window as any).toutes(0, d), V[n].s.duree - 0.04)).toEqual([]); expect(fautes.splice(0)).toEqual([]);
+  }, 170000);
+  it("les huit décors : les images de chacun sont là, l'image est peinte jusqu'aux bords du départ à l'arrivée, et deux décors ne se ressemblent jamais", async () => {
+    const T: number[][] = []; for (const m of DECORS) {
+      for (const f of [`decor-piste_${m}`, `decor-piste_${m}_murs`, `bureau-piste_${m}`, `bureau-piste_${m}_dehors`]) expect(fs.statSync(path.join(KIT, "moteur/public/objets", f + ".webp")).size, f).toBeGreaterThan(9000);
+      const s = variante("m-" + m, m === "neon" || m === "lave" ? "fruits" : "cubes", { decor: m }); await ouvrir_("m-" + m);
+      for (const t of [0, s.depart + 2, s.tv - 0.4, s.tv + 0.6, s.duree - 0.1]) { const x = await voir(t); expect(x.fautes, `${m}, ${t} s`).toEqual([]);
+        const vide = await o.p.evaluate(() => { const w = window as any; let n = 0; for (const [x, y, l, h] of [[0, 0, 3, 1920], [1077, 0, 3, 1920], [0, 0, 1080, 3], [0, 1917, 1080, 3]]) { const A = w.image(x, y, l, h); for (let k = 0; k < A.length; k += 4) if (!A[k] && !A[k + 1] && !A[k + 2]) n++; } return n; }); expect(vide, `${m}, ${t} s : des bords laissés vides`).toBeLessThan(60); }
+      T.push(await o.p.evaluate((t: number) => { const w = window as any; w.voir(t); const A = w.image(0, 400, 1080, 1100), S = [0, 0, 0]; for (let k = 0; k < A.length; k += 4) for (let c = 0; c < 3; c++) S[c] += A[k + c]; return S.map((v) => v / (A.length / 4)); }, s.depart + 2)); await propre();
+    }
+    for (let a = 0; a < T.length; a++) for (let b = 0; b < a; b++) expect(Math.hypot(...T[a].map((v, c) => v - T[b][c])), `${DECORS[a]} et ${DECORS[b]}`).toBeGreaterThan(17);
+  }, 170000);
+  it("chaque coureur est dessiné là où le calcul le met, avec sa couleur, et ses traces restent derrière lui", async () => {
+    const { s, b } = V.cubes, pas = 4 + 4 * s.n; await ouvrir_("cubes"); let vus = 0;
+    for (const t of [0.5, s.depart + 1.6, s.depart + 3.3, s.depart + 5.1]) { const q = Math.round(t * 60) * pas, L: { a: number; x: number; y: number }[] = []; for (let a = 0; a < s.n; a++) { const [x, y] = await o.p.evaluate(([cx, cy, z, X, Y, h]: number[]) => (window as any).M.oeilDe({ cx: Math.round(cx), cy: Math.round(cy), z, sx: 0, sy: 0 })(X, Y, h), [b[q], b[q + 1], b[q + 2], b[q + 4 + a * 4], b[q + 5 + a * 4], s.demi * 1.7]) as number[]; if (y > 380 && y < 1360) L.push({ a, x, y }); }
+      for (const { a, x, y } of L) { const c = await o.p.evaluate(([t, x, y, d]: number[]) => { const w = window as any; w.voir(t); const A = w.image(Math.round(x - d), Math.round(y - d), 2 * d, 2 * d), R: number[][] = []; for (let k = 0; k < A.length; k += 4) R.push([A[k], A[k + 1], A[k + 2]]); return [0, 1, 2].map((i) => R.map((v) => v[i]).sort((p, q) => p - q)[R.length >> 1]); }, [t, x, y, Math.round(s.demi * 0.7)]) as number[];
+        const ecart = (h: string) => { const v = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), n = Math.hypot(...v), m = Math.hypot(...c); return Math.hypot(...v.map((w, i) => w / n - c[i] / m)); }, E = s.coureurs.map((k: any) => ecart(k.couleur)); expect(E.indexOf(Math.min(...E)), `${s.coureurs[a].nom} à ${t} s, ${c}`).toBe(a); vus++; } }
+    expect(vus).toBeGreaterThan(9);
+    const e = await o.p.evaluate(([t0, y]: number[]) => { const w = window as any; w.voir(t0); const A = w.image(150, y, 780, 60); let n = 0; for (let k = 0; k < A.length; k += 4) if (Math.max(A[k], A[k + 1], A[k + 2]) - Math.min(A[k], A[k + 1], A[k + 2]) > 90) n++; return n; }, [s.depart + 1.9, 420]) as number; expect(e, "des traits de crayon de couleur sur le papier").toBeGreaterThan(400);
+  }, 90000);
+  it("la même image, qu'on y arrive d'un coup ou une image sur deux (le montage se partage entre deux fenêtres), même pendant un plancher qui casse ou un éliminé", async () => {
+    for (const [n, t] of [["cubes", (Object.values(V.cubes.s.casse)[0] as number ?? V.cubes.s.tv) + 0.3], ["billes", (V.billes.s.elimine.filter((x: any) => x !== null).sort((a: number, b: number) => a - b)[0] as number) + 0.3]] as [string, number][]) {
+      const f = Math.round(t * 30); await ouvrir_(n);
+      const e = await o.p.evaluate(async (f: number) => { const w = window as any; for (let k = Math.max(f % 2, f - 60); k <= f; k += 2) w.voir(k / 30); const A = w.image(0, 0, 1080, 1920); await w.monter(f / 30); w.voir(f / 30); const B = w.image(0, 0, 1080, 1920); let d = 0; for (let k = 0; k < A.length; k++) if (Math.abs(A[k] - B[k]) > 3) d++; return d; }, f); expect(e, n).toBe(0);
+    }
+  }, 90000);
+  it("un cube qui se pose sur le côté redresse son visage ; tant qu'il roule, son visage tourne avec lui", async () => {
+    await ouvrir_("cubes"); const R = await o.p.evaluate(() => { const w = window as any, Q = Math.PI / 2, fin = (a: number) => { const A = (q: number) => (q < 60 ? (a * q) / 60 : a), X = w.M.redresser(200, A); return { roule: Math.max(...Array.from({ length: 58 }, (_, q) => Math.abs(X[q]))), pose: Math.abs(Math.atan2(Math.sin(a + X[199]), Math.cos(a + X[199]))), saut: Math.max(...Array.from({ length: 199 }, (_, q) => Math.abs(X[q + 1] - X[q]))) }; }; return [Q, 2 * Q, 3 * Q, -Q, 5 * Q + 0.2, 0.3].map(fin); }) as { roule: number; pose: number; saut: number }[];
+    for (const x of R) { expect(x.pose).toBeLessThan(0.98); expect(x.saut, "au plus un demi-tour, jamais une toupie").toBeLessThan(0.33); } for (const x of R.slice(1, 5).filter((_, i) => i !== 2)) expect(x.roule, "pendant qu'il roule").toBe(0);
+  }, 60000);
+  it("l'accroche se coupe à la fin d'une phrase, jamais après son premier mot", async () => {
+    await ouvrir_("cubes"); const L = await o.p.evaluate(() => ["Choisis avant le départ. Trop tard après !", "Mise sur une couleur. Interdit de changer !", "Un seul survivra. Lequel ?"].map((x) => (window as any).M.enLignes(x, "Lilita", 400, 880, 322, 112, 3).L)) as string[][];
+    for (const l of L) { expect(l.some((x, i) => i < l.length - 1 && /[.]$/.test(x)), l.join(" / ")).toBe(true); for (const x of l) expect(x, l.join(" / ")).not.toMatch(/[.!?] \S+$/); }
+  }, 60000);
+  it("des noms longs, huit coureurs, une question du client : tout tient entre les bords", async () => {
+    const C = ["Maximilien", "Anne-Charlotte", "Zoé", "Jean-Baptiste", "Clémentine", "Bartholomé"], s = variante("longs", "fruits", { sorte: "prenoms", accroche: "Un seul de ces six prénoms arrivera entier tout en bas, lequel choisis-tu ?", coureurs: V.fruits.s.coureurs.map((k: any, i: number) => ({ nom: C[i], couleur: k.couleur })), dits: [{ t: V.fruits.s.depart + 2, texte: "Anne-Charlotte double tout le monde d'un coup !", k: 1 }] });
+    await ouvrir_("longs"); await o.p.evaluate(() => (window as any).monter(0, { question: "Et toi, tu avais tout misé sur quel prénom avant le départ ?" })); let avant: any[] = [];
+    for (let t = 0; t < s.duree - 0.05; t += 0.4) { const x = await voir(t); for (const d of x.fautes) if (avant.some((e) => e.q === d.q && e.t === d.t)) throw new Error(`${t.toFixed(1)} s : « ${d.t} » ${d.q} ${d.cote || d.par || ""}`); avant = x.fautes; const P = await o.p.evaluate(() => (window as any).places()) as any[]; for (const q of P) { expect(q.x, `${q.t}, ${t.toFixed(1)} s`).toBeGreaterThan(20); expect(q.x2, `${q.t}, ${t.toFixed(1)} s`).toBeLessThan(1060); } }
+    expect(plat((await voir(s.duree - 0.1)).texte)).toContain("tu avais tout misé"); expect(fautes.splice(0)).toEqual([]);
   }, 120000);
   it("le classement de la chaîne : chaque nom et son nombre de victoires sur une seule ligne, entre les bords et les boutons, et la victoire du jour s'ajoute sous les yeux", async () => {
-    const d = dossier("saison"); fs.mkdirSync(path.join(d, "medias"), { recursive: true }); const S = { ...V.cubes.s, numero: 9, palmares: V.cubes.s.coureurs.map((_: any, k: number) => (k === V.cubes.s.vainqueur ? 4 : 12 - k)) };
-    fs.writeFileSync(path.join(d, "medias/descente.json"), JSON.stringify(S)); fs.copyFileSync(path.join(dossier("cubes"), "medias/descente.bin"), path.join(d, "medias/descente.bin"));
-    const W = S.coureurs[S.vainqueur].nom, pilules = () => o.p.evaluate((N: string[]) => [...document.querySelectorAll("span")].filter((x) => N.some((n) => new RegExp("^" + n + "[0-9]+$").test(x.textContent || ""))).map((x) => { const q = x.getBoundingClientRect(); return { t: x.textContent, h: q.height, x: q.left, x2: q.right }; }), S.coureurs.map((k: any) => k.nom)) as Promise<any[]>;
-    expect((await voir("saison", S.depart + 2)).texte).toContain("Course n° 9"); await voir("saison", S.tv + 1.35); expect((await pilules()).map((x) => x.t)).toContain(W + "4");
-    expect((await voir("saison", S.duree - 0.1)).fautes).toEqual([]); const L = await pilules(); expect(L.map((x) => x.t)).toContain(W + "5"); expect(L.length).toBeGreaterThanOrEqual(3);
-    for (const x of L) { expect(x.h, x.t).toBeLessThan(66); expect(x.x, x.t).toBeGreaterThan(60); expect(x.x2, x.t).toBeLessThan(955); }
+    const S = variante("saison", "cubes", { numero: 9, palmares: V.cubes.s.coureurs.map((_: any, k: number) => (k === V.cubes.s.vainqueur ? 4 : 12 - k)) });
+    const W = S.coureurs[S.vainqueur].nom, noms = S.coureurs.map((k: any) => k.nom), pilules = async () => (await o.p.evaluate(() => (window as any).places()) as any[]).filter((x) => noms.some((n: string) => new RegExp("^" + n + " [0-9]+$").test(plat(x.t))));
+    await ouvrir_("saison"); expect(plat((await voir(S.depart + 2)).texte)).toContain("Course n° 9"); await voir(S.tv + 1.38); expect((await pilules()).map((x) => plat(x.t))).toContain(W + " 4");
+    const fin = await voir(S.duree - 0.1); expect(fin.fautes).toEqual([]); expect(plat(fin.texte)).toContain("Victoires depuis le début"); const L = await pilules(); expect(L.map((x) => plat(x.t))).toContain(W + " 5"); expect(L.length).toBeGreaterThanOrEqual(3);
+    for (const x of L) { expect(x.h, x.t).toBeLessThan(66); expect(x.x, x.t).toBeGreaterThan(60); expect(x.x2, x.t).toBeLessThan(955); } const y = L.map((x) => Math.round(x.y)); expect(new Set(y).size, "une seule ligne").toBe(1);
   }, 60000);
+});
+
+it("la recette et la page disent ce qu'on voit, et interdisent d'ajouter une lueur", () => {
+  const r = fs.readFileSync(path.join(KIT, "recettes/styles/descente.md"), "utf8").replace(/\s+/g, " "); expect(r).toContain("Jamais de lueur, de halo ni de rayon"); for (const m of ["crayons de couleur", "un flipper", "glaçons", "cornes d'ivoire", "bambous", "sucres d'orge", "nez de fusée", "tubes d'échafaudage"]) expect(r).toContain(m);
+  const CH = new Function(fs.readFileSync(path.join(KIT, "app/choix.js"), "utf8") + "\nreturn {CLAP_REGLAGES};")().CLAP_REGLAGES.descente; expect(CH.decor.choix.neon).toBe("Un flipper"); expect(Object.keys(CH.decor.choix)).toEqual(expect.arrayContaining(DECORS));
 });
