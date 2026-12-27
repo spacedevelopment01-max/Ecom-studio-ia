@@ -10,10 +10,11 @@ gauche), {verbe} (marche, nage, vole…), {horloge} / {horloge_autre} (« dans l
 """
 import random
 
-FEMININ = {'girafe', 'vache', 'souris', 'tortue', 'grenouille', 'poule', 'chauvesouris', 'abeille', 'coccinelle', 'baleine', 'pieuvre',
-           'meduse', 'tortuemer', 'voiture', 'theiere', 'guitare', 'fusee', 'chaise', 'tasse', 'ampoule', 'montre', 'sphere', 'pyramide',
-           'helice', 'spirale', 'etoile', 'cle', 'lettre_a', 'lettre_s'}
-POINTE = {'cone', 'pyramide', 'sapin', 'fusee', 'diamant'}
+FEMININ = {'girafe', 'vache', 'vachereelle', 'souris', 'tortue', 'grenouille', 'poule', 'chauvesouris', 'abeille', 'coccinelle', 'baleine',
+           'pieuvre', 'meduse', 'tortuemer', 'chevre', 'biche', 'raie', 'hirondelle', 'voiture', 'theiere', 'guitare', 'trompette', 'fusee', 'chaise',
+           'tasse', 'ampoule', 'montre', 'cloche', 'couronne', 'ancre', 'dame', 'tourechecs', 'toureiffel', 'montgolfiere', 'soucoupe', 'sphere',
+           'pyramide', 'helice', 'spirale', 'etoile', 'cle', 'lettre_a', 'lettre_s'}
+POINTE = {'cone', 'pyramide', 'sapin', 'fusee', 'diamant', 'toureiffel'}
 
 # ---------- les défis des objets qui tournent sur eux-mêmes (tourne, bascule, necker, sphere, silhouette) ----------
 OBSERVER = [
@@ -36,7 +37,7 @@ INVERSER = [
 ]
 ASTUCES = [
     "Cligne des yeux.",
-    "Fixe un seul point lumineux.",
+    "Fixe un seul point, sans bouger les yeux.",
     "Regarde juste à côté.",
     "Plisse un peu les yeux.",
     "Penche la tête sur le côté.",
@@ -121,7 +122,7 @@ def banque():
 
 
 def remplir(phrase, sujet, sens, verbe='tourne'):
-    f = sujet in FEMININ or (sujet.startswith('mot:') and False)
+    f = sujet in FEMININ
     s = 'droite' if sens > 0 else 'gauche'; a = 'gauche' if sens > 0 else 'droite'
     h = "dans le sens des aiguilles d'une montre"; hi = "dans l'autre sens"
     d = {'il': 'elle' if f else 'il', 'Il': 'Elle' if f else 'Il', 'le': 'la' if f else 'le', 'sens': s, 'autre': a, 'verbe': verbe,

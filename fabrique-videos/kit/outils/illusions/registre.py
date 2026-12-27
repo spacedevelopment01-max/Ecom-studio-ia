@@ -33,7 +33,7 @@ def _hasard(compte, reg):
     return random.Random(h * 1000003 + len(reg))
 
 
-def tirer(compte, reg, famille=None, sujet=None, graine=None):
+def tirer(compte, reg, famille=None, sujet=None, graine=None, matiere=None):
     """-> (famille, sujet, graine) jamais faite sur cette chaîne. Les choix imposés sont respectés (s'ils sont compatibles)."""
     r = _hasard(compte, reg); dernier = reg[-1] if reg else None
     if sujet and not famille:
@@ -41,6 +41,8 @@ def tirer(compte, reg, famille=None, sujet=None, graine=None):
         if not possibles: sys.exit(f'Aucune famille ne va avec le sujet « {sujet} ».')
     else:
         possibles = [famille] if famille else list(FA.FAMILLES)
+    va = lambda f, s: not matiere or matiere in FA.matieres_de(f, s)     # la matière demandée va-t-elle à ce sujet ?
+    if matiere and not famille: possibles = [f for f in possibles if any(va(f, s) for s in ([sujet] if sujet else FA.sujets_de(f)))] or possibles
     if not famille:
         recents = reg[-30:]
         cand = [f for f in possibles if not dernier or f != dernier['famille']] or possibles
@@ -50,7 +52,7 @@ def tirer(compte, reg, famille=None, sujet=None, graine=None):
         famille = r.choices(cand, poids)[0]
     if famille not in FA.FAMILLES: sys.exit(f'Famille inconnue : {famille} (au choix : {", ".join(FA.FAMILLES)})')
     if not sujet:
-        cand = [s for s in FA.sujets_de(famille) if s not in FA.SJ.FAIBLES] or FA.sujets_de(famille)
+        cand = [s for s in FA.sujets_de(famille) if s not in FA.SJ.FAIBLES and s not in FA.SJ.FAIBLES_ICI.get(famille, ()) and va(famille, s)] or FA.sujets_de(famille)
         sans_dernier = [s for s in cand if not dernier or s != dernier['sujet']]
         cand = sans_dernier or cand
         recents_s = {e['sujet'] for e in reg[-20:]}                  # pas le même sujet deux fois en 20 vidéos, si possible

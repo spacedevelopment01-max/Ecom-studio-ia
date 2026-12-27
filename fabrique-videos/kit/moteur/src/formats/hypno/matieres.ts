@@ -45,7 +45,7 @@ const TONS = new Map<string, string>();
 export const nuance = (c: string, k: number): string => { const q = Math.round(k * 20) / 20, cle = c + q; let v = TONS.get(cle); if (!v) { const l = lch(c)[0]; v = q >= 0 ? ton(c, l + (1 - l) * q, 1 - q * 0.55) : ton(c, l * (1 + q), 1 + q * 0.15, q * 12); TONS.set(cle, v); } return v; };
 
 /* ---------- les sphères, calculées point par point une seule fois ---------- */
-export type Matiere = 'laque' | 'perle' | 'acier' | 'laiton' | 'verre' | 'bois' | 'mat';
+export type Matiere = 'laque' | 'perle' | 'acier' | 'laiton' | 'metal' | 'verre' | 'bois' | 'mat';   // « metal » : un métal poli de la couleur qu'on veut
 const marche = (a: number, b: number, x: number) => { const u = borne((x - a) / (b - a)); return u * u * (3 - 2 * u); };
 /** ce qu'un métal poli voit autour de lui : la fenêtre et ses carreaux, la pièce claire, la ligne sombre de l'horizon, le rebond de la table */
 const T1 = [0.80, -0.60, 0], T2 = [0.369, 0.492, 0.788];   // les deux bords de la fenêtre, perpendiculaires à la lumière
@@ -59,7 +59,7 @@ export const sphere = (m: Matiere, coul: string, r: number): HTMLCanvasElement =
 		const X = (x + 0.5 - n / 2) / r, Y = (y + 0.5 - n / 2) / r, d = Math.hypot(X, Y), a = borne((1 - d) * r + 0.5); if (!a) continue;
 		const e = Math.min(1, d) / (d || 1), nx = X * e, ny = Y * e, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)), nl = nx * LX + ny * LY + nz * LZ, rx = 2 * nz * nx, ry = 2 * nz * ny, rz = 2 * nz * nz - 1, s = rx * LX + ry * LY + rz * LZ;
 		let R = B[0], G = B[1], V = B[2]; const sol = marche(0.2, 1, -(nx * LX + ny * LY) * 1.1) * (1 - nz) * 0.34;
-		if (m === 'acier' || m === 'laiton') { const v = studio(rx, ry, rz, net) * (0.80 + 0.20 * Math.min(1, nz * 2.2)), k = m === 'acier' ? [0.93, 0.97, 1.05] : [1.12, 0.84, 0.46], w = Math.max(0, v - 0.95) * 0.8; R = Math.min(1.15, v) * k[0] + w; G = Math.min(1.15, v) * k[1] + w; V = Math.min(1.15, v) * k[2] + w; if (m === 'acier') { R *= 0.55 + 0.45 * B[0] / Math.max(...B); G *= 0.55 + 0.45 * B[1] / Math.max(...B); V *= 0.55 + 0.45 * B[2] / Math.max(...B); } }
+		if (m === 'acier' || m === 'laiton' || m === 'metal') { const v = studio(rx, ry, rz, net) * (0.80 + 0.20 * Math.min(1, nz * 2.2)), k = m === 'acier' ? [0.93, 0.97, 1.05] : m === 'laiton' ? [1.12, 0.84, 0.46] : [B[0] * 1.16, B[1] * 1.16, B[2] * 1.16], w = Math.max(0, v - 0.95) * 0.8; R = Math.min(1.15, v) * k[0] + w; G = Math.min(1.15, v) * k[1] + w; V = Math.min(1.15, v) * k[2] + w; if (m === 'acier') { R *= 0.55 + 0.45 * B[0] / Math.max(...B); G *= 0.55 + 0.45 * B[1] / Math.max(...B); V *= 0.55 + 0.45 * B[2] / Math.max(...B); } }
 		else if (m === 'verre') { const dedans = marche(-0.5, 1.0, -(nx * LX + ny * LY) * 1.1 + 0.1) * nz, v = 0.42 + 0.85 * dedans - 0.28 * (1 - nz) * (nl > 0 ? 1 : 0.2), w = marche(0.90, 0.97, s) * 0.95; R = R * v + dedans * 0.10 + w; G = G * v + dedans * 0.10 + w; V = V * v + dedans * 0.10 + w; }
 		else {
 			const doux = m === 'laque' ? 1 : 0.9, v = 0.40 + 0.72 * Math.max(0, nl * doux + 0.08) + sol * 0.55; let gr = 1;

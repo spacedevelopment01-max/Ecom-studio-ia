@@ -1,140 +1,54 @@
-// Clap, style « illusion » (illusions d'optique) : le lecteur des illusions fabriquées par outils/illusions/fabriquer.py (toutes les
-// familles : tourne, anneau, bascule, necker, sphere, silhouette).
-// Tout le mouvement est calculé en Python. Ce dessin reçoit, pour chaque image et chaque partie du sujet, SEULEMENT les
-// deux lignes qui donnent x et y à l'écran : il ne connaît pas la profondeur, donc il ne peut pas en tenir compte.
-// Tous les points ont la même taille, le même éclat et une couleur fixée une fois pour toutes ; ils s'additionnent
-// (« lighter ») ou sont tous de la même couleur pleine (silhouette) : l'ordre de dessin ne change rien. C'est la règle
-// d'or des illusions bistables (vérifiée par outils/illusions/controle_illusion.py, qui lit ce fichier : n'y ajoute ni
-// perspective, ni tri, ni flou, ni ombre, ni filtre).
-// 3.34, ce qui vit autour sans rien trahir : une traînée de lumière (les places d'avant, à l'écran, donc pareilles dans les deux
-// sens), une vague de lumière qui monte (elle ne regarde que la hauteur à l'écran), un ciel qui ne va jamais ni à droite ni à
-// gauche, et une lueur qui respire. Rien de tout cela ne dépend de la profondeur.
-import React, {useMemo} from 'react';
-import {AbsoluteFill, useCurrentFrame, Easing} from 'remotion';
-import {Toile, Accroche, Ciel, useScene, useBinaire, clamp, FPS} from './commun';
+// Clap, style « illusion » (illusions d'optique) : un vrai petit mobile suspendu devant un décor, qui tourne sur lui-même. Rien ne dit
+// dans quel sens : c'est le défi. Tout vient de medias/scene.json et medias/illusion.bin (outils/illusions/fabriquer.py), et plans.tsx
+// n'a qu'une ligne : <Illusion />.
+import React, {useLayoutEffect, useMemo, useRef, useState} from 'react';
+import {AbsoluteFill, continueRender, delayRender, useCurrentFrame} from 'remotion';
+import {IPS, useDonnees, useOctets} from '../physique';
+import {Mots, Toile} from '../../toile';
+import {imageDe, toileDe, useImages, usePolice} from '../../relief';
+import {POLICE_TITRE} from '../../identite';
+import {BRICOLAGE, usePolicesA} from '../trait';
+import {pose} from '../../vie';
+import {adresseMonde, corde, mettre, mondeDe, ombrePanneau, panneau, peindreTitre, OEIL} from './decor';
+import {lireAncienne, lireSujet, type Scene} from './donnees';
+import {cerceau, dessinerSujet, etabli, zoneDe, type Etabli} from './matieres';
 
-type SceneNuage = {
-	version: 2; mode: 'lueur' | 'silhouette'; accroche: string; defi: [number, number, string][]; texte: string;
-	n: number; parties: number; images: number; couleurs: string[]; taille: number; alpha: number;
-	fond: {cx: number; cy: number; r: number; couleur: string};
-	silhouette?: {couleur: string; disque?: {cx: number; cy: number; r: number; centre: string; bord: string}};
-};
+const LARGE = 980, TOURNE = 0.42, TOMBE = 0.26;   // la feuille du défi se soulève en 0,42 s ; la pancarte tombe en 0,26 s
+/** la pancarte tombe du plafond, ses cordes l'arrêtent net, elle remonte un rien et se pose (jamais plus de 15 points trop bas) */
+const chute = (age: number, haut: number) => (age < TOMBE ? -haut * (1 - (age / TOMBE) ** 2) : age < 1.1 ? 24 * Math.sin(((age - TOMBE) * Math.PI) / 0.15) * Math.exp((TOMBE - age) * 6.5) : 0);
 
-const disques: Record<string, HTMLCanvasElement> = {};
-/** un disque plein, d'une seule couleur (bord adouci) : pour la silhouette */
-function disque(couleur: string, r: number): HTMLCanvasElement {
-	const k = couleur + r; if (disques[k]) return disques[k];
-	const cv = document.createElement('canvas'); cv.width = cv.height = Math.ceil(r * 2 + 2);
-	const c = cv.getContext('2d')!; c.fillStyle = couleur; c.beginPath(); c.arc(cv.width / 2, cv.height / 2, r, 0, Math.PI * 2); c.fill();
-	return (disques[k] = cv);
-}
-
-const grains: Record<string, HTMLCanvasElement> = {};
-/** un point lumineux qui garde sa couleur (cœur à peine éclairci, halo doux) : les couleurs restent lisibles */
-function grain(couleur: string): HTMLCanvasElement {
-	if (grains[couleur]) return grains[couleur];
-	const r = 24, cv = document.createElement('canvas'); cv.width = cv.height = 2 * r;
-	const c = cv.getContext('2d')!, g = c.createRadialGradient(r, r, 0, r, r, r);
-	const m = couleur.match(/[\d.]+/g)!.map(Number), clair = (k: number) => m.slice(0, 3).map((v) => Math.round(v + (255 - v) * k)).join(',');
-	g.addColorStop(0, `rgba(${clair(0.3)},1)`); g.addColorStop(0.3, `rgba(${clair(0.1)},1)`); g.addColorStop(0.55, `rgba(${clair(0)},0.4)`); g.addColorStop(1, `rgba(${clair(0)},0)`);
-	c.fillStyle = g; c.fillRect(0, 0, 2 * r, 2 * r);
-	return (grains[couleur] = cv);
-}
-
-/** les traînées, additionnées point par point dans une petite image (la moitié de la taille), puis posées d'un seul geste : le même
- *  rendu que des milliers de pastilles, sans ralentir le montage */
-let petite: {c: CanvasRenderingContext2D; im: ImageData; tout: Uint32Array} | null = null;
-function trainee(c: CanvasRenderingContext2D, passes: [Float32Array, Float32Array, number][], couleurs: string[], col: Uint8Array) {
-	if (!petite) { const cv = document.createElement('canvas'); cv.width = 540; cv.height = 960; const x = cv.getContext('2d')!, im = x.createImageData(540, 960); petite = {c: x, im, tout: new Uint32Array(im.data.buffer)}; }
-	const {im, tout} = petite, d = im.data; tout.fill(0xff000000);
-	const rgb = couleurs.map((x) => (x.match(/[\d.]+/g) || ['255', '255', '255']).slice(0, 3).map(Number));
-	for (const [xs, ys, force] of passes) for (let i = 0; i < xs.length; i++) {
-		const x = xs[i] / 2 - 0.5, y = ys[i] / 2 - 0.5, x0 = Math.floor(x), y0 = Math.floor(y);
-		if (x0 < 0 || y0 < 0 || x0 > 538 || y0 > 958) continue;
-		const fx = x - x0, fy = y - y0, q = rgb[col[i]], o = 4 * (y0 * 540 + x0);
-		for (let k = 0; k < 4; k++) {
-			const p = o + (k & 1) * 4 + (k >> 1) * 2160, w = force * (k & 1 ? fx : 1 - fx) * (k >> 1 ? fy : 1 - fy);
-			d[p] += q[0] * w; d[p + 1] += q[1] * w; d[p + 2] += q[2] * w;
-		}
-	}
-	petite.c.putImageData(im, 0, 0); c.drawImage(petite.c.canvas, 0, 0, 1080, 1920);
-}
-/** la phrase du défi visible au temps t, avec son apparition (petit rebond) */
-const phrase = (t: number, defi: [number, number, string][]) => {
-	for (const [t0, t1, texte] of defi) {
-		if (t >= t0 && t < t1) {
-			const entree = Easing.out(Easing.back(2.0))(clamp((t - t0) / 0.35));
-			return {texte, k: entree, dt: t - t0};
-		}
-	}
-	return {texte: undefined, k: 1, dt: 9};
+const Scene3: React.FC<{S0: any; pret: () => void}> = ({S0, pret}) => {
+	const f = useCurrentFrame(), t = f / IPS, neuve = S0.version >= 3, o = useOctets(neuve ? 'illusion.bin' : 'nuage.bin'), D = useMemo(() => (o ? (neuve ? lireSujet(S0 as Scene, o) : lireAncienne(S0, o)) : null), [o, S0, neuve]);
+	const S: Scene = D ? D.S : S0, M = mondeDe(S.monde), adresse = adresseMonde(S.monde), la = useImages([adresse]), lettres = usePolicesA(), venue = usePolice(POLICE_TITRE), prete = !!D && la && lettres, dit = useRef(false);
+	const garde = useRef(new Map<string, HTMLCanvasElement>()), scene = useRef<CanvasRenderingContext2D | null>(null), table = useRef<Etabli | null>(null);
+	useLayoutEffect(() => { if (prete && !dit.current) { dit.current = true; pret(); } });
+	if (!D || !prete) return <AbsoluteFill style={{background: '#efe6d6'}} />;
+	const {titre: [yt, ht, nt], defi: [yd, hd, nd]} = S.textes, taille = (p: string, l: number) => mettre(p, BRICOLAGE, 800, l - 84, hd - 34, nd, 64, 1.12), mise = mettre(S.accroche, POLICE_TITRE, 400, 940, ht, nt, 116, 1.0), l = 2 * Math.round(Math.min(LARGE, Math.max(600, ...S.defi.map(([, , p]) => taille(p, LARGE).largeur + 104))) / 2), x = 540 - l / 2, Z = zoneDe(S);
+	const une = (cle: string, faire: () => HTMLCanvasElement) => { const deja = garde.current.get(cle); if (deja) return deja; const c = faire(); garde.current.set(cle, c); return c; }, toile = (cle: string, h: number, peindre: (c: CanvasRenderingContext2D) => void) => une(cle, () => { const c = toileDe(1080, h); peindre(c.getContext('2d')!); return c; });
+	const n = S.defi.filter(([a]) => t >= a - 1e-6).length - 1, age = n < 0 ? 0 : t - S.defi[n][0], carte = (i: number) => une(S.defi[i][2], () => panneau(S.defi[i][2], BRICOLAGE, l, hd, nd, M.panneau));
+	// la première phrase tombe au bout de ses cordes, derrière l'accroche ; les suivantes sont dessous : la feuille du dessus se soulève
+	const y = n < 0 ? 0 : Math.round(yd + (n === 0 ? chute(age, yd + hd + 60) : 0)), leve = n > 0 && age < TOURNE ? pose(age / TOURNE) : 1, cle = `${adresse}|${venue}|${n}|${y}|${leve < 1 ? leve.toFixed(4) : 1}`, dite = n < 0 ? null : taille(S.defi[n][2], l);
+	return (
+		<AbsoluteFill>
+			<Toile x={0} y={0} l={1080} h={1920} opaque cle={cle} peindre={(c) => {
+				scene.current = c; c.drawImage(toile('decor', 1920, (g) => { g.drawImage(imageDe(adresse)!, -40, -71); if (S.attache) corde(g, S.attache[0], -10, S.attache[0], S.attache[1] + 2, M.corde, 62, 2.6); cerceau(g, S, M.cerceau); }), 0, 0);
+				if (n >= 0) {
+					for (const q of [x + OEIL, x + l - OEIL]) corde(c, q, -10, q, y + 21, M.corde, 26); c.drawImage(toile('ombre', hd + 90, (g) => ombrePanneau(g, x, 20, l, hd)), 0, y - 20); c.drawImage(carte(n), x, y);
+					if (leve < 1) { const k = Math.max(0.01, Math.cos((leve * Math.PI) / 2)); c.save(); c.translate(x, y + 21); c.scale(1, k); c.drawImage(carte(n - 1), 0, -21); c.globalAlpha = 0.5 * (1 - k); c.fillStyle = '#1a0f0a'; c.beginPath(); c.roundRect(0, -21, l, hd, 24); c.fill(); c.restore(); }
+				}
+				c.drawImage(toile(`titre|${venue}`, ht + 140, (g) => { g.translate(0, 60 - yt); peindreTitre(g, mise, POLICE_TITRE, M.lettres, yt, ht); }), 0, yt - 60);
+			}} />
+			<Toile {...Z} opaque cle={`${f}|${cle}`} peindre={(c) => {
+				const e = (table.current = table.current || etabli(Z.l, Z.h)); if (e.cle !== cle) { e.cle = cle; e.fond.set(new Uint32Array(scene.current!.getImageData(Z.x, Z.y, Z.l, Z.h).data.buffer)); }
+				c.putImageData(dessinerSujet(e, D, Math.min(f, S.images - 1), Z.x, Z.y), 0, 0);
+			}} />
+			{mise.lignes.map((s, i) => <Mots key={i} x={540} y={yt + ht / 2 + (i - (mise.lignes.length - 1) / 2) * mise.taille} texte={s} police={POLICE_TITRE} taille={mise.taille} pas={1} />)}
+			{dite && y > 0 && <Mots x={540} y={y + hd / 2 + 4} texte={dite.lignes.join(String.fromCharCode(10))} police={BRICOLAGE} graisse={800} taille={dite.taille} pas={1.12} />}
+		</AbsoluteFill>
+	);
 };
 
 export const Illusion: React.FC = () => {
-	const S = useScene<SceneNuage>();
-	const B = useBinaire('nuage.bin');
-	const f = useCurrentFrame(), t = f / FPS;
-	const D = useMemo(() => {
-		if (!S || !B) return null;
-		const N = S.n, P = S.parties, F = S.images;
-		const pts = new Float32Array(B, 0, N * 3);
-		const poses = new Float32Array(B, N * 12, F * P * 8);
-		const o = N * 12 + F * P * 32;
-		return {pts, poses, part: new Uint8Array(B, o, N), col: new Uint8Array(B, o + N, N)};
-	}, [S, B]);
-	if (!S || !D) return null;
-	const N = S.n, P = S.parties;
-	/** les places à l'écran (x et y seulement) de tous les points, à l'image q */
-	const places = (q: number) => {
-		const img = Math.min(S.images - 1, Math.max(0, q)), lg = D.poses.subarray(img * P * 8, (img + 1) * P * 8);
-		const xs = new Float32Array(N), ys = new Float32Array(N);
-		for (let i = 0; i < N; i++) {
-			const k = D.part[i] * 8, x = D.pts[3 * i], y = D.pts[3 * i + 1], z = D.pts[3 * i + 2];
-			xs[i] = lg[k] * x + lg[k + 1] * y + lg[k + 2] * z + lg[k + 3];
-			ys[i] = lg[k + 4] * x + lg[k + 5] * y + lg[k + 6] * z + lg[k + 7];
-		}
-		return [xs, ys];
-	};
-	const [xs, ys] = places(f);
-	const ph = phrase(t, S.defi);
-	return (
-		<AbsoluteFill style={{background: '#000'}}>
-			<Toile dessiner={(c) => {
-				const F0 = S.fond, souffle = Math.sin(t * 1.15), R0 = F0.r * (1.06 + 0.07 * souffle), g = c.createRadialGradient(F0.cx, F0.cy, 0, F0.cx, F0.cy, R0);
-				g.addColorStop(0, F0.couleur); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, 1080, 1920);
-				Ciel(c, t, S.mode === 'silhouette' ? '#ffffff' : S.texte, F0);
-				if (S.mode === 'silhouette' && S.silhouette) {
-					const d = S.silhouette.disque;
-					if (d) {
-						const h = c.createRadialGradient(d.cx, d.cy, 0, d.cx, d.cy, d.r);
-						h.addColorStop(0, d.centre); h.addColorStop(0.82, d.bord); h.addColorStop(1, 'rgba(0,0,0,0)');
-						// la lueur de l'astre, qui respire, et deux ondes de lumière qui s'en éloignent
-						c.globalCompositeOperation = 'lighter';
-						const hl = c.createRadialGradient(d.cx, d.cy, d.r * 0.7, d.cx, d.cy, d.r * (1.55 + 0.06 * souffle)); hl.addColorStop(0, d.bord); hl.addColorStop(1, 'rgba(0,0,0,0)');
-						c.globalAlpha = 0.34 + 0.06 * souffle; c.fillStyle = hl; c.fillRect(0, 0, 1080, 1920);
-						for (let o = 0; o < 2; o++) { const u = (t / 5.2 + o / 2) % 1; c.globalAlpha = 0.22 * (1 - u) * Math.min(1, u * 6); c.strokeStyle = d.bord; c.lineWidth = 3 + 5 * (1 - u); c.beginPath(); c.arc(d.cx, d.cy, d.r * (0.98 + 0.55 * u), 0, Math.PI * 2); c.stroke(); }
-						c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
-						c.fillStyle = h; c.beginPath(); c.arc(d.cx, d.cy, d.r, 0, Math.PI * 2); c.fill();
-					}
-					// tous les points de la même couleur pleine : l'ordre de dessin ne change rien
-					const sp = disque(S.silhouette.couleur, S.taille), r = sp.width / 2;
-					for (let i = 0; i < N; i++) c.drawImage(sp, xs[i] - r, ys[i] - r);
-					return;
-				}
-				// tous les points pareils (même taille, même éclat), additionnés : rien ne cache rien
-				c.globalCompositeOperation = 'lighter'; c.globalAlpha = S.alpha;
-				const sp = S.couleurs.map((col) => grain(col)), r = S.taille;
-				// la traînée : où étaient les mêmes points un instant plus tôt (tous pareils, quelle que soit leur place dans l'espace)
-				trainee(c, [3, 2, 1].map((m) => [...places(f - m * 2), S.alpha * (0.3 - 0.07 * m) * r * r * 0.34] as [Float32Array, Float32Array, number]), S.couleurs, D.col);
-				for (let i = 0; i < N; i++) c.drawImage(sp[D.col[i]], xs[i] - r, ys[i] - r, 2 * r, 2 * r);
-				// la vague de lumière monte du bas vers le haut : elle ne regarde que la hauteur à l'écran, et le scintillement que le numéro du point
-				const yb = 1640 - ((t * 330) % 1900), rv = r * 2.5;
-				for (let i = 0; i < N; i++) { const d = Math.abs(ys[i] - yb) / 120, v = d < 1 ? (1 - d) * (1 - d) * 0.8 : 0, sc = Math.sin(i * 12.9898 + t * 2.6), e = Math.max(v, sc > 0.965 ? (sc - 0.965) * 22 : 0); if (e > 0.02) { c.globalAlpha = e; c.drawImage(sp[D.col[i]], xs[i] - rv, ys[i] - rv, 2 * rv, 2 * rv); } }
-				c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
-			}} />
-			<div style={{position: 'absolute', inset: 0, opacity: 1}}>
-				<Accroche texte={S.accroche} sous={ph.texte} sousK={ph.k} sousT={ph.dt} sousCouleur={S.texte} taille={72} sousTaille={0.74} />
-			</div>
-		</AbsoluteFill>
-	);
+	const S = useDonnees<any>('scene.json'), [h] = useState(() => delayRender('illusion'));
+	return S ? <Scene3 S0={S} pret={() => continueRender(h)} /> : <AbsoluteFill style={{background: '#efe6d6'}} />;
 };

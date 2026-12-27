@@ -23,7 +23,7 @@ def preparer(paquet):
     (C / 'minutage.json').write_text(json.dumps({'duree': 90, 'mots': []}), encoding='utf-8')
     if (P / 'medias').exists(): shutil.rmtree(P / 'medias')
     (P / 'medias').mkdir()
-    for n in ('scene.json', 'nuage.bin'): (P / 'medias' / n).write_bytes(b'{}' if n.endswith('json') else b'')
+    for n in ('scene.json', 'illusion.bin'): (P / 'medias' / n).write_bytes(b'{}' if n.endswith('json') else b'')
     if (C / 'style').exists(): shutil.rmtree(C / 'style')
     (C / 'style').mkdir()
     subprocess.run([*systeme.remotion(), 'bundle', 'src/index.ts', f'--out-dir={paquet}', '--log=error'], cwd=M, check=True)
@@ -42,7 +42,7 @@ def main():
         S = json.loads((D / 'medias' / 'scene.json').read_text(encoding='utf-8'))
         k = min(1, len(S['defi']) - 1)
         temps = [float(x) for x in tt.split(',')] if tt else [CI.meilleur_temps(D, S['defi'][k][0] + 0.4, S['defi'][k][1] - 0.2)]
-        for n in ('scene.json', 'nuage.bin'): shutil.copy(D / 'medias' / n, medias / n)
+        for n in ('scene.json', 'illusion.bin'): shutil.copy(D / 'medias' / n, medias / n)
         for t in temps:
             o = paquet / f'i{len(vignettes)}.jpg'
             subprocess.run([*systeme.remotion(), 'still', str(paquet), 'Video', str(o), f'--frame={round(t * 30)}', '--scale=0.4',

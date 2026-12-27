@@ -1,10 +1,10 @@
 # Le style « illusion » 👁 (illusions d'optique)
 
-Un défi pour les yeux et le cerveau du spectateur. Un sujet fait de points lumineux (un animal, un objet, une forme, un
-mot) ou sa silhouette pleine **tourne sur lui-même**, régulièrement. Rien à l'écran ne dit s'il tourne vers la droite ou
-vers la gauche : le cerveau choisit un sens, et peut changer d'avis quand on le force. Des phrases à l'écran guident le
-spectateur pas à pas pour qu'il fasse changer le sens. **Sans voix**, avec une musique douce calculée par l'ordinateur :
-rien à payer (ni voix, ni images, ni musique), rien de téléchargé.
+Un défi pour les yeux et le cerveau du spectateur. Un petit mobile suspendu devant un vrai décor (un animal en fil de métal,
+un zèbre en perles, un loup en carton découpé, un cube en tiges) **tourne sur lui-même**, régulièrement. Rien à l'écran ne dit
+s'il tourne vers la droite ou vers la gauche : le cerveau choisit un sens, et peut changer d'avis quand on le force. Une
+pancarte pendue à deux cordes guide le spectateur pas à pas pour qu'il fasse changer le sens. **Sans voix**, avec une musique
+douce calculée par l'ordinateur : rien à payer (ni voix, ni images, ni musique), rien de téléchargé.
 
 Ce style est **inclus dans Clap Créateur et Clap Pilote**, comme les autres : ce n'est pas une nouveauté à acheter.
 Tout est dans `outils/illusions/` (le calcul, la musique, le registre, le contrôle) et `moteur/src/formats/illusion/`
@@ -24,36 +24,45 @@ Tout est dans `outils/illusions/` (le calcul, la musique, le registre, le contr�
 
 | Famille | Ce qu'on voit | Sujets possibles |
 |---|---|---|
-| `tourne` | le sujet tourne sur lui-même autour de son axe, régulièrement, sans basculer | 83 (tous sauf le cube de Necker) |
-| `silhouette` | la silhouette pleine d'un animal ou d'un objet qui tourne sur elle-même, sur une lune ou en couleur (la plus lisible) | 63 animaux et objets |
-| `bascule` | le sujet tourne sur lui-même ET bascule (pointe en haut, de face, pointe en bas…) | 34 objets, formes, lettres |
-| `sphere` | une forme de points qui tourne (sphère, anneau, tore, cylindre, double hélice, spirale, ruban, cône) | 8 formes |
-| `necker` | le cube en fil de fer de Necker qui tourne | le cube |
-| `anneau` | un animal marche, nage, vole ou rampe en rond sur un anneau ; un véhicule roule ou vole | 52 animaux et véhicules |
+| `tourne` | une sculpture de fil ou de perles, pendue à un fil, tourne sur elle-même devant un mur | 114 (tous, sauf quelques objets trop pleins) |
+| `silhouette` | un animal ou un objet en carton découpé tourne dans un théâtre de papier (le sens se lit et se retourne le mieux) | 110 animaux et objets |
+| `anneau` | un animal marche, nage, vole ou rampe en rond sur un cerceau pendu ; un véhicule roule ou vole | 57 animaux et véhicules |
+| `bascule` | le sujet tourne sur lui-même ET bascule (pointe en haut, de face, pointe en bas…) | 45 objets, formes, lettres |
+| `sphere` | une forme de fil ou de perles qui tourne (sphère, anneau, tore, cylindre, double hélice, spirale, ruban, cône) | 8 formes |
+| `necker` | le cube de Necker, en tiges et en boules | le cube |
 
-Réserve : 48 animaux, 17 objets, 13 formes, des lettres et des mots (`mot_oui`, `mot_zen`, `lettre_a`, `chiffre_8`…, ou
-n'importe quel mot court avec `--sujet "mot:BRAVO"`, 6 signes au plus, familles `tourne` et `bascule` seulement).
-La liste : `python3 outils/illusions/sujets.py --liste`. Une planche de tous les sujets :
-`python3 outils/illusions/apercu_sujets.py planche <sortie.jpg>`.
+**La réserve : 131 sujets** (72 animaux, 39 objets, 14 formes, 6 lettres et mots), plus n'importe quel mot court avec
+`--sujet "mot:BRAVO"` (6 signes au plus, familles `tourne` et `bascule`). Un sujet se demande **en français, comme on le dit**
+(`--sujet "Poisson-clown"`, `--sujet éléphant`, `--sujet "tour Eiffel"`) ; s'il n'existe pas, `fabriquer.py` propose les plus
+proches : prends-en un, n'essaie pas d'en dessiner un. La liste : `python3 outils/illusions/sujets.py --liste`. Une planche de
+tous les sujets : `python3 outils/illusions/apercu_sujets.py planche <sortie.jpg>`.
 **Jamais de personne ni de silhouette humaine** : la réserve n'en contient pas, n'en ajoute pas.
+
+**La matière** se tire au sort avec le reste. `--matiere fil`, `perles`, `papier` (carton découpé) ou `tiges` l'impose, si
+l'utilisateur la demande : `tourne`, `bascule` et `sphere` vont en fil ou en perles, `silhouette` en carton, `anneau` dans les
+trois, `necker` en tiges. **Le décor** se choisit tout seul pour que le sujet s'en détache : six murs (plâtre, velours, terre
+cuite, boiserie verte, chêne, ardoise) pour le fil et les perles ; onze mondes de papier (la mer, la savane, la ferme, la forêt,
+la neige, le désert, le ciel, la nuit, la ville, le théâtre, le fond de l'eau) pour le carton : le loup est dans sa forêt, la
+baleine en mer.
 
 ## La chaîne et son registre
 
 Chaque compte a son registre : `donnees/comptes/<compte>/illusions-faites.json` (famille, sujet, graine, dossier,
-accroche, phrases du défi, palette, musique, date). Lis-le avec `python3 outils/illusions/registre.py donnees/comptes/<compte>`.
+accroche, phrases du défi, matière, décor, musique, date). Lis-le avec `python3 outils/illusions/registre.py donnees/comptes/<compte>`.
 - Sans `--famille` ni `--sujet`, `fabriquer.py` tire une combinaison **jamais faite sur cette chaîne**, sans répéter la
-  famille ni le sujet de la veille, en préférant ce qui a été le moins vu. C'est le cas normal.
+  famille ni le sujet de la veille, en préférant ce qui a été le moins vu, et en changeant de décor et de matière à chaque fois.
+  C'est le cas normal.
 - Impose `--famille` ou `--sujet` seulement si l'utilisateur le demande, si l'idée choisie le dit, ou pour coller au thème
   de la chaîne (une chaîne d'animaux : `--famille silhouette` ou `anneau` plus souvent).
 - Deux chaînes d'illusions du même utilisateur ont chacune leur registre et leur hasard : elles ne se ressemblent pas.
-- La graine fixe tout le reste (palette parmi 10, vitesse, angle, densité, musique parmi 4 styles, tonalité) : même
-  graine, même vidéo.
+- La graine fixe tout le reste (matière, décor, couleurs, vitesse, angle, musique parmi 4 styles, tonalité) : même graine,
+  même vidéo.
 
 ## La commande exacte
 
 ```
 python3 outils/illusions/fabriquer.py donnees/comptes/<compte>/videos/<id> --compte donnees/comptes/<compte> \
-    [--famille …] [--sujet …] [--graine …] --accroche "…" --defi "phrase 1|phrase 2|…"
+    [--famille …] [--sujet …] [--matiere …] [--graine …] --accroche "…" --defi "phrase 1|phrase 2|…"
 python3 outils/rendu.py donnees/comptes/<compte>/videos/<id>
 python3 outils/illusions/controle_illusion.py donnees/comptes/<compte>/videos/<id>
 ```
@@ -61,10 +70,10 @@ python3 outils/illusions/controle_illusion.py donnees/comptes/<compte>/videos/<i
 - `fabriquer.py` écrit tout dans le dossier de la vidéo : `plans.tsx` (toujours le même, à ne pas réécrire),
   `config.json` (`"sousTitres": "aucun"`, pas de musique du kit, couverture choisie au moment où le sujet se montre le
   plus), `voix_finale.wav` (la musique, à −14 LUFS), `minutage.json` (aucun mot), `phrases.txt`, `evenements.json`,
-  `reglages.json`, `medias/scene.json` et `medias/nuage.bin`. Il note la vidéo dans le registre. Il **refuse** la vidéo
+  `reglages.json`, `medias/scene.json` et `medias/illusion.bin`. Il note la vidéo dans le registre. Il **refuse** la vidéo
   si un contrôle échoue : texte trop long, sujet qui sort de l'image ou passe sous les textes, règle d'or, suite de
   phrases déjà utilisée sur la chaîne, accroche déjà utilisée dans les 30 dernières vidéos. Corrige et relance.
-- Calcul : 3 à 5 s (30 s environ pour une silhouette). Rendu : 1 min 10 à 1 min 30 au processeur (4 cœurs) pour 40 s.
+- Calcul : 6 à 10 s. Rendu : environ 2 minutes au processeur (4 cœurs) pour 40 s.
 - `controle_illusion.py`, après le rendu : refait les contrôles, fait `planche-secondes.jpg` (une image par seconde) et
   mesure le son. Avec `--pixels`, le vrai moteur dessine aussi la scène et son reflet, qui doivent être identiques au
   pixel près (une trentaine de secondes de plus ; à faire pour la première vidéo d'une chaîne, ou si tu as un doute).
@@ -74,7 +83,7 @@ python3 outils/illusions/controle_illusion.py donnees/comptes/<compte>/videos/<i
 1. Premier passage, sans `--accroche` ni `--defi` : `fabriquer.py <dossier> --compte <compte> [--famille …] [--sujet …]`.
    Il tire la combinaison, l'écrit dans `reglages.json` (`famille`, `sujet`, `graine`, `sens`) et la note au registre.
 2. Écris l'accroche et le défi pour ce sens (voir plus bas).
-3. Second passage, **dans le même dossier**, en redonnant les trois valeurs lues :
+3. Second passage, **dans le même dossier**, en redonnant les trois valeurs lues (et `--matiere` si tu l'avais imposée) :
    `fabriquer.py <dossier> --compte <compte> --famille <famille> --sujet <sujet> --graine <graine> --accroche "…" --defi "…"`.
    Refaire la même vidéo est permis (le registre remplace la ligne de ce dossier). Sans `--graine`, un autre tirage
    pourrait changer le sens si une autre illusion a été faite entre-temps.
@@ -91,15 +100,15 @@ sujet est le plus bas à l'écran, c'est-à-dire devant, il va du côté écrit.
 
 ## Le début
 
-- **Image 0** : le sujet tourne déjà, et le défi est écrit en haut (3 lignes au plus, environ 45 signes), compris sans le son.
+- **Image 0** : le sujet est là, sous son meilleur jour (de profil pour un animal), il tourne déjà, et le défi est écrit en haut (3 lignes au plus, environ 45 signes), compris sans le son.
 - **L'accroche** est une invitation à essayer : « Tu peux changer le sens avec ta tête. », « Ton cerveau peut-il gagner ? », « Ce dauphin nage dans quel sens ? ». Jamais un chiffre inventé (« 90 % des gens… »), jamais la même d'une vidéo à l'autre sur la chaîne (refusée dans les 30 dernières), ni d'une chaîne à l'autre.
 - **Juste après** : la première consigne, qui guide le regard.
 - **Leviers** : `orgueil`, `satisfaction`. **Le piège** : un défi qu'on ne comprend pas sans relire.
 
 ## Écrire l'accroche et le défi
 
-L'accroche (`--accroche`) reste en haut pendant toute la vidéo ; les phrases du défi (`--defi`, séparées par `|`)
-apparaissent l'une après l'autre dessous, chacune pile sur le mouvement (un quart de tour, ou un huitième d'anneau), avec
+L'accroche (`--accroche`) reste en haut pendant toute la vidéo ; les phrases du défi (`--defi`, séparées par `|`) sont les
+feuilles d'une pancarte : la première descend au bout de ses cordes, puis chaque feuille se soulève et laisse voir la suivante, chacune pile sur le mouvement (un quart de tour, ou un huitième d'anneau), avec
 une note de musique au même instant. Chacune reste au moins 5 s, et la deuxième (« change de sens », la plus dure) 6,5 s
 au moins.
 
@@ -131,8 +140,8 @@ Comme la conversation SMS « à lire » : **aucune voix, rien à payer, montage 
 - `nouvelle_video` : crée la vidéo (`style` = `illusion`, `sans_voix` = true, et `duree` = `courte` quelle que soit la durée
   choisie par le compte : une illusion fait 25 à 50 s, selon son défi), fais le premier passage de `fabriquer.py` (voir « Le sens »),
   puis écris 3 accroches (`accroches` = [{texte, image, mecanisme, conseille}]) : trois couples accroche + défi différents
-  (par exemple joueur, calme, mystérieux), tous justes pour ce sens, avec dans `image` ce qu'on verra (« Silhouette d'un renard
-  sur une lune rose, qui tourne sur lui-même »). Aucun fait à vérifier, aucune recherche. Pour celle que tu conseilles
+  (par exemple joueur, calme, mystérieux), tous justes pour ce sens, avec dans `image` ce qu'on verra (« Un renard en carton découpé
+  qui tourne sur lui-même dans une forêt de papier »). Aucun fait à vérifier, aucune recherche. Pour celle que tu conseilles
   (`accroche_choisie`), écris `texte` = [{phrase, image}] (l'accroche, puis chaque phrase du défi ; dans `image`, ce que fait
   le sujet à ce moment). **Pas de `prix_voix`** : il n'y a pas de version lue. Pas de `texte_joue.txt`, pas
   d'`outils/ecriture.py`, pas d'`outils/voix.py`. Puis, dans la même demande, le travail de `monter` :
@@ -162,11 +171,11 @@ N'utilise pas `outils/rendu.py --sans-musique` pour ce style : la musique d'une 
 ## La règle d'or (sinon l'illusion casse)
 
 Projection sans perspective ; aucune taille, aucun éclat, aucune couleur ni aucun ordre de dessin qui dépende de la
-profondeur ; rien ne cache rien. Elle est garantie par construction : le dessin (`moteur/src/formats/illusion/nuage.tsx`)
-ne reçoit jamais la profondeur, et `controle_illusion.py` vérifie le fichier de données, le code du dessin, et que le
+profondeur : les fils sont soudés là où ils se croisent, l'ombre est celle du mobile entier sur le mur. Elle est garantie par
+construction : le dessin (`moteur/src/formats/illusion/`) ne reçoit jamais la profondeur, et `controle_illusion.py` vérifie le fichier de données, le code du dessin, et que le
 sujet vu dans un miroir, tournant dans l'autre sens, tombe exactement aux mêmes pixels. **Ne la contourne jamais** : pas
-d'ombre, pas de brouillard, pas de points plus gros devant, pas de tri, pas de flou, pas de dessin ajouté par-dessus le
-sujet, pas de `plans.tsx` réécrit à la main.
+d'ombre d'une patte sur l'autre, pas de brouillard, pas de fil plus gros devant, pas de tri, pas de flou, pas de dessin ajouté
+par-dessus le sujet, pas de `plans.tsx` réécrit à la main.
 
 ## Les règles
 
@@ -174,12 +183,13 @@ sujet, pas de `plans.tsx` réécrit à la main.
   notes longues ou boîte à musique, une note d'accent pile à chaque phrase. Le son du style ne sait pas faire de bruit de
   pas, et le contrôle le vérifie.
 - Pas d'effet stroboscopique ni de clignotement : le mouvement est régulier et continu.
+- **Jamais de lueur, de halo ni de rayon** : la beauté vient de la matière (le métal, les perles, le carton) et du vrai décor.
 - Durée : 35 à 50 s. La vidéo fait un nombre entier de tours quand ça n'ajoute pas plus de 4 s : elle boucle sans à-coup.
 - Une seule illusion par jour dans la même famille ; le tirage varie les familles d'un jour à l'autre.
-- Les sujets marqués faibles (grenouille, voiture, montre, chauve-souris, « WOW » : `FAIBLES` dans `sujets.py`) ne sont
-  jamais tirés au hasard : seulement si l'utilisateur les demande.
-- Après le rendu et la validation, `medias/nuage.bin` (0,2 à 15 Mo) peut être effacé : la même commande avec la même
-  graine le refait à l'identique.
+- Les sujets moins parlants (le rat, la souris, la tortue, « WOW »… : `FAIBLES` dans `sujets.py`) ne sont jamais tirés au
+  hasard : seulement si l'utilisateur les demande.
+- Une vidéo préparée avant la version 3.34 (`medias/nuage.bin`) se monte toujours, en perles ; pour lui donner le nouveau
+  dessin, refais le second passage de `fabriquer.py`.
 
 ## Les pièges
 
@@ -187,12 +197,10 @@ sujet, pas de `plans.tsx` réécrit à la main.
   `reglages.json` et redonne `--graine` au second passage.
 - **Le texte trop long** : `fabriquer.py` refuse au-delà de 3 lignes d'accroche ou 2 lignes par phrase. Raccourcis ; ne
   réduis pas la taille.
-- **L'anneau** : le sujet est petit et vu un peu d'en haut, le fond reste très sombre ; un sujet haut (pingouin, méduse)
-  paraît à côté de son anneau sur les bords. La silhouette et « tourne » se lisent mieux : préfère-les pour une première
-  vidéo ou une couverture.
-- **Un mot qui tourne** ne se lit que de face ; la moitié du temps, c'est une bande de points. À garder pour des chaînes
-  qui jouent avec les mots.
-- **Les formes (sphere)** : leurs bandes de couleur se voient peu.
+- **L'anneau** : le sujet est plus petit et vu un peu d'en haut. La silhouette et « tourne » se lisent mieux : préfère-les pour
+  une première vidéo ou une couverture.
+- **Un mot qui tourne** ne se lit que de face, un tour sur deux il est à l'envers. À garder pour des chaînes qui jouent avec
+  les mots.
 - **Les gros quadrupèdes** (ours, hippopotame, cochon) se ressemblent un peu : varie avec d'autres animaux.
 - **La police Inter** sert à mesurer la longueur des textes (celle de l'ordinateur, sinon celle du kit) ; sans elle, la
   longueur est estimée largement.

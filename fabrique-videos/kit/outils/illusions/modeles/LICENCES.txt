@@ -1,0 +1,63 @@
+Clap, style « illusion » : les modèles en volume de ce dossier (.npz)
+
+Tous sont libres de droits. Il n'y a rien à citer dans une vidéo : la licence CC0 1.0 (domaine public) ne le demande pas.
+https://creativecommons.org/publicdomain/zero/1.0/deed.fr
+
+1. Modelés pour Clap (33) : abeille, ampoule, ancre, bougeoir, cactus, chaise, champignon, cloche, coccinelle, coeur, couronne, ecureuil, escargot, flamant, girafe, globe, herisson, hibou, hippocampe, kangourou, lion, meduse, montgolfiere, montre, pieuvre, roi, sablier, sapin, tasse, theiere, tortuemer, tourechecs, toureiffel.
+
+2. Venus d'OpenGameArt.org, licence CC0 1.0, simplifiés et mis au même format. Merci à leurs auteurs : Bitiquinho, br-n518, CDmir, Clint Bellanger, ege, Gary Monsey, Heathal, Light Game Studio, lyndon, Lyndon Daniels, Manicaeks, methodical pixel, Micket, MonoTone, mujtaba-io, noway, pickentcode, pistachio, quaternius, RayB2, rubberduck, STKRudy85, syncopika, Teh_Bucket, tomek, ultr4vis1tor, WeaponGuy, weirdybeardyman, yd.
+
+- chevre : « 3D goat animation for game », de tomek, https://opengameart.org/content/3d-goat-animation-for-game
+- piano : « 3D Piano Model », de pickentcode, https://opengameart.org/content/3d-piano-model
+- hirondelle, poussin, renard : « 5 Low poly animals », de quaternius, https://opengameart.org/content/5-low-poly-animals
+- albertosaure : « Albertosaurus », de Manicaeks, https://opengameart.org/content/albertosaurus
+- chat, chien, loup, aigle, piranha : « Animated Animales Low Poly », de quaternius, https://opengameart.org/content/animated-animales-low-poly
+- dauphin, poisson, clown, raie, requin, baleine : « Animated Fish », de quaternius, https://opengameart.org/content/animated-fish
+- oiseau : « Bird (Yellow-Billed Shrike) », de pistachio, https://opengameart.org/content/bird-yellow-billed-shrike
+- diplodocus : « Brontosaurus », de WeaponGuy, https://opengameart.org/content/brontosaurus
+- papillon : « Butterfly (animated) », de CDmir, https://opengameart.org/content/butterfly-animated
+- chameau : « Camel basemesh », de noway, https://opengameart.org/content/camel-basemesh
+- cavalier, dame : « Chess Pieces », de Clint Bellanger, https://opengameart.org/content/chess-pieces-0
+- poule : « Chicken (animated) », de CDmir, https://opengameart.org/content/chicken-animated
+- guitare : « Classical Guitar », de MonoTone, https://opengameart.org/content/classical-guitar
+- cobra : « Cobra », de Micket, https://opengameart.org/content/cobra-0
+- crabe : « Crab low poly animated 3d model », de methodical pixel, https://opengameart.org/content/crab-low-poly-animated-3d-model
+- crocodile : « Crocodile », de br-n518, https://opengameart.org/content/crocodile-0
+- parapluie : « Cute Umbrella », de ege, https://opengameart.org/content/cute-umbrella
+- biche : « Deer Female », de CDmir, https://opengameart.org/content/deer-female
+- dragon : « Dragon », de Bitiquinho, https://opengameart.org/content/dragon
+- rat : « Evil Giant Rat », de CDmir, https://opengameart.org/content/evil-giant-rat
+- gardon : « Fish (Animated) », de CDmir, https://opengameart.org/content/fish-animated
+- grenouille : « Frog low poly animated 3d model », de methodical pixel, https://opengameart.org/content/frog-low-poly-animated-3d-model
+- gorille : « Gorilla (male) », de Micket, https://opengameart.org/content/gorilla-male
+- hippopotame : « Hippo », de Micket, https://opengameart.org/content/hippo
+- avion : « Jet airplane », de weirdybeardyman, https://opengameart.org/content/jet-airplane
+- biplan : « Low poly biplane airplane model », de mujtaba-io, https://opengameart.org/content/low-poly-biplane-airplane-model
+- elephant : « low poly elephant model », de syncopika, https://opengameart.org/content/low-poly-elephant-model
+- cle : « Low poly key », de yd, https://opengameart.org/content/low-poly-key
+- phare : « Low-Poly Lighthouse Scene », de ultr4vis1tor, https://opengameart.org/content/low-poly-lighthouse-scene
+- triceratops : « Low Spec Triceratops », de pistachio, https://opengameart.org/content/low-spec-triceratops
+- cheval, vache, lama, cochon, carlin, mouton, zebre, galop : « LowPoly Animated Farm Animal Pack », de quaternius, https://opengameart.org/content/lowpoly-animated-farm-animal-pack
+- velo, voiture : « LowPoly Public Transport », de quaternius, https://opengameart.org/content/lowpoly-public-transport
+- troismats, drakkar, voilier, paquebot : « LowPoly Ship Pack », de quaternius, https://opengameart.org/content/lowpoly-ship-pack
+- frelon : « Modified Wasp », de Gary Monsey, https://opengameart.org/content/modified-wasp
+- souris : « Mouse basemesh », de noway, https://opengameart.org/content/mouse-basemesh
+- cerf : « Old Deer Male », de CDmir, https://opengameart.org/content/old-deer-male
+- moulin : « old windmill », de yd, https://opengameart.org/content/old-windmill
+- pingouin : « Pinguin (low poly) », de STKRudy85, https://opengameart.org/content/pinguin-low-poly
+- lapin, lievre : « Rabbit », de CDmir, https://opengameart.org/content/rabbit-0
+- corbeau : « Raven », de Teh_Bucket, https://opengameart.org/content/raven-0
+- vachereelle : « Realtime Rancher's 3D Model Pack », de lyndon, https://opengameart.org/content/realtime-ranchers-3d-model-pack
+- fusee : « Retro Toy Rocket », de RayB2, https://opengameart.org/content/retro-toy-rocket
+- canard : « Rigged Duck », de weirdybeardyman, https://opengameart.org/content/rigged-duck
+- grandcheval : « Rigged Horse », de Lyndon Daniels, https://opengameart.org/content/rigged-horse
+- coq : « Rooster (Animated) », de CDmir, https://opengameart.org/content/rooster-animated
+- serpent : « Snake low poly animated 3d model », de methodical pixel, https://opengameart.org/content/snake-low-poly-animated-3d-model
+- telescope : « Telescope Dob », de Light Game Studio, https://opengameart.org/content/telescope-dob
+- tigre : « Tiger », de Micket, https://opengameart.org/content/tiger
+- trompette : « Trumpet », de Teh_Bucket, https://opengameart.org/content/trumpet
+- tortue : « Turtle », de Heathal, https://opengameart.org/content/turtle-0
+- soucoupe : « UFO », de RayB2, https://opengameart.org/content/ufo-2
+- chauvesouris : « Vampire Bat (Animated) », de rubberduck, https://opengameart.org/content/vampire-bat-animated
+- ours : « White Bear (Low poly) », de STKRudy85, https://opengameart.org/content/white-bear-low-poly
+- rhinoceros : « White Rhinoceros », de Micket, https://opengameart.org/content/white-rhinoceros

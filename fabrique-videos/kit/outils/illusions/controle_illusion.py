@@ -4,17 +4,15 @@
   python3 outils/illusions/controle_illusion.py <dossier> [--pixels]
 
 Vérifie :
-1. la RÈGLE D'OR (rien ne trahit la profondeur) :
-   a. le fichier du dessin ne contient, par image et par partie, que les deux lignes de x et y à l'écran (pas de profondeur) ;
-      chaque point a une couleur fixe pour toute la vidéo, et tous ont la même taille et le même éclat ;
-   b. le code du dessin (moteur/src/formats/illusion/nuage.tsx) n'a ni perspective, ni tri, ni flou, ni ombre, et
-      additionne les points (« lighter ») ou les peint tous d'une même couleur (silhouette) : l'ordre ne compte pas ;
-   c. pour les familles où l'objet tourne sur lui-même (tourne, bascule, necker, sphere, silhouette) : on refait la scène
-      « reflet » (le sujet vu dans un miroir, qui tourne dans l'autre sens, vu d'en dessous) ; chaque point doit tomber
-      au même pixel, à chaque image contrôlée. Les deux lectures sont alors exactement aussi vraies l'une que l'autre ;
+1. la RÈGLE D'OR (rien ne trahit la profondeur, donc rien ne dit dans quel sens ça tourne) :
+   a. le fichier du dessin ne contient, par image, que les deux lignes qui donnent x et y à l'écran (pas de profondeur) ;
+   b. le code du dessin (moteur/src/formats/illusion/) n'a ni perspective, ni tri : un point de l'écran ne sait que la distance
+      du brin le plus proche (les fils sont soudés là où ils se croisent), et les perles se posent dans un ordre tiré au hasard,
+      le même à toutes les images ;
+   c. on refait la scène « reflet » (le sujet vu dans un miroir, qui tourne dans l'autre sens, vu d'en dessous) : elle doit
+      donner au dessin exactement les mêmes nombres. Les deux lectures sont alors aussi vraies l'une que l'autre ;
    d. avec --pixels : on fait dessiner par le vrai moteur vidéo deux images de la scène et de son reflet (profondeur
-      inversée) ; sous le bloc de textes, elles doivent être identiques au pixel près (le lissage des lettres, lui, peut
-      varier d'un lancement à l'autre : il ne dit rien de la profondeur) ;
+      inversée) ; sous les textes, elles doivent être identiques au pixel près ;
 2. rien ne sort de l'image et rien ne passe sous les textes, à aucune image ;
 3. les textes : l'accroche tient sur 3 lignes au plus, chaque phrase du défi sur 2 lignes, aucun mot coupé, chaque phrase
    reste au moins 4,5 s ;
@@ -26,7 +24,7 @@ import numpy as np
 ICI = pathlib.Path(__file__).resolve().parent; RACINE = ICI.parents[1]
 sys.path.insert(0, str(RACINE / 'outils')); sys.path.insert(0, str(ICI))   # le dossier du style d'abord : son.py est le sien
 
-TSX = RACINE / 'moteur' / 'src' / 'formats' / 'illusion' / 'nuage.tsx'
+DESSIN = RACINE / 'moteur' / 'src' / 'formats' / 'illusion'
 LARGEUR_ACCROCHE, LARGEUR_DEFI = 924, 960
 _police = {}
 
@@ -68,89 +66,73 @@ def lignes(texte, taille, largeur=None):
     return n
 
 
-def bas_des_textes(n_accroche, n_defi):
-    """Le bas (en pixels) du bloc de textes en haut de l'image (voir Accroche dans moteur/src/formats/illusion/commun.tsx)."""
-    return 184 + 12 + n_accroche * 72 * 1.12 + 22 + n_defi * round(72 * 0.74) * 1.1 * 1.12   # 1,12 : le petit rebond d'apparition
+def places(n_accroche, n_defi):
+    """Où vont les textes (en points de l'écran) : l'accroche et le panneau du défi, [haut, hauteur, nombre de lignes], et le bas du tout."""
+    y, h = 196, {1: 112, 2: 200, 3: 262}.get(n_accroche, 262); yd, hd = y + h + 42, n_defi * 62 + 46; return {'titre': [y, h, n_accroche], 'defi': [yd, hd, n_defi], 'bas': yd + hd + 10}
 
 
 def lire(D):
-    S = json.loads((D / 'medias' / 'scene.json').read_text(encoding='utf-8')); b = (D / 'medias' / 'nuage.bin').read_bytes()
-    N, P, F = S['n'], S['parties'], S['images']
-    attendu = N * 12 + F * P * 32 + 2 * N
-    pts = np.frombuffer(b, '<f4', N * 3, 0).reshape(N, 3).astype(float)
-    poses = np.frombuffer(b, '<f4', F * P * 8, N * 12).reshape(F, P, 8).astype(float)
-    part = np.frombuffer(b, np.uint8, N, N * 12 + F * P * 32).astype(int); col = np.frombuffer(b, np.uint8, N, N * 12 + F * P * 32 + N).astype(int)
-    return S, pts, poses, part, col, len(b) == attendu
+    """-> (la scène, poses K×N×3, phase de chaque image, lignes images×8, le fichier a-t-il la bonne taille)"""
+    S = json.loads((D / 'medias' / 'scene.json').read_text(encoding='utf-8'))
+    if S.get('version', 0) < 3: sys.exit("Cette vidéo a été préparée par une ancienne version de Clap : elle se monte toujours, mais pour la contrôler, prépare-la de nouveau (outils/illusions/fabriquer.py).")
+    b = (D / 'medias' / 'illusion.bin').read_bytes(); K, N, F = S['poses'], S['n'], S['images']; a = K * N * 12
+    attendu = a + F * 36 + N + (-N % 4) + S['rangs'] * 8 + S['faces'] * 12 + S['aretes'] * 8
+    if len(b) != attendu: return S, None, None, None, False
+    return S, np.frombuffer(b, '<f4', K * N * 3, 0).reshape(K, N, 3).astype(float), np.frombuffer(b, '<f4', F, a).astype(float), np.frombuffer(b, '<f4', F * 8, a + F * 4).reshape(F, 8).astype(float), True
 
 
-def positions(pts, lignes_, part):
-    Ph = np.hstack([pts, np.ones((len(pts), 1))])
-    return np.stack([np.einsum('ij,ij->i', Ph, lignes_[part, :4]), np.einsum('ij,ij->i', Ph, lignes_[part, 4:])], 1)
+def positions(P, phase, lignes_, f):
+    """Où tombe chaque point à l'écran, à l'image f : exactement ce que fait le dessin."""
+    q = phase[f]; k = int(q) % len(P); w = q - int(q); X = P[k] if w < 1e-6 else P[k] * (1 - w) + P[(k + 1) % len(P)] * w; g = lignes_[f]
+    return np.stack([X @ g[:3] + g[3], X @ g[4:7] + g[7]], 1)
 
 
 def meilleur_temps(D, t0, t1):
     """Le moment entre t0 et t1 où le sujet se montre le plus (la plus grande étendue à l'écran) : vu de profil plutôt
     que de face ou par la tranche. Sert pour la couverture et les planches."""
-    S, pts, poses, part, col, _ = lire(pathlib.Path(D))
-    garde = part != (S['parties'] - 1) if S['famille'] == 'anneau' else np.ones(len(part), bool)
-    meilleur, tb = -1, t0
+    S, P, phase, lg, _ = lire(pathlib.Path(D)); meilleur, tb = -1, t0
     for f in range(int(t0 * 30), min(S['images'] - 1, int(t1 * 30)) + 1, 3):
-        p = positions(pts[garde], poses[f], part[garde]); w, h = p.max(0) - p.min(0)
+        p = positions(P, phase, lg, f); w, h = p.max(0) - p.min(0)
         if w * h > meilleur: meilleur, tb = w * h, f / 30
     return round(tb, 3)
 
 
 def code_du_dessin():
     """Le code du dessin ne doit rien pouvoir tirer de la profondeur."""
-    s = TSX.read_text(encoding='utf-8'); code = re.sub(r'//.*', '', s)
-    interdits = [m for m in ('perspective', '.sort(', 'filter', 'shadow', 'blur', 'Math.hypot', 'lg[k + 8]') if m in code]
-    ok = not interdits and "globalCompositeOperation = 'lighter'" in code and 'lg[k + 2] * z' in code and 'lg[k + 6] * z' in code
-    return ok, interdits
+    code = '\n'.join(re.sub(r'/\*.*?\*/|//[^\n]*', '', f.read_text(encoding='utf-8'), flags=re.S) for f in sorted(DESSIN.glob('*.ts*')))
+    interdits = [m for m in ('perspective', '.sort(', 'zIndex', 'profondeur') if m in code]
+    return not interdits and 'projeter(' in code, interdits
 
 
-def verifier_donnees(D, images_controle=12):
-    D = pathlib.Path(D); erreurs = []; notes = []
-    S, pts, poses, part, col, taille_ok = lire(D)
-    if not taille_ok: erreurs.append('fichier nuage.bin de taille inattendue')
-    if poses.shape[2] != 8: erreurs.append('le dessin reçoit autre chose que les deux lignes x et y')
-    if col.max() > 3: erreurs.append('indice de couleur inconnu')
+def verifier_donnees(D, images_controle=16):
+    D = pathlib.Path(D); erreurs = []; notes = []; S, P, phase, lg, taille_ok = lire(D)
+    if not taille_ok: return {'ok': False, 'erreurs': ['fichier illusion.bin de taille inattendue'], 'notes': [], 'resume': 'Contrôle : ÉCHEC.', 'haut': 0, 'cadre': None}
     ok_code, interdits = code_du_dessin()
     if not ok_code: erreurs.append(f'code du dessin non conforme (interdits trouvés : {interdits})')
-    # 1c. le reflet exact, pour les familles où l'objet tourne sur lui-même
-    fam = S['famille']; ecart_reflet = None
-    if fam in ('tourne', 'bascule', 'necker', 'sphere', 'silhouette'):
-        import familles as FA
-        R = json.loads((D / 'reglages.json').read_text(encoding='utf-8'))
-        R2 = dict(R); R2['sens'] = -R['sens']; R2['elevation'] = -R.get('elevation', 0.0); R2['bascule_sens'] = -R.get('bascule_sens', 1)
-        A = FA.Scene(fam, S['sujet'], R); B = FA.Scene(fam, S['sujet'], R2)
-        B.P = B.P * np.array([1, 1, -1.0]); B.centre = A.centre * np.array([1, 1, -1.0])
-        for X in (A, B): X.echelle, X.cx, X.cy = 1.0, 0.0, 0.0
-        ecart_reflet = 0.0
-        for k in np.linspace(0, S['images'] - 1, images_controle).astype(int):
-            t = k / FA.FPS
-            ecart_reflet = max(ecart_reflet, float(np.abs(A.ecran(t) - B.ecran(t)).max()) * S['echelle'])
-            if k == images_controle // 2 and float(np.abs(A.profondeur(t) + B.profondeur(t)).max()) > 1e-6:
-                erreurs.append('le reflet n\'a pas la profondeur inversée (contrôle sans objet)')
-        if ecart_reflet > 0.05: erreurs.append(f'le reflet ne tombe pas au même pixel (écart {ecart_reflet:.3f} px)')
-        notes.append(f'reflet exact : écart max {ecart_reflet:.4f} px sur {images_controle} images')
-    else:
-        notes.append("reflet : garanti par le dessin sans profondeur (contrôles a, b et, avec --pixels, d)")
+    # 1c. le reflet exact : la même scène, lue dans l'autre sens, donne les mêmes nombres au dessin
+    import familles as FA
+    R = json.loads((D / 'reglages.json').read_text(encoding='utf-8')); A = FA.Scene(S['famille'], S['sujet'], R); A.boucler((S['images'] - 1) / FA.FPS); A.echelle, A.cx, A.cy = 1.0, 0.0, 0.0; B = A.reflet(); ecart = fidele = 0.0; tourner = lambda x: min(abs(x) % S['poses'], -abs(x) % S['poses'])   # le pas de la bête revient à son début
+    for k in np.linspace(0, S['images'] - 1, images_controle).astype(int):
+        t = k / FA.FPS; a = A.lignes(t); ecart = max(ecart, float(np.abs(a - B.lignes(t)).max()) * S['echelle'], tourner(A.phase(t) - B.phase(t))); g = lg[k]
+        fidele = max(fidele, float(np.abs(a[[0, 1, 2, 4, 5, 6]] * S['echelle'] - g[[0, 1, 2, 4, 5, 6]]).max()), tourner(A.phase(t) - phase[k]))
+        if float(np.abs(A.profondeur(t) + B.profondeur(t)).max()) > 1e-6: erreurs.append("le reflet n'a pas la profondeur inversée (contrôle sans objet)"); break
+    if ecart > 0.01: erreurs.append(f'le reflet ne tombe pas au même endroit (écart {ecart:.3f})')
+    if fidele > 0.05: erreurs.append(f'le fichier du dessin ne correspond pas aux réglages (écart {fidele:.3f})')
+    notes.append(f'reflet exact : écart {ecart:.4f} sur {images_controle} images')
     # 2. le cadre
-    haut = bas_des_textes(lignes(S['accroche'], 72), max(lignes(p[2], 53) for p in S['defi']))
-    lo = np.array([1e9, 1e9]); hi = -lo; r = S['taille'] + (2 if S['mode'] == 'silhouette' else 3)
-    for k in range(0, S['images'], 2):
-        p = positions(pts, poses[k], part); lo = np.minimum(lo, p.min(0)); hi = np.maximum(hi, p.max(0))
-    if lo[0] - r < 20 or hi[0] + r > 1060: erreurs.append(f'le sujet sort sur les côtés (x de {lo[0]:.0f} à {hi[0]:.0f})')
-    if hi[1] + r > 1890: erreurs.append(f'le sujet sort en bas (y max {hi[1]:.0f})')
-    if lo[1] - r < haut: erreurs.append(f'le sujet passe sous les textes (y min {lo[1]:.0f}, textes jusqu\'à {haut:.0f})')
-    notes.append(f'cadre : x {lo[0]:.0f}–{hi[0]:.0f}, y {lo[1]:.0f}–{hi[1]:.0f} (textes jusqu\'à {haut:.0f})')
+    haut = S['textes']['bas']; lo = np.array([1e9, 1e9]); hi = -lo; r = S['gros'] * (1.0 if S['matiere'] in ('perles', 'tiges') else 0.5) + 2; Q = P[:, ::max(1, S['n'] // 1500)]
+    for k in range(0, S['images'], 2): p = positions(Q, phase, lg, k); lo, hi = np.minimum(lo, p.min(0)), np.maximum(hi, p.max(0))
+    if lo[0] - r < 40 or hi[0] + r > 1040: erreurs.append(f'le sujet sort sur les côtés (x de {lo[0]:.0f} à {hi[0]:.0f})')
+    if hi[1] + r > 1640: erreurs.append(f'le sujet descend trop bas (y max {hi[1]:.0f})')
+    if lo[1] - r < haut: erreurs.append(f"le sujet passe sous les textes (y min {lo[1]:.0f}, textes jusqu'à {haut:.0f})")
+    notes.append(f"cadre : x {lo[0]:.0f}–{hi[0]:.0f}, y {lo[1]:.0f}–{hi[1]:.0f} (textes jusqu'à {haut:.0f})")
     # 3. les textes
     na = lignes(S['accroche'], 72)
     if na > 3: erreurs.append(f'accroche sur {na} lignes')
     for t0, t1, p in S['defi']:
         n = lignes(p, 53)
         if n > 2: erreurs.append(f'phrase trop longue ({n} lignes) : {p}')
-        if t1 - t0 < 4.5 - 1e-6: erreurs.append(f'phrase trop courte à l\'écran ({t1 - t0:.1f} s) : {p}')
+        if t1 - t0 < 4.5 - 1e-6: erreurs.append(f"phrase trop courte à l'écran ({t1 - t0:.1f} s) : {p}")
     # 4. aucun bruit de pas
     import son
     ev = json.loads((D / 'evenements.json').read_text(encoding='utf-8')) if (D / 'evenements.json').exists() else {}
@@ -167,8 +149,8 @@ def pixels(D, temps=(0.4, 0.73)):
     D = pathlib.Path(D).resolve(); rendu.preparer_moteur(D); M = RACINE / 'moteur'
     paquet = pathlib.Path(tempfile.mkdtemp(prefix='clap-reflet-'))
     subprocess.run([*systeme.remotion(), 'bundle', 'src/index.ts', f'--out-dir={paquet}', '--log=error'], cwd=M, check=True)
-    nb = next(paquet.rglob('nuage.bin'))
-    S, pts, poses, part, col, _ = lire(D); F = S['images']
+    nb = next(paquet.rglob('illusion.bin'))
+    S, P, phase, lg, _ = lire(D); F = S['images']; brut = nb.read_bytes(); k = S['poses'] * S['n'] * 12
     images = [int(F * x) for x in temps]
     def still(nom):
         out = []
@@ -178,8 +160,8 @@ def pixels(D, temps=(0.4, 0.73)):
             out.append(np.asarray(Image.open(o).convert('RGB'), int))
         return out
     a = still('scene')
-    p2 = pts.copy(); p2[:, 2] *= -1; q2 = poses.copy(); q2[:, :, 2] *= -1; q2[:, :, 6] *= -1
-    nb.write_bytes(p2.astype('<f4').tobytes() + q2.astype('<f4').tobytes() + part.astype(np.uint8).tobytes() + col.astype(np.uint8).tobytes())
+    P2 = P.copy(); P2[:, :, 2] *= -1; g2 = lg.copy(); g2[:, [2, 6]] *= -1
+    nb.write_bytes(P2.astype('<f4').tobytes() + brut[k:k + F * 4] + g2.astype('<f4').tobytes() + brut[k + F * 36:])
     b = still('reflet')
     # on compare le dessin, sous le bloc de textes (le lissage des lettres peut varier d'un lancement à l'autre)
     h = int(verifier_donnees(D)['haut']) + 1

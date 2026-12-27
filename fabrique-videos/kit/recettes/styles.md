@@ -31,7 +31,7 @@ Le client a choisi des `styles` : propose surtout ceux-là, en les alternant (ja
 | `course` | 🏁 La course éliminatoire | des billes-drapeaux dans une arène qui cède, la dernière gagne | **sans voix**, sans sujet, calculé |
 | `descente` | 🎲 La grande descente | on mise sur une couleur, un fruit ou un pays, puis tous dévalent un parcours d'obstacles | **sans voix**, sans sujet, calculé ; 6 coureurs, 8 décors, 3 règles |
 | `fondhypnotique` | 🌀 Histoire sur fond hypnotique | l'histoire racontée en haut, une animation apaisante en bas |  |
-| `illusion` | 👁 Illusions d'optique | un sujet en points lumineux tourne ; le défi : le voir tourner dans l'autre sens | **sans voix**, sans sujet, calculé |
+| `illusion` | 👁 Illusions d'optique | un petit mobile de fil, de perles ou de carton tourne ; le défi : le voir tourner dans l'autre sens | **sans voix**, sans sujet, calculé |
 | `presentateur` | 🧑‍🏫 Le présentateur | le personnage de la chaîne explique et montre les exemples au tableau | le personnage créé par le client |
 | `intrus` | 🔍 Trouve l'intrus | une grille d'émojis tous pareils sauf un, ou deux scènes avec des différences | jeu |
 | `objets` | 🗣 Les objets qui parlent | un objet de la maison raconte sa vie, avec humour et des faits vrais |  |
