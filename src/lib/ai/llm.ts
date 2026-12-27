@@ -18,6 +18,7 @@ import type { z } from "zod";
 import { balance, claimOperationRecovery, cleDeRelance, finishOperationRecovery, saveProviderReceipt, DemandeChangee, EUR, existingOperation, reponseDejaPayee, operationPending, recordUsage, release, requestHash, reserve, saveOperationResult, settleUncertain } from "../billing";
 import {AgentBoundStop,beforeAgentTextAttempt} from './request-bounds';
 import { assertAiAllowed, currentUserHasAiCredits } from "./access";
+import { placeSousLePlafondDeLEssai } from "./plafond-essai";
 import { PermanentError, UserFacingError } from "../jobs";
 import { activeProviderKey, aiAvailability, FX_SAFETY, priceFor, requirePrice, routeFor, TEXT_MODEL_LIMITS, usdToEur, type TaskId } from "./config";
 import { contentLang, L, uiLang } from "../i18n-server";
@@ -1618,7 +1619,10 @@ export async function appelNatif(a: AppelNatif): Promise<ReponseNative> {
   const effort = mapEffort("anthropic", a.model, a.effort) ?? "medium";
   const demande = { model: a.model, max_tokens: a.maxTokens, system, messages: a.messages };
   const compte = mesureDesAppels.compter ? async () => mesureDesAppels.compter!({ ...demande, tools: a.tools.filter((t) => !(t as { defer_loading?: boolean }).defer_loading) }) : () => compterNatif({ model: a.model, system, messages: a.messages, tools: a.tools });
-  const detail = await maxCostDetail(a.model, demande, undefined, compte);
+  let detail = await maxCostDetail(a.model, demande, undefined, compte);
+  // L'essai d'un propriétaire, près de son plafond : moins de place pour cette réponse, au lieu d'un arrêt au milieu de la conversation.
+  const place = placeSousLePlafondDeLEssai(detail);
+  if (place < demande.max_tokens) { demande.max_tokens = place; const lus = detail.jetonsComptes; detail = await maxCostDetail(a.model, demande, undefined, async () => lus); }
   sousLePlafond(call, detail, studio);
   if (mesureDesAppels.repondre) return mesureDesAppels.repondre({ tache: call.task, promptKey: a.promptKey, detail, plafondDeLAppel: currentTrace().costCapMicro ?? null, refus: null }) as ReponseNative;
   const reservation = reserve(a.userId, detail.totalMicro, { ...operation, provider: "anthropic", model: a.model, jobId: a.jobId, studio });
@@ -1650,7 +1654,7 @@ export async function appelNatif(a: AppelNatif): Promise<ReponseNative> {
     const status = (e as { status?: unknown })?.status, message = redact(String((e as Error)?.message ?? e)).slice(0, 300);
     const uncertain = !(e instanceof AgentBoundStop || typeof status === "number" && providerRefused(status));
     if (!uncertain) release(reservation, `refus du fournisseur (${status})`);
-    else { settleUncertain(reservation, message.slice(0, 160), typeof status === "number" && status >= 500 ? Math.max(0, detail.totalMicro - sortieMaxMicro(a.model, a.maxTokens)) : undefined); finishOperationRecovery(reservation); }
+    else { settleUncertain(reservation, message.slice(0, 160), typeof status === "number" && status >= 500 ? Math.max(0, detail.totalMicro - sortieMaxMicro(a.model, demande.max_tokens)) : undefined); finishOperationRecovery(reservation); }
     recordCall({ ...trace, latencyMs: Date.now() - started, httpAttempts: counter.n || null, status: /timeout|timed out/i.test(message) ? "timeout" : "error", errorKind: `${(e as Error)?.name ?? "Error"}: ${message.slice(0, 200)}` });
     if (e instanceof Anthropic.AuthenticationError) throw new PermanentError(L("La clé Anthropic configurée est refusée. Vérifiez-la dans l'administration.", "The configured Anthropic key was rejected. Check it in the admin settings."));
     if (status === 400 && REFUS_DU_FIL.test(message)) throw new FilRefuse(message);
@@ -1669,7 +1673,7 @@ export async function appelNatif(a: AppelNatif): Promise<ReponseNative> {
   }
   recordCall({
     ...trace, servedModel: msg.model ?? null, inputTokens: msg.usage?.input_tokens ?? 0, cacheReadTokens: msg.usage?.cache_read_input_tokens ?? 0, cacheWriteTokens: msg.usage?.cache_creation_input_tokens ?? 0, outputTokens: msg.usage?.output_tokens ?? 0,
-    details: { natif: true, gestes: msg.content.filter((b) => b.type === "tool_use").length, ecrit1h: Number((msg.usage as { cache_creation?: { ephemeral_1h_input_tokens?: number } } | undefined)?.cache_creation?.ephemeral_1h_input_tokens ?? 0) || 0, placeDemandee: a.maxTokens },
+    details: { natif: true, gestes: msg.content.filter((b) => b.type === "tool_use").length, ecrit1h: Number((msg.usage as { cache_creation?: { ephemeral_1h_input_tokens?: number } } | undefined)?.cache_creation?.ephemeral_1h_input_tokens ?? 0) || 0, placeDemandee: demande.max_tokens },
     latencyMs: Date.now() - started, httpAttempts: counter.n || null, stopReason: msg.stop_reason ?? null, costMicro: billed.costMicro, estimated: billed.estimated, usageEventId: billed.eventId, billingDedup: billed.dedup, status: msg.stop_reason === "refusal" ? "refused" : "ok",
   });
   const result: ReponseNative = { content: msg.stop_reason === "refusal" ? [] : msg.content, stop: msg.stop_reason, model: msg.model };

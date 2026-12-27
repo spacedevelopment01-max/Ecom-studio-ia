@@ -70,6 +70,34 @@ describe("SINA — ce qui part chez le fournisseur, et ce que ça coûte", async
     expect(faux.envoyes).toHaveLength(1);
   });
 
+  // 28 décembre 2026 : chaque réponse réserve au pire près d'un demi-euro et coûte deux centimes. Un essai à 1 € se coupait vers 0,55 €, au milieu de la conversation du propriétaire.
+  it("un essai à 1 € va presque au bout de son euro, réponse après réponse, sans jamais le dépasser même au pire", async () => {
+    const E = await import("@/lib/ai/plafond-essai"), a = await demande(), debut = Date.now();
+    process.env.STUDIO_ESSAI_PLAFOND_EUROS = "1"; process.env.STUDIO_ESSAI_DEBUT = String(debut);
+    try {
+      // Des réponses un peu chères (dix centimes), pour arriver vite près du plafond.
+      faux.reponse.usage = { ...usage, output_tokens: 4_800 };
+      const places: number[] = []; let arret: unknown = null;
+      for (let i = 0; i < 40 && !arret; i++) {
+        const avant = E.depensesDeLEssai(debut);
+        try { await fr(() => appelNatif({ ...a, usageKey: `syna:essai:${debut}:${i}` })); places.push(faux.envoyes.at(-1).max_tokens); } catch (e) { arret = e; }
+        const r = one<any>("SELECT * FROM ai_reservations WHERE user_id=? ORDER BY rowid DESC LIMIT 1", a.userId)!;
+        // Au pire : ce qui était déjà dépensé, plus tout ce que cette réponse pouvait coûter.
+        if (!arret) { expect(r.amount).toBeGreaterThan(0.1 * EUR); expect(avant + r.amount).toBeLessThanOrEqual(EUR); }
+      }
+      expect(arret).toBeInstanceOf(E.PlafondDeLEssaiAtteint);
+      expect(places[0]).toBe(16_000);
+      expect(places.at(-1)).toBeLessThan(16_000); expect(places.at(-1)).toBeGreaterThanOrEqual(E.PLACE_MINIMALE);
+      const total = E.depensesDeLEssai(debut) / EUR;
+      expect(total).toBeGreaterThan(0.72); expect(total).toBeLessThanOrEqual(1);
+      // Le journal dit la place vraiment donnée, et la mémoire du fil n'y perd rien : seule la place change.
+      expect(JSON.parse(one<any>("SELECT details FROM ai_calls WHERE user_id=? ORDER BY rowid DESC LIMIT 1", a.userId)!.details).placeDemandee).toBe(places.at(-1));
+      const [x, y] = [faux.envoyes[0], faux.envoyes.at(-1)]; expect({ ...y, max_tokens: 0 }).toEqual({ ...x, max_tokens: 0 });
+    } finally { delete process.env.STUDIO_ESSAI_PLAFOND_EUROS; delete process.env.STUDIO_ESSAI_DEBUT; }
+    // Sans essai, une réponse a toujours toute sa place.
+    faux.envoyes.length = 0; await fr(() => appelNatif({ ...a, usageKey: `syna:apres:${debut}` })); expect(faux.envoyes[0].max_tokens).toBe(16_000);
+  });
+
   it("au-delà du budget de ses réponses, rien ne part", async () => {
     const a = await demande();
     await expect(fr(() => withTrace({ projectId: a.projectId, step: "essai", costCapMicro: 1_000 }, () => appelNatif(a)))).rejects.toThrow(CostCapReached);

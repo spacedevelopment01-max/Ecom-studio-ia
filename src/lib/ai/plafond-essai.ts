@@ -72,6 +72,22 @@ export function assertSousLePlafondDeLEssai(maxMicro: number, jobId?: string | n
   if (deja + Math.ceil(maxMicro) > r.plafondMicro) refus(new PlafondDeLEssaiAtteint(deja, Math.ceil(maxMicro), r.plafondMicro));
 }
 
+/** En dessous, une réponse de SINA risquerait d'être coupée au milieu d'une phrase : l'essai s'arrête plutôt que de la donner. */
+export const PLACE_MINIMALE = 3_000;
+/**
+ * PRÈS DU PLAFOND, LA PLACE D'UNE RÉPONSE SE RESSERRE (28 décembre 2026). Chaque réponse de SINA réserve au pire 16 000 jetons, près d'un demi-euro, pour une réponse qui coûte
+ * deux centimes : un essai à 1 € s'arrêtait vers 0,55 € réellement dépensés, au milieu de la conversation. Le plafond ne bouge pas : la réponse reçoit seulement la place que ce
+ * qui reste peut payer au pire. Trop peu de place : la demande d'origine, que la réservation refuse. Sans essai, rien ne change.
+ */
+export function placeSousLePlafondDeLEssai(d: { totalMicro: number; jetonsDeSortie: number; prixSortieParMillion: number; change: number; margeDeChange: number; coefficient: number }): number {
+  const r = reglageDeLEssai();
+  if (!r || !Number.isFinite(r.debut)) return d.jetonsDeSortie;
+  const reste = r.plafondMicro - depensesDeLEssai(r.debut), parJeton = d.prixSortieParMillion * d.change * d.margeDeChange * d.coefficient;
+  if (d.totalMicro <= reste || !(parJeton > 0)) return d.jetonsDeSortie;
+  const place = Math.floor((reste - (d.totalMicro - d.jetonsDeSortie * parJeton)) / parJeton) - 1;
+  return place >= PLACE_MINIMALE ? Math.min(place, d.jetonsDeSortie) : d.jetonsDeSortie;
+}
+
 /** La tâche a-t-elle un appel refusé par le plafond de l'essai ? (sans l'oublier : ses points de reprise ne s'enregistrent plus) */
 export const arreteeParLEssai = (jobId: string): PlafondDeLEssaiAtteint | null => tachesArretees.get(jobId) ?? null;
 
