@@ -5,7 +5,8 @@
 
 Chaque musique est une boucle de 8 mesures répétée, avec un fondu à la fin. Le Film baisse déjà le volume (0,12 à 0,18).
 """
-import aide   # « --help » : le mode d’emploi, tout de suite
+try: import aide   # « --help » : le mode d’emploi, tout de suite
+except ImportError: pass   # sans lui, il ne manque que le mode d’emploi
 import numpy as np, wave, sys, os, pathlib, json
 R = 44100
 rng = np.random.default_rng(11)

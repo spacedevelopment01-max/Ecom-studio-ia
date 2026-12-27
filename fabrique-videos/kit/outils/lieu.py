@@ -12,7 +12,8 @@ Aux États-Unis : la photo de l'USGS (domaine public), sans bâtiment ; ailleurs
 volcan, un aéroport, jamais une maison). Là, un repère de laiton marque le lieu, ou son contour écrit à la main (`contour`, en points de la photo).
 Sources : IGN, Licence Ouverte (photo : BD ORTHO, bâtiments : BD TOPO) ; USGS, domaine public ; EOX, CC BY 4.0.
 """
-import aide   # « --help » : le mode d’emploi, tout de suite
+try: import aide   # « --help » : le mode d’emploi, tout de suite
+except ImportError: pass   # sans lui, il ne manque que le mode d’emploi
 import concurrent.futures as cf
 import json
 import math

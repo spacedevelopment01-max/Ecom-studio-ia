@@ -14,7 +14,8 @@ Ajoute --compte <id> (celui de la demande) à chaque commande ; sans lui, c'est 
   python3 outils/etat.py gout "phrase" [--tous]            -> retient un goût pour ce compte, ou pour tous ses comptes (--tous)
   python3 outils/etat.py langue <en|es|…>                  -> la langue de la chaîne (Clap Pilote) : sa voix, ses sous-titres et ses contrôles la suivent
 """
-import aide   # « --help » : le mode d’emploi, tout de suite
+try: import aide   # « --help » : le mode d’emploi, tout de suite
+except ImportError: pass   # sans lui, il ne manque que le mode d’emploi
 import json, sys, pathlib, time, os, re, unicodedata
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import comptes

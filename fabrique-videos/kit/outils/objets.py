@@ -7,7 +7,8 @@
   python3 outils/objets.py --verifier <dossier de la vidéo>    les noms de plans.tsx qui n'existent pas (le montage le fait aussi)
 
 Plusieurs mots : dans la même commande. Un mot simple trouve mieux qu'une phrase (« phare », pas « un vieux phare dans la nuit »)."""
-import aide   # « --help » : le mode d’emploi, tout de suite
+try: import aide   # « --help » : le mode d’emploi, tout de suite
+except ImportError: pass   # sans lui, il ne manque que le mode d’emploi
 import difflib, json, pathlib, re, subprocess, sys, unicodedata
 RACINE = pathlib.Path(__file__).resolve().parents[1]
 

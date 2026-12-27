@@ -15,7 +15,8 @@ Règles (recettes/styles/pixels.md, « La version décalée ») : jamais une vra
 bras qui dépasse se recadre), jamais un personnage de dessin animé ou de jeu vidéo, un geste vulgaire seulement sur une chaîne
 « très décalé », jamais deux fois le même mème sur une chaîne. Regarde toujours l'image avant de t'en servir.
 """
-import aide   # « --help » : le mode d’emploi, tout de suite
+try: import aide   # « --help » : le mode d’emploi, tout de suite
+except ImportError: pass   # sans lui, il ne manque que le mode d’emploi
 import json, pathlib, re, sys, time, urllib.request
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RACINE / 'outils'))

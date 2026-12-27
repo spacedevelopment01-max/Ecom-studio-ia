@@ -11,7 +11,8 @@ pas ces filtres) ; outils/rendu.py l'applique au montage sur une copie : voix_fi
 
 python3 outils/effet_voix.py <entrée.wav> <sortie.wav> leger|moyen|marque
 """
-import aide   # « --help » : le mode d’emploi, tout de suite
+try: import aide   # « --help » : le mode d’emploi, tout de suite
+except ImportError: pass   # sans lui, il ne manque que le mode d’emploi
 import math, pathlib, subprocess, sys, tempfile, wave
 import numpy as np
 

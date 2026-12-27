@@ -25,7 +25,8 @@ photo, en miettes (détourage raté), ou s'il garde son fond. Un autocollant ref
 autre fichier), il ne se met jamais quand même. « planche » montre tous les autocollants de la vidéo sur une image
 (<dossier>/autocollants.jpg) : **regarde-la** avant le montage, et refais ceux qui ne sont pas nets.
 """
-import aide   # « --help » : le mode d’emploi, tout de suite
+try: import aide   # « --help » : le mode d’emploi, tout de suite
+except ImportError: pass   # sans lui, il ne manque que le mode d’emploi
 import base64, io, json, re, sys, os, pathlib, unicodedata, urllib.parse, urllib.request
 import numpy as np
 from PIL import Image, ImageFilter, ImageDraw

@@ -11,7 +11,8 @@ Sans --humeur, l'humeur se déduit des thématiques de la chaîne (affaires crim
 vive ; le reste : chaude ou vive). outils/rendu.py et outils/apercu.py la passent au moteur (src/courante/identite.json) ;
 une chaîne qui n'en a pas en reçoit une au premier rendu. Gratuit, sans réseau.
 """
-import aide   # « --help » : le mode d’emploi, tout de suite
+try: import aide   # « --help » : le mode d’emploi, tout de suite
+except ImportError: pass   # sans lui, il ne manque que le mode d’emploi
 import hashlib, json, pathlib, random, sys
 
 RACINE = pathlib.Path(__file__).resolve().parent.parent

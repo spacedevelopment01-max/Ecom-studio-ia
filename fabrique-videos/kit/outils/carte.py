@@ -24,7 +24,8 @@ Sources libres, sans clé :
   usgs : photos aériennes des États-Unis (là-bas seulement, net jusqu'au zoom 16) — domaine public, « USGS » ;
   les altitudes et les fonds marins : Terrain Tiles (GMTED2010, SRTM, ETOPO1), sur AWS. Sans elles (réseau), la photo reste plate, et l'outil le dit.
 """
-import aide   # « --help » : le mode d’emploi, tout de suite
+try: import aide   # « --help » : le mode d’emploi, tout de suite
+except ImportError: pass   # sans lui, il ne manque que le mode d’emploi
 import concurrent.futures as cf
 import json
 import math

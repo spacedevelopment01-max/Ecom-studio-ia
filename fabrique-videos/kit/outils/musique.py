@@ -15,7 +15,8 @@ monte jusqu'au moment fort (`fort`, sinon aux deux tiers), baisse pendant les te
 (pauses_inserees.json) et finit sur un accord posé à la dernière seconde de parole. Les instruments viennent de
 moteur/instruments/ (banque FluidR3_GM, licence MIT) ; il ne faut que numpy et FFmpeg.
 """
-import aide   # « --help » : le mode d’emploi, tout de suite
+try: import aide   # « --help » : le mode d’emploi, tout de suite
+except ImportError: pass   # sans lui, il ne manque que le mode d’emploi
 import json, os, pathlib, random, subprocess, sys, time
 import numpy as np
 

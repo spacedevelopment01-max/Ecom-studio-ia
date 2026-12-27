@@ -16,7 +16,8 @@ Champs :
 - premier_changement : avant combien de secondes quelque chose doit changer à l'image (None : pas de règle pour ce style).
 Aucun format n'est obligé d'avoir à la fois voix, titre, sous-titres et mouvement.
 """
-import aide   # « --help » : le mode d’emploi, tout de suite
+try: import aide   # « --help » : le mode d’emploi, tout de suite
+except ImportError: pass   # sans lui, il ne manque que le mode d’emploi
 import json, sys
 
 def P(debut, suite, travail, ouverture, immobile=False, premier_changement=1.0):
