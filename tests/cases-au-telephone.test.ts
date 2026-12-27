@@ -227,3 +227,18 @@ it("la ponctuation française ne commence jamais une ligne, même écrite direct
   // Les textes rangés à part (guides, phrases des onglets, demandes prêtes, tableau de bord) passent par `insecables`.
   for (const [f, x] of [["tutorial.tsx", "insecables(s[L])"], ["shell.tsx", "insecables(purpose)"], ["tab-prompts.tsx", "insecables(d.texte)"], ["suivi-du-projet.tsx", "insecables(j.message)"], ["objectif-du-mois.tsx", "insecables(a.texte)"], ["tab-blog.tsx", "insecables(x.title)"]]) expect(lire(`src/components/studio/${f}`), f).toContain(x);
 }, 60_000);
+
+describe("le tout premier écran d'un nouveau client", () => {
+  // Relevé le 27 décembre 2026 : à 360×640 et 375×667, aucune des quatre réponses proposées ne se voyait (la conversation gardait 70 % de la hauteur, l'écran restait vide dessous) ;
+  // à 390×844, « Je n'ai encore qu'une idée » restait cachée sous la case où l'on écrit.
+  const lu = (f: string) => fs.readFileSync(f, "utf8");
+  it("la conversation prend toute la hauteur qui reste, et la présentation se resserre sur un petit téléphone", () => {
+    const home = lu("src/components/studio/home.tsx"), sina = lu("src/components/studio/sina-conversation.tsx");
+    expect(home).toContain('<div className="h-[calc(100dvh-8.25rem)] min-h-96 sm:h-[70vh]"><SynaThread');
+    expect(home).toContain('showNew && freeSub ? "py-4" : "py-10"');
+    expect(lu("src/app/globals.css")).toContain("@custom-variant petit (@media (max-width: 639px) and (max-height: 740px));");
+    expect(sina).toContain('compact ? "py-4" : "py-2 petit:gap-3 petit:py-0 sm:py-10"');
+    for (const c of ["size-8 petit:hidden", "text-2xl petit:text-xl", '!compact && "petit:text-sm"']) expect(sina, c).toContain(c);
+    expect(lu("src/components/studio/syna-thread.tsx")).toContain("px-5 py-6 petit:py-3 sm:px-7");
+  });
+});

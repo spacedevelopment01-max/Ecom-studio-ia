@@ -171,6 +171,9 @@
 .ciel-fond-mot small { display: block; margin-top: 10px; font: 400 14px/1.5 var(--font-sans); color: var(--doux); }
 /* Pendant la visite, sur petit écran, la carte de SINA dit déjà quoi faire : le rappel sous le cœur s'efface. */
 .ciel[data-etroit][data-visite] .ciel-astre[data-appel] small { display: none; }
+/* Peu de hauteur (360×640, 375×667) : neuf fois « À allumer », et les noms s'écrivaient les uns sur les autres. Le titre et SINA le disent déjà : chaque nom tient sur une ligne. */
+.ciel[data-serre] .ciel-etoile small, .ciel[data-serre] .ciel-astre[data-appel] small { display: none; }
+.ciel[data-serre] .ciel-visite { gap: 8px; padding: 12px 14px 10px; bottom: 10px; }
 
 /* ——— Le ciel partagé : les projets des autres, les amas par métier, la recherche ——— */
 .ciel-astre[data-type="verrou"] > span { color: var(--doux); font-weight: 400; }

@@ -1,6 +1,6 @@
 import type { Point } from "@/lib/ciel/forme";
 
-export type Zone = { x: number; y: number; w: number; h: number };
+export type Zone = { x: number; y: number; w: number; h: number; /** Un point du dessin, sans mots : faute de toute place libre, un nom s'écrit dessus plutôt que sur un autre nom. */ point?: boolean };
 export const zoneAutour = (p: Point, r: number): Zone => ({ x: p.x - r, y: p.y - r, w: r * 2, h: r * 2 });
 
 /** Le chiffre posé en haut à droite d'une petite étoile (`.ciel-sat > i`, ciel.css), avec deux points d'air autour. */
@@ -75,7 +75,7 @@ export function placerNom(p: Point, centre: Point, w: number, h: number, largeur
       if (distance >= min) continue;
       let cout = distance;
       for (const a of voisins) {
-        if (y < a.y + a.h + 3 && a.y < y + h + 3) cout += 1000;
+        if (y < a.y + a.h + 3 && a.y < y + h + 3) cout += a.point ? 300 : 1000;
       }
       if (cout < min) {
         meilleur = { x, y, w, h, cote: dir };

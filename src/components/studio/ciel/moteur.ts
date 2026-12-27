@@ -340,6 +340,8 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
     const b = racine.getBoundingClientRect();
     W = Math.max(1, b.width); H = Math.max(1, b.height); etroit = W < 720;
     racine.toggleAttribute("data-etroit", etroit);
+    // Petit téléphone, téléphone couché, ordinateur très bas, nouveau client : neuf noms, « Nouveau projet » et la bulle de SINA pour peu de hauteur. Tout s'y resserre (ciel.css).
+    racine.toggleAttribute("data-serre", racine.dataset.accueil === "nouveau" && H < (etroit ? 700 : 560));
     d = Math.min(leger ? 1.25 : 2, window.devicePixelRatio || 1);
     cv.width = Math.round(W * d); cv.height = Math.round(H * d);
     // La constellation remplit l'écran : large sur un ordinateur, haute sur un téléphone, avec la place des noms.
@@ -754,7 +756,7 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
     // Le chiffre d'une petite étoile (« 2 demandes ») se lit en haut à droite d'elle : aucun nom ne s'écrit dessous.
     const pastilles = Array.from(racine.querySelectorAll<HTMLElement>("[data-satellite] > i")).flatMap((i) => { const q = satPos.get(i.parentElement!.dataset.satellite!); return q ? [zoneDeLaPastille(q, taille(i).w)] : []; });
     const reserves = carte && Vm && etapes
-      ? [...Vm.P.map((p) => zoneAutour(p, 9)), ...Array.from(satPos.values(), (p) => zoneAutour(p, 6)), ...pastilles,
+      ? [...Vm.P.map((p) => ({ ...zoneAutour(p, 9), point: true })), ...Array.from(satPos.values(), (p) => ({ ...zoneAutour(p, 6), point: true })), ...pastilles,
         ...(luneVue && zl ? [zoneAutour(luneVue, luneVue.r + 7), { x: luneVue.x - zl.w / 2, y: luneVue.y + luneVue.r + 5, w: zl.w, h: zl.h }] : []),
         zoneAutour(Vm.C, Math.max(16, Vm.rc)), zoneDuNom(Vm.C, Vm.rc, zn.w, zn.h), ...reperes().map((r) => ({ x: r.x0, y: r.y, w: r.x1 - r.x0, h: r.h }))]
       : null;

@@ -8,6 +8,8 @@
 /* Écrans peu hauts (portables 1366×768, 1280×800) : menu latéral du studio compacté. */
 @custom-variant short (@media (max-height: 900px));
 @custom-variant shorter (@media (max-height: 800px));
+/* Petit téléphone (360×640, 375×667) : le premier écran s'y resserre, pour que tout s'y voie d'un coup. */
+@custom-variant petit (@media (max-width: 639px) and (max-height: 740px));
 
 @font-face { font-family: "Bricolage"; src: url("/fonts/bricolage.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
 @font-face { font-family: "Inter"; src: url("/fonts/inter.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }

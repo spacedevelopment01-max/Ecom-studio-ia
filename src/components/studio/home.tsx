@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowRight, Phone, Briefcase, Plus, Settings, Shield, Sparkles, Store } from "lucide-react";
-import { api, Badge, Button, Card, formatDate, Logo, Select, ThemeToggle, useApi, useToast } from "../ui";
+import { api, Badge, Button, Card, formatDate, Logo, Select, ThemeToggle, useApi, useToast, cx } from "../ui";
 import type { BusinessType } from "@/lib/project-types";
 import { LangSwitch, useLang, useT } from "../i18n";
 import { QuotaBanner, UsageMeter, useBilling } from "../billing-client";
@@ -122,7 +122,7 @@ export function StudioHome({agentEnabled=false}:{agentEnabled?:boolean}) {
           )}
         </div>
       )}
-      <main id="mes-projets" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-10 sm:px-6">
+      <main id="mes-projets" className={cx("mx-auto max-w-6xl scroll-mt-20 px-4 sm:px-6 sm:py-10", showNew && freeSub ? "py-4" : "py-10")}>
         {firstLoad && !creating ? (
           <div aria-busy="true" aria-label={t("Chargement de vos projets", "Loading your projects")}>
             <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
@@ -160,7 +160,8 @@ export function StudioHome({agentEnabled=false}:{agentEnabled?:boolean}) {
             </div>
             {/* Une seule porte : le projet se crée en parlant à SINA. */}
             {agentEnabled ? (
-              <Card className="overflow-hidden"><div className="h-[70vh]"><SynaThread key={freeSub.id} projectId={null} subscriptionKey={freeSub.id} /></div></Card>
+              // Au téléphone, la conversation prend toute la place qui reste : les quatre réponses proposées se voient sans avoir à chercher dessous.
+              <Card className="overflow-hidden"><div className="h-[calc(100dvh-8.25rem)] min-h-96 sm:h-[70vh]"><SynaThread key={freeSub.id} projectId={null} subscriptionKey={freeSub.id} /></div></Card>
             ) : (
               <Card className="p-6 text-center" data-testid="sina-fermee">
                 <p className="font-display text-xl font-semibold">{t("SINA revient dans un instant", "SINA will be back in a moment")}</p>

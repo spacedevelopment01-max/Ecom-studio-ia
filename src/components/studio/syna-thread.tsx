@@ -905,7 +905,7 @@ export function SynaThread({ projectId, compact = false, subscriptionKey, confir
       </div>}
       {v.journey && (v.natif ? <SinaEtapes journey={v.journey} /> : <JourneyBar journey={v.journey} compact={compact} />)}
 
-      <div className={cx("min-h-0 flex-1 overflow-y-auto", compact ? "px-3 py-3" : "px-5 py-6 sm:px-7", v.natif && compact && "px-4")} aria-live="polite" data-sina-fil><div className={cx(v.natif ? (compact ? "space-y-5" : "mx-auto max-w-2xl space-y-7") : compact ? "space-y-3" : "mx-auto max-w-3xl space-y-4")}>
+      <div className={cx("min-h-0 flex-1 overflow-y-auto", compact ? "px-3 py-3" : "px-5 py-6 petit:py-3 sm:px-7", v.natif && compact && "px-4")} aria-live="polite" data-sina-fil><div className={cx(v.natif ? (compact ? "space-y-5" : "mx-auto max-w-2xl space-y-7") : compact ? "space-y-3" : "mx-auto max-w-3xl space-y-4")}>
         {!items.length && v.natif && <SinaAccueil projet={!!projectId && !v.journey?.steps.some((s) => s.n === 1 && s.status !== "done" && s.status !== "skipped")} idees={idees} compact={compact} disabled={busy || working} onSend={(m) => send(m)} />}
         {!items.length && !v.natif && <p className="text-muted">{t("Décris ton objectif, joins une photo, une vidéo ou un document : SINA choisit les outils du Studio, les enchaîne et te montre ce qui a changé.", "Describe your goal or attach a photo, video or document.")}</p>}
         {items.map((it, rang) => it.kind === "user"

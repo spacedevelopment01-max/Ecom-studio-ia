@@ -4,7 +4,8 @@
  */
 import fs from "node:fs";
 import { afterEach, expect, it, vi } from "vitest";
-import { formeUnique, type Forme } from "@/lib/ciel/forme";
+import { formeDe, formeUnique, type Forme } from "@/lib/ciel/forme";
+import { ETOILES } from "@/lib/ciel/visite";
 import { placesAccueil } from "@/lib/ciel/vue";
 import { dansLeCadre, decalageLibre, placerDeLoin, zoneDeLaPastille, type NomVuDeLoin, type Zone } from "@/components/studio/ciel/etiquettes";
 import { monterCiel } from "@/components/studio/ciel/moteur";
@@ -87,7 +88,7 @@ it("le chiffre d'une petite étoile (« 2 demandes ») garde sa place : aucun no
   expect(css).toContain(".ciel-sat > i { position: absolute; left: 18px; top: -4px; min-width: 16px; height: 16px;");
   const chiffre = { x: 500 - 15 + 18, y: 300 - 15 - 4, w: 16, h: 16 };
   expect(z.x < chiffre.x && z.y < chiffre.y && z.x + z.w > chiffre.x + chiffre.w && z.y + z.h > chiffre.y + chiffre.h).toBe(true);
-  expect(fs.readFileSync("src/components/studio/ciel/moteur.ts", "utf8")).toMatch(/zoneAutour\(p, 6\)\), \.\.\.pastilles,/);
+  expect(fs.readFileSync("src/components/studio/ciel/moteur.ts", "utf8")).toMatch(/zoneAutour\(p, 6\), point: true \}\)\), \.\.\.pastilles,/);
 });
 
 it("un nom ancré près du bord glisse vers l'intérieur au lieu d'être coupé, sans jamais sauter, et part avec son étoile", () => {
@@ -169,3 +170,57 @@ it("un nom garde son côté tant qu'il y tient, et le nom du mois descend ou mon
   expect(decalageLibre({ x: 0, y: 100, w: 200, h: 40 }, [], 600)).toBe(0); expect(decalageLibre({ x: 0, y: 100, w: 200, h: 40 }, [{ x: 50, y: 90, w: 80, h: 24 }], 600)).toBe(20);
   expect(decalageLibre({ x: 0, y: 100, w: 200, h: 40 }, [{ x: 0, y: 0, w: 300, h: 600 }], 600)).toBeNull();
 });
+
+/**
+ * LE CIEL D'UN NOUVEAU CLIENT (27 décembre 2026) : à 360×640 et 375×667, « La publicité » s'écrivait sous « Nouveau projet » et « La communication » sur « Dans la durée »,
+ * dès le premier écran. Tailles et places relevées dans le vrai Studio, pendant la visite guidée puis après elle.
+ */
+const UNE_LIGNE = [115, 63, 64, 53, 39, 96, 110, 69, 82], DEUX_LIGNES = [115, 68, 68, 68, 68, 96, 110, 69, 82];
+const ARRIVEES: { ecran: string; W: number; H: number; noms: number[]; h: number; centre: [number, number]; fixes: Cadre[]; serre: boolean }[] = [
+  { ecran: "320×568, la visite", W: 320, H: 503, noms: UNE_LIGNE, h: 15, centre: [133, 31], serre: true, fixes: [[16, 14, 241, 67], [16, 293, 288, 200]] },
+  { ecran: "320×568, après elle", W: 320, H: 503, noms: UNE_LIGNE, h: 15, centre: [133, 31], serre: true, fixes: [[16, 14, 241, 67], [16, 424, 288, 63], [18, 329, 40, 40], [64, 329, 40, 40], [110, 329, 80, 40], [196, 329, 107, 40], [63, 375, 40, 40], [109, 375, 148, 40]] },
+  { ecran: "360×640, la visite", W: 360, H: 575, noms: UNE_LIGNE, h: 15, centre: [133, 31], serre: true, fixes: [[16, 14, 241, 67], [16, 430, 328, 135]] },
+  { ecran: "360×640, après elle", W: 360, H: 575, noms: UNE_LIGNE, h: 15, centre: [133, 31], serre: true, fixes: [[16, 14, 241, 67], [16, 496, 328, 63], [15, 401, 40, 40], [61, 401, 40, 40], [107, 401, 80, 40], [193, 401, 107, 40], [305, 401, 40, 40], [106, 447, 148, 40]] },
+  { ecran: "375×667, la visite", W: 375, H: 602, noms: UNE_LIGNE, h: 15, centre: [133, 31], serre: true, fixes: [[16, 14, 241, 67], [16, 457, 343, 135]] },
+  { ecran: "375×667, après elle", W: 375, H: 602, noms: UNE_LIGNE, h: 15, centre: [133, 31], serre: true, fixes: [[16, 14, 241, 67], [16, 523, 343, 63], [22, 428, 40, 40], [68, 428, 40, 40], [114, 428, 80, 40], [200, 428, 107, 40], [313, 428, 40, 40], [114, 474, 148, 40]] },
+  { ecran: "844×390, téléphone couché, la visite", W: 844, H: 440, noms: [125, 68, 69, 57, 42, 104, 118, 74, 88], h: 16, centre: [133, 31], serre: true, fixes: [[24, 20, 243, 74], [142, 313, 560, 117]] },
+  { ecran: "1024×600, la visite", W: 1024, H: 535, noms: [125, 68, 69, 57, 42, 104, 118, 74, 88], h: 16, centre: [133, 31], serre: true, fixes: [[24, 20, 243, 74], [232, 408, 560, 117]] },
+  { ecran: "1280×720, la visite", W: 1280, H: 655, noms: [125, 70, 70, 70, 70, 104, 118, 74, 88], h: 38, centre: [133, 31], serre: false, fixes: [[24, 20, 243, 74], [360, 496, 560, 135]] },
+  { ecran: "390×844, la visite", W: 390, H: 779, noms: DEUX_LIGNES, h: 36, centre: [133, 31], serre: false, fixes: [[16, 14, 241, 67], [16, 616, 358, 149]] },
+  { ecran: "390×844, après elle", W: 390, H: 779, noms: DEUX_LIGNES, h: 36, centre: [160, 57], serre: false, fixes: [[16, 14, 241, 67], [16, 700, 358, 63], [30, 605, 40, 40], [76, 605, 40, 40], [122, 605, 80, 40], [208, 605, 107, 40], [320, 605, 40, 40], [121, 651, 148, 40]] },
+];
+
+it.each(ARRIVEES)("un nouveau client, $ecran : aucun nom sur un autre, sur « Nouveau projet », sur le titre ou sur la bulle de SINA", (e) => {
+  let suite: ((ms: number) => void) | null = null, ms = 0;
+  const cv = toile(), marques: Record<string, boolean> = {}, etoiles = e.noms.map((w, i) => element(0, 0, { firstElementChild: element(w, e.h), dataset: { etoile: String(i + 1) } })), centre = element(0, 0, { firstElementChild: element(...e.centre), dataset: { astre: "nouveau", type: "nouveau" } });
+  const poses = e.fixes.map((c) => element(c[2], c[3], { getBoundingClientRect: () => cadre(c) }));
+  vi.stubGlobal("document", { createElement: toile, addEventListener() {}, removeEventListener() {}, hidden: false });
+  vi.stubGlobal("window", { devicePixelRatio: 1, setTimeout: () => 1, clearTimeout() {}, addEventListener() {}, removeEventListener() {} });
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  vi.stubGlobal("requestAnimationFrame", (f: (ms: number) => void) => { suite = f; return 1; });
+  vi.stubGlobal("cancelAnimationFrame", () => { suite = null; });
+  vi.stubGlobal("performance", { now: () => ms });
+  for (const n of ["ResizeObserver", "IntersectionObserver"]) vi.stubGlobal(n, class { observe() {} disconnect() {} });
+  const racine: any = {
+    dataset: { accueil: "nouveau" }, toggleAttribute: (n: string, v: boolean) => { marques[n] = v; }, setAttribute() {}, addEventListener() {}, removeEventListener() {}, getBoundingClientRect: () => cadre([0, 0, e.W, e.H]), closest: () => null, parentElement: null,
+    querySelector: (s: string) => (s === "canvas" ? cv : null), querySelectorAll: (s: string) => (s === "[data-etoile]" ? etoiles : s === "[data-astre]" ? [centre] : s.includes(".ciel-vue") ? poses : []),
+  };
+  const c = monterCiel(racine, { astres: [{ id: "nouveau", type: "nouveau" as const, x: 0, y: 0, couleurs: null, forme: formeDe("nouveau projet"), etats: ETOILES.map(() => "avenir" as const), grand: true }], sina: null }), mal = new Set<string>();
+  const lieu = (b: any): [number, number] => { const m = /translate3d\(([-\d.]+)px,([-\d.]+)px/.exec(b.style.transform)!; return [Number(m[1]), Number(m[2])]; };
+  // Le ciel bouge doucement : on le regarde pendant une demi-minute.
+  for (let i = 0; i < 90; i++) {
+    ms += i < 6 ? 16 : 350; const f = suite!; suite = null; f(ms); if (i < 6) continue;
+    const [cx, cy] = lieu(centre), nom: Cadre = [cx - e.centre[0] / 2, cy, e.centre[0], e.centre[1]];
+    const l = etoiles.map((b, k): { n: string; c: Cadre } => { const [x, y] = lieu(b), s = b.firstElementChild!; return { n: ETOILES[k][0], c: [x + parseFloat(s.vars["--dx"]), y + parseFloat(s.vars["--dy"]), s.offsetWidth, s.offsetHeight] }; });
+    l.forEach((a, k) => {
+      if (dessus(a.c, nom)) mal.add(`${a.n} sur « Nouveau projet »`);
+      for (const f of e.fixes) if (dessus(a.c, f)) mal.add(`${a.n} sur ${f}`);
+      for (const b of l.slice(0, k)) if (dessus(a.c, b.c)) mal.add(`${a.n} sur ${b.n}`);
+      if (a.c[0] < 0 || a.c[0] + a.c[2] > e.W || a.c[1] < 0 || a.c[1] + a.c[3] > e.H) mal.add(`${a.n} hors de l'écran`);
+    });
+  }
+  c.detruire();
+  expect([...mal]).toEqual([]); expect(marques["data-serre"]).toBe(e.serre);
+  // Peu de hauteur : « À allumer », dit neuf fois, s'efface ; le titre et SINA le disent déjà.
+  expect(fs.readFileSync("src/components/studio/ciel/ciel.css", "utf8")).toContain('.ciel[data-serre] .ciel-etoile small, .ciel[data-serre] .ciel-astre[data-appel] small { display: none; }');
+}, 60_000);

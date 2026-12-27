@@ -140,10 +140,10 @@ export function SinaAccueil({ projet, idees, compact, disabled, onSend }: { /** 
   const phrases = projet ? idees
     : [t("Je vends des produits", "I sell products"), t("Je propose un service", "I offer a service"), t("J'ai déjà un site ou une boutique", "I already have a site or a shop"), t("Je n'ai encore qu'une idée", "I only have an idea so far")];
   return (
-    <div className={cx("flex flex-col gap-4", compact ? "py-4" : "py-10")} data-sina-accueil>
-      <EtoileDeSina className={compact ? "size-6" : "size-8"} />
-      <p className={cx("font-medium leading-snug", compact ? "text-lg" : "text-2xl")}>{projet ? t("Qu'est-ce qu'on fait pour ton projet ?", "What shall we do for your project?") : t("Raconte-moi ton projet, même en vrac.", "Tell me about your project, even roughly.")}</p>
-      <p className="text-muted">{projet
+    <div className={cx("flex flex-col gap-4", compact ? "py-4" : "py-2 petit:gap-3 petit:py-0 sm:py-10")} data-sina-accueil>
+      <EtoileDeSina className={compact ? "size-6" : "size-8 petit:hidden"} />
+      <p className={cx("font-medium leading-snug", compact ? "text-lg" : "text-2xl petit:text-xl")}>{projet ? t("Qu'est-ce qu'on fait pour ton projet ?", "What shall we do for your project?") : t("Raconte-moi ton projet, même en vrac.", "Tell me about your project, even roughly.")}</p>
+      <p className={cx("text-muted", !compact && "petit:text-sm")}>{projet
         ? t("Demande-moi ce que tu veux : un conseil, un calcul, un texte, une image, un prix à changer partout. Tu peux aussi m'envoyer une photo.", "Ask me anything: advice, a calculation, a text, an image, a price to change everywhere. You can also send me a photo.")
         : t("Ce que tu vends ou ce que tu fais, pour qui, et ce que tu as déjà. Je m'occupe du reste avec toi : ton nom, ton logo, ton site, tes publications.", "What you sell or do, for whom, and what you already have. I take care of the rest with you: name, logo, site, posts.")}</p>
       <div className="flex flex-wrap gap-2">
