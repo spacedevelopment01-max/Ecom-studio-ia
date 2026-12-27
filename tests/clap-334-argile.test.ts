@@ -11,7 +11,7 @@ const D = fs.mkdtempSync(path.join(os.tmpdir(), "clap-argile-"));
 afterAll(() => fs.rmSync(D, { recursive: true, force: true }));
 const RECETTE = fs.readFileSync(path.join(KIT, "recettes/styles/dessin.md"), "utf8"), COMMUNE = fs.readFileSync(path.join(KIT, "recettes/dessin.md"), "utf8");
 /** ce que la fiche du style fait écrire à Clap, tel quel */
-const MODELES = [...RECETTE.matchAll(/`(<(?:DecorPate|PiecePate|SallePate|ObjetDessin) [^`]*>)`/g)].map((m) => m[1]);
+const MODELES = [...RECETTE.matchAll(/`(<(?:DecorPate|PiecePate|SallePate|ObjetDessin|EauPate) [^`]*>)`/g)].map((m) => m[1]);
 
 describe.skipIf(!navigateur)("3.34 : le sculpteur, dans un vrai navigateur", () => {
   let o: any; const fautes: string[] = [];
@@ -19,7 +19,7 @@ describe.skipIf(!navigateur)("3.34 : le sculpteur, dans un vrai navigateur", () 
   beforeAll(async () => {
     o = await ouvrirMoteur(D, `import React from 'react'; import {createRoot} from 'react-dom/client'; import {flushSync} from 'react-dom';
       import {regarder} from './regard'; import {chargerPolices} from './Film'; import {Plan} from './scene'; import {Argile, ObjetDessin} from './pate'; import {modeler, clarteDe} from './argile';
-      import {Bloc, DecorPate, DECORS_PATE, PiecePate, SallePate, SOL_PATE, ton} from './decors-pate'; import {PIECES_PATE, PIECES_VIVES} from './pieces-pate';
+      import {Bloc, DecorPate, DECORS_PATE, EauPate, PiecePate, SallePate, SOL_PATE, ton} from './decors-pate'; import {PIECES_PATE, PIECES_VIVES} from './pieces-pate';
       const boule = <circle cx={200} cy={200} r={90} fill="#d9402f" />, Tout = ({children, ...p}) => <Argile viewBox="0 0 400 400" largeur={400} hauteur={400} marge={0} {...p}>{children}</Argile>;
       const maison = (k) => <><rect x={60} y={120} width={280} height={240} rx={10} fill="#c98a5a" /><path d="M40 130L200 30L360 130Z" fill="#a8483a" /><rect x={160} y={240} width={80} height={120} rx={8} fill={k ? '#3f8a86' : '#4a2f26'} /></>;
       const X = {
@@ -49,6 +49,7 @@ describe.skipIf(!navigateur)("3.34 : le sculpteur, dans un vrai navigateur", () 
         enseigne: () => <Tout><g data-bloc=""><rect x={10} y={120} width={380} height={160} rx={20} fill="#1d4f8a" /><text x={200} y={235} textAnchor="middle" fontFamily="Tardive, serif" fontSize={110} fill="#ffd23f">Miel</text></g></Tout>,
         penche: () => { const w = (window.__f * Math.PI) / 180, P = [[-450, -150], [450, -150], [450, 150], [-450, 150]].map(([x, y], i) => (i ? 'L' : 'M') + (540 + x * Math.cos(w) - y * Math.sin(w)) + ' ' + (450 + x * Math.sin(w) + y * Math.cos(w))).join(''); return <Argile viewBox="0 0 1080 900" largeur={1080} hauteur={900}><path d={P + 'Z'} fill="#e8b06a" /></Argile>; },
         recette: () => <Plan debut={0} fin={3} sansEntree cam={() => ({z: 1})}>{(t) => [${MODELES.map((m) => `<>${m}</>`).join(", ")}][window.__q]}</Plan>,
+        eau: () => <Argile viewBox="0 0 1080 1920" largeur={1080} hauteur={1920} fixe><rect x={-400} y={-400} width={1900} height={2700} fill="#ff2020" data-argile="plat" /><EauPate y={900} bas={window.__q ? 1300 : undefined} calme={window.__q === 1} autour={[[540, 300]]} /></Argile>,
         passage: () => <Plan debut={0} fin={3} cam={() => ({z: 1})}>{() => <><DecorPate nom="salon" t={0} heure="soir" /><PiecePate nom="chaise" x={540} y={SOL_PATE} t={0} /></>}</Plan>,
       };
       for (const m of ['pate', 'feutrine', 'laine', 'bois', 'papier', 'vinyle']) X['m-' + m] = () => <Tout matiere={m}>{boule}</Tout>;
@@ -187,9 +188,20 @@ describe.skipIf(!navigateur)("3.34 : le sculpteur, dans un vrai navigateur", () 
   it("la fiche du style : chaque lieu et chaque chose cités existent, tous y sont, et ce qu'elle fait écrire dessine vraiment", async () => {
     const { decors, pieces } = await J(() => (window as any).noms()), liste = (t: string) => t.split(",").map((x) => x.trim()), d = RECETTE.match(/ses deux couleurs\. Dehors : ([^.]+)\. Dedans : ([^.]+)\./)!, p = RECETTE.match(/Nature : ([^.]+)\. Dehors : ([^.]+)\. Maison : ([^.]+)\. Travail et science : ([^.]+)\. Grands lieux : ([^.]+)\./)!;
     expect([...liste(d[1]), ...liste(d[2])].sort()).toEqual([...decors].sort()); expect(p.slice(1).flatMap(liste).sort()).toEqual([...pieces].sort());
-    expect(MODELES.length).toBeGreaterThanOrEqual(4); for (let q = 0; q < MODELES.length; q++) { await J((x) => { (window as any).__q = x; }, q); await montrer("recette", 30); await o.p.waitForTimeout(150); const c = (await J(() => (window as any).points([[540, 1100, 40], [420, 1150, 30], [540, 900, 40]]))) as number[][]; expect(c.some((x) => x[0] + x[1] + x[2] > 40), MODELES[q]).toBe(true); }
+    expect(MODELES.length).toBeGreaterThanOrEqual(4); for (let q = 0; q < MODELES.length; q++) { await J((x) => { (window as any).__q = x; }, q); await montrer("recette", 30); await o.p.waitForTimeout(150); const c = (await J(() => (window as any).points([[540, 1100, 40], [420, 1150, 30], [540, 900, 40], [540, 1400, 40]]))) as number[][]; expect(c.some((x) => x[0] + x[1] + x[2] > 40), MODELES[q]).toBe(true); }
     for (const t of [RECETTE, COMMUNE]) expect(t).not.toMatch(/<Lueur|<Rayons|<Eclat/); expect(COMMUNE).toMatch(/Jamais un halo/);
   });
+  it("l'eau devant quelqu'un : elle bouge toute seule, couvre tout sans un trou, s'arrête où on lui dit, et rien n'est resculpté d'une image à l'autre", async () => {
+    const X = [2, 200, 420, 540, 700, 900, 1077], rouge = (c: number[]) => c[0] > c[2] + 60;
+    await J(() => { (window as any).__q = 0; }); await montrer("eau", 0); await J(() => (window as any).compter()); for (let f = 1; f <= 60; f++) await montrer("eau", f, true); expect(await J(() => (window as any).__calculs), "les vagues glissent, elles ne se resculptent pas").toBeLessThanOrEqual(4);
+    const vues = new Set<string>();
+    for (let f = 61; f <= 121; f += 6) {
+      await montrer("eau", f, true); const sous = await points([1000, 1150, 1300, 1450, 1600, 1750, 1900].flatMap((y) => X.map((x) => [x, y, 2]))), dessus = await points(X.map((x) => [x, 840, 2]));
+      expect(sous.filter(rouge), `image ${f} : l'eau laisse voir ce qu'elle doit cacher`).toEqual([]); expect(dessus.every(rouge), `image ${f} : au-dessus, rien`).toBe(true); vues.add(JSON.stringify(sous));
+    }
+    expect(vues.size, "elle bouge sans qu'on lui donne le temps").toBeGreaterThan(8);
+    for (const q of [1, 2]) { await J((x) => { (window as any).__q = x; }, q); await montrer("eau", 40); expect((await points(X.map((x) => [x, 1360, 2]))).every(rouge), "la rivière a un autre bord").toBe(true); expect((await points(X.map((x) => [x, 1180, 2]))).some(rouge)).toBe(false); }
+  }, 60000);
   it("une caméra qui s'approche doucement ne fait presque rien recalculer", async () => {
     await montrer("approche", 0); await J(() => (window as any).compter()); await J(() => { (window as any).__calculs = 0; }); for (let f = 1; f <= 30; f++) await montrer("approche", f, true); expect(await J(() => (window as any).__calculs)).toBeLessThanOrEqual(6);
   });

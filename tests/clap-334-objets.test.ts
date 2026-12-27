@@ -96,10 +96,10 @@ describe.skipIf(!navigateur)("3.34 : les objets qui parlent, dans un vrai naviga
       expect(await J(() => (window as any).filtres()), `${objet} : ni filtre, ni mélange, ni rond de lumière refaits à chaque image`).toBe(0);
     }
   }, 60000);
-  it("les treize pièces remplissent l'écran, ont chacune leurs couleurs, et une pièce immobile n'est pas repeinte", async () => {
-    const { pieces } = await J(() => (window as any).listes()), T: number[][] = []; expect(pieces.length).toBe(13);
+  it("les dix-sept pièces remplissent l'écran, ont chacune leurs couleurs, et une pièce immobile n'est pas repeinte", async () => {
+    const { pieces } = await J(() => (window as any).listes()), T: number[][] = []; expect(pieces.length).toBe(17);
     for (const piece of pieces) { await photo({ piece }, 10); const q = await J(() => [[0, 0, 1080, 30], [0, 1880, 1080, 40], [0, 0, 24, 1920], [1056, 0, 24, 1920]].map((r) => (window as any).zone(r))); for (const c of q) expect(c[1] - Math.max(c[0], c[2]), `${piece} : aucun bord vide`).toBeLessThan(90); T.push(await J(() => [[100, 300, 300, 300], [680, 300, 300, 300], [400, 1500, 300, 200]].flatMap((r) => (window as any).zone(r)))); }
-    for (let i = 0; i < T.length; i++) for (let j = 0; j < i; j++) expect(Math.max(...T[i].map((v, k) => Math.abs(v - T[j][k]))), `${pieces[i]} et ${pieces[j]} se distinguent`).toBeGreaterThan(18);
+    for (let i = 0; i < T.length; i++) for (let j = 0; j < i; j++) if (pieces[i] !== "douche" || pieces[j] !== "baignoire") expect(Math.max(...T[i].map((v, k) => Math.abs(v - T[j][k]))), `${pieces[i]} et ${pieces[j]} se distinguent`).toBeGreaterThan(18);   // la douche, c'est la baignoire, l'eau ouverte (son eau : clap-334-lepourquoi)
     expect(await J(() => (window as any).repeintes({ piece: "salon" }, false, 30, 4)), "la pièce seule, immobile").toBe(0);
   }, 90000);
   it("la recette dit exactement ce qui existe : objets, pièces, humeurs, mouvements, gestes", async () => {

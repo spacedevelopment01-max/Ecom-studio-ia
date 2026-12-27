@@ -19,21 +19,22 @@ import {choisi} from '../absents';
 
 const DEFAUT: [string, string, string] = ['#170d2e', '#3a2272', '#ffd23f'], ENCRE = '#1d1430', CREME = '#fff4dc', SOL = 1326;
 /** le bord du fond de la table de chaque pièce : c'est derrière lui que passe quelqu'un */
-const BORDS: Partial<Record<DecorObjet, number>> = {frigo: 1259, jardin: 1263, pluie: 1268}, bordDe = (d: DecorObjet) => BORDS[d] ?? 1254;
+const BORDS: Partial<Record<DecorObjet, number>> = {frigo: 1259, jardin: 1263, pluie: 1268, piscine: 1259, baignoire: 1265, douche: 1265, plage: 1262}, bordDe = (d: DecorObjet) => BORDS[d] ?? 1254;
 const n1 = (v: number) => v.toFixed(1), cran = (v: number, n = 12) => Math.round(v * n) / n;
 /** les couleurs de la chaîne, assez vives pour un décor et pour un meuble */
 const teintes = (palette?: string) => { const [, b] = (palette && fondsChaine(palette)) || (ID ? fondsChaine('') : null) || DEFAUT, gris = lch(b)[1] < 0.03; return {studio: gris ? '#5b3cc4' : ton(b, 0.5, 1.3), meuble: gris ? '#4a3590' : ton(b, 0.4, 1.2), plaque: gris ? '#2b1c5c' : ton(b, 0.28, 1.1)}; };
 
 // ---------- la caméra du plan : la table, le modèle et ce qui est posé avancent ensemble ----------
-type Cam = {z: number; x: number; y: number; ox: number; oy: number; meuble: string; plaque: string; decor: DecorObjet};
-const CamQ = createContext<Cam>({z: 1, x: 0, y: 0, ox: 540, oy: 900, meuble: '#4a3590', plaque: '#2b1c5c', decor: 'studio'}), DansDessin = createContext(false);
+type Cam = {z: number; x: number; y: number; ox: number; oy: number; /** ce que tout le plan a déjà glissé, en points entiers */ dx: number; dy: number; meuble: string; plaque: string; decor: DecorObjet};
+const CamQ = createContext<Cam>({z: 1, x: 0, y: 0, ox: 540, oy: 900, dx: 0, dy: 0, meuble: '#4a3590', plaque: '#2b1c5c', decor: 'studio'}), DansDessin = createContext(false);
 /** où tombe un point du dessin à l'écran, la caméra comprise */
 const vu = (c: Cam, x: number, y: number): [number, number] => [c.ox + c.x + (x - c.ox) * c.z, c.oy + c.y + (y - c.oy) * c.z];
 
 /** un dessin plein cadre (SVG, repère 0-1080 × 0-1920 ; la table est à y = 1326) : le sculpteur en fait des volumes dans la matière de la chaîne. Dedans, tout se pose ensemble : <Tete>, les modèles du corps, <Etapes>… */
 export const DessinQuotidien: React.FC<{children?: React.ReactNode; /** il ne suit pas la caméra */ fixe?: boolean}> = ({children, fixe}) => {
 	const c = useContext(CamQ); if (useContext(DansDessin)) return <g>{children}</g>;
-	return <DansDessin.Provider value><Argile viewBox="0 0 1080 1920" largeur={1080} hauteur={1920} fixe style={{position: 'absolute', left: 0, top: 0}}>{fixe ? children : <g transform={`translate(${(c.ox + c.x).toFixed(2)} ${(c.oy + c.y).toFixed(2)}) scale(${c.z.toFixed(5)}) translate(${-c.ox} ${-c.oy})`}>{children}</g>}</Argile></DansDessin.Provider>;
+	// la toile, elle, ne glisse pas avec le plan : elle couvre toujours tout l'écran (sinon une eau ou un mur qui va d'un bord à l'autre laissait voir un trait du fond)
+	return <DansDessin.Provider value><Argile viewBox={`${-c.dx} ${-c.dy} 1080 1920`} largeur={1080} hauteur={1920} fixe style={{position: 'absolute', left: -c.dx, top: -c.dy}}>{fixe ? children : <g transform={`translate(${(c.ox + c.x).toFixed(2)} ${(c.oy + c.y).toFixed(2)}) scale(${c.z.toFixed(5)}) translate(${-c.ox} ${-c.oy})`}>{children}</g>}</Argile></DansDessin.Provider>;
 };
 
 // ---------- les mots : coupés au bon endroit, mesurés pour de vrai ----------
@@ -77,7 +78,7 @@ export const TitreQuotidien: React.FC<{texte: string; debut: number; palette?: s
 };
 
 /**
- * un plan du style : la pièce (`decor` : cuisine, salle_de_bain, chambre, salon, bureau, placard, frigo, classe, magasin, jardin, atelier, pluie ; sans rien, un plateau aux couleurs de la chaîne),
+ * un plan du style : la pièce (`decor` : cuisine, salle_de_bain, chambre, salon, bureau, placard, frigo, classe, magasin, jardin, atelier, pluie, piscine, baignoire, douche (la baignoire, l'eau ouverte), plage ; sans rien, un plateau aux couleurs de la chaîne),
  * le titre fixe et sa bille, puis ce qu'on y montre. `cadrage` : la caméra s'approche ([[0, 1], [1.2, 1.15]]).
  */
 export const PlanQuotidien: React.FC<{titre: string; debut: number; decor?: DecorObjet; palette?: string; cadrage?: Anime; vers?: [number, number]; children?: React.ReactNode}> = ({titre, debut, decor = 'studio', palette, cadrage, vers = [540, 820], children}) => {
@@ -87,7 +88,7 @@ export const PlanQuotidien: React.FC<{titre: string; debut: number; decor?: Deco
 	return (
 		<AbsoluteFill>
 			<DecorObjets decor={decor} t={film} couleur={C.studio} vue={{z, zd, x: mx, y: my, ox, oy}} />
-			<CamQ.Provider value={{z, x: mx - ix, y: my - iy, ox, oy, decor, meuble: C.meuble, plaque: C.plaque}}><AbsoluteFill style={{transform: `translate(${ix}px, ${iy}px)`}}>{children}</AbsoluteFill></CamQ.Provider>
+			<CamQ.Provider value={{z, x: mx - ix, y: my - iy, ox, oy, dx: ix, dy: iy, decor, meuble: C.meuble, plaque: C.plaque}}><AbsoluteFill style={{transform: `translate(${ix}px, ${iy}px)`}}>{children}</AbsoluteFill></CamQ.Provider>
 			<TitreQuotidien texte={titre} debut={debut} palette={palette} />
 		</AbsoluteFill>
 	);

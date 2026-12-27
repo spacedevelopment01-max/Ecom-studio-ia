@@ -265,6 +265,99 @@ def pluie():
         q = plan(60, 14, 0, 6, -2.2, m=M('#3b4560', 0.12, 0.6)); aire(-9, -4, 16, 900, 10, '#b7c8ee', (0, 8, 5))
     else: comptoir(M('#7d879c', 0.16, 0.7, bosse=(9, 0.25)), None, 0.8, 5.6, 2.4, bord=0.16); m = [M(c, 0.35, 0.35, bosse=(7, 0.4)) for c in ('#6d7790', '#5f6a84', '#78829a')]; [[poser(boite(2.5, 1.6, 1.15, 0.12), -7.8 + 2.62 * i + (1.31 if j % 2 else 0), -1.3, -1.45 - 1.25 * j, m=m[(i * 2 + j) % 3]) for i in range(7)] for j in range(9)]; poser(boite(26, 0.4, 14, 0), 0, -0.9, -8, m=M('#454e66', 0.8)); aire(-9, -8, 13, 1300, 8, '#b7c8ee', (0, 0, 0)); aire(9, -4, 9, 900, 4, '#ffcf8a', (0, 0, 0))
 
+def eau(l, y0, y1, z, creux='#0798c8', clair='#8fe9fb', maille=0.16, vague=0.5, reflet=0.16):
+    """l'eau claire d'un bassin : la dentelle de lumière au fond, les petites vagues dessus"""
+    m = bpy.data.materials.new('eau'); m.use_nodes = True; t = m.node_tree; b = t.nodes['Principled BSDF']; N = t.nodes.new; L = t.links.new
+    b.inputs['Roughness'].default_value = 0.06; b.inputs['Specular IOR Level'].default_value = reflet; co = N('ShaderNodeTexCoord'); n = N('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = maille * 1.3; n.inputs['Detail'].default_value = 3; L(co.outputs['Object'], n.inputs['Vector'])
+    a = N('ShaderNodeMix'); a.data_type = 'VECTOR'; a.inputs[0].default_value = 0.32; L(co.outputs['Object'], a.inputs[4]); k = N('ShaderNodeVectorMath'); k.operation = 'SCALE'; k.inputs['Scale'].default_value = 14.0; L(n.outputs['Color'], k.inputs[0]); L(k.outputs[0], a.inputs[5])
+    v = N('ShaderNodeTexVoronoi'); v.feature = 'DISTANCE_TO_EDGE'; v.inputs['Scale'].default_value = maille; L(a.outputs[1], v.inputs['Vector']); r = N('ShaderNodeValToRGB'); r.color_ramp.elements[0].position = 0.0; r.color_ramp.elements[0].color = (*lin(clair), 1); r.color_ramp.elements[1].position = 0.16; r.color_ramp.elements[1].color = (*lin(creux), 1); L(v.outputs['Distance'], r.inputs[0]); L(r.outputs[0], b.inputs['Base Color']); L(r.outputs[0], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = 0.34
+    w = N('ShaderNodeTexNoise'); w.inputs['Scale'].default_value = maille * 2.6; w.inputs['Detail'].default_value = 4; L(co.outputs['Object'], w.inputs['Vector']); g = N('ShaderNodeBump'); g.inputs['Strength'].default_value = vague; g.inputs['Distance'].default_value = 1.2; L(w.outputs[0], g.inputs['Height']); L(g.outputs[0], b.inputs['Normal'])
+    me = bpy.data.meshes.new('eau'); me.from_pydata([(-l / 2, y0, z), (l / 2, y0, z), (l / 2, y1, z), (-l / 2, y1, z)], [], [(0, 1, 2, 3)]); me.update(); o = bpy.data.objects.new('eau', me); bpy.context.scene.collection.objects.link(o); o.data.materials.append(m); return o
+def horizon(haut='#1f86dc', bas='#9fdcf7', y=420, force=0.92):
+    """un grand ciel d'été, plus clair vers le bas"""
+    m = bpy.data.materials.new('ciel'); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); N = t.nodes.new; L = t.links.new; e = N('ShaderNodeEmission'); e.inputs[1].default_value = force; o = N('ShaderNodeOutputMaterial'); L(e.outputs[0], o.inputs[0]); c = N('ShaderNodeTexCoord'); s = N('ShaderNodeSeparateXYZ'); r = N('ShaderNodeValToRGB'); L(c.outputs['Generated'], s.inputs[0]); L(s.outputs[1], r.inputs[0]); L(r.outputs[0], e.inputs[0]); r.color_ramp.elements[0].position = 0.30; r.color_ramp.elements[0].color = (*lin(bas), 1); r.color_ramp.elements[1].position = 0.78; r.color_ramp.elements[1].color = (*lin(haut), 1); plan(1400, 700, 0, y, 200, 90, m=m)
+def cumulus(x, y, z, k, n=9):
+    for i in range(n): q = boule(k * random.uniform(.5, .95), 32); poser(q, x + (i - n / 2 + .5) * k * 0.62, y, z + random.uniform(-.15, .3) * k + k * .3 * math.sin(math.pi * i / (n - 1)), e=(1, .3, .75), m=matiere('n', '#ffffff', 1, emission=1.2))
+def parasol(x, y, h, r, c1, c2, incline=8):
+    """un parasol à rayures, son mât et ses pans"""
+    g = bpy.data.objects.new('parasol', None); bpy.context.scene.collection.objects.link(g); g.location = (x, y, 0); g.rotation_euler = (0, R(incline), 0); q = cylindre(r * 0.022, h, 0, 24); poser(q, 0, 0, h / 2, m=M('#f6efe2', 0.4, 0.3)); q.parent = g; n = 12
+    for i in range(n):
+        a0, a1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n; V, F = [], []
+        for j in range(9):
+            u = j / 8; rr = r * math.sin(u * 1.32) / math.sin(1.32); zz = h - r * 0.42 * (1 - math.cos(u * 1.32)) / (1 - math.cos(1.32))
+            for i2 in range(5): a = a0 + (a1 - a0) * i2 / 4; k = 1 - 0.035 * math.sin(math.pi * i2 / 4) * u; V.append((rr * k * math.cos(a), rr * k * math.sin(a), zz))
+        for j in range(8):
+            for i2 in range(4): b = j * 5 + i2; F.append((b, b + 1, b + 6, b + 5))
+        for i2 in range(5): a = a0 + (a1 - a0) * i2 / 4; V.append((r * math.cos(a), r * math.sin(a), h - r * 0.42 - r * 0.10 * (1 - 0.5 * abs(i2 / 2 - 1))))
+        for i2 in range(4): F.append((40 + i2, 41 + i2, 46 + i2, 45 + i2))
+        me = bpy.data.meshes.new('p'); me.from_pydata(V, [], F); me.update(); o = bpy.data.objects.new('p', me); bpy.context.scene.collection.objects.link(o); lisse(o, 60); o.data.materials.append(M(c1 if i % 2 else c2, 0.8, 0, sousp=0.1)); o.parent = g
+def palmier(x, y, h, k, penche=6, n=15):
+    """un palmier : son tronc qui se courbe, sa couronne de palmes"""
+    m = M('#9a7550', 0.9); px = x
+    for i in range(22): u = i / 21; q = cylindre(k * (0.62 - 0.22 * u), h / 20, k * 0.05, 20, k * (0.72 - 0.22 * u)); px = x + penche * u * u; poser(q, px, y, h * u, m=m)
+    V2 = [M(c, 0.6, 0.1) for c in ('#3f8f45', '#57a94c', '#2f7a42')]
+    for i in range(n):
+        a = i * 2.4 + random.uniform(-.2, .2); t = k * random.uniform(8.5, 11); pen = random.uniform(-10, 45); V, F = [], []; ks = 26
+        for j in range(ks + 1):
+            u = j / ks; q = R(pen) + u * 1.5; dx = t * (u - 0.18 * u * u); zz = h + t * (0.42 * u * math.cos(R(pen)) - 0.95 * u * u * (0.6 + math.sin(R(max(0, pen))) * 0.6)); w = k * 1.7 * math.sin(math.pi * min(1, u * 0.93 + 0.05)) ** 0.7 * (0.55 if j % 2 else 1.0)
+            for sg in (-1, 0, 1): V.append((px + math.cos(a) * dx - math.sin(a) * w * sg, y + math.sin(a) * dx + math.cos(a) * w * sg, zz - (0.34 * w if sg else 0)))
+        for j in range(ks): b = j * 3; F += [(b, b + 1, b + 4, b + 3), (b + 1, b + 2, b + 5, b + 4)]
+        me = bpy.data.meshes.new('palme'); me.from_pydata(V, [], F); me.update(); o = bpy.data.objects.new('palme', me); bpy.context.scene.collection.objects.link(o); o.data.materials.append(V2[i % 3])
+def piscine():
+    """au bord d'une grande piscine : la margelle de pierre devant (on s'y pose, on s'y accoude), l'eau turquoise jusqu'aux parasols"""
+    prise('piscine', '#d6efff', 0.75, net=22.0)
+    if COUCHE == 'fond':
+        horizon(); cumulus(-110, 380, 150, 26); cumulus(90, 390, 190, 20, 7); eau(300, 1, 172, -0.9)
+        q = boite(300, 5, 2.6, 0.4); poser(q, 0, 174, -0.2, m=M('#f3e8d6', 0.6, 0.1)); plan(600, 200, 0, 276, 0.6, m=M('#ecdcc2', 0.8)); q = boite(400, 3, 17, 0.5); poser(q, 0, 262, 9, m=M('#fbf4e8', 0.7)); feuillage(0, 258, 14, 1, ['#4f9a4a'], 1)
+        for i in range(15): x = -119 + i * 17 + random.uniform(-3, 3); [poser(boule(random.uniform(6, 9), 24), x + random.uniform(-5, 5), 268 + random.uniform(-2, 2), 16 + random.uniform(-2, 7), m=M(random.choice(['#4f9a4a', '#66ad55', '#3f8443']), 0.8)) for _ in range(4)]
+        palmier(-62, 246, 86, 4.6, 10); palmier(70, 252, 104, 5.0, -14); parasol(-32, 200, 50, 25, '#ff6f5e', '#fff6e6', 6); parasol(36, 206, 48, 24, '#ffc93c', '#fff6e6', -8)
+        for x, c in ((-44, '#ffffff'), (-20, '#ffffff'), (26, '#ffffff'), (50, '#ffffff')): q = boite(9, 30, 1.2, 0.4); poser(q, x, 196, 7, m=M(c, 0.6)); q = boite(9, 14, 1.2, 0.4); poser(q, x, 214, 12.6, 48, m=M(c, 0.6)); [poser(cylindre(0.5, 7, 0, 12), x + a, 196 + b, 3.4, m=M(c, 0.5)) for a in (-3.8, 3.8) for b in (-12, 12)]
+        t = tore(8.6, 3.1); poser(t, 27, 74, 0.6, 5, 4, m=M('#ff7a93', 0.28, 0.6)); [poser(boite(4.2, 6.8, 6.8, 0.5), 27 + 8.6 * math.cos(a), 74 + 8.6 * math.sin(a), 0.6, 0, 0, math.degrees(a) + 90, e=(1, .96, .96), m=M('#ffffff', 0.28, 0.6)) for a in ()]; b = boule(5.4, 64); poser(b, -24, 92, 3.2, m=ballon(['#ffd23f', '#ffffff', '#2f7fe0', '#ffffff', '#ff5a4f', '#ffffff']))
+        soleil(46, -34, 4.0, '#fff1d2')
+    else:
+        C = [M(c, 0.55, 0.12, bosse=(5, 0.5)) for c in ('#eadcc4', '#e4d3b7', '#efe3cf', '#e0cfb4')]; J = M('#b9a688', 0.9); plan(60, 40, 0, -16.6, -0.16, m=J); q = boite(40, 0.5, 6, 0.05); poser(q, 0, 3.2, -3.2, m=J)
+        for i in range(-4, 5): q = boite(4.3, 2.3, 0.62, 0.24, 8); poser(q, i * 4.4 + 0.9, 2.62, -0.31, m=C[(i * 5) % 4])   # la margelle
+        for j in range(8):
+            for i in range(-5, 6): q = boite(4.3, 4.3, 0.4, 0.09, 4); poser(q, i * 4.4 + (2.2 if j % 2 else 0), 1.40 - 2.2 - 4.4 * j, -0.2, m=C[(i * 7 + j * 3) % 4])
+        lumiere('#fff1d2', '#cfeaff', 0.8); soleil(48, -36, 2.6, '#fff1d2')
+def ballon(couleurs):
+    """un ballon de plage : un quartier par couleur"""
+    m = bpy.data.materials.new('ballon'); m.use_nodes = True; t = m.node_tree; b = t.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = 0.3; N = t.nodes.new; L = t.links.new; c = N('ShaderNodeTexCoord'); mp = N('ShaderNodeMapping'); mp.inputs['Rotation'].default_value = (0.9, 0.5, 0); L(c.outputs['Object'], mp.inputs[0]); s = N('ShaderNodeSeparateXYZ'); L(mp.outputs[0], s.inputs[0]); a = N('ShaderNodeMath'); a.operation = 'ARCTAN2'; L(s.outputs[1], a.inputs[0]); L(s.outputs[0], a.inputs[1]); d = N('ShaderNodeMath'); d.operation = 'MULTIPLY_ADD'; d.inputs[1].default_value = 1 / (2 * math.pi); d.inputs[2].default_value = 0.5; L(a.outputs[0], d.inputs[0]); r = N('ShaderNodeValToRGB'); r.color_ramp.interpolation = 'CONSTANT'; n = len(couleurs); r.color_ramp.elements[0].color = (*lin(couleurs[0]), 1); r.color_ramp.elements[1].position = 1 / n; r.color_ramp.elements[1].color = (*lin(couleurs[1]), 1)
+    for i in range(2, n): e = r.color_ramp.elements.new(i / n); e.color = (*lin(couleurs[i]), 1)
+    L(d.outputs[0], r.inputs[0]); L(r.outputs[0], b.inputs['Base Color']); return m
+def baignoire():
+    """la salle d'eau, vue du bord de la baignoire : l'émail devant (on s'y accoude), la pomme de douche et les carreaux derrière"""
+    prise('baignoire', '#eef8ff', 0.5); laiton = M('#c99a4e', 0.22, 0.3, metal=1.0)
+    if COUCHE == 'fond':
+        carreaux(['#fbf8f0', '#f4f0e4', '#fffdf7'], '#d8d2c2', 2.7, 1.35, decale=True, varie=0.03); q = boite(26, 0.24, 0.5, 0.08); poser(q, 0, 8.86, 6.1, m=M('#2f7f86', 0.25, 0.6)); [poser(boite(1.25, 0.2, 1.25, 0.05), -9 + i * 1.35, 8.94, 5.16, m=M(('#2f7f86', '#7fc3c9')[i % 2], 0.25, 0.6)) for i in range(15)]
+        q = cylindre(0.17, 7.4, 0.02, 40); poser(q, -3.9, 7.8, 6.9, m=laiton); q = cylindre(0.17, 4.2, 0.02, 40); poser(q, -3.9, 5.8, 10.6, 90, m=laiton); q = boule(0.24, 32); poser(q, -3.9, 7.8, 10.6, m=laiton); q = cylindre(0.15, 0.9, 0.02, 32); poser(q, -3.9, 3.8, 10.2, m=laiton); q = tourner([(0, 0.5), (0.3, 0.46), (0.5, 0.3), (1.9, 0.12), (2.0, 0.0), (1.9, -0.08), (0, -0.08)], 96); poser(q, -3.9, 3.8, 9.5, m=laiton)
+        for a in (-0.9, 0.9): q = cylindre(0.42, 0.5, 0.08, 40); poser(q, -3.9 + a, 7.9, 4.4, 90, m=laiton); q = boite(1.0, 0.24, 0.24, 0.1); poser(q, -3.9 + a, 7.5, 4.4, 0, 20 * a, 0, m=laiton); q = boule(0.2, 24); poser(q, -3.9 + a, 7.45, 4.4, m=M('#fbf8f0', 0.2, 0.6))
+        q = boite(2.6, 0.4, 0.4, 0.15); poser(q, -3.9, 7.9, 4.4, m=laiton); fenetre(3.4, 13.0, 3.6, 4.4, '#fbf7ee', '#e4f4ff', 5.0, colline=None)
+        q = cylindre(0.11, 30, 0.02, 24); poser(q, 0, 5.4, 19.4, 0, 90, 0, m=laiton); drape(-8.4, 19.4, 4.6, 24, '#ffffff', 5.4, 6, 0.34, m=rayures('#2f7f86', '#fff6e8', 1.5)); drape(8.6, 19.4, 4.2, 24, '#ffffff', 5.4, 6, 0.34, m=rayures('#2f7f86', '#fff6e8', 1.5))
+        z = etagere(3.6, 7.9, 5.4, '#fbf6ea'); pot(1.7, 8.0, z, 0.42, 1.6, '#f6c25a', '#fbf6ea'); pot(2.8, 8.0, z, 0.5, 1.1, '#2f7f86', '#fbf6ea'); plante(4.9, 8.0, z, 0.8, '#f4f0e6'); aire(0, 1, 20, 1300, 8, '#ffffff', (0, 8, 6)); lumiere('#fff3df', '#dff2ff', 0.8)
+    else:
+        e = M('#fdfbf5', 0.12, 0.8); b = boite(30, 3.4, 1.15, 0.56, 16); poser(b, 0, 2.02, -0.575, m=e); P = [(0.62, -0.9), (0.45, -1.6), (0.55, -3.0), (1.0, -5.2), (1.9, -7.6), (3.4, -10.0)]; V, F = [], []; k = 40; pts = []
+        for i in range(len(P) - 1):
+            for j in range(k): u = j / k; pts.append((P[i][0] + (P[i + 1][0] - P[i][0]) * (u * u * (3 - 2 * u)), P[i][1] + (P[i + 1][1] - P[i][1]) * u))
+        for y, z in pts: V += [(-16, y, z), (16, y, z)]
+        F = [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(len(pts) - 1)]; me = bpy.data.meshes.new('cuve'); me.from_pydata(V, [], F); me.update(); o = bpy.data.objects.new('cuve', me); bpy.context.scene.collection.objects.link(o); lisse(o, 180); o.data.materials.append(M('#f2765f', 0.18, 0.8))
+        q = plan(60, 30, 0, -6, -10, m=M('#e8dcc6', 0.6, 0.2)); q = boite(30, 0.4, 9, 0); poser(q, 0, 3.6, -5.2, m=e)
+        for x, y, r in ((-4.7, 1.8, 0.5), (4.9, 1.6, 0.42)): [poser(boule(r * random.uniform(.5, 1), 32), x + random.uniform(-1.1, 1.1) * r * 1.6, y + random.uniform(-.5, .5), 0.12 * r + random.uniform(0, .2), m=matiere('mousse', '#ffffff', 0.4, 0.2, sousp=0.3)) for _ in range(16)]
+        lumiere('#fff3df', '#dff2ff')
+def rayures(c1, c2, n=1.5):
+    m = bpy.data.materials.new('ray'); m.use_nodes = True; t = m.node_tree; b = t.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = 0.85; N = t.nodes.new; L = t.links.new; c = N('ShaderNodeTexCoord'); s = N('ShaderNodeSeparateXYZ'); L(c.outputs['Object'], s.inputs[0]); a = N('ShaderNodeMath'); a.operation = 'MULTIPLY'; a.inputs[1].default_value = n; L(s.outputs[0], a.inputs[0]); f = N('ShaderNodeMath'); f.operation = 'FRACT'; L(a.outputs[0], f.inputs[0]); g = N('ShaderNodeMath'); g.operation = 'GREATER_THAN'; g.inputs[1].default_value = 0.5; L(f.outputs[0], g.inputs[0]); x = N('ShaderNodeMix'); x.data_type = 'RGBA'; x.inputs[6].default_value = (*lin(c1), 1); x.inputs[7].default_value = (*lin(c2), 1); L(g.outputs[0], x.inputs[0]); L(x.outputs[2], b.inputs['Base Color']); return m
+def plage():
+    """le comptoir de planches d'une paillote : la plage, la mer et les parasols derrière"""
+    prise('plage', '#d6efff', 0.75, net=22.0)
+    if COUCHE == 'fond':
+        horizon('#1f86dc', '#b9e6f8'); cumulus(-90, 390, 120, 24); cumulus(120, 395, 170, 26, 8); eau(1600, 150, 419, -3.4, '#0a7ab4', '#3fb8dc', 0.05, 0.7, 0.2); eau(1600, 116, 152, -3.2, '#1fb2cf', '#9beef4', 0.08, 0.6, 0.2)
+        s = texture('sand_01', '2k', 0.02, projection='BOX', rug=0.95, teinte='#ffe9c2'); plan(900, 130, 0, 60, -4.2, m=s)
+        for y, r in ((114, 1.0), (121, 0.8), (133, 0.6)): [poser(boule(random.uniform(1.6, 3.2) * r, 20), -150 + i * 3.4 + random.uniform(-1, 1), y + 1.8 * math.sin(i * .35) + random.uniform(-.6, .6), -3.2, e=(1.6, 0.7, 0.35), m=M('#ffffff', 0.7)) for i in range(90)]
+        parasol(-25, 84, 30, 17, '#2f8fe0', '#fff6e6', -7); parasol(31, 98, 31, 17, '#ff6f5e', '#fff6e6', 9); palmier(-74, 170, 74, 4.6, 26); q = boite(13, 34, 0.5, 0.1); poser(q, -18, 74, -3.9, 0, 0, 12, m=rayures('#ffd23f', '#ffffff', 0.35)); b = boule(4.4, 64); poser(b, 12, 78, 0.2, m=ballon(['#ff5a4f', '#ffffff', '#ffd23f', '#ffffff', '#2f7fe0', '#ffffff']))
+        for x, z in ((70, 0.0), (-150, 3.0)): V = [(x - 9, 300, -3.2), (x + 9, 300, -3.2), (x + 11, 300, 0), (x - 11, 300, 0)]; me = bpy.data.meshes.new('v'); me.from_pydata(V + [(x + 1, 299, 1.5), (x + 1, 299, 30), (x + 13, 299, 3)], [], [(0, 1, 2, 3), (4, 5, 6)]); me.update(); o = bpy.data.objects.new('v', me); bpy.context.scene.collection.objects.link(o); o.data.materials.append(matiere('voile', '#ffffff', 0.8, emission=0.5))
+        soleil(50, -30, 4.0, '#fff0cf')
+    else:
+        planches(texture('oak_veneer_01', '2k', 1.6, projection='BOX', rug=0.7, teinte='#fff6e6')); lumiere('#fff1d2', '#cfeaff', 0.9); soleil(48, -36, 2.4, '#fff1d2')
 def studio_():
     """le studio de couleur : un socle rond, un fond de papier et de grandes formes derrière ; en gris, le moteur le peint à la couleur voulue"""
     if COUCHE != 'fond': raise SystemExit

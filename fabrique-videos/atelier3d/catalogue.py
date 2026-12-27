@@ -60,10 +60,13 @@ DECORS = {
     'tribunal': 'tribunal | justice, procès, cour, juge', 'palais': 'palais | salle du trône, roi, reine, royauté', 'taverne': 'taverne | auberge, bar, saloon, bistrot', 'chaumiere': 'chaumière | intérieur ancien, paysan, moyen âge, cheminée',
     'prison': 'prison | cellule, cachot, détenu', 'cave': 'cave | sous-sol, tonneaux, vin', 'grenier': 'grenier | combles, vieux objets, poussière', 'grotte': 'grotte | caverne, préhistoire', 'studio': 'studio de tournage | plateau, télévision, caméra', 'magasin': 'magasin | supermarché, boutique, rayons, épicerie',
 }
+# l'eau, qui se pose DEVANT celui qui est dedans (decors-pate.tsx)
+EAUX = {'EauPate': 'eau | piscine, rivière, lac, étang, fleuve, bain, baignade, nager, nageur, plonger, vagues, inondation, crue, mer, océan'}
 # les décors propres à chaque style, à la place des précédents
 SALLES_OBJETS = {
-    'cuisine': 'cuisine | maison', 'salle_de_bain': 'salle de bain | douche, lavabo', 'chambre': 'chambre | lit, dormir', 'salon': 'salon | séjour, canapé', 'bureau': 'bureau | travail, ordinateur', 'placard': 'placard | étagère, rangement',
+    'cuisine': 'cuisine | maison', 'salle_de_bain': 'salle de bain | lavabo, miroir, toilette', 'chambre': 'chambre | lit, dormir', 'salon': 'salon | séjour, canapé', 'bureau': 'bureau | travail, ordinateur', 'placard': 'placard | étagère, rangement',
     'frigo': "intérieur du frigo | réfrigérateur, froid", 'classe': 'salle de classe | école', 'magasin': 'magasin | boutique, supermarché, rayons', 'jardin': 'jardin | dehors, pelouse', 'atelier': 'atelier | garage, bricolage', 'pluie': 'rue sous la pluie | dehors, orage, mauvais temps',
+    'piscine': 'piscine | bord de la piscine, bassin, nager, vacances, été', 'baignoire': 'baignoire | bain, bain moussant, salle de bain', 'douche': 'douche | se laver, se doucher, eau qui coule', 'plage': 'plage | bord de mer, sable, vacances, été',
     'studio': 'studio coloré | fond uni, sans décor',
 }
 MURS_ASTUCE = {
@@ -125,7 +128,7 @@ PICTOS = {
 # les scènes en couleurs du jeu des différences (« Trouve l'intrus »)
 SCENES = {'plage': 'plage | sable, mer', 'prairie': 'prairie | campagne, champ', 'nuit': 'nuit | ciel étoilé, soir', 'cuisine': 'cuisine | maison', 'espace': 'espace | étoiles, planètes', 'fondmarin': 'fond marin | océan, sous l’eau'}
 
-GENRES = {'piece': PIECES, 'decor': DECORS, 'salle': SALLES_OBJETS, 'mur': MURS_ASTUCE, 'papier': PAPIERS, 'carnet': CARNETS, 'objet': OBJETS, 'astuce': ASTUCES, 'corps': CORPS, 'croquis': CROQUIS, 'peur': PEUR, 'etsi': ETSI, 'astre': ASTRES, 'lieu': LIEUX, 'icone': ICONES, 'picto': PICTOS, 'scene': SCENES}
+GENRES = {'piece': PIECES, 'decor': DECORS, 'eau': EAUX, 'salle': SALLES_OBJETS, 'mur': MURS_ASTUCE, 'papier': PAPIERS, 'carnet': CARNETS, 'objet': OBJETS, 'astuce': ASTUCES, 'corps': CORPS, 'croquis': CROQUIS, 'peur': PEUR, 'etsi': ETSI, 'astre': ASTRES, 'lieu': LIEUX, 'icone': ICONES, 'picto': PICTOS, 'scene': SCENES}
 
 def couper(d):
     """« ce que c'est | mot, mot » → [ce que c'est, [mot, mot]]"""

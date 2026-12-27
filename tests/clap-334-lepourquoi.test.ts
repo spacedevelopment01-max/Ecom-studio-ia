@@ -5,6 +5,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { KIT, navigateur, ouvrirMoteur } from "./clap-navigateur";
@@ -31,7 +32,8 @@ beforeAll(async () => {
     S.change = () => <P decor="salon"><F.Tete humeur={[[0, 'neutre'], [2, 'ravi']]} regard={0.4} /></P>;
     S.nu = () => <P decor="salon"><F.Tete habit="nu" regard={0.4} /></P>;
     S.pieces = null;
-    for (const d of ['cuisine', 'salle_de_bain', 'chambre', 'salon', 'bureau', 'placard', 'frigo', 'classe', 'magasin', 'jardin', 'atelier', 'pluie', 'studio']) S['p-' + d] = () => <P decor={d}><F.Tete /></P>;
+    S.plein = () => <P><D><rect x={-400} y={1450} width={1900} height={300} fill="#ff2020" data-argile="plat" /></D></P>;
+    for (const d of ['cuisine', 'salle_de_bain', 'chambre', 'salon', 'bureau', 'placard', 'frigo', 'classe', 'magasin', 'jardin', 'atelier', 'pluie', 'piscine', 'baignoire', 'douche', 'plage', 'studio']) S['p-' + d] = () => <P decor={d}><F.Tete /></P>;
     S.etapes = () => <P cadrage={[[0, 1], [1, 1.2]]}><F.Etapes etapes={[[0, 'Une première étape assez longue'], [1, 'Une deuxième étape encore plus longue que la première']]} /></P>;
     S.chaine = () => <P><F.Chaine etapes={[[0, '🧠', 'Ton cerveau décide'], [2, '🩸', 'Les vaisseaux se serrent très fort'], [3.4, '💪', 'Le muscle se contracte'], [4.6, '🖐️', 'La peau se plisse']]} /></P>;
     S.six = () => <P><F.Tuiles colonnes={3} items={[[0, '🧠', 'Le stress'], [0.2, '☕', 'Le café du matin'], [0.4, '🥶', 'Le froid'], [0.6, '😴', 'La fatigue'], [0.8, '💪', 'Le sport'], [1, '🍬', 'La faim']]} /></P>;
@@ -87,7 +89,19 @@ describe.skipIf(!navigateur)("le grand visage : il vit la chose", () => {
     await montrer("seul", 1); expect(new Set((await appel("sculptes")) as string[])).toEqual(new Set(["0"])); expect(((await appel("boites", "svg[data-modele]")) as B[]).length, "un visage posé dans un dessin n'ouvre pas une toile de plus").toBeLessThan(6);
     await montrer("nu", 1); const nu = await appel("dessin"); await montrer("g-aucun", 1); expect(nu === (await appel("dessin"))).toBe(false);
   });
-  it("les treize décors de la recette existent, avec leur image", async () => {
+  it("ce qui déborde du dessin touche vraiment les deux bords de l'écran : jamais un filet de décor, même quand le plan se balance ou arrive en glissant", async () => {
+    const sharp = createRequire(join(process.cwd(), "package.json"))("sharp"), V: string[] = [];
+    for (const t of [0, 0.4, 1.3, 2.5, 5, 7.6, 10.1]) { await montrer("plein", t); const { data, info } = await sharp(await o.p.screenshot({ clip: { x: 0, y: 1580, width: 1080, height: 20 } })).raw().toBuffer({ resolveWithObject: true }); for (const x of [0, 1, 3, 1076, 1078, 1079]) { const i = (10 * info.width + x) * info.channels; if (!(data[i] > 180 && data[i + 2] < 110)) V.push(`${t} s, x = ${x} : ${data[i]},${data[i + 1]},${data[i + 2]}`); } }
+    expect(V).toEqual([]);
+  }, 60_000);
+  it("sous la douche, l'eau coule : elle change à chaque image, et la baignoire non", async () => {
+    const sharp = createRequire(join(process.cwd(), "package.json"))("sharp"), voir = async (n: string, t: number, clip: object) => (await sharp(await o.p.screenshot({ clip })).raw().toBuffer()) as Buffer;
+    const ecart = (a: Buffer, b: Buffer) => { let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]); return s / a.length; }, jet = { x: 110, y: 700, width: 190, height: 240 };
+    const prise = async (n: string, t: number) => { await montrer(n, t); return voir(n, t, jet); };
+    const d1 = await prise("p-douche", 1), d2 = await prise("p-douche", 1 + 1 / 30), b1 = await prise("p-baignoire", 1), b2 = await prise("p-baignoire", 1 + 1 / 30);
+    expect(ecart(d1, d2)).toBeGreaterThan(1.5); expect(ecart(b1, b2)).toBeLessThan(ecart(d1, d2) / 3); expect(ecart(d1, b1), "sans l'eau, c'est la même salle de bain").toBeGreaterThan(1.5);
+  }, 60_000);
+  it("les dix-sept décors de la recette existent, avec leur image", async () => {
     const r = readFileSync(join(KIT, "recettes/styles/lepourquoi.md"), "utf8"), perdues: string[] = [], note = (q: { url(): string; status?(): number }) => { if (/objets\//.test(q.url())) perdues.push(q.url()); }; o.p.on("requestfailed", note as never);
     for (const n of ((await o.p.evaluate("window.noms")) as string[]).filter((x) => x.startsWith("p-"))) { await montrer(n, 0.6); expect(await o.p.evaluate("window.__attend ? window.__attend() : 0"), `${n} : tout est arrivé`).toBe(0); if (n !== "p-studio") expect(r, n).toContain(`\`${n.slice(2)}\``); }
     o.p.off("requestfailed", note as never); expect(perdues).toEqual([]);

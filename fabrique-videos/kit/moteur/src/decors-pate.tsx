@@ -2,6 +2,7 @@
 // caméra bouge, des pièces en volume (pieces-pate.tsx), quatre lumières au moins, et la place du milieu laissée libre : les personnages posent les pieds à y = SOL_PATE.
 // Tout ce qui ne bouge pas est sculpté une seule fois (`data-bloc`) : un décor de cent pièces ne ralentit pas le montage.
 import React from 'react';
+import {useCurrentFrame} from 'remotion';
 import {Couche} from './scene';
 import {melange} from './relief';
 import {Bloc, PiecePate, type EtatPiece} from './pieces-pate';
@@ -125,5 +126,20 @@ export type NomDecorPate = string;
 export const DecorPate: React.FC<{nom: NomDecorPate; t?: number; heure?: HeurePate; c?: string; c2?: string; children?: React.ReactNode}> = ({nom, t = 0, heure = 'jour', c, c2, children}) => {
 	const Q = DECORS_PATE[nom]; if (!Q) { signaler('DecorPate', nom); return null; }
 	return <><Q t={t} heure={heure} c={c} c2={c2} passe={children} />{nom !== 'gare' && children}{DEHORS[nom] && nom !== 'fond_marin' && nom !== 'espace' && <Tombe h={heure} t={t} />}</>;
+};
+/** de l'eau devant quelqu'un (une piscine, une rivière, un lac, un bain, une rue inondée) : des rangs de vagues en pâte qui se croisent, leurs reflets, les ronds autour de celui qui est dedans.
+ *  Se pose APRÈS le personnage, dans le même `<Plan>` ou `<DessinQuotidien>`. `y` = le niveau de l'eau ; `bas` = où elle s'arrête (une rivière) ; sans lui, tout le bas de l'image. `calme` : à peine une ride. `t` : sans lui, elle bouge toute seule.
+ *  `autour` : [[x, largeur], …] = ceux qui sont dans l'eau */
+export const EauPate: React.FC<{y: number; t?: number; bas?: number; c?: string; calme?: boolean; heure?: HeurePate; autour?: [number, number][]}> = ({y, t: donne, bas = BAS, c = '#2a9ccf', calme, heure = 'jour', autour = []}) => {
+	const film = useCurrentFrame() / 30, t = donne ?? film;
+	const pas = calme ? 104 : 92, R = Math.max(1, Math.min(8, Math.round((Math.min(bas, 2010) - y) / pas))), T = ton(heure);
+	return <g data-ton={T}>{N(R).map((r) => {
+		const a = (calme ? 9 : 22) + (calme ? 1 : 2.5) * r, w = 78 + 11 * r, y0 = y + r * pas, dernier = r === R - 1, fin = dernier ? bas : Math.min(bas, y0 + pas + 74), crete = (d: number) => `M${G - 300} ${n(y0 + d)}${N(Math.ceil((D - G + 600) / (4 * w))).map(() => `q${w} ${-a} ${2 * w} 0t${2 * w} 0`).join('')}`;
+		const corps = melange(melange(c, '#ffffff', Math.max(0, 0.34 - 0.13 * r)), '#0b2f66', Math.max(0, 0.055 * (r - 1.4)));
+		return <g key={r} transform={`translate(${n((calme ? 22 : 40) * Math.sin(t * (0.75 + 0.13 * r) + r * 2.1))} ${n((calme ? 3 : 8) * Math.sin(t * 1.5 + r * 1.3))})`}>
+			<path d={`${crete(0)}V${n(fin)}H${G - 300}Z`} fill={corps} />
+			{(r > 0 || !autour.length) && <path d={crete(23)} fill="none" stroke={melange(corps, '#ffffff', 0.62)} strokeWidth={r ? 8 : 10} strokeLinecap="round" strokeDasharray={['150 46 60 90', '90 70 190 60', '220 80 70 54'][r % 3]} data-argile="plat" />}
+			{r === 0 && autour.map(([x, l], i) => { const k = 0.5 + 0.5 * Math.sin(t * 2.4 + i), rond = (rx: number, ry: number, d: number) => `M${n(x - rx)} ${n(y0 + d)}A${n(rx)} ${n(ry)} 0 0 0 ${n(x + rx)} ${n(y0 + d)}`; return <g key={i} fill="none" stroke={melange(c, '#ffffff', 0.86)} strokeLinecap="round" data-argile="plat"><path d={rond(l / 2 + 16 + 8 * k, 26 + 3 * k, 15)} strokeWidth={10} /><path d={rond(l / 2 + 66 + 16 * k, 42 + 4 * k, 19)} strokeWidth={7} opacity={0.75} strokeDasharray="170 60 90 40" /></g>; })}
+		</g>; })}</g>;
 };
 export {Bloc, PiecePate, SallePate, tonDedans};

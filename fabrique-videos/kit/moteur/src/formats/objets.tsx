@@ -21,8 +21,8 @@ import {ACCENT} from '../identite';
 
 export type HumeurObjet = 'neutre' | 'content' | 'rire' | 'choc' | 'fatigue' | 'vexe' | 'colere' | 'malicieux';
 export type MouvementObjet = 'repos' | 'rebond' | 'penche' | 'tremble' | 'saute' | 'fier' | 'danse';
-export type DecorObjet = 'cuisine' | 'salle_de_bain' | 'chambre' | 'salon' | 'bureau' | 'placard' | 'frigo' | 'classe' | 'magasin' | 'jardin' | 'atelier' | 'pluie' | 'studio';
-export const DECORS_OBJET: DecorObjet[] = ['cuisine', 'salle_de_bain', 'chambre', 'salon', 'bureau', 'placard', 'frigo', 'classe', 'magasin', 'jardin', 'atelier', 'pluie', 'studio'];
+export type DecorObjet = 'cuisine' | 'salle_de_bain' | 'chambre' | 'salon' | 'bureau' | 'placard' | 'frigo' | 'classe' | 'magasin' | 'jardin' | 'atelier' | 'pluie' | 'piscine' | 'baignoire' | 'douche' | 'plage' | 'studio';
+export const DECORS_OBJET: DecorObjet[] = ['cuisine', 'salle_de_bain', 'chambre', 'salon', 'bureau', 'placard', 'frigo', 'classe', 'magasin', 'jardin', 'atelier', 'pluie', 'piscine', 'baignoire', 'douche', 'plage', 'studio'];
 export const SOL_OBJET = 1330;
 const ENCRE = '#2a1d1a';
 
@@ -373,19 +373,35 @@ const agrandie = (nom: string, source: CanvasImageSource, l: number, h: number, 
 /** le meuble cache-t-il tout ce qui est derrière lui ? (la table du jardin, non : on voit l'herbe entre ses pieds) */
 const PLEINES = new Map<string, boolean>();
 const opaque = (nom: string, i: HTMLImageElement) => { let v = PLEINES.get(nom); if (v === undefined) { const c = toileDe(24, 24), g = c.getContext('2d', {willReadFrequently: true})!; g.drawImage(i, 0, 0, 24, 24); v = g.getImageData(0, 4, 24, 20).data.every((a, k) => k % 4 !== 3 || a > 250); PLEINES.set(nom, v); } return v; };
+/** l'eau de la douche (« douche » : la baignoire, l'eau ouverte) : des filets qui tombent de la pomme, à sa place dans l'image. `k` = ce que la caméra fait du fond ; `devant` : quelques filets passent devant celui qui se lave */
+const POMME = {x: 203, y: 446, r: 150, bas: 1262};
+const jets = (g: CanvasRenderingContext2D, t: number, devant: boolean) => {
+	g.lineCap = 'round'; const H = POMME.bas - POMME.y;
+	for (let i = 0; i < (devant ? 15 : 34); i++) {
+		const q = i + (devant ? 100 : 0), u = -1 + 2 * alea(q * 3 + 1), prof = Math.sqrt(1 - u * u) * (alea(q * 7 + 2) * 2 - 1), x0 = POMME.x + u * POMME.r, dx = u * 46, v = 1750 + 500 * alea(q + 9), l = 90 + 150 * alea(q * 5 + 4), pas = l + 26 + 60 * alea(q * 11 + 3), d = (t * v + alea(q * 13 + 8) * pas) % pas, y0 = POMME.y + prof * 9;
+		g.strokeStyle = `rgba(${i % 3 ? '232,247,255' : '176,222,242'},${(devant ? 0.42 : 0.62) * (0.7 + 0.3 * alea(q + 40))})`; g.lineWidth = (devant ? 3.4 : 2.6) + 1.8 * alea(q * 17 + 6); g.beginPath();
+		for (let y = d - pas; y < H; y += pas) { const a = Math.max(0, y), b = Math.min(H, y + l); if (b - a < 4) continue; g.moveTo(x0 + (dx * a) / H, y0 + a); g.lineTo(x0 + (dx * b) / H, y0 + b); }
+		g.stroke();
+	}
+	// au ras de l'émail, l'eau éclate
+	for (let i = 0; i < (devant ? 0 : 22); i++) { const T = t * 5.2 + alea(i + 60), u = T % 1, n = Math.floor(T), x = POMME.x + (alea(i * 3 + n * 7) * 2 - 1) * (POMME.r + 40), h = 70 * u * (1.35 - u) * (0.5 + alea(i + n)); g.fillStyle = `rgba(232,247,255,${(0.75 * (1 - u)).toFixed(3)})`; g.beginPath(); g.arc(x + (alea(i + n * 5) - 0.5) * 60 * u, POMME.bas - 8 - h, 4.5 - 2 * u, 0, 7); g.fill(); }
+};
+const alea = (n: number) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 export const DecorObjets: React.FC<{decor: DecorObjet; t?: number; couleur?: string; sol?: number; vue?: Vue}> = ({decor, t = 0, couleur = '#5b3cc4', vue = FIXE}) => {
 	if (!DECORS_OBJET.includes(decor)) throw new Error(`objets : la pièce « ${decor} » n'existe pas. Les pièces : ${DECORS_OBJET.join(', ')}`);
-	const seul = decor === 'studio', noms = seul ? ['objets/vivant-studio.webp', 'objets/vivant-studio-r.webp'] : [`objets/piece-${decor}.webp`, `objets/table-${decor}.webp`], la = useImages(noms), ref = useRef<HTMLCanvasElement>(null), fait = useRef('');
-	const {z, zd, ox, oy} = vue, x = tenir(vue.x, z, ox), xd = tenir(vue.x * 0.45, zd, ox), cle = [decor, couleur, la, z.toFixed(4), zd.toFixed(4), x.toFixed(1), vue.y.toFixed(1), ox, oy].join('|');
+	const coule = decor === 'douche', lieu = coule ? 'baignoire' : decor, seul = decor === 'studio', noms = seul ? ['objets/vivant-studio.webp', 'objets/vivant-studio-r.webp'] : [`objets/piece-${lieu}.webp`, `objets/table-${lieu}.webp`], la = useImages(noms), ref = useRef<HTMLCanvasElement>(null), filets = useRef<HTMLCanvasElement>(null), fait = useRef('');
+	const {z, zd, ox, oy} = vue, x = tenir(vue.x, z, ox), xd = tenir(vue.x * 0.45, zd, ox), cle = [decor, couleur, la, z.toFixed(4), zd.toFixed(4), x.toFixed(1), vue.y.toFixed(1), ox, oy, coule ? t.toFixed(3) : ''].join('|');
 	useLayoutEffect(() => {
 		const c = ref.current; if (!c || !la) return; const r = Math.min(2, window.devicePixelRatio || 1), W = Math.round(1080 * r), H = Math.round(1920 * r); if (fait.current === cle + r) return; fait.current = cle + r;
 		if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } const g = c.getContext('2d', {alpha: false})!, ici = (k: number, dx: number, dy: number) => g.setTransform(r * k, 0, 0, r * k, r * (ox + dx - ox * k), r * (oy + dy - oy * k));
 		if (seul) { const p = peindre('vivant-studio', [couleur, ton(couleur, 0.86, 0.55), ton(couleur, 0.62, 1.05, 14)]); if (!p) return; ici(z, x, vue.y); g.imageSmoothingEnabled = true; g.drawImage(p, -40, -71, 1160, 2062); return; }
-		const F = PIECES[`table-${decor}`], pleine = opaque(noms[1], imageDe(noms[1])!), fond = agrandie(noms[0], imageDe(noms[0])!, 1160, 2062, r), table = agrandie(noms[1], imageDe(noms[1])!, F.l, F.h, r);
+		const F = PIECES[`table-${lieu}`], pleine = opaque(noms[1], imageDe(noms[1])!), fond = agrandie(noms[0], imageDe(noms[0])!, 1160, 2062, r), table = agrandie(noms[1], imageDe(noms[1])!, F.l, F.h, r);
 		ici(zd, xd, vue.y * 0.45); g.imageSmoothingEnabled = false; const bas = pleine ? Math.min(2062, Math.ceil(oy + ((oy + vue.y + (F.y! - 71 + 90 - oy) * z) - oy - vue.y * 0.45) / zd + 71)) : 2062; g.drawImage(fond, 0, 0, fond.width, Math.round((fond.height * bas) / 2062), -40, -71, 1160, bas);   // le fond est déjà flou : l'agrandir sans le lisser ne se voit pas, et coûte six fois moins
+		if (coule) jets(g, t, false);
 		ici(z, x, vue.y); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'low'; g.drawImage(table, -40, -71 + (F.y || 0), F.l, F.h);
+		const e = filets.current; if (e) { const q = e.getContext('2d')!; q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, 440, 860); q.setTransform(zd, 0, 0, zd, ox + xd - ox * zd, oy + vue.y * 0.45 - oy * zd - 430); jets(q, t, true); }
 	});
-	return <><canvas ref={ref} data-decor="" style={{position: 'absolute', left: 0, top: 0, width: 1080, height: 1920}} />{decor === 'pluie' && <Pluie t={t} force={1.25} />}</>;
+	return <><canvas ref={ref} data-decor="" style={{position: 'absolute', left: 0, top: 0, width: 1080, height: 1920}} />{decor === 'pluie' && <Pluie t={t} force={1.25} />}{coule && <canvas ref={filets} data-decor="" width={440} height={860} style={{position: 'absolute', left: 0, top: 430, zIndex: 1}} />}</>;
 };
 
 // ---------------------------------------------------------------------------------------------------------------------

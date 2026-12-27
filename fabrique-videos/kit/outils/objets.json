@@ -148,9 +148,12 @@
 "studio": ["studio de tournage", ["plateau", "télévision", "caméra"]],
 "magasin": ["magasin", ["supermarché", "boutique", "rayons", "épicerie"]]
 },
+"eau": {
+"EauPate": ["eau", ["piscine", "rivière", "lac", "étang", "fleuve", "bain", "baignade", "nager", "nageur", "plonger", "vagues", "inondation", "crue", "mer", "océan"]]
+},
 "salle": {
 "cuisine": ["cuisine", ["maison"]],
-"salle_de_bain": ["salle de bain", ["douche", "lavabo"]],
+"salle_de_bain": ["salle de bain", ["lavabo", "miroir", "toilette"]],
 "chambre": ["chambre", ["lit", "dormir"]],
 "salon": ["salon", ["séjour", "canapé"]],
 "bureau": ["bureau", ["travail", "ordinateur"]],
@@ -161,6 +164,10 @@
 "jardin": ["jardin", ["dehors", "pelouse"]],
 "atelier": ["atelier", ["garage", "bricolage"]],
 "pluie": ["rue sous la pluie", ["dehors", "orage", "mauvais temps"]],
+"piscine": ["piscine", ["bord de la piscine", "bassin", "nager", "vacances", "été"]],
+"baignoire": ["baignoire", ["bain", "bain moussant", "salle de bain"]],
+"douche": ["douche", ["se laver", "se doucher", "eau qui coule"]],
+"plage": ["plage", ["bord de mer", "sable", "vacances", "été"]],
 "studio": ["studio coloré", ["fond uni", "sans décor"]]
 },
 "mur": {

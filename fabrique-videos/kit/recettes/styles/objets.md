@@ -59,7 +59,7 @@ Composants : `moteur/src/formats/objets.tsx`. Exemple complet : `exemples/styles
 - **`<PlanObjet objet decor humeur mouvement geste regard action variante teinte x taille cadrage titre accent derriere>`**, un plan
   par phrase ou presque :
   - `decor` : `cuisine`, `salle_de_bain`, `chambre` (la nuit), `salon`, `bureau`, `placard` (la penderie), `frigo` (dedans, sur une étagère), `classe`,
-    `magasin`, `jardin`, `atelier`, `pluie` (dehors, la nuit), `studio` (un podium de la couleur `couleur`, pour une réplique forte).
+    `magasin`, `jardin`, `atelier`, `pluie` (dehors, la nuit), `piscine`, `baignoire`, `douche` (la baignoire, l'eau qui coule), `plage`, `studio` (un podium de la couleur `couleur`, pour une réplique forte).
     Celui où il vit vraiment ; au plus deux par vidéo (`studio` pour la chute ou le moment fort).
   - `humeur` : `neutre`, `content`, `rire` (les yeux plissés), `choc` (la bouche en O, les mains sur les joues), `fatigue`, `vexe`, `colere`,
     `malicieux` ; une valeur ou des clés `[[temps, humeur], …]` calées sur `phrases.txt` : **elle suit ce qu'il dit**

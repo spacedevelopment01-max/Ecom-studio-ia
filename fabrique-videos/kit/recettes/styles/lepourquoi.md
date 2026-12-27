@@ -53,7 +53,8 @@ matière de la chaîne. Composants : `moteur/src/formats/quotidien.tsx` et `anat
 - **`<PlanQuotidien titre debut decor? cadrage? vers? palette?>`** sur chaque plan. `titre` : **le même sur tous les plans** (la
   question, 4 à 9 mots) ; `debut` = le début du plan en secondes dans la vidéo (la bille avance alors juste). **`decor` = la pièce où
   la chose arrive vraiment**, avec sa table : `cuisine`, `salle_de_bain`, `chambre`, `salon`, `bureau`, `placard`, `frigo`, `classe`
-  (la leçon), `magasin`, `jardin`, `atelier`, `pluie` (à la fenêtre) ; sans `decor`, un plateau aux couleurs de la chaîne. Deux ou
+  (la leçon), `magasin`, `jardin`, `atelier`, `pluie` (à la fenêtre), `piscine`, `baignoire`, `douche` (la baignoire, l'eau qui coule),
+  `plage` ; sans `decor`, un plateau aux couleurs de la chaîne. Deux ou
   trois pièces par vidéo, jamais une au hasard. `cadrage` = la caméra s'approche (`[[0, 1], [2.6, 1.12]]`) vers le point `vers` ([x, y]).
 - **Zones** : titre 194-360, étiquette de partie 394-465, scène 480-1330, sous-titres en bas (`"sousTitres": "bas"`). Ce qui est posé
   sur la table a son pied à **1326** ; quelqu'un passe derrière elle tout seul.
@@ -77,7 +78,9 @@ matière de la chaîne. Composants : `moteur/src/formats/quotidien.tsx` et `anat
   `<Courant d>` (l'air, le sang), `<Goutte x y r k>`, `<Socle x haut>`.
 - **Un dessin à toi** quand aucun modèle ne convient (le capuchon du stylo ouvert en deux) : des formes rondes, une couleur unie par
   forme, un détail qui dit tout de suite ce que c'est ; le sculpteur leur donne leur volume. Un trait gravé : `data-argile="creux"` ;
-  de l'eau ou du verre : `"verre"` ; un texte net : `"plat"`. Anime avec `transform`. Jamais de `mask` ni de `<use>`. Un objet qui
+  du verre : `"verre"` ; un texte net : `"plat"`. **Quelqu'un ou quelque chose dans l'eau** : `<EauPate y={1180} autour={[[540, 420]]} />`
+  (`import {EauPate} from '../decors-pate'`), écrit après lui : elle bouge toute seule (`y` son niveau, `autour` [[son x, sa largeur]], `calme`, `c`) ;
+  jamais un grand aplat bleu. Anime avec `transform`. Jamais de `mask` ni de `<use>`. Un objet qui
   existe en émoji est un vrai objet 3D : `python3 outils/objets.py --chercher "<mot>" "<mot>" --style lepourquoi` donne la ligne à écrire.
 - **Jamais de halo, de rayons ni de lueur** derrière les choses : la lumière est celle de la pièce.
 - **`<Tete humeur effet geste peau cheveux coiffure barbe lunettes habit regard x y s>`** : le grand visage qui vit la chose. Les humeurs
