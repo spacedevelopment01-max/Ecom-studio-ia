@@ -1,9 +1,19 @@
 # 🏁 La course éliminatoire (`course`)
 
-Une arène ronde vue de dessus, 8 à 20 billes aux couleurs de pays (ou d'équipes), un mur qui se fissure sous les chocs
-et cède bloc par bloc. Une bille qui passe par un trou est éliminée ; le tableau « Encore en course » se met à jour ; la
-dernière bille gagne. **Sans voix, rien à payer.** Les gens choisissent leur pays dès la première seconde et restent
-jusqu'au bout pour savoir s'il gagne.
+Un petit stade en bois fait main, vu de dessus : 8 à 20 billes laquées aux couleurs de pays (ou d'équipes), un mur de
+blocs émaillés qui s'écaillent sous les chocs et cèdent un par un. Une bille qui passe par un trou est éliminée ; son nom
+est barré à la craie sur l'ardoise « Encore en course », ses supporters tombent de leur banc ; la dernière bille gagne.
+**Sans voix, rien à payer.** Les gens choisissent leur pays dès la première seconde et restent jusqu'au bout pour savoir
+s'il gagne.
+
+## Ce qu'on voit (tout est déjà dans `<Course />`, rien à ajouter)
+- **Le stade** : gradins de chêne, rigole de noyer, et un sol parmi cinq selon le tirage (sable ratissé, feutre bleu, terre
+  battue, herbe tondue en cercles, velours prune), avec sa couleur de gradins et de plaques : deux courses ne se ressemblent pas.
+- **Les supporters** : des pions de bois aux couleurs de chaque équipe ; ils sautent, tombent quand leur bille sort, et tout
+  le stade passe aux couleurs du vainqueur à la fin.
+- **Les traces** : les billes marquent le sol, l'émail tombe en miettes, les éliminées restent dans la rigole autour de l'arène.
+- **La fin** : la bille du vainqueur au milieu, dans un laurier doré, avec sa couronne, et son nom sur une banderole.
+- **Jamais de lueur, de halo ni de rayon** ajoutés par-dessus : ce sont les objets qui attirent l'œil.
 
 ## La règle d'or : Clap ne choisit jamais le vainqueur
 - Le hasard vient de la graine (places de départ, directions, solidité des blocs) ; ensuite, seule la physique décide.
@@ -40,7 +50,7 @@ jusqu'au bout pour savoir s'il gagne.
 
 ## Le début
 
-- **Image 0** : les billes déjà lancées, et une question qui fait choisir son camp, 5 à 8 mots (les 2 derniers en jaune). Change-la avec `<Course accroche="…" />` sans rien recalculer.
+- **Image 0** : les billes déjà lancées, et une question qui fait choisir son camp, 5 à 8 mots (les 2 derniers surlignés à la couleur de la chaîne). Change-la avec `<Course accroche="…" />` sans rien recalculer.
 - **Juste après** : la première élimination (avant 4,5 s : un trou est déjà ouvert à l'image 0, et deux blocs sont déjà fissurés).
 - Dans une course `moyenne`, un bloc tremble puis tombe tout seul de temps en temps : l'écran l'annonce, et la fin ne traîne pas.
 - **Les 3 accroches proposées** = 3 listes d'équipes, chacune avec sa question.
@@ -65,5 +75,6 @@ jusqu'au bout pour savoir s'il gagne.
 - Le vainqueur est connu dès la fin du calcul : ne l'écris nulle part avant la vidéo (titre, couverture, description).
   La couverture est prise au milieu de la course, jamais sur l'écran du vainqueur.
 - Les noms de pays sont en français, avec leurs accents (« Côte d'Ivoire », « Pérou »).
-- Avec 18 billes ou plus, les noms du tableau sont plus petits : vérifie sur la planche qu'ils restent lisibles.
+- Avec 18 billes ou plus, les noms de l'ardoise sont plus petits : vérifie sur la planche qu'ils restent lisibles.
+- Un nom d'équipe inventée : 14 lettres au plus (« Les Rouges », « Tigres »). Plus long, il passe sur deux lignes, puis l'ardoise le coupe.
 - Ne retouche pas le classement à la main : il vient du calcul.

@@ -1,14 +1,21 @@
 // La course éliminatoire (style course). Tout est calculé par outils/physique/course.py : medias/course.json (les
 // équipes, le mur, les éliminations, le vainqueur) et medias/course.bin (la position de chaque bille, 60 fois par
-// seconde). Ici on dessine : l'arène vue de dessus, le mur qui se fissure puis cède, les billes-drapeaux (des bandes de
-// couleur, jamais de logo), le tableau « Encore en course », les éliminations, et le vainqueur que la physique a désigné.
+// seconde). Ici on dessine : un petit stade en bois vu d'en haut (atelier3d/stade.py), un mur de blocs émaillés qui
+// s'écaillent puis cèdent, des billes laquées aux couleurs des drapeaux (des bandes, jamais de logo), les supporters qui
+// tombent avec leur pays, l'ardoise « Encore en course », la rigole où restent les éliminées, et le vainqueur que la
+// physique a désigné. Aucune lueur : ce qui attire l'œil, ce sont les objets.
 // Dans plans.tsx :  import {Course} from '../formats';   export const PLANS = [[0, <duree>, () => <Course />]];
-import React, {useMemo} from 'react';
-import {AbsoluteFill, useCurrentFrame} from 'remotion';
-import {INTER, ressort} from './base';
-import {ToilePhysique, useDonnees, useOctets, hasard, borne, typo, rgbDe, lueurHex, uneFois, IPS} from './physique';
-import {TitreVivant, doux, file, pose, rebond} from '../vie';
-import {ACCENT} from '../identite';
+import React, {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
+import {AbsoluteFill, continueRender, delayRender, useCurrentFrame} from 'remotion';
+import {ressort} from './base';
+import {useDonnees, useOctets, hasard, borne, toile, typo, rgbDe, IPS} from './physique';
+import {doux, file, mele, pose, rebond} from '../vie';
+import {ACCENT, POLICE_TITRE, SUR_ACCENT} from '../identite';
+import {colorer, fichierEmo, gamme, imageDe, largeurDe, useImages, usePolice} from '../relief';
+import {Mots, Toile} from '../toile';
+import {BRICOLAGE, MANUSCRITE, usePolicesA} from './trait';
+import {email, enLignes, MotsEmail, type Email} from './planter';
+import {enCraie, etirer, faceBille, jourBille, ombreBille, poserBille, type Pinceau} from './billes';
 
 type Equipe = {nom: string; sens: 'h' | 'v' | 'croix' | 'croix2' | 'plus' | 'disque'; bandes: string[]};
 // fissure = déjà abîmé au départ ; tombe = il cède tout seul (courses longues), après une seconde à trembler
@@ -41,301 +48,305 @@ export function dessinerDrapeau(c: CanvasRenderingContext2D, e: Equipe, x: numbe
 	}
 	c.restore();
 }
-const sprites: Record<string, HTMLCanvasElement> = {};
-/** la bille-drapeau éclairée : drapeau + ombre propre sur le bord + reflet en haut à gauche */
-function bille(e: Equipe, r: number): HTMLCanvasElement {
-	const k = e.nom + r;
-	if (sprites[k]) return sprites[k];
-	const R = r * 2, cv = document.createElement('canvas'); cv.width = cv.height = R * 2 + 4;
-	const c = cv.getContext('2d')!, x = R + 2, y = R + 2;
-	dessinerDrapeau(c, e, x, y, R);
-	const g = c.createRadialGradient(x - R * 0.35, y - R * 0.4, R * 0.05, x, y, R);
-	g.addColorStop(0, 'rgba(255,255,255,0.55)'); g.addColorStop(0.25, 'rgba(255,255,255,0.08)'); g.addColorStop(0.7, 'rgba(0,0,0,0.05)'); g.addColorStop(1, 'rgba(0,0,0,0.45)');
-	c.fillStyle = g; c.beginPath(); c.arc(x, y, R, 0, Math.PI * 2); c.fill();
-	c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = R * 0.06; c.beginPath(); c.arc(x, y, R * 0.97, 0, Math.PI * 2); c.stroke();
-	return (sprites[k] = cv);
-}
 export const MiniDrapeau: React.FC<{e: Equipe; taille: number; eteint?: boolean}> = ({e, taille, eteint}) => {
 	const ref = React.useRef<HTMLCanvasElement>(null);
 	React.useLayoutEffect(() => { const c = ref.current?.getContext('2d'); if (c) { c.clearRect(0, 0, taille * 2, taille * 2); dessinerDrapeau(c, e, taille, taille, taille - 1); } });
 	return <canvas ref={ref} width={taille * 2} height={taille * 2} style={{width: taille, height: taille, borderRadius: '50%', boxShadow: '0 0 0 2px rgba(255,255,255,0.25)', opacity: eteint ? 0.35 : 1, filter: eteint ? 'grayscale(0.7)' : 'none', flex: 'none'}} />;
 };
 
-/* ---------- la salle : cinq ambiances, prises d'après le tirage (deux courses de suite ne se ressemblent pas) ---------- */
-type Salle = {nuit: [string, string, string]; sol: [string, string, string]; trait: string; mur: string; feu: string; bandes?: boolean};
+/* ---------- le stade : cinq sols, pris d'après le tirage (deux courses de suite ne se ressemblent pas) ---------- */
+type Salle = {sol: string; teinte: string; plaque: string; creux: [string, string, string]};   // la couleur du stade, celle des plaques, et la trace que laisse une bille : le fond, le bord à l'ombre, le bord au jour
 const SALLES: Salle[] = [
-	{nuit: ['#17605d', '#0c3a3b', '#04181a'], sol: ['#fff9ec', '#f3e6cd', '#dcc59c'], trait: '150,118,74', mur: '#f3f7fa', feu: '#38f0cf'},
-	{nuit: ['#2450b4', '#11276a', '#050b26'], sol: ['#f6faff', '#d9e7fc', '#a9c4ec'], trait: '60,96,170', mur: '#f7faff', feu: '#5cb8ff'},
-	{nuit: ['#7a2f57', '#40162f', '#150611'], sol: ['#ffe2c2', '#f2b27e', '#cf7f4b'], trait: '140,66,30', mur: '#fff6ee', feu: '#ff9d62'},
-	{nuit: ['#1d6a45', '#0c3423', '#03130c'], sol: ['#d9f7c4', '#a9e08d', '#6cb85c'], trait: '255,255,255', mur: '#f6fbf4', feu: '#b6ff7a', bandes: true},
-	{nuit: ['#5a41c4', '#2a1c6e', '#0b0626'], sol: ['#fbf7ff', '#e4d8fc', '#bca4ee'], trait: '104,70,190', mur: '#faf7ff', feu: '#c39bff'},
+	{sol: 'sable', teinte: '#1f8a86', plaque: '#14524f', creux: ['rgba(176,128,70,0.16)', 'rgba(110,70,26,0.30)', 'rgba(255,250,232,0.42)']},
+	{sol: 'feutre', teinte: '#e8a13a', plaque: '#16356e', creux: ['rgba(255,255,255,0.018)', 'rgba(6,26,70,0.05)', 'rgba(255,255,255,0.03)']},
+	{sol: 'terre', teinte: '#2f6fb3', plaque: '#6b2416', creux: ['rgba(120,44,16,0.12)', 'rgba(74,22,4,0.22)', 'rgba(255,214,184,0.24)']},
+	{sol: 'herbe', teinte: '#d9413a', plaque: '#184a28', creux: ['rgba(226,255,190,0.025)', 'rgba(16,44,4,0.07)', 'rgba(236,255,206,0.045)']},
+	{sol: 'velours', teinte: '#3aa07c', plaque: '#3a1e66', creux: ['rgba(255,240,255,0.022)', 'rgba(20,2,44,0.07)', 'rgba(255,236,255,0.045)']},
 ];
+const O = (n: string) => `objets/decor-stade_${n}.webp`;
 const clair = (h: string) => { const [r, g, b] = rgbDe(h); return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
-/** la couleur qui représente une équipe (traînée, confettis, supporters) : la plus vive de son drapeau, jamais le noir ni le blanc s'il y en a une autre */
+/** la couleur qui représente une équipe (confettis, supporters) : la plus vive de son drapeau, jamais le noir ni le blanc s'il y en a une autre */
 export const couleurVive = (e: {bandes: string[]}) => [...e.bandes].sort((a, b) => { const v = (h: string) => { const [r, g, b2] = rgbDe(h); return Math.max(r, g, b2) - Math.min(r, g, b2) + (clair(h) > 0.2 ? 30 : 0); }; return v(b) - v(a); })[0];
-type Siege = {x: number; y: number; a: number; r: number; eq: number; col: string; ph: number};
-/** les supporters : un point par tête, en rangs autour de l'arène, avec des allées ; chacun porte une couleur de son équipe */
-const tribunes = (S: SceneCourse): Siege[] => {
-	const L: Siege[] = [], [cx, cy] = S.centre;
-	for (let r = 478, rang = 0; r < 1420; r += 36, rang++) {
-		const nb = Math.floor((2 * Math.PI * r) / 37);
-		for (let i = 0; i < nb; i++) {
-			const a = ((i + (rang % 2) * 0.5) / nb) * 2 * Math.PI, allee = Math.abs((((a * 14) / (2 * Math.PI)) % 1) - 0.5) * ((2 * Math.PI) / 14) * r;
-			const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
-			if (allee < 24 || x < -240 || x > 1240 || y < -120 || y > 2040) continue;
-			const eq = Math.floor(hasard(i * 3.7 + rang * 91) * S.equipes.length) % S.equipes.length, b = S.equipes[eq].bandes;
-			L.push({x, y, a, r, eq, col: hasard(i * 1.3 + rang * 17) < 0.62 ? couleurVive(S.equipes[eq]) : b[Math.floor(hasard(i * 2.9 + rang * 5) * b.length) % b.length], ph: hasard(i + rang * 7) * 6.28});
+/** la bille d'une équipe : son drapeau en fait le tour, presque de face, pour que chaque bande se voie (on doit reconnaître son pays d'un coup d'œil) */
+const boule = (e: Equipe, R: number) => faceBille(e.nom, R, (g, T) => dessinerDrapeau(g, e, 0, 0, T * 1.42), 0.07, -0.1);
+
+/* ---------- les supporters : des pions de bois, assis par petits groupes (les nombres sont ceux de atelier3d/stade.py) ---------- */
+const HAUT = 16, R0 = 5.05, PAS = 0.62, Z0 = 0.30, MONTE = 0.26, RANGS = 10, ALLEES = 14, CASE = 130;
+type Place = {x: number; y: number; k: number; vue: number; eq: number; col: string; ph: number; r: number; vif: boolean};
+const asseoir = (S: SceneCourse, vives: string[]): Place[] => {
+	const L: Place[] = [], [cx, cy] = S.centre, n = S.equipes.length;
+	for (let i = 0; i < RANGS; i++) {
+		const r = R0 + PAS * i + 0.33, m = HAUT / (HAUT - Z0 - MONTE * i), nb = Math.floor((((2 * Math.PI) / ALLEES) * r - 0.62) / 0.42);
+		for (let s = 0; s < ALLEES; s++) for (let j = 0; j < nb; j++) {
+			const a = (2 * Math.PI * s) / ALLEES + ((j - (nb - 1) / 2) * 0.42) / r, h = i * 977 + s * 61 + j * 7.3, x = cx + Math.cos(a) * r * m * 100, y = cy - Math.sin(a) * r * m * 100;
+			if (x < -30 || x > 1110 || y < -60 || y > 1980 || hasard(h) > 0.84) continue;
+			const eq = (s * 3 + (i < 3 ? 0 : i < 6 ? 1 : 2) + Math.floor(S.graine % 97)) % n, b = S.equipes[eq].bandes;
+			L.push({x, y, k: m * (0.94 + 0.12 * hasard(h * 1.7)), vue: ((Math.round((a * 12) / Math.PI) % 24) + 24) % 24, eq, col: hasard(h * 2.3) < 0.5 ? vives[eq] : b[j % b.length], ph: hasard(h * 3.1), r: r * m * 100, vif: hasard(h * 4.7) < (i < 2 ? 0.2 : 0.07)});
 		}
 	}
 	return L;
 };
-/** une tête vue de dessus, prête à recopier */
-const tete = (hex: string) => uneFois('tete' + hex, 40, 40, (c) => {
-	const [r, g, b] = rgbDe(hex), g0 = c.createRadialGradient(16, 14, 2, 20, 20, 17);
-	g0.addColorStop(0, `rgb(${Math.min(255, r + 70)},${Math.min(255, g + 70)},${Math.min(255, b + 70)})`); g0.addColorStop(0.55, hex); g0.addColorStop(1, `rgb(${r >> 1},${g >> 1},${b >> 1})`);
-	c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.arc(22, 23, 15, 0, Math.PI * 2); c.fill();
-	c.fillStyle = g0; c.beginPath(); c.arc(20, 20, 14, 0, Math.PI * 2); c.fill();
-});
+let ATLAS: {a: Uint8ClampedArray; r: Uint8ClampedArray} | null = null;
+const PIONS = new Map<string, HTMLCanvasElement>();
+/** un supporter peint à la couleur de son équipe : `vue` = sa direction (24 en tout), +24 quand il est tombé */
+const pion = (vue: number, col: string): HTMLCanvasElement => {
+	const cle = vue + col, deja = PIONS.get(cle); if (deja) return deja;
+	if (!ATLAS) { const lire = (n: string) => { const c = toile(12 * CASE, 4 * CASE), g = c.getContext('2d', {willReadFrequently: true})!; g.drawImage(imageDe(O(n))!, 0, 0); return g.getImageData(0, 0, 12 * CASE, 4 * CASE).data; }; ATLAS = {a: lire('pions'), r: lire('pions-r')}; }
+	const c = toile(CASE), g = c.getContext('2d')!, d = toile(CASE), h = d.getContext('2d')!, D = h.createImageData(CASE, CASE), p = D.data, G = gamme(col), X = (vue % 12) * CASE, Y = Math.floor(vue / 12) * CASE, a = (vue % 24) * (Math.PI / 12), couche = vue > 23;
+	for (let j = 0; j < CASE; j++) for (let i = 0; i < CASE; i++) {
+		const s = ((Y + j) * 12 * CASE + X + i) * 4, o = (j * CASE + i) * 4, m = ATLAS.r[s] / 255, v = Math.round(ATLAS.a[s] * 0.2126 + ATLAS.a[s + 1] * 0.7152 + ATLAS.a[s + 2] * 0.0722) * 3;
+		for (let q = 0; q < 3; q++) p[o + q] = ATLAS.a[s + q] + (G[v + q] - ATLAS.a[s + q]) * m; p[o + 3] = ATLAS.a[s + 3];
+	}
+	h.putImageData(D, 0, 0); g.save(); g.translate(CASE / 2 + 9 + (couche ? 0 : -Math.cos(a) * 14), CASE / 2 + 12 + (couche ? 0 : Math.sin(a) * 14)); g.rotate(-a); g.scale(couche ? 1.75 : 1.15, 1);
+	const q = g.createRadialGradient(0, 0, 4, 0, 0, 27); q.addColorStop(0, 'rgba(30,14,4,0.55)'); q.addColorStop(0.6, 'rgba(30,14,4,0.34)'); q.addColorStop(1, 'rgba(30,14,4,0)'); g.fillStyle = q; g.fillRect(-30, -30, 60, 60); g.restore(); g.drawImage(d, 0, 0);
+	PIONS.set(cle, c); return c;
+};
+const poserPion = (g: Pinceau, s: Place, cx: number, cy: number, vue = s.vue, col = s.col, saut = 0) => { const e = 50 * s.k * (1 + saut * 0.10), d = 1 + (saut * 13) / s.r; g.drawImage(pion(vue, col), cx + (s.x - cx) * d - e, cy + (s.y - cy) * d - e, 2 * e, 2 * e); };
+
+/* ---------- le mur : des blocs de grès émaillé ; sous l'émail crème, une couche jaune, puis la terre rouge ---------- */
+const EMAIL: [number, number, number][] = [[247, 240, 225], [255, 199, 62], [206, 54, 44]], RB = 1.7;
+const BLOCS = new Map<string, HTMLCanvasElement>();
+const GR = new Float32Array(4096).map((_, i) => hasard(i * 3.17));
+const bruit = (x: number, y: number) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, s = u * u * (3 - 2 * u), t = v * v * (3 - 2 * v), q = (a: number, b: number) => GR[(((a * 71 + b * 157) % 4096) + 4096) % 4096]; return (q(i, j) * (1 - s) + q(i + 1, j) * s) * (1 - t) + (q(i, j + 1) * (1 - s) + q(i + 1, j + 1) * s) * t; };
+/** le dessus d'un bloc, vu couché le long de l'axe : `abime` (0 à 1) dit combien d'émail est parti, `traits` combien de fissures */
+const dessusBloc = (k: number, abime: number, traits: number, r1: number, r2: number, da: number): HTMLCanvasElement => {
+	const cle = `${k}|${abime.toFixed(3)}|${traits}|${r1}|${r2}|${da}`, deja = BLOCS.get(cle); if (deja) return deja;
+	const l = r2 - r1 + 8, h = 2 * Math.sin(da) * r2 + 8, W = Math.ceil(l * RB), H = Math.ceil(h * RB), c = toile(W, H), g = c.getContext('2d')!, D = g.createImageData(W, H), p = D.data;
+	for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+		const x = r1 - 4 + (i + 0.5) / RB, y = (j + 0.5) / RB - h / 2, r = Math.hypot(x, y), bord = Math.min(r - r1, r2 - r, (da - Math.abs(Math.atan2(y, x))) * r); if (bord < -1) continue;
+		const n = bruit(x / 9 + k * 13, y / 9 + k * 7) * 0.62 + bruit(x / 3.4 + k * 3, y / 3.4) * 0.38, q = n * 0.72 + 0.28 * borne((r - r1) / 40), a = abime * 0.86, b = (abime - 0.4) * 1.05, e = q < b ? 2 : q < a ? 1 : 0, lim = Math.min(Math.abs(q - a), Math.abs(q - b)), s = (lim < 0.012 && abime > 0 ? 0.74 : 1) * (e ? 0.90 + 0.2 * bruit(x / 2, y / 2) : 0.965 + 0.06 * bruit(x / 14, y / 14 + 40)) * (!e && GR[(i * 91 + j * 377 + k) & 4095] > 0.985 ? 0.8 : 1), o = (j * W + i) * 4;
+		for (let m = 0; m < 3; m++) p[o + m] = EMAIL[e][m] * s; p[o + 3] = 255 * borne(bord * RB + 0.5);
+	}
+	g.putImageData(D, 0, 0); g.scale(RB, RB); g.translate(4 - r1, h / 2); g.lineJoin = 'round'; g.lineCap = 'round';
+	for (let m = 0; m < traits; m++) {
+		let an = -da + 2 * da * (0.12 + 0.76 * ((m * 0.38 + hasard(k * 11)) % 1)); const L = (r2 - r1) * (0.62 + 0.36 * hasard(k * 5 + m)), P = [[r1 + 1, an]]; for (let q = 1; q < 6; q++) { an += (hasard(k * 3 + m * 7 + q * 5) - 0.5) * 0.042; P.push([r1 + (L * q) / 5, an]); }
+		for (const [d, col, w] of [[1, 'rgba(255,255,255,0.8)', 1.5], [0, 'rgba(74,34,20,0.92)', 2]] as const) { g.strokeStyle = col; for (let q = 1; q < P.length; q++) { g.lineWidth = w * (1.12 - 0.15 * q); g.beginPath(); g.moveTo(Math.cos(P[q - 1][1]) * P[q - 1][0] + d, Math.sin(P[q - 1][1]) * P[q - 1][0] + d); g.lineTo(Math.cos(P[q][1]) * P[q][0] + d, Math.sin(P[q][1]) * P[q][0] + d); g.stroke(); } }
+	}
+	if (BLOCS.size > 300) BLOCS.delete(BLOCS.keys().next().value as string); BLOCS.set(cle, c); return c;
+};
+/** un éclat de grès : une face émaillée, une tranche rouge */
+const eclat = (g: Pinceau, x: number, y: number, a: number, s: number, m: number, haut = 0) => {
+	g.save(); g.translate(x, y); if (haut > 0) { g.globalAlpha *= 0.35; g.fillStyle = '#1c0a02'; g.beginPath(); g.ellipse(4 + haut * 16, 6 + haut * 20, s * 0.6, s * 0.5, 0, 0, 7); g.fill(); g.globalAlpha /= 0.35; } else { g.fillStyle = 'rgba(24,8,0,0.42)'; g.beginPath(); g.ellipse(2.5, 3.5, s * 0.62, s * 0.5, 0, 0, 7); g.fill(); }
+	g.rotate(a); const e = 1 + haut * 0.7; g.scale(e, e); const f = (d: number) => { g.beginPath(); g.moveTo(-s / 2 + d, -s * 0.3 + d); g.lineTo(s * 0.18 + d, -s / 2 + d); g.lineTo(s / 2 + d, s * 0.08 + d); g.lineTo(-s * 0.08 + d, s / 2 + d); g.closePath(); g.fill(); };
+	g.fillStyle = m % 3 === 2 ? '#7c1d18' : '#8f2a20'; f(1.6); g.fillStyle = m % 3 === 0 ? '#f6eedd' : m % 3 === 1 ? '#ffc84a' : '#cf3a30'; f(0); g.restore();
+};
+/** le socle d'un bloc parti : des bandes rouges et crème peintes sur le bois, la sortie que tout le monde redoute */
+const danger = (r1: number, r2: number, da: number) => {
+	const cle = `danger|${r1}|${r2}|${da}`, deja = BLOCS.get(cle); if (deja) return deja; const h = 2 * Math.sin(da) * r2 + 8, l = r2 - r1 + 8, c = toile(l * RB, h * RB), g = c.getContext('2d')!; g.scale(RB, RB); g.translate(4 - r1, h / 2); g.beginPath(); g.arc(0, 0, r2 - 2, -da, da); g.arc(0, 0, r1 + 2, da, -da, true); g.closePath(); g.save(); g.clip();
+	g.fillStyle = '#e9ddc4'; g.fillRect(r1, -h, l, 2 * h); g.fillStyle = '#c62b2b'; for (let y = -h; y < 2 * h; y += 20) { g.beginPath(); g.moveTo(r1 - 4, y); g.lineTo(r2 + 4, y - 38); g.lineTo(r2 + 4, y - 28); g.lineTo(r1 - 4, y + 10); g.fill(); } for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(92,58,34,${0.25 + 0.5 * hasard(i)})`; g.fillRect(r1 + l * hasard(i * 3), (hasard(i * 7) - 0.5) * h, 1 + 5 * hasard(i * 5), 1.2); }
+	g.restore(); g.strokeStyle = 'rgba(30,10,2,0.5)'; g.lineWidth = 2; g.stroke(); BLOCS.set(cle, c); return c;
+};
+
+/* ---------- ce qui arrive, dans l'ordre ---------- */
+type Sortie = {t: number; i: number; r0: number; a0: number; da: number};   // une bille éliminée : là où elle sort, et combien elle roule dans la rigole
+const RIGOLE = 424, ROULE = 0.95;
+const rigole = (o: Sortie, dt: number): [number, number, number] => {   // sa distance au centre, son angle, et combien elle a roulé (0 à 1)
+	const u = borne(dt / 0.2), f = (1 - Math.exp(-Math.min(dt, ROULE) / 0.34)) / (1 - Math.exp(-ROULE / 0.34)), saut = u < 1 ? 0 : 9 * Math.exp(-(dt - 0.2) / 0.13) * Math.sin((dt - 0.2) * 24);
+	return [o.r0 + (RIGOLE - o.r0) * (1 - (1 - u) ** 2) + saut, o.a0 + o.da * f, f];
+};
+const POINTS = 480, FIN_SOL = 1.25;   // le milieu du stade tient dans un carré de 960 points, peint un peu plus fin que l'écran (la caméra s'en approche)
+type Chantier = {cle: string; k: number; sol: HTMLCanvasElement; foule: HTMLCanvasElement | null; cleFoule: string; fete: HTMLCanvasElement | null; cleFete: string};
+const secteur = (g: Pinceau, r1: number, r2: number, a0: number, a1: number) => { g.moveTo(Math.cos(a0) * r2, Math.sin(a0) * r2); g.arc(0, 0, r2, a0, a1); g.arc(0, 0, r1, a1, a0, true); g.closePath(); };
+
+/* ---------- la banderole et l'ardoise ---------- */
+/** la banderole de toile, ses mots imprimés dessus ; les derniers mots sont surlignés à la couleur de la chaîne */
+export const Banderole: React.FC<{texte: string; accent?: number; y: number; penche?: number; grand?: [number, number, number]; style?: React.CSSProperties}> = ({texte, accent = 0, y, penche = 0, grand = [128, 86, 60], style}) => {
+	const venue = usePolice(POLICE_TITRE), la = useImages([O('banderole')]), M = texte.split(' ').filter(Boolean), nA = Math.min(accent, M.length);
+	const {T, L} = useMemo(() => {
+		const long = (x: string[], t: number) => largeurDe(x.join(' '), POLICE_TITRE, t), couper = (n: number): string[][] => { if (n === 1) return [M]; let b: string[][] = [M], d = 1e9; for (let i = 1; i < M.length; i++) { const R = n === 2 ? [M.slice(0, i), M.slice(i)] : M.length - i > 1 ? [M.slice(0, i), ...[1].flatMap(() => { let bb: string[][] = [M.slice(i)], dd = 1e9; for (let j = i + 1; j < M.length; j++) { const q = [M.slice(i, j), M.slice(j)], w = Math.max(...q.map((x) => long(x, 50))); if (w < dd) { dd = w; bb = q; } } return bb; })] : [M.slice(0, i), M.slice(i)], w = Math.max(...R.map((x) => long(x, 50))); if (w < d) { d = w; b = R; } } return b; };
+		let m = {T: 0, L: [M] as string[][]}; for (let n = 1; n <= Math.min(3, M.length); n++) { const R = couper(n), t = Math.min(grand[n - 1], (880 / Math.max(1, ...R.map((x) => long(x, 100)))) * 100); if (t > m.T + 4) m = {T: Math.floor(t), L: R}; } return m;
+	}, [texte, venue]);
+	const pas = T * 1.04, y0 = -((L.length - 1) * pas) / 2; let vus = 0;
+	const peindre = (g: Pinceau) => {
+		const im = imageDe(O('banderole')); if (!im) return; g.drawImage(im, 0, 0, 1080, 330); g.translate(540, 162); g.font = `400 ${T}px ${POLICE_TITRE}`; g.textBaseline = 'alphabetic'; let n = 0;
+		L.forEach((W, i) => {
+			const w = g.measureText(W.join(' ')).width, yb = y0 + i * pas + T * 0.34; let x = -w / 2; const S = W.map((m, j) => { const a = x; x += g.measureText(m + (j < W.length - 1 ? ' ' : '')).width; return {m, a, b: a + g.measureText(m).width, fort: n++ >= M.length - nA}; }), F = S.filter((q) => q.fort);
+			if (F.length) { const a = F[0].a - 14, b = F[F.length - 1].b + 14, h0 = yb - T * 0.80, h1 = yb + T * 0.17; g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = ACCENT; g.beginPath(); g.moveTo(a, h0 + 5); for (let k = 0; k <= 12; k++) g.lineTo(a + ((b - a) * k) / 12, h0 + 3 + 5 * hasard(k * 3 + i)); for (let k = 0; k <= 5; k++) g.lineTo(b + 9 * hasard(k * 7 + i) - 2, h0 + ((h1 - h0) * k) / 5); for (let k = 12; k >= 0; k--) g.lineTo(a + ((b - a) * k) / 12, h1 - 5 * hasard(k * 5 + i)); g.closePath(); g.fill(); g.restore(); }
+			for (const q of S) { g.fillStyle = q.fort ? (SUR_ACCENT === '#0b1020' ? '#14233f' : SUR_ACCENT) : '#14233f'; g.fillText(q.m, q.a, yb); }
+		});
+	};
+	return (
+		<div data-plan="" style={{position: 'absolute', left: 0, top: y - 165, width: 1080, height: 330, transform: penche ? `rotate(${penche.toFixed(2)}deg)` : undefined, ...style}}>
+			<Toile local x={0} y={0} l={1080} h={330} cle={`toile|${texte}|${accent}|${venue}|${la}`} peindre={peindre} />
+			{L.map((W, i) => { vus += W.length; return <Mots key={i} x={540} y={162 + y0 + i * pas} texte={W.join(' ')} police={POLICE_TITRE} taille={T} pas={1} />; })}
+		</div>
+	);
+};
+const chiffre = (n: number, taille: number, couleur: string) => enCraie(`n|${n}|${taille}|${couleur}`, taille * 1.5, taille * 1.2, (g) => { g.font = `400 ${taille}px ${MANUSCRITE}`; g.fillStyle = couleur; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText(String(n), taille * 0.75, taille * 0.95); });
+const mot = (texte: string, taille: number, couleur = '#f3eee0') => enCraie(`m|${texte}|${taille}|${couleur}`, largeurDe(texte, MANUSCRITE, taille) + 12, taille * 1.35, (g) => { g.font = `400 ${taille}px ${MANUSCRITE}`; g.fillStyle = couleur; g.textBaseline = 'alphabetic'; g.fillText(texte, 4, taille * 0.98); });
+const ligneCraie = (g: Pinceau, x0: number, x1: number, y: number, k: number, couleur: string, grosse: number, n: number) => { if (k <= 0) return; g.strokeStyle = couleur; g.lineCap = 'round'; for (let q = 0; q < 2; q++) { g.lineWidth = grosse * (q ? 0.5 : 1); g.globalAlpha = q ? 0.55 : 0.92; g.beginPath(); for (let i = 0; i <= 14 * k; i++) { const u = i / 14, y1 = y + (hasard(n * 5 + i * (q + 1)) - 0.5) * 2.4 + (u - 0.5) * -5 + q * 1.4; g[i ? 'lineTo' : 'moveTo'](x0 + (x1 - x0) * u, y1); } g.stroke(); } g.globalAlpha = 1; };
+
+/** une plaque émaillée posée au milieu de l'écran, qui arrive d'un coup de ressort ; `bille` : la bille de l'équipe, enchâssée au bout */
+const Plaque: React.FC<{E: Email; y: number; e?: number; a?: number; cle: string; peindre?: (g: Pinceau) => void}> = ({E, y, e = 1, a = 0, cle, peindre}) => (
+	<>
+		<Toile local x={540 - E.c.width / 2} y={y - E.c.height / 2} l={E.c.width} h={E.c.height} cle={cle} peindre={(g) => { g.drawImage(E.c, 0, 0); peindre?.(g); }} style={{transform: e === 1 && !a ? undefined : `scale(${Math.max(0, e).toFixed(3)}) rotate(${a.toFixed(2)}deg)`}} />
+		{e > 0.5 && <MotsEmail E={E} x={540} y={y} k={Math.min(1, e)} a={a} />}
+	</>
+);
+
+/** tout ce qui se déduit une fois pour toutes du calcul : où est chaque bille, les sorties, les chocs, ce qui se pose sur le sol */
+const preparer = (S: SceneCourse, P: Float32Array) => {
+	const n = S.equipes.length, [cx, cy] = S.centre, kMax = S.nbEch - 1, span = (2 * Math.PI) / S.nbBlocs, vives = S.equipes.map(couleurVive);
+	const pos = (i: number, tt: number): [number, number] => { const x = borne(tt * S.hz, 0, kMax), k0 = Math.floor(x), k1 = Math.min(kMax, k0 + 1), u = x - k0, a = (k0 * n + i) * 2, b = (k1 * n + i) * 2; return [P[a] + (P[b] - P[a]) * u, P[a + 1] + (P[b + 1] - P[a + 1]) * u]; };
+	const route = new Float32Array(n * S.nbEch); for (let k = 1; k < S.nbEch; k++) for (let i = 0; i < n; i++) { const a = (k * n + i) * 2, b = a - 2 * n; route[k * n + i] = route[(k - 1) * n + i] + Math.min(40, Math.hypot(P[a] - P[b], P[a + 1] - P[b + 1])); }
+	// les éliminées restent dans la rigole : chacune s'arrête avant de toucher la précédente, jamais derrière l'ardoise ni hors de l'image
+	const ordre = S.elim.map((e, i) => [e, i] as const).filter((x): x is readonly [number, number] => x[0] !== null).sort((a, b) => a[0] - b[0]), prises: number[] = [], ecart = (2.12 * S.rayon) / RIGOLE, tour = (x: number) => Math.atan2(Math.sin(x), Math.cos(x));
+	const libre = (a: number) => { const x = tour(a); return Math.abs(tour(x - Math.PI)) > 0.58 && Math.abs(x) > 0.33 && Math.abs(tour(x + 2.36)) > 0.42 && prises.every((q) => Math.abs(tour(q - x)) > ecart); };
+	const sorties: Sortie[] = ordre.map(([e, i]) => { const [x, y] = pos(i, e), [xa, ya] = pos(i, Math.max(0, e - 0.05)), a0 = Math.atan2(y - cy, x - cx), v = ((x - xa) * -Math.sin(a0) + (y - ya) * Math.cos(a0)) / 0.05 / RIGOLE, s = v < 0 ? -1 : 1, vise = s * borne(Math.abs(v) * 0.34, 0.12, 0.8); let da = vise; for (let q = 0; q < 200; q++) { const w = vise + (q % 2 ? -1 : 1) * Math.ceil(q / 2) * 0.035 * s; if (libre(a0 + w)) { da = w; break; } } prises.push(a0 + da); return {t: e, i, r0: Math.hypot(x - cx, y - cy), a0, da}; });
+	const plots: number[] = []; if (S.bumper) for (let i = 0; i < n; i++) { let avant = 1e9, venait = false; for (let k = 0; k < S.nbEch; k++) { const a = (k * n + i) * 2, d = Math.hypot(P[a] - cx, P[a + 1] - cy); if (d > avant + 0.01 && venait && avant < S.bumper + S.rayon + 9) plots.push((k - 1) / S.hz); venait = d < avant - 0.01; avant = d; } }
+	// ce qui se pose pour de bon sur le sol : les miettes d'émail, les éclats, les billes éliminées ; rangé image par image
+	const marques = new Map<number, ((g: Pinceau) => void)[]>(), noter = (tt: number, m: (g: Pinceau) => void) => { const k = Math.ceil(tt * IPS), L = marques.get(k); if (L) L.push(m); else marques.set(k, [m]); };
+	S.blocs.forEach((b, k) => {
+		b.coups.forEach((c, q) => { const a = S.angle0 + S.omega * c + (k + 0.5) * span; noter(c + 0.3, (g) => { for (let m = 0; m < 4; m++) { const h = k * 17 + q * 5 + m, an = a + (hasard(h) - 0.5) * span * 1.6, d = S.ra - 5 - 46 * hasard(h * 1.9) ** 2, s = 2 + 3.4 * hasard(h * 2.7); g.fillStyle = 'rgba(30,10,0,0.35)'; g.fillRect(Math.cos(an) * d + 1, Math.sin(an) * d + 1.6, s, s * 0.8); g.fillStyle = q < 2 ? '#f6eedd' : m % 2 ? '#ffc84a' : '#cf3a30'; g.fillRect(Math.cos(an) * d, Math.sin(an) * d, s, s * 0.8); } }); });
+		if (b.casse !== null) noter(b.casse + 0.5, (g) => { for (const e of debris(k, S.angle0 + S.omega * (b.casse as number) + k * span, span, 1)) eclat(g, e.x, e.y, e.a, e.s, e.m); });
+	});
+	for (const o of sorties) noter(o.t + ROULE, (g) => { const [r, a] = rigole(o, ROULE), x = Math.cos(a) * r, y = Math.sin(a) * r, R = Math.ceil(S.rayon * 1.3); ombreBille(g, x - 3, y - 4, S.rayon, 1.1); poserBille(g, boule(S.equipes[o.i], R), jourBille(R), x, y, S.rayon, o.da * 0.5); });
+	return {n, cx, cy, span, vives, pos, route, sorties, plots: plots.sort((a, b) => a - b), marques, places: asseoir(S, vives), temps: sorties.map((x) => x.t)};
+};
+export const mecaniqueCourse = {preparer, rigole, ROULE};   // pour les contrôles (tests/clap-334-course.test.ts)
 
 export const Course: React.FC<{accroche?: string; accent?: number; regle?: string; graineVisible?: boolean}> = ({accroche, accent = 2, regle, graineVisible = true}) => {
-	const S = useDonnees<SceneCourse>('course.json');
-	const Bn = useOctets('course.bin');
-	const f = useCurrentFrame(), t = f / IPS;
-	const P = useMemo(() => (Bn ? new Float32Array(Bn) : null), [Bn]);
-	const gradins = useMemo(() => (S ? tribunes(S) : []), [S]);
-	const vives = useMemo(() => (S ? S.equipes.map(couleurVive) : []), [S]);
-	if (!S || !P) return null;
-	const n = S.equipes.length, [cx, cy] = S.centre, kMax = S.nbEch - 1, salle = SALLES[Math.abs(Math.floor(S.graine)) % SALLES.length];
-	const pos = (i: number, tt: number): [number, number] => {
-		const x = borne(tt * S.hz, 0, kMax), k0 = Math.floor(x), k1 = Math.min(kMax, k0 + 1), u = x - k0;
-		const a = (k0 * n + i) * 2, b = (k1 * n + i) * 2;
-		return [P[a] + (P[b] - P[a]) * u, P[a + 1] + (P[b + 1] - P[a + 1]) * u];
-	};
-	const fini = t >= S.tv, dF = t - S.tv;
-	const kV = ressort(t, S.tv + 0.35, 120, 14);
-	const rot = S.angle0 + S.omega * t, span = (2 * Math.PI) / S.nbBlocs;
-	const enCourse = S.equipes.map((_, i) => S.elim[i] === null || (S.elim[i] as number) > t);
-	// les sorties, dans l'ordre, et la finale : quand il ne reste que quelques billes, le tableau s'efface et l'arène prend toute la place
-	const sorties = S.elim.filter((x): x is number => x !== null).sort((a, b) => a - b);
-	const nSortis = sorties.filter((x) => x <= t).length, dernierElim = nSortis ? sorties[nSortis - 1] : -9, dE = t - dernierElim;
-	const iDernier = S.elim.findIndex((x) => x === dernierElim), restants = enCourse.filter(Boolean).length;
-	const seuil = n >= 14 ? 6 : n >= 10 ? 5 : 4, debutFinale = (sorties[n - seuil - 1] ?? 1e9) + 0.3;
-	const kF = doux((t - debutFinale) / 1.05);
-	// la caméra : elle respire, tape à chaque sortie, suit un peu les billes, se rapproche pour la finale, puis va sur le vainqueur
-	const vivantes = S.equipes.map((_, i) => i).filter((i) => enCourse[i] || i === S.vainqueur);
-	const milieu = vivantes.reduce((m, i) => { const p = pos(i, Math.min(t, S.tv)); return [m[0] + p[0] / vivantes.length, m[1] + p[1] / vivantes.length]; }, [0, 0]);
-	const coupE = nSortis && !fini ? Math.exp(-dE / 0.16) : 0, coupV = fini ? Math.exp(-dF / 0.3) : 0, kZ = fini ? doux(dF / 0.9) : 0;
-	const z = 1 + 0.27 * kF + 0.05 * Math.exp(-t / 0.35) + 0.008 * Math.sin(t * 1.1) + 0.034 * coupE + 0.09 * coupV + (0.27 * (1 - kF) + 0.015) * kZ;
-	const suit = 0.07 + 0.05 * kF;
-	const camX = cx + (540 - cx) * Math.max(kF, kZ) - (milieu[0] - cx) * suit * (1 - kZ) + Math.sin(t * 83) * 9 * (coupE + 1.6 * coupV);
-	const camY = cy + 16 * kF - 6 * kZ - (milieu[1] - cy) * suit * (1 - kZ) + Math.cos(t * 71) * 9 * (coupE + 1.6 * coupV);
-	const ecran = (x: number, y: number): [number, number] => [camX + (x - cx) * z, camY + (y - cy) * z];
-	const R = S.rayon, rMur = S.ra + S.ep;
+	const S = useDonnees<SceneCourse>('course.json'), Bn = useOctets('course.bin'), f = useCurrentFrame(), t = f / IPS, pret = usePolicesA(), cv = useRef<HTMLCanvasElement>(null), chantier = useRef<Chantier | null>(null);
+	const P = useMemo(() => (Bn ? new Float32Array(Bn) : null), [Bn]), salle = SALLES[Math.abs(Math.floor(S?.graine ?? 0)) % SALLES.length], COURONNE = fichierEmo('👑') as string;
+	const la = useImages([O('gradins'), O('gradins-r'), O('piste'), O(`sol_${salle.sol}`), O('pions'), O('pions-r'), O('plot'), O('plot-r'), O('tableau'), O('laurier'), O('banderole'), COURONNE]);
+	const D = useMemo(() => (S && P ? preparer(S, P) : null), [S, P]);
+	const bon = Boolean(S && P && D && la && pret), [garde] = useState(() => delayRender('la course'));
+	useEffect(() => { if (bon) continueRender(garde); }, [bon, garde]);   // l'image n'est prise qu'une fois tout chargé, et dessiné
 
-	const dessin = (c: CanvasRenderingContext2D) => {
-		c.drawImage(uneFois('salle' + salle.feu, 1080, 1920, (q) => {
-			const g = q.createRadialGradient(cx, cy, 100, cx, cy, 1300);
-			g.addColorStop(0, salle.nuit[0]); g.addColorStop(0.5, salle.nuit[1]); g.addColorStop(1, salle.nuit[2]); q.fillStyle = g; q.fillRect(0, 0, 1080, 1920);
-		}), 0, 0);
-		// les tribunes : les supporters d'un pays s'éteignent quand il est éliminé ; à la fin, tout le stade prend les couleurs du vainqueur
-		const zT = 1 + (z - 1) * 0.72, vague = 430 + (dF - 0.25) * 1500, bV = S.equipes[S.vainqueur].bandes;
-		const ordreCouleurs = new Map<string, Siege[]>();
-		for (const g of gradins) { const gagne = fini && g.r < vague, k = gagne ? bV[Math.floor((g.ph / 6.29) * bV.length)] : g.col; const L = ordreCouleurs.get(k); if (L) L.push(g); else ordreCouleurs.set(k, [g]); }
-		for (const [col, L] of ordreCouleurs) {
-			const sp = tete(col);
-			for (const g of L) {
-				const e = S.elim[g.eq], gagne = fini && g.r < vague, vivant = gagne || e === null || e > t, eteint = vivant ? 0 : borne((t - (e as number) - 0.9) / 0.5);
-				const ola = Math.pow(Math.max(0, Math.sin(g.a - t * 1.9)), 10) * 0.35, joie = gagne ? 0.45 * Math.abs(Math.sin(dF * 7 + g.ph)) : 0, choc = Math.exp(-dE / 0.4) * 0.5 * Math.abs(Math.sin(dE * 16 + g.ph)) * (g.eq === iDernier ? 1.8 : 1);
-				const h = (vivant ? ola + choc : 0) + joie, x = camX + (g.x - cx) * zT, y = camY + (g.y - cy) * zT, r = 15 * zT * (1 + h);
-				if (x < -30 || x > 1110 || y < -30 || y > 1950) continue;
-				c.globalAlpha = (0.82 + 0.18 * Math.min(1, h * 2)) * (1 - 0.78 * eteint) * borne(1.3 - (g.r - 478) / 1000, 0.3, 1);
-				c.drawImage(sp, x - r, y - r, r * 2, r * 2);
-			}
+	const dessin = (g: Pinceau) => {
+		if (!S || !P || !D) return; const {n, cx, cy, span, pos} = D, rMur = S.ra + S.ep, R = S.rayon, RC = Math.ceil(R * 1.3), jour = jourBille(RC), face = (i: number) => boule(S.equipes[i], RC);
+		/* le sol se peint au fil de la course : les traces des billes, les miettes, les éclats ; toujours image par image, pour que deux fenêtres du montage peignent la même chose */
+		const cle = `${S.graine}|${n}|${S.nbEch}`; let C = chantier.current;
+		if (!C || C.cle !== cle || C.k > f) {
+			const sol = toile(2 * POINTS * FIN_SOL), q = sol.getContext('2d')!; q.scale(FIN_SOL, FIN_SOL); q.translate(POINTS, POINTS); q.imageSmoothingQuality = 'high'; q.drawImage(imageDe(O('piste'))!, -POINTS, -POINTS, 2 * POINTS, 2 * POINTS); q.drawImage(imageDe(O(`sol_${salle.sol}`))!, -334, -334, 668, 668);
+			const v = q.createRadialGradient(0, 0, S.ra * 0.80, 0, 0, S.ra + 4); v.addColorStop(0, 'rgba(26,10,0,0)'); v.addColorStop(0.72, 'rgba(26,10,0,0.10)'); v.addColorStop(1, 'rgba(26,10,0,0.36)'); q.fillStyle = v; q.beginPath(); q.arc(0, 0, S.ra + 4, 0, 7); q.fill();
+			C = chantier.current = {cle, k: 0, sol, foule: C?.foule || null, cleFoule: '', fete: C?.fete || null, cleFete: ''};
 		}
-		c.globalAlpha = 1;
-		// deux projecteurs balaient le stade ; le haut et le bas s'assombrissent pour les textes
-		c.globalCompositeOperation = 'lighter';
-		const pj = lueurHex(salle.feu, 256);
-		for (let m = 0; m < 2; m++) { const a = t * (0.5 + 0.13 * m) + m * 3.1, x = camX + Math.cos(a) * 520, y = camY + Math.sin(a * 1.2) * 620; c.globalAlpha = 0.16 + 0.05 * Math.sin(t * 3 + m) + 0.12 * coupV; c.drawImage(pj, x - 430, y - 430, 860, 860); }
-		c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
-		c.drawImage(uneFois('voiles' + salle.feu, 1080, 1920, (q) => {
-			const [r, g, b] = rgbDe(salle.nuit[2]), v = (a: number) => `rgba(${r},${g},${b},${a})`;
-			const h = q.createLinearGradient(0, 0, 0, 560); h.addColorStop(0, v(0.92)); h.addColorStop(0.6, v(0.8)); h.addColorStop(1, v(0)); q.fillStyle = h; q.fillRect(0, 0, 1080, 560);
-			const d = q.createLinearGradient(0, 1290, 0, 1920); d.addColorStop(0, v(0)); d.addColorStop(0.2, v(0.7)); d.addColorStop(0.5, v(0.72)); d.addColorStop(1, v(0.96)); q.fillStyle = d; q.fillRect(0, 1290, 1080, 630);
-		}), 0, 0);
+		if (C.k < f) {
+			const q = C.sol.getContext('2d')!, m = S.hz / IPS;
+			for (let k = C.k + 1; k <= f; k++) {   // image par image, dans l'ordre : la trace, puis ce qui se pose dessus
+				if (k <= Math.ceil(S.tv * IPS)) { q.save(); q.beginPath(); q.arc(0, 0, S.ra + 1, 0, 7); q.clip(); q.lineJoin = 'round'; q.lineCap = 'butt';
+				const T = new Path2D(); for (let i = 0; i < n; i++) { const e = S.elim[i]; if (e !== null && k / IPS > e) continue; for (let s = 0; s <= m; s++) { const a = (Math.min(S.nbEch - 1, (k - 1) * m + s) * n + i) * 2; T[s ? 'lineTo' : 'moveTo'](P[a] - cx, P[a + 1] - cy); } }
+				q.strokeStyle = salle.creux[0]; q.lineWidth = R * 0.62; q.stroke(T); for (const s of [-1, 1]) { q.save(); q.translate(s * R * 0.17, s * R * 0.21); q.strokeStyle = salle.creux[s < 0 ? 1 : 2]; q.lineWidth = R * 0.17; q.stroke(T); q.restore(); }
+				q.restore(); }
+				D.marques.get(k)?.forEach((x) => { q.save(); x(q); q.restore(); });
+			}
+			C.k = f;
+		}
+		/* les gradins et leur monde : repeints quand un pays sort (ses supporters tombent), puis tout le stade passe aux couleurs du vainqueur */
+		const nS = D.temps.filter((x) => x <= t).length, dE = nS ? t - D.temps[nS - 1] : 99, etape = `${cle}|${nS}|${dE < 0.95 ? 1 : 0}`, tombe = new Set(D.sorties.slice(0, nS).map((x) => x.i)), recent = nS && dE < 0.95 ? D.sorties[nS - 1].i : -1;
+		const gradins = (c: HTMLCanvasElement | null) => { const k = c || toile(1160, 2062), q = k.getContext('2d', {alpha: false})!; q.setTransform(1, 0, 0, 1, 0, 0); q.drawImage(colorer(imageDe(O('gradins'))!, imageDe(O('gradins-r'))!, salle.teinte), 0, 0); q.translate(40, 71); return [k, q] as const; };
+		if (C.cleFoule !== etape) { const [k, q] = gradins(C.foule); for (const s of D.places) { if (s.eq === recent) continue; if (tombe.has(s.eq)) poserPion(q, s, cx, cy, 24 + ((s.vue + Math.round((s.ph - 0.5) * 5) + 24) % 24)); else if (!s.vif) poserPion(q, s, cx, cy); } C.foule = k; C.cleFoule = etape; }
+		const fini = t >= S.tv, dF = t - S.tv, vague = 430 + (dF - 0.25) * 1500, bV = S.equipes[S.vainqueur].bandes, duVainqueur = (s: Place) => bV[Math.floor(s.ph * 97) % bV.length];
+		if (fini && C.cleFete !== cle) { const [k, q] = gradins(C.fete); for (const s of D.places) if (!s.vif) poserPion(q, s, cx, cy, s.vue, duVainqueur(s)); C.fete = k; C.cleFete = cle; }
 
-		c.save(); c.translate(camX, camY); c.scale(z, z); c.translate(-cx, -cy);
-		// le fossé, le socle et le sol
-		c.drawImage(uneFois('sol' + salle.feu + S.bumper, 1040, 1040, (q) => {
-			const o = 520, fosse = q.createRadialGradient(o, o, rMur, o, o, rMur + 84); fosse.addColorStop(0, 'rgba(0,0,0,0.88)'); fosse.addColorStop(0.7, 'rgba(0,0,0,0.72)'); fosse.addColorStop(1, 'rgba(0,0,0,0)');
-			q.fillStyle = fosse; q.beginPath(); q.arc(o, o, rMur + 84, 0, Math.PI * 2); q.fill();
-			q.fillStyle = salle.nuit[2]; q.beginPath(); q.arc(o, o, rMur + 14, 0, Math.PI * 2); q.fill();
-			const sol = q.createRadialGradient(o - 90, o - 120, 30, o, o, S.ra + 8); sol.addColorStop(0, salle.sol[0]); sol.addColorStop(0.62, salle.sol[1]); sol.addColorStop(1, salle.sol[2]);
-			q.fillStyle = sol; q.beginPath(); q.arc(o, o, S.ra + 3, 0, Math.PI * 2); q.fill();
-			q.save(); q.beginPath(); q.arc(o, o, S.ra + 3, 0, Math.PI * 2); q.clip();
-			if (salle.bandes) for (let x = -5; x < 6; x += 2) { q.fillStyle = 'rgba(255,255,255,0.13)'; q.fillRect(o + x * 66 - 33, 0, 66, 1040); }
-			else for (let i = 0; i < 260; i++) { q.fillStyle = `rgba(${salle.trait},${0.03 + 0.05 * hasard(i)})`; q.beginPath(); q.arc(o + (hasard(i * 3) - 0.5) * 660, o + (hasard(i * 7) - 0.5) * 660, 1 + 2.4 * hasard(i * 5), 0, Math.PI * 2); q.fill(); }
-			q.strokeStyle = `rgba(${salle.trait},${salle.bandes ? 0.6 : 0.3})`; q.lineWidth = 4; for (const r of [0.34, 0.8]) { q.beginPath(); q.arc(o, o, S.ra * r, 0, Math.PI * 2); q.stroke(); }
-			q.beginPath(); q.moveTo(o - S.ra, o); q.lineTo(o + S.ra, o); q.stroke();
-			const ombre = q.createRadialGradient(o, o, S.ra * 0.72, o, o, S.ra + 3); ombre.addColorStop(0, 'rgba(0,0,0,0)'); ombre.addColorStop(1, 'rgba(0,0,0,0.34)'); q.fillStyle = ombre; q.fillRect(0, 0, 1040, 1040);
-			q.restore();
-		}), cx - 520, cy - 520);
-		// la lumière qui tourne sur le sol, et le cercle lumineux au pied du mur (il vire au rouge à chaque sortie)
-		c.save(); c.beginPath(); c.arc(cx, cy, S.ra, 0, Math.PI * 2); c.clip(); c.globalCompositeOperation = 'soft-light';
-		c.globalAlpha = 0.85; const lx = cx + Math.cos(t * 0.7) * 170, ly = cy + Math.sin(t * 0.9) * 170; c.drawImage(lueurHex('#ffffff', 128), lx - 300, ly - 300, 600, 600); c.restore();
-		c.strokeStyle = coupE > 0.05 ? `rgba(255,70,80,${0.5 + 0.5 * coupE})` : salle.feu; c.globalAlpha = 0.55 + 0.2 * Math.sin(t * 2.4) + 0.4 * coupE; c.lineWidth = 5 + 7 * coupE; c.beginPath(); c.arc(cx, cy, rMur + 13, 0, Math.PI * 2); c.stroke(); c.globalAlpha = 1;
-		// les débris du mur : ils volent, puis restent dans le fossé jusqu'à la fin
-		S.blocs.forEach((b, k) => {
-			if (b.casse === null || t < b.casse) return;
-			const dt = t - b.casse, r0 = S.angle0 + S.omega * b.casse, a0 = r0 + k * span, u = 1 - Math.exp(-dt * 5.5);
-			for (let m = 0; m < 11; m++) {
-				const g = hasard(k * 31 + m), ang = a0 + span * g + (hasard(k * 9 + m) - 0.5) * 0.3 * u, d = S.ra + S.ep * hasard(k * 5 + m * 3) + (26 + 62 * hasard(k * 7 + m * 13)) * u, s = 6 + 11 * hasard(m * 2.3 + k), haut = Math.max(0, Math.sin(Math.min(1, dt / 0.45) * Math.PI)) * 0.8;
-				c.save(); c.translate(cx + Math.cos(ang) * d, cy + Math.sin(ang) * d); c.rotate(ang + u * 7 * (hasard(m * 3 + k) - 0.5)); c.scale(1 + haut, 1 + haut); c.globalAlpha = dt > 0.5 ? 0.62 : 1;
-				c.fillStyle = 'rgba(0,0,0,0.5)'; c.fillRect(-s / 2 + 3, -s / 2 + 4, s, s * 0.8); c.fillStyle = m % 3 ? salle.mur : '#ff8d7d'; c.beginPath(); c.moveTo(-s / 2, -s * 0.3); c.lineTo(s * 0.2, -s / 2); c.lineTo(s / 2, s * 0.1); c.lineTo(-s * 0.1, s / 2); c.closePath(); c.fill(); c.restore();
-			}
-		});
-		// les trous : une lueur rouge dit où est le danger
-		c.globalCompositeOperation = 'lighter';
-		S.blocs.forEach((b, k) => {
-			if (b.casse === null || t < b.casse || fini) return;
-			const a = rot + (k + 0.5) * span, x = cx + Math.cos(a) * (S.ra + 16), y = cy + Math.sin(a) * (S.ra + 16), r = 84 + 40 * Math.exp(-(t - b.casse) / 0.2);
-			c.globalAlpha = 0.8 + 0.2 * Math.sin(t * 5 + k); c.drawImage(lueurHex('#ff3344', 64), x - r, y - r, r * 2, r * 2);
-		});
-		c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
-		// le mur : chaque bloc a une épaisseur, recule sous le choc, se fissure, rougit, puis cède
-		const bloc = (r1: number, r2: number, a0: number, a1: number) => { c.beginPath(); c.arc(cx, cy, r2, a0, a1); c.arc(cx, cy, r1, a1, a0, true); c.closePath(); };
-		S.blocs.forEach((b, k) => {
-			if (b.casse !== null && t >= b.casse) return;
-			const a0 = rot + k * span + 0.014, a1 = rot + (k + 1) * span - 0.014, touches = b.coups.filter((x) => x <= t), coups = touches.length, alerte = b.tombe && b.casse !== null ? borne((t - b.casse + 1.2) / 1.2) : 0;
-			const abime = Math.max(b.pv > 0 ? coups / b.pv : 0, b.fissure ? 0.8 : 0, alerte), traits = b.fissure || alerte > 0.3 ? 5 : Math.min(coups, 5), dC = t - (touches[coups - 1] ?? -9), choc = Math.exp(-dC / 0.11);
-			const ecart = 9 * choc * Math.cos(dC * 34) + (alerte ? 5 * alerte * Math.sin(t * 95) : 0), r1 = S.ra + ecart, r2 = rMur + ecart;
-			c.save(); c.translate(7, 11); bloc(r1 + 2, r2, a0, a1); c.fillStyle = 'rgba(0,0,0,0.45)'; c.fill(); c.restore();
-			const [mr, mg, mb] = rgbDe(salle.mur), am = Math.min(1, abime), q = am < 0.5 ? am * 2 : 1, v = am < 0.5 ? 0 : (am - 0.5) * 2;   // blanc → doré → rouge
-			const ton = [mr + (255 - mr) * q, mg + (201 - mg) * q - 108 * v, mb + (110 - mb) * q - 26 * v].map((x) => Math.round(Math.min(255, x + 60 * choc)));
-			const g = c.createRadialGradient(cx, cy, r1, cx, cy, r2); g.addColorStop(0, `rgb(${ton.map((x) => Math.min(255, x + 16)).join(',')})`); g.addColorStop(0.75, `rgb(${ton.join(',')})`); g.addColorStop(1, `rgb(${ton.map((x) => Math.round(x * 0.72)).join(',')})`);
-			bloc(r1, r2, a0, a1); c.fillStyle = g; c.fill();
-			c.strokeStyle = 'rgba(255,255,255,0.75)'; c.lineWidth = 3.4; c.beginPath(); c.arc(cx, cy, r1 + 2, a0, a1); c.stroke();
-			c.strokeStyle = 'rgba(60,18,22,0.78)'; c.lineWidth = 2.2 + 1.3 * Math.min(1, abime); c.lineJoin = 'round'; c.lineCap = 'round';
-			for (let m = 0; m < traits; m++) {
-				const ac = a0 + (a1 - a0) * (0.14 + 0.72 * ((m * 0.38 + hasard(k * 11)) % 1)), l = S.ep * (0.6 + 0.38 * hasard(k * 5 + m)) * (m === traits - 1 ? pose(dC / 0.18) : 1); let an = ac;
-				c.beginPath(); c.moveTo(cx + Math.cos(ac) * (r1 + 2), cy + Math.sin(ac) * (r1 + 2));
-				for (let q2 = 1; q2 < 5; q2++) { an += (hasard(k * 3 + m * 7 + q2 * 5) - 0.5) * 0.034; const d = r1 + (l * q2) / 4; c.lineTo(cx + Math.cos(an) * d, cy + Math.sin(an) * d); } c.stroke();
-			}
-			if (alerte > 0) { bloc(r1, r2, a0, a1); c.fillStyle = `rgba(255,40,60,${(0.3 * alerte * (1 + Math.sin(t * 26))).toFixed(3)})`; c.fill(); }
-			// le choc : des étincelles qui repartent vers l'intérieur
-			if (dC < 0.34 && !fini) { const aC = S.angle0 + S.omega * (t - dC) + (k + 0.5) * span; for (let m = 0; m < 6; m++) { const an = aC + Math.PI + (hasard(k * 7 + m + coups) - 0.5) * 2.2, d = 210 * dC * (0.5 + hasard(m * 3 + k)), x = cx + Math.cos(aC) * S.ra + Math.cos(an) * d, y = cy + Math.sin(aC) * S.ra + Math.sin(an) * d; c.globalAlpha = 1 - dC / 0.34; c.fillStyle = m % 2 ? '#ffb347' : '#ffffff'; c.strokeStyle = 'rgba(120,60,10,0.35)'; c.lineWidth = 1; c.beginPath(); c.arc(x, y, 5.5 * (1 - dC / 0.4), 0, Math.PI * 2); c.fill(); c.stroke(); } c.globalAlpha = 1; }
-		});
-		if (S.bumper) {   // le plot central
-			const g = c.createRadialGradient(cx - S.bumper * 0.3, cy - S.bumper * 0.4, 4, cx, cy, S.bumper); g.addColorStop(0, '#ffffff'); g.addColorStop(0.25, salle.feu); g.addColorStop(1, salle.nuit[1]);
-			c.fillStyle = 'rgba(0,0,0,0.32)'; c.beginPath(); c.arc(cx + 8, cy + 12, S.bumper, 0, Math.PI * 2); c.fill(); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, S.bumper, 0, Math.PI * 2); c.fill();
-			c.strokeStyle = '#ffd23f'; c.lineWidth = 6; c.beginPath(); c.arc(cx, cy, S.bumper - 3, 0, Math.PI * 2); c.stroke();
+		const {camX, camY, z} = camera; g.imageSmoothingQuality = 'medium'; const calque = (im: CanvasImageSource, x: number, y: number, l: number, h: number) => (z === 1 ? g.drawImage(im, Math.round(camX + x), Math.round(camY + y), l, h) : g.drawImage(im, camX + x * z, camY + y * z, l * z, h * z));
+		calque(C.foule!, -704, -961, 1160, 2062); if (fini && vague > 430 && C.fete) { if (vague < 1500) { g.save(); g.beginPath(); g.arc(camX, camY, vague * z, 0, 7); g.clip(); } calque(C.fete, -704, -961, 1160, 2062); if (vague < 1500) g.restore(); }
+		g.save(); g.translate(camX, camY); g.scale(z, z);
+		const agite = Math.max(0, 1 - dE / 0.9), duel = !fini && n - nS <= 2;
+		for (const s of D.places) {
+			const gagne = fini && s.r < vague, p = {...s, x: s.x - cx, y: s.y - cy};
+			if (gagne) { if (s.vif) poserPion(g, p, 0, 0, s.vue, duVainqueur(s), Math.abs(Math.sin(dF * 7 + s.ph * 6.28))); continue; }
+			if (s.eq === recent) { const u = dE - 0.12 - 0.45 * s.ph, v = 24 + ((s.vue + Math.round((s.ph - 0.5) * 5) + 24) % 24); if (u < 0) poserPion(g, p, 0, 0, s.vue, s.col, 0.8 * Math.abs(Math.sin(dE * 14 + s.ph * 6))); else poserPion(g, p, 0, 0, v, s.col, u < 0.16 ? 0.9 * Math.sin((u / 0.16) * Math.PI) : 0); continue; }
+			if (s.vif && !tombe.has(s.eq)) { const c = (t * (0.45 + 0.3 * s.ph) + s.ph * 9) % 1, h = c < 0.28 ? Math.sin((c / 0.28) * Math.PI) : 0; poserPion(g, p, 0, 0, s.vue, s.col, Math.max(h * (0.5 + 0.5 * s.ph), agite * Math.abs(Math.sin(t * 13 + s.ph * 6)), duel ? Math.abs(Math.sin(t * 8 + s.ph * 6)) : 0)); }
 		}
-		// les billes : une traînée à leur couleur, une ombre au sol ; celles qui sortent tombent dans le fossé
-		const ordre = S.equipes.map((_, i) => i).sort((a, b) => (enCourse[b] ? 1 : 0) - (enCourse[a] ? 1 : 0)).reverse();
-		for (const i of ordre) {
-			if (fini && i === S.vainqueur) continue;
-			const e = S.elim[i], dt = e !== null && t > e ? t - e : 0; if (dt > 0.85) continue;
-			const [x, y] = pos(i, t), chute = dt ? borne((dt - 0.12) / 0.7) : 0, s = 1 - 0.75 * chute * chute, al = 1 - borne((dt - 0.5) / 0.35), sp = lueurHex(vives[i], 32);
-			for (let j = 1; j < 9; j++) { const q = pos(i, Math.max(0, t - j * 0.022)), r = R * (1.05 - j * 0.09) * s; c.globalAlpha = al * 0.3 * (1 - j / 9); c.drawImage(sp, q[0] - r, q[1] - r, r * 2, r * 2); }
-			c.globalAlpha = al * 0.36 * (1 - chute); c.fillStyle = '#000'; c.beginPath(); c.ellipse(x + R * 0.32, y + R * 0.46, R, R * 0.92, 0, 0, Math.PI * 2); c.fill();
-			const [xa, ya] = pos(i, Math.max(0, t - 0.03)), v = Math.hypot(x - xa, y - ya), et = Math.min(0.1, v / 260);
-			c.save(); c.globalAlpha = al; c.translate(x, y); const an = Math.atan2(y - ya, x - xa); c.rotate(an); c.scale(s * (1 + et), s * (1 - et)); c.rotate(-an);
-			c.fillStyle = '#fff'; c.beginPath(); c.arc(0, 0, R + 3, 0, Math.PI * 2); c.fill(); c.drawImage(bille(S.equipes[i], R), -R - 1, -R - 1, (R + 1) * 2, (R + 1) * 2);
-			if (chute) { c.globalAlpha = al * chute * 0.8; c.fillStyle = '#000'; c.beginPath(); c.arc(0, 0, R + 3, 0, Math.PI * 2); c.fill(); } c.restore(); c.globalAlpha = 1;
+		g.drawImage(C.sol, -POINTS, -POINTS, 2 * POINTS, 2 * POINTS);
+		/* le mur : son ombre, les sorties ouvertes, puis chaque bloc avec sa tranche et ses arêtes */
+		const rot = S.angle0 + S.omega * t, da = span / 2 - 0.012, r1 = Math.round(S.ra * 1.036), r2 = Math.round(rMur * 1.036), debout = S.blocs.map((b, k) => ({b, k, a: rot + (k + 0.5) * span})).filter(({b}) => b.casse === null || t < b.casse);
+		for (const [k, b] of S.blocs.entries()) if (b.casse !== null && t >= b.casse) { const im = danger(S.ra, rMur, da), l = rMur - S.ra + 8, h = 2 * Math.sin(da) * rMur + 8; g.save(); g.rotate(rot + (k + 0.5) * span); g.drawImage(im, S.ra - 4, -h / 2, l, h); g.restore(); }
+		g.save(); g.translate(8, 12); g.fillStyle = 'rgba(26,9,0,0.20)'; for (const m of [3, 0]) { g.beginPath(); for (const {a} of debout) secteur(g, S.ra - m, r2 + m, a - da - 0.012, a + da + 0.012); g.fill(); } g.restore();
+		if (S.bumper) { const c = D.plots.reduce((m, x) => (x <= t ? x : m), -9), part = fini ? doux(dF / 0.4) : 0, e = S.bumper * (0.96 / 0.645) * (1 + 0.12 * Math.exp(-(t - c) / 0.09)) * (1 - part); if (part < 1) { g.save(); ombreBille(g, -2, -2, S.bumper * 0.98 * (1 - part), 0.95); g.drawImage(colorer(imageDe(O('plot'))!, imageDe(O('plot-r'))!, salle.teinte), -e, -e, 2 * e, 2 * e); g.restore(); } }
+		/* les billes en course */
+		const jeu = S.equipes.map((_, i) => i).filter((i) => (S.elim[i] === null || (S.elim[i] as number) > t) && !(fini && i === S.vainqueur)), ici = jeu.map((i) => { const [x, y] = pos(i, t); return [i, x - cx, y - cy] as const; });
+		for (const [, x, y] of ici) ombreBille(g, x, y, R);
+		for (const [i, x, y] of ici) poserBille(g, face(i), jour, x, y, R, 0.24 * Math.sin(D.route[Math.min(S.nbEch - 1, Math.round(t * S.hz)) * n + i] / 62 + i * 1.7));
+		/* celles qui viennent de sortir roulent dans la rigole ; les éclats du mur volent */
+		for (const o of D.sorties) { const dt = t - o.t; if (dt < 0 || Math.ceil((o.t + ROULE) * IPS) <= f) continue; const [r, a, u] = rigole(o, dt), x = Math.cos(a) * r, y = Math.sin(a) * r; ombreBille(g, x - 3 * u, y - 4 * u, R, 1.1); poserBille(g, face(o.i), jour, x, y, R, o.da * 0.5 * u); }
+		for (const [k, b] of S.blocs.entries()) { if (b.casse === null || t < b.casse || Math.ceil((b.casse + 0.5) * IPS) <= f) continue; const dt = t - b.casse; for (const e of debris(k, S.angle0 + S.omega * b.casse + k * span, span, (1 - Math.exp(-dt * 6)) / (1 - Math.exp(-3)))) eclat(g, e.x, e.y, e.a, e.s, e.m, Math.max(0, Math.sin(borne(dt / 0.45) * Math.PI)) * (0.5 + 0.5 * hasard(e.m + k))); }
+		for (const {b, k, a} of debout) {
+			const touches = b.coups.filter((x) => x <= t), coups = touches.length, alerte = b.tombe && b.casse !== null ? borne((t - b.casse + 1.2) / 1.2) : 0, abime = Math.min(1, Math.max(b.pv > 0 ? coups / b.pv : 0, b.fissure ? 0.8 : 0, Math.round(alerte * 5) / 5)), traits = b.fissure || alerte > 0.3 ? 5 : Math.min(coups, 5);
+			const dC = t - (touches[coups - 1] ?? -9), choc = Math.exp(-dC / 0.11), e = 7 * choc * Math.cos(dC * 34) + (alerte ? 4 * alerte * Math.sin(t * 95) : 0), ca = Math.cos(a), sa = Math.sin(a), face_ = 0.61 * ca + 0.79 * sa, cote = 0.61 * sa - 0.79 * ca, im = dessusBloc(k, abime, traits, r1, r2, da), h = 2 * Math.sin(da) * r2 + 8;
+			const [c0, c1, c2] = EMAIL.map((q) => `#${q.map((x) => x.toString(16).padStart(2, '0')).join('')}`), ton = abime < 0.5 ? mele(c0, c1, abime * 1.5) : mele(mele(c0, c1, 0.75), c2, (abime - 0.5) * 1.7); g.save(); g.rotate(a); g.translate(e, 0);
+			g.fillStyle = mele(ton, '#2a1206', 0.52 - 0.34 * Math.max(0, face_)); g.beginPath(); secteur(g, S.ra, r1 + 2, -da, da); g.fill(); g.drawImage(im, r1 - 4, -h / 2, r2 - r1 + 8, h);
+			const arete = (d: number, q: () => void) => { g.strokeStyle = d > 0 ? `rgba(255,255,255,${(0.35 + 0.6 * d).toFixed(3)})` : `rgba(70,32,10,${(0.10 - 0.42 * d).toFixed(3)})`; g.beginPath(); q(); g.stroke(); }; g.lineWidth = 3;
+			arete(face_, () => g.arc(0, 0, r1 + 1.6, -da, da)); arete(-face_, () => g.arc(0, 0, r2 - 1.6, -da, da)); for (const s of [-1, 1]) arete(s * cote, () => { const c = Math.cos(da), q = Math.sin(da) * s; g.moveTo(c * (r1 + 2), q * (r1 + 2) - s * 1.4); g.lineTo(c * (r2 - 2), q * (r2 - 2) - s * 1.4); });
+			g.restore();
+			if (dC < 0.3 && !fini) { const aC = S.angle0 + S.omega * (t - dC) + (k + 0.5) * span; for (let m = 0; m < 6; m++) { const an = aC + Math.PI + (hasard(k * 7 + m + coups) - 0.5) * 2.4, d = 190 * dC * (0.5 + hasard(m * 3 + k)); eclat(g, Math.cos(aC) * S.ra + Math.cos(an) * d, Math.sin(aC) * S.ra + Math.sin(an) * d, dC * 20 + m, 6 + 5 * hasard(m + k), abime < 0.35 ? 0 : m, Math.sin((dC / 0.3) * Math.PI) * 0.5); } }
 		}
-		// une sortie : l'onde et les confettis aux couleurs du pays, là où la bille est passée
-		S.elim.forEach((e, i) => {
-			if (e === null || t < e || t - e > 1.1) return; const dt = t - e, [x, y] = pos(i, e), a = Math.atan2(y - cy, x - cx), b = S.equipes[i].bandes, o = 1 - dt / 1.1;
-			c.strokeStyle = vives[i]; c.globalAlpha = o * o; c.lineWidth = 16 * o; c.beginPath(); c.arc(x, y, 24 + 190 * pose(dt / 0.8), 0, Math.PI * 2); c.stroke();
-			for (let m = 0; m < 22; m++) { const an = a + (hasard(i * 13 + m) - 0.5) * 2.5, d = (160 + 420 * hasard(i * 5 + m * 3)) * (1 - Math.exp(-dt * 3)) * 0.8, sz = 8 + 9 * hasard(m + i); c.save(); c.translate(x + Math.cos(an) * d, y + Math.sin(an) * d + 60 * dt * dt); c.rotate(dt * 9 * (hasard(m) - 0.5) + m); c.globalAlpha = Math.min(1, o * 1.6); c.fillStyle = b[m % b.length]; c.fillRect(-sz / 2, -sz / 4, sz, (sz / 2) * Math.abs(Math.cos(dt * 8 + m)) + 1); c.restore(); }
-			c.globalAlpha = 1;
-		});
-		// le vainqueur, que la physique a désigné : il vient au centre, grandit, et la couronne lui tombe dessus
+		/* une sortie : des confettis de papier aux couleurs du pays */
+		for (const o of D.sorties) { const dt = t - o.t; if (dt < 0 || dt > 1.1) continue; const x = Math.cos(o.a0) * (rMur + 6), y = Math.sin(o.a0) * (rMur + 6), b = S.equipes[o.i].bandes; for (let m = 0; m < 26; m++) { const an = o.a0 + (hasard(o.i * 13 + m) - 0.5) * 2.5, d = (160 + 420 * hasard(o.i * 5 + m * 3)) * (1 - Math.exp(-dt * 3)) * 0.8; papier(g, x + Math.cos(an) * d, y + Math.sin(an) * d + 60 * dt * dt, 11 + 9 * hasard(m + o.i), dt * 9 * (hasard(m) - 0.5) + m, dt * 11 + m * 2, b[m % b.length], borne((1.1 - dt) / 0.35)); } }
+		/* le vainqueur, que la physique a désigné : il vient au milieu, le laurier se pose autour de lui, puis la couronne */
 		if (fini) {
-			const [x0, y0] = pos(S.vainqueur, S.tv), k = borne(kV, 0, 1.2), x = x0 + (cx - x0) * k, y = y0 + (cy - 74 - y0) * k, Rv = R * (1 + (130 / R - 1) * k) * (1 + 0.025 * Math.sin(dF * 4)), or = lueurHex('#ffd23f', 128);
-			const [nr, ng, nb] = rgbDe(salle.nuit[1]); c.fillStyle = `rgba(${nr >> 1},${ng >> 1},${nb >> 1},${(0.86 * borne(dF / 0.5)).toFixed(3)})`; c.beginPath(); c.arc(cx, cy, rMur + 15, 0, Math.PI * 2); c.fill();
-			c.save(); c.beginPath(); c.arc(cx, cy, rMur + 13, 0, Math.PI * 2); c.clip(); c.translate(x, y); c.rotate(dF * 0.35);
-			for (let m = 0; m < 16; m++) { c.rotate(Math.PI / 8); c.fillStyle = `rgba(255,205,60,${0.26 * borne(dF / 0.6)})`; c.beginPath(); c.moveTo(0, 0); c.lineTo(-52, -720); c.lineTo(52, -720); c.closePath(); c.fill(); } c.restore();
-			c.globalAlpha = 0.9 * borne(k); c.drawImage(or, x - Rv * 2.6, y - Rv * 2.6, Rv * 5.2, Rv * 5.2); c.globalAlpha = 0.35; c.fillStyle = '#000'; c.beginPath(); c.ellipse(x + Rv * 0.16, y + Rv * 0.3, Rv, Rv * 0.92, 0, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1;
-			c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, Rv + 7, 0, Math.PI * 2); c.fill(); c.drawImage(bille(S.equipes[S.vainqueur], R * 2), x - Rv, y - Rv, Rv * 2, Rv * 2);
-			const uC = borne((dF - 0.62) / 0.5), tombe = uC <= 0 ? 0 : 1, yC = y - Rv - 4 - 320 * (1 - (uC < 0.6 ? Math.pow(uC / 0.6, 2) : 1 - 0.09 * Math.sin(((uC - 0.6) / 0.4) * Math.PI))), w = Rv * 1.25;
-			if (tombe) { c.save(); c.translate(x, yC); c.rotate(-0.06 + 0.05 * Math.sin(dF * 3)); c.fillStyle = '#ffd23f'; c.strokeStyle = '#a8740a'; c.lineWidth = 4; c.lineJoin = 'round'; c.beginPath(); c.moveTo(-w / 2, 0); c.lineTo(-w * 0.56, -w * 0.46); c.lineTo(-w / 4, -w * 0.2); c.lineTo(0, -w * 0.58); c.lineTo(w / 4, -w * 0.2); c.lineTo(w * 0.56, -w * 0.46); c.lineTo(w / 2, 0); c.closePath(); c.fill(); c.stroke(); for (const [px, py] of [[-0.56, -0.46], [0, -0.58], [0.56, -0.46]]) { c.fillStyle = '#ff5d73'; c.beginPath(); c.arc(px * w, py * w, w * 0.07, 0, Math.PI * 2); c.fill(); c.stroke(); } c.restore(); }
+			const [x0, y0] = pos(S.vainqueur, S.tv), kV = ressort(t, S.tv + 0.35, 120, 14), k = borne(kV, 0, 1.2), yV = -82, x = (x0 - cx) * (1 - k), y = (y0 - cy) * (1 - k) + yV * k, RV = R * (1 + (118 / R - 1) * k) * (1 + 0.012 * Math.sin(dF * 4)), kL = rebond(borne((dF - 0.55) / 0.5), 1.4), GV = Math.ceil(118 * 1.34);
+			if (kL > 0) { const e = 270 * (0.35 + 0.65 * kL); g.globalAlpha = borne((dF - 0.55) / 0.12); g.drawImage(imageDe(O('laurier'))!, -e, yV - e, 2 * e, 2 * e); g.globalAlpha = 1; }
+			ombreBille(g, x, y, RV, 1.05, 26 * Math.max(0, Math.sin(borne(k) * Math.PI))); poserBille(g, boule(S.equipes[S.vainqueur], GV), jourBille(GV), x, y, RV, 0.05 * Math.sin(dF * 1.7));
+			const uC = borne((dF - 0.95) / 0.45), c = imageDe(COURONNE); if (uC > 0 && c) { const w = 178, yC = yV - 118 + 6 - 460 * (1 - (uC < 0.62 ? (uC / 0.62) ** 2 : 1 - 0.08 * Math.sin(((uC - 0.62) / 0.38) * Math.PI))); g.save(); g.translate(x, yC); g.rotate(-0.05); g.drawImage(c, -w / 2, -w * 0.62, w, w); g.restore(); }
 		}
-		c.restore();
-		// les confettis du stade, devant tout
-		if (fini) { const cols = [...S.equipes[S.vainqueur].bandes, '#ffd23f']; for (let m = 0; m < 190; m++) { const d0 = dF - 0.25 - 2.4 * hasard(m * 4.1); if (d0 < 0) continue; const cote = m % 2 ? 1 : -1, vx = 260 + 520 * hasard(m * 1.7), x1 = (cote > 0 ? -40 : 1120) + cote * vx * (1 - Math.exp(-d0 * 1.6)) + 40 * Math.sin(d0 * 3 + m), y1 = 1330 - (900 + 700 * hasard(m * 2.3)) * (1 - Math.exp(-d0 * 1.9)) * 0.85 + 230 * d0 * d0, sz = 14 + 12 * hasard(m); if (y1 > 1960) continue; c.save(); c.translate(x1, y1); c.rotate(d0 * 6 * (hasard(m * 5) - 0.5) + m); c.fillStyle = cols[m % cols.length]; c.fillRect(-sz / 2, -sz / 4, sz, (sz / 2) * Math.abs(Math.cos(d0 * 7 + m)) + 1.5); c.restore(); } }
-		if (coupV > 0.03) { c.fillStyle = `rgba(255,255,255,${(0.36 * coupV).toFixed(3)})`; c.fillRect(0, 0, 1080, 1920); }
-		if (!fini && restants <= 2) { const b = Math.pow(Math.max(0, Math.sin(t * 7.2)), 3); const g = c.createRadialGradient(540, 900, 520, 540, 900, 1120); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(150,0,20,${0.22 + 0.3 * b})`); c.fillStyle = g; c.fillRect(0, 0, 1080, 1920); }   // le duel : le bord de l'image bat
+		g.restore();
+		if (fini) { const cols = [...bV, ACCENT, '#f6eedd']; for (let m = 0; m < 150; m++) { const d0 = dF - 0.25 - 2.4 * hasard(m * 4.1); if (d0 < 0) continue; const s = m % 2 ? 1 : -1, vx = 260 + 520 * hasard(m * 1.7), x = (s > 0 ? -40 : 1120) + s * vx * (1 - Math.exp(-d0 * 1.6)) + 40 * Math.sin(d0 * 3 + m), y = 1330 - (900 + 700 * hasard(m * 2.3)) * (1 - Math.exp(-d0 * 1.9)) * 0.85 + 230 * d0 * d0; if (y > 1960) continue; papier(g, x, y, 17 + 12 * hasard(m), d0 * 2.4 * (hasard(m * 5) - 0.5) + m, d0 * (5 + 5 * hasard(m * 7)) + m, cols[m % cols.length], 1); } }
 	};
 
-	// le tableau « Encore en course » : une ligne barrée glisse en bas, les autres remontent
-	const ligne = n <= 10 ? 50 : n <= 14 ? 42 : 36, police = n <= 10 ? 34 : n <= 14 ? 30 : 26, mini = n <= 10 ? 34 : 28;
-	const place = (i: number, m: number) => {   // la hauteur d'une ligne après m sorties
-		const T = m ? sorties[m - 1] : -1, dehors = (j: number) => S.elim[j] !== null && (S.elim[j] as number) <= T;
-		if (!dehors(i)) return S.equipes.reduce((q, _, j) => q + (j < i && !dehors(j) ? 1 : 0), 0) * ligne;
-		return (n - m) * ligne + 22 + S.equipes.reduce((q, _, j) => q + (dehors(j) && (S.elim[j] as number) > (S.elim[i] as number) ? 1 : 0), 0) * ligne;
+	/* la caméra : immobile tant que rien n'arrive, elle tape à chaque sortie, suit un peu les billes, se rapproche pour la finale, puis va sur le vainqueur */
+	const camera = (() => {
+		if (!S || !D) return {camX: 540, camY: 960, z: 1, kF: 0, kZ: 0}; const {cx, cy, n, pos, temps} = D, fini = t >= S.tv, dF = t - S.tv, nS = temps.filter((x) => x <= t).length, dE = nS ? t - temps[nS - 1] : 99, seuil = n >= 14 ? 6 : n >= 10 ? 5 : 4, kF = doux((t - (temps[n - seuil - 1] ?? 1e9) - 0.3) / 1.05), kZ = fini ? doux(dF / 0.9) : 0;
+		const V = S.equipes.map((_, i) => i).filter((i) => S.elim[i] === null || (S.elim[i] as number) > t || i === S.vainqueur), m = V.reduce((q, i) => { const p = pos(i, Math.min(t, S.tv)); return [q[0] + p[0] / V.length, q[1] + p[1] / V.length]; }, [0, 0]), cE = !fini && dE < 0.6 ? Math.exp(-dE / 0.16) : 0, cV = fini && dF < 1.2 ? Math.exp(-dF / 0.3) : 0, suit = (0.05 + 0.05 * kF) * (1 - kZ);
+		const z = 1 + 0.2 * kF + 0.034 * cE + 0.06 * cV + (0.2 * (1 - kF) + 0.015) * kZ, sx = Math.sin(t * 83) * 9 * (cE + 1.6 * cV), sy = Math.cos(t * 71) * 9 * (cE + 1.6 * cV);
+		return {z: z < 1.0005 ? 1 : z, kF, kZ, camX: cx + (540 - cx) * Math.max(kF, kZ) - (m[0] - cx) * suit + sx, camY: cy - 4 * kF - (m[1] - cy) * suit + sy};
+	})();
+	useLayoutEffect(() => { const c = cv.current; if (!c || !bon) return; const g = c.getContext('2d', {alpha: false})!; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; dessin(g); });
+	if (!S || !D || !bon) return <AbsoluteFill style={{background: '#c99a63'}}><canvas ref={cv} width={1080} height={1920} /></AbsoluteFill>;
+
+	const {n, cx, cy, pos, temps} = D, {camX, camY, z, kF} = camera, fini = t >= S.tv, dF = t - S.tv, nS = temps.filter((x) => x <= t).length, dE = nS ? t - temps[nS - 1] : 99, iDernier = nS ? D.sorties[nS - 1].i : -1, restants = n - nS, R = S.rayon, rMur = S.ra + S.ep, vivant = (i: number) => S.elim[i] === null || (S.elim[i] as number) > t;
+	// l'ardoise : les noms restent à leur place, celui qui sort est barré d'un trait de craie rouge
+	const NOMS = 172, long_ = (x: string, T: number) => largeurDe(x, MANUSCRITE, T), pas = Math.min(S.equipes.some((e) => long_(e.nom, 44) > NOMS * 1.35) ? 78 : 56, Math.floor(724 / n)), corps = Math.min(48, Math.round(pas * 0.86)), HA = 174 + n * pas, YA = cy - 470, anime = dE < 0.5 ? f : 'fixe';
+	// un nom d'équipe sur l'ardoise : une ligne si elle reste lisible, sinon deux, sinon la fin remplacée par des points
+	const nomA = (nom: string): {T: number; L: string[]} => {
+		const seule = Math.min(corps, Math.floor((corps * NOMS) / long_(nom, corps))), M = nom.split(' '), deux = M.slice(1).map((_, i) => [M.slice(0, i + 1).join(' '), M.slice(i + 1).join(' ')]).map((L) => ({L, T: Math.min(Math.floor(pas * 0.43), Math.floor((40 * NOMS) / Math.max(...L.map((x) => long_(x, 40)))))})).sort((a, b) => b.T - a.T)[0];
+		if (seule >= 24 || seule >= corps * 0.8) return {T: seule, L: [nom]}; if (deux && deux.T >= 20 && deux.T > seule) return deux;
+		const T = Math.max(seule, Math.min(corps, 22)); let x = nom; while (x.length > 3 && long_(x + (x === nom ? '' : '…'), T) > NOMS) x = x.slice(0, -1).trimEnd(); return {T, L: [x === nom ? nom : x + '…']};
+	}, ligneA = (i: number, k: number, N: {T: number; L: string[]}) => 158 + i * pas + pas / 2 + (k - (N.L.length - 1) / 2) * N.T * 0.98;
+	const ardoise = (g: Pinceau) => {
+		etirer(g, imageDe(O('tableau'))!, 377, 1248, 40, 6, 6, 272, HA, 0.72); const kN = 1 + 0.22 * Math.exp(-dE / 0.13), c = chiffre(restants, 104, dE < 0.5 ? '#ff9a88' : '#ffdc7a'); g.save(); g.translate(82, 84); g.scale(kN, kN); g.drawImage(c.c, -c.l / 2, -c.h / 2, c.l, c.h); g.restore();
+		['encore', 'en course'].forEach((x, i) => { const m = mot(x, 31); g.drawImage(m.c, 138, 44 + i * 32, m.l, m.h); }); ligneCraie(g, 32, 250, 140, 1, '#f3eee0', 3, 3);
+		S.equipes.forEach((e, i) => { const y = 158 + i * pas + pas / 2, dehors = !vivant(i), r = Math.min(20, pas * 0.40), GR_ = Math.ceil(r * 1.6), N = nomA(e.nom); g.globalAlpha = dehors ? 0.45 : 1; if (!dehors) ombreBille(g, 44, y, r); poserBille(g, boule(e, GR_), jourBille(GR_), 44, y, r); const Mt = N.L.map((x) => mot(x, N.T)); Mt.forEach((m, k) => g.drawImage(m.c, 68, ligneA(i, k, N) - N.T * 0.67, m.l, m.h)); g.globalAlpha = 1; if (dehors) Mt.forEach((m, k) => ligneCraie(g, 64, 70 + m.l, ligneA(i, k, N) + 1, borne((t - (S.elim[i] as number)) / 0.26), '#ff7a66', Mt.length > 1 ? 3.4 : 4.5, i + k * 31)); });
 	};
-	const kL = pose(dE / 0.6), kNb = 1 + 0.2 * Math.exp(-dE / 0.13);
-	const titre = typo(accroche || S.accroche), mots = titre.split(' '), coupe = Math.max(1, mots.length - accent);
-	const basArene = Math.max(1384, camY + (rMur + 30) * z + 26);
-	const annonce = restants === 2 ? 'Le duel final !' : restants === 3 && kF > 0 ? 'Plus que 3 !' : '';
-	const nom = S.equipes[S.vainqueur].nom, tN = Math.min(132, Math.round(1240 / Math.max(6, nom.length)));
+	const titre = typo(accroche || S.accroche), annonce = restants === 2 ? 'Le duel final !' : restants === 3 && kF > 0 ? 'Plus que 3 !' : '', bas = Math.max(1376, cy - 4 * kF + (RIGOLE + R + 4) * (1 + 0.2 * kF) + 8), delai = annonce ? 1.15 : 1.8, posee = (E: Email) => Math.min(bas + E.h / 2, 1536 - E.h / 2);   // sous l'arène, jamais sous la légende des applications
+	const dit = typo(regle || (kF > 0.5 ? (S.chute ? `Toutes les ${Math.round(S.chute)} secondes, un bloc tombe tout seul.` : 'Par un trou, la bille est éliminée.') : S.chute ? `Par un trou, la bille est éliminée. Et toutes les ${Math.round(S.chute)} secondes, un bloc tombe tout seul.` : 'Chaque choc abîme le mur. Par un trou, la bille est éliminée.')), regleP = email(enLignes(dit, 36, 820, 2).map((x) => [x, '#fff4dc'] as [string, string]), {taille: 36, fond: salle.plaque, large: 940, marge: [44, 14]});
+	const horsE = iDernier >= 0 ? email([[`Hors course : ${S.equipes[iDernier].nom}`, '#fff6e4']], {taille: 52, fond: '#c22d2d', large: 900, marge: [92, 16], vis: false}) : null, annonceE = annonce ? email([[typo(annonce), '#2b1a00']], {taille: 68, fond: '#f7c23c', large: 940, marge: [56, 16]}) : null;
+	const graineE = graineVisible ? email([[typo(`Course calculée par la physique · tirage n° ${S.graine}`), '#fff4dc']], {taille: 25, fond: '#4a3324', large: 900, marge: [30, 7], vis: false}) : null;
+	const pE = ressort(t, dE < 90 ? t - dE : 0, 220, 13) * (1 - file((dE - delai + 0.2) / 0.2));
 	return (
-		<AbsoluteFill>
-			<ToilePhysique dessin={dessin} />
-			<AbsoluteFill style={{alignItems: 'center', pointerEvents: 'none'}}>
-				<div style={{marginTop: 190, width: 960, textAlign: 'center', fontFamily: INTER, fontWeight: 900, fontSize: titre.length > 36 ? 72 : 84, lineHeight: 1.08, color: '#fff', textShadow: '0 6px 0 rgba(0,0,0,0.3), 0 0 30px rgba(0,0,0,0.3)', textWrap: 'balance'} as React.CSSProperties}>
-					<TitreVivant texte={mots.slice(0, coupe).join(' ')} t={t} /><br /><TitreVivant texte={mots.slice(coupe).join(' ')} t={t - 0.15} couleur={ACCENT} />
-				</div>
-			</AbsoluteFill>
+		<AbsoluteFill style={{background: '#c99a63'}}>
+			<canvas ref={cv} width={1080} height={1920} style={{position: 'absolute', left: 0, top: 0, width: 1080, height: 1920}} />
 			{!fini && kF < 1 && (
-				<div style={{position: 'absolute', left: 22, top: cy - 470, width: 262, padding: '22px 18px', borderRadius: 26, background: 'rgba(3,12,18,0.86)', border: '2px solid rgba(255,255,255,0.14)', fontFamily: INTER, boxShadow: '0 20px 50px rgba(0,0,0,0.35)', transform: `translateX(${(-330 * file(kF)).toFixed(1)}px) rotate(${(-5 * kF).toFixed(2)}deg)`}}>
-					<div style={{fontWeight: 800, fontSize: 30, color: '#cfe9ff', lineHeight: 1.1}}>Encore en course :</div>
-					<div style={{fontWeight: 900, fontSize: 96, color: dE < 0.5 && nSortis ? '#ff6b72' : '#FFD23F', lineHeight: 1, margin: '6px 0 12px', transform: `scale(${kNb.toFixed(3)}) rotate(${(-4 * (kNb - 1) * 10).toFixed(2)}deg)`, transformOrigin: '0 50%', fontVariantNumeric: 'tabular-nums'}}>{restants}</div>
-					<div style={{position: 'relative', height: n * ligne + 22}}>
-						{nSortis > 0 && <div style={{position: 'absolute', left: 0, right: 0, height: 2, background: 'rgba(255,255,255,0.18)', top: (n - nSortis + 1 - kL) * ligne + 10}} />}
-						{S.equipes.map((e, i) => {
-							const y0 = place(i, Math.max(0, nSortis - 1)), y = y0 + (place(i, nSortis) - y0) * kL, sorti = !enCourse[i], neuf = i === iDernier && dE < 1.2, kB = sorti ? borne((t - (S.elim[i] as number)) / 0.28) : 0;
-							return (
-								<div key={i} style={{position: 'absolute', left: neuf ? -10 : 0, right: neuf ? -10 : 0, paddingLeft: neuf ? 10 : 0, top: y, zIndex: neuf ? 2 : 1, display: 'flex', alignItems: 'center', gap: 12, height: ligne, borderRadius: 10, background: neuf ? `rgba(220,38,56,${(0.95 * (1 - doux((dE - 0.7) / 0.5))).toFixed(3)})` : undefined}}>
-									<MiniDrapeau e={e} taille={mini} eteint={sorti && !neuf} /><span style={{position: 'relative', fontWeight: 800, fontSize: police, color: sorti && !neuf ? 'rgba(255,255,255,0.35)' : '#fff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'}}>{e.nom}{kB > 0 && <span style={{position: 'absolute', left: 0, top: '52%', height: 3, width: `${kB * 100}%`, background: neuf ? '#fff' : 'rgba(255,255,255,0.4)'}} />}</span>
-								</div>
-							);
-						})}
-					</div>
+				<div data-decor="" style={{position: 'absolute', left: 8, top: YA, width: 292, height: HA + 24, transform: kF ? `translateX(${(-340 * file(kF)).toFixed(1)}px) rotate(${(-5 * kF).toFixed(2)}deg)` : undefined}}>
+					<Toile local x={0} y={0} l={292} h={HA + 24} cle={`ardoise|${nS}|${anime}`} peindre={ardoise} style={{filter: undefined}} />
+					{!kF && <><Mots x={82} y={88} texte={String(restants)} police={MANUSCRITE} taille={104} pas={0.8} />{['encore', 'en course'].map((x, i) => <Mots key={x} x={142} y={65 + i * 32} texte={x} police={MANUSCRITE} taille={31} pas={1} centre={false} />)}{S.equipes.flatMap((e, i) => { const N = nomA(e.nom); return N.L.map((x, k) => <Mots key={`${i}-${k}`} x={72} y={ligneA(i, k, N)} texte={x} police={MANUSCRITE} taille={N.T} pas={1} centre={false} />); })}</>}
 				</div>
 			)}
-			{!fini && kF > 0 && (   // la finale : le nombre dans le coin, et le nom de chaque bille à côté d'elle
+			{!fini && kF > 0 && (   // la finale : une petite ardoise dans le coin, et le nom de chaque bille à côté d'elle
 				<>
-					<div style={{position: 'absolute', left: 34, top: 398, fontFamily: INTER, fontWeight: 900, color: '#fff', textAlign: 'center', opacity: borne(kF * 2 - 1), transform: `scale(${(0.6 + 0.4 * kF).toFixed(3)})`, transformOrigin: '0 0'}}>
-						<div style={{fontSize: 118, lineHeight: 0.95, color: '#FFD23F', textShadow: '0 6px 0 rgba(0,0,0,0.45)', transform: `scale(${kNb.toFixed(3)})`}}>{restants}</div><div style={{fontSize: 27, lineHeight: 1.05, textShadow: '0 2px 10px #000'}}>encore<br />en course</div>
+					<div style={{position: 'absolute', left: 24, top: 432, width: 210, height: 214, opacity: borne(kF * 2 - 1), transform: `scale(${(0.6 + 0.4 * kF).toFixed(3)}) rotate(-4deg)`, transformOrigin: '0 0'}}>
+						<Toile local x={0} y={0} l={210} h={214} cle={`petite|${restants}|${anime}`} peindre={(g) => { etirer(g, imageDe(O('tableau'))!, 377, 1248, 40, 5, 5, 194, 200, 0.6); const kN = 1 + 0.2 * Math.exp(-dE / 0.13), c = chiffre(restants, 122, '#ffdc7a'); g.save(); g.translate(102, 84); g.scale(kN, kN); g.drawImage(c.c, -c.l / 2, -c.h / 2, c.l, c.h); g.restore(); ['encore', 'en course'].forEach((x, i) => { const m = mot(x, 30); g.drawImage(m.c, 102 - m.l / 2, 126 + i * 27, m.l, m.h); }); }} />
+						<Mots x={102} y={88} texte={String(restants)} police={MANUSCRITE} taille={122} pas={0.8} />{['encore', 'en course'].map((x, i) => <Mots key={x} x={102} y={146 + i * 27} texte={x} police={MANUSCRITE} taille={30} pas={0.9} />)}
 					</div>
-					{S.equipes.map((e, i) => { if (!enCourse[i]) return null; const [x, y] = ecran(...pos(i, t)), bas = y < camY + 250; return <div key={i} style={{position: 'absolute', left: borne(x, 150, 930), top: bas ? y + R * z + 12 : y - R * z - 58, transform: 'translateX(-50%)', opacity: borne(kF * 2 - 1), padding: '5px 16px 6px', borderRadius: 99, background: 'rgba(4,10,18,0.82)', fontFamily: INTER, fontWeight: 900, fontSize: 33, lineHeight: 1.1, color: '#fff', whiteSpace: 'nowrap'}}>{e.nom}</div>; })}
+					{S.equipes.map((e, i) => { if (!vivant(i)) return null; const [x, y] = pos(i, t), X = camX + (x - cx) * z, Y = camY + (y - cy) * z, dessous = Y < camY + 250; return <div key={i} style={{position: 'absolute', left: borne(X, 150, 930), top: dessous ? Y + R * z + 13 : Y - R * z - 60, transform: 'translateX(-50%)', opacity: borne(kF * 2 - 1), padding: '3px 15px 5px', borderRadius: 9, background: '#fff3d9', border: '3px solid #20304c', fontFamily: BRICOLAGE, fontWeight: 800, fontSize: 33, lineHeight: 1.1, color: '#20304c', whiteSpace: 'nowrap', boxShadow: '4px 6px 0 rgba(30,10,0,0.28)'}}>{e.nom}</div>; })}
 				</>
 			)}
-			{!fini && (
-				<AbsoluteFill style={{alignItems: 'center', pointerEvents: 'none'}}>
-					{dE < (annonce ? 1.15 : 1.8) && iDernier >= 0 ? (
-						<div style={{position: 'absolute', top: basArene, display: 'flex', alignItems: 'center', gap: 18, padding: '18px 34px', borderRadius: 999, background: 'linear-gradient(180deg, #e0344a, #9c1428)', boxShadow: '0 14px 40px rgba(120,0,20,0.55)', fontFamily: INTER, fontWeight: 900, fontSize: 48, color: '#fff', transform: `scale(${(ressort(t, dernierElim, 220, 13) * (1 - file((dE - (annonce ? 0.95 : 1.6)) / 0.2))).toFixed(3)}) rotate(${(-3 + 3 * pose(dE / 0.4)).toFixed(2)}deg)`}}>
-							<MiniDrapeau e={S.equipes[iDernier]} taille={52} />{`Hors course : ${S.equipes[iDernier].nom}`}
-						</div>
-					) : annonce ? (
-						<div style={{position: 'absolute', top: basArene - 6, fontFamily: INTER, fontWeight: 900, fontSize: 78, lineHeight: 1.1, color: '#FFD23F', textShadow: '0 7px 0 rgba(0,0,0,0.4)', transform: `scale(${(rebond(borne((dE - 1.15) / 0.4)) * (1 + 0.03 * Math.max(0, Math.sin(t * 7.2)))).toFixed(3)})`}}>{typo(annonce)}</div>
-					) : (
-						<div style={{position: 'absolute', top: basArene + 8, width: 900, textAlign: 'center', fontFamily: INTER, fontWeight: 700, fontSize: 38, lineHeight: 1.25, color: 'rgba(238,246,255,0.92)', textWrap: 'balance'} as React.CSSProperties}>{typo(regle || (S.chute ? `Par un trou, la bille est éliminée. Et toutes les ${Math.round(S.chute)} secondes, un bloc tombe tout seul.` : 'Chaque choc abîme le mur. Par un trou, la bille est éliminée.'))}</div>
-					)}
-				</AbsoluteFill>
-			)}
-			{fini && (
-				<AbsoluteFill style={{alignItems: 'center', pointerEvents: 'none'}}>
-					<div style={{position: 'absolute', top: 1040, textAlign: 'center'}}>
-						<div style={{display: 'inline-block', padding: '12px 34px', borderRadius: 999, background: '#FFD23F', fontFamily: INTER, fontWeight: 900, fontSize: 44, letterSpacing: 4, color: '#3a2a00', transform: `scale(${rebond(borne((dF - 0.5) / 0.4)).toFixed(3)}) rotate(-2deg)`, boxShadow: '0 12px 34px rgba(0,0,0,0.45)'}}>VAINQUEUR</div>
-						<div style={{marginTop: 14, fontFamily: INTER, fontWeight: 900, fontSize: tN, lineHeight: 1.05, color: '#fff', textShadow: '0 8px 0 rgba(0,0,0,0.4), 0 0 60px rgba(255,210,63,0.5)', whiteSpace: 'nowrap'}}>{[...nom].map((l, i) => { const k = rebond(borne((dF - 0.72 - i * 0.045) / 0.38), 2.4); return <span key={i} style={{display: 'inline-block', whiteSpace: 'pre', transform: `translateY(${(90 * (1 - k)).toFixed(1)}px) scale(${Math.max(0, k).toFixed(3)}) rotate(${(12 * (1 - k)).toFixed(1)}deg)`, opacity: borne((dF - 0.72 - i * 0.045) / 0.08)}}>{l}</span>; })}</div>
-						<div style={{marginTop: 18, fontFamily: INTER, fontWeight: 700, fontSize: 36, color: 'rgba(238,246,255,0.94)', opacity: borne((dF - 1.3) / 0.4)}}>{`Dernier sur ${n} · décidé par la physique, sans trucage`}</div>
-					</div>
-				</AbsoluteFill>
-			)}
-			{graineVisible && <div style={{position: 'absolute', left: 0, right: 0, bottom: 70, textAlign: 'center', fontFamily: INTER, fontWeight: 600, fontSize: 26, color: 'rgba(225,238,248,0.45)'}}>{`Course calculée par la physique · tirage n° ${S.graine}`}</div>}
+			<Banderole texte={titre} accent={accent} y={302} />
+			{!fini && (dE < delai && horsE ? (
+				<Plaque E={horsE} y={posee(horsE)} e={pE} a={-1.2} cle={`hors|${iDernier}`} peindre={(g) => { const e = S.equipes[iDernier]; ombreBille(g, horsE.m + 52, horsE.c.height / 2, 32); poserBille(g, boule(e, 50), jourBille(50), horsE.m + 52, horsE.c.height / 2, 32); }} />
+			) : annonceE ? <Plaque E={annonceE} y={posee(annonceE)} e={rebond(borne((dE - 1.15) / 0.4))} a={-1.5 + Math.sin(t * 5)} cle={`annonce|${annonce}`} />
+			: <Plaque E={regleP} y={posee(regleP)} cle="regle" />)}
+			{fini && (() => {
+				const nomV = S.equipes[S.vainqueur].nom, monte = ressort(t, S.tv + 0.7, 110, 13), V = email([['VAINQUEUR', '#3a2400']], {taille: 46, fond: '#f2b632', large: 700, marge: [46, 8]}), bE = email([[typo(`Dernier sur ${n} · décidé par la physique, sans trucage`), '#fff4dc']], {taille: 34, fond: salle.plaque, large: 960, marge: [44, 12]});
+				return <><Banderole texte={nomV} accent={0} y={1228} grand={[128, 78, 56]} style={{transform: `translateY(${Math.round(900 * (1 - monte))}px)`}} />{dF > 1 && <Plaque E={V} y={1066} e={rebond(borne((dF - 1) / 0.4))} a={-2} cle="vainqueur" />}{dF > 1.3 && <Plaque E={bE} y={1400} e={rebond(borne((dF - 1.3) / 0.4), 1.1)} cle="preuve" />}</>;
+			})()}
+			{graineE && <Plaque E={graineE} y={1846} cle="tirage" />}
 		</AbsoluteFill>
 	);
 };
+/** les éclats d'un bloc qui cède : ils partent du mur et finissent dans la rigole (u : de 0 à 1) */
+function debris(k: number, a: number, span: number, u: number) { return Array.from({length: 11}, (_, m) => { const g = hasard(k * 31 + m), an = a + span * g + (hasard(k * 9 + m) - 0.5) * 0.34 * u, d = 340 + 34 * hasard(k * 5 + m * 3) + (62 + 24 * hasard(k * 7 + m * 13)) * u; return {x: Math.cos(an) * d, y: Math.sin(an) * d, a: an + u * 7 * (hasard(m * 3 + k) - 0.5), s: 9 + 13 * hasard(m * 2.3 + k), m}; }); }
+/** un confetti de papier : il tourne sur lui-même, une face au jour, l'autre à l'ombre */
+function papier(g: Pinceau, x: number, y: number, s: number, a: number, vrille: number, col: string, force: number) { const c = Math.cos(vrille); g.save(); g.translate(x, y); g.rotate(a); g.globalAlpha *= force; g.fillStyle = mele(col, c > 0 ? '#ffffff' : '#1a0a04', c > 0 ? 0.16 * c : -0.34 * c); g.fillRect(-s / 2, -s * 0.31 * Math.abs(c), s, Math.max(1.5, s * 0.62 * Math.abs(c))); g.restore(); }

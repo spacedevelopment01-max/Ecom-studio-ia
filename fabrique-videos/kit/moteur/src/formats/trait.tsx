@@ -36,6 +36,7 @@ export const usePolicesA = () => {
 	// 3.33 : l'image n'est prise qu'une fois le format redessiné avec les vraies polices (les sous-titres se mesurent avec elles)
 	useEffect(() => { chargerPolicesA().then(() => setPret(true)); }, []);
 	useEffect(() => { if (pret) continueRender(h); }, [pret, h]);
+	return pret;
 };
 
 // ---------- le temps ----------
