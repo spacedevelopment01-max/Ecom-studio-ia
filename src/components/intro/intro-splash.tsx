@@ -18,6 +18,7 @@ const inject = `(function(){var d=document,b=d.getElementById('ecs-intro');if(!b
 var t=d.createElement('template');t.innerHTML=${JSON.stringify(INTRO_HTML).replace(/</g, "\\u003c")};
 t.content.querySelectorAll('script').forEach(function(s){var n=d.createElement('script');n.text=s.text;s.parentNode.replaceChild(n,s)});
 if(d.documentElement.lang==='en'){var c=t.content,q=function(x){return c.querySelector(x)},e=q('#ecs-splash'),u=q('.ecs-sub'),k=q('.ecs-skip');if(e)e.setAttribute('aria-label',${JSON.stringify(INTRO_EN.label)});if(u)u.textContent=${JSON.stringify(INTRO_EN.sub)};if(k)k.textContent=${JSON.stringify(INTRO_EN.skip)}}
+/* Au téléphone, « tout-en-un » et « e-commerce » ne se coupent pas sur leurs traits d'union. */var m=t.content.querySelector('.ecs-sub');if(m){m.style.textWrap='balance';m.innerHTML=m.innerHTML.replace(/[^\\s<>]+-[^\\s<>]+/g,'<span style="white-space:nowrap">$&</span>')}
 b.insertBefore(t.content,b.firstChild)})();`;
 
 export function IntroSplash() {
