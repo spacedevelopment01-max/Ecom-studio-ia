@@ -4,6 +4,7 @@
 import React, {createContext, useContext, useLayoutEffect, useRef, useState} from 'react';
 import {continueRender, delayRender, staticFile, useCurrentFrame} from 'remotion';
 import {modeler} from './argile';
+import {croquis} from './croquis';
 import {baigner, colorer, fichierEmo} from './relief';
 import {MATIERE, type Matiere} from './identite';
 
@@ -64,10 +65,10 @@ export const Argile: React.FC<{viewBox: string; largeur: number; hauteur: number
 		let polices = 0; document.fonts.forEach((f) => { if (f.status === 'loaded') polices++; });
 		const cle = [L, H, x0, y0, polices, gros, ombre, portee, bain, fond, elan, matiere, viewBox].join('|'); if (guet.current && guet.current.takeRecords().length) fait.current = ''; if (fait.current === cle) return;
 		if (c.width !== L || c.height !== H) { c.width = L; c.height = H; } c.style.left = `${x0}px`; c.style.top = `${y0}px`; c.style.width = `${l}px`; c.style.height = `${v}px`;
-		const manque = new Set<string>(), prendre = (u: string | null) => { if (!u) return null; const i = IMAGES.get(u); if (i === undefined) manque.add(u); return i || null; };
+		const manque: Set<string> & {demandes?: number} = new Set<string>(), prendre = (u: string | null) => { if (!u) return null; const i = IMAGES.get(u); if (i === undefined) { manque.add(u); manque.demandes = (manque.demandes || 0) + 1; } return i || null; };
 		// `data-teinte` : la partie marquée par le repérage de l'image (« …-r.webp ») prend cette couleur
 		const peinte = (u: string, teinte?: string | null) => { const i = prendre(u); if (!teinte) return i; if (teinte === 'ombre' || teinte === 'glace') return i ? baigner(i, teinte) : null; const r = prendre(u.replace(/\.webp$/, '-r.webp')); return i && r ? colorer(i, r, teinte) : i; };
-		const k = kk * res, ok = modeler(s, c, {res: k, dx: -x0 * res - vb[0] * k, dy: -y0 * res - vb[1] * k, gros, ombre, fond, elan, matiere, polices, manque, html: true, images: peinte, objet: (e) => prendre(objetDe(e))}); if (ok && bain) teindre(c, bain); if (ok && portee) tomber(c, portee, res);
+		const k = kk * res, ok = modeler(s, c, {res: k, dx: -x0 * res - vb[0] * k, dy: -y0 * res - vb[1] * k, gros, ombre, fond, elan, matiere, polices, manque, croquis, html: true, images: peinte, objet: (e) => prendre(objetDe(e))}); if (ok && bain) teindre(c, bain); if (ok && portee) tomber(c, portee, res);
 		// un morceau de page posé dans le dessin (`foreignObject`) reste à l'écran, par-dessus : seules les formes se cachent
 		const page = ok && s.querySelector('foreignObject') !== null; if (page) regleTri(); s.toggleAttribute('data-tri', page); s.style.opacity = ok && !page ? '0' : '1'; s.style.filter = ok && !page ? '' : String(styleToile?.filter || ''); c.style.display = ok ? 'block' : 'none';
 		if (manque.size) { const a = delayRender('les objets du dessin'); Promise.all([...manque].map(demander)).then(() => { refaire((n) => n + 1); requestAnimationFrame(() => continueRender(a)); }); }

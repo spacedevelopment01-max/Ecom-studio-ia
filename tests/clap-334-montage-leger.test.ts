@@ -24,7 +24,7 @@ describe.skipIf(!navigateur)("3.34 : un montage léger", () => {
       const X = {...vues,
         nuit: () => <AbsoluteFill><FondVivant tons={['#0f1535', '#1c2560', '#7c8cff']} /><Grain /></AbsoluteFill>, papier: () => <AbsoluteFill><FondVivant tons={['#f7efe1', '#f1dcc0', '#d9773b']} /><Grain /></AbsoluteFill>,
         bonhommes: () => <AbsoluteFill><PlanBh>{null}</PlanBh><Grain /></AbsoluteFill>, ardoise: () => <AbsoluteFill><PlanBh fond="ardoise">{null}</PlanBh><Grain /></AbsoluteFill>, page: () => <AbsoluteFill><PageDv>{null}</PageDv><Grain /></AbsoluteFill>,
-        fond: () => <Fond decor={false} grains={false} />, matiere: () => <Pellicule id="essai" teinte={[1, 0.9, 0.7]} dose={0.5} force={0.16} />,
+        fond: () => <Fond decor={false} grains={false} />, bruit: () => <AbsoluteFill><svg width={0} height={0}><filter id="essai-bruit"><feTurbulence type="fractalNoise" baseFrequency="0.8" /></filter></svg><div style={{position: 'absolute', inset: 0, filter: 'url(#essai-bruit)'}} /></AbsoluteFill>, matiere: () => <Pellicule id="essai" teinte={[1, 0.9, 0.7]} dose={0.5} force={0.16} />,
         trame: () => cadre(600, 400, <Trame t={window.__f / 30} pas={[40, 40]} vx={-26} vy={17} style={{background: '#fff'}} />),
         motifs: () => <>{['points', 'lignes', 'grille', 'grain'].map((m) => <div key={m} data-cadre={m} style={{position: 'absolute', inset: 0, overflow: 'hidden'}}>{MOTIF[m]('#fff', window.__f / 30, 0.1)}</div>)}</>,
         duel: () => <Duel gauche={{nom: 'Lion', couleur: '#f2b632', visuel: 'p.jpg'}} droite={{nom: 'Tigre', couleur: '#f47b20', visuel: 'p.jpg'}} criteres={[{t: 1, nom: 'Poids', gauche: 180, droite: 260, unite: 'kg', gagnant: 'droite'}]} />};
@@ -46,7 +46,7 @@ describe.skipIf(!navigateur)("3.34 : un montage léger", () => {
         const q = e.getBoundingClientRect(); return q.width * q.height > 0.6 * 1080 * 1920 ? [F.outerHTML + e.tagName + (e.closest('[style*="will-change"]') ? '' : ' pas sur sa couche')] : []; });
       window.exemple = (nom, i, f) => { const [a, b, E] = EX[nom][i], v = () => flushSync(() => r.render(<Sequence from={Math.round(a * 30)}><E /></Sequence>)); page(); window.__f = Math.round(a * 30) + f; v(); const avant = bruits(); window.__f++; v(); const apres = bruits();
         return {n: avant.length, refaits: apres.filter((x) => !avant.includes(x) || x.endsWith('pas sur sa couche')).length}; };
-      window.nombre = (nom) => EX[nom].length; window.pret = async () => { await chargerPolices(); await document.fonts.ready; };`,
+      window.bruits = () => bruits().length; window.nombre = (nom) => EX[nom].length; window.pret = async () => { await chargerPolices(); await document.fonts.ready; };`,
     { servir: (u) => (/p\.jpg$/.test(u) ? photo : null) });
     o.p.on("pageerror", (e: any) => fautes.push(String(e))); await o.p.evaluate(() => (window as any).pret());
   }, 120000);
@@ -75,7 +75,7 @@ describe.skipIf(!navigateur)("3.34 : un montage léger", () => {
   }, 30000);
 
   it("d'une image à la suivante, une photo, une lumière, une matière ou une moitié de duel ne sont pas repeintes : elles bougent", async () => {
-    for (const nom of ["plein-", "petit-marche", "fond", "nuit", "matiere", "trame", "motifs", "duel", "page"]) {
+    for (const nom of ["plein-", "petit-marche", "fond", "nuit", "matiere", "trame", "motifs", "duel"]) {
       // les pièces en 3D se peignent quand leur image est arrivée : on attend qu'elles soient posées, puis on avance d'une image
       await f("montrer", nom, 90, 9); let avant: string[] = await f("couches"); for (let i = 0; i < 60; i++) { await o.p.waitForTimeout(40); const b = await f("couches"); if (i > 4 && b.join() === avant.join()) break; avant = b; } expect(avant.length, nom).toBeGreaterThan(0);
       await f("peintures"); await f("avancer", nom, 91, 9); const apres: string[] = await f("couches"); expect(apres.length, nom).toBe(avant.length); expect(await f("peintures"), `${nom} : aucune pièce en 3D repeinte`).toBe(0);
@@ -83,10 +83,16 @@ describe.skipIf(!navigateur)("3.34 : un montage léger", () => {
     }
   }, 30000);
 
+  it("le carnet de croquis respire avec sa caméra : son bureau et sa feuille sont une seule image peinte d'avance, reposée d'un geste", async () => {
+    await f("montrer", "page", 90, 9); for (let i = 0, avant = -1; i < 60; i++) { await o.p.waitForTimeout(40); const n = await f("peintures"); if (i > 4 && n === 0 && avant === 0) break; avant = n; }
+    for (const i of [91, 92, 93]) { await f("avancer", "page", i, 9); const n = await f("peintures"); expect(n, `image ${i} : elle bouge`).toBeGreaterThan(0); expect(n, `image ${i} : le carnet et les trois petits signes des coins, rien d'autre`).toBeLessThanOrEqual(4); }
+  }, 30000);
+
   it("aucun bruit de plein écran n'est recalculé à chaque image (peur, dossier, dessin qui prend vie, mini-série)", async () => {
+    await f("montrer", "bruit", 24, 9); expect(await f("bruits"), "un bruit de plein écran se remarque bien").toBeGreaterThan(0);
     let vus = 0;
     for (const nom of ["peur", "dossier", "dessinvie", "miniserie"]) for (let i = 0; i < await f("nombre", nom); i++) { const x = await f("exemple", nom, i, 24); vus += x.n; expect(x.refaits, `${nom}, plan ${i + 1}`).toBe(0); }
-    expect(vus, "les matières sont bien là").toBeGreaterThan(8);
+    expect(vus, "3.34 : leurs papiers, leurs murs et leurs brumes sont peints d'avance : il n'en reste aucun à calculer").toBe(0);
   }, 60000);
 
   it("rien n'a planté", () => expect(fautes).toEqual([]));

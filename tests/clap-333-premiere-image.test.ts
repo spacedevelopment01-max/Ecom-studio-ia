@@ -53,6 +53,13 @@ describe.skipIf(!navigateur)("3.33 : les exemples de styles, dans un vrai naviga
     for (let t = 0; t < fin; t++) { const L = await voir(s, t); for (const d of L) if (avant.some((e) => e.q === d.q && e.t === d.t)) V.push(`${t} s : « ${d.t} » ${d.q} ${d.cote || d.par || ""}`); avant = L; }
     expect(V).toEqual([]); expect(fautes.splice(0)).toEqual([]);
     if (["vitrine", "fondhypnotique"].includes(s)) return;   // une vidéo du client, un motif calculé : rien à voir sans eux
+    if (s === "dessinvie") {   // 3.34 : il quitte la page puis bat des ailes dès la première seconde. On le compare donc au moment où il vient de se soulever, ailes ouvertes : même dessin, même place, et déjà toute sa couleur
+      const points = async (t: number) => { await voir(s, t); return sharp(await o.p.screenshot()).resize(108, 192, { fit: "fill" }).removeAlpha().raw().toBuffer() as Promise<Buffer>; }, a = await points(0), z = await points(0.5);
+      let union = 0, commun = 0, peint = [0, 0];
+      for (let y = 36; y < 108; y++) for (let x = 3; x < 100; x++) { const k = (y * 108 + x) * 3, [u, v] = [a, z].map((c, n) => { if (c[k] > 150 && c[k] - c[k + 2] > 100) peint[n]++; return Math.abs(c[k] - 246) + Math.abs(c[k + 1] - 232) + Math.abs(c[k + 2] - 205) > 110; }); if (u || v) union++; if (u && v) commun++; }
+      expect(union, "un grand dessin").toBeGreaterThan(2200); expect(commun / union, "le même dessin, à la même place").toBeGreaterThan(0.85); expect(peint[1]).toBeGreaterThan(1200); expect(peint[0] / peint[1], "déjà peint à la première image").toBeGreaterThan(0.8);
+      return;
+    }
     const gris = async (t: number) => { await voir(s, t); return sharp(await o.p.screenshot()).resize(108, 192, { fit: "fill" }).greyscale().raw().toBuffer(); }, a = await gris(0), z = await gris(0.7);
     let bouge = 0, bords = 0; for (let k = 0; k < a.length; k++) { if (Math.abs(a[k] - z[k]) > 24) bouge += 100 / a.length; if (k % 108 && Math.abs(a[k] - a[k - 1]) > 16) bords += 100 / a.length; }
     expect(bords, "la première image montre déjà quelque chose").toBeGreaterThan(2.9); expect(bouge, "ce qu'on voit à la première image est déjà ce qu'on verra juste après").toBeLessThan(18);

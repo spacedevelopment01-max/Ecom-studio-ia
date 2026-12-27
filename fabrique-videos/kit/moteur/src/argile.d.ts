@@ -10,8 +10,17 @@ export type ReglagesArgile = {
 	/** rend l'objet 3D de la réserve pour un émoji écrit seul, ou null */ objet?: ((emoji: string) => HTMLImageElement | null) | null;
 	/** combien de polices sont chargées : un bloc qui porte du texte se refait quand la sienne arrive */ polices?: number;
 	/** les images demandées mais pas encore là : un bloc peint sans l'une d'elles n'est pas gardé */ manque?: Set<string> | null;
+	/** ce qui trace et colore les groupes `data-croquis` (croquis.ts) */ croquis?: ((g: CanvasRenderingContext2D, o: any, R: number[], aide: any) => void) | null;
 };
 export function modeler(racine: SVGSVGElement, toile: HTMLCanvasElement, reglages?: ReglagesArgile): boolean;
 export const MATIERES: Record<string, {id: string}>;
 export function couleurDe(c: string | null | undefined): [number, number, number, number] | null;
 export function clarteDe(c: number[]): number;
+/** ce que croquis.ts emprunte au sculpteur : la place d'un dessin sur la toile, sa lecture forme par forme, la couleur moyenne d'un dégradé, un émoji écrit seul */
+export function poser(g: CanvasRenderingContext2D, R: number[], m: DOMMatrix): void;
+export function marcher(racine: SVGElement, ops: any[], clips: Map<string, any>, images: any, html: boolean, legs?: any, tour?: DOMMatrix | null, ouvert?: boolean): boolean;
+export function epurer(ops: any[]): void;
+export function moyenDegrade(racine: Element, id: string, boite: {x: number; y: number; width: number; height: number}): number[] | null;
+export const SEUL: RegExp;
+/** combien d'images ont été demandées en vain */
+export function attendus(manque: Set<string> | null | undefined): number;

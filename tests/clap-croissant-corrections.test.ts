@@ -10,20 +10,18 @@ const py = (code: string, ...args: string[]) =>
   JSON.parse(execFileSync("python3", ["-c", `import sys, json; sys.path.insert(0, 'outils')\n${code}`, ...args], { cwd: KIT, encoding: "utf8", timeout: 120000 }).trim().split("\n").pop()!);
 
 describe("1. Un trait tout droit se voit (le « ! » n'avait que son point)", () => {
-  it("un trait plat ou vertical prend un filtre d'encre à sa mesure, en unités de la page", () => {
-    const s = lire("moteur/src/formats/dessinvie.tsx");
-    expect(s).toMatch(/export const encreDv/);
-    expect(s).toMatch(/filterUnits="userSpaceOnUse"/);
-    expect(s).toMatch(/en = encreDv\(d, sw, `en\$\{id\}\$\{i\}`, t\)/);
-    expect(s).toMatch(/en = encreDv\(d, ep, `che\$\{id\}`, t\)/);
+  it("les traits ne passent plus par un filtre (il effaçait un trait plat) : c'est un vrai crayon qui les trace", () => {
+    // 3.34 : rejoué dans un vrai navigateur, sur les cinq papiers, debout comme couché, et avec les grands « ! » et « ? » (clap-334-dessinvie : « un trait tout droit se voit »)
+    const s = lire("moteur/src/formats/dessinvie.tsx"); expect(s).not.toMatch(/<filter|feTurbulence|feDisplacementMap/);
+    expect(fs.readFileSync(path.join(process.cwd(), "tests/clap-334-dessinvie.test.ts"), "utf8")).toContain("un trait tout droit se voit, debout comme couché, sur tous les papiers");
   });
 });
 
 describe("2. Jamais une page vide entre deux plans", () => {
-  it("l'entrée « zoom » ne voile plus la page : seul le plongeon de la sortie la couvre, à la toute fin", () => {
+  it("aucun voile entre deux pages, ni en arrivant ni en partant : on plonge dans le dessin, et la suivante est déjà dessinée", () => {
+    // 3.34 : mesuré sur l'écran, à la première et à la dernière image de chaque page (clap-334-dessinvie : « chaque page de l'exemple est déjà dessinée »)
     const s = lire("moteur/src/formats/dessinvie.tsx");
-    expect(s).toMatch(/const voile = entreA\(t, \(sortie \?\? 999\) \+ 0\.45, \(sortie \?\? 999\) \+ 0\.7\);/);
-    expect(s).not.toMatch(/ke \* 1\.4 - 0\.4/);
+    expect(s).not.toMatch(/voile > 0|ke \* 1\.4 - 0\.4/);
   });
   it("le contrôleur voit un écran uni de 0,2 s ou plus au milieu de la vidéo, de toute couleur", () => {
     const r = py(`import verifier as V

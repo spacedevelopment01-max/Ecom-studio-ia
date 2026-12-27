@@ -183,7 +183,7 @@ var CLAP_STYLES = [
 	['presentateur', '🧑‍🏫', 'Le présentateur', 'Ton personnage explique et montre les exemples au tableau'],
 	['intrus', '🔍', 'Trouve l’intrus', 'Un seul est différent, ou les différences entre deux images'],
 	['objets', '🗣', 'Les objets qui parlent', 'Un objet de ta maison raconte sa vie, avec humour'],
-	['dessinvie', '✍️', 'Le dessin qui prend vie', 'Une plume dessine l’histoire, puis le dessin s’anime'],
+	['dessinvie', '✍️', 'Le dessin qui prend vie', 'Un crayon trace, un pinceau colore, puis le dessin sort de la page'],
 	['miniserie', '🎬', 'La mini-série', 'Une histoire en épisodes qui coupe au pire moment'],
 	['chaquepays', '🌐', 'De chaque pays', 'On survole la vraie Terre, pays après pays, avec les vrais logos'],
 	['cheztoi', '📍', 'Et si c’était chez toi ?', 'Un lieu célèbre posé sur ta ville, en vraie vue satellite'],

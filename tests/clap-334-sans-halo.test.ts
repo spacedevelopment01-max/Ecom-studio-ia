@@ -14,7 +14,7 @@ const sharp = navigateur && createRequire(path.join(process.cwd(), "package.json
 /** les styles en 3D et ceux qui lisent un calcul se regardent ailleurs (vrais rendus) */
 const STYLES = fs.readdirSync(path.join(KIT, "exemples/styles")).map((f) => f.replace(/\.tsx$/, "")).filter((s) => !["decoupe", "pixels", "decryptage", "course", "echappe", "descente", "illusion"].includes(s));
 /** ceux qui ne sont pas encore refaits : cette liste ne peut que raccourcir */
-const A_REFAIRE = ["dessinvie", "dossier", "fondhypnotique"];
+const A_REFAIRE = ["dossier", "fondhypnotique"];
 
 describe.skipIf(!navigateur)("3.34 : aucun halo dans les exemples de styles, dans un vrai navigateur", () => {
   let o: any; const fautes: string[] = [];

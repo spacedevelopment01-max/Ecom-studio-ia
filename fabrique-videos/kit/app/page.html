@@ -2155,7 +2155,7 @@ function bandeaux() {
  *  le dit avant, et ne laisse pas partir la demande. */
 const STYLES_3D = ['decoupe', 'pixels', 'decryptage'];
 // 3.34 : les styles dont les dessins sont modelés : la chaîne choisit de quoi ils sont faits (le présentateur a sa matière à lui, dans son atelier)
-const STYLES_MODELES = ['dessin', 'miniserie', 'bonhommes', 'lepourquoi'];
+const STYLES_MODELES = ['dessin', 'miniserie', 'bonhommes', 'lepourquoi', 'dessinvie'];
 const MATIERES = [['pate', 'Pâte à modeler'], ['feutrine', 'Feutrine'], ['laine', 'Laine'], ['bois', 'Bois'], ['papier', 'Papier'], ['vinyle', 'Vinyle']];
 const choixMatiere = () => (E.styles || []).length && !E.styles.some((x) => STYLES_MODELES.includes(x)) ? '' : `<p class="note" style="margin-top:12px">De quoi sont faits tes dessins :</p><div class="matieres">${MATIERES.map(([v, n]) => `<button type="button" data-a="preference" data-cle="matiere" data-v="${v}" aria-pressed="${(E.matiere || 'pate') === v}"><img src="images/matieres/${v}.jpg" alt="" width="400" height="300" loading="lazy"><span>${n}</span></button>`).join('')}</div><p class="note">Tes prochains dessins animés prendront cette matière. Ça ne coûte rien et tu peux en changer quand tu veux.</p>`;
 const style3dImpossible = (id) => E.moteur?.styles_3d === false && STYLES_3D.includes(id);

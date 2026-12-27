@@ -27,6 +27,7 @@ describe.skipIf(!navigateur)("3.34 : le sculpteur, dans un vrai navigateur", () 
         bouge: () => <Tout><g transform={'translate(' + (window.__f - 30) + ' 0)'}><circle cx={200} cy={200} r={60} fill="#3f8ac8" /></g></Tout>,
         refuse: () => <Tout><defs><circle id="rond" r={60} /></defs><use href="#rond" x={200} y={200} fill="#d9402f" /></Tout>,
         page: () => <Tout>{boule}<foreignObject x={0} y={0} width={100} height={40}><div id="reste">un mot</div></foreignObject></Tout>,
+        egare: () => <Tout><div>un morceau de page, au mauvais endroit</div><g><span>un autre</span>{boule}</g></Tout>,
         titre: () => <Tout><text x={30} y={230} fontFamily="Lilita" fontSize={110} fill="#ffd23f" stroke="#1d1433" strokeWidth={16} style={{paintOrder: 'stroke'}}>Miel</text></Tout>,
         coupe: () => <Plan debut={0} fin={3} sansEntree cam={() => ({z: 1})}>{() => <><text x={-120} y={900} fontFamily="Lilita" fontSize={90} fill="#fff">Un mot coupé</text><g opacity={0}><text x={-120} y={1200} fontSize={90} fill="#fff">Pas encore là</text></g></>}</Plan>,
         groupe: () => <Tout>{maison(0)}</Tout>, bloc: () => <Tout><g data-bloc="">{maison(0)}</g></Tout>, change: () => <Tout><g data-bloc="">{maison(window.__f >= 10)}</g></Tout>,
@@ -95,6 +96,8 @@ describe.skipIf(!navigateur)("3.34 : le sculpteur, dans un vrai navigateur", () 
   it("un dessin que le sculpteur ne sait pas lire s'affiche tel quel : jamais un trou ; un morceau de page posé dedans reste visible", async () => {
     await montrer("refuse"); expect(await J(() => (window as any).etat())).toMatchObject({ dessin: "1", toile: "none" });
     await montrer("page"); const e = await J(() => (window as any).etat()); expect(e).toMatchObject({ dessin: "1", toile: "block", tri: true, boule: "0", reste: "1" });
+    // un morceau de page glissé par erreur dans un dessin ne s'affiche pas (comme avant), et n'arrête pas le montage
+    await montrer("egare"); expect((await J(() => (window as any).etat())).toile).toBe("block"); expect((await J(() => (window as any).points([[200, 200]])))[0][0]).toBeGreaterThan(150);
   });
   it("les lettres prennent du volume et restent lisibles : claires en haut, plus sombres en bas, cernées de sombre", async () => {
     await montrer("titre"); const I: number[][] = await J(() => (window as any).image()), pleins = I.filter((p) => p[3] > 240), jaunes = pleins.filter((p) => p[0] > 150 && p[1] > 100 && p[2] < 130), sombres = pleins.filter((p) => clarte(p) < 0.3);

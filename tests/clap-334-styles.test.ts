@@ -17,7 +17,7 @@ describe.skipIf(!navigateur)("3.34 : les styles, dans un vrai navigateur", () =>
   beforeAll(async () => {
     o = await ouvrirMoteur(D, `import React from 'react'; import {createRoot} from 'react-dom/client'; import {flushSync} from 'react-dom'; import {Sequence} from 'remotion';
       import {chargerPolices} from './Film'; import {Plan} from './scene'; import {motsForts, motsColles, clarte, TitreVivant} from './vie'; import {SousTitresA, Trace, voyelleA} from './formats/trait'; import {fichierEmo} from './relief';  import {Paupieres} from './formats/media';
-      import {PlanBh, Bonhomme, PictoBh, BulleBh, NoteBh, MemeReaction, MemeDeuxCases, MemeCerveau, PlanQuotidien, DessinQuotidien, Etapes, Tuiles, Chaine, LoupeQuotidien, PlanAstuce, DureesAstuce, Bocal, Oeuf, PlanEtsi, Recif, PageDv, DessinDv, SousTitresDv, Comparaison} from './formats';
+      import {PlanBh, Bonhomme, PictoBh, BulleBh, NoteBh, MemeReaction, MemeDeuxCases, MemeCerveau, PlanQuotidien, DessinQuotidien, Etapes, Tuiles, Chaine, LoupeQuotidien, PlanAstuce, DureesAstuce, Bocal, Oeuf, PlanEtsi, Recif, PageDv, SousTitresDv, Comparaison} from './formats';
       const Rond = ({id, r = 80}) => <circle data-b={id} r={r} fill="#e04" />;
       const T = "Pourquoi tes doigts se rident dans l'eau ?";
       const X = {
@@ -45,7 +45,6 @@ describe.skipIf(!navigateur)("3.34 : les styles, dans un vrai navigateur", () =>
         dernier: () => <Plan debut={26} fin={30}>{() => <rect data-b="fond" x={0} y={0} width={1080} height={1920} fill="#284" />}</Plan>,
         crie: () => <SousTitresA grossit={1.22} taille={84} contour="#000" />,
         kraft: () => <PageDv fond="kraft"><SousTitresDv /></PageDv>, creme: () => <PageDv fond="creme"><SousTitresDv /></PageDv>, nuit: () => <PageDv fond="nuit"><SousTitresDv /></PageDv>,
-        plumes: () => <PageDv sousTitres={false}>{[300, 540, 780].map((x) => <DessinDv key={x} x={x} y={900} debut={0.3} duree={2} traits={['M -90 0 C -60 -120 60 -120 90 0']} />)}</PageDv>,
         yeux: () => <Paupieres clins={[2]} />,
         point: () => <Comparaison titre="À la même échelle" gauche={{nom: 'la petite', emoji: '🟢', taille: 1}} droite={{nom: 'la grande', emoji: '🔴', taille: 109}} />,
         voisins: () => <Comparaison gauche={{nom: 'une', emoji: '🟢', taille: 9}} droite={{nom: 'deux', emoji: '🔴', taille: 10}} />, quart: () => <Comparaison gauche={{nom: 'une', emoji: '🟢', taille: 1}} droite={{nom: 'quatre', emoji: '🔴', taille: 4}} />,
@@ -149,8 +148,7 @@ describe.skipIf(!navigateur)("3.34 : les styles, dans un vrai navigateur", () =>
     const H: Record<string, Set<number>> = {}; for (let f = 6; f < 130; f++) { await montrer("crie", f / 30); const s = await appel("sousTitres"); if (s) (H[s.mots.map((m: any) => m.m).join(" ")] ||= new Set()).add(s.haut); }
     expect(Object.keys(H).length).toBeGreaterThan(1); for (const [g, h] of Object.entries(H)) expect(h.size, g).toBe(1);
   });
-  it("le dessin qui prend vie : une seule plume à la fois sur la page, et le mot dit se lit sur tous les papiers", async () => {
-    let vues = 0; for (const t of [0.6, 1, 1.5, 2]) { await montrer("plumes", t); const n = await appel("combien", 'path[fill="#1f3b2d"]'); expect(n, `${t} s`).toBeLessThanOrEqual(1); vues += n; } expect(vues).toBeGreaterThan(0);
+  it("le dessin qui prend vie : le mot dit se lit sur tous les papiers", async () => {
     for (const nom of ["kraft", "creme", "nuit"]) { await montrer(nom, 0.35); const s = await appel("sousTitres"), c = await o.p.evaluate((x: string) => (window as any).outils.clarte(x), s.mots[0].c); if (nom === "nuit") expect(c, nom).toBeGreaterThan(0.5); else expect(c, `${nom} : ${s.mots[0].c}`).toBeLessThan(0.62); }
   });
   it("les paupières d'un « POV » : elles s'ouvrent au début, clignent quand on le demande, et ne laissent rien ensuite", async () => {

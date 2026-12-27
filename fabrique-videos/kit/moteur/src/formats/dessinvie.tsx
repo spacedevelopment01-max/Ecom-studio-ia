@@ -1,16 +1,20 @@
-// Style « Le dessin qui prend vie » (dessinvie) : sur une feuille de papier, une plume trace chaque dessin trait par trait,
-// pendant que la voix raconte ; puis la couleur arrive comme un lavis d'aquarelle ; puis le dessin s'anime vraiment (il bat
-// des ailes, respire, l'eau coule) et la caméra plonge dans la scène pour passer au dessin suivant.
+// Style « Le dessin qui prend vie » (dessinvie) : un vrai carnet d'artiste ouvert sur sa table. Un crayon trace chaque dessin trait par
+// trait pendant que la voix raconte ; un pinceau y pose la couleur, comme une aquarelle ; puis le dessin sort de la page, en relief, et
+// vit (il bat des ailes, respire, vogue) au-dessus de sa trace restée sur le papier. La caméra plonge dedans pour passer au suivant.
 // Recette : recettes/styles/dessinvie.md. Exemple complet : exemples/styles/dessinvie.tsx.
-// Coordonnées 1080 × 1920. Le format dessine ses propres sous-titres (à l'encre, en bas) : "sousTitres": "aucun".
+// Coordonnées 1080 × 1920. Le format dessine ses propres sous-titres (sur une bande de papier, en bas) : "sousTitres": "aucun".
 import React, {createContext, useContext, useId, useMemo} from 'react';
-import {AbsoluteFill, Easing, interpolate} from 'remotion';
-import {usePolicesA, useTA, useTempsVideo, val, Anime, entreA, hasard, CALADEA, MOTS_A, insec, COUVERTURE_A, BAS_ST, tailleLigne} from './trait';
+import {AbsoluteFill, Easing, Freeze, interpolate, staticFile, useCurrentFrame} from 'remotion';
+import {usePolicesA, useTA, useTempsVideo, val, Anime, entreA, hasard, CALADEA, MANUSCRITE, MOTS_A, insec, COUVERTURE_A, BAS_ST, tailleLigne} from './trait';
 import type {Mot} from './trait';
+import {Argile, ObjetDessin} from '../pate';
+import {DecorPate} from '../decors-pate';
+import type {HeurePate} from '../decors-pate';
 import {grouperMots} from '../groupes';
 import {pousse} from '../mouvement';
-import {Decor, Particules, clarte, mele, siClair, tonsDe} from '../vie';
-import {UNIV} from '../univers';
+import {borne, clarte, mele, siClair} from '../vie';
+import {PIECES} from '../pieces';
+import {SIGNES, UNIV} from '../univers';
 
 // ---------- les papiers ----------
 export type PapierDv = {papier: string; bord: string; encre: string; accent: string; grain: number; nuit?: boolean};
@@ -21,8 +25,15 @@ export const PAPIERS_DV: Record<string, PapierDv> = {
 	bleu: {papier: '#e9eff2', bord: '#c9d6dd', encre: '#22303b', accent: '#c4472f', grain: 0.14},
 	nuit: {papier: '#1d2431', bord: '#10151e', encre: '#f2e9d6', accent: '#f3c969', grain: 0.12, nuit: true},
 };
-const PapierCtx = createContext<PapierDv>(PAPIERS_DV.creme);
+/** les cinq carnets modélisés (image 1160 × 2062, posée en -40, -71) : ce que tient la main de l'artiste, et comment son papier prend la couleur */
+const CARNETS: Record<string, {outil: 'crayon' | 'plume' | 'blanc'; pose: 'clair' | 'couvrant' | 'nuit'}> = {creme: {outil: 'crayon', pose: 'clair'}, aquarelle: {outil: 'crayon', pose: 'clair'}, kraft: {outil: 'crayon', pose: 'couvrant'}, bleu: {outil: 'plume', pose: 'clair'}, nuit: {outil: 'blanc', pose: 'nuit'}};
+const rgb = (c: string) => (/^#[0-9a-f]{6}$/i.test(c) ? [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)) : [240, 230, 210]);
+/** le carnet d'un papier : le sien, ou le plus proche pour un papier composé à la main */
+const carnetDe = (fond: string | PapierDv) => { if (typeof fond === 'string') return CARNETS[fond] ? fond : 'creme'; if (fond.nuit || clarte(fond.papier) < 0.42) return 'nuit'; const a = rgb(fond.papier); let nom = 'creme', m = 1e9; for (const n of ['creme', 'aquarelle', 'kraft', 'bleu']) { const b = rgb(PAPIERS_DV[n].papier), e = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); if (e < m) { m = e; nom = n; } } return nom; };
+const PapierCtx = createContext<PapierDv>(PAPIERS_DV.creme), CarnetCtx = createContext('creme');
 export const usePapierDv = () => useContext(PapierCtx);
+/** 1 quand le dessin est parti en voyage (`VoyageDv`) : sa trace ne le suit pas */
+const PartiCtx = createContext(0);
 
 // ---------- mesurer un chemin (longueur, point, boîte) : le navigateur du rendu le fait pour nous ----------
 const NS = 'http://www.w3.org/2000/svg';
@@ -74,111 +85,102 @@ export const ovaleDv = (cx: number, cy: number, rx: number, ry: number, depart =
 	return `M ${x0} ${y0} A ${rx} ${ry} 0 1 1 ${x1} ${y1} A ${rx} ${ry} 0 1 1 ${x0} ${y0}`;
 };
 
-// ---------- la plume ----------
-/** la plume qui trace : sa pointe est en (0, 0) ; elle penche vers la droite, comme tenue par une main droite */
-export const PlumeDv: React.FC<{x: number; y: number; s?: number; op?: number; nuit?: boolean}> = ({x, y, s = 1, op = 1, nuit}) => (
-	<g transform={`translate(${x} ${y}) scale(${s}) rotate(32)`} opacity={op}>
-		<ellipse cx={34} cy={-150} rx={26} ry={180} fill="#000" opacity={0.13} transform="translate(26 26)" />
-		<path d="M 0 0 L -10 -46 L -14 -78 L 14 -78 L 10 -46 Z" fill={nuit ? '#e8c66a' : '#c9a24a'} stroke="#6b4f16" strokeWidth={2} />
-		<path d="M 0 -2 L 0 -52" stroke="#6b4f16" strokeWidth={2} />
-		<circle cx={0} cy={-54} r={3.2} fill="#6b4f16" />
-		<path d="M -14 -78 L -17 -110 L 17 -110 L 14 -78 Z" fill="#2b2b2e" />
-		<path d="M -17 -110 C -21 -200 -20 -300 -15 -360 L 15 -360 C 20 -300 21 -200 17 -110 Z" fill={nuit ? '#2c3a52' : '#1f3b2d'} />
-		<path d="M -9 -120 C -12 -210 -11 -290 -8 -350" stroke="#fff" strokeOpacity={0.22} strokeWidth={5} fill="none" strokeLinecap="round" />
-		<rect x={-18} y={-238} width={36} height={10} rx={3} fill="#c9a24a" />
-		<path d="M -15 -360 C -12 -380 12 -380 15 -360 Z" fill="#2b2b2e" />
-	</g>
-);
-
-// ---------- un dessin qui se trace, se colore, puis vit ----------
-// 3.34 : une seule plume à la fois sur la page. Quand plusieurs dessins se tracent ensemble, la première à écrire garde la plume
-// (avant, trois ou quatre plumes volaient en même temps).
-const LA_PLUME = {t: NaN, id: ''};
+// ---------- un dessin qui se trace, se colore, puis sort de la page ----------
 export type TraitDv = string | {d: string; ep?: number; c?: string; op?: number};
 export type LavisDv = {d: string; c: string; op?: number; depuis?: [number, number]};
 const dTrait = (t: TraitDv) => (typeof t === 'string' ? t : t.d);
+/** la main arrive un peu avant le premier trait */
+const AVANT = 0.42, secondes = (v: number) => Math.round(v * 1000) / 1000;
+/** le dessin quitte la page : il se soulève d'un coup, dépasse un peu, et se pose à sa hauteur. Il ne commence à vivre (battre des ailes, tanguer…) que `LEVE` secondes plus tard : on le voit d'abord sortir, entier */
+const LEVE = 0.3, souleve = (u: number) => (u <= 0 ? 0 : 1 - Math.exp(-6.5 * u) * Math.cos(9.5 * u));
+
+/** ce que croquis.ts trace et colore : `tp` et `tl` = les secondes depuis le début du tracé et de la couleur */
+const Page: React.FC<{tp: number; dp: number; tl: number; dl: number; force: number; ebauche?: number; ep?: number; mine?: string; outil?: boolean; couvre?: boolean; op?: number; cadre?: string; children: React.ReactNode}> = ({tp, dp, tl, dl, force, ebauche = 0, ep = 5, mine, outil = true, couvre = true, op = 1, cadre, children}) => {
+	const pap = usePapierDv(), C = CARNETS[useContext(CarnetCtx)];
+	return <g data-croquis={[tp, dp, tl, dl, force, ebauche].map(secondes).join(' ')} data-papier={C.pose} data-mine={mine || pap.encre} data-ep={secondes(ep)} data-outil={outil ? C.outil : undefined} data-couvre={couvre ? '' : undefined} data-cadre={cadre} opacity={op < 1 ? op : undefined}>{children}</g>;
+};
+
+/** un dessin tel qu'il sort de la page : ses zones de couleur modelées dans la matière de la chaîne, ses traits en fins cordons */
+const PateDv: React.FC<{traits?: TraitDv[]; lavis?: LavisDv[]; ep?: number; encre?: string; s?: number; op?: number; ombre?: boolean}> = ({traits = [], lavis = [], ep = 5, encre, s = 1, op = 1, ombre = true}) => {
+	const pap = usePapierDv(), E = encre || pap.encre, zones = new Set(lavis.map((l) => l.d)), k = Math.sqrt(s), w = ep / k;
+	return (
+		<g data-bloc={ombre ? Math.max(6, Math.round(54 / k)) : ''} opacity={op}>
+			{lavis.map((l, i) => <path key={'l' + i} d={l.d} fill={(l.op ?? 0.9) >= 0.7 ? l.c : mele(pap.papier, l.c, Math.min(1, (l.op ?? 0.9) + 0.15))} fillRule="evenodd" />)}
+			{traits.map((tr, i) => { const o = typeof tr === 'string' ? {} as {c?: string; ep?: number; op?: number} : tr; return zones.has(dTrait(tr)) && (o.ep ?? ep) < 10 ? null : <path key={'t' + i} d={dTrait(tr)} fill="none" stroke={o.c || E} strokeWidth={Math.max(w, (o.ep ?? ep) / k)} strokeOpacity={o.op ?? 1} strokeLinecap="round" strokeLinejoin="round" data-argile="cordon" />; })}
+		</g>
+	);
+};
 
 /**
- * Un dessin : `traits` = les traits de plume dans l'ordre (chemins SVG, coordonnées locales), tracés un à un de `debut` à
- * `debut + duree` (temps du plan) ; `lavis` = les zones de couleur, posées ensuite comme une aquarelle qui s'étale (depuis le
- * centre de la zone, ou `depuis`) ; `vie` = l'animation une fois le dessin fini : (secondes depuis qu'il vit, montée 0→1)
+ * Un dessin : `traits` = les traits de crayon dans l'ordre (chemins SVG, coordonnées locales), tracés un à un de `debut` à
+ * `debut + duree` (temps du plan) ; `lavis` = les zones de couleur, posées ensuite au pinceau ; puis il sort de la page en relief
+ * (`relief={false}` : il reste dessiné sur le papier) ; `vie` = l'animation une fois sorti : (secondes depuis qu'il vit, montée 0→1)
  * → transformation SVG (voir battreDv, respirerDv, balancerDv, flotterDv). `x, y, s, rot` placent le dessin.
- * Les `children` (autres dessins, parties qui bougent) sont dans le même repère.
+ * `releve` = ce qui sort à sa place quand ses morceaux ne bougent pas ensemble (deux ailes) ; `cadre` = [x, y, l, h] : peint dans un bord laissé à la main.
+ * Les `children` (autres dessins, parties qui bougent) sont dans le même repère, et bougent avec lui.
  */
-export const DessinDv: React.FC<{x?: number; y?: number; s?: number; rot?: number; debut?: number; duree?: number; traits?: TraitDv[]; lavis?: LavisDv[]; lavisDebut?: number; lavisDuree?: number; ep?: number; encre?: string; plume?: boolean; vie?: (tv: number, k: number) => string; vivantA?: number; op?: number; miroir?: boolean; couvre?: boolean; children?: React.ReactNode}> = ({x = 0, y = 0, s = 1, rot = 0, debut = 0, duree, traits = [], lavis = [], lavisDebut, lavisDuree = 0.8, ep = 5, encre, plume = true, vie, vivantA, op = 1, miroir, couvre = true, children}) => {
-	const t = useTA(), pap = usePapierDv(), id = useId().replace(/[^a-zA-Z0-9]/g, '');
-	const E = encre || pap.encre;
-	const mes = useMemo(() => traits.map((tr) => mesurerDv(dTrait(tr)).L || 1), [traits]);
-	const total = mes.reduce((a, b) => a + b, 0) * s;
-	const D = duree ?? Math.max(0.5, Math.min(4, total / 1500 + traits.length * 0.04));
-	// chaque trait reçoit un temps proportionnel à sa longueur, avec un petit lever de plume entre deux traits
-	const pause = traits.length > 1 ? Math.min(0.06, D * 0.15 / traits.length) : 0;
-	const utile = D - pause * (traits.length - 1);
-	const somme = mes.reduce((a, b) => a + b, 0) || 1;
-	const debuts: number[] = [];
-	let c = debut;
-	mes.forEach((m) => { debuts.push(c); c += (m / somme) * utile + pause; });
-	const finTrace = debut + D;
-	const lD = lavisDebut ?? finTrace - 0.1;
-	const vA = vivantA ?? (lavis.length ? lD + lavisDuree * 0.7 : finTrace);
-	const tv = t - vA, kv = entreA(t, vA, vA + 0.5);
-	const tf = vie && t >= vA ? vie(tv, kv) : '';
-	// la plume : sur le trait en cours
-	let pl: [number, number] | null = null, plOp = 0;
-	if (plume && traits.length && t >= debut && t < finTrace + 0.12) {
-		let k = traits.findIndex((_, i) => t < debuts[i] + (mes[i] / somme) * utile);
-		if (k < 0) k = traits.length - 1;
-		const dur = (mes[k] / somme) * utile, p = Math.max(0, Math.min(1, (t - debuts[k]) / dur));
-		const [px, py] = traits.length ? pointDv(dTrait(traits[k]), p) : [0, 0];
-		if (LA_PLUME.t !== t) { LA_PLUME.t = t; LA_PLUME.id = id; }
-		pl = LA_PLUME.id === id ? [miroir ? -px : px, py] : null;
-		plOp = Math.min(entreA(t, debut, debut + 0.12), 1 - entreA(t, finTrace, finTrace + 0.12));
-	}
-	// 3.34 : l'esquisse au crayon. Une seconde avant la plume, la forme est déjà là, à peine posée : la page ne s'ouvre plus vide,
-	// et la plume repasse sur le trait. Elle s'efface une fois le dessin encré.
+export const DessinDv: React.FC<{x?: number; y?: number; s?: number; rot?: number; debut?: number; duree?: number; traits?: TraitDv[]; lavis?: LavisDv[]; lavisDebut?: number; lavisDuree?: number; ep?: number; encre?: string; plume?: boolean; vie?: (tv: number, k: number) => string; vivantA?: number; op?: number; miroir?: boolean; couvre?: boolean; relief?: boolean; releve?: (tv: number, k: number) => React.ReactNode; cadre?: [number, number, number, number]; children?: React.ReactNode}> = ({x = 0, y = 0, s = 1, rot = 0, debut = 0, duree, traits = [], lavis = [], lavisDebut, lavisDuree = 1, ep = 5, encre, plume = true, vie, vivantA, op = 1, miroir, couvre = true, relief, releve, cadre, children}) => {
+	const t = useTA(), pap = usePapierDv(), parti = useContext(PartiCtx), E = encre || pap.encre;
+	const mes = useMemo(() => traits.map((tr) => mesurerDv(dTrait(tr)).L || 1), [traits]), total = mes.reduce((a, b) => a + b, 0) * s;
+	const D = duree ?? Math.max(0.5, Math.min(4, total / 1500 + traits.length * 0.04)), finTrace = debut + D, lD = lavisDebut ?? finTrace + 0.04;
+	const vA = vivantA ?? (lavis.length ? lD + lavisDuree * 0.7 : finTrace), u = t - vA, uv = Math.max(0, u - LEVE), kv = entreA(t, vA + LEVE, vA + LEVE + 0.5), tf = vie && t >= vA ? vie(uv, kv) : '';
+	// l'esquisse : une seconde avant le crayon, la forme est déjà là, à peine posée (les lignes de construction). La page ne s'ouvre jamais vide
 	const kE = traits.length ? entreA(t, debut - 1.15, debut - 0.75) * (1 - entreA(t, finTrace + 0.2, finTrace + 0.9)) : 0;
-	if (kE <= 0 && t < debut - 0.3 && t < lD) return null;
+	if (kE <= 0 && t < debut - AVANT && t < lD - AVANT) return null;
+	const sort = relief ?? (lavis.length > 0 || Boolean(vie)), force = (sort ? 1 - 0.62 * borne((u - 0.08) / 0.5) : 1) * (1 - parti), h = sort ? souleve(u) : 0, w = ep / Math.sqrt(s), zones = new Set(lavis.map((l) => l.d));
 	return (
-		<g transform={`translate(${x} ${y}) rotate(${rot}) scale(${s})`} opacity={op}>
+		<g transform={`translate(${x} ${y}) rotate(${rot}) scale(${s})`}>
+			{force > 0.01 && (kE > 0 || t > debut - AVANT || t > lD - AVANT) && (
+				<g transform={miroir ? 'scale(-1 1)' : undefined}>
+					<Page tp={Math.min(9, t - debut)} dp={D} tl={lavis.length ? Math.min(9, t - lD) : -1} dl={lavisDuree} force={force} ebauche={kE} ep={ep} mine={E} outil={plume} couvre={couvre} op={op} cadre={cadre && cadre.join(' ')}>
+						{lavis.map((l, i) => <path key={'l' + i} d={l.d} fill={l.c} fillRule="evenodd" fillOpacity={Math.max(0.35, l.op ?? 0.9)} data-trait="lavis" />)}
+						{traits.map((tr, i) => { const o = typeof tr === 'string' ? {} as {c?: string; ep?: number; op?: number} : tr; return <path key={'t' + i} d={dTrait(tr)} fill="none" stroke={o.c || E} strokeWidth={(o.ep ?? ep) / Math.sqrt(s)} strokeOpacity={o.op ?? 1} strokeLinecap="round" strokeLinejoin="round" data-trait="mine" />; })}
+					</Page>
+				</g>
+			)}
 			<g transform={`${miroir ? 'scale(-1 1) ' : ''}${tf}`}>
-				{kE > 0 && traits.map((tr, i) => {
-					const dt = dTrait(tr), o = typeof tr === 'string' ? 0.94 : tr.op ?? 0.94;
-					return <g key={'es' + i} fill="none" stroke={E} strokeLinecap="round" strokeLinejoin="round" strokeOpacity={o * kE * (pap.nuit ? 0.24 : 0.2)}>
-						<path d={dt} strokeWidth={2.6 / s} transform={`translate(${2.4 / s} ${-1.8 / s})`} />
-						<path d={dt} strokeWidth={1.8 / s} transform={`translate(${-2.2 / s} ${2 / s}) rotate(0.5)`} />
-					</g>;
-				})}
-				{lavis.map((l, i) => {
-					const k = entreA(t, lD + i * 0.08, lD + i * 0.08 + lavisDuree, 0, 1, Easing.out(Easing.quad));
-					if (k <= 0) return null;
-					const b = mesurerDv(l.d).b, cx = l.depuis ? l.depuis[0] : b.x + b.w / 2, cy = l.depuis ? l.depuis[1] : b.y + b.h / 2;
-					const R = Math.hypot(Math.max(cx - b.x, b.x + b.w - cx), Math.max(cy - b.y, b.y + b.h - cy)) * 1.15 + 10;
-					const mid = `lv${id}${i}`;
-					return (
-						<g key={i}>
-							<mask id={mid} maskUnits="userSpaceOnUse" x={b.x - 60} y={b.y - 60} width={b.w + 120} height={b.h + 120}>
-								<circle cx={cx} cy={cy} r={R * k} fill="#fff" filter="url(#bord-dv)" />
-							</mask>
-							{couvre && <path d={l.d} fill={pap.papier} fillRule="evenodd" mask={`url(#${mid})`} />}
-							<g mask={`url(#${mid})`} style={{mixBlendMode: pap.nuit ? 'screen' : 'multiply'}}>
-								<path d={l.d} fill={l.c} fillRule="evenodd" opacity={(l.op ?? 0.82) * (0.55 + 0.45 * k)} filter="url(#aqua-dv)" />
-								<path d={l.d} fill="none" stroke={l.c} strokeWidth={5 / s} opacity={0.35} filter="url(#aqua-dv)" />
-							</g>
-							{/* quelques gouttes sautent du pinceau quand la couleur arrive */}
-							{i < 2 && R * s > 60 && [0, 1, 2, 3, 4, 5].map((j) => { const a = (hasard(j + 13 * i + 3) + j) * 1.05, dist = R * (0.75 + 0.5 * hasard(j * 7 + i + 1)) * Math.min(1, k * 1.5); return <circle key={'g' + j} cx={cx + Math.cos(a) * dist} cy={cy + Math.sin(a) * dist} r={(4 + 10 * hasard(j + i * 5 + 2)) / s * Math.min(1, k * 2)} fill={l.c} opacity={0.42 * (1 - 0.45 * k)} />; })}
-						</g>
-					);
-				})}
-				{traits.map((tr, i) => {
-					const dur = (mes[i] / somme) * utile, p = entreA(t, debuts[i], debuts[i] + dur, 0, 1, Easing.linear);
-					if (p <= 0) return null;
-					const o: {c?: string; ep?: number; op?: number} = typeof tr === 'string' ? {} : tr;
-					const sw = (o.ep ?? ep) / Math.sqrt(s), d = dTrait(tr), en = encreDv(d, sw, `en${id}${i}`, t);
-					return <g key={i}>{en.def}<path d={d} fill="none" stroke={o.c || E} strokeWidth={sw} strokeOpacity={o.op ?? 0.94} strokeLinecap="round" strokeLinejoin="round" pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - p} filter={en.filter} /></g>;
-				})}
+				{sort && u > 0 && (
+					<g transform={`translate(${secondes((miroir ? 7 : -7) * h / s)} ${secondes(-18 * h / s)}) scale(${secondes(1 + 0.03 * h)})`} opacity={releve ? secondes(borne(u / 0.2) * op) : undefined}>
+						{releve ? releve(uv, kv) : <PateDv traits={traits} lavis={lavis} ep={ep} encre={E} s={s} op={secondes(borne(u / 0.2) * op)} />}
+					</g>
+				)}
 				{children}
 			</g>
-			{pl && plOp > 0 && <g transform={`translate(${pl[0]} ${pl[1]}) scale(${1 / s}) rotate(${-rot})`}><PlumeDv x={0} y={0} op={plOp} nuit={pap.nuit} /></g>}
+		</g>
+	);
+};
+
+/**
+ * N'importe quel dessin déjà fait, tracé et coloré par l'artiste : un émoji (`e="🦋"`, il devient son objet en relief), une pièce de la réserve
+ * (`<PiecePate …>`), un personnage, ou tes propres formes, données en `children` autour de (0, 0). Il se trace au crayon (`duree`), se
+ * colore au pinceau (`couleur` = combien de temps), puis sort de la page en relief et vit (`vie`), ou reste peint sur le papier (`relief={false}`).
+ */
+export const CroquisDv: React.FC<{x?: number; y?: number; s?: number; rot?: number; e?: string; taille?: number; debut?: number; duree?: number; couleur?: number; ep?: number; plume?: boolean; relief?: boolean; vie?: (tv: number, k: number) => string; vivantA?: number; op?: number; miroir?: boolean; couvre?: boolean; children?: React.ReactNode}> = ({x = 540, y = 800, s = 1, rot = 0, e, taille = 520, debut = 0, duree = 1.4, couleur = 1.1, ep = 5, plume = true, relief = true, vie, vivantA, op = 1, miroir, couvre = true, children}) => {
+	const t = useTA(), parti = useContext(PartiCtx), lD = debut + duree + 0.04, vA = vivantA ?? lD + couleur * 0.75, u = t - vA, tf = vie && relief && u >= 0 ? vie(Math.max(0, u - LEVE), borne((u - LEVE) / 0.5)) : '', force = (relief ? 1 - 0.62 * borne((u - 0.08) / 0.5) : 1) * (1 - parti), h = relief ? souleve(u) : 0, kE = entreA(t, debut - 1.15, debut - 0.75) * (1 - entreA(t, debut + duree + 0.2, debut + duree + 0.9));
+	if (kE <= 0 && t < debut - AVANT) return null; const quoi = <>{e && <ObjetDessin e={e} x={0} y={0} taille={taille} />}{children}</>;
+	return (
+		<g transform={`translate(${x} ${y}) rotate(${rot}) scale(${miroir ? -s : s} ${s})`}>
+			{/* le modèle ne bouge pas pendant qu'on le dessine */}
+			{force > 0.01 && <Page tp={Math.min(9, t - debut)} dp={duree} tl={Math.min(9, t - lD)} dl={couleur} force={force} ebauche={kE} ep={ep} outil={plume} couvre={couvre} op={op}><Freeze frame={0}>{quoi}</Freeze></Page>}
+			{relief && u > 0 && <g transform={tf || undefined}><g transform={`translate(${secondes(-7 * h / s)} ${secondes(-18 * h / s)}) scale(${secondes(1 + 0.03 * h)})`}><g data-bloc={Math.max(6, Math.round(54 / Math.sqrt(s)))} opacity={secondes(borne(u / 0.2) * op)}>{quoi}</g></g></g>}
+		</g>
+	);
+};
+
+/** un grand fond peint sur la page (une mer autour d'une carte, un ciel), dans un `cadre` [x, y, largeur, hauteur] aux bords laissés au pinceau */
+export const FondPeintDv: React.FC<{couleur: string; cadre?: [number, number, number, number]; debut?: number; duree?: number; op?: number}> = ({couleur, cadre = [66, 330, 930, 1060], debut = 0, duree = 1, op = 0.8}) => {
+	const [x, y, l, h] = cadre; return <DessinDv debut={debut - 0.02} duree={0.02} lavisDebut={debut} lavisDuree={duree} lavis={[{d: `M ${x - 30} ${y - 30} H ${x + l + 30} V ${y + h + 30} H ${x - 30} Z`, c: couleur, op}]} cadre={cadre} relief={false} couvre={false} />;
+};
+
+/**
+ * Un paysage peint sur la page : l'un des 38 décors de la réserve (« foret », « village », « fond_marin »…), esquissé au crayon puis peint à l'aquarelle, dans un
+ * cadre `[x, y, largeur, hauteur]` aux bords laissés à la main. Il reste sur le papier : ce qui vit sort de la page devant lui. `sol` : où tombe son sol sur la page.
+ */
+export const PaysageDv: React.FC<{nom: string; cadre?: [number, number, number, number]; sol?: number; x?: number; s?: number; debut?: number; duree?: number; couleur?: number; heure?: HeurePate; plume?: boolean; op?: number}> = ({nom, cadre = [66, 420, 930, 880], sol, x = 540, s = 0.86, debut = 0, duree = 1.6, couleur = 1.6, heure = 'jour', plume = true, op = 1}) => {
+	const t = useTA(), [cx, cy, cl, ch] = cadre, pied = sol ?? cy + ch - 60, lD = debut + duree * 0.7, kE = entreA(t, debut - 1.15, debut - 0.75) * (1 - entreA(t, debut + duree + 0.2, debut + duree + 0.9)); if (kE <= 0 && t < debut - AVANT) return null;
+	return (
+		<g transform={`translate(${x} ${pied}) scale(${s}) translate(-540 -1330)`}>
+			<Page tp={Math.min(9, t - debut)} dp={duree} tl={Math.min(9, t - lD)} dl={couleur} force={1} ebauche={kE} ep={4} outil={plume} couvre={false} op={op} cadre={[(cx - x) / s + 540, (cy - pied) / s + 1330, cl / s, ch / s].map(Math.round).join(' ')}><Freeze frame={0}><DecorPate nom={nom} t={0} heure={heure} /></Freeze></Page>
 		</g>
 	);
 };
@@ -198,165 +200,115 @@ export const avancerDv = (vx = 40, vy = 0) => (tv: number, k: number) => `transl
 export const ensembleDv = (...f: ((tv: number, k: number) => string)[]) => (tv: number, k: number) => f.map((g) => g(tv, k)).join(' ');
 
 // ---------- un dessin qui voyage le long d'un chemin ----------
-/** fait voyager ses `children` (dessinés autour de 0, 0) le long du chemin `d`, de `debut` à `debut + duree` ; `tourne` = suit la pente */
+/** fait voyager ses `children` (dessinés autour de 0, 0) le long du chemin `d`, de `debut` à `debut + duree` ; `tourne` = suit la pente. Sa trace au crayon reste où il est né */
 export const VoyageDv: React.FC<{d: string; debut?: number; duree?: number; tourne?: boolean; boucle?: boolean; children: React.ReactNode}> = ({d, debut = 0, duree = 3, tourne, boucle, children}) => {
-	const t = useTA();
-	let k = (t - debut) / duree;
-	if (boucle) k = ((k % 1) + 1) % 1; else k = Math.max(0, Math.min(1, k));
-	const e = boucle ? k : Easing.inOut(Easing.sin)(k);
-	const [x, y, a] = pointDv(d, e);
-	return <g transform={`translate(${x} ${y}) rotate(${tourne ? (a * 180) / Math.PI : 0})`}>{children}</g>;
+	const t = useTA(); let k = (t - debut) / duree; if (boucle) k = ((k % 1) + 1) % 1; else k = Math.max(0, Math.min(1, k));
+	const e = boucle ? k : Easing.inOut(Easing.sin)(k), [x, y, a] = pointDv(d, e);
+	return <PartiCtx.Provider value={boucle ? 1 : borne((t - debut) / 0.35)}><g transform={`translate(${x} ${y}) rotate(${tourne ? (a * 180) / Math.PI : 0})`}>{children}</g></PartiCtx.Provider>;
 };
 
-/** 3.18 (essai du croissant) : le filtre d'encre posé sur un trait. Le filtre commun prend 10 % autour de la boîte du tracé,
- * sans compter son épaisseur : un trait parfaitement droit (boîte de largeur ou de hauteur nulle : la barre d'un « ! », un mât)
- * disparaissait, et un trait presque droit perdait son épaisseur. Pour ces traits-là, la même encre a sa zone à elle, mesurée
- * sur le trait et son épaisseur. */
-export const encreDv = (d: string, ep: number, cle: string, t: number): {filter: string; def: React.ReactNode} => {
-	const b = mesurerDv(d).b, m = ep + 6;
-	if (b.w * 0.1 >= m && b.h * 0.1 >= m) return {filter: 'url(#encre-dv)', def: null};
-	return {
-		filter: `url(#${cle})`,
-		def: (
-			<filter id={cle} filterUnits="userSpaceOnUse" x={b.x - m} y={b.y - m} width={b.w + 2 * m} height={b.h + 2 * m}>
-				<feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves={2} seed={1 + (Math.floor(t * 30 / 5) % 3)} />
-				<feDisplacementMap in="SourceGraphic" scale={2.6} />
-			</filter>
-		),
-	};
-};
-
-/** un chemin en pointillés qui se dessine (une route, une migration, un trajet) */
+/** un chemin en petites billes posées une à une sur la page (une route, une migration, un trajet) ; `pas` = l'écart entre deux billes */
 export const CheminDv: React.FC<{d: string; debut?: number; duree?: number; couleur?: string; ep?: number; pas?: number}> = ({d, debut = 0, duree = 1.5, couleur, ep = 6, pas = 22}) => {
-	const t = useTA(), pap = usePapierDv(), id = useId().replace(/[^a-zA-Z0-9]/g, '');
-	const p = entreA(t, debut, debut + duree, 0, 1, Easing.inOut(Easing.quad));
-	if (p <= 0) return null;
-	const b = mesurerDv(d).b, en = encreDv(d, ep, `che${id}`, t);
-	return (
-		<g>
-			{en.def}
-			<mask id={`ch${id}`} maskUnits="userSpaceOnUse" x={b.x - 50} y={b.y - 50} width={b.w + 100} height={b.h + 100}>
-				<path d={d} fill="none" stroke="#fff" strokeWidth={ep * 4} strokeLinecap="round" pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - p} />
-			</mask>
-			<path d={d} fill="none" stroke={couleur || pap.accent} strokeWidth={ep} strokeLinecap="round" strokeDasharray={`${ep * 0.2} ${pas}`} mask={`url(#ch${id})`} filter={en.filter} />
-		</g>
-	);
+	const t = useTA(), pap = usePapierDv(), p = entreA(t, debut, debut + duree, 0, 1, Easing.inOut(Easing.quad)), P = useMemo(() => { const L = mesurerDv(d).L, n = Math.max(2, Math.round(L / Math.max(pas, ep * 2.6))); return Array.from({length: n + 1}, (_, i) => pointDv(d, i / n)); }, [d, pas, ep]);
+	if (p <= 0) return null; const r = Math.max(5, ep * 1.05);
+	return <g fill={couleur || pap.accent} data-argile="fin">{P.map(([x, y], i) => { const k = borne((p * (P.length + 3) - i) / 3); return k > 0 ? <circle key={i} r={r} transform={`translate(${secondes(x)} ${secondes(y)}) scale(${secondes(k < 1 ? souleve(k * 0.5) : 1)})`} /> : null; })}</g>;
 };
 
-/** une étiquette écrite à la main, qui s'écrit de gauche à droite ; `souligne` = un trait dessous */
+/** une étiquette écrite à la main, qui s'écrit de gauche à droite sous la pointe du crayon ; `souligne` = un trait dessous */
 export const EcritDv: React.FC<{x: number; y: number; texte: string; taille?: number; debut?: number; duree?: number; couleur?: string; align?: 'start' | 'middle' | 'end'; rot?: number; souligne?: boolean}> = ({x, y, texte, taille = 56, debut = 0, duree, couleur, align = 'middle', rot = -2, souligne}) => {
-	const t = useTA(), pap = usePapierDv(), id = useId().replace(/[^a-zA-Z0-9]/g, '');
-	const D = duree ?? Math.max(0.4, texte.length * 0.045);
-	const p = entreA(t, debut, debut + D, 0, 1, Easing.linear);
-	if (p <= 0) return null;
-	const w = texte.length * taille * 0.5 + 40;
-	const x0 = align === 'middle' ? x - w / 2 : align === 'end' ? x - w : x;
-	const C = couleur || pap.encre;
-	const ps = entreA(t, debut + D, debut + D + 0.35);
+	const t = useTA(), pap = usePapierDv(), nuit = Boolean(pap.nuit), id = useId().replace(/[^a-zA-Z0-9]/g, ''), D = duree ?? Math.max(0.4, texte.length * 0.045), p = entreA(t, debut, debut + D, 0, 1, Easing.linear); if (p <= 0 && t < debut - AVANT) return null;
+	const corps = taille * 1.1, w = tailleTexte(texte, corps) + 24, x0 = align === 'middle' ? x - w / 2 : align === 'end' ? x - w : x, C = couleur || pap.encre, ps = entreA(t, debut + D, debut + D + 0.35), mode = nuit || clarte(C) > 0.72 ? 'craie' : 'encre';
+	const guide = `M ${x0} ${y - taille * 0.1} ` + Array.from({length: Math.max(2, texte.length)}, (_, i) => { const a = w / Math.max(2, texte.length); return `q ${secondes(a / 2)} ${i % 2 ? taille * 0.34 : -taille * 0.62} ${secondes(a)} 0`; }).join(' ');
 	return (
 		<g transform={`rotate(${rot} ${x} ${y})`}>
-			<clipPath id={`ec${id}`}><rect x={x0 - 20} y={y - taille * 1.2} width={(w + 40) * p} height={taille * 1.8} /></clipPath>
-			<text x={x} y={y} textAnchor={align} clipPath={`url(#ec${id})`} style={{fontFamily: CALADEA, fontStyle: 'italic', fontWeight: 700, fontSize: taille, fill: C}}>{insec(texte)}</text>
-			{souligne && ps > 0 && <path d={`M ${x0 + 20} ${y + taille * 0.28} q ${w * 0.25} ${-8} ${w * 0.5} 2 t ${w * 0.45} -4`} fill="none" stroke={pap.accent} strokeWidth={6} strokeLinecap="round" pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - ps} />}
+			{p > 0 && <>
+				<clipPath id={`ec${id}`}><rect x={x0 - 30} y={y - taille * 1.3} width={(w + 60) * p} height={taille * 1.95} /></clipPath>
+				<text x={x} y={y} textAnchor={align} clipPath={p < 1 ? `url(#ec${id})` : undefined} data-argile={mode} style={{fontFamily: MANUSCRITE, fontWeight: 400, fontSize: corps, fill: C}}>{insec(texte)}</text>
+				{souligne && ps > 0 && <path d={`M ${x0 + 14} ${y + taille * 0.3} q ${w * 0.25} ${-8} ${w * 0.5} 2 t ${w * 0.45} -4`} fill="none" stroke={pap.accent} strokeWidth={8} strokeLinecap="round" pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - ps} data-argile={nuit || clarte(pap.accent) > 0.72 ? 'craie' : 'encre'} />}
+			</>}
+			{t < debut + D + 0.3 && <Page tp={t - debut} dp={D} tl={-1} dl={1} force={1} couvre={false}><path d={guide} fill="none" stroke="#000" strokeWidth={2} data-trait="guide" /></Page>}
 		</g>
 	);
 };
+/** la largeur d'un mot écrit à la main (mesurée une fois) */
+const LARGEURS = new Map<string, number>(); let regle: CanvasRenderingContext2D | null = null;
+const tailleTexte = (texte: string, corps: number) => { if (typeof document === 'undefined') return texte.length * corps * 0.46; const pret = document.fonts.check(`400 50px CaveatBrush`), cle = texte + corps + pret; let v = LARGEURS.get(cle); if (v === undefined) { regle = regle || document.createElement('canvas').getContext('2d')!; regle.font = `400 ${corps}px ${MANUSCRITE}`; v = regle.measureText(insec(texte)).width; LARGEURS.set(cle, v); } return v; };
 
 // ---------- la page ----------
-/** la feuille et ses fibres : peintes une fois par plan, sur leur propre couche (recalculées à chaque image, elles prenaient la moitié du montage) */
-const Grain: React.FC<{pap: PapierDv}> = ({pap}) => (
-	<svg width={1080} height={1920} style={{position: 'absolute', inset: 0, willChange: 'transform'}}>
-		<defs>
-			<filter id="grain-dv" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves={3} seed={7} /><feColorMatrix type="saturate" values="0" /></filter>
-			<filter id="fibres-dv" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.012 0.05" numOctaves={4} seed={3} /><feColorMatrix type="saturate" values="0" /></filter>
-			<radialGradient id="vign-dv" cx="0.5" cy="0.45" r="0.78"><stop offset="0.55" stopColor={pap.bord} stopOpacity={0} /><stop offset="1" stopColor={pap.bord} stopOpacity={pap.nuit ? 0.9 : 0.85} /></radialGradient>
-		</defs>
-		<rect width={1080} height={1920} fill={pap.papier} />
-		<rect width={1080} height={1920} filter="url(#fibres-dv)" opacity={pap.grain * 0.9} style={{mixBlendMode: pap.nuit ? 'screen' : 'multiply'}} />
-		<rect width={1080} height={1920} filter="url(#grain-dv)" opacity={pap.grain} style={{mixBlendMode: pap.nuit ? 'screen' : 'multiply'}} />
-		<rect width={1080} height={1920} fill="url(#vign-dv)" />
-	</svg>
-);
-
 /** le titre écrit à la main en haut de la page, souligné */
 export const TitreDv: React.FC<{texte: string; debut?: number; y?: number; taille?: number}> = ({texte, debut = -1, y = 262, taille = 76}) => {
-	const pap = usePapierDv();
-	const lignes = texte.split('\n');
+	const pap = usePapierDv(), lignes = texte.split('\n'), corps = Math.min(taille, ...lignes.map((l) => (taille * 860) / Math.max(1, tailleTexte(l, taille * 1.1)))), pas = Math.min(0.4, debut < 0 ? 0.1 : 0.4);
+	// un titre commencé avant la première image y est déjà écrit en entier
+	return <svg width={1080} height={1920} style={{position: 'absolute', inset: 0, overflow: 'visible'}}>{lignes.map((l, i) => <EcritDv key={i} x={540} y={y + i * corps * 1.12} texte={l} taille={corps} debut={debut + i * pas} duree={debut < 0 ? Math.min(Math.max(0.4, l.length * 0.045), Math.max(0.05, -debut - i * pas - 0.05)) : undefined} couleur={pap.encre} rot={-1.5} souligne={i === lignes.length - 1} />)}</svg>;
+};
+/** le carnet sur sa table */
+const Carnet: React.FC<{nom: string; sol?: boolean}> = ({nom, sol}) => <image data-argile="plat" data-sol={sol ? (nom === 'aquarelle' ? '52 119 978 1426' : '-20 97 1058 1466') : undefined} href={staticFile(`objets/bureau-dv_${nom}.webp`)} x={-40} y={-71} width={1160} height={2062} preserveAspectRatio="none" />;
+/** ce que l'artiste a griffonné dans les coins : le signe du sujet, au crayon, tout petit */
+const COINS: [number, number, number, number][] = [[24, 128, 62, -14], [958, 132, 58, 11], [20, 1462, 56, 9]];
+const Coins: React.FC = () => <>{COINS.map(([x, y, l, r], i) => <g key={i} transform={`translate(${x} ${y}) rotate(${r} ${l / 2} ${l / 2}) scale(${l / 100})`}><Page tp={9} dp={1} tl={-1} dl={1} force={0.36} ep={3} outil={false} couvre={false}><path d={SIGNES[UNIV.signe] || SIGNES.etoile} fill="#777" fillRule="evenodd" /></Page></g>)}</>;
+/** la page d'avant finit de tourner autour de la reliure, à gauche : elle se cintre, s'assombrit en se levant, et fait de l'ombre sur la nouvelle. Sur la planche d'aquarelle, la feuille est retirée d'un geste. */
+const PageTourne: React.FC<{t: number; nom: string}> = ({t, nom}) => {
+	const id = useId().replace(/[^a-zA-Z0-9]/g, ''), clair = mele(usePapierDv().papier, '#ffffff', 0.55), k = borne(t / 0.42), sombre = (o: number, a: number) => <stop offset={o} stopColor="#1a0d06" stopOpacity={a} />;
+	if (k >= 1) return null;
+	if (nom === 'aquarelle') return (
+		<g transform={`translate(${-420 - 1000 * k * k} ${-60 * k}) rotate(${-7 - 9 * k} 540 830)`}>
+			<clipPath id={`pa${id}`}><path d="M52 119H1030V1545H52Z" /></clipPath>
+			<linearGradient id={`po${id}`} gradientUnits="userSpaceOnUse" x1={1030} x2={1110} y1={0} y2={0}>{sombre(0, 0.5)}{sombre(0.4, 0.17)}{sombre(1, 0)}</linearGradient>
+			<linearGradient id={`pc${id}`} gradientUnits="userSpaceOnUse" x1={0} x2={0} y1={1545} y2={1625}>{sombre(0, 0.5)}{sombre(0.4, 0.17)}{sombre(1, 0)}</linearGradient>
+			<path d="M1030 150L1110 230V1625L1030 1545Z" fill={`url(#po${id})`} data-argile="plat" /><path d="M80 1545H1030L1110 1625H160Z" fill={`url(#pc${id})`} data-argile="plat" />
+			<g clipPath={`url(#pa${id})`}><Carnet nom={nom} /></g>
+		</g>
+	);
+	const e = 0.62 * (1 - k) ** 1.3, x = -20 + 1058 * e, lev = 30 + 74 * (1 - e), haut = 97 - lev, bas = 1563 + lev * 0.6, c = 24 + 60 * e, m = (a: number) => -20 + (x + 20) * a;
+	const feuille = `M-20 97C${m(0.25)} ${97 - lev * 0.15} ${m(0.6)} ${haut} ${x} ${haut}Q${x + c} 830 ${x} ${bas}C${m(0.6)} ${bas} ${m(0.25)} ${1563 + lev * 0.1} -20 1563Z`;
 	return (
-		<svg width={1080} height={1920} style={{position: 'absolute', inset: 0}}>
-			{lignes.map((l, i) => <EcritDv key={i} x={540} y={y + i * taille * 1.12} texte={l} taille={taille} debut={debut + i * 0.4} couleur={pap.encre} rot={-1.5} souligne={i === lignes.length - 1} />)}
-		</svg>
+		<g>
+			<clipPath id={`pa${id}`}><path d={feuille} /></clipPath>
+			<linearGradient id={`po${id}`} gradientUnits="userSpaceOnUse" x1={x} x2={x + 250} y1={0} y2={0}>{sombre(0, 0.52)}{sombre(0.4, 0.17)}{sombre(1, 0)}</linearGradient>
+			<linearGradient id={`pc${id}`} gradientUnits="userSpaceOnUse" x1={-20} x2={x + c * 0.5} y1={0} y2={0}>{sombre(0, 0.44)}{sombre(0.16, 0.1)}{sombre(0.42, 0)}{sombre(0.72, 0.13)}{sombre(0.92, 0.36)}{sombre(1, 0.2)}</linearGradient>
+			<path d={`M${x - 20} 97H${Math.min(1038, x + 250)}V1563H${x - 20}Z`} fill={`url(#po${id})`} data-argile="plat" />
+			<g clipPath={`url(#pa${id})`}><g transform={`translate(0 830) scale(1 ${secondes((bas - haut) / 1440)}) translate(0 -830)`}><Carnet nom={nom} /></g></g>
+			<path d={feuille} fill={`url(#pc${id})`} data-argile="plat" />
+			<path d={`M${x} ${haut}Q${x + c} 830 ${x} ${bas}`} fill="none" stroke={clair} strokeOpacity={0.8} strokeWidth={4} data-argile="plat" />
+		</g>
 	);
 };
 
 /**
- * Une page : `fond` (creme, aquarelle, kraft, bleu, nuit), la caméra qui respire et peut plonger (`zoom` en images clés +
+ * Une page du carnet : `fond` (creme, aquarelle, kraft, bleu, nuit), la caméra qui respire et peut plonger (`zoom` en images clés +
  * `vers`), `entree` = 'zoom' (on sort du dessin précédent) ou 'page' (une page qui tourne) ou 'aucune', `sortie` = le temps
  * (du plan) où la caméra plonge dans le dessin vers `sortieVers` pour passer au plan suivant (0,7 s ; mets-le 0,7 s avant la
  * fin du plan). `titre` = un titre écrit à la main en haut (visible dès l'image 0 avec titreDebut={-1}).
  */
 export const PageDv: React.FC<{fond?: string | PapierDv; titre?: string; titreDebut?: number; titreY?: number; zoom?: Anime; vers?: [number, number]; entree?: 'zoom' | 'page' | 'aucune'; sortie?: number; sortieVers?: [number, number]; sousTitres?: boolean; children?: React.ReactNode}> = ({fond = 'creme', titre, titreDebut = -1, titreY = 262, zoom, vers = [540, 820], entree = 'zoom', sortie, sortieVers = [540, 800], sousTitres = true, children}) => {
-	usePolicesA();
-	const t = useTA();
-	const pap = typeof fond === 'string' ? (PAPIERS_DV[fond] || PAPIERS_DV.creme) : fond;
-	let z = val(zoom, t, 1, 0.8) * (1 + pousse(t, 0.018, 0.12));
-	let cx = vers[0], cy = vers[1];
-	const ke = entree === 'zoom' ? 1 - entreA(t, 0, 0.6, 0, 1, Easing.out(Easing.cubic)) : 0;
-	z *= 1 + 0.35 * ke;
-	const ks = sortie !== undefined ? entreA(t, sortie, sortie + 0.7, 0, 1, Easing.in(Easing.cubic)) : 0;
-	if (ks > 0) { z *= 1 + 3.2 * ks; cx = cx + (sortieVers[0] - cx) * Math.min(1, ks * 1.6); cy = cy + (sortieVers[1] - cy) * Math.min(1, ks * 1.6); }
-	const sx = Math.sin(t * 0.7) * 8, sy = Math.cos(t * 0.55) * 6, r = Math.sin(t * 0.4) * 0.5;
-	// 3.18 : l'entrée « zoom » ne voile plus la page. Avant, elle la couvrait de papier pendant 0,25 s : collée au voile de la
-	// sortie du plan d'avant, ça faisait un écran vide de 0,3 s à chaque passage (vu sur la vidéo du croissant, 4 fois). La
-	// page arrive maintenant déjà dessinée, un peu grossie, et recule à sa place.
-	const voile = entreA(t, (sortie ?? 999) + 0.45, (sortie ?? 999) + 0.7);
-	// la page est déjà à moitié tournée à la première image (jamais une page blanche), et finit de tourner en 0,4 s
-	const kp = entree === 'page' ? entreA(t, -0.3, 0.42, 0, 1, Easing.inOut(Easing.cubic)) : 1;
+	usePolicesA(); const t = useTA(), pap = typeof fond === 'string' ? (PAPIERS_DV[fond] || PAPIERS_DV.creme) : fond, nom = carnetDe(fond);
+	// la caméra au repos (sa lente approche, et le `zoom` demandé), puis ce qui ne dure qu'un instant : on recule en arrivant, on plonge en partant
+	const z0 = Math.max(0.95, val(zoom, t, 1, 0.8)) * (1 + pousse(t, 0.018, 0.12)), ke = entree === 'zoom' ? 1 - entreA(t, 0, 0.6, 0, 1, Easing.out(Easing.cubic)) : 0, ks = sortie !== undefined ? entreA(t, sortie, sortie + 0.7, 0, 1, Easing.in(Easing.cubic)) : 0;
+	const [vx, vy] = vers, z = z0 * (1 + 0.35 * ke) * (1 + 3.2 * ks), va = Math.min(1, ks * 1.6), cx = vx + (sortieVers[0] - vx) * va, cy = vy + (sortieVers[1] - vy) * va, sx = Math.sin(t * 0.7) * 8, sy = Math.cos(t * 0.55) * 6, q = z / z0;
+	const elan: [number, number, number] | null = ke > 0.001 || ks > 0 ? [q, -q * (vx + sx) + z * (vx - cx) + cx + sx, -q * (vy + sy) + z * (vy - cy) + cy + sy] : null;
+	// 3.34 : plus aucun voile entre deux pages (il laissait un écran vide) : on plonge dans le dessin, et la page suivante arrive déjà dessinée, un peu grossie, puis recule à sa place.
 	return (
-		<PapierCtx.Provider value={pap}>
+		<PapierCtx.Provider value={pap}><CarnetCtx.Provider value={nom}>
 			<AbsoluteFill {...siClair(!pap.nuit)} style={{background: pap.papier, overflow: 'hidden'}}>
-				<Grain pap={pap} />
-				{/* 3.34 : le monde du sujet, comme un lavis très pâle, tient le bas de la page ; quelques grains flottent dans la lumière */}
-				<AbsoluteFill style={{opacity: pap.nuit ? 0.5 : 0.42, transform: `scale(${(1 + (z - 1) * 0.35).toFixed(4)})`, transformOrigin: '50% 100%'}}><Decor tons={tonsDe([mele(pap.papier, pap.encre, 0.3), mele(pap.papier, pap.accent, 0.3), pap.papier])} bas={60} force={0.75} /></AbsoluteFill>
-				<Particules type={UNIV.grains === 'signes' ? 'signes' : 'poussiere'} t={useTempsVideo()} nombre={9} couleur={mele(pap.papier, pap.encre, 0.55)} force={0.4} signe={UNIV.signe} />
-				<svg viewBox="0 0 1080 1920" width={1080} height={1920} style={{position: 'absolute', inset: 0}}>
-					<defs>
-						<filter id="encre-dv" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves={2} seed={1 + (Math.floor(t * 30 / 5) % 3)} /><feDisplacementMap in="SourceGraphic" scale={2.6} /></filter>
-						<filter id="aqua-dv" x="-15%" y="-15%" width="130%" height="130%"><feTurbulence type="fractalNoise" baseFrequency="0.022" numOctaves={3} seed={11} /><feDisplacementMap in="SourceGraphic" scale={11} /><feGaussianBlur stdDeviation={1.2} /></filter>
-						<filter id="bord-dv" x="-30%" y="-30%" width="160%" height="160%"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves={3} seed={5} /><feDisplacementMap in="SourceGraphic" scale={60} /><feGaussianBlur stdDeviation={4} /></filter>
-					</defs>
-					<g transform={`translate(${cx + sx} ${cy + sy}) rotate(${r}) scale(${z}) translate(${-cx} ${-cy})`}>{children}</g>
-				</svg>
-				{titre && <TitreDv texte={titre} debut={titreDebut} y={titreY} />}
+				<Argile viewBox="0 0 1080 1920" largeur={1080} hauteur={1920} fixe fond={pap.papier} gros={42} elan={elan}>
+					<g transform={`translate(${cx + sx} ${cy + sy}) scale(${z}) translate(${-cx} ${-cy})`}>
+						<Carnet nom={nom} sol />
+						<Coins />
+						{children}
+						{entree === 'page' && <PageTourne t={t} nom={nom} />}
+					</g>
+					{titre && <g transform={ks > 0 && elan ? `translate(${elan[1]} ${elan[2]}) scale(${elan[0]})` : undefined}><TitreDv texte={titre} debut={titreDebut} y={titreY} /></g>}
+				</Argile>
 				{sousTitres && <SousTitresDv />}
-				{voile > 0 && <AbsoluteFill style={{background: pap.papier, opacity: Math.min(1, voile)}} />}
-				{kp < 1 && <PageTourne k={kp} pap={pap} />}
 			</AbsoluteFill>
-		</PapierCtx.Provider>
-	);
-};
-
-/** la page précédente qui se soulève et part vers la gauche (k de 0 à 1) */
-const PageTourne: React.FC<{k: number; pap: PapierDv}> = ({k, pap}) => {
-	const bord = 1080 - k * 1500;       // le bord de la page qui part
-	const pli = 120 + 160 * Math.sin(k * Math.PI);
-	return (
-		<svg width={1080} height={1920} style={{position: 'absolute', inset: 0}}>
-			<defs>
-				<linearGradient id="pli-dv" x1="0" x2="1"><stop offset="0" stopColor={pap.bord} /><stop offset="0.55" stopColor={pap.papier} /><stop offset="1" stopColor="#fff" stopOpacity={0.6} /></linearGradient>
-				<linearGradient id="ombre-dv" x1="0" x2="1"><stop offset="0" stopColor="#000" stopOpacity={0.28} /><stop offset="1" stopColor="#000" stopOpacity={0} /></linearGradient>
-			</defs>
-			<rect x={bord} y={0} width={180} height={1920} fill="url(#ombre-dv)" />
-			<path d={`M -10 -10 L ${bord} -10 Q ${bord - pli * 0.3} 960 ${bord} 1930 L -10 1930 Z`} fill={pap.papier} />
-			<path d={`M ${bord} -10 Q ${bord - pli * 0.3} 960 ${bord} 1930 L ${bord - pli} 1930 Q ${bord - pli * 1.2} 960 ${bord - pli} -10 Z`} fill="url(#pli-dv)" opacity={0.95} />
-		</svg>
+		</CarnetCtx.Provider></PapierCtx.Provider>
 	);
 };
 
 // les morceaux de sous-titres : 3 mots au plus, découpés comme partout (../groupes : un nombre reste avec ce qu'il compte)
 const GROUPES_DV: Mot[][] = grouperMots(MOTS_A, 'bas', 3);
 
-/** les sous-titres du format : à l'encre, en italique, sur une bande de papier en bas ; le mot dit prend la couleur d'accent */
+/** les sous-titres du format : à l'encre, sur une bande de papier posée en bas de la page ; le mot dit prend la couleur d'accent */
 export const SousTitresDv: React.FC<{bas?: number; taille?: number}> = ({bas = BAS_ST, taille: taille0 = 70}) => {
 	const pap = usePapierDv(), tv = useTempsVideo();
 	if (COUVERTURE_A) return null;   // essai « Le dessin qui prend vie » : la couverture se fait sans sous-titres
@@ -368,12 +320,12 @@ export const SousTitresDv: React.FC<{bas?: number; taille?: number}> = ({bas = B
 	const k0 = entreA(tv, g[0].s - 0.05, g[0].s + 0.15);   // 3.33 : plein dès sa première image (jamais en fondu)
 	return (
 		<div style={{position: 'absolute', left: 0, right: 0, bottom: 1920 - bas, display: 'flex', justifyContent: 'center', pointerEvents: 'none'}}>
-			{/* essai « frites » (juge : sous-titres gris sur beige, illisibles) : une plaque sous les mots, et les mots à venir bien visibles */}
-			<div data-sous-titres style={{maxWidth: 864, textAlign: 'center', lineHeight: 1.12, transform: `translateY(${(1 - k0) * 10}px)`, background: pap.nuit ? 'rgba(6,10,20,.62)' : 'rgba(255,252,244,.82)', borderRadius: 26, padding: '10px 26px'}}>
+			{/* essai « frites » (juge : sous-titres gris sur beige, illisibles) : une bande de papier sous les mots, et les mots à venir bien visibles */}
+			<div data-sous-titres style={{maxWidth: 864, textAlign: 'center', lineHeight: 1.12, transform: `translateY(${(1 - k0) * 10}px)`, background: pap.nuit ? '#2f3a4f' : '#fffaf0', borderRadius: 7, padding: '10px 28px', boxShadow: '0 5px 9px rgba(40,22,8,.34)'}}>
 				{g.map((m, k) => {
 					const dit = tv >= m.s - 0.04 && tv <= m.e + 0.05, vu = tv >= m.s - 0.04;
 					return (
-						<span key={k} style={{display: 'inline-block', margin: `0 ${taille * 0.16}px`, fontFamily: CALADEA, fontStyle: 'italic', fontWeight: 700, fontSize: taille, color: dit ? accentLisible : pap.encre, opacity: vu ? 1 : 0.6, textShadow: pap.nuit ? '0 2px 14px rgba(0,0,0,.6)' : `0 0 18px ${pap.papier}, 0 0 8px ${pap.papier}`}}>
+						<span key={k} style={{display: 'inline-block', margin: `0 ${taille * 0.16}px`, fontFamily: CALADEA, fontStyle: 'italic', fontWeight: 700, fontSize: taille, color: dit ? accentLisible : pap.encre, opacity: vu ? 1 : 0.6}}>
 							{mots[k]}
 						</span>
 					);
@@ -397,47 +349,32 @@ const NERV_AR = ['M 14 8 C 80 40 128 104 150 186', 'M 14 6 C 102 22 170 52 212 9
 const POINTS_AV: [number, number][] = [[270, -186], [282, -160], [278, -130], [262, -100], [240, -70], [210, -44]];
 const POINTS_AR: [number, number][] = [[210, 120], [196, 156], [168, 184], [132, 194], [96, 190]];
 const pointsLavis = (pts: [number, number][], r = 6) => pts.map(([x, y]) => ({d: ovaleDv(x, y, r, r), c: '#ffffff', op: 0.95}));
-const Aile: React.FC<{debut: number; duree: number; couleur: string; battre: boolean; miroir?: boolean; phase?: number}> = ({debut, duree, couleur, battre, miroir, phase = 0}) => (
-	<DessinDv debut={debut} duree={duree} ep={16} miroir={miroir}
-		traits={[AILE_AV, AILE_AR, ...NERV_AV.map((d) => ({d, ep: 5})), ...NERV_AR.map((d) => ({d, ep: 5}))]}
-		lavis={[{d: AILE_AV, c: couleur, depuis: [40, -40], op: 0.9}, {d: AILE_AR, c: couleur, depuis: [40, 40], op: 0.9}]}
-		vie={battre ? (tv, k) => `scale(${1 - k * 0.72 * (0.5 - 0.5 * Math.cos((tv + phase) * 2.3 * 2 * Math.PI))} 1)` : undefined}>
-		<DessinDv debut={debut + duree} plume={false} couvre={false} lavisDebut={debut + duree + 0.35} lavisDuree={0.5} lavis={[...pointsLavis(POINTS_AV, 5.5), ...pointsLavis(POINTS_AR, 5)]} />
-	</DessinDv>
-);
-export const PapillonDv: React.FC<Base & {battre?: boolean; phase?: number}> = ({x = 540, y = 800, s = 1, rot = 0, debut = 0, duree = 2.4, couleur = '#ef8a1f', battre = true, phase = 0}) => {
-	const d = duree / 2.6;
-	return (
-		<g transform={`translate(${x} ${y}) rotate(${rot}) scale(${s})`}>
-			<Aile debut={debut} duree={d} couleur={couleur} battre={battre} phase={phase} />
-			<Aile debut={debut + d} duree={d} couleur={couleur} battre={battre} miroir phase={phase} />
-			<DessinDv debut={debut + d * 2} duree={d * 0.6} ep={6}
-				traits={['M 0 -62 C 12 -62 13 -30 11 0 C 10 40 6 92 0 112 C -6 92 -10 40 -11 0 C -13 -30 -12 -62 0 -62 Z', ovaleDv(0, -76, 15, 15), 'M -5 -88 C -18 -130 -36 -152 -56 -170', 'M 5 -88 C 18 -130 36 -152 56 -170']}
-				lavis={[{d: 'M 0 -62 C 12 -62 13 -30 11 0 C 10 40 6 92 0 112 C -6 92 -10 40 -11 0 C -13 -30 -12 -62 0 -62 Z', c: '#2a1d14', op: 0.9}, {d: ovaleDv(0, -76, 15, 15), c: '#2a1d14', op: 0.9}, {d: ovaleDv(-57, -171, 7, 7), c: '#2a1d14'}, {d: ovaleDv(57, -171, 7, 7), c: '#2a1d14'}]} />
-		</g>
-	);
+/** le même chemin vu dans un miroir (chemins en coordonnées absolues : M, L, C, Q, S, T, Z) : pour la deuxième moitié d'un animal, d'une feuille, d'un visage */
+export const miroirDv = (d: string) => d.replace(/(-?\d*\.?\d+)[\s,]+(-?\d*\.?\d+)/g, (_, x, y) => `${-Number(x)} ${y}`);
+const CORPS_PAP = 'M 0 -62 C 12 -62 13 -30 11 0 C 10 40 6 92 0 112 C -6 92 -10 40 -11 0 C -13 -30 -12 -62 0 -62 Z', TETE_PAP = ovaleDv(0, -76, 15, 15), ANTENNE = 'M 5 -88 C 18 -130 36 -152 56 -170';
+const TRAITS_AILE: TraitDv[] = [AILE_AV, AILE_AR, ...NERV_AV.map((d) => ({d, ep: 5})), ...NERV_AR.map((d) => ({d, ep: 5}))], enFace = (T: TraitDv[]): TraitDv[] => T.map((v) => (typeof v === 'string' ? miroirDv(v) : {...v, d: miroirDv(v.d)}));
+const TRAITS_PAP: TraitDv[] = [...TRAITS_AILE, ...enFace(TRAITS_AILE), {d: CORPS_PAP, ep: 5}, {d: TETE_PAP, ep: 5}, {d: miroirDv(ANTENNE), ep: 6}, {d: ANTENNE, ep: 6}];
+const lavisAile = (c: string): LavisDv[] => [{d: AILE_AV, c}, {d: AILE_AR, c}], POINTS: LavisDv[] = [...pointsLavis(POINTS_AV, 6.5), ...pointsLavis(POINTS_AR, 6)];
+const CORPS: LavisDv[] = [{d: CORPS_PAP, c: '#2a1d14'}, {d: TETE_PAP, c: '#2a1d14'}, {d: ovaleDv(-57, -171, 7, 7), c: '#2a1d14'}, {d: ovaleDv(57, -171, 7, 7), c: '#2a1d14'}];
+export const PapillonDv: React.FC<Base & {battre?: boolean; phase?: number; plume?: boolean}> = ({x = 540, y = 800, s = 1, rot = 0, debut = 0, duree = 2.4, couleur = '#ef8a1f', vivant = true, battre = true, phase = 0, plume = true}) => {
+	const nuit = Boolean(usePapierDv().nuit), gros = Math.max(12.6 * s, 5) / Math.sqrt(s), lavis = useMemo(() => { const A = lavisAile(couleur); return [...A, ...A.map((l) => ({...l, d: miroirDv(l.d)})), ...CORPS]; }, [couleur]);
+	const aile = (tv: number, k: number, m: 1 | -1) => <g transform={`scale(${(m * (1 - (battre && vivant ? k * 0.72 * (0.5 - 0.5 * Math.cos((tv + phase) * 2.3 * 2 * Math.PI)) : 0))).toFixed(4)} 1)`}><PateDv traits={TRAITS_AILE} lavis={[...lavisAile(couleur), ...POINTS]} ep={gros} encre="#2a1d14" s={s} /></g>;
+	return <DessinDv x={x} y={y} s={s} rot={rot} debut={debut} duree={duree} plume={plume} ep={gros * (nuit ? 0.5 : 0.88)} traits={TRAITS_PAP} lavis={lavis} lavisDuree={0.8} releve={(tv, k) => <>{aile(tv, k, 1)}{aile(tv, k, -1)}<PateDv traits={[{d: miroirDv(ANTENNE), ep: 6}, {d: ANTENNE, ep: 6}]} lavis={CORPS} encre="#2a1d14" s={s} /></>} />;
 };
 /** un petit papillon déjà dessiné qui vole (pour un essaim) : `vole` = battements */
 export const PapillonVolDv: React.FC<{x?: number; y?: number; s?: number; rot?: number; couleur?: string; phase?: number; op?: number}> = ({x = 0, y = 0, s = 0.15, rot = 0, couleur = '#ef8a1f', phase = 0, op = 1}) => {
-	const t = useTA(), pap = usePapierDv();
-	const b = 1 - 0.75 * (0.5 - 0.5 * Math.cos((t + phase) * 3.1 * 2 * Math.PI));
-	const aile = (m: number) => (
-		<g transform={`scale(${m * b} 1)`}>
-			<path d={AILE_AV} fill={couleur} stroke={pap.encre} strokeWidth={12} strokeLinejoin="round" />
-			<path d={AILE_AR} fill={couleur} stroke={pap.encre} strokeWidth={12} strokeLinejoin="round" />
-		</g>
-	);
-	return <g transform={`translate(${x} ${y}) rotate(${rot}) scale(${s})`} opacity={op}>{aile(1)}{aile(-1)}<path d="M 0 -62 C 12 -62 13 -30 11 0 C 10 40 6 92 0 112 C -6 92 -10 40 -11 0 C -13 -30 -12 -62 0 -62 Z" fill={pap.encre} /></g>;
+	const t = useTA(), b = 1 - 0.75 * (0.5 - 0.5 * Math.cos((t + phase) * 3.1 * 2 * Math.PI)), grand = s > 0.3, aile = (m: number) => <g transform={`scale(${(m * b).toFixed(4)} 1)`}><PateDv traits={grand ? TRAITS_AILE : [AILE_AV, AILE_AR]} lavis={grand ? [...lavisAile(couleur), ...POINTS] : lavisAile(couleur)} ep={16} encre="#2a1d14" s={s} ombre={grand} /></g>;
+	return <g transform={`translate(${x} ${y}) rotate(${rot}) scale(${s})`} opacity={op}>{aile(1)}{aile(-1)}<PateDv lavis={CORPS.slice(0, 2)} s={s} ombre={false} /></g>;
 };
 
 // --- la chenille : segments rayés qui ondulent ---
 export const ChenilleDv: React.FC<Base> = ({x = 540, y = 800, s = 1, rot = 0, debut = 0, duree = 1.6, vivant = true}) => {
-	const segs = Array.from({length: 9}, (_, i) => i);
+	const segs = Array.from({length: 9}, (_, i) => i), pattes = segs.slice(1, 8).map((i) => ovaleDv(-202 + i * 50, 38, 9, 14)), oeil = [ovaleDv(206, -12, 9, 11), ovaleDv(228, -12, 8, 10)];
 	return (
 		<DessinDv x={x} y={y} s={s} rot={rot} debut={debut} duree={duree} ep={6}
-			traits={[...segs.map((i) => ovaleDv(-200 + i * 50, 0, 34, 38)), 'M 210 -30 C 230 -70 250 -80 262 -86', 'M 196 -34 C 200 -76 214 -94 226 -104']}
-			lavis={[...segs.map((i) => ({d: ovaleDv(-200 + i * 50, 0, 34, 38), c: i % 3 === 0 ? '#f5d33b' : i % 3 === 1 ? '#2a2420' : '#f4f1e8', op: 0.9}))]}
-			vie={vivant ? (tv, k) => `translate(${k * 18 * Math.sin(tv * 3)} ${k * -10 * Math.abs(Math.sin(tv * 3))})` : undefined} />
+			traits={[...segs.map((i) => ovaleDv(-200 + i * 50, 0, 34, 38)), 'M 210 -34 C 222 -70 242 -84 262 -86', 'M 196 -36 C 200 -76 214 -94 226 -104', 'M 204 12 Q 216 22 228 10']}
+			lavis={[...pattes.map((d) => ({d, c: '#2a2420'})), ...segs.map((i) => ({d: ovaleDv(-200 + i * 50, 0, 34, 38), c: i % 3 === 0 ? '#f5d33b' : i % 3 === 1 ? '#2a2420' : '#f4f1e8', op: 0.9})), {d: ovaleDv(206, 0, 38, 41), c: '#f5d33b'}, {d: oeil[0], c: '#20160f'}, {d: oeil[1], c: '#20160f'}, {d: ovaleDv(262, -88, 7, 7), c: '#2a2420'}, {d: ovaleDv(226, -106, 7, 7), c: '#2a2420'}]}
+			vie={vivant ? (tv, k) => `translate(${k * 18 * Math.sin(tv * 3)} ${k * -10 * Math.abs(Math.sin(tv * 3))}) scale(${1 + k * 0.05 * Math.sin(tv * 6)} ${1 - k * 0.05 * Math.sin(tv * 6)})` : undefined} />
 	);
 };
 
@@ -477,13 +414,13 @@ const GrappesDv: React.FC<{n: number; debut: number}> = ({n, debut}) => {
 	);
 };
 export const SapinDv: React.FC<Base & {grappes?: number; neige?: boolean}> = ({x = 540, y = 1200, s = 1, rot = 0, debut = 0, duree = 1.8, vivant = true, grappes = 0, neige}) => {
-	const etages = [0, 1, 2, 3, 4];
+	const etages = [0, 1, 2, 3, 4], tronc = 'M -26 0 L -22 -140 L 22 -140 L 26 0 Z';
 	const branche = (i: number) => { const h = -120 - i * 150, w = 330 - i * 58; return `M ${-w} ${h} C ${-w * 0.6} ${h - 40} ${-w * 0.25} ${h - 110} 0 ${h - 200} C ${w * 0.25} ${h - 110} ${w * 0.6} ${h - 40} ${w} ${h} C ${w * 0.5} ${h - 20} ${-w * 0.5} ${h - 20} ${-w} ${h} Z`; };
 	const neiges = neige ? etages.map((i) => { const h = -120 - i * 150, w = 330 - i * 58; return {d: `M ${-w} ${h} C ${-w * 0.5} ${h - 34} ${w * 0.5} ${h - 34} ${w} ${h} C ${w * 0.5} ${h - 16} ${-w * 0.5} ${h - 16} ${-w} ${h} Z`, c: '#ffffff', op: 0.95}; }) : [];
 	return (
 		<DessinDv x={x} y={y} s={s} rot={rot} debut={debut} duree={duree} ep={6}
-			traits={['M -26 0 L -22 -140 M 26 0 L 22 -140', ...etages.map(branche)]}
-			lavis={[{d: 'M -26 0 L -22 -140 L 22 -140 L 26 0 Z', c: '#6b4a2f'}, ...etages.map((i) => ({d: branche(i), c: '#2f6b4f', op: 0.88})), ...neiges]}
+			traits={[tronc, ...etages.map(branche)]}
+			lavis={[{d: tronc, c: '#6b4a2f'}, ...etages.map((i) => ({d: branche(i), c: '#2f6b4f', op: 0.88})), ...neiges]}
 			vie={vivant ? balancerDv(0, 0, 1.2, 0.35) : undefined}>
 			{grappes > 0 && <GrappesDv n={grappes} debut={debut + duree + 0.5} />}
 		</DessinDv>
@@ -491,20 +428,20 @@ export const SapinDv: React.FC<Base & {grappes?: number; neige?: boolean}> = ({x
 };
 
 // --- des montagnes (une chaîne de 3 sommets), neige au sommet ---
+const pic = (x: number, h: number, l: number, c: string, neige: boolean): {t: TraitDv[]; l: LavisDv[]} => {
+	const tout = `M ${x - l} 0 L ${x - l * 0.52} ${-h * 0.5} L ${x - l * 0.4} ${-h * 0.56} L ${x} ${-h} L ${x + l * 0.36} ${-h * 0.58} L ${x + l * 0.5} ${-h * 0.54} L ${x + l} 0 Z`, ombre = `M ${x} ${-h} L ${x + l * 0.36} ${-h * 0.58} L ${x + l * 0.5} ${-h * 0.54} L ${x + l} 0 L ${x + l * 0.2} 0 L ${x + l * 0.02} ${-h * 0.36} L ${x + l * 0.14} ${-h * 0.6} Z`;
+	const blanc = `M ${x} ${-h} L ${x - l * 0.27} ${-h * 0.7} L ${x - l * 0.15} ${-h * 0.72} L ${x - l * 0.07} ${-h * 0.6} L ${x + l * 0.04} ${-h * 0.71} L ${x + l * 0.15} ${-h * 0.61} L ${x + l * 0.19} ${-h * 0.72} L ${x + l * 0.29} ${-h * 0.67} Z`;
+	return {t: [tout, {d: ombre, ep: 4}, ...(neige ? [{d: blanc, ep: 4}] : [])], l: [{d: tout, c}, {d: ombre, c: mele(c, '#1d2b45', 0.3)}, ...(neige ? [{d: blanc, c: '#ffffff', op: 0.98}] : [])]};
+};
 export const MontagnesDv: React.FC<Base & {neige?: boolean}> = ({x = 540, y = 1100, s = 1, rot = 0, debut = 0, duree = 1.4, couleur = '#7d8fa3', neige = true}) => {
-	const m = 'M -460 0 L -250 -300 L -150 -180 L 20 -420 L 190 -200 L 280 -290 L 460 0 Z';
-	return (
-		<DessinDv x={x} y={y} s={s} rot={rot} debut={debut} duree={duree} ep={6}
-			traits={[m, 'M 20 -420 L -10 -250 M 20 -420 L 70 -300', 'M -250 -300 L -270 -180']}
-			lavis={[{d: m, c: couleur, op: 0.75}, ...(neige ? [{d: 'M 20 -420 L -46 -326 L -10 -304 L 20 -330 L 50 -300 L 90 -330 Z', c: '#ffffff', op: 0.95}, {d: 'M -250 -300 L -296 -234 L -262 -244 L -236 -228 L -210 -246 Z', c: '#ffffff', op: 0.95}] : [])]} />
-	);
+	const P = useMemo(() => [pic(-270, 300, 230, mele(couleur, '#ffffff', 0.12), neige), pic(280, 290, 215, mele(couleur, '#ffffff', 0.08), neige), pic(10, 430, 330, couleur, neige)], [couleur, neige]);
+	return <DessinDv x={x} y={y} s={s} rot={rot} debut={debut} duree={duree} ep={6} traits={P.flatMap((v) => v.t)} lavis={P.flatMap((v) => v.l)} />;
 };
 
-// --- le soleil (rayons qui tournent doucement) ---
-export const SoleilDv: React.FC<Base> = ({x = 840, y = 420, s = 1, debut = 0, duree = 1, vivant = true}) => (
-	<DessinDv x={x} y={y} s={s} debut={debut} duree={duree} ep={6}
-		traits={[ovaleDv(0, 0, 80, 80), ...Array.from({length: 10}, (_, i) => { const a = (i / 10) * Math.PI * 2; return `M ${Math.cos(a) * 110} ${Math.sin(a) * 110} L ${Math.cos(a) * 160} ${Math.sin(a) * 160}`; })]}
-		lavis={[{d: ovaleDv(0, 0, 80, 80), c: '#f4c542', op: 0.9}]}
+// --- le soleil (douze rayons pleins, qui tournent doucement) ---
+const RAYONS_DV = Array.from({length: 12}, (_, i) => { const a = (i / 12) * Math.PI * 2, l = i % 2 ? 142 : 168, p = (r: number, d: number) => `${(Math.cos(a + d) * r).toFixed(1)} ${(Math.sin(a + d) * r).toFixed(1)}`; return `M ${p(102, -0.13)} L ${p(l, 0)} L ${p(102, 0.13)} Z`; });
+export const SoleilDv: React.FC<Base> = ({x = 840, y = 420, s = 1, debut = 0, duree = 1, vivant = true, couleur = '#f4c542'}) => (
+	<DessinDv x={x} y={y} s={s} debut={debut} duree={duree} ep={6} traits={[ovaleDv(0, 0, 84, 84), ...RAYONS_DV]} lavis={[{d: ovaleDv(0, 0, 84, 84), c: couleur}, ...RAYONS_DV.map((d) => ({d, c: mele(couleur, '#e2701a', 0.35)}))]}
 		vie={vivant ? (tv, k) => `rotate(${k * tv * 8}) scale(${1 + k * 0.03 * Math.sin(tv * 2)})` : undefined} />
 );
 
@@ -514,28 +451,34 @@ export const NuageDv: React.FC<Base & {vx?: number}> = ({x = 300, y = 420, s = 1
 	return <DessinDv x={x} y={y} s={s} debut={debut} duree={duree} ep={6} traits={[n]} lavis={[{d: n, c: '#cfe0ec', op: 0.8}]} vie={vivant ? avancerDv(vx, 0) : undefined} />;
 };
 
-// --- l'oiseau (un « v » qui bat des ailes et traverse) ---
-export const OiseauDv: React.FC<Base & {vx?: number}> = ({x = 300, y = 500, s = 1, debut = 0, duree = 0.5, vivant = true, vx = 120}) => (
-	<DessinDv x={x} y={y} s={s} debut={debut} duree={duree} ep={6} traits={['M -60 -10 Q -30 -30 0 0 Q 30 -30 60 -10']}
-		vie={vivant ? (tv, k) => `translate(${tv * vx * k} ${-tv * 10 * k}) scale(1 ${1 - 0.9 * k * (0.5 - 0.5 * Math.cos(tv * 9))})` : undefined} />
-);
+// --- l'oiseau au loin (sa silhouette, qui bat des ailes et traverse) ---
+const LOIN_DV = 'M -72 -14 C -50 -40 -20 -34 0 -4 C 20 -34 50 -40 72 -14 C 48 -24 24 -16 8 10 C 3 17 -3 17 -8 10 C -24 -16 -48 -24 -72 -14 Z';
+export const OiseauDv: React.FC<Base & {vx?: number}> = ({x = 300, y = 500, s = 1, debut = 0, duree = 0.5, vivant = true, vx = 120, couleur}) => {
+	const pap = usePapierDv();
+	return <DessinDv x={x} y={y} s={s} debut={debut} duree={duree} lavisDuree={0.3} ep={5} traits={[LOIN_DV]} lavis={[{d: LOIN_DV, c: couleur || mele(pap.encre, pap.papier, 0.12)}]}
+		vie={vivant ? (tv, k) => `translate(${tv * vx * k} ${-tv * 10 * k}) scale(1 ${1 - 0.72 * k * (0.5 - 0.5 * Math.cos(tv * 9))})` : undefined} />;
+};
 
-// --- la mer : des vagues qui coulent vraiment ---
+// --- la mer : peinte sur la page, puis des rangs de vagues découpés qui se croisent, comme dans un théâtre de papier ---
 export const MerDv: React.FC<Base & {largeur?: number}> = ({x = 540, y = 1250, s = 1, debut = 0, duree = 1.2, vivant = true, largeur = 1300, couleur = '#4f8fba'}) => {
-	const n = Math.ceil(largeur / 160) + 3;
-	const ligne = (dy: number, a: number) => `M ${-largeur / 2 - 320} ${dy} ` + Array.from({length: n}, () => `q 40 ${-a} 80 0 t 80 0`).join(' ');
-	const zone = `M ${-largeur / 2 - 400} 0 L ${largeur / 2 + 400} 0 L ${largeur / 2 + 400} 400 L ${-largeur / 2 - 400} 400 Z`;
+	// elle ne sort jamais de la feuille
+	const g = Math.max(-largeur / 2, (78 - x) / s), d = Math.min(largeur / 2, (984 - x) / s), bas = Math.max(120, Math.min(400, (1536 - y) / s)), n = Math.max(2, Math.floor((d - g - 60) / 80)), a0 = (g + d) / 2 - n * 40, rangs = Math.max(2, Math.round((bas - 50) / 74));
+	const creux = (dy: number, a: number) => `M ${a0} ${dy} ` + Array.from({length: n}, (_, i) => `q 40 ${i % 2 ? a : -a} 80 0`).join(' '), lignes = Array.from({length: rangs}, (_, i) => ({dy: i * 74, a: 24 - (10 * i) / rangs, c: i ? mele(couleur, '#0a2744', (0.3 * (i - 1)) / rangs) : mele(couleur, '#ffffff', 0.28)}));
 	return (
-		<DessinDv x={x} y={y} s={s} debut={debut} duree={duree} ep={6} traits={[ligne(0, 22), ligne(60, 16), ligne(120, 12)]} lavis={[{d: zone, c: couleur, op: 0.55, depuis: [0, 0]}]}
-			vie={vivant ? (tv, k) => `translate(${((tv * 60) % 160) * k} 0)` : undefined} />
+		<DessinDv x={x} y={y} s={s} debut={debut} duree={duree} ep={6} cadre={[g, -46, d - g, bas + 46]} traits={lignes.map(({dy, a}) => creux(dy, a))} lavis={[{d: `${creux(0, 24)} L ${d + 60} 0 L ${d + 60} ${bas + 60} L ${g - 60} ${bas + 60} L ${g - 60} 0 Z`, c: couleur, op: 0.7}]}
+			releve={(tv, k) => lignes.map(({dy, a, c}, i) => { const q = vivant ? k : 0, h = Math.min(118, bas - dy); return (
+				<g key={i} data-bloc="10" transform={`translate(${secondes(q * 22 * Math.sin(tv * 1.5 + i * 2.1))} ${secondes(q * 5 * Math.cos(tv * 1.9 + i * 1.6))})`}>
+					<path d={`${creux(dy, a)} l 0 ${h - 24} q 0 24 -24 24 l ${48 - n * 80} 0 q -24 0 -24 -24 Z`} fill={c} />
+					<path d={creux(dy + 20, a)} fill="none" stroke="#ffffff" strokeOpacity={0.8} strokeWidth={6} strokeLinecap="round" data-argile="cordon" />
+				</g>); })} />
 	);
 };
 
 // --- un arbre rond (feuillage qui respire) ---
 export const ArbreDv: React.FC<Base> = ({x = 540, y = 1200, s = 1, debut = 0, duree = 1.4, vivant = true, couleur = '#5c9a4f'}) => {
-	const f = 'M -170 -300 C -230 -380 -180 -500 -80 -500 C -50 -590 80 -590 110 -500 C 210 -500 240 -380 180 -310 C 220 -230 140 -170 60 -200 C 20 -170 -60 -170 -90 -210 C -170 -190 -220 -250 -170 -300 Z';
-	const tr = 'M -30 0 C -24 -80 -26 -150 -30 -210 M 30 0 C 26 -80 28 -150 32 -210 M 0 -160 C 30 -190 60 -210 80 -240';
-	return <DessinDv x={x} y={y} s={s} debut={debut} duree={duree} ep={6} traits={[tr, f]} lavis={[{d: 'M -30 0 L -30 -210 L 32 -210 L 30 0 Z', c: '#7a5232'}, {d: f, c: couleur, op: 0.85}]} vie={vivant ? respirerDv(0, -350, 0.03, 0.5) : undefined} />;
+	const f = 'M -170 -300 C -230 -380 -180 -500 -80 -500 C -50 -590 80 -590 110 -500 C 210 -500 240 -380 180 -310 C 220 -230 140 -170 60 -200 C 20 -170 -60 -170 -90 -210 C -170 -190 -220 -250 -170 -300 Z', tr = 'M -34 0 C -24 -80 -26 -150 -40 -230 L 40 -230 C 26 -150 26 -80 34 0 Z';
+	const touffes: [string, string][] = [[ovaleDv(-86, -400, 82, 72), mele(couleur, '#ffffff', 0.16)], [ovaleDv(70, -440, 92, 78), mele(couleur, '#ffffff', 0.24)], [ovaleDv(30, -300, 96, 66), mele(couleur, '#ffffff', 0.08)]];
+	return <DessinDv x={x} y={y} s={s} debut={debut} duree={duree} ep={6} traits={[tr, f, ...touffes.map(([d]) => ({d, ep: 4})), {d: 'M -8 -20 C -4 -80 -6 -130 -2 -180', ep: 4}]} lavis={[{d: tr, c: '#7a5232'}, {d: f, c: couleur}, ...touffes.map(([d, c]) => ({d, c}))]} vie={vivant ? respirerDv(0, -350, 0.03, 0.5) : undefined} />;
 };
 
 // --- une fleur (qui se balance) ---
@@ -559,16 +502,17 @@ export const rotD = (d: string, deg: number, cx = 0, cy = 0) => {
 
 // --- une maison, un bateau, la lune, une étoile, un cadre ovale ---
 export const MaisonDv: React.FC<Base> = ({x = 540, y = 1200, s = 1, debut = 0, duree = 1.4, couleur = '#e9c9a0'}) => {
-	const murs = 'M -200 0 L -200 -260 L 200 -260 L 200 0 Z', toit = 'M -240 -250 L 0 -440 L 240 -250 Z';
-	return <DessinDv x={x} y={y} s={s} debut={debut} duree={duree} ep={6} traits={[murs, toit, 'M -40 0 L -40 -130 L 40 -130 L 40 0', 'M -160 -200 L -80 -200 L -80 -130 L -160 -130 Z', 'M 80 -200 L 160 -200 L 160 -130 L 80 -130 Z']} lavis={[{d: murs, c: couleur}, {d: toit, c: '#b5562b'}, {d: 'M -40 0 L -40 -130 L 40 -130 L 40 0 Z', c: '#6b4a2f'}]} />;
+	const murs = 'M -200 0 L -200 -260 L 200 -260 L 200 0 Z', toit = 'M -240 -250 L 0 -440 L 240 -250 Z', porte = 'M -42 0 L -42 -120 C -42 -160 42 -160 42 -120 L 42 0 Z', cheminee = 'M 96 -340 L 96 -440 L 150 -440 L 150 -300 Z', vitre = (a: number) => `M ${a} -205 L ${a + 84} -205 L ${a + 84} -125 L ${a} -125 Z`, croix = (a: number) => `M ${a + 42} -205 L ${a + 42} -125 M ${a} -165 L ${a + 84} -165`;
+	const tuiles = [0, 1, 2].map((i) => { const y0 = -282 - i * 46, l = 200 - i * 58, n = 7 - i * 2; return `M ${-l} ${y0} ` + Array.from({length: n}, () => `q ${l / n} 26 ${(2 * l) / n} 0`).join(' '); });
+	return <DessinDv x={x} y={y} s={s} debut={debut} duree={duree} ep={6} traits={[murs, cheminee, toit, porte, vitre(-166), vitre(82), ...[-166, 82].map((a) => ({d: croix(a), ep: 4, c: '#fbf6ea'})), ...tuiles.map((d) => ({d, ep: 5, c: '#7f3317'}))]} lavis={[{d: cheminee, c: '#a8674a'}, {d: murs, c: couleur}, {d: toit, c: '#b5562b'}, {d: porte, c: '#2f6b7a'}, {d: ovaleDv(24, -66, 6, 6), c: '#f3c969'}, {d: vitre(-166), c: '#a9d8ea'}, {d: vitre(82), c: '#a9d8ea'}]} />;
 };
 export const BateauDv: React.FC<Base> = ({x = 540, y = 1200, s = 1, debut = 0, duree = 1.2, vivant = true, couleur = '#c4472f'}) => {
-	const coque = 'M -220 -40 L 220 -40 L 160 40 L -160 40 Z', voile = 'M 10 -60 L 10 -360 L 190 -70 Z';
-	return <DessinDv x={x} y={y} s={s} debut={debut} duree={duree} ep={6} traits={[coque, 'M 0 -40 L 0 -380', voile, 'M -10 -80 L -10 -300 L -170 -80 Z']} lavis={[{d: coque, c: couleur}, {d: voile, c: '#f6efe2'}, {d: 'M -10 -80 L -10 -300 L -170 -80 Z', c: '#f6efe2'}]} vie={vivant ? ensembleDv(balancerDv(0, 0, 3, 0.4), flotterDv(8, 0.5)) : undefined} />;
+	const coque = 'M -230 -44 C -120 -30 120 -30 236 -52 C 220 10 190 40 160 46 L -160 46 C -200 30 -220 0 -230 -44 Z', bande = 'M -214 0 C -110 16 110 16 216 -6 L 202 14 C 110 32 -110 32 -204 18 Z', voile = 'M 12 -64 L 12 -366 C 90 -270 150 -160 196 -74 Z', foc = 'M -12 -84 L -12 -310 C -70 -240 -130 -150 -174 -84 Z', fanion = 'M 2 -396 L 62 -380 L 2 -362 Z';
+	return <DessinDv x={x} y={y} s={s} debut={debut} duree={duree} ep={6} traits={[coque, {d: 'M 0 -40 L 0 -400', ep: 12, c: '#6b4a2f'}, voile, foc, fanion, {d: 'M 14 -190 L 128 -190 M 14 -270 L 78 -270', ep: 4}]} lavis={[{d: voile, c: '#f6efe2'}, {d: foc, c: '#ecdcc0'}, {d: fanion, c: couleur}, {d: coque, c: couleur}, {d: bande, c: '#f6efe2'}]} vie={vivant ? ensembleDv(balancerDv(0, 0, 3, 0.4), flotterDv(8, 0.5)) : undefined} />;
 };
 export const LuneDv: React.FC<Base> = ({x = 800, y = 420, s = 1, debut = 0, duree = 0.9}) => {
-	const l = 'M 40 -100 C -40 -90 -90 -20 -70 50 C -50 110 20 130 70 100 C 0 90 -30 30 -20 -20 C -10 -60 10 -90 40 -100 Z';
-	return <DessinDv x={x} y={y} s={s} debut={debut} duree={duree} ep={6} traits={[l]} lavis={[{d: l, c: '#f3d77a'}]} vie={flotterDv(6, 0.3)} />;
+	const l = 'M 40 -100 C -40 -90 -90 -20 -70 50 C -50 110 20 130 70 100 C 0 90 -30 30 -20 -20 C -10 -60 10 -90 40 -100 Z', trous = [ovaleDv(-48, 6, 11, 14), ovaleDv(-30, 58, 13, 11), ovaleDv(-24, -46, 9, 11)];
+	return <DessinDv x={x} y={y} s={s} debut={debut} duree={duree} ep={6} traits={[l, ...trous.map((d) => ({d, ep: 4}))]} lavis={[{d: l, c: '#f3d77a'}, ...trous.map((d) => ({d, c: '#d9b04c'}))]} vie={flotterDv(6, 0.3)} />;
 };
 export const EtoileDv: React.FC<Base> = ({x = 540, y = 400, s = 1, debut = 0, duree = 0.6}) => {
 	const e = 'M 0 -60 L 16 -18 L 60 -18 L 24 8 L 38 52 L 0 26 L -38 52 L -24 8 L -60 -18 L -16 -18 Z';
@@ -614,17 +558,48 @@ export const FlecheDv: React.FC<{de: [number, number]; a: [number, number]; debu
 	return <DessinDv debut={debut} duree={duree} ep={ep} encre={couleur} plume={false} traits={[`M ${de[0]} ${de[1]} Q ${cx} ${cy} ${a[0]} ${a[1]}`, `M ${p1[0]} ${p1[1]} L ${a[0]} ${a[1]} L ${p2[0]} ${p2[1]}`]} />;
 };
 
-/** l'interrogation ou l'exclamation tracée en grand */
-export const SigneDv: React.FC<Base & {signe?: '?' | '!'}> = ({x = 540, y = 700, s = 1, debut = 0, duree = 0.8, signe = '?', couleur}) => (
-	<DessinDv x={x} y={y} s={s} debut={debut} duree={duree} ep={16} encre={couleur}
-		traits={signe === '?' ? ['M -70 -120 C -70 -200 70 -200 70 -120 C 70 -60 0 -50 0 10 L 0 40', ovaleDv(0, 100, 6, 6)] : ['M 0 -190 L 0 30', ovaleDv(0, 100, 6, 6)]}
-		vie={(tv, k) => `rotate(${k * 6 * Math.sin(tv * 3)})`} />
-);
+/** le contour d'une ligne épaissie (une lettre, une route, une rivière, un tuyau) : un chemin fermé aux bouts ronds, à tracer et à colorer comme n'importe quelle forme */
+export const epaissirDv = (d: string, largeur = 44): string => {
+	const L = mesurerDv(d).L, n = Math.max(2, Math.round(L / Math.max(8, largeur * 0.32))), r = largeur / 2, P = Array.from({length: n + 1}, (_, i) => pointDv(d, i / n)), q = (v: number) => v.toFixed(1);
+	const cote = (e: number) => P.map(([x, y, a]): [number, number] => [x + Math.sin(a) * r * e, y - Math.cos(a) * r * e]), A = cote(1), B = cote(-1).reverse();
+	return `M ${A.map(([x, y]) => `${q(x)} ${q(y)}`).join(' L ')} A ${r} ${r} 0 0 1 ${q(B[0][0])} ${q(B[0][1])} L ${B.map(([x, y]) => `${q(x)} ${q(y)}`).join(' L ')} A ${r} ${r} 0 0 1 ${q(A[0][0])} ${q(A[0][1])} Z`;
+};
+/** l'interrogation ou l'exclamation en grand */
+const TIGES = {'?': 'M -72 -112 C -72 -204 76 -204 74 -112 C 72 -52 0 -48 0 30', '!': 'M 0 -190 L 0 30'}, POINT_DV = ovaleDv(0, 102, 27, 27);
+export const SigneDv: React.FC<Base & {signe?: '?' | '!'}> = ({x = 540, y = 700, s = 1, debut = 0, duree = 0.8, signe = '?', couleur}) => {
+	const pap = usePapierDv(), c = couleur || pap.accent, tige = useMemo(() => epaissirDv(TIGES[signe] || TIGES['?'], 48), [signe]);
+	return <DessinDv x={x} y={y} s={s} debut={debut} duree={duree} ep={6} traits={[tige, POINT_DV]} lavis={[{d: tige, c}, {d: POINT_DV, c}]} vie={(tv, k) => `rotate(${k * 6 * Math.sin(tv * 3)})`} />;
+};
+
+/** (vidéos d'avant 3.34) une plume posée à la main : sa pointe en `x, y`. Dans une page, l'artiste tient déjà son crayon, son pinceau ou sa plume tout seul */
+export const PlumeDv: React.FC<{x: number; y: number; s?: number; op?: number; nuit?: boolean}> = ({x, y, s = 1, op = 1, nuit}) => {
+	const nom = `ast-dv_${nuit ? 'blanc' : 'plume'}`, F = PIECES[nom], k = (100 / F.k!) * s;
+	return op > 0 ? <image data-argile="plat" href={staticFile(`objets/${nom}.webp`)} x={x - F.o![0] * k} y={y - F.o![1] * k} width={F.l * k} height={F.h * k} opacity={op} /> : null;
+};
+/** (vidéos d'avant 3.34) l'encre qui tremble était un filtre ; aujourd'hui le crayon a son propre grain (croquis.ts) */
+export const encreDv = (_d: string, _ep: number, _id: string, _t?: number): {def: React.ReactNode; filter?: string} => ({def: null});
+
+/** un calendrier : `jours` cases, barrées une à une au crayon rouge entre les secondes `coche` = [début, fin] (un mois, une semaine, quarante jours) */
+export const CalendrierDv: React.FC<Base & {jours?: number; coche?: [number, number]}> = ({x = 540, y = 900, s = 1, rot = 0, debut = 0, duree = 0.7, couleur = '#c4472f', jours = 30, coche}) => {
+	const t = useTA(), pap = usePapierDv(), col = jours <= 7 ? jours : jours <= 12 ? 4 : jours <= 31 ? 6 : 8, lig = Math.ceil(jours / col), l = col * 88 + 56, h = lig * 88 + 158, g = -l / 2, d = l / 2, haut = -h / 2, bas = h / 2;
+	const cases = Array.from({length: jours}, (_, i): [number, number] => [g + 72 + (i % col) * 88, haut + 172 + Math.floor(i / col) * 88]), n = coche ? Math.floor(entreA(t, coche[0], coche[1], 0, jours, Easing.linear)) : 0;
+	return (
+		<>
+			<CroquisDv x={x} y={y} s={s} rot={rot} debut={debut} duree={duree} couleur={0.5} vivantA={debut + duree + 0.4}>
+				<path d={`M${g} ${haut + 44}Q${g} ${haut} ${g + 44} ${haut}H${d - 44}Q${d} ${haut} ${d} ${haut + 44}V${bas - 40}Q${d} ${bas} ${d - 40} ${bas}H${g + 40}Q${g} ${bas} ${g} ${bas - 40}Z`} fill="#fffaf0" />
+				<path d={`M${g} ${haut + 100}V${haut + 44}Q${g} ${haut} ${g + 44} ${haut}H${d - 44}Q${d} ${haut} ${d} ${haut + 44}V${haut + 100}Z`} fill={couleur} />
+				{[-0.28, 0.28].map((v) => <rect key={v} x={v * l - 15} y={haut - 40} width={30} height={82} rx={15} fill="#3c4356" />)}
+				{cases.map(([a, b], i) => <rect key={i} x={a - 34} y={b - 34} width={68} height={68} rx={14} fill="#d5dfec" />)}
+			</CroquisDv>
+			{n > 0 && <g transform={`translate(${x} ${y}) rotate(${rot}) translate(-5 -13) scale(${1.03 * s})`} stroke={pap.nuit ? '#e5593c' : '#c4311a'} strokeWidth={10} strokeLinecap="round" fill="none">{cases.slice(0, n).map(([a, b], i) => <path key={i} d="M-19 -19L19 19M19 -19L-19 19" transform={`translate(${a} ${b}) rotate(${(hasard(i) - 0.5) * 16})`} />)}</g>}
+		</>
+	);
+};
 
 /** utile pour un plan : un mot ou un chiffre qui « tombe » sur la page et rebondit, écrit à la main */
 export const TamponDv: React.FC<{x: number; y: number; texte: string; debut?: number; taille?: number; couleur?: string; rot?: number}> = ({x, y, texte, debut = 0, taille = 96, couleur, rot = -6}) => {
 	const t = useTA(), pap = usePapierDv();
 	const k = interpolate(t, [debut, debut + 0.25], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.back(2.2))});
 	if (k <= 0) return null;
-	return <text x={x} y={y} textAnchor="middle" transform={`rotate(${rot} ${x} ${y}) translate(${x} ${y}) scale(${0.4 + 0.6 * k}) translate(${-x} ${-y})`} opacity={k} style={{fontFamily: CALADEA, fontStyle: 'italic', fontWeight: 700, fontSize: taille, fill: couleur || pap.accent}}>{insec(texte)}</text>;
+	return <g transform={`translate(${x} ${y}) rotate(${rot}) scale(${0.4 + 0.6 * k})`} opacity={k} style={{fontFamily: CALADEA, fontStyle: 'italic', fontWeight: 700, fontSize: taille, fill: couleur || pap.accent}}>{texte.split('\n').map((l, i) => <text key={i} x={0} y={i * taille * 0.94} textAnchor="middle">{insec(l)}</text>)}</g>;
 };

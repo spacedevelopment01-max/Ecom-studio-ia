@@ -404,8 +404,8 @@ print('pays' in v.GENRES_DEVINETTE, 'saint' in v.GENRES_DEVINETTE)
 describe("Après le juge de l'essai « Le dessin qui prend vie »", () => {
   it("les sous-titres du dessin qui prend vie se lisent sur le papier clair", () => {
     const f = lire("moteur/src/formats/dessinvie.tsx");
-    expect(f).toContain("background: pap.nuit ? 'rgba(6,10,20,.62)' : 'rgba(255,252,244,.82)'");
-    expect(f).toContain("opacity: vu ? 1 : 0.6,");
+    expect(f).toContain("background: pap.nuit ? '#2f3a4f' : '#fffaf0'");   // 3.34 : une vraie bande de papier, pleine (son contraste est mesuré à l'écran : clap-334-dessinvie)
+    expect(f).toContain("opacity: vu ? 1 : 0.6}");
   });
   it("la recette garde les leçons du juge", () => {
     const r = lire("recettes/styles/dessinvie.md");
