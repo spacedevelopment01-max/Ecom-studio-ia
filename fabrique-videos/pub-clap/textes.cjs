@@ -1,0 +1,6 @@
+/* Les textes du film, sur fond transparent, une image de film par fichier.  node textes.cjs <dossier> [images séparées par des virgules | première-dernière] */
+const {chromium} = require('playwright'), fs = require('fs'), path = require('path');
+(async () => { const [D, L = '0-941'] = process.argv.slice(2), n = await chromium.launch({args: ['--allow-file-access-from-files']}), [a, z] = L.split('-').map(Number), I = L.includes('-') ? Array.from({length: z - a + 1}, (_, i) => a + i) : L.split(',').map(Number); fs.mkdirSync(D, {recursive: true});
+	const lot = async (J) => { const p = await n.newPage({viewport: {width: 1080, height: 1920}}); await p.goto('file://' + path.join(__dirname, 'textes.html')); await p.evaluate((d) => { D = d; return Promise.all(['400 40px Bri', '700 40px Ins', '400 40px Int'].map((f) => document.fonts.load(f, 'é…'))); }, JSON.parse(fs.readFileSync(path.join(__dirname, 'textes.json'), 'utf8')));
+		for (const i of J) { const f = path.join(D, String(i).padStart(4, '0') + '.png'), v = await p.evaluate((t) => image(t), i / 30); if (v) await p.screenshot({path: f, omitBackground: true}); else if (fs.existsSync(f)) fs.unlinkSync(f); } await p.close(); };
+	await Promise.all([0, 1].map((k) => lot(I.filter((_, j) => j % 2 === k)))); await n.close(); })();

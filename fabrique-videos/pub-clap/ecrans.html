@@ -1,0 +1,29 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><style>
+@font-face{font-family:Bri;font-weight:800;src:url(../kit/moteur/public/polices/Bricolage-800.ttf)}@font-face{font-family:Ins;font-weight:400;src:url(../kit/moteur/public/polices/Instrument-400.ttf)}@font-face{font-family:Ins;font-weight:700;src:url(../kit/moteur/public/polices/Instrument-700.ttf)}
+*{box-sizing:border-box;margin:0}body{background:#000;overflow:hidden}
+#o{position:absolute;left:0;top:0;width:1600px;height:1000px;background:#0c1130;color:#fff;font-family:Ins;overflow:hidden}
+#o .haut{position:absolute;left:64px;top:52px;display:flex;align-items:center;gap:20px;font:800 44px Bri}#o .haut img{width:66px}
+#mot{position:absolute;left:0;right:0;top:330px;text-align:center;font:800 168px/1 Bri;letter-spacing:-.035em}
+#txt{position:absolute;left:150px;right:120px;top:270px;font:800 118px/1.16 Bri;letter-spacing:-.025em}#txt i{display:inline-block;width:12px;height:112px;background:#ffcb2e;vertical-align:-14px;margin-left:10px}
+#pas{position:absolute;left:0;right:0;bottom:118px;display:flex;justify-content:center;gap:26px}#pas b{display:flex;align-items:center;gap:16px;height:84px;padding:0 34px;border-radius:42px;background:#1a2150;color:#8f9ad0;font:700 36px Ins}#pas b.fait{background:#1c2a52;color:#fff}#pas b.la{background:#ffcb2e;color:#10143a}
+#logo{position:absolute;left:0;top:0;width:1600px;height:1000px;display:flex;align-items:center;justify-content:center}
+#t{position:absolute;left:0;top:0;width:780px;height:1710px;background:#000;color:#fff;font-family:Ins;overflow:hidden;display:none}#t video,#t canvas,#t #fil{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#t .bas{position:absolute;left:44px;bottom:120px;width:560px;text-shadow:0 2px 14px rgba(0,0,0,.6)}#t .bas b{font:700 42px Ins}#t .bas p{font:400 36px/1.35 Ins;margin-top:10px}
+#t .cote{position:absolute;right:34px;bottom:150px;display:flex;flex-direction:column;gap:44px;align-items:center}#t .cote svg{width:76px;height:76px;filter:drop-shadow(0 2px 8px rgba(0,0,0,.5))}
+#t .ruban{position:absolute;left:50%;top:60px;transform:translateX(-50%);height:92px;padding:0 40px 0 34px;border-radius:46px;background:#fff;color:#10143a;font:700 40px Ins;display:flex;align-items:center;gap:20px;white-space:nowrap}#t .ruban i{width:26px;height:26px;border-radius:50%;background:#19b26b}
+</style><body><div id="o"><div class="haut"><img src="../kit/app/images/clap-192.png">Clap</div><div id="mot"></div><div id="txt"></div><div id="pas"></div><div id="logo"></div></div>
+<div id="t"><img id="fil"><div class="cote"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 21s-8.5-5.3-8.5-11.4A4.9 4.9 0 0 1 12 6.6a4.9 4.9 0 0 1 8.5 3C20.500 15.700 12 21 12 21z"/></svg><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 3C6.500 3 2.500 6.600 2.500 11c0 2.500 1.300 4.700 3.400 6.200L5.200 21l4-2c.9.2 1.800.3 2.800.3 5.500 0 9.500-3.700 9.500-8.300S17.500 3 12 3z"/></svg><svg viewBox="0 0 24 24" fill="#fff"><path d="M13.500 4v4.300C7 9 3.800 13 3 19c2.500-3.500 5.800-5.200 10.500-5.200V18L21.500 11z"/></svg></div><div class="bas"><b>@ta_chaine</b><p>Trois gardiens de phare, jamais retrouvés…</p></div><div class="ruban"><i></i>En ligne</div></div>
+<script>
+const PAS=['Histoire','Vérification','Écriture','Voix','Montage'],PHRASE='Trois gardiens de phare se sont volatilisés…';
+const el=(i)=>document.getElementById(i),ease=(x)=>{x=Math.max(0,Math.min(1,x));return 1-Math.pow(1-x,3)},ressort=(x)=>x<=0?0:1-Math.exp(-7*x)*Math.cos(11*x);
+function clapet(s,a){ // le logo de Clap, dessiné ici pour que le clapet bouge (a = angle ouvert)
+  const r=(y,rot)=>`<g transform="rotate(${rot} 34 ${y+20})"><clipPath id="c${y}"><rect x="26" y="${y}" width="150" height="28" rx="5"/></clipPath><rect x="26" y="${y}" width="150" height="28" rx="5" fill="#141838"/><g clip-path="url(#c${y})" fill="#fff">${[0,1,2,3,4,5].map(k=>`<path d="M${22+k*30} ${y+28}l16-28h14l-16 28z"/>`).join('')}</g></g>`;
+  return `<svg width="${s}" height="${s}" viewBox="0 0 200 200"><defs><linearGradient id="j" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd545"/><stop offset="1" stop-color="#ff9f1c"/></linearGradient></defs><rect width="200" height="200" rx="44" fill="url(#j)"/><rect x="33" y="66" width="130" height="96" rx="9" fill="#141838"/><path d="M80 99v52l49-26z" fill="#ffcb2e"/><g transform="translate(6.5 38) scale(.9)">${r(30,0)}</g><g transform="translate(6.5 9) scale(.9)">${r(30,-a)}</g></svg>`}
+function ecran(etat,t,plus){ el('o').style.display='';el('t').style.display='none';
+  const L=etat==='logo';el('logo').style.display=L?'':'none';for(const i of ['mot','txt','pas'])el(i).style.display=L?'none':'';document.querySelector('.haut').style.display=L?'none':'';
+  if(L){const k=ressort(t*1.5),a=t<.42?17*ease(t/.3):17*(1-ease((t-.42)/.12));el('logo').innerHTML=`<div style="transform:scale(${(.72+.28*k).toFixed(3)});opacity:${ease(t/.12)}">${clapet(430,a)}</div>`;document.getElementById('o').style.background='#0c1130';return}
+  const n={histoire:0,verif:1,ecrit:2,voix:3,monte:4,fini:5}[etat];el('pas').innerHTML=PAS.map((p,i)=>`<b class="${i<n?'fait':i===n?'la':''}">${i<n?'✓ ':''}${p}</b>`).join('');
+  el('mot').style.display=etat==='ecrit'?'none':'';el('txt').style.display=etat==='ecrit'?'':'none';
+  if(etat==='ecrit'){const c=Math.floor(plus*PHRASE.length);el('txt').innerHTML=PHRASE.slice(0,c)+'<i></i>'}else el('mot').textContent={histoire:'Je cherche',verif:'Je vérifie',voix:'Je raconte',monte:'Je monte',fini:'C’est prêt'}[etat]}
+function tel(t,img){el('o').style.display='none';el('t').style.display='block';const r=document.querySelector('.ruban');r.style.transform=`translateX(-50%) scale(${ressort((t-.35)*1.6).toFixed(3)})`;return new Promise((ok)=>{const f=el('fil');f.onload=ok;f.src=img})}
+</script></body></html>
