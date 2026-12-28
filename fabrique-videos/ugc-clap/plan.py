@@ -10,10 +10,13 @@ VISAGE = [('T’as envie de faire|*des vidéos*,|mais pas de montrer|*ta tête* 
     ('Toi, tu choisis juste|*les thèmes*|et *les styles*', .60), ('Les idées,|il les trouve *tout seul* !', .42), ('Et après, il fait|*l’histoire*,|*les images*,|*la voix*|et *le montage*', .26), ('Ça s’appelle *Clap*|Ça s’installe *sur ton ordi*|et ça se paie|*une seule fois*', .26), ('Tu commencerais|*par quoi*, toi ?|*Un quiz*,|ou un truc|*qui fait peur* ?', .10)]
 PILOTE = [('T’as lancé *ta chaîne*|à fond,|et t’as *tout lâché*|au bout de *trois vidéos* ?', .36), ('*Normal !*|Trouver *l’idée*,|*écrire*,|*enregistrer*,|*monter*,|et le lendemain,|faut *tout recommencer* !', .26), ('Ben, y’a *un logiciel*|qui *s’en occupe* !|Ça s’appelle|*Clap* !', .26),
     ('T’allumes *Pilote*,|et *chaque jour*,|il trouve *l’idée*,|il fait *la vidéo*,|il *la vérifie*,|et il *la publie* !', .30), ('Toi, tu laisses|*ton ordi allumé*,|et tu finis|*ton croissant* !', .60), ('Et toi,|t’as lâché au bout|de *combien de vidéos* ?', .10)]
+TRAIN = [('Ces *quatre vidéos*,|*laquelle* tu regardes|*jusqu’au bout* ?', .26), ('La première, c’est *un quiz*|La deuxième, *une histoire qui fait peur*|La troisième, *une course de couleurs*|Et la quatrième, *un dessin animé* !', .24), ('Eh ben *les quatre*,|c’est *le même logiciel*|qui les a faites !', .30),
+    ('Il connaît *37 styles*|différents !|Toi, t’en choisis *un*,|tu choisis *ton thème*,|et lui, il fait|*tout le reste* !', .50), ('Ça s’appelle *Clap*|Ça s’installe *sur ton ordi*|et ça se paie|*une seule fois*', .26), ('Alors,|t’as choisi *laquelle* ?|*La 1*,|*la 2*,|*la 3*,|ou *la 4* ?', .10)]
 THEMES, STYLES = (.50, .82, 1.14), (.26, .52, .78)   # les instants où l'on coche, dans la deuxième vidéo
+STYLE_T, THEME_T = (.30, .52, .74), (.30, .55, .80)   # et dans la quatrième
 CROC, CLIC_PILOTE = (-.42, .10, .62), .34   # les bouchées dans le croissant ; l'interrupteur
 def ENCRE(P): d = lambda k, j=0: P[k]['groupes'][j]['debut']; return [(d(0, 1), 0, .3), *[(d(0, 1) + .30 + x, 0, .2) for x in (.0, .22, .44)], (d(0, 2) + .05, .1, .4), (d(0, 3) + .3, .2, .5), *[(d(1, j), .1 * j, .4) for j in (1, 2, 3, 4)], (d(1, 6), .2, .6)]
-TEXTES = {'clair': (PHRASES, 5, EXTRAIT), 'visage': (VISAGE, 4, 3.16), 'pilote': (PILOTE, None, 0)}   # le texte, la phrase que suit l'extrait, sa durée
+TEXTES = {'clair': (PHRASES, 5, EXTRAIT), 'visage': (VISAGE, 4, 3.16), 'pilote': (PILOTE, None, 0), 'train': (TRAIN, None, 0)}   # le texte, la phrase que suit l'extrait, sa durée
 nu = lambda m: re.sub(r'[^a-z0-9]', '', unicodedata.normalize('NFD', m.lower().replace('œ', 'oe')).encode('ascii', 'ignore').decode())
 def aligner(M, W):
     """les mots écrits, au temps des mots entendus : si l'oreille automatique colle ou écorche deux mots (« chats font » → « chaffons »), on partage leur temps"""
@@ -49,6 +52,7 @@ def plan(dossier, vitesse=1.0, texte='clair'):
     d = lambda k, j=0: P[k]['groupes'][j]['debut']; sons = None
     if texte == 'visage': sons = [*[('passage-1', x, .07, 0, .45) for x in (P[1]['debut'] - .10, P[2]['debut'] - .12, P[3]['debut'] - .12, d(9, 2) - .14, d(9, 3) - .10)], *[('souris-1', P[5]['debut'] + x - .10, .22, 0, 0) for x in THEMES], *[('souris-1', d(5, 2) + x - .10, .22, 0, 0) for x in STYLES], ('souris-1', d(6, 1) + .10, .30, 0, 0)]
     if texte == 'pilote': m = d(4, 3); sons = [*[('stylo-1', x, .085, de, dur) for x, de, dur in ENCRE(P)], ('papier-froisse-1', P[1]['debut'] - .16, .10, 0, .35), ('interrupteur-1', d(3, 0) + CLIC_PILOTE - .03, .42, 0, 0), *[q for i, x in enumerate(CROC) for q in (('salade-coupe-1', m + x - .02, .20, .19, .14), ('pas-feuilles-1', m + x - .01, .26, (.08, .58, 2.47)[i], .30))]]
+    if texte == 'train': sons = [*[('passage-1', x, .075, 0, .45) for x in (d(1, 0) - .10, d(1, 1) - .14, d(1, 2) - .14, d(1, 3) - .14, P[3]['debut'] - .08)], *[('souris-1', d(3, 2) - .06 + x - .04, .22, 0, 0) for x in STYLE_T], *[('souris-1', d(3, 3) - .05 + x - .04, .22, 0, 0) for x in THEME_T], *[('pop-2', d(5, j) - .05, .10, 0, 0) for j in (2, 3, 4, 5)]]
     return {**({'sons': sons} if sons else {}), 'phrases': P, 'extrait': None if KX is None else [round(P[KX]['fin'] + .10, 3), round(P[KX]['fin'] + .10 + EXTRAIT, 3)], 'duree': round(P[-1]['fin'] + FIN, 3), 'vitesse': vitesse}
 if __name__ == '__main__':
     R = plan(sys.argv[1], float(sys.argv[2]) if len(sys.argv) > 2 else 1.0, sys.argv[4] if len(sys.argv) > 4 else 'clair')

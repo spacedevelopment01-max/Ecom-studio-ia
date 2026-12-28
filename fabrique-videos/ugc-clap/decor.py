@@ -52,6 +52,7 @@ ANGLES = {   # d'où l'on filme, ce qu'on regarde, la focale (26 = le grand-angl
     'large': ((.95, -5.3, 3.9), (.12, .45, 1.05), 26), 'pres': ((-.5, -1.75, 2.45), (-.08, 1.0, 1.02), 26), 'cote': ((1.7, -2.6, 2.2), (.25, 1.0, 1.15), 26),
     'tasse': ((2.0, -3.3, 2.0), (2.25, .1, .60), 34), 'tel': ((.1, -3.3, 1.9), (.12, -.2, .72), 30), 'fin': ((-1.3, -4.6, 3.3), (.2, .5, 1.0), 26),
     'matin-large': ((.75, -5.7, 4.3), (.55, .55, .75), 26), 'matin-carnet': ((.95, -3.55, 3.2), (1.06, -1.35, .0), 28), 'matin-pres': ((-.45, -.85, 2.45), (-.97, 2.3, 1.05), 26), 'matin-croissant': ((3.45, -3.6, 1.95), (2.55, .45, .52), 32), 'matin-tel': ((1.75, -1.75, 1.75), (1.86, 1.35, .80), 34),
+    'train-tel': ((1.62, -2.45, 1.42), (1.34, .10, 1.02), 38), 'train-large': ((1.25, -4.9, 2.75), (.42, .55, 1.62), 26), 'train-pres': ((-.45, -.85, 2.45), (-.97, 2.3, 1.05), 26),
     'soir-anneau': ((-.75, -4.9, 3.0), (-.95, .5, 2.62), 26), 'soir-tel': ((-.92, -2.95, 2.98), (-1.14, -.75, 2.74), 40), 'soir-ordi': ((1.0, -4.2, 3.2), (1.75, 1.6, 1.25), 26), 'soir-pres': ((1.35, -1.5, 2.45), (1.95, 1.7, 1.05), 26)}
 def coins(o, l, h):
     """les quatre coins de l'écran dans la pièce : haut gauche, haut droite, bas droite, bas gauche"""
@@ -146,16 +147,59 @@ def jour():
     for y in (-11.5, -6.9, -2.2, 2.6): poser(boite(.3, .5, 16, .03), 9.5, y, 6, m=b)
     for z in (3.2, 7.6, 12.5): poser(boite(.3, 18, .5, .03), 9.5, -4, z, m=b)
     aire(8, -3, 6.5, 170, 7, '#fff0d8', (0, 0, .6), taille_y=8); aire(-6, -7, 8, 80, 8, '#dfeaff', (0, 0, .4)); aire(0, -9, 5, 40, 8, '#ffffff', (0, 1, 1))
+def casque(x, y, rz, c):
+    """un casque audio posé à plat : l'arceau rembourré et deux coques"""
+    v = P.vide(x, y, 0, rz=rz); m, n = matiere('casque', c, .38, vernis=.35), matiere('mousse', '#26282d', .75); O = []
+    cu = bpy.data.curves.new('arceau', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = .075; cu.bevel_resolution = 8; sp = cu.splines.new('NURBS'); pts = [(-.78, -.30, .24), (-.80, .15, .22), (-.62, .72, .17), (0, 1.02, .13), (.62, .72, .17), (.80, .15, .22), (.78, -.30, .24)]; sp.points.add(len(pts) - 1); sp.use_endpoint_u = True; sp.order_u = 4
+    for a, q in zip(sp.points, pts): a.co = (*q, 1)
+    o = bpy.data.objects.new('arceau', cu); bpy.context.scene.collection.objects.link(o); cu.materials.append(m); o.scale = (1, 1, 1.0); O.append(o)
+    for s_ in (-1, 1):
+        for r_, h_, d_, k in ((.40, .17, .0, m), (.38, .16, -.13, n), (.25, .19, .015, matiere('rond', '#f4f1ea', .3))): q = brut_(cylindre(r_, h_, .05), k); q.rotation_euler = (0, R(90 - s_ * 62), 0); q.location = (s_ * (.80 + d_), -.42, .36 + d_ * .4); O.append(q)
+    P.attacher(O, v); return v
+def gobelet(x, y):
+    """un café à emporter : le carton, son manchon jaune, le couvercle"""
+    poser(brut_(tourner([(0, .0), (.30, .0), (.315, .02), (.415, 1.12), (.40, 1.13), (0, 1.12)]), matiere('carton', '#f3eee4', .55)), x, y, 0); poser(brut_(tourner([(.338, .26), (.35, .26), (.402, .84), (.390, .84)]), matiere('manchon', '#ffc91f', .6, bosse=(60, .03))), x, y, 0)
+    poser(brut_(tourner([(.425, 1.09), (.445, 1.10), (.445, 1.15), (.41, 1.17), (.39, 1.27), (.36, 1.285), (.33, 1.25), (0, 1.25)]), matiere('couvercle', '#2a2c31', .35, vernis=.3)), x, y, 0)
+def stratifie():
+    """la tablette du train : un plastique bleu-gris très finement moucheté"""
+    m = matiere('tablette', '#8fa4b0', .36, vernis=.22, bosse=(520, .02)); t = m.node_tree; N, L = t.nodes.new, t.links.new; g = N('ShaderNodeNewGeometry'); v = N('ShaderNodeTexVoronoi'); v.inputs['Scale'].default_value = 26; c = N('ShaderNodeValToRGB'); c.color_ramp.interpolation = 'CONSTANT'; c.color_ramp.elements[0].color = (*lin('#8fa4b0')[:3], 1); c.color_ramp.elements[1].position = .80; c.color_ramp.elements[1].color = (*lin('#a9bac4')[:3], 1); e = c.color_ramp.elements.new(.93); e.color = (*lin('#6d8390')[:3], 1); L(g.outputs['Position'], v.inputs['Vector']); L(v.outputs['Color'], c.inputs[0]); L(c.outputs[0], t.nodes['Principled BSDF'].inputs['Base Color']); return m
+def train():
+    """dans le train, à la table près de la fenêtre : dehors, rien (le vrai paysage est posé au montage, il défile)"""
+    paroi = matiere('paroi', '#dcdad4', .48, bosse=(420, .02)); joint = matiere('gomme', '#15161a', .55); alu = matiere('profil', '#c5c8cc', .28, metal=1.0)
+    T = [(-2.35, 5.0, 10.4, 7.9, .85), (9.75, 5.0, 10.4, 7.9, .85)]; w = plaque([(0, 4.0, 40, 14, .1), *T], .16, .07); w.data.materials.append(paroi); w.location.y = 3.55
+    for cx, cz, l, h, r_ in T: g = plaque([(cx, cz, l + .12, h + .12, r_ + .06), (cx, cz, l - .30, h - .30, r_ - .15)], .05, .035); g.data.materials.append(joint); g.location.y = 3.44
+    poser(boite(40, .34, .10, .04), 0, 3.24, .56, m=alu); fente = matiere('fente', '#3c3e43', .7)
+    for k in range(-34, 35): poser(boite(.20, .05, .035, .015), k * .30, 3.31, .28, m=fente)
+    # la patère sur le montant, entre les deux fenêtres
+    poser(boite(.34, .08, .62, .05), 3.70, 3.30, 3.9, m=alu); q = brut_(cylindre(.07, .34, .03), alu); q.rotation_euler = (R(90), 0, 0); q.location = (3.70, 3.14, 4.0)
+    t = P.arrondi(9.4, 7.2, .22, .55, .07, stratifie()); poser(t, .1, -.35, -.22); b = P.arrondi(9.52, 7.32, .12, .60, .05, matiere('chant', '#2b2f36', .6)); poser(b, .1, -.35, -.20)
+    p, e, o = P.ordinateur(None, 112); p.location = (-1.0, .75, 0); p.rotation_euler.z = R(9); P_alu(p); o.data.materials.clear(); o.data.materials.append(matiere('dalle', '#030405', .07, vernis=.5))
+    lum = o.copy(); lum.data = o.data.copy(); bpy.context.scene.collection.objects.link(lum); lum.data.materials.clear(); lum.data.materials.append(P.emission('halo', '#f3efe4', .8)); lum.location.y -= .002; lum.visible_camera = False; lum.visible_glossy = False
+    # la tablette se replie : une charnière et un joint ; un billet et des lunettes posés là
+    poser(boite(9.4, .035, .012, .004), .1, -2.02, .0, m=matiere('rainure', '#3a4046', .7)); [poser(boite(.42, .16, .02, .008), x, -2.02, .004, m=alu) for x in (-2.6, 2.7)]
+    b = P.arrondi(1.55, .74, .006, .05, .002, matiere('billet', '#fbfaf5', .7)); poser(b, -.55, -1.42, .002, rz=-17); c_, s_ = math.cos(R(-17)), math.sin(R(-17)); v_ = lambda u, v: (-.55 + u * c_ - v * s_, -1.42 + u * s_ + v * c_)
+    for u, v, l_, h_, k in ((-.60, 0, .24, .74, '#1f8a70'), (-.10, .20, .62, .10, '#23262b'), (-.16, .02, .50, .05, '#9aa0a6'), (-.20, -.10, .42, .05, '#9aa0a6'), (-.13, -.22, .56, .05, '#9aa0a6')): poser(boite(l_, h_, .004, .001), *v_(u, v), .008, rz=-17, m=matiere('encre' + k, k, .7))
+    for i in range(6):
+        for j in range(6):
+            if (i * 7 + j * 5 + i * j) % 3 != 1: poser(boite(.052, .052, .004, .001), *v_(.42 + i * .055, -.14 + j * .055), .008, rz=-17, m=matiere('code', '#17181b', .7))
+    essaie('round_spectacles', '1k', 1.35, -2.45, 0, rz=-24, e=9)
+    gobelet(1.62, .78); t, q2 = telephone(); t.rotation_euler = (R(-15), 0, R(-5)); t.location = (1.34, .10, .80); casque(2.85, -.50, 24, '#ef6a50')
+    return p, o, q2
+def dehors():
+    """le soleil arrive par la fenêtre, face à nous ; le grand ciel éclaire la table"""
+    l = bpy.data.lights.new('soleil', 'SUN'); l.energy = 6.5; l.angle = R(1.2); l.color = lin('#ffeccb'); o = bpy.data.objects.new('soleil', l); bpy.context.scene.collection.objects.link(o); o.rotation_euler = Vector((-.62, -1.0, -.92)).to_track_quat('-Z', 'Y').to_euler()
+    aire(-2, 10, 9, 1500, 14, '#d5e6ff', (0, 0, 1), taille_y=9); aire(2, -8, 7, 260, 8, '#fff4e6', (.5, 1, 1), taille_y=6)
 def photo(angle, sortie, pc=100, ech=160):
     s = reglage(ech, pc)
     if angle.startswith('soir'): ambiance('brown_photostudio_02', .10, 120); p, o, q = soir(); E = {'ordi': coins(o, 3.02, 1.888), 'tel': coins(q, .705, 1.545)}
     elif angle.startswith('matin'): angle, _, nb = angle.partition(':'); ambiance('brown_photostudio_02', .30, 60); jour(); s.view_settings.exposure = .12; p, o, q, c = matin(int(nb or 0)); E = {'ordi': coins(o, 3.02, 1.888), 'tel': coins(q, .705, 1.545), 'carnet': coins(c, *PAGE)}
+    elif angle.startswith('train'): ambiance('brown_photostudio_02', .30, 60); s.render.film_transparent = True; s.render.image_settings.color_mode = 'RGBA'; dehors(); p, o, q = train(); E = {'ordi': coins(o, 3.02, 1.888), 'tel': coins(q, .705, 1.545)}
     else: ambiance('brown_photostudio_02', .55, 120); soleil(); p, o = bureau(); E = {'ordi': coins(o, 3.02, 1.888)}
     if angle == 'tel':
         t, q = telephone(); t.rotation_euler = (R(-14), 0, R(5)); t.location = (.12, -1.55 + DY, .79); E['tel'] = coins(q, .705, 1.545)
         so = P.arrondi(.62, .5, .06, .1, .02, matiere('socle', '#2a2b30', .4)); so.location = (.12, -1.45 + DY, 0); d = P.arrondi(.5, .9, .05, .1, .02, matiere('socle', '#2a2b30', .4)); d.rotation_euler = (R(76), 0, R(5)); d.location = (.10, -1.44 + DY, .42)
     pos, vers, foc = ANGLES[angle]; pos, vers = ((a, b + DY, c) for a, b, c in (pos, vers)); c = camera(*pos, vers=vers, focale=foc / MARGE); c.data.sensor_width = 36; c.data.sensor_fit = 'AUTO'
-    d = (Vector(vers) - Vector(pos)).length; c.data.dof.use_dof = True; c.data.dof.focus_distance = d * {'tel': .55, 'soir-anneau': .78, 'matin-croissant': .60, 'soir-tel': .97}.get(angle, .92); c.data.dof.aperture_fstop = .9 if angle in ('tasse', 'tel', 'matin-croissant') else 1.1 if angle == 'soir-anneau' else 1.6
+    d = (Vector(vers) - Vector(pos)).length; c.data.dof.use_dof = True; c.data.dof.focus_distance = d * {'tel': .55, 'soir-anneau': .78, 'matin-croissant': .60, 'soir-tel': .97, 'train-tel': .97}.get(angle, .92); c.data.dof.aperture_fstop = .9 if angle in ('tasse', 'tel', 'matin-croissant', 'train-tel') else 1.1 if angle == 'soir-anneau' else 1.6
     entier = pathlib.Path(re.sub(r'-[123]$', '-0', sortie) + '.png'); bout = angle == 'matin-croissant' and sortie[-2:] in ('-1', '-2', '-3') and entier.exists(); X0, X1, Y0, Y1 = .10, 1.0, .42, .78   # une bouchée de plus : on ne recalcule que l'assiette
     if bout: s.render.use_border = True; s.render.use_crop_to_border = False; s.render.border_min_x, s.render.border_max_x, s.render.border_min_y, s.render.border_max_y = X0, X1, 1 - Y1, 1 - Y0
     rendre(f'{sortie}.png'); bpy.context.view_layer.update(); M = np.array(c.matrix_world); s.render.use_border = False
@@ -167,6 +211,6 @@ def photo(angle, sortie, pc=100, ech=160):
     bpy.context.view_layer.material_override = m; c.data.dof.use_dof = False; s.cycles.samples = 1; s.cycles.use_denoising = False; s.cycles.max_bounces = 0; s.view_settings.view_transform = 'Raw'; s.view_settings.look = 'None'; s.view_settings.exposure = 0; s.world.node_tree.nodes['Background'].inputs[1].default_value = 0; s.render.image_settings.file_format = 'OPEN_EXR'; s.render.image_settings.color_depth = '32'; s.render.filepath = f'{sortie}-z.exr'
     for l in [o for o in bpy.data.objects if o.type == 'LIGHT']: l.hide_render = True
     lum = [o for o in bpy.data.objects if o.visible_camera is False]; [setattr(o, 'hide_render', True) for o in lum]
-    bpy.ops.render.render(write_still=True); i = bpy.data.images.load(f'{sortie}-z.exr'); i.colorspace_settings.name = 'Non-Color'; w, h = i.size; z = np.empty(w * h * 4, np.float32); i.pixels.foreach_get(z); z = z.reshape(h, w, 4)[::-1, :, 0]; z[z <= 0] = 60; np.save(f'{sortie}-z.npy', z.astype(np.float32)); pathlib.Path(f'{sortie}-z.exr').unlink()
-    json.dump({'camera': M.tolist(), 'f': (foc / MARGE) / 36 * h, 'taille': [w, h], 'ecrans': E}, open(f'{sortie}.json', 'w')); print('profondeur', round(float(z.min()), 2), round(float(np.median(z)), 2))
+    bpy.ops.render.render(write_still=True); i = bpy.data.images.load(f'{sortie}-z.exr'); i.colorspace_settings.name = 'Non-Color'; w, h = i.size; z = np.empty(w * h * 4, np.float32); i.pixels.foreach_get(z); z = z.reshape(h, w, 4)[::-1, :, 0]; z[z <= 0] = 8.5 if angle.startswith('train') else 60; np.save(f'{sortie}-z.npy', z.astype(np.float32)); pathlib.Path(f'{sortie}-z.exr').unlink()
+    json.dump({'camera': M.tolist(), 'f': (foc / MARGE) / 36 * h, 'taille': [w, h], 'ecrans': E, **({'fenetre': True} if angle.startswith('train') else {})}, open(f'{sortie}.json', 'w')); print('profondeur', round(float(z.min()), 2), round(float(np.median(z)), 2))
 if __name__ == '__main__': photo(sys.argv[1], sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 100, int(sys.argv[4]) if len(sys.argv) > 4 else 160)
