@@ -58,15 +58,15 @@ def image(i):
         if t >= B[0]: im = ouvre(im, tel4(0, t), 0, (t - B[0]) / .26)
         for n in (1, 2, 3):
             if t >= B[n]: im = glisse(im, tel4(n, t - B[n]), (t - B[n]) / SW)
-        return tel(t, im, z, 3, vers=(0, 0, entre(t, [(0, .08), (B[0] + .35, .09)])), expo=entre(t, [(0, 1.06), (.4, 1.0)]))
+        return tel(t, im, z, 3, vers=(0, 0, entre(t, [(0, .09), (B[0] + .35, .115)])), expo=entre(t, [(0, 1.06), (.4, 1.0)]))
     if t < P[3]['debut'] - .06: a = P[2]['debut'] - .06; return large(t, 'p-fini', quatre(t - a + 1.0), entre(t, [(a, 1.42), (a + 2.6, 1.08)]), 9, vers=(entre(t, [(a, .30), (a + 2.4, 0)]), 0, entre(t, [(a, -.52), (a + 2.4, -.05)])), expo=eclat(a))   # 2 · le même logiciel, sur l'ordinateur juste à côté
-    if t < d(3, 2) - .06: a = P[3]['debut'] - .06; return tel(t, lire(GRILLE, min(t - a, 2.5)), entre(t, [(a, 1.38), (a + 2.4, 1.48)]), 14, vers=(0, 0, .09), expo=eclat(a))   # 3 · les 37 styles défilent
+    if t < d(3, 2) - .06: a = P[3]['debut'] - .06; return tel(t, lire(GRILLE, min(t - a, 2.5)), entre(t, [(a, 1.38), (a + 2.4, 1.48)]), 14, vers=(0, 0, .115), expo=eclat(a))   # 3 · les 37 styles défilent
     if t < d(3, 3) - .05: a = d(3, 2) - .06; k = sum(t >= a + x for x in STYLE); return ecr(entre(t, [(a, .24), (a + 1.1, .50)]), entre(t, [(a, .34), (a + 1.1, .42)]), entre(t, [(a, 1.42), (a + 1.2, 1.60)]), -.2, .1, t, 16, page(f'c-styles-{k}', 330))
     if t < d(3, 4) - .05: a = d(3, 3) - .05; k = sum(t >= a + x for x in THEME); return ecr(entre(t, [(a, .64), (a + 1.2, .665)]), entre(t, [(a, .30), (a + 1.2, .36)]), entre(t, [(a, 1.85), (a + 1.2, 1.62)]), .2, .1, t, 19, page(f'c-themes-{k}', 310))
     if t < P[4]['debut'] - .06:   # 4 · il fait tout le reste : en accéléré, le paysage file et la vidéo avance
         a = d(3, 4) - .05; T = P[4]['debut'] - .06 - a; k = min(7, int((t - a) / T * 8)); return large(t, ('p-idee-1', 'p-idee-3', 'p-voix-1', 'p-voix-2', 'p-voix-3', 'p-monter-1', 'p-monter-2', 'p-fini')[k], plein(3, 5 + t - a), entre(t, [(a, 1.75), (a + T, 1.95)]), 22, vers=(-1.15, 0, -.30), s=2 + (t - a) * 5, expo=eclat(a))
     if t < P[5]['debut'] - .06: a = P[4]['debut'] - .06; return large(t, 'p-fini', quatre(t - a + 2.0), entre(t, [(a, 1.30), (a + 3.6, 1.0)]), 27, s=20 + t - a if t > 22 else None, vers=(entre(t, [(a, -.35), (a + 3.4, 0)]), 0, entre(t, [(a, -.25), (a + 3.4, .05)])), expo=eclat(a))   # 5 · Clap, sur l'ordi
-    a = P[5]['debut'] - .06; q = [d(5, j) - .03 for j in (2, 3, 4, 5)]; c = sum(t >= x for x in q) - 1; c = None if c < 0 or t > P[5]['fin'] + .22 else c; return tel(t, quatre(t - a + .6, c), entre(t, [(a, 1.18), (a + 3.4, 1.34)]), 33, vers=(0, 0, -.02), s=6 + t - a, expo=eclat(a))   # 6 · alors, laquelle ?
+    a = P[5]['debut'] - .06; q = [d(5, j) - .03 for j in (2, 3, 4, 5)]; c = sum(t >= x for x in q) - 1; c = None if c < 0 or t > P[5]['fin'] + .22 else c; return tel(t, quatre(t - a + .6, c), entre(t, [(a, 1.16), (a + 3.4, 1.28)]), 33, vers=(0, 0, .02), s=6 + t - a, expo=eclat(a))   # 6 · alors, laquelle ?
 def textes(F, t):
     for k, p in enumerate(P):
         G = p['groupes']; suite = P[k + 1]['debut'] if k + 1 < len(P) else 99
