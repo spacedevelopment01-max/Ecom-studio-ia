@@ -32,28 +32,26 @@ def ecran_tel(im, joue=True):
 g = lambda k, j=0: P[k]['groupes'][j]; CLIC = P[1]['fin'] + .16
 def image(i):
     t = i / FPS
-    if t < P[1]['debut'] - .04:   # 1 · on s'approche du bureau, la phrase s'écrit
-        im = lettres('tape1', 56, t, [(0, 4), (P[1]['debut'], 47)]); return prise('large', v3(entre(t, [(0, 1.25), (3.4, .62)]), entre(t, [(0, -5.75), (3.4, -4.35)]), entre(t, [(0, 4.05), (3.4, 3.35)])), v3(.08, .5, entre(t, [(0, 1.0), (3.4, 1.12)])), t, 1, {'ordi': im}, force=1.25, moire=.02, expo=entre(t, [(0, 1.10), (.5, 1.0)]))
-    if t < P[2]['debut'] - .04:   # 2 · collé à l'écran : une seule phrase, puis le clic
-        a = P[1]['debut']; im = lettres('tape1', 56, t, [(a - .04, 47), (a + .32, 56)]) if t < CLIC - .22 else ecran(f'{ECR}/tape1-clic.jpg'); u = entre(t, [(a, .27), (a + 1.1, .20), (CLIC - .2, .17)]); w = entre(t, [(a, .46), (a + 1.1, .49), (CLIC, .58)]); return pres('ordi', u, w, entre(t, [(a, 1.86), (CLIC - .3, 1.74), (CLIC, 1.5)]) - (.08 if t > CLIC else 0), .22, .12, t, 4, im, force=.6, moire=.035, net=entre(t, [(a, 3.4), (a + .30, .4), (a + .42, 1.1), (a + .55, 0)]))
-    if t < P[3]['debut'] - .04:   # 3 · la carte apparaît sur le plateau
-        a = P[2]['debut']; k = 1 if t < a + .75 else 2 if t < a + 1.35 else 3; return prise('cote', v3(entre(t, [(a, 1.66), (a + 2, 1.44)]), entre(t, [(a, -2.52), (a + 2, -2.24)]), 2.22), v3(entre(t, [(a, .18), (a + 1.6, -.14)]), 1.0, 1.02), t, 7, {'ordi': ecran(f'{ECR}/p-idee-{k}.jpg')}, f=K26 * entre(t, [(a + .2, 1.0), (a + 1.6, 1.22)]), moire=.025, force=1.0, expo=entre(t, [(a, 1.12), (a + .3, 1.0)]))
+    if t < P[1]['debut'] - .06:   # 1 · la vidéo finie, sur le téléphone ; on recule, l'ordinateur apparaît derrière
+        z = P[0]['fin']; return prise('tel', v3(entre(t, [(0, .06), (z, .20)]), entre(t, [(0, -3.24), (z, -3.36)]), entre(t, [(0, 1.87), (z, 1.93)])), v3(.12, -1.58, entre(t, [(0, .86), (z, .99)])), t, 26, {'tel': ecran_tel(video(t)), 'ordi': ecran(f'{ECR}/p-fini.jpg')}, f=30 / 36 * H * entre(t, [(0, 1.20), (z * .8, 1.0)]), flou={'ordi': 3.5}, force=.8, expo=entre(t, [(0, 1.08), (.4, 1.0)]))
+    M = g(1, 2)['debut']; mots = [(P[1]['debut'], 0), (M, 9), (P[1]['fin'] - .15, 56)]
+    if t < M - .05:   # 2 · on s'approche du bureau : on commence à écrire
+        a = P[1]['debut']; return prise('large', v3(entre(t, [(a, 1.15), (a + 3, .66)]), entre(t, [(a, -5.5), (a + 3, -4.4)]), entre(t, [(a, 3.95), (a + 3, 3.4)])), v3(.08, .5, 1.08), t, 1, {'ordi': lettres('tape1', 56, t, mots)}, force=1.1, moire=.02, expo=entre(t, [(a, 1.10), (a + .4, 1.0)]))
+    if t < P[2]['debut'] - .04:   # 3 · collé à l'écran : une seule phrase, puis le clic
+        a = M; z = P[1]['fin']; im = lettres('tape1', 56, t, mots) if t < CLIC - .22 else ecran(f'{ECR}/tape1-clic.jpg'); u = entre(t, [(a, .20), (z - .1, .27), (CLIC, .19)]); w = entre(t, [(a, .47), (z - .1, .49), (CLIC, .58)]); return pres('ordi', u, w, entre(t, [(a, 1.72), (z - .1, 1.62), (CLIC, 1.42)]) - (.08 if t > CLIC else 0), .22, .12, t, 4, im, force=.6, moire=.035, net=entre(t, [(a, 2.2), (a + .22, 0)]))
+    if t < P[3]['debut'] - .04:   # 4 · la carte apparaît sur le plateau
+        a = P[2]['debut']; k = 1 if t < a + .6 else 2 if t < a + 1.1 else 3; return prise('cote', v3(entre(t, [(a, 1.66), (a + 2, 1.44)]), entre(t, [(a, -2.52), (a + 2, -2.24)]), 2.22), v3(entre(t, [(a, .18), (a + 1.6, -.14)]), 1.0, 1.02), t, 7, {'ordi': ecran(f'{ECR}/p-idee-{k}.jpg')}, f=K26 * entre(t, [(a + .2, 1.0), (a + 1.6, 1.22)]), moire=.025, force=1.0, expo=entre(t, [(a, 1.12), (a + .3, 1.0)]))
     if t < g(3, 1)['debut'] - .05: a = P[3]['debut']; return pres('ordi', .47, entre(t, [(a, .42), (a + 1.3, .56)]), 1.75, -.3, .05, t, 11, ecran(f'{ECR}/v-faits.jpg'), moire=.035, net=entre(t, [(a, 1.6), (a + .22, 0)]))
     if t < g(3, 2)['debut'] - .05: a = g(3, 1)['debut']; return pres('ordi', entre(t, [(a, .45), (a + 1.0, .53)]), .66, 1.42, .32, .08, t, 14, ecran(f'{ECR}/v-texte.jpg'), moire=.035)
     if t < g(3, 3)['debut'] - .05: a = g(3, 2)['debut']; k = 1 if t < a + .35 else 2 if t < a + .72 else 3; return pres('ordi', .285, .70, entre(t, [(a, 1.35), (a + 1.2, 1.15)]), .25, .1, t, 17, ecran(f'{ECR}/p-voix-{k}.jpg'), moire=.035)
     if t < P[4]['debut'] - .06: a = g(3, 3)['debut']; return pres('ordi', entre(t, [(a, .42), (a + 1.5, .64)]), .52, 1.8, -.25, .05, t, 20, ecran(f'{ECR}/v-deroule.jpg'), moire=.03)
     if t < P[5]['debut'] - .06:   # 5 · le café
-        a = P[4]['debut']; return prise('tasse', v3(entre(t, [(a, 2.04), (a + 3, 1.96)]), entre(t, [(a, -3.34), (a + 3, -3.18)]), 2.0), v3(entre(t, [(a, 2.10), (a + 1.6, 2.27)]), .1, .60), t, 23, {'ordi': ecran(f'{ECR}/p-monter-{1 if t < a + 1.4 else 2}.jpg')}, f=entre(t, [(a, 31), (a + 2.4, 34)]) / 36 * H, flou={'ordi': 2.6}, force=.7)
-    if t < X0 + 1.42:   # 6 · le téléphone : « c'est ça »
-        a = P[5]['debut']; w = video(max(0, t - X0)); q = v3(.12, -1.58, entre(t, [(a, .98), (X0 + 1.42, .84)])); return prise('tel', v3(entre(t, [(a, .19), (X0 + 1.42, .08)]), entre(t, [(a, -3.36), (X0 + 1.42, -3.22)]), entre(t, [(a, 1.93), (X0 + 1.42, 1.86)])), q, t, 26, {'tel': ecran_tel(w, t >= X0), 'ordi': ecran(f'{ECR}/p-fini.jpg')}, f=30 / 36 * H * entre(t, [(a, 1.0), (X0 - .1, 1.12), (X0 + 1.0, 1.52)]), flou={'ordi': 3.5}, moire=0, force=.8)
-    if t < P[6]['debut'] - .03: return ('plein', video(t - X0).copy())
-    if t < P[7]['debut'] - .05:   # 7 · on zoome sur la grenouille, par à-coups
-        a = P[6]['debut']; e = 1.55 if t < g(6, 1)['debut'] - .03 else 2.15; e += .05 * (t - a); im = video(GRENOUILLE).copy(); M = cv2.getRotationMatrix2D((540, 850), -4 if e > 2 else 3, e); M[:, 2] += (0, 130 if e < 2 else 20); return ('plein', cv2.warpAffine(im, M, (L, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT))
-    if t < P[8]['debut'] - .05:   # 8 · Clap, sur l'ordi
-        a = P[7]['debut']; return prise('fin', v3(entre(t, [(a, -1.35), (a + 4.5, -.75)]), entre(t, [(a, -4.7), (a + 4.5, -3.9)]), entre(t, [(a, 3.4), (a + 4.5, 3.1)])), v3(.12, .5, 1.08), t, 31, {'ordi': ecran(f'{ECR}/p-fini.jpg')}, moire=.02, expo=entre(t, [(a, 1.1), (a + .4, 1.0)]))
-    a = P[8]['debut']; z = P[8]['fin']; q = g(8, 2)['debut']; im = lettres('tape2', 49, t, [(a + .5, 0), (z + .05, 49)]); c = max(0, t - z - .16); s = math.exp(-c * 5) * min(1, c * 14)   # 9 · la question suivante… et le chat
-    u = entre(t, [(a, .20), (z, .27)]); return pres('ordi', u + s * .30 * math.sin(c * 21) + (.10 * min(1, c * 2.2) if c else 0), .46 - s * .22 * math.cos(c * 17), entre(t, [(a, 1.75), (z, 1.42)]), .3, .1, t, 36, im, moire=.035 if c < .02 else 0, roll=s * 9 * math.sin(c * 15), net=entre(t, [(a, 2.6), (a + .28, 0)]) + (9 * s if c else 0))
-GRENOUILLE = opt('--grenouille', 2.78)
+        a = P[4]['debut']; return prise('tasse', v3(entre(t, [(a, 2.04), (a + 3, 1.96)]), entre(t, [(a, -3.34), (a + 3, -3.18)]), 2.0), v3(entre(t, [(a, 2.10), (a + 1.6, 2.27)]), .1, .60), t, 23, {'ordi': ecran(f'{ECR}/p-monter-{1 if t < a + 1.2 else 2}.jpg')}, f=entre(t, [(a, 31), (a + 2.4, 34)]) / 36 * H, flou={'ordi': 2.6}, force=.7)
+    if t < X0: a = P[5]['debut']; m = g(5, 1)['debut']; return pres('ordi', entre(t, [(a, .30), (m - .2, .42), (m + .5, .72)]), entre(t, [(a, .50), (m - .2, .62), (m + .5, .84)]), entre(t, [(a, 1.85), (m + .5, 1.55)]), .2, .1, t, 29, ecran(f'{ECR}/v-haut.jpg'), moire=.03, net=entre(t, [(a, 1.8), (a + .22, 0)]))   # 6 · validée, prête à publier
+    if t < P[6]['debut'] - .05: return ('plein', video(min(t - X0, X1 - X0)).copy())   # 7 · un extrait, avec son vrai son
+    if t < P[7]['debut'] - .05:   # 8 · Clap, sur l'ordi
+        a = P[6]['debut']; return prise('fin', v3(entre(t, [(a, -1.35), (a + 4.5, -.75)]), entre(t, [(a, -4.7), (a + 4.5, -3.9)]), entre(t, [(a, 3.4), (a + 4.5, 3.1)])), v3(.12, .5, 1.08), t, 31, {'ordi': ecran(f'{ECR}/p-fini.jpg')}, moire=.02, expo=entre(t, [(a, 1.1), (a + .4, 1.0)]))
+    a = P[7]['debut']; im = lettres('tape2', 49, t, [(a + .35, 0), (a + 1.6, 13)]); return pres('ordi', entre(t, [(a, .20), (a + 2.5, .17)]), entre(t, [(a, .45), (a + 2.5, .47)]), entre(t, [(a, 1.75), (a + 2.6, 1.38)]), .3, .1, t, 36, im, moire=.035, net=entre(t, [(a, 2.6), (a + .25, 0)]))   # 9 · le champ attend la prochaine idée
 _prise = prise
 def prise(*a, expo=1.0, net=0.0, **k): return ('film', _prise(*a, **k), expo, net)
 CAL = functools.lru_cache(80)(lambda n: cv2.imread(f'{TXT}/{n}.png', cv2.IMREAD_UNCHANGED).astype(np.float32))
@@ -67,12 +65,11 @@ def textes(F, t):
         for j, q in enumerate(G):
             z = G[j + 1]['debut'] - .03 if j + 1 < len(G) else min(p['fin'] + .22, suite - .03, X0 if k == 5 else 99)
             if q['debut'] - (.03 if k + j else 1) <= t < z: u = min(1, (t - q['debut'] + .05) / .13) if k + j else 1; colle(F, f'{k}-{j}', Y.get(k, 1330), .86 + .14 * (1 - (1 - u) ** 3))
-    if t < P[1]['debut'] - .04: colle(F, 'titre', 330)
-    if P[2]['debut'] <= t < P[4]['fin']: colle(F, 'accelere', 235)
-    if X0 + 1.42 <= t < X1: colle(F, 'faite', 1640)
-    if t >= P[8]['fin'] + .55: u = min(1, (t - P[8]['fin'] - .55) / .14); colle(F, 'chat', 1395, .8 + .2 * (1 - (1 - u) ** 3))
-    if g(7, 0)['debut'] + .3 <= t < P[7]['fin'] + .15: u = min(1, (t - g(7, 0)['debut'] - .3) / .16); colle(F, 'lien', 385, .8 + .2 * (1 - (1 - u) ** 3))
-Y = {1: 1530, 3: 1420, 5: 250, 6: 1500, 8: 1395}
+    if P[1]['debut'] - .06 <= t < g(1, 2)['debut'] - .05: colle(F, 'titre', 330)
+    if P[2]['debut'] - .04 <= t < P[4]['fin']: colle(F, 'accelere', 235)
+    if X0 <= t < X1: colle(F, 'faite', 1640)
+    if g(6, 0)['debut'] + .3 <= t < P[6]['fin'] + .15: u = min(1, (t - g(6, 0)['debut'] - .3) / .16); colle(F, 'lien', 385, .8 + .2 * (1 - (1 - u) ** 3))
+Y = {0: 250, 1: 1395, 3: 1420, 5: 1420, 7: 1395}
 def trame(i):
     r = image(i)
     if r[0] == 'film': F = capteur(r[1], i, r[2], r[3])
