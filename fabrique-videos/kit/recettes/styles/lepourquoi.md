@@ -82,7 +82,7 @@ matière de la chaîne. Composants : `moteur/src/formats/quotidien.tsx` et `anat
   (`import {EauPate} from '../decors-pate'`), écrit après lui : elle bouge toute seule (`y` son niveau, `autour` [[son x, sa largeur]], `calme`, `c`) ;
   jamais un grand aplat bleu. Anime avec `transform`. Jamais de `mask` ni de `<use>`. Un objet qui
   existe en émoji est un vrai objet 3D : `python3 outils/objets.py --chercher "<mot>" "<mot>" --style lepourquoi` donne la ligne à écrire.
-- **Jamais de halo, de rayons ni de lueur** derrière les choses : la lumière est celle de la pièce.
+- **Pas de halo, de rayons ni de lueur par habitude** derrière les choses : la lumière est celle de la pièce.
 - **`<Tete humeur effet geste peau cheveux coiffure barbe lunettes habit regard x y s>`** : le grand visage qui vit la chose. Les humeurs
   et les gestes changent pendant le plan : `humeur={[[0, 'surpris'], [1.4, 'ravi']]}`. Humeurs : `neutre`, `sourire`, `surpris`, `inquiet`,
   `fatigue`, `ravi`, `grimace`, `degoute`, `dort`. Effets : `tic` (l'œil droit saute), `baille`, `hoquet`, `eternue`, `pleure`, `rougit`, `frisson`,

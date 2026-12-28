@@ -103,7 +103,7 @@ Composants : `moteur/src/formats/decryptage.tsx`. Exemple complet : `exemples/st
 - **Une pièce qui manque** se fait dans `plans.tsx` avec les mêmes matières, jamais avec un dessin animé ni une lumière
   posée derrière : `plaqueGravee`, `lettres`, `laqueNoire`, `cadreMetal` (`../metal`), `feuille`, `outil`, `fil` (`../papiers`),
   peints une fois sur une `<Toile>` (`../toile`).
-- **Jamais de halo ni de lueur** : c'est le métal qui prend la lumière.
+- **Pas de halo ni de lueur par habitude** : c'est le métal qui prend la lumière.
 
 ## Rythme
 

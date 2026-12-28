@@ -9,15 +9,15 @@ import { navigateur, ouvrirMoteur } from "./clap-navigateur";
 // passe avant ; une chaîne d'avant garde la pâte. Le bois, la feutrine et la laine ont été retirés (« Bois feutrine laine, je ne veux pas », 27 décembre 2026).
 const KIT = path.join(process.cwd(), "fabrique-videos/kit"), lire = (f: string) => fs.readFileSync(path.join(KIT, f), "utf8");
 const T = fs.mkdtempSync(path.join(os.tmpdir(), "clap-matieres-")); afterAll(() => fs.rmSync(T, { recursive: true, force: true }));
-const NOMS = ["pate", "papier", "vinyle"], RETIREES = ["feutrine", "laine", "bois"];
+const NOMS = ["pate", "papier", "vinyle", "plat"], RELIEFS = NOMS.slice(0, 3), RETIREES = ["feutrine", "laine", "bois"];
 const py = (code: string) => JSON.parse(execFileSync("python3", ["-c", `import sys, json\nsys.path.insert(0, ${JSON.stringify(path.join(KIT, "outils"))})\nimport identite\nfrom pathlib import Path\nidentite.COMPTES = Path(${JSON.stringify(T)})\n${code}`], { encoding: "utf8" }));
 const chaine = (nom: string, etat: any, identite?: any) => { const d = path.join(T, nom); fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, "etat.json"), JSON.stringify(etat)); if (identite) fs.writeFileSync(path.join(d, "identite.json"), JSON.stringify(identite)); return d; };
 
 describe("3.34 : la matière de la chaîne", () => {
   it("chaque chaîne neuve en reçoit une que les autres chaînes de l'ordinateur n'ont pas, qui va avec son humeur ; le reste de son identité ne change pas", () => {
     const vues: string[] = []; for (const [n, c] of [["une", ["animaux"]], ["deux", ["cuisine"]], ["trois", ["nature"]], ["quatre", ["histoire"]], ["cinq", ["voyage"]]] as const) { chaine(n, { categories: c }); vues.push(py(`print(json.dumps(identite.pour_dossier(Path(${JSON.stringify(path.join(T, n))})).get('matiere')))`)); }
-    expect(new Set(vues.slice(0, 3)).size, vues.join()).toBe(3); for (const v of vues) expect(NOMS).toContain(v);
-    for (const [h, permises] of Object.entries(py("print(json.dumps(identite.MATIERES_HUMEUR))") as Record<string, string[]>)) { expect(["sombre", "vive", "chaude"]).toContain(h); for (const m of permises) expect(NOMS).toContain(m); }
+    expect(new Set(vues.slice(0, 3)).size, vues.join()).toBe(3); for (const v of vues) expect(RELIEFS).toContain(v);
+    for (const [h, permises] of Object.entries(py("print(json.dumps(identite.MATIERES_HUMEUR))") as Record<string, string[]>)) { expect(["sombre", "vive", "chaude"]).toContain(h); for (const m of permises) expect(RELIEFS, "la 2D n'est jamais tirée au sort").toContain(m); }
     // le même compte, relu : la même matière ; et le tirage des couleurs et des polices est celui d'avant (la matière est tirée en dernier)
     expect(py(`print(json.dumps(identite.pour_dossier(Path(${JSON.stringify(path.join(T, "deux"))})).get('matiere')))`)).toBe(vues[1]);
   });
@@ -81,6 +81,6 @@ describe.skipIf(!navigateur)("3.34 : la matière dans l'image, dans un vrai navi
   }, 60000);
   it("le lieu, le tableau et le présentateur sont faits de la même matière, et chaque matière donne une image différente", async () => {
     const vus = new Map<string, number>(); for (const x of NOMS) { const L = await image("pres-" + x); expect(L.length).toBeGreaterThan(1); for (const c of L.slice(0, 2)) { expect(vus.has(String(c.h)), x).toBe(false); vus.set(String(c.h), 1); } }
-    const P = new Set<number>(); for (const x of NOMS) P.add((await image("plan-" + x))[0].h); expect(P.size).toBe(3);
+    const P = new Set<number>(); for (const x of NOMS) P.add((await image("plan-" + x))[0].h); expect(P.size).toBe(NOMS.length);
   }, 90000);
 });

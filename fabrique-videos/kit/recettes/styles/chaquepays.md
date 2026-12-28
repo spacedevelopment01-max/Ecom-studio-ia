@@ -64,7 +64,7 @@ les nuages, le pays qui se soulève, son drapeau, sa plaque, ses choses sur leur
   Il est là **dès la première image**, jusqu'à la question finale.
 - **La fin** : `question` = le moment où la voix pose la question, `texte` = la question en grand, `fin` = la durée. Le monde entier apparaît,
   les pays visités restent soulevés avec leur drapeau et toutes les choses tournent autour. Laisse au moins 2,5 s à cette fin.
-- Rien d'autre à dessiner, et surtout ni halo, ni rayon, ni lueur autour des choses : c'est le relief qui fait l'image. Une idée qui sort de ce
+- Rien d'autre à dessiner, et pas de halo, de rayon ni de lueur par habitude : c'est le relief qui fait l'image. Une idée qui sort de ce
   moule se fait avec `<Terre>` (`'../terre'`) : la même Terre, vue d'où tu veux.
 - `config.json` : `"sousTitres": "bas"`, musique composée `joyeuse` ou `aventure` (volume 0,14 à 0,16).
 

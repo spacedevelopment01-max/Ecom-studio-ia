@@ -14,7 +14,7 @@ import {Argile, EnMatiere, ObjetDessin} from '../pate';
 import {PIECES} from '../pieces';
 import {EMOS} from '../emo-liste';
 import {VISAGES} from '../visages-objets';
-import {Emo, Piece, Relief, TitreRelief, fichierEmo, imageDe, ombree, peindre, rvb, tailleQuiTient, toileDe, ton, useImages, usePolice} from '../relief';
+import {A_PLAT, Emo, Piece, Relief, TitreRelief, fichierEmo, imageDe, ombree, peindre, rvb, tailleQuiTient, toileDe, ton, useImages, usePolice} from '../relief';
 import {TraitRelief} from '../formes';
 import {Pluie} from '../lieux';
 import {ACCENT} from '../identite';
@@ -345,7 +345,7 @@ export const ObjetVivant: React.FC<{objet: string | DessinObjet; x?: number; sol
 				{O.emo && <Emo e={O.emo} taille={O.ecran![0]} style={{position: 'absolute', left: O.ecran![1], top: O.ecran![2]}} />}
 				{O.dessin && <Argile viewBox={`${-O.largeur / 2 - 60} ${-O.hauteur - 90} ${O.largeur + 120} ${O.hauteur + 130}`} largeur={O.largeur + 120} hauteur={O.hauteur + 130} marge={90} style={{left: -O.largeur / 2 - 60, top: -O.hauteur - 90}}>{O.dessin({t: tv, action: ac, variante, id})}</Argile>}
 			</div>
-			<EnMatiere m={O.dessin ? undefined : 'vinyle'}>
+			<EnMatiere m={O.dessin || A_PLAT ? undefined : 'vinyle'}>
 				<div style={{position: 'absolute', left: v.x, top: v.y, width: 0, height: 0, transform: `scale(${v.taille.toFixed(4)})`}}>
 					<Argile viewBox={`${-demi} -154 ${2 * demi} 356`} largeur={2 * demi} hauteur={356} gros={34} ombre={0.5} style={{left: -demi, top: -154}} portee={[1, 5, 4, 0.44]}>
 						<VisageObjet h={H} rire={h1 === 'rire' && kh > 0.5} bouche={bouche} yeux={yeux} regard={rg} ecart={v.ecart} paupiere={O.paupiere} joue={O.joue} trait={O.trait} id={id} />
@@ -389,7 +389,7 @@ const jets = (g: CanvasRenderingContext2D, t: number, devant: boolean) => {
 const alea = (n: number) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 export const DecorObjets: React.FC<{decor: DecorObjet; t?: number; couleur?: string; sol?: number; vue?: Vue}> = ({decor, t = 0, couleur = '#5b3cc4', vue = FIXE}) => {
 	if (!DECORS_OBJET.includes(decor)) throw new Error(`objets : la pièce « ${decor} » n'existe pas. Les pièces : ${DECORS_OBJET.join(', ')}`);
-	const coule = decor === 'douche', lieu = coule ? 'baignoire' : decor, seul = decor === 'studio', noms = seul ? ['objets/vivant-studio.webp', 'objets/vivant-studio-r.webp'] : [`objets/piece-${lieu}.webp`, `objets/table-${lieu}.webp`], la = useImages(noms), ref = useRef<HTMLCanvasElement>(null), filets = useRef<HTMLCanvasElement>(null), fait = useRef('');
+	const coule = decor === 'douche', lieu = coule ? 'baignoire' : decor, seul = decor === 'studio', noms = seul ? ['objets/vivant-studio.webp', 'objets/vivant-studio-r.webp'] : [`objets/${A_PLAT ? 'plat/' : ''}piece-${lieu}.webp`, `objets/${A_PLAT ? 'plat/' : ''}table-${lieu}.webp`], la = useImages(noms), ref = useRef<HTMLCanvasElement>(null), filets = useRef<HTMLCanvasElement>(null), fait = useRef('');
 	const {z, zd, ox, oy} = vue, x = tenir(vue.x, z, ox), xd = tenir(vue.x * 0.45, zd, ox), cle = [decor, couleur, la, z.toFixed(4), zd.toFixed(4), x.toFixed(1), vue.y.toFixed(1), ox, oy, coule ? t.toFixed(3) : ''].join('|');
 	useLayoutEffect(() => {
 		const c = ref.current; if (!c || !la) return; const r = Math.min(2, window.devicePixelRatio || 1), W = Math.round(1080 * r), H = Math.round(1920 * r); if (fait.current === cle + r) return; fait.current = cle + r;

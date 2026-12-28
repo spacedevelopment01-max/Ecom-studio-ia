@@ -2,7 +2,7 @@ import React from 'react';
 import {AbsoluteFill, useCurrentFrame, Easing} from 'remotion';
 import {versNouveau, versAncien} from './temps';
 import {borne, doux, pose, siClair, useDureeFilm, useDureePlan} from './vie';
-import {Argile, type Matiere} from './pate';
+import {Argile, EnMatiere, type Matiere} from './pate';
 import {
 	Arbre,
 	INK, BLE, KHAKI, FONT, rnd, lin, pop, sortie, Ciel, Soleil, Nuage, Collines, Sol, Ble, Buisson, Mare, Termitiere,
@@ -71,7 +71,7 @@ export const Plan: React.FC<PlanP> = ({debut, fin, cam, fond = '#000', matiere, 
 			<svg width={0} height={0} style={{position: 'absolute'}}><defs>
 				<filter id="mvt" filterUnits="userSpaceOnUse" x={0} y={0} width={1080} height={H}><feGaussianBlur stdDeviation={dedans ? `${flou * 0.2} ${flou * 0.2}` : vertical ? `${flou * 0.08} ${flou}` : `${flou} ${flou * 0.08}`} result="file" />{/* au bord de l'écran, le flou est à demi transparent : l'image nette est dessous, jamais du noir */}<feMerge><feMergeNode in="SourceGraphic" /><feMergeNode in="file" /></feMerge></filter>
 			</defs></svg>
-			<Argile viewBox={`0 ${bande.y} 1080 ${H}`} largeur={1080} hauteur={H} fixe fond={fond} matiere={matiere} elan={vite > 0.001 ? [gros, 540 + glisse[0] - 540 * gros, H / 2 + glisse[1] - (H / 2) * gros] : null} styleToile={flou > 0 ? {filter: 'url(#mvt)'} : undefined}>
+			<EnMatiere m={matiere}><Argile viewBox={`0 ${bande.y} 1080 ${H}`} largeur={1080} hauteur={H} fixe fond={fond} elan={vite > 0.001 ? [gros, 540 + glisse[0] - 540 * gros, H / 2 + glisse[1] - (H / 2) * gros] : null} styleToile={flou > 0 ? {filter: 'url(#mvt)'} : undefined}>
 				<defs>
 					{[2, 3, 5, 8].map((k) => (
 						<filter key={k} id={`flou${k}`} filterUnits="userSpaceOnUse" x={-1500} y={-1500} width={4200} height={5000}><feGaussianBlur stdDeviation={k} /></filter>
@@ -82,7 +82,7 @@ export const Plan: React.FC<PlanP> = ({debut, fin, cam, fond = '#000', matiere, 
 						<g transform={`translate(${540 + sx} ${YC + sy}) rotate(${c.r}) scale(${c.z}) translate(${-540 + c.x} ${-YC + c.y})`}>{children(t, f)}</g>
 					</CamCtx.Provider>
 				</g>
-			</Argile>
+			</Argile></EnMatiere>
 		</AbsoluteFill>
 	);
 };

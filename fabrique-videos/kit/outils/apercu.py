@@ -107,7 +107,7 @@ def main():
                 for f in (style / 'propositions').glob('*.tsx'):
                     if not f.name.startswith('apercu'): shutil.copy(f, C / 'style' / 'propositions' / f.name)
     import identite   # 3.17 : l'aperçu prend l'identité visuelle de la chaîne (rendu de base sans --compte)
-    identite.vers_moteur(pathlib.Path(opt['--compte']).resolve() if '--compte' in opt else None, M / 'src')
+    identite.vers_moteur(pathlib.Path(opt['--compte']).resolve() if '--compte' in opt else None, M / 'src', identite.univers_video(paires[0][0].resolve().parent)['style'])
     # 3.34 : et le monde du sujet de SA vidéo, pas celui de la dernière vidéo montée (peut-être d'une autre chaîne)
     try: cfg = json.loads((C / 'config.json').read_text(encoding='utf-8'))
     except Exception: cfg = {}

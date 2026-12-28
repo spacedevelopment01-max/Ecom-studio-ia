@@ -11,7 +11,7 @@ export type Identite = {
 	/** de quoi sont faits les dessins de la chaîne (3.34) */
 	matiere?: Matiere;
 };
-export type Matiere = 'pate' | 'papier' | 'vinyle';
+export type Matiere = 'pate' | 'papier' | 'vinyle' | 'plat';
 const B = brut as unknown as Partial<Identite>;
 export const ID: Identite | null = B && Array.isArray(B.fonds) && B.fonds.length && B.titre ? (B as Identite) : null;
 /** la police des titres de la chaîne (chargée sous le nom « ClapTitre ») */

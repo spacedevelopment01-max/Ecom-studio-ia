@@ -50,7 +50,7 @@ Composants : `moteur/src/formats/etsi.tsx`. Exemple complet : `exemples/styles/e
 - Un schéma qui manque (un océan qui gèle, un astéroïde) se compose d'abord avec ces objets, les astres et les lieux en vraie 3D (`<Lieu nom="sol-lune" />`,
   `lieux-liste.ts`), sinon avec une vraie photo dans le cadre (`outils/medias.py`) ; en dernier, un dessin dans `plans.tsx`, étiquettes en Instrument
   (`INSTRUMENT` de `'../formats/trait'`).
-- **Pas de lueur dessinée** : ni halo, ni rayon, ni poussière qui brille derrière un astre, un objet ou un titre. Ce qui fait la beauté du plan, c'est l'astre, la matière,
+- **Pas de lueur dessinée par habitude** (halo, rayon, poussière qui brille) derrière un astre, un objet ou un titre : une seule, si un moment précis la mérite. Ce qui fait la beauté du plan, c'est l'astre, la matière,
   l'eau, la taille des choses ; la lumière est déjà dans l'image.
 - **Remplis l'image** : l'astre ou le schéma vedette prend au moins la moitié de la largeur ; rien d'important sous 60 points de haut.
 

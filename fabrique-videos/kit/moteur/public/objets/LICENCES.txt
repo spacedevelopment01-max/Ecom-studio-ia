@@ -1,6 +1,8 @@
 Les images de ce dossier
 
 1. emo/ : « Fluent Emoji » de Microsoft (https://github.com/microsoft/fluentui-emoji), en version 3D, agrandies et converties en WebP.
+   plat/*.svg : les mêmes « Fluent Emoji » de Microsoft, en version « Flat » (à plat), sans changement ; même licence.
+   plat/piece-*.webp et plat/table-*.webp : dessinées pour Clap (atelier3d/interieurs_plats.py).
 
 MIT License
 

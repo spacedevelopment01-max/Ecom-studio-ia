@@ -15,7 +15,7 @@ import {corps, siClair, useArrivee, useTempsFilm} from '../vie';
 import {enRoute, pousse} from '../mouvement';
 import {Argile, EnMatiere, type Matiere} from '../pate';
 import {CamCtx, Couche} from '../scene';
-import {Emo, OmbreSol, fichierEmo, largeurDe, lch, melange} from '../relief';
+import {A_PLAT, Emo, OmbreSol, fichierEmo, largeurDe, lch, melange} from '../relief';
 import {fondsChaine} from '../identite';
 import {Bloc, DECORS_PATE, DecorPate, type HeurePate} from '../decors-pate';
 import {SallePate, tonDedans} from '../decors-pate-dedans';
@@ -172,9 +172,9 @@ export const PlanPresentateur: React.FC<{decor?: DecorPres; heure?: HeurePate; c
 	const mots = titre && accent && titre.includes(accent) ? titre.replace(accent, `*${accent.trim()}*`) : titre || '', bt = titre ? basTitre(mots, 92, 210) : 0, kt = titre ? Math.min(1.06, (1130 - bt) / 740) : 1.1, tabY = titre ? bt + 92 : 300, tabL = 600 * kt, tabX = droite ? 58 : 1022 - tabL, envers = droite === RETOURNES.has(decor);
 	const cache: Cache | null = tableau ? {droite, y: (850 - tabY) / kt, x: ((droite ? cx - 308 : cx + 308) - tabX) / kt, bord: (944 - tabX) / kt} : null;
 	const cam = {z: fond.k, x: ((fond.x - 540) / fond.k + 540) * (envers ? -1 : 1), y: (fond.y - 960) / fond.k + 960};
-	// le lieu, le tableau, le titre et lui sont faits de la même matière : celle que le client a choisie pour son présentateur
+	// le lieu, le tableau, le titre et lui sont faits de la même matière : celle que le client a choisie pour son présentateur (une chaîne en 2D l'a en 2D aussi)
 	return (
-		<EnMatiere m={((personnage || personnageCourant) as Record<string, string> | null)?.matiere as Matiere | undefined}><TabCtx.Provider value={T}>
+		<EnMatiere m={A_PLAT ? 'plat' : ((personnage || personnageCourant) as Record<string, string> | null)?.matiere as Matiere | undefined}><TabCtx.Provider value={T}>
 			<AbsoluteFill {...siClair(true)} style={{background: '#000', overflow: 'hidden'}}>
 				<Argile viewBox="0 0 1080 1920" largeur={1080} hauteur={1920} fixe fond="#2a2036">
 					<g data-decor="" transform={svg(fond)}><CamCtx.Provider value={cam}><g transform={envers ? 'translate(1080 0) scale(-1 1)' : undefined}><Lieu nom={decor} t={tl} h={heure} c={couleurs[0]} c2={couleurs[1]} /></g></CamCtx.Provider></g>

@@ -40,7 +40,7 @@ Composants : `moteur/src/formats/motion.tsx`. Exemple complet : `exemples/styles
 ## Monter les plans (`import {PlanMotion, Mots, Forme, …} from '../formats'`)
 
 - **Grand et vrai** : ce que dit la voix occupe l'écran. Un objet principal de 500 à 900 px, posé sur le décor, et ses mots ;
-  jamais un petit dessin perdu au milieu d'un fond vide. Et **jamais de halo, de rayon ni de lueur derrière une chose** : la
+  jamais un petit dessin perdu au milieu d'un fond vide. Et **pas de halo, de rayon ni de lueur par habitude derrière une chose** : la
   lumière et l'ombre sont déjà dans la matière.
 - **`<PlanMotion clair? motif? palette?>`** sur chaque plan : le décor, sombre aux couleurs de la chaîne, ou `clair`. `motif` :
   `formes` (du papier découpé en couches), `grille` (un mur de carreaux), `points` (un panneau percé et sa tablette), `rayons`

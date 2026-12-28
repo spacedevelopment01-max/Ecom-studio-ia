@@ -42,9 +42,9 @@ describe("des images belles, pas de simples dessins", () => {
 
 // 3.34 : « Amélioration ne veux pas dire juste mettre des halo lumineux en arrière plan » : les deux exemples étaient des dessins plats avec halo et lueur
 describe("les exemples d'images de réseaux : de la vraie matière, sans halo", () => {
-  it("la consigne donne la matière et interdit halo, lueur et rayon", () => {
+  it("la consigne donne la matière et ne met pas un halo, une lueur ou un rayon par habitude", () => {
     const ligne = lire("CLAUDE.md").split("\n").find((l) => l.startsWith("- **Elles doivent être belles**"))!, partie = lire("CLAUDE.md").split("## Demande `images_reseaux`")[1].split("\n## ")[0], fichier = partie.match(/n'importe que ([^)]+)\)/)![1];
-    expect(ligne).toMatch(/<Argile matiere="papier" fixe>/); expect(ligne).toMatch(/jamais de halo, de lueur ni de rayon/);
+    expect(ligne).toMatch(/<Argile matiere="papier" fixe>/); expect(ligne).toMatch(/pas de halo, de lueur ni de rayon par habitude/);
     expect(ligne).not.toMatch(/\(dégradés, halo/);
     // chaque matière nommée existe dans le sculpteur
     const matieres = lire("moteur/src/argile.js").match(/^export const MATIERES = \{([\s\S]*?)^\};/m)![1].match(/^\t(\w+): \{/gm)!.map((x) => x.trim().split(":")[0]);

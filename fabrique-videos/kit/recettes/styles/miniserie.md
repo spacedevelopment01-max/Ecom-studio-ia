@@ -2,7 +2,7 @@
 
 Une histoire de fiction en **épisodes d'environ une minute**, avec des personnages qui reviennent : même dessin, même voix,
 même maison d'un épisode à l'autre. À l'écran, une série **en marionnettes** : des personnages et des lieux en vrai volume
-(pâte à modeler, papier ou vinyle : la matière de la chaîne). Chaque épisode **coupe net au pire moment** et finit sur la
+(pâte à modeler, papier, vinyle ou dessin 2D : la matière de la chaîne). Chaque épisode **coupe net au pire moment** et finit sur la
 pancarte « À suivre… Épisode N+1 ». C'est ce qui fait revenir les gens le lendemain et s'abonner. Comédie, mystère léger, aventure, histoire de
 famille ou de voisins : **toujours une fiction assumée, des personnages inventés**, jamais une vraie personne, jamais une
 vraie marque, jamais un fait présenté comme vrai. Composants : `moteur/src/formats/miniserie.tsx`. Exemple complet :
@@ -83,7 +83,7 @@ changement vaut pour les épisodes suivants, jamais en plein milieu d'un épisod
   simples et pleines, comme dans un dessin animé : il prend le même volume et la même lumière. Écrit avant un `<Acteur>`, il
   passe derrière lui ; après, devant. Une chose de la réserve : `<Dessin><PiecePate nom="coffre" x={540} y={1500} s={1.6} /></Dessin>`
   ou `<ObjetDessin e="🗝️" x={540} y={1300} taille={260} />` ; `python3 outils/objets.py --chercher "<mot>" "<mot>" --style miniserie`
-  dit ce qui existe et donne la ligne à écrire. Jamais un halo, une lueur ni des rayons.
+  dit ce qui existe et donne la ligne à écrire. Pas de halo, de lueur ni de rayons par habitude : un seul dans l'épisode, si un moment précis le mérite.
 - **`<Acteur qui cadre x pose expression regard entre muet>`** : `cadre` = `pied`, `genoux`, `buste`, `gros`, `visage`.
   Sa bouche ne suit la voix **que pendant ses répliques** (d'après `repliques`). `regard` de -1 (vers la gauche) à 1 (vers la
   droite) : deux personnages qui se parlent se regardent. Poses : `repos`, `parle`, `montre`, `explique`, `bras_ouverts`,
@@ -108,7 +108,7 @@ changement vaut pour les épisodes suivants, jamais en plein milieu d'un épisod
   fin du dernier mot + 0,1 s), l'image se fige, s'assombrit, et la pancarte « À suivre… / ÉPISODE N+1 » tombe au bout de ses
   cordes.
 - **La matière** est celle de la chaîne, choisie par le client : elle se pose toute seule sur les personnages et les lieux,
-  n'écris rien. `episode({…, matiere: 'papier'})` (pate, papier, vinyle) seulement s'il la demande
+  n'écris rien. `episode({…, matiere: 'papier'})` (pate, papier, vinyle, plat = dessin 2D) seulement s'il la demande
   pour cette série-là, et alors dans la bible : elle ne change plus d'un épisode à l'autre.
 - **La pancarte reste 3 s** : `config.json` `"duree"` = fin du dernier mot + 3,2 s. `"sousTitres": "aucun"` (le format dessine
   les siens, avec le nom de celui qui parle). Ne mets **pas** `"serie"` dans `config.json` : le générique dit déjà

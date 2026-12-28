@@ -4,8 +4,8 @@ Le personnage de la chaîne présente la vidéo en grand, debout dans un vrai li
 exemples. **Tout est en pâte à modeler** : lui, la pièce et ses meubles, le tableau ; les exemples sont des objets en 3D. Sa bouche suit la voix toute seule, il cligne des yeux, il montre le tableau du doigt, lève l'index, ouvre les bras ;
 ses paroles s'écrivent dans une bulle. **C'est toujours le même personnage** dans toutes les vidéos de la chaîne : celui que
 le client a composé dans l'atelier (Coulisses › Tes vidéos › « Ton présentateur », rangé dans `personnage.json` du compte ;
-`outils/rendu.py` le donne au moteur). Il est fait de la matière que le client a choisie (pâte à modeler, papier
-ou vinyle) ; son lieu et son tableau prennent la même, tout seuls. Sans personnage gardé, c'est celui de Clap par défaut : propose au client de créer
+`outils/rendu.py` le donne au moteur). Il est fait de la matière que le client a choisie (pâte à modeler, papier,
+vinyle ou dessin 2D) ; son lieu et son tableau prennent la même, tout seuls. Sans personnage gardé, c'est celui de Clap par défaut : propose au client de créer
 le sien. Composants : `moteur/src/formats/presentateur.tsx`. Exemple complet : `exemples/styles/presentateur.tsx`.
 
 ## Écrire
@@ -76,7 +76,7 @@ tableau** : seulement, et rarement, quand on voit une action qui fait vraiment c
 
 ## Pièges
 
-- Un halo, une lueur, des rayons ou des paillettes derrière lui ou derrière un objet : jamais. Ce qui rend l'image belle, c'est
+- Un halo, une lueur, des rayons ou des paillettes derrière lui ou derrière un objet, plan après plan : une seule fois, si un moment précis le mérite. Ce qui rend l'image belle, c'est
   le lieu, l'objet en grand et le geste juste.
 - Copier un personnage connu (film, dessin animé, jeu) : jamais, même si le client le demande. Le sien est unique.
 - Un tableau trop chargé, ou un texte qui ne correspond pas à ce qu'il dit à ce moment-là.

@@ -189,7 +189,7 @@ describe.skipIf(!navigateur)("3.34 : le sculpteur, dans un vrai navigateur", () 
     const { decors, pieces } = await J(() => (window as any).noms()), liste = (t: string) => t.split(",").map((x) => x.trim()), d = RECETTE.match(/ses deux couleurs\. Dehors : ([^.]+)\. Dedans : ([^.]+)\./)!, p = RECETTE.match(/Nature : ([^.]+)\. Dehors : ([^.]+)\. Maison : ([^.]+)\. Travail et science : ([^.]+)\. Grands lieux : ([^.]+)\./)!;
     expect([...liste(d[1]), ...liste(d[2])].sort()).toEqual([...decors].sort()); expect(p.slice(1).flatMap(liste).sort()).toEqual([...pieces].sort());
     expect(MODELES.length).toBeGreaterThanOrEqual(4); for (let q = 0; q < MODELES.length; q++) { await J((x) => { (window as any).__q = x; }, q); await montrer("recette", 30); await o.p.waitForTimeout(150); const c = (await J(() => (window as any).points([[540, 1100, 40], [420, 1150, 30], [540, 900, 40], [540, 1400, 40]]))) as number[][]; expect(c.some((x) => x[0] + x[1] + x[2] > 40), MODELES[q]).toBe(true); }
-    for (const t of [RECETTE, COMMUNE]) expect(t).not.toMatch(/<Lueur|<Rayons|<Eclat/); expect(COMMUNE).toMatch(/Jamais un halo/);
+    for (const t of [RECETTE, COMMUNE]) expect(t).not.toMatch(/<Lueur|<Rayons|<Eclat/); expect(COMMUNE).toMatch(/Pas de halo, de lueur, de rayon ni de poussière lumineuse par habitude/);
   });
   it("l'eau devant quelqu'un : elle bouge toute seule, couvre tout sans un trou, s'arrête où on lui dit, et rien n'est resculpté d'une image à l'autre", async () => {
     const X = [2, 200, 420, 540, 700, 900, 1077], rouge = (c: number[]) => c[0] > c[2] + 60;

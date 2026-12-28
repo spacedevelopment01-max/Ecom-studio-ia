@@ -16,5 +16,5 @@
  "accessoire": [["aucun", "Aucun"], ["noeud_papillon", "Nœud papillon"], ["cravate", "Cravate"], ["foulard", "Foulard"], ["stylo", "Stylo à la poche"], ["collier", "Collier"]],
  "chapeau": [["aucun", "Aucun"], ["chapeau", "Chapeau"], ["casquette", "Casquette"], ["beret", "Béret"], ["toque", "Toque de chef"], ["bonnet", "Bonnet"]],
  "joues": [["oui", "Joues roses"], ["non", "Sans"]],
- "matiere": [["pate", "Pâte à modeler"], ["papier", "Papier"], ["vinyle", "Vinyle"]]
+ "matiere": [["pate", "Pâte à modeler"], ["papier", "Papier"], ["vinyle", "Vinyle"], ["plat", "Dessin 2D"]]
 }

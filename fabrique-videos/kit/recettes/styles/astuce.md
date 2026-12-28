@@ -61,7 +61,7 @@ Composants : `moteur/src/formats/astuce.tsx` et `astuce-objets.tsx`. Exemple com
   rouge ou coche verte avec `bon`), `Repere` (une étiquette en carton reliée à un point par une ficelle), `LoupeAstuce` (`x y r vers`), `DureesAstuce` (« sans l'astuce »
   contre « avec » : une **course contre la montre**, la plus courte a fini pendant que l'autre peine ; `objet` = le petit objet
   qui mène chaque ligne, un émoji ou `<Oeuf x={0} y={0} s={0.6} entree="aucune" />`), et les gestes de `'../gestes'`.
-- **Ni halo, ni lueur, ni rayon** derrière un objet : la lumière, c'est le soleil du décor. **Jamais de main, de bras ni de visage humain.**
+- **Pas de halo, de lueur ni de rayon par habitude** derrière un objet : la lumière, c'est le soleil du décor. **Jamais de main, de bras ni de visage humain.**
 - **Rapide à monter** : un dessin à toi garde sa forme et bouge avec `transform` (translate, rotate, scale) ; une forme dont le tracé change à chaque image se remodèle à chaque image. L'eau, la vapeur, un trait fin : `data-argile="plat"`.
 
 ## Varier d'une vidéo à l'autre

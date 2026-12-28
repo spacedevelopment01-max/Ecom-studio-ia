@@ -213,7 +213,7 @@ describe("3.34 : la fiche de « Et si c'était chez toi ? » dit la commande et 
   it("les réglages cités existent dans <ChezToi>, l'exemple suit la fiche, et plus aucun halo ni radar", () => {
     const f = lire("recettes/styles/cheztoi.md"), c = lire("moteur/src/formats/cheztoi.tsx"), sig = c.slice(c.indexOf("export const ChezToi"), c.indexOf("(props) =>", c.indexOf("export const ChezToi")));
     for (const m of ["titre", "vols", "lieux", "phrases", "photos", "repere", "rayon", "explosion", "vide", "agrandie", "barrieres", "sol", "depart", "question", "texte", "fin"]) { expect(f, m).toMatch(new RegExp("`" + m + "\\b")); expect(sig, m).toMatch(new RegExp(`\\b${m}\\??:`)); }
-    expect(f.indexOf("outils/poser.py")).toBeLessThan(f.indexOf("## Écrire")); expect(f).toMatch(/ni halo, ni radar, ni lueur/); expect(f).not.toMatch(/CercleSat|PenteSat|HorizonSat|kmSat|radar tourne/); expect(f).toMatch(/moins de 10 ans/); expect(f).toMatch(/au moins deux sources/);
+    expect(f.indexOf("outils/poser.py")).toBeLessThan(f.indexOf("## Écrire")); expect(f).toMatch(/pas de halo, de radar ni de lueur par habitude/); expect(f).not.toMatch(/CercleSat|PenteSat|HorizonSat|kmSat|radar tourne/); expect(f).toMatch(/moins de 10 ans/); expect(f).toMatch(/au moins deux sources/);
     const e = lire("exemples/styles/cheztoi.tsx"); expect(e).toContain("<ChezToi"); expect(e).toContain("outils/poser.py"); expect(e).not.toMatch(/Satellite|km:|lon:|lat:/);
   });
 });

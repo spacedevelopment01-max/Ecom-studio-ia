@@ -360,7 +360,7 @@ button.compteur:hover { background: var(--surface-2) }
 .puces button { background: var(--nuit-2); border: 1px solid var(--trait); border-radius: 999px; padding: 6px 11px; font-size: 13px; font-weight: 600; color: var(--doux) }
 .puces button[aria-pressed="true"] { border-color: var(--craie); color: var(--texte); background: color-mix(in srgb, var(--craie) 12%, var(--nuit-2)) }
 .puces.cartes button { border-radius: 12px; text-align: left; display: grid; gap: 2px; padding: 9px 12px; max-width: 260px }
-.matieres { display: grid; grid-template-columns: repeat(3, minmax(0, 200px)); gap: 10px; margin-top: 8px }
+.matieres { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(140px, 44%), 1fr)); max-width: 840px; gap: 10px; margin-top: 8px }
 .matieres button { display: grid; gap: 0; padding: 0; overflow: hidden; border: 2px solid var(--trait); border-radius: 14px; background: var(--nuit-2, #1b2140); color: inherit; font: inherit; cursor: pointer; text-align: center }
 .matieres button img { display: block; width: 100%; height: auto; aspect-ratio: 4/3; object-fit: cover }
 .matieres button span { padding: 7px 4px 8px; font-weight: 600; font-size: 13px; line-height: 1.2 }
@@ -2153,10 +2153,16 @@ function bandeaux() {
  *  (E.moteur.styles_3d === false ; null ou true : rien ne change). Clap refuse alors d'écrire une vidéo dans ce style : la page
  *  le dit avant, et ne laisse pas partir la demande. */
 const STYLES_3D = [];   // 3.34 : plus aucun (la découpe, les pixels et le décryptage se montent sur tous les ordinateurs)
-// 3.34 : les styles dont les dessins sont modelés : la chaîne choisit de quoi ils sont faits (le présentateur a sa matière à lui, dans son atelier)
+// 3.34 : les styles dont les dessins sont modelés : la chaîne choisit de quoi ils sont faits (le présentateur a sa matière à lui, dans son atelier) ;
+// les jeux et les styles d'infos n'ont que deux allures : en 3D ou en 2D (outils/identite.py, STYLES_PLATS)
 const STYLES_MODELES = ['dessin', 'miniserie', 'bonhommes', 'lepourquoi', 'dessinvie'];
-const MATIERES = [['pate', 'Pâte à modeler'], ['papier', 'Papier'], ['vinyle', 'Vinyle']];
-const choixMatiere = () => (E.styles || []).length && !E.styles.some((x) => STYLES_MODELES.includes(x)) ? '' : `<p class="note" style="margin-top:12px">De quoi sont faits tes dessins :</p><div class="matieres">${MATIERES.map(([v, n]) => `<button type="button" data-a="preference" data-cle="matiere" data-v="${v}" aria-pressed="${(E.matiere || 'pate') === v}"><img src="images/matieres/${v}.jpg" alt="" width="400" height="300" loading="lazy"><span>${n}</span></button>`).join('')}</div><p class="note">Tes prochains dessins animés prendront cette matière. Ça ne coûte rien et tu peux en changer quand tu veux.</p>`;
+const STYLES_2D = ['objets', 'quiz', 'vraifaux', 'top', 'emojis', 'preferes', 'duel', 'intrus', 'chiffres', 'expression', 'motion'];
+const MATIERES = [['pate', 'Pâte à modeler'], ['papier', 'Papier'], ['vinyle', 'Vinyle'], ['plat', 'Dessin 2D']];
+const choixMatiere = () => {
+	const S = E.styles || [], modeles = !S.length || S.some((x) => STYLES_MODELES.includes(x)); if (!modeles && !S.some((x) => STYLES_2D.includes(x))) return '';
+	const M = modeles ? MATIERES : [['pate', 'En 3D'], ['plat', 'Dessin 2D']], prise = M.some(([v]) => v === E.matiere) ? E.matiere : 'pate';
+	return `<p class="note" style="margin-top:12px">${modeles ? 'Tes dessins, en relief ou en 2D :' : 'Tes vidéos, en 3D ou en 2D :'}</p><div class="matieres">${M.map(([v, n]) => `<button type="button" data-a="preference" data-cle="matiere" data-v="${v}" aria-pressed="${prise === v}"><img src="images/matieres/${v}.jpg" alt="" width="400" height="300" loading="lazy"><span>${n}</span></button>`).join('')}</div><p class="note">Tes prochaines vidéos seront faites comme ça.${prise === 'plat' ? ' Les styles avec de vraies photos, de vraies cartes ou de vrais lieux gardent leurs images.' : ''} Ça ne coûte rien et tu peux en changer quand tu veux.</p>`;
+};
 const style3dImpossible = (id) => E.moteur?.styles_3d === false && STYLES_3D.includes(id);
 const PAS_3D = 'ne se monte pas sur cet ordinateur';
 /** (quatrième relecture) la même phrase partout où Clap refuse de monter une vidéo en 3D sur cet ordinateur */
@@ -3396,7 +3402,7 @@ const PERSO_REGLAGES = [
 document.addEventListener('toggle', (ev) => { const d = ev.target; if (d?.dataset?.persoPartie) (G.persoOuvert = G.persoOuvert || {})[d.dataset.persoPartie] = d.open; }, true);
 const persoEdite = () => { const P = window.ClapPersonnage; if (!P) return null; if (!G.perso) G.perso = persoEntier(E.personnage?.config); return G.perso; };
 // un présentateur qui n'a pas de matière à lui (créé avant la 3.34, ou pas encore réglé) a celle des dessins de la chaîne
-const persoEntier = (c) => window.ClapPersonnage.completer({matiere: E.matiere, ...(c || {})});
+const persoEntier = (c) => window.ClapPersonnage.completer({matiere: E.matiere, ...(c || {}), ...(E.matiere === 'plat' ? {matiere: 'plat'} : {})});   // une chaîne en 2D a son présentateur en 2D
 function apercuPerso(cfg, id, t, parle) {
 	const P = window.ClapPersonnage; if (!P) return '';
 	const per = t % 3.6, yeux = per < 0.12 ? 0.05 : 1, bouche = parle ? Math.max(0, Math.sin(t * 13) * 0.5 + Math.sin(t * 7.3) * 0.35) : 0;
@@ -3457,7 +3463,7 @@ function coulPersonnage() {
 				<label class="ch">Son nom<input class="champ" data-g="perso_nom" value="${h(val('perso_nom', garde?.nom || ''))}" placeholder="Par exemple : Professeur Bulle"></label>
 				<div class="rangee"><button type="button" class="btn ${change ? 'btn-craie' : 'btn-discret'} btn-petit" data-a="persoGarder">${garde ? (change ? 'Garder ces changements' : 'C’est lui, il est gardé') : 'C’est lui : je le garde'}</button><button type="button" class="btn btn-ligne btn-petit" data-a="persoHasard">Au hasard</button></div>
 				${garde ? `<p class="note">${change ? 'Tes changements ne sont pas encore gardés.' : 'Il présentera tes prochaines vidéos de ce style.'}</p>` : ''}</div>
-			<div class="perso-reglages">${PERSO_REGLAGES.map(([titre, L]) => { const x = L.map(ligne).join(''); const ouv = (G.persoOuvert || {})[titre] ?? (titre === 'Qui' || titre === 'Sa matière' || titre === 'Les cheveux');
+			<div class="perso-reglages">${PERSO_REGLAGES.filter(([titre]) => titre !== 'Sa matière' || E.matiere !== 'plat').map(([titre, L]) => { const x = L.map(ligne).join(''); const ouv = (G.persoOuvert || {})[titre] ?? (titre === 'Qui' || titre === 'Sa matière' || titre === 'Les cheveux');
 				return x ? `<details class="texte" data-perso-partie="${h(titre)}" ${ouv ? 'open' : ''}><summary>${h(titre)}</summary><div style="display:grid;gap:10px;margin-top:10px">${x}</div></details>` : ''; }).join('')}</div>
 		</div>
 		<div class="rangee" style="align-items:end;gap:8px;flex-wrap:wrap;margin-top:10px"><label class="ch" style="flex:1;min-width:240px">Ou dis-moi ton idée<input class="champ" data-g="perso_idee" value="${h(val('perso_idee', ''))}" placeholder="Par exemple : un petit vieux aux cheveux blancs, genre professeur"></label><button type="button" class="btn btn-discret btn-petit" data-a="persoProposer">Propose-m’en 3 · gratuit</button></div>${attente('creer_personnage')}

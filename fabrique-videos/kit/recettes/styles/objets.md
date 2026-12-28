@@ -118,6 +118,6 @@ qui apparaît.
 - Un objet sans caractère, qui récite des dates : sa vie se raconte avec son humeur.
 - Une illustration qui cache son visage, ou posée sous y = 1400 (elle passe sous les sous-titres).
 - Une humeur qui contredit la phrase (il rit en disant que ça brûle).
-- Un fond lumineux, un halo ou des rayons derrière lui : ce qui le met en valeur, c'est la pièce, le cadrage et son jeu.
+- Un fond lumineux, un halo ou des rayons derrière lui à chaque plan : ce qui le met en valeur, c'est la pièce, le cadrage et son jeu.
 - Une marque, un logo, un personnage connu, ou un fait d'une seule source.
 - Le même gros plan deux fois de suite : on ne voit plus que lui.

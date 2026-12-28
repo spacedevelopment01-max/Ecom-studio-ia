@@ -72,7 +72,7 @@ panneaux, le mètre ruban, la poussière et la fin.
   bords) = le terrain d'origine arrive avec elle : une île, un cratère, un pays.
 - **`depart="zone"`** seulement si la voix commence par le lieu d'origine (déconseillé : la première image doit montrer la ville).
 - **La fin** : `question` = le moment où la voix la pose, `texte` = une ou deux lignes, `fin` = la durée de la vidéo.
-- Rien d'autre à dessiner, et surtout ni halo, ni radar, ni lueur : c'est le relief qui fait l'image.
+- Rien d'autre à dessiner, et pas de halo, de radar ni de lueur par habitude : c'est le relief qui fait l'image.
 - `config.json` : `"sousTitres": "bas"`, musique composée `suspense` ou `mystere`, `fort` = le rebondissement.
 
 ## Contrôler

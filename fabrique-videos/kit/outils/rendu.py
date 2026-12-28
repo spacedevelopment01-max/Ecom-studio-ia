@@ -338,7 +338,7 @@ def preparer_moteur(D):
     except Exception: pc = None
     (C / 'personnage.json').write_text(json.dumps(pc or json.loads((M / 'src' / 'personnage' / 'defaut.json').read_text(encoding='utf-8')), ensure_ascii=False), encoding='utf-8')
     # 3.17 : l'identité visuelle de la chaîne (couleurs, police des titres, étiquettes, sous-titres), tirée si elle manque
-    import identite; identite.vers_moteur(D.parent.parent, M / 'src')
+    import identite; identite.vers_moteur(D.parent.parent, M / 'src', identite.univers_video(D)['style'])
     cfg = json.loads((D / 'config.json').read_text(encoding='utf-8'))
     cfg = bruitages_justes(D, cfg)
     cfg = calcul_juste(D, cfg)

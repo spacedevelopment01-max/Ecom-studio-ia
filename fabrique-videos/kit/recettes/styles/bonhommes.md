@@ -6,7 +6,7 @@ cerveau suit un personnage qui réagit, et le schéma qui se dessine en même te
 Composants : `moteur/src/formats/bonhommes.tsx`. Exemple complet : `exemples/styles/bonhommes.tsx`.
 
 **Son monde : un bureau vu d'en haut.** Tout ce qu'on voit est posé sur la feuille : une figurine, un objet, un bout de papier,
-un trait. **Jamais un rond de couleur, un rayon, un halo ni une lueur derrière** un personnage ou un objet.
+un trait. **Pas de rond de couleur, de rayon, de halo ni de lueur par habitude derrière** un personnage ou un objet.
 
 ## Écrire
 

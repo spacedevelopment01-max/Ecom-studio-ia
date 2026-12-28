@@ -57,7 +57,7 @@ une personne, jamais de violence, jamais de sang**. Composants : `moteur/src/for
   lève et se brise), `Corbeaux`, `LunePeur` (la vraie lune). Le ciel du plan (`ciel`) donne son heure et sa couleur à tout ce qu'on y pose.
 - **Remplis l'image** : un lieu grand, au milieu ou au tiers, son pied vers `y` 1200 à 1260 ; rien d'important sous les
   sous-titres (1400 à 1510). Un intérieur : `lune={false} etoiles={false} brume={0}` et `<PiecePeur>` derrière.
-- **Pas de lueur dessinée** : ni halo, ni rayon, ni poussière qui brille. Ce qui éclaire (fenêtre, lanterne, bougie, éclair) éclaire
+- **Pas de lueur dessinée par habitude** (halo, rayon, poussière qui brille) : une seule, si un moment précis la mérite. Ce qui éclaire (fenêtre, lanterne, bougie, éclair) éclaire
   vraiment les murs, le sol et l'eau : sers-toi des réglages `fenetre`, `porte`, `lanterne`, `bougie`, `eclairs`.
 - **Une vraie pièce d'archive** (histoire vraie) : un document ou un objet du domaine public (un papier, une lettre, la
   une d'un journal d'époque, jamais une personne ni un corps) se montre en grand avec `<Media>` et

@@ -108,7 +108,7 @@ describe("3.34 : chaque pays du monde est prêt, avec son nom français et son d
     expect(L.filter(([, f]) => !f.iso).length).toBeLessThan(7); for (const n of ["Monaco", "Vatican", "Tuvalu", "Saint-Marin", "Nauru"]) { const f = L.find(([, x]) => x.nom === n)![1]; expect(f.p, n).toBe(1); expect(f.iso, n).toBeTruthy(); }
     expect(L.find(([, f]) => f.nom === "Kosovo")![1].iso).toBe("xk"); expect(L.find(([, f]) => f.nom === "France")![1].p).toBeUndefined();
     const r = lire("recettes/styles/chaquepays.md"); expect(r).toContain('--pays France Belgique "Pays-Bas" "Corée du Sud"'); for (const n of ["France", "Belgique", "Pays-Bas", "Corée du Sud", "Allemagne", "États-Unis"]) expect(noms).toContain(n);
-    expect(r).not.toMatch(/`lon`|`z` =|`couleur` = vive|nom anglais/); expect(r).toMatch(/ni halo, ni rayon, ni lueur/); expect(lire("exemples/styles/chaquepays.tsx")).not.toMatch(/COUCHES|lon:|couleur:/);
+    expect(r).not.toMatch(/`lon`|`z` =|`couleur` = vive|nom anglais/); expect(r).toMatch(/pas de halo, de rayon ni de lueur par habitude/); expect(lire("exemples/styles/chaquepays.tsx")).not.toMatch(/COUCHES|lon:|couleur:/);
     expect(lire("moteur/public/cartes/SOURCE.txt")).toMatch(/CC BY 4\.0[\s\S]*flag-icons/); expect(lire("moteur/public/cartes/drapeaux/LICENCE.txt")).toContain("The MIT License");
   });
 });

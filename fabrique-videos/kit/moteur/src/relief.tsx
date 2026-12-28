@@ -5,8 +5,8 @@
 import React, {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {continueRender, delayRender, Img, staticFile} from 'remotion';
 import {PIECES} from './pieces';
-import {EMOS} from './emo-liste';
-import {POLICE_TITRE} from './identite';
+import {EMOS, SANS_PLAT} from './emo-liste';
+import {MATIERE, POLICE_TITRE} from './identite';
 import {signaler} from './absents';
 
 // ---------- les couleurs : ombrer et éclairer une couleur comme une vraie matière (jamais du noir ou du blanc posé dessus) ----------
@@ -39,16 +39,26 @@ const estChaud = (H: number, C: number) => { const d = ((H * 180) / Math.PI + 36
 const ombrer = (H: number, C: number, k: number) => { const but = (estChaud(H, C) ? 48 : 285) * Math.PI / 180, e = Math.atan2(Math.sin(but - H), Math.cos(but - H)); return H + e * (estChaud(H, C) ? 0.62 : 0.28 * Math.min(1, C * 9)) * k; };
 /** la même couleur dans l'ombre (`k` de 0 à 1) : la tranche d'une lettre, le dessous d'une pièce */
 export const ombree = (c: string, k = 0.4): string => { const [L, C, H] = lch(c); return hexa(lchVersRvb([L * (1 - 0.62 * k), C * (1 - 0.12 * k), ombrer(H, C, Math.min(1, k * 1.5))])); };
+/** la 2D choisie par le client (28 décembre 2026) : les mêmes pièces, les mêmes titres et les mêmes objets, mais à plat, comme dans un dessin animé */
+export const A_PLAT = MATIERE === 'plat';
 const PIVOT = 0.7, GAMMES = new Map<string, Uint8ClampedArray>();
 /** les 256 nuances d'une matière, de son ombre la plus profonde à son reflet */
-export const gamme = (c: string): Uint8ClampedArray => {
-	const deja = GAMMES.get(c); if (deja) return deja;
+export const gamme = (c: string, genre: '' | 'decor' | 'raye' = ''): Uint8ClampedArray => {
+	const cle = c + genre, deja = GAMMES.get(cle); if (deja) return deja;
 	const [L, C, H] = lch(c), chaud = estChaud(H, C), G = new Uint8ClampedArray(768), S: LCH = [0.07 + 0.16 * L, C * (chaud ? 0.95 : 0.75), ombrer(H, C, 1)], R: LCH = [L + (1 - L) * 0.86, C * 0.3, H];
 	for (let i = 0; i < 256; i++) {
 		const v = i / 255, b = v <= PIVOT, k = b ? v / PIVOT : ((v - PIVOT) / (1 - PIVOT)) ** 1.15, [A, B] = b ? [S, [L, C, H] as LCH] : [[L, C, H] as LCH, R], q = lchVersRvb([A[0] + (B[0] - A[0]) * k, A[1] + (B[1] - A[1]) * k, A[2] + (B[2] - A[2]) * k]);
 		G[i * 3] = q[0] * 255; G[i * 3 + 1] = q[1] * 255; G[i * 3 + 2] = q[2] * 255;
 	}
-	GAMMES.set(c, G); return G;
+	// à plat : trois tons francs (l'ombre, la couleur, un reflet), avec juste assez de passage entre eux pour que leur limite soit nette sans être crénelée ; un décor
+	// n'a pas de reflet : sa lumière y dessinait des coulures
+	if (A_PLAT) {
+		const T = [0.44, 0.69, genre ? 0.69 : 0.8].map((v) => { const i = Math.round(v * 255) * 3; return [G[i], G[i + 1], G[i + 2]]; }), pas = (v: number, a: number, b: number) => Math.min(1, Math.max(0, (v - a) / (b - a)));
+		const leger = Math.round(0.63 * 255) * 3, L2 = [G[leger], G[leger + 1], G[leger + 2]];
+		for (let i = 0; i < 256; i++) { const u = pas(i, 92, 108), w = pas(i, 226, 238); for (let k = 0; k < 3; k++) G[i * 3 + k] = T[0][k] + (T[1][k] - T[0][k]) * u + (T[2][k] - T[1][k]) * w; }
+		if (genre === 'raye') for (let i = 150; i < 178; i++) { const u = pas(i, 164, 178); for (let k = 0; k < 3; k++) G[i * 3 + k] = L2[k] + (T[1][k] - L2[k]) * u; }
+	}
+	GAMMES.set(cle, G); return G;
 };
 
 // ---------- les images, chargées une fois et attendues par le montage ----------
@@ -67,13 +77,19 @@ export const useImages = (noms: string[]): boolean => {
 /** l'image une fois chargée (à demander d'abord avec `useImages`) */
 export const imageDe = (n: string) => PRETES.get(n) || null;
 export const toileDe = (l: number, h: number) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(l)); c.height = Math.max(1, Math.round(h)); return c; };
-const GRAIN = new Int8Array(4099).map((_, i) => { const s = Math.sin(i * 91.7) * 43758.5453; return Math.round((s - Math.floor(s)) * 5 - 2.5); });
+const GRAIN = new Int8Array(4099).map((_, i) => { if (A_PLAT) return 0; const s = Math.sin(i * 91.7) * 43758.5453; return Math.round((s - Math.floor(s)) * 5 - 2.5); });
 const PEINTES = new Map<string, HTMLCanvasElement>();
+/** à plat, un mur cannelé garde ses rayures : chaque point est comparé à sa ligne (le haut du mur, mieux éclairé, les effaçait) */
+const RAYES = new Set(['plateau-cannele', 'plateau-duel']);
+const rayer = (p: Uint8ClampedArray, l: number, h: number) => { for (let y = 0; y < h; y++) { const o = y * l * 4; let s = 0, n = 0; for (let x = 0; x < l; x++) if (p[o + x * 4] > 120) { s += p[o + x * 4]; n++; } if (n < l * 0.7) continue; const m = s / n; for (let x = 0; x < l; x++) { const i = o + x * 4; if (p[i] > 120) p[i] = p[i] < m - 3 ? 164 : p[i] < m + 3 ? 164 + ((p[i] - m + 3) / 6) * 14 : 178; } } };
 /** une pièce (ou un plateau) peinte à ses couleurs : une par partie, dans l'ordre du repérage */
 export const peindre = (nom: string, teintes: string[]): HTMLCanvasElement | null => {
 	const cle = nom + '|' + teintes.join('|'), deja = PEINTES.get(cle); if (deja) return deja;
 	const im = PRETES.get(`objets/${nom}.webp`), rep = PRETES.get(`objets/${nom}-r.webp`); if (!im) return null;
-	const l = im.naturalWidth, h = im.naturalHeight, c = toileDe(l, h), x = c.getContext('2d', {willReadFrequently: true})!; x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, l, h), p = d.data, G = teintes.map(gamme), A = G[0];
+	const l = im.naturalWidth, h = im.naturalHeight, c = toileDe(l, h), x = c.getContext('2d', {willReadFrequently: true})!; x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, l, h), p = d.data, G = teintes.map((q) => gamme(q, RAYES.has(nom) ? 'raye' : nom.startsWith('plateau-') || nom === 'vivant-studio' ? 'decor' : '')), A = G[0];
+	if (A_PLAT && RAYES.has(nom)) rayer(p, l, h);
+	// à plat, l'ombre qu'une pièce fait tomber (du noir transparent autour d'elle) a un bord net et une seule force
+	if (A_PLAT) for (let i = 0; i < p.length; i += 4) if (p[i] < 3 && p[i + 3] < 140) p[i + 3] = 66 * Math.min(1, Math.max(0, (p[i + 3] - 38) / 16));
 	if (rep && teintes.length > 1) {
 		const c2 = toileDe(l, h), y = c2.getContext('2d', {willReadFrequently: true})!; y.drawImage(rep, 0, 0, l, h); const r = y.getImageData(0, 0, l, h).data, B = G[1], C = G[2] || G[0], D = G[3] || G[1] || G[0];
 		for (let i = 0; i < p.length; i += 4) {
@@ -110,7 +126,7 @@ const OMBRES = new Map<string, HTMLCanvasElement>();
 const ombreDuCreux = (nom: string): HTMLCanvasElement | null => {
 	const deja = OMBRES.get(nom), im = PRETES.get(`objets/${nom}.webp`), rep = PRETES.get(`objets/${nom}-r.webp`); if (deja) return deja; if (!im || !rep) return null;
 	const l = im.naturalWidth, h = im.naturalHeight, c = toileDe(l, h), x = c.getContext('2d', {willReadFrequently: true})!, c2 = toileDe(l, h), y = c2.getContext('2d', {willReadFrequently: true})!; x.drawImage(im, 0, 0); y.drawImage(rep, 0, 0, l, h); const d = x.getImageData(0, 0, l, h), p = d.data, r = y.getImageData(0, 0, l, h).data; let max = 1; for (let i = 0; i < p.length; i += 4) if (r[i] > 250 && p[i] > max) max = p[i];
-	for (let i = 0; i < p.length; i += 4) { const k = r[i] / 255; p[i + 3] = 255 * k * Math.min(0.72, Math.max(0, 1 - p[i] / max) * 1.05); p[i] = 8; p[i + 1] = 4; p[i + 2] = 18; }
+	for (let i = 0; i < p.length; i += 4) { const k = r[i] / 255; const o = Math.max(0, 1 - p[i] / max); p[i + 3] = 255 * k * (A_PLAT ? 0.3 * Math.min(1, Math.max(0, (o - 0.24) / 0.08)) : Math.min(0.72, o * 1.05)); p[i] = 8; p[i + 1] = 4; p[i + 2] = 18; }
 	x.putImageData(d, 0, 0); OMBRES.set(nom, c); return c;
 };
 /** étire une pièce sans déformer ses coins : les quatre coins restent, les bords et le milieu s'allongent */
@@ -148,10 +164,10 @@ export const Touche: React.FC<{l: number; h: number; couleur: string; appui?: nu
 };
 
 // ---------- les objets du sujet, en 3D ----------
-/** « 🦁 » → l'objet 3D livré avec Clap (Fluent Emoji de Microsoft, licence MIT), ou null s'il n'existe pas */
-export const fichierEmo = (e: string): string | null => { const n = Array.from(e.trim()).map((c) => c.codePointAt(0)!).filter((c) => c !== 0xfe0f && !(c >= 0x1f3fb && c <= 0x1f3ff)).map((c) => c.toString(16).padStart(4, '0')).join('-'); return EMOS.has(n) ? `objets/emo/${n}.webp` : null; };
+/** « 🦁 » → l'objet 3D livré avec Clap (Fluent Emoji de Microsoft, licence MIT), ou null s'il n'existe pas. `plat` : le même, dessiné à plat (la 2D) */
+export const fichierEmo = (e: string, plat = A_PLAT): string | null => { const n = Array.from(e.trim()).map((c) => c.codePointAt(0)!).filter((c) => c !== 0xfe0f && !(c >= 0x1f3fb && c <= 0x1f3ff)).map((c) => c.toString(16).padStart(4, '0')).join('-'); return !EMOS.has(n) ? null : plat && !SANS_PLAT.has(n) ? `objets/plat/${n}.svg` : `objets/emo/${n}.webp`; };
 /** l'ombre d'un objet là où il touche le sol : c'est elle qui le pose, jamais une lueur */
-export const OmbreSol: React.FC<{l: number; h?: number; force?: number; style?: React.CSSProperties}> = ({l, h = l * 0.2, force = 0.5, style}) => <div style={{position: 'absolute', left: -l / 2, top: -h / 2, width: l, height: h, background: `radial-gradient(50% 50% at 50% 50%, rgba(10,5,24,${force}) 0%, rgba(10,5,24,${(force * 0.55).toFixed(3)}) 45%, rgba(10,5,24,0) 100%)`, ...style}} />;
+export const OmbreSol: React.FC<{l: number; h?: number; force?: number; style?: React.CSSProperties}> = ({l, h = l * 0.2, force = 0.5, style}) => <div style={{position: 'absolute', left: -l / 2, top: -h / 2, width: l, height: h, ...(A_PLAT ? {background: `rgba(10,5,24,${(force * 0.5).toFixed(3)})`, clipPath: 'ellipse(39% 34% at 50% 50%)'} : {background: `radial-gradient(50% 50% at 50% 50%, rgba(10,5,24,${force}) 0%, rgba(10,5,24,${(force * 0.55).toFixed(3)}) 45%, rgba(10,5,24,0) 100%)`}), ...style}} />;
 const CADRES = new Map<string, {x: number; y: number; l: number; h: number; c: string}>(), PLEIN = {x: 0.06, y: 0.06, l: 0.88, h: 0.88, c: '#8fa3d8'};
 /** ce qu'on voit vraiment d'un objet dans son image, sans ses marges (en parts de l'image), pour le poser au sol au point près, à sa vraie taille ;
  *  et `c`, sa couleur la plus franche, pour choisir un fond qui le fait ressortir */
@@ -207,6 +223,10 @@ export type Volume = {couleur: string; cote?: string; ep?: number; biseau?: numb
 /** donne une vraie épaisseur à ce qui est dessiné dans `a` (une silhouette blanche sur du vide) : bords arrondis, lumière d'en haut à gauche,
  *  tranche, ombre portée ; `t` et `haut` : le haut et la hauteur du dessin dans l'image (le dégradé de la face) */
 export const mouler = (a: HTMLCanvasElement, {couleur, cote = ombree(couleur, 0.52), ep = 12, biseau = 8, matiere = 'email', ombre = 14}: Volume, t = 0, haut = a.height): HTMLCanvasElement => {
+	if (A_PLAT) {   // une lettre à plat : sa face d'une seule couleur, et sa tranche nette dessous
+		const c = toileDe(a.width, a.height), g = c.getContext('2d')!, teinter = (q: string) => { const u = toileDe(a.width, a.height), w = u.getContext('2d')!; w.drawImage(a, 0, 0); w.globalCompositeOperation = 'source-in'; w.fillStyle = q; w.fillRect(0, 0, u.width, u.height); return u; }, bas = teinter(cote);
+		for (let k = Math.round(ep); k >= 1; k--) g.drawImage(bas, 0, k); g.drawImage(teinter(couleur), 0, 0); return c;
+	}
 	const l = a.width, h = a.height, x = a.getContext('2d', {willReadFrequently: true})!, d = x.getImageData(0, 0, l, h), p = d.data, A = new Float32Array(l * h); for (let i = 0; i < A.length; i++) A[i] = p[i * 4 + 3] / 255;
 	const D = distances(A, l, h), Z = new Float32Array(l * h); for (let i = 0; i < Z.length; i++) if (A[i] > 0) { const k = Math.min(1, (D[i] - 0.5 + A[i]) / biseau); Z[i] = biseau * 0.8 * Math.sqrt(Math.max(0, 1 - (1 - k) * (1 - k))); } flouter(Z, l, h, Math.max(1, Math.round(biseau * 0.12)));
 	const G = gamme(couleur), LX = -0.46, LY = -0.62, LZ = 0.64, HX = LX * 0.6, HY = LY * 0.6, HZ = 0.9, hn = Math.hypot(HX, HY, HZ);

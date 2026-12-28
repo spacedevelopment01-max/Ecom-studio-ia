@@ -54,7 +54,7 @@ export async function ouvrirMoteur(dossier: string, code: string, { courante = {
   await p.route("**/*", async (r: any) => {
     const u = decodeURIComponent(new URL(r.request().url()).pathname).slice(1); if (!u) return r.fulfill({ contentType: "text/html", body: "<!doctype html><html><style>*{box-sizing:border-box}</style><body style='margin:0'></body></html>" });
     const x = servir?.(u) ?? null; if (x !== null) return r.fulfill({ body: x });
-    const f = path.join(MOTEUR, "public", u); return fs.existsSync(f) && fs.statSync(f).isFile() ? r.fulfill({ body: fs.readFileSync(f) }) : r.fulfill({ status: 404, body: "" });
+    const f = path.join(MOTEUR, "public", u); return fs.existsSync(f) && fs.statSync(f).isFile() ? r.fulfill({ body: fs.readFileSync(f), ...(f.endsWith(".svg") ? { contentType: "image/svg+xml" } : {}) }) : r.fulfill({ status: 404, body: "" });
   });
   await p.goto("http://clap.test/"); await p.addScriptTag({ content: js });
   return { b, p, js };

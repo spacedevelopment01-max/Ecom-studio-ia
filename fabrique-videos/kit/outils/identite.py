@@ -50,8 +50,10 @@ ETIQUETTES = ['pilule', 'carre', 'biseau']
 MOTIFS = ['points', 'lignes', 'grille', 'grain', 'aucun']
 # 3.34 : de quoi sont faits les dessins de la chaîne (moteur/src/argile.js). Une chaîne neuve en reçoit une que les autres chaînes de cet
 # ordinateur n'ont pas ; une chaîne d'avant garde la pâte à modeler. Le client en change sur la page : son choix (`matiere` de son état) passe avant
-MATIERES = ['pate', 'papier', 'vinyle']
+MATIERES = ['pate', 'papier', 'vinyle', 'plat']   # plat : le dessin 2D, seulement si le client le choisit (jamais tiré au sort)
 MATIERES_HUMEUR = {'sombre': ['pate', 'papier'], 'vive': ['vinyle', 'pate', 'papier'], 'chaude': ['papier', 'pate', 'vinyle']}
+# la 2D ne va qu'aux styles dessinés de bout en bout ; les autres (vraies photos, vraies cartes, vrais lieux, courses calculées) gardent leurs images, sans mélange
+STYLES_PLATS = ['dessin', 'miniserie', 'bonhommes', 'lepourquoi', 'dessinvie', 'presentateur', 'objets', 'quiz', 'vraifaux', 'top', 'emojis', 'preferes', 'duel', 'intrus', 'chiffres', 'expression', 'motion']
 SOMBRES = {'crimes', 'peur', 'mysteres', 'batailles'}
 VIVES = {'humour', 'sketchs', 'savais', 'records', 'jeuxvideo', 'internet', 'etsi', 'astuces'}
 
@@ -142,9 +144,12 @@ def univers_video(dossier):
     except Exception: return {'style': '', 'sujet': ''}
     return {'style': str(v.get('style') or 'dessin'), 'sujet': str(v.get('categorie') or '')}
 
-def vers_moteur(dossier, moteur_src):
-    """écrit src/courante/identite.json pour le rendu (vide : le rendu de base)"""
-    (pathlib.Path(moteur_src) / 'courante' / 'identite.json').write_text(json.dumps(pour_dossier(dossier) if dossier else {}, ensure_ascii=False), encoding='utf-8')
+def vers_moteur(dossier, moteur_src, style=''):
+    """écrit src/courante/identite.json pour le rendu (vide : le rendu de base) ; `style` = celui de la vidéo : une chaîne en 2D garde son relief
+    dans un style qui n'est pas dessiné de bout en bout"""
+    i = pour_dossier(dossier) if dossier else {}
+    if i.get('matiere') == 'plat' and style and style not in STYLES_PLATS: i = {**i, 'matiere': 'pate'}
+    (pathlib.Path(moteur_src) / 'courante' / 'identite.json').write_text(json.dumps(i, ensure_ascii=False), encoding='utf-8')
 
 
 if __name__ == '__main__':

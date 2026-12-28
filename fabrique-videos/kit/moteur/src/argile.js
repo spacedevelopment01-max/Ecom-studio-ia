@@ -59,6 +59,8 @@ export const MATIERES = {
 	pate: {id: '', eclat: 30, fond: 'pate', cordon: [[1, 0, 62], [0.86, 0.06, 108], [0.66, 0.125, 153], [0.36, 0.21, 205]], filet: [0.13, 0.31, 0.42]},
 	papier: {id: 'p', epais: 1.7, biseau: 1, eclat: 0, tissu: 'papier', fond: 'papier', leve: 24, flou: 6, cordon: [[1, 0, 122], [0.92, 0.045, 156]]},
 	vinyle: {id: 'v', eclat: 30, brille: 0.62, fond: 'pate', cordon: [[1, 0, 52], [0.86, 0.06, 104], [0.66, 0.125, 153], [0.36, 0.21, 200]], filet: [0.19, 0.28, 0.78]},
+	// la 2D (demandée le 28 décembre 2026) : rien n'est sculpté, chaque forme est un aplat, avec son côté à l'ombre taillé net, comme dans un dessin animé
+	plat: {id: 'd', aplat: true, eclat: 0, cordon: [[1, 0, 112], [0.8, 0.13, 153]]},
 };
 const TISSUS = new Map();
 /** un carreau sans couture de la matière, en transparence : il se pose sur la couleur, dans le sens de la forme */
@@ -344,13 +346,13 @@ export const modeler = (racine, c, {res = 1, dx = 0, dy = 0, gros = 96, ombre = 
 		if (o.debut !== undefined) { const k = o.loin ? (o.loin * R[0] > 3.5 ? 4 : 2) : 1, t = couche(Math.ceil(W / k), Math.ceil(H / k)); pile.push([g, o.debut, R.slice(), k]); g = t.g; if (k > 1) { R[0] /= k; R[1] /= k; R[2] /= k; } continue; }
 		if (o.fin) { const [p, a, avant, k] = pile.pop(), t = g.canvas; g = p; R[0] = avant[0]; R[1] = avant[1]; R[2] = avant[2]; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = a; g.imageSmoothingQuality = 'medium'; g.drawImage(t, 0, 0, t.width, t.height, 0, 0, t.width * k, t.height * k); g.globalAlpha = 1; RESERVE.push(t); continue; }
 		if (o.bloc) {
-			const {m, q} = o, B = bloc(o, E ? E.multiply(m) : m, R, g.canvas, {gros, ombre, images, objet, html, polices, manque, croquis, matiere: q['data-matiere'] || matiere}); if (!B) continue;
+			const {m, q} = o, B = bloc(o, E ? E.multiply(m) : m, R, g.canvas, {gros, ombre, images, objet, html, polices, manque, croquis, matiere: MAT.aplat ? matiere : q['data-matiere'] || matiere}); if (!B) continue;
 			g.save(); if (q.clip) for (const k of q.clip) { poser(g, R, k.m); g.clip(k.p); } const M = B.dos ? m.multiply(B.dos) : m; g.imageSmoothingQuality = (Math.min(Math.hypot(M.a, M.b), Math.hypot(M.c, M.d)) * R[0]) / B.s < 0.6 ? 'medium' : 'low';   // très tassé d'un côté (une aile qui se ferme) : ses bords feraient des marches
 			if (o.ep) { const e = Math.min(60, o.ep * Math.sqrt(Math.abs(M.a * M.d - M.b * M.c))) * R[0]; for (const b of B.bouts) pousser(b.ombre, M, q.op * ombre, 0.5 + e * 0.16, 1 + e * 0.34); }
 			poser(g, R, M); g.globalAlpha = q.op; for (const b of B.bouts) g.drawImage(b.c, b.x, b.y, b.l, b.h); g.restore(); continue;
 		}
 		const {q, m} = o, clip = q.clip; if ((!o.s && !o.texte && !o.image) || (o.leger && clip)) continue;
-		if (clip) { g.save(); for (const k of clip) { poser(g, R, k.m); g.clip(k.p); } } const O = {gros, ombre, pousser, W, H, ecran: !legs, elan: elan ? elan[0] : 1, mat: (q['data-matiere'] && MATIERES[q['data-matiere']]) || MAT};
+		if (clip) { g.save(); for (const k of clip) { poser(g, R, k.m); g.clip(k.p); } } const O = {gros, ombre, pousser, W, H, ecran: !legs, elan: elan ? elan[0] : 1, mat: (!MAT.aplat && q['data-matiere'] && MATIERES[q['data-matiere']]) || MAT};
 		if (o.texte) ecrire(g, o.texte, m, q, R, racine, objet, O); else if (o.image) { const e = o.e, l = nb(e, 'width', o.image.naturalWidth || o.image.width), h = nb(e, 'height', o.image.naturalHeight || o.image.height); coller(g, o.image, m, nb(e, 'x'), nb(e, 'y'), l, h, q.op, R, q['data-argile'] === 'plat' ? 0 : ombre); if (e.hasAttribute('data-sol')) { const kx = l / (o.image.naturalWidth || o.image.width), ky = h / (o.image.naturalHeight || o.image.height); aide.sol = {I: o.image, m: m.multiply(new DOMMatrix([kx, 0, 0, ky, nb(e, 'x'), nb(e, 'y')])), e: Math.sqrt(kx * ky), feuille: null}; const F = e.getAttribute('data-sol').split(' ').map(Number); if (F.length === 4) aide.sol.feuille = [(F[0] - nb(e, 'x')) / kx, (F[1] - nb(e, 'y')) / ky, F[2] / kx, F[3] / ky]; } } else former(g, o.s, m, o.large ? {...q, 'stroke-width': o.large} : q, R, racine, O);
 		if (clip) g.restore();
 	}
@@ -364,9 +366,20 @@ const coller = (g, I, m, x, y, l, h, op, R, ombre) => {
 	if (ombre) { let O = OMBRES.get(I); if (!O) { const n = 96, c = toile(n, n), G = c.g; G.filter = 'blur(3px)'; G.drawImage(I, 10, 10, n - 20, n - 20); G.filter = 'none'; G.globalCompositeOperation = 'source-in'; G.fillStyle = '#1e0e2a'; G.fillRect(0, 0, n, n); OMBRES.set(I, (O = c)); } const d = 0.045 * Math.min(w, v) * Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)) * R[0], b = 10 / 76; g.globalCompositeOperation = 'source-atop'; g.globalAlpha = ombre * op; poser(g, R, m); const T = g.getTransform(); T.e += d * 0.4; T.f += d; g.setTransform(T); g.drawImage(O, X - w * b, Y - v * b, w * (1 + 2 * b), v * (1 + 2 * b)); g.globalCompositeOperation = 'source-over'; }
 	g.globalAlpha = op; poser(g, R, m); g.imageSmoothingQuality = (w / L) * Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)) * R[0] > 0.72 ? 'low' : 'high'; g.drawImage(I, X, Y, w, v); g.globalAlpha = 1;
 };
+/** la 2D : la forme remplie de son ton d'ombre, puis de sa couleur, décalée vers la lumière à l'intérieur d'elle-même : il reste un croissant d'ombre net du côté opposé */
+const aplatir = (g, m, R, O, {tracer, b, couleur, avant, ombre, trace: p, regle}) => {
+	const taille = Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)) / O.elan, mi = Math.min(b.w, b.h) * taille, T = tonsPate(couleur, false, true), ton = (i) => `rgb(${T[i * 3]},${T[i * 3 + 1]},${T[i * 3 + 2]})`, d = mi < 14 ? 0 : Math.min(15, 1.5 + mi * 0.055);
+	const decaler = (k) => { poser(g, R, m); const t = g.getTransform(); t.e -= 0.62 * d * k * R[0]; t.f -= 0.8 * d * k * R[0]; g.setTransform(t); };
+	// l'ombre qu'elle fait sur ce qu'elle touche : la même silhouette, nette, à peine décalée
+	if (ombre && mi > 9) { g.globalCompositeOperation = 'source-atop'; g.globalAlpha = 0.16 * ombre * (O.ombre / 0.42); g.fillStyle = g.strokeStyle = '#1a0f33'; decaler(-Math.min(1, 9 / Math.max(d, 1)) * (d ? 0.8 : 0)); if (d) tracer(g); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
+	poser(g, R, m); if (avant) { avant(); return; }
+	if (!p || !d) { g.fillStyle = g.strokeStyle = ton(153); tracer(g); return; }
+	g.fillStyle = g.strokeStyle = ton(104); tracer(g); g.save(); poser(g, R, m); g.clip(p, regle); decaler(1); g.fillStyle = g.strokeStyle = ton(153); tracer(g);
+	g.restore();
+};
 /** pose un volume : son ombre, puis sa surface éclairée. `tracer(k)` remplit la silhouette ; `b` = sa boîte {x, y, w, h} */
-const masse = (g, m, R, O, {cle, tracer, b, couleur, gros, lisse = false, brille = 0, deg = null, avant = null, ombre = 1}) => {
-	if (!(b.w > 0 && b.h > 0)) return; const mat = O.mat, taille = Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)) / O.elan, e = R[0] * taille, F = relief(cle, tracer, b, e, mat.epais < gros ? mat.epais * R[0] : Math.round(gros * R[0]), lisse, mat), mi = Math.min(b.w, b.h) * taille, t = mat.leve ? Math.min(mat.leve, 3 + mi * 0.14) * R[0] : Math.min(F.haut, 60 * R[0]); if (!brille && mat.brille) brille = mat.brille;
+const masse = (g, m, R, O, {cle, tracer, b, couleur, gros, lisse = false, brille = 0, deg = null, avant = null, ombre = 1, trace: p = null, regle = 'nonzero'}) => {
+	if (!(b.w > 0 && b.h > 0)) return; if (O.mat.aplat) { aplatir(g, m, R, O, {tracer, b, couleur, avant, ombre, trace: p, regle}); return; } const mat = O.mat, taille = Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)) / O.elan, e = R[0] * taille, F = relief(cle, tracer, b, e, mat.epais < gros ? mat.epais * R[0] : Math.round(gros * R[0]), lisse, mat), mi = Math.min(b.w, b.h) * taille, t = mat.leve ? Math.min(mat.leve, 3 + mi * 0.14) * R[0] : Math.min(F.haut, 60 * R[0]); if (!brille && mat.brille) brille = mat.brille;
 	if (ombre) O.pousser(F, m, ombre * O.ombre * (0.7 + 0.3 * Math.min(1, t / 14)), 0.5 + t * 0.16, 1 + t * 0.34);
 	const P = eclairer(F, couleur, m, brille, Boolean(deg), mat.eclat), habit = mat.tissu && mi > 15; let I, u, doux;
 	// une pièce qui ressert est habillée une fois pour toutes, à sa taille à l'écran : la poser ensuite ne coûte pas plus qu'une boule de pâte
@@ -427,9 +440,9 @@ const former = (g, s, m, q, R, racine, O) => {
 	if (mode === 'rien') return;
 	const trait = (k, w = wS) => { k.lineWidth = w; k.lineCap = q['stroke-linecap'] || 'butt'; k.lineJoin = q['stroke-linejoin'] || 'miter'; const d = q['stroke-dasharray'], u = q.unite || 1; if (d && d !== 'none') { k.setLineDash(d.split(/[\s,]+/).map((v) => v * u)); k.lineDashOffset = (parseFloat(q['stroke-dashoffset']) || 0) * u; } k.stroke(s.p); k.setLineDash([]); k.lineDashOffset = 0; };
 	const teinteS = cS ? `rgba(${cS[0]},${cS[1]},${cS[2]},${cS[3]})` : null, plat = (style, a, k) => { poser(g, R, m); g.globalAlpha = a; g.fillStyle = g.strokeStyle = style; k(g); g.globalAlpha = 1; };
-	const volume = (couleur, tracer, w, cle, brille, deg, B0) => {
+	const volume = (couleur, tracer, w, cle, brille, deg, B0, rempli = false) => {
 		const B = B0 || s.boite(), b = {x: B.x - w / 2, y: B.y - w / 2, w: B.width + w, h: B.height + w}, rang = palier(e) / R[0], mi = Math.min(b.w, b.h) * rang, grand = Math.max(b.w, b.h) * rang;
-		masse(g, m, R, O, {cle, tracer, b, couleur, gros: mode === 'fin' ? 7 : grand > 900 ? 34 : mi > 420 ? 46 : Math.min(O.gros, 26 + mi * 0.42), ombre: mode === 'fin' ? 0.6 : 1, lisse: brille || Boolean(deg && grand > 900), brille: brille ? 0.8 : 0, deg, avant: deg && (() => verser(g, s.p, regle, deg, B))});
+		masse(g, m, R, O, {cle, tracer, b, couleur, gros: mode === 'fin' ? 7 : grand > 900 ? 34 : mi > 420 ? 46 : Math.min(O.gros, 26 + mi * 0.42), ombre: mode === 'fin' ? 0.6 : 1, lisse: brille || Boolean(deg && grand > 900), brille: brille ? 0.8 : 0, deg, avant: deg && (() => verser(g, s.p, regle, deg, B)), trace: rempli ? s.p : null, regle});
 	};
 	// `creux` : un trait gravé à l'outil dans la pâte (une bouche, le pli d'une main, un revers de veste) : la teinte de ce qu'il traverse, en plus sombre, et la lumière sur son bord du bas
 	const creuser = (px) => {
@@ -465,7 +478,7 @@ const former = (g, s, m, q, R, racine, O) => {
 		const B = s.boite(); let deg = null; if (uF) { deg = degrade(g, racine, uF, B, q['data-ton'], s); if (!deg) return; if (!deg.opaque || aF < 0.9) { if (!fade(deg.moyen)) { g.globalAlpha = aF; poser(g, R, m); verser(g, s.p, regle, deg, B); g.globalAlpha = 1; } return; } }
 		const absorbe = sombre && wS * taille <= 26 && !s.ouvert, w = absorbe ? wS : 0, petit = Math.max(B.width, B.height) * taille;
 		if (petit < 5 || (s.rond && s.rond * taille < 11 && cF && clarteDe(cF) > 0.97 && !wS)) plat(`rgb(${(cF || deg.moyen).slice(0, 3).map(Math.round)})`, aF, (k) => k.fill(s.p, regle));
-		else volume(cF || deg.moyen, (k) => { k.fill(s.p, regle); if (absorbe) { const f = k.fillStyle; k.strokeStyle = f; trait(k); } }, w, s.cle + '|f' + w + regle, mode === 'verre', deg, B);
+		else volume(cF || deg.moyen, (k) => { k.fill(s.p, regle); if (absorbe) { const f = k.fillStyle; k.strokeStyle = f; trait(k); } }, w, s.cle + '|f' + w + regle, mode === 'verre', deg, B, true);
 		if (wS && !absorbe && cS && cS[3] * aS > 0.05) lisere(); return;
 	}
 	if (plein) {

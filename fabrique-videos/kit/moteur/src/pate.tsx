@@ -22,7 +22,7 @@ export const imagePrete = (u: string) => IMAGES.get(u);
 export const attendreImages = (U: string[], suite: () => void): boolean => {
 	const manque = U.filter((u) => IMAGES.get(u) === undefined); if (!manque.length) return true; const a = delayRender('images : ' + manque[0].slice(-60)); Promise.all(manque.map(demander)).then(() => { suite(); requestAnimationFrame(() => continueRender(a)); }); return false;
 };
-const objetDe = (e: string) => { const f = fichierEmo(e); return f ? staticFile(f) : null; };
+const objetDe = (e: string, plat: boolean) => { const f = fichierEmo(e, plat); return f ? staticFile(f) : null; };
 
 /** un dessin qui garde des morceaux de page : ses formes se cachent, ses morceaux de page restent */
 const regleTri = () => { if (document.getElementById('argile-tri')) return; const e = document.createElement('style'); e.id = 'argile-tri'; e.textContent = '[data-tri] :is(path,rect,circle,ellipse,line,polygon,polyline,text,image):not(foreignObject *){opacity:0!important}'; document.head.append(e); };
@@ -53,7 +53,7 @@ const teindre = (c: HTMLCanvasElement, bain: string) => { const o = OMBRE || (OM
  * Une image de la réserve se pose avec `<image href={staticFile('objets/…webp')}>` ; `data-teinte="#couleur"` colore la partie que son repérage désigne ; `"ombre"` en fait la silhouette sombre et douce (une ombre à coucher sur une table), `"glace"` la couvre de givre.
  */
 export const Argile: React.FC<{viewBox: string; largeur: number; hauteur: number; marge?: Marge; html?: string; gros?: number; ombre?: number; portee?: Portee; bain?: string; fond?: string; fixe?: boolean; elan?: [number, number, number] | null; matiere?: Matiere; style?: React.CSSProperties; styleToile?: React.CSSProperties; children?: React.ReactNode}> = ({viewBox, largeur, hauteur, marge = 0, html, gros, ombre, portee, bain, fond, fixe, elan, matiere: voulue, style, styleToile, children}) => {
-	const donnee = useContext(MatiereCtx), matiere = voulue || donnee || MATIERE;
+	const donnee = useContext(MatiereCtx), autour = donnee || MATIERE, matiere = autour === 'plat' ? 'plat' : voulue || autour;   // en 2D, tout est à plat : une bulle ou une étiquette en papier aussi
 	const dessin = useRef<SVGSVGElement>(null), toile = useRef<HTMLCanvasElement>(null), [, refaire] = useState(0); useCurrentFrame();
 	const [h, d, b, g] = typeof marge === 'number' ? [marge, marge, marge, marge] : marge;
 	const sculpter = useRef<() => void>(() => undefined), guet = useRef<MutationObserver | null>(null), fait = useRef('');
@@ -75,7 +75,7 @@ export const Argile: React.FC<{viewBox: string; largeur: number; hauteur: number
 		const manque: Set<string> & {demandes?: number} = new Set<string>(), prendre = (u: string | null) => { if (!u) return null; const i = IMAGES.get(u); if (i === undefined) { manque.add(u); manque.demandes = (manque.demandes || 0) + 1; } return i || null; };
 		// `data-teinte` : la partie marquée par le repérage de l'image (« …-r.webp ») prend cette couleur
 		const peinte = (u: string, teinte?: string | null) => { const i = prendre(u); if (!teinte) return i; if (teinte === 'ombre' || teinte === 'glace') return i ? baigner(i, teinte) : null; const r = prendre(u.replace(/\.webp$/, '-r.webp')); return i && r ? colorer(i, r, teinte) : i; };
-		const k = kk * res, ok = modeler(s, c, {res: k, dx: -x0 * res - vb[0] * k, dy: -y0 * res - vb[1] * k, gros, ombre, fond, elan, matiere, polices, manque, croquis, html: true, images: peinte, objet: (e) => prendre(objetDe(e))}); if (ok && bain) teindre(c, bain); if (ok && portee) tomber(c, portee, res);
+		const k = kk * res, ok = modeler(s, c, {res: k, dx: -x0 * res - vb[0] * k, dy: -y0 * res - vb[1] * k, gros, ombre, fond, elan, matiere, polices, manque, croquis, html: true, images: peinte, objet: (e) => prendre(objetDe(e, matiere === 'plat'))}); if (ok && bain) teindre(c, bain); if (ok && portee) tomber(c, portee, res);
 		// un morceau de page posé dans le dessin (`foreignObject`) reste à l'écran, par-dessus : seules les formes se cachent
 		const page = ok && s.querySelector('foreignObject') !== null; if (page) regleTri(); s.toggleAttribute('data-tri', page); s.style.opacity = ok && !page ? '0' : '1'; s.style.filter = ok && !page ? '' : String(styleToile?.filter || ''); c.style.display = ok ? 'block' : 'none';
 		if (manque.size) { const a = delayRender('les objets du dessin'); Promise.all([...manque].map(demander)).then(() => { refaire((n) => n + 1); requestAnimationFrame(() => continueRender(a)); }); }
