@@ -3,7 +3,7 @@
 Ce thème met en ligne le site de vente de Clap dans ta boutique Shopify : la même page d'accueil, avec les mêmes
 textes, les mêmes animations et les mêmes vidéos. Les boutons d'achat mènent au vrai paiement de Shopify.
 
-Tu n'as besoin que d'une chose : **`clap-theme.zip`**, le thème à importer (environ 15 Mo, avec les affiches, les
+Tu n'as besoin que d'une chose : **`clap-theme.zip`**, le thème à importer (environ 35 Mo, avec les affiches, les
 aperçus des vidéos et les voix), rangé dans le dossier `theme-shopify-dist`.
 
 Les grandes vidéos (les 36 vidéos complètes, la démo de 2 minutes et « Installer Clap ») sont trop lourdes pour un thème : elles
