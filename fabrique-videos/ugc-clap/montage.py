@@ -11,11 +11,11 @@ def entre(t, cles):
     return cles[-1][1]
 def viser(pos, cible, roll=0.0):
     z = cible - pos; z = z / np.linalg.norm(z); x = np.cross(z, (0., 0., 1.)); x /= np.linalg.norm(x); return np.stack([x, np.cross(z, x), z], 1) @ tourne(0, 0, roll)
-def prise(nom, pos, cible, t, g, ecr, f=K26, force=1.0, roll=0.0, **o):
-    d = D(nom); a, p = main(g, t, force); Q = viser(pos, cible, roll) @ tourne(*a); return d.vue(pos + Q @ p, Q, f, ecr, **o)
-def pres(ecran_, u, v, dist, cote, haut, t, g, im, **o):
+def prise(nom, pos, cible, t, g, ecr, f=K26, force=1.0, roll=0.0, bras=1.0, **o):
+    d = D(nom); a, p = main(g, t, force); p = p * bras; Q = viser(pos, cible, roll) @ tourne(*a); return d.vue(pos + Q @ p, Q, f, ecr, **o)
+def pres(ecran_, u, v, dist, cote, haut, t, g, im, nom='pres', **o):
     """le téléphone collé à l'écran : on vise le point (u, v) de l'écran, à « dist » dizaines de cm, un peu de côté et d'en haut (au zoom)"""
-    d = D('pres'); c = np.array(d.j['ecrans']['ordi']); q = d.point('ordi', u, v); x = c[1] - c[0]; x /= np.linalg.norm(x); y = c[0] - c[3]; y /= np.linalg.norm(y); pos = d.C + x * cote * .5 + y * haut * .5; return prise('pres', pos, q, t, g, {'ordi': im}, f=float(K26 * np.linalg.norm(q - pos) / dist), **{'force': .75, **o})   # on zoome, sans avancer : les bords restent droits
+    d = D(nom); c = np.array(d.j['ecrans']['ordi']); q = d.point('ordi', u, v); x = c[1] - c[0]; x /= np.linalg.norm(x); y = c[0] - c[3]; y /= np.linalg.norm(y); pos = d.C + x * cote * .5 + y * haut * .5; return prise(nom, pos, q, t, g, {'ordi': im}, f=float(K26 * np.linalg.norm(q - pos) / dist), **{'force': .75, **o})   # on zoome, sans avancer : les bords restent droits
 def lettres(nom, n, t, cles): k = int(round(max(0, min(n, np.interp(t, *zip(*cles)))))); return ecran(f'{ECR}/{nom}-{k:03d}.jpg')
 VCAP = {}
 def video(s, zoom=1.0):
@@ -75,9 +75,10 @@ def trame(i):
     if r[0] == 'film': F = capteur(r[1], i, r[2], r[3])
     else: F = r[1]
     F = np.ascontiguousarray(F); textes(F, i / FPS); return F
-if __name__ == '__main__':
+def principal():
     if '--images' in A:
         I = [round(float(x) * FPS) for x in opt('--images', '').split(',')]; c = opt('--colonnes', 6); W = [cv2.resize(trame(i), (324, 576), interpolation=cv2.INTER_AREA) for i in I]; W += [np.zeros_like(W[0])] * (-len(W) % c); cv2.imwrite(OUT, np.vstack([np.hstack(W[k:k + c]) for k in range(0, len(W), c)])); sys.exit()
     a, z = opt('--de', 0), min(N, opt('--a', N)); s = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{L}x{H}', '-r', str(FPS), '-i', '-', '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-c:v', 'libx264', '-preset', 'medium', '-crf', '15', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', OUT], stdin=subprocess.PIPE)
     for i in range(a, z): s.stdin.write(trame(i).tobytes())
     s.stdin.close(); print(z - a, 'images, code', s.wait())
+if __name__ == '__main__': principal()

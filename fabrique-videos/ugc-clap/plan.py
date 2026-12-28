@@ -6,6 +6,10 @@ PHRASES = [('Cette vidéo,|*personne* ne l’a montée|C’est *un logiciel*|qui
     ('Il a vérifié *les infos*|il a écrit *l’histoire*|il a fait *la voix*|et il a *tout monté*', .20), ('Moi, pendant ce temps|j’ai *bu mon café*', .20), ('Et à la fin, la vidéo|est *prête à poster*', .10),
     ('Ça s’appelle *Clap*|Ça s’installe *sur ton ordi*|et ça se paie|*une seule fois*', .24), ('Et toi,|tu lui demanderais *quoi*|comme vidéo ?', .10)]
 EXTRAIT, FIN = 2.92, .95   # l'extrait de la vidéo faite par Clap (après « prête à poster »), et la fin
+VISAGE = [('T’as envie de faire|*des vidéos*,|mais pas de montrer|*ta tête* ?', .22), ('Dans *celle-là*,|personne s’est *filmé*', .20), ('Dans *celle-là*|*non plus*', .16), ('Et dans *celle-là*|*non plus* !', .22), ('C’est *un logiciel*|qui les a faites,|*en entier* !', .14),
+    ('Toi, tu choisis juste|*les thèmes*|et *les styles*', .60), ('Les idées,|il les trouve *tout seul* !', .42), ('Et après, il fait|*l’histoire*,|*les images*,|*la voix*|et *le montage*', .26), ('Ça s’appelle *Clap*|Ça s’installe *sur ton ordi*|et ça se paie|*une seule fois*', .26), ('Tu commencerais|*par quoi*, toi ?|*Un quiz*,|ou un truc|*qui fait peur* ?', .10)]
+THEMES, STYLES = (.50, .82, 1.14), (.26, .52, .78)   # les instants où l'on coche, dans la deuxième vidéo
+TEXTES = {'clair': (PHRASES, 5, EXTRAIT), 'visage': (VISAGE, 4, 3.78)}   # le texte, la phrase que suit l'extrait, sa durée
 nu = lambda m: re.sub(r'[^a-z0-9]', '', unicodedata.normalize('NFD', m.lower().replace('œ', 'oe')).encode('ascii', 'ignore').decode())
 def aligner(M, W):
     """les mots écrits, au temps des mots entendus : si l'oreille automatique colle ou écorche deux mots (« chats font » → « chaffons »), on partage leur temps"""
@@ -17,8 +21,8 @@ def aligner(M, W):
         if op != 'equal': faux.append((' '.join(m['w'] for m in M[a:b]), ' '.join(W[c:d])))
     if faux: print('entendu autrement :', faux, file=sys.stderr)
     return R
-def plan(dossier, vitesse=1.0):
-    D = pathlib.Path(dossier); M = []
+def plan(dossier, vitesse=1.0, texte='clair'):
+    PHRASES, KX, EXTRAIT = TEXTES[texte]; D = pathlib.Path(dossier); M = []
     for m in json.loads((D / 'mots.json').read_text(encoding='utf-8')):
         if M and m['w'].strip()[:1] in "'’-": M[-1] = {'w': M[-1]['w'] + m['w'].strip(), 's': M[-1]['s'], 'e': m['e']}
         elif nu(m['w']): M.append(dict(m))
@@ -36,10 +40,11 @@ def plan(dossier, vitesse=1.0):
         a = bord((W[0]['s'] + W[0]['e']) / 2, -1, max(0, av - .1)); z = bord((W[-1]['s'] + W[-1]['e']) / 2, 1, ap + .1) + .02; i += c
         a = max(0, a - .02); f = lambda s: round(t + max(0, s - a) / vitesse, 3); L, j = [], 0
         for q, mots in zip(p[0].split('|'), g): L.append({'texte': q, 'debut': f(W[j]['s']), 'fin': f(W[j + len(mots) - 1]['e']), 'mots': [f(w['s']) for w in W[j:j + len(mots)]]}); j += len(mots)
-        fin = t + (z - a) / vitesse; P.append({'de': round(a, 3), 'a': round(z, 3), 'debut': round(t, 3), 'fin': round(fin, 3), 'groupes': L}); t = fin + p[1] + (EXTRAIT if k == 5 else 0)
-    return {'phrases': P, 'extrait': [round(P[5]['fin'] + .10, 3), round(P[5]['fin'] + .10 + EXTRAIT, 3)], 'duree': round(P[-1]['fin'] + FIN, 3), 'vitesse': vitesse}
+        fin = t + (z - a) / vitesse; P.append({'de': round(a, 3), 'a': round(z, 3), 'debut': round(t, 3), 'fin': round(fin, 3), 'groupes': L}); t = fin + p[1] + (EXTRAIT if k == KX else 0)
+    d = lambda k, j=0: P[k]['groupes'][j]['debut']; sons = None if texte == 'clair' else [*[('passage-1', x, .07, 0, .45) for x in (P[1]['debut'] - .10, P[2]['debut'] - .12, P[3]['debut'] - .12, d(9, 2) - .14, d(9, 3) - .10)], *[('souris-1', P[5]['debut'] + x - .10, .22, 0, 0) for x in THEMES], *[('souris-1', d(5, 2) + x - .10, .22, 0, 0) for x in STYLES], ('souris-1', d(6, 1) + .10, .30, 0, 0)]
+    return {**({'sons': sons} if sons else {}), 'phrases': P, 'extrait': [round(P[KX]['fin'] + .10, 3), round(P[KX]['fin'] + .10 + EXTRAIT, 3)], 'duree': round(P[-1]['fin'] + FIN, 3), 'vitesse': vitesse}
 if __name__ == '__main__':
-    R = plan(sys.argv[1], float(sys.argv[2]) if len(sys.argv) > 2 else 1.0)
+    R = plan(sys.argv[1], float(sys.argv[2]) if len(sys.argv) > 2 else 1.0, sys.argv[4] if len(sys.argv) > 4 else 'clair')
     if len(sys.argv) > 3: json.dump(R, open(sys.argv[3], 'w', encoding='utf-8'), ensure_ascii=False)
     for p in R['phrases']: print(p['debut'], p['fin'], ' | '.join(f"{g['debut']} {g['texte']}" for g in p['groupes']))
     print(R['extrait'], R['duree'])
