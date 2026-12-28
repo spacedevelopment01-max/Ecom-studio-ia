@@ -50,10 +50,12 @@ def image(i):
         if t < m: return fr('', entre(t, [(a, .27), (m - .1, .235)]), entre(t, [(a, .46), (m - .1, .52)]), entre(t, [(a, 1.75), (m, 1.42)]), .25, .1, t, 20, ordi('vide-000' if t < m - .24 else 'vide-clic'), net=entre(t, [(a, 2.0), (a + .2, 0)]))
         return fr('', .15, entre(t, [(m, .72), (m + 1, .76)]), entre(t, [(m, 1.25), (m + 1.2, 1.02)]), .2, .1, t, 22, ordi('p-cherche-1' if t < m + .6 else 'p-cherche-2'))
     if t < P[8]['debut'] - .06:   # 9 · l'histoire, les images, la voix, le montage
-        if t < d(7, 2) - .05: a = P[7]['debut'] - .05; return fr('', entre(t, [(a, .60), (a + 1.8, .64)]), .58, entre(t, [(a, 1.55), (a + 1.8, 1.28)]), .3, .08, t, 24, ordi('v-texte'))
+        if t < d(7, 2) - .05: a = P[7]['debut'] - .05; return fr('', entre(t, [(a, .60), (a + 1.8, .64)]), .65, entre(t, [(a, 1.5), (a + 1.8, 1.22)]), .3, .08, t, 24, ordi('v-texte'))
         if t < d(7, 3) - .05: a = d(7, 2) - .05; return fr('', entre(t, [(a, .44), (a + 1.0, .66)]), .46, 1.42, -.2, .05, t, 27, ordi('v-deroule'))
         if t < d(7, 4) - .05: a = d(7, 3) - .05; k = 1 if t < a + .25 else 2 if t < a + .5 else 3; return fr('', .27, .74, entre(t, [(a, 1.25), (a + 1, 1.12)]), .25, .1, t, 30, ordi(f'p-voix-{k}'))
-        a = d(7, 4) - .05; return fr('', entre(t, [(a, .40), (a + .5, .42), (a + .9, .74)]), .74, 1.2, .2, .1, t, 33, ordi('p-monter-1' if t < a + .2 else 'p-monter-2' if t < a + .55 else 'p-fini'))
+        a = d(7, 4) - .05; m = a + .52
+        if t < m: return fr('', .40, .73, entre(t, [(a, 1.22), (m, 1.12)]), .2, .1, t, 33, ordi('p-monter-1' if t < a + .2 else 'p-monter-2'))
+        return fr('', .755, .74, entre(t, [(m, 1.12), (m + .5, 1.0)]), -.1, .1, t, 34, ordi('p-fini'))   # la vidéo est là, validée
     if t < P[9]['debut'] - .06: a = P[8]['debut'] - .06; return bureau(t, a, ordi('p-fini'), 1.30, .98, 2.6, 36, (.6, .42), (.6, .52), expo=eclat(a))   # 10 · Clap, sur l'ordi
     a = P[9]['debut'] - .06; q, r = d(9, 2) - .10, d(9, 3) - .06   # 11 · et toi ?
     if t < q - .12: return large(t, a, ordi('p-fini'), tel(PISCINE, 3.0 + t - a), 1.06, 1.24, q - a, 39, expo=eclat(a))
