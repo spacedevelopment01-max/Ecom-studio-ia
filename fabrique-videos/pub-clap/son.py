@@ -9,8 +9,8 @@ bus = lambda: np.zeros((2, N), np.float32)
 def poser(b, y, t, v=1.0, pan=0.0, ouv=.004, ferm=.02):
     y = y.copy(); a, z = int(ouv * R), min(y.shape[1] // 2, int(ferm * R)); y[:, :a] *= np.linspace(0, 1, a); y[:, -z:] *= np.linspace(1, 0, z); y[0] *= min(1, 1 - pan); y[1] *= min(1, 1 + pan); i = int(t * R); n = min(y.shape[1], N - i)
     if n > 0: b[:, i:i + n] += y[:, :n] * v
-C = json.loads((ICI / 'reperes.json').read_text(encoding='utf-8')); voix, conte, bruit = bus(), bus(), bus()
-SOIN = 'highpass=f=70,equalizer=f=170:t=q:w=1:g=1.8,equalizer=f=3400:t=q:w=1.2:g=1.6,atempo=0.93,acompressor=threshold=-22dB:ratio=2.6:attack=8:release=140:makeup=1.5'
+C = json.loads(pathlib.Path(sys.argv[sys.argv.index('--reperes') + 1] if '--reperes' in sys.argv else ICI / 'reperes.json').read_text(encoding='utf-8')); VIT = C.get('vitesse', .93); voix, conte, bruit = bus(), bus(), bus()
+SOIN = 'highpass=f=70,equalizer=f=170:t=q:w=1:g=1.8,equalizer=f=3400:t=q:w=1.2:g=1.6,atempo=' + str(VIT) + ',acompressor=threshold=-22dB:ratio=2.6:attack=8:release=140:makeup=1.5'
 for a, z, t, _ in C['voix']:
     y = lire(sys.argv[1], SOIN, max(0, a - .045), z - a + .11); y *= .20 / (np.sqrt((y[np.abs(y) > .01] ** 2).mean()) + 1e-6); poser(voix, y, t - .045, 1.0, 0, .012, .05)
 d = C['conteur']; poser(conte, lire(sys.argv[2], 'highpass=f=90', 0, d['duree']), d['a'], 1.0, 0, .02, .22); conte *= .19 / (np.sqrt((conte[np.abs(conte) > .012] ** 2).mean()) + 1e-6)
@@ -31,4 +31,4 @@ subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(brut), '-af', f'volume=
 if '--pistes' in sys.argv:
     D = pathlib.Path(sys.argv[sys.argv.index('--pistes') + 1]); D.mkdir(exist_ok=True); [ecrire(D / f'{n}.wav', y) for n, y in (('voix', voix * C['fort_voix']), ('conteur', conte * C['fort_conteur']), ('bruits', bruit), ('musique', m))]
 q = lambda y, a, z: round(float(20 * np.log10(np.sqrt((y[:, int(a * R):int(z * R)] ** 2).mean()) + 1e-6)), 1)
-print('écart voix / musique (dB) :', [(t, _[:14], round(q(voix * C['fort_voix'], t, t + (z - a) / .93) - q(m, t, t + (z - a) / .93), 1)) for a, z, t, _ in C['voix']]); print('volume final', gain, 'dB ajoutés')
+print('écart voix / musique (dB) :', [(t, _[:14], round(q(voix * C['fort_voix'], t, t + (z - a) / VIT) - q(m, t, t + (z - a) / VIT), 1)) for a, z, t, _ in C['voix']]); print('volume final', gain, 'dB ajoutés')
