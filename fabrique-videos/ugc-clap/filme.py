@@ -11,6 +11,10 @@ def main(g, t, force=1.0):
     a = [force * (.85 * bruit(g + k, .45, t) + .34 * bruit(g + k + 5, 1.3, t) + .045 * bruit(g + k + 9, 7.5, t)) for k in range(3)]; p = [force * (.075 * bruit(g + k + 20, .4, t) + .028 * bruit(g + k + 25, 1.5, t)) for k in range(3)]; return np.array([a[0], a[1], a[2] * .8]), np.array(p)
 def tourne(yaw, pitch, roll):
     a, b, c = map(math.radians, (yaw, pitch, roll)); Y = np.array([[math.cos(a), 0, math.sin(a)], [0, 1, 0], [-math.sin(a), 0, math.cos(a)]]); X = np.array([[1, 0, 0], [0, math.cos(b), -math.sin(b)], [0, math.sin(b), math.cos(b)]]); Z = np.array([[math.cos(c), -math.sin(c), 0], [math.sin(c), math.cos(c), 0], [0, 0, 1]]); return Y @ X @ Z
+COINS = {'tel': .135, 'ordi': .012}   # l'arrondi des coins de l'écran, en part de sa largeur
+@functools.lru_cache(16)
+def arrondi(w, h, r):
+    m = np.zeros((h, w), np.uint8); r = max(1, int(r * w)); [cv2.circle(m, c, r, 255, -1, cv2.LINE_AA) for c in ((r, r), (w - 1 - r, r), (r, h - 1 - r), (w - 1 - r, h - 1 - r))]; m[r:h - r] = 255; m[:, r:w - r] = 255; return m.astype(np.float32) / 255
 class Decor:
     def __init__(d, base):
         d.im = cv2.imread(f'{base}.png').astype(np.float32); d.j = json.load(open(f'{base}.json')); d.z = np.load(f'{base}-z.npy'); d.h, d.w = d.im.shape[:2]; d.f = d.j['f'] * d.h / d.j['taille'][1]; M = np.array(d.j['camera']); d.R, d.C = M[:3, :3] @ np.diag([1, -1, -1.]), M[:3, 3]; d.zp = cv2.resize(d.z, (d.w // 3, d.h // 3), interpolation=cv2.INTER_NEAREST); d.zp = cv2.GaussianBlur(cv2.medianBlur(d.zp, 5), (0, 0), 3.0)
@@ -32,7 +36,7 @@ class Decor:
             Q = (np.array(d.j['ecrans'][n]) - pos) @ R; p = (Q[:, :2] / Q[:, 2:] * f + (L / 2, H / 2)).astype(np.float32); h_, w_ = im.shape[:2]; large = max(np.linalg.norm(p[1] - p[0]), np.linalg.norm(p[2] - p[3])); e = min(1.0, large * 1.15 / w_)
             if e < .95: im = cv2.resize(im, None, fx=e, fy=e, interpolation=cv2.INTER_AREA)
             h_, w_ = im.shape[:2]; A = cv2.getPerspectiveTransform(np.float32([[0, 0], [w_, 0], [w_, h_], [0, h_]]) - .5, p); T = cv2.warpPerspective(im.astype(np.float32), A, (L, H), flags=cv2.INTER_CUBIC if e > .95 else cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
-            m = np.zeros((H, L), np.uint8); cv2.fillConvexPoly(m, np.round(p * 16).astype(np.int32), 255, cv2.LINE_AA, 4); m = cv2.GaussianBlur(m.astype(np.float32) / 255, (0, 0), .8); m = np.clip(m * 1.6 - .6, 0, 1); m *= np.clip(cv2.remap(d.masque[n], u, v, cv2.INTER_LINEAR), 0, 1)
+            m = np.zeros((H, L), np.uint8); cv2.fillConvexPoly(m, np.round(p * 16).astype(np.int32), 255, cv2.LINE_AA, 4); m = cv2.GaussianBlur(m.astype(np.float32) / 255, (0, 0), .8); m = np.clip(m * 1.6 - .6, 0, 1); m *= cv2.warpPerspective(arrondi(w_, h_, COINS.get(n, .01)), A, (L, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); m *= np.clip(cv2.remap(d.masque[n], u, v, cv2.INTER_LINEAR), 0, 1)
             if moire:   # les lignes de l'écran qui se mélangent à celles du capteur : de fines ondes de couleur, qui bougent avec la main
                 B = np.linalg.inv(A); yy, xx = np.mgrid[0:H, 0:L].astype(np.float32); den = B[2, 0] * xx + B[2, 1] * yy + B[2, 2]; U, V = (B[0, 0] * xx + B[0, 1] * yy + B[0, 2]) / den / w_ * 2560, (B[1, 0] * xx + B[1, 1] * yy + B[1, 2]) / den / h_ * 1600
                 for c in range(3): T[..., c] *= 1 + moire * (np.cos(2 * np.pi * (U + c / 3)) + .7 * np.cos(2 * np.pi * V))

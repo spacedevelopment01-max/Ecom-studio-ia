@@ -45,7 +45,7 @@ def image(i):
     if t < P[5]['debut'] - .06:   # 5 · le café
         a = P[4]['debut']; return prise('tasse', v3(entre(t, [(a, 2.2), (a + 3, 1.95)]), entre(t, [(a, -3.45), (a + 3, -3.0)]), 1.62), v3(1.72, .2, .66), t, 23, {'ordi': ecran(f'{ECR}/p-monter-{1 if t < a + 1.4 else 2}.jpg')}, f=34 / 36 * H, flou={'ordi': 3.2}, force=.9)
     if t < X0 + 1.42:   # 6 · le téléphone : « c'est ça »
-        a = P[5]['debut']; w = video(max(0, t - X0)); q = v3(.12, -1.55, .80); return prise('tel', v3(entre(t, [(a, .30), (X0, .16), (X0 + 1.42, .12)]), entre(t, [(a, -3.75), (X0, -3.45), (X0 + 1.42, -2.72)]), entre(t, [(a, 1.75), (X0 + 1.42, 1.12)])), q, t, 26, {'tel': ecran_tel(w, t >= X0), 'ordi': ecran(f'{ECR}/p-fini.jpg')}, f=30 / 36 * H, flou={'ordi': 4.5}, moire=0, force=.9)
+        a = P[5]['debut']; w = video(max(0, t - X0)); q = v3(.12, -1.58, entre(t, [(a, .98), (X0 + 1.42, .84)])); return prise('tel', v3(entre(t, [(a, .19), (X0 + 1.42, .08)]), entre(t, [(a, -3.36), (X0 + 1.42, -3.22)]), entre(t, [(a, 1.93), (X0 + 1.42, 1.86)])), q, t, 26, {'tel': ecran_tel(w, t >= X0), 'ordi': ecran(f'{ECR}/p-fini.jpg')}, f=30 / 36 * H * entre(t, [(a, 1.0), (X0 - .1, 1.12), (X0 + 1.0, 1.52)]), flou={'ordi': 3.5}, moire=0, force=.8)
     if t < P[6]['debut'] - .03: return ('plein', video(t - X0).copy())
     if t < P[7]['debut'] - .05:   # 7 · on zoome sur la grenouille, par à-coups
         a = P[6]['debut']; e = 1.55 if t < g(6, 1)['debut'] - .03 else 2.15; e += .05 * (t - a); im = video(GRENOUILLE).copy(); M = cv2.getRotationMatrix2D((540, 850), -4 if e > 2 else 3, e); M[:, 2] += (0, 130); return ('plein', cv2.warpAffine(im, M, (L, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT))
@@ -71,7 +71,7 @@ def textes(F, t):
     if P[2]['debut'] <= t < P[4]['fin']: colle(F, 'accelere', 235)
     if X0 + 1.42 <= t < X1: colle(F, 'faite', 1640)
     if g(7, 0)['debut'] + .3 <= t < P[7]['fin'] + .15: u = min(1, (t - g(7, 0)['debut'] - .3) / .16); colle(F, 'lien', 385, .8 + .2 * (1 - (1 - u) ** 3))
-Y = {1: 1530, 3: 1420, 6: 1500, 8: 1395}
+Y = {1: 1530, 3: 1420, 5: 250, 6: 1500, 8: 1395}
 def trame(i):
     r = image(i)
     if r[0] == 'film': F = capteur(r[1], i, r[2], r[3])
