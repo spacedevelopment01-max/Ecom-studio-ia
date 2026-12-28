@@ -98,9 +98,9 @@ const BAS_CARTE = 1384, SERRE = 0.89, HAUT_CARTE_AVANT = 1290;
 const CarteAstuce: React.FC<{carte: Carte; etiquette: string; p: PaletteAstuce; chrono?: React.ReactNode}> = ({carte, etiquette, p, chrono}) => {
 	const t = useTA(), arr = useArrivee(), prete = usePolice(BRICOLAGE), E = enc(p), d = carte.debut ?? 0.15, k = ressortA(t, d, 170, 15), net = insec(carte.texte), T = net.length > 60 ? 46 : 54, L = habiller(net, BRICOLAGE, 800, T, 748, -1), H = 62 + (etiquette ? 38 : 0) + L.length * T * 1.1, haut = BAS_CARTE - H;
 	if (t < d - 0.05) return null;
-	const dy = Math.round((1 - k) * 300), ry = (1 - k) * 5 * arr.sens;   // le carton est peint une fois ; c'est sa toile qui monte et se redresse
+	const dx = Math.round((1 - k) * 1000 * -arr.sens), ry = (1 - k) * 2.5 * arr.sens;   // le carton est peint une fois ; c'est sa toile qui glisse depuis le côté (par le bas, il passait sur les sous-titres)
 	return <>
-		<Argile viewBox={`40 ${Math.floor(haut) - 60} 900 ${Math.ceil(H) + 130}`} largeur={900} hauteur={Math.ceil(H) + 130} fixe portee={[10, 17, 20, 0.42]} style={{position: 'absolute', left: 40, top: Math.floor(haut) - 60, transform: dy || Math.abs(ry) > 0.02 ? `translateY(${dy}px) rotate(${n2(ry)}deg)` : undefined}}>
+		<Argile viewBox={`40 ${Math.floor(haut) - 60} 900 ${Math.ceil(H) + 130}`} largeur={900} hauteur={Math.ceil(H) + 130} fixe portee={[10, 17, 20, 0.42]} style={{position: 'absolute', left: 40, top: Math.floor(haut) - 60, transform: dx || Math.abs(ry) > 0.02 ? `translateX(${dx}px) rotate(${n2(ry)}deg)` : undefined}}>
 			<g data-prete={prete}>
 				<g data-bloc="18" data-matiere="papier"><rect x={80} y={n2(haut)} width={820} height={n2(H)} rx={36} fill={p.carte} /></g>
 				{etiquette && <text x={120} y={n2(haut + 56)} fontFamily={INSTRUMENT} fontWeight={700} fontSize={29} letterSpacing={3} fill={mele(p.accent, '#000000', 0.08)} data-argile="plat">{etiquette.toLocaleUpperCase('fr')}</text>}
@@ -108,7 +108,7 @@ const CarteAstuce: React.FC<{carte: Carte; etiquette: string; p: PaletteAstuce; 
 			</g>
 		</Argile>
 		{/* le minuteur se pose sur le coin de la carte, où qu'elle commence */}
-		<div style={{position: 'absolute', left: 0, top: haut - HAUT_CARTE_AVANT + dy, width: 1080, height: 1920, pointerEvents: 'none'}}>{chrono}</div>
+		<div style={{position: 'absolute', left: dx, top: haut - HAUT_CARTE_AVANT, width: 1080, height: 1920, pointerEvents: 'none'}}>{chrono}</div>
 	</>;
 };
 

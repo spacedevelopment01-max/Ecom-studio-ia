@@ -228,7 +228,9 @@ export const Personne: React.FC<{x: number; y: number; h?: number; gens?: Gens; 
 			</g>}
 			{g.chapeau === 'casquette' && <><path d="M -46 -664 Q -46 -726 0 -726 Q 46 -726 46 -664 Z" fill={g.couleur} /><path d="M -10 -668 Q 40 -676 74 -660 L 70 -652 Q 30 -662 -10 -660 Z" fill={nuance(g.couleur, -0.25)} /></>}
 			{g.chapeau === 'bonnet' && <><path d="M -46 -660 Q -48 -738 0 -738 Q 48 -738 46 -660 Z" fill={g.couleur} /><rect x={-48} y={-672} width={96} height={16} rx={6} fill={nuance(g.couleur, -0.2)} /></>}
-			{g.chapeau === 'casque' && <><path d="M -50 -664 Q -50 -742 0 -742 Q 50 -742 50 -664 Z" fill="#e8b830" /><rect x={-58} y={-670} width={116} height={12} rx={5} fill="#c99a1e" /><path d="M -4 -740 L -4 -668 L 4 -668 L 4 -740 Z" fill="#c99a1e" /></>}
+			{g.chapeau === 'casque' && (g.haut === 'uniforme'
+				? <><path d="M -54 -668 Q -52 -734 0 -734 Q 52 -734 54 -668 Z" fill={nuance(g.couleur, -0.16)} /><path d="M -78 -662 Q -60 -682 0 -684 Q 60 -682 78 -662 Q 0 -650 -78 -662 Z" fill={nuance(g.couleur, -0.3)} /></>   // le casque d'un soldat, de la couleur de son uniforme
+				: <><path d="M -50 -664 Q -50 -742 0 -742 Q 50 -742 50 -664 Z" fill="#e8b830" /><rect x={-58} y={-670} width={116} height={12} rx={5} fill="#c99a1e" /><path d="M -4 -740 L -4 -668 L 4 -668 L 4 -740 Z" fill="#c99a1e" /></>)}
 		</g>
 	);
 	const cJambes = robe ? g.peau : g.bas;

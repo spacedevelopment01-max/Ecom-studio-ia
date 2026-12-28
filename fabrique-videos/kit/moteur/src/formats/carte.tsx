@@ -86,8 +86,8 @@ const Morceau: React.FC<{z: Zone; c: HTMLCanvasElement; cam: Camera; bord?: numb
 
 export const Carte: React.FC<{centre: XY; zoom?: number; zoomFin?: number; duree?: number; pays?: string[]; couleur?: string; trajet?: XY[]; trajetDebut?: number; trajetDuree?: number; points?: Point[]; titre?: string; vues?: Vue[]; suivre?: boolean; vehicule?: string}> = ({centre, zoom = 1, zoomFin, duree = 6, pays = [], couleur = ACCENT, trajet, trajetDebut = 0.8, trajetDuree = 3, points = [], titre, vues = [], suivre = true, vehicule = 'point'}) => {
 	const t = useT(), long = Math.min(useDureePlan(), 60), choisis = useMemo(() => pays.map((p) => p.toLowerCase()), [pays.join('|')]);
-	// ---- le trajet, une fois pour toutes ----
-	const pts = useMemo(() => { const L: XY[] = []; if (trajet) for (let i = 0; i < trajet.length - 1; i++) { const f = geoInterpolate(trajet[i], trajet[i + 1]); for (let s = i ? 1 : 0; s <= 40; s++) { const q = xy(f(s / 40) as XY), a = L[L.length - 1]; L.push(a ? [q[0] + TOUR * Math.round((a[0] - q[0]) / TOUR), q[1]] : q); } } return L; }, [JSON.stringify(trajet)]);
+	// ---- le trajet, une fois pour toutes (il longe le bord de la carte au lieu de sortir sur la table, quand il passe près d'un pôle) ----
+	const pts = useMemo(() => { const L: XY[] = []; if (trajet) for (let i = 0; i < trajet.length - 1; i++) { const f = geoInterpolate(trajet[i], trajet[i + 1]); for (let s = i ? 1 : 0; s <= 40; s++) { const q = xy(f(s / 40) as XY), a = L[L.length - 1], y = borne(q[1], HAUT + 28, BAS - 28); L.push([a ? q[0] + TOUR * Math.round((a[0] - q[0]) / TOUR) : q[0], y]); } } return L; }, [JSON.stringify(trajet)]);
 	const ou = (q: number): XY => { const i = borne(q) * (pts.length - 1), a = Math.floor(i), b = Math.min(pts.length - 1, a + 1), k = i - a; return [pts[a][0] + (pts[b][0] - pts[a][0]) * k, pts[a][1] + (pts[b][1] - pts[a][1]) * k]; };
 	const part = (x: number) => doux((x - trajetDebut) / trajetDuree), p = part(t), bx = useMemo(() => pts.map((q) => q[0]), [pts]);
 	// ---- la caméra ----

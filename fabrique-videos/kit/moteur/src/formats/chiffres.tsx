@@ -77,9 +77,12 @@ export const Compteur: React.FC<{de?: number; a: number; unite?: string; legende
 	const t = useT(), J = couleursJeu(palette), p = interpolate(t, [debut, debut + duree], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic)});
 	const v = de + (a - de) * p, u = t - debut - duree, fini = u >= 0, vif = couleur || ACCENT, C = roule(fini ? a : v, a, decimales), nb = C.filter((c) => c.n !== undefined).length, nSep = C.length - nb;
 	// l'unité tient dans une case à la suite des chiffres quand elle est courte ; sinon sur sa propre ligne
-	const court = unite.length > 0 && unite.length <= 5, part = court ? 0.5 + 0.46 * unite.length : 0, dedansL = 872, l = Math.min(232, dedansL / (nb * 1.05 + nSep * 0.3 + (court ? part * 0.62 + 0.12 : 0))), h = Math.min(330, l * 1.52), hu = unite && !court ? 92 : 0;
-	const L = Math.min(980, Math.max(560, Math.round(l * (nb * 1.05 + nSep * 0.3 + (court ? part * 0.62 + 0.12 : 0)) + 108))), HB = Math.round(h + 96 + hu), D = dedans('vitrine', L, HB, 0.8), T = objet ? Array.from(objet.trim().split(/\s+/)) : OBJETS.filter((e) => fichierEmo(e)).slice(0, 3);
-	const haut = avant ? 470 : 330, yB = Math.round(haut + (980 - haut - HB) / 2), saut = (i: number) => (fini ? 70 * Math.max(0, Math.sin(Math.PI * borne((u - 0.04 * i) / 0.42))) : 0), To = objet ? Math.min(300, 620 / T.length) : 150;
+	const court = unite.length > 0 && unite.length <= 5, part = court ? 0.5 + 0.46 * unite.length : 0, dedansL = 872, hu = unite && !court ? 92 : 0, haut = avant ? 470 : 330;
+	// l'objet se voit en entier : le tableau s'arrête au-dessus de lui (avec l'unité sur sa propre ligne, il le cachait à moitié)
+	const T = objet ? Array.from(objet.trim().split(/\s+/)) : OBJETS.filter((e) => fichierEmo(e)).slice(0, 3), To = objet ? Math.min(hu ? 220 : 260, 620 / T.length) : 150, bas = objet ? POSE - To - 18 : 980;
+	const l = Math.min(232, dedansL / (nb * 1.05 + nSep * 0.3 + (court ? part * 0.62 + 0.12 : 0)), (bas - haut - 96 - hu) / 1.52), h = Math.min(330, l * 1.52);
+	const L = Math.min(980, Math.max(560, Math.round(l * (nb * 1.05 + nSep * 0.3 + (court ? part * 0.62 + 0.12 : 0)) + 108))), HB = Math.round(h + 96 + hu), D = dedans('vitrine', L, HB, 0.8);
+	const yB = Math.round(haut + (bas - haut - HB) / 2), saut = (i: number) => (fini ? 70 * Math.max(0, Math.sin(Math.PI * borne((u - 0.04 * i) / 0.42))) : 0);
 	return (
 		<AbsoluteFill>
 			<div style={{position: 'absolute', inset: 0, transform: secousse(u, 1) || undefined}}>

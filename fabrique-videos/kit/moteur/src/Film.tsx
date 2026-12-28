@@ -87,7 +87,10 @@ const motDit = (t: number, m: Mot, taille: number) => {
 const PAGE = {l: 956, corps: 86, ligne: 103, police: 'Caladea, Georgia, serif'};
 const lignesDePage = (gr: Mot[]) => {
 	regle = regle || document.createElement('canvas').getContext('2d'); const L: Mot[][] = [[]]; let x = 0; if (!regle) return [gr];
-	regle.font = `700 ${PAGE.corps}px ${PAGE.police}`; const larges = gr.map((m) => regle!.measureText(m.w).width), total = larges.reduce((s, w) => s + w + 22, -22), n = Math.ceil(total / (PAGE.l - 132)), vise = Math.min(PAGE.l - 132, Math.max(...larges, (total / n) * 1.12));   // des lignes de longueurs proches
+	regle.font = `700 ${PAGE.corps}px ${PAGE.police}`; const larges = gr.map((m) => regle!.measureText(m.w).width), max = Math.max(PAGE.l - 132, ...larges);
+	// le moins de lignes possible, puis la largeur la plus étroite qui garde ce nombre de lignes : des lignes de longueurs proches, jamais un mot seul de trop
+	const combien = (v: number) => { let n = 1, q = 0; larges.forEach((w) => { if (q && q + 22 + w > v) { n++; q = 0; } q += (q ? 22 : 0) + w; }); return n; }, n = combien(max);
+	let vise = max, bas = Math.max(...larges) - 1; for (let i = 0; i < 12; i++) { const m = (bas + vise) / 2; if (combien(m) <= n) vise = m; else bas = m; }
 	gr.forEach((m, i) => { if (x && x + 22 + larges[i] > vise) { L.push([]); x = 0; } L[L.length - 1].push(m); x += (x ? 22 : 0) + larges[i]; });
 	return L;
 };
