@@ -4,8 +4,8 @@ import numpy as np
 # une phrase par ligne : (les groupes de mots écrits à l'écran ; *mot* en jaune), silence après la phrase
 PHRASES = [('J’ai demandé à mon ordi|pourquoi *la piscine*|donne les *cheveux verts*', .14), ('Voilà.|C’est *tout*|ce que j’ai écrit', .42), ('Et là, il s’est mis|au boulot, *tout seul*', .10),
     ('Il a cherché *les études*|il a écrit *l’histoire*|il a fait *la voix*|et il a *tout monté*', .22), ('Moi, pendant ce temps…|j’ai *vécu ma vie*', .24), ('Et le résultat…|c’est *ça*', .10),
-    ('*Couleur grenouille ?!*|Mais qui parle *comme ça*', .22), ('Ça s’appelle *Clap*|Ça tourne *sur ton ordi*|et ça se paie *une seule fois*', .24), ('Bon.|Maintenant, je lui demande|pourquoi *les chats*|font tout tomber|*de la table*', .10)]
-EXTRAIT, FIN = 2.92, 1.05   # l'extrait de la vidéo faite par Clap (après « c'est ça »), et la chute
+    ('*Couleur grenouille ?!*|Mais qui parle *comme ça*', .22), ('Ça s’appelle *Clap*|Ça tourne *sur ton ordi*|et ça se paie|*une seule fois*', .24), ('Bon.|Maintenant, je lui demande|pourquoi *les chats*|font tout tomber|*de la table*', .10)]
+EXTRAIT, FIN = 2.92, 1.55   # l'extrait de la vidéo faite par Clap (après « c'est ça »), et la chute
 nu = lambda m: re.sub(r'[^a-z0-9]', '', unicodedata.normalize('NFD', m.lower().replace('œ', 'oe')).encode('ascii', 'ignore').decode())
 def aligner(M, W):
     """les mots écrits, au temps des mots entendus : si l'oreille automatique colle ou écorche deux mots (« chats font » → « chaffons »), on partage leur temps"""
