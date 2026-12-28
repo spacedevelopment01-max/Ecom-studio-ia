@@ -692,13 +692,13 @@ export function doublon(e, d, maintenant = Date.now()) {
 const PARTIES = {intro: '# Clap', recettes: '## Les recettes', travail: '## Ta façon', commandes: '## Tes commandes', comptes: '## Plusieurs comptes',
 	gouts: '## La mémoire', argent: "## L'argent", plateau: '## Le plateau', moteur: '## Le moteur vidéo', auto: '## La partie automatique',
 	nouveautes: '## Les nouveautés', telephone: '## Clap sur le téléphone', categories: '## Les catégories', themes: '## Thématiques',
-	styles: '## Les styles', ecrire: '## Écrire', fabriquer: '## Fabriquer', sons: '## Les bruitages', sms: '## Les conversations SMS',
+	styles: '## Les styles', ecrire: '## Écrire', fabriquer: '## Fabriquer', sons: '## Les bruitages', matiere: '## En 3D ou en 2D', sms: '## Les conversations SMS',
 	sketchs: '## Les sketchs', controleur: '## Le contrôleur', gratuite: '## La voix gratuite', proposer: '## Proposer des voix',
 	voixchaine: '## La voix de la chaîne', demandes: '## Les demandes', main: '## À la main'};
 const TOUJOURS = ['intro', 'recettes', 'travail', 'commandes', 'comptes', 'gouts', 'argent', 'plateau', 'demandes'];
 // le montage écrit aussi (textes à l'écran, explications des quiz) et choisit des images : il reçoit toujours les règles d'écriture et
 // celles des sujets (les économies ne touchent jamais à la qualité d'une vidéo)
-const MONTAGE = ['moteur', 'fabriquer', 'sons', 'controleur', 'styles', 'sms', 'sketchs', 'nouveautes', 'ecrire', 'categories', 'themes'];
+const MONTAGE = ['moteur', 'fabriquer', 'sons', 'matiere', 'controleur', 'styles', 'sms', 'sketchs', 'nouveautes', 'ecrire', 'categories', 'themes'];
 const IDEES = ['categories', 'themes', 'styles', 'ecrire', 'nouveautes'];
 const ECRITURE = [...IDEES, 'moteur', 'gratuite', 'sms', 'sketchs', 'auto'];
 const A_LA_CARTE = {
@@ -709,7 +709,7 @@ const A_LA_CARTE = {
 	images_reseaux: ['moteur'], creer_style: ['moteur'], creer_personnage: [], garder_style: ['styles'], compilation: ['moteur', 'fabriquer'],
 	traduire: [...ECRITURE, ...MONTAGE, 'gratuite', 'proposer', 'voixchaine'], verifier_kit: ['moteur', 'gratuite'], gout: [], horaires: ['auto'],
 	ajuster_horaires: ['auto'], bilan_stats: ['auto', 'categories', 'themes', 'styles', 'ecrire'], resultats: ['ecrire'], lire_resultats: ['ecrire', 'auto'],
-	controle: ['controleur', 'ecrire', 'styles', 'categories', 'themes', 'fabriquer', 'sons', 'sms', 'sketchs', 'nouveautes'],
+	controle: ['controleur', 'ecrire', 'styles', 'categories', 'themes', 'fabriquer', 'sons', 'matiere', 'sms', 'sketchs', 'nouveautes'],
 };
 // le relecteur ne fait aucune demande : ni le tableau, ni le plateau, ni l'argent
 const SANS_DEMANDE = new Set(['controle']);

@@ -23,7 +23,7 @@ describe("3.34 : la fiche du style ne cite que ce qui existe", () => {
       for (const r of reste.replace(/=\{(?:[^{}]|\{[^{}]*\})*\}|="[^"]*"/g, " ").split(/\s+/).filter((x) => /^[a-z][A-Za-z0-9]*$/.test(x))) expect(type, `<${nom} ${r}>`).toMatch(new RegExp(`\\b${r}\\??:`));
     }
     for (const n of ["CarteDuCiel", "GrandNumero", "TexteOfficiel", "Hemicycle", "FichePersonne", "GrandChiffre", "Compteur", "ListeCoches", "Citation", "LivreSalle", "PorteSalle", "TitreDec"]) expect([...vus], n).toContain(n);
-    expect(FICHE).toContain("python3 outils/lieu.py <dossier>"); expect(FICHE).toContain("**Jamais de halo ni de lueur**"); expect(FICHE).not.toMatch(/en 3D|contour doré/);
+    expect(FICHE).toContain("python3 outils/lieu.py <dossier>"); expect(FICHE).toContain("**Pas de halo ni de lueur par habitude**"); expect(FICHE).not.toMatch(/en 3D|contour doré/);
   });
 });
 

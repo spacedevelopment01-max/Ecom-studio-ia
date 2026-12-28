@@ -23,6 +23,10 @@ describe("les consignes à la carte", () => {
     expect(r).toMatch(/## Les catégories/);
     expect(r).toMatch(/l'outil « recette » avec le nom « CLAUDE\.md » te donne toutes tes consignes/);
   });
+  it("3.34 : « En 3D ou en 2D » arrive à celui qui monte, à celui qui corrige et au contrôleur (sinon il prendrait un dessin à plat pour un défaut), pas à celui qui cherche une voix", () => {
+    for (const t of ["monter", "payer_voix", "corriger", "refaire_debut", "controle"]) expect(consignesPour(C, t, "quiz"), t).toContain("## En 3D ou en 2D : le client choisit");
+    expect(consignesPour(C, "autres_voix")).not.toContain("## En 3D ou en 2D : le client choisit");
+  });
   it("payer la voix garde aussi la ligne de monter (il enchaîne le montage), et les règles de la voix gratuite", () => {
     const r = consignesPour(C, "payer_voix");
     expect(r).toMatch(/\| `payer_voix` \{video/);
