@@ -2,7 +2,7 @@
   python3 son.py <plan.json> <voix.wav> <vidéo faite par Clap> <bruitages> <musique.mp3> <sortie.wav>"""
 import json, pathlib, subprocess, sys
 import numpy as np
-SR = 48000; A = sys.argv; R = json.load(open(A[1])); P = R['phrases']; BR = pathlib.Path(A[4]); N = int(R['duree'] * SR); X0, X1 = R['extrait']
+SR = 48000; A = sys.argv; R = json.load(open(A[1])); P = R['phrases']; BR = pathlib.Path(A[4]); N = int(R['duree'] * SR); EX = R['extrait']; X0, X1 = EX or (N / SR, N / SR)
 def lire(f, *av, af=None): return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', *av, '-i', str(f), *(['-af', af] if af else []), '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32).astype(np.float64)
 def filtre(x, af): return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-af', af, '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-'], input=x.astype(np.float32).tobytes(), capture_output=True, check=True).stdout, np.float32).astype(np.float64)
 def pose(b, x, t, v=1.0):
@@ -22,9 +22,11 @@ for n, t, vol, de, dur in S_ or []: q = br(n)[int(de * SR):]; pose(bruit, rampe(
 if S_ is None:
   clav = br('clavier-3'); a, z = P[1]['debut'], P[1]['fin']
   pose(bruit, rampe(clav[:int((z - .15 - a) * SR)], .05, .05), a, .055); pose(bruit, br('souris-1'), z + .13, .30); a = P[7]['debut'] + .35; pose(bruit, rampe(clav[int(1.0 * SR):int(2.25 * SR)], .05, .05), a, .055)
-bruit = piece(bruit, .5); SUITE = next(p['debut'] for p in P if p['debut'] >= X1 - .3)   # la phrase qui suit l'extrait
-clip = lire(A[3], '-t', str(X1 - X0 + .1)); m = np.zeros(N); pose(m, rampe(clip[:int((min(SUITE - .06, X1) - X0) * SR)] * .125 / niveau(clip), .004, .05), X0)   # l'extrait garde son vrai son
-fond = np.zeros(N); mu = lire(A[5]); mu /= niveau(mu); pose(fond, rampe(mu[:int((X0 - .05) * SR)], .05, .25), 0, .017); a = SUITE - .1; pose(fond, rampe(mu[int(4 * SR):int((4 + R['duree'] - a) * SR)], .3, .4), a, .017)
+bruit = piece(bruit, .5); SUITE = next((p['debut'] for p in P if p['debut'] >= X1 - .3), None)   # la phrase qui suit l'extrait
+m = np.zeros(N)
+if EX: clip = lire(A[3], '-t', str(X1 - X0 + .1)); pose(m, rampe(clip[:int((min(SUITE - .06, X1) - X0) * SR)] * .125 / niveau(clip), .004, .05), X0)   # l'extrait garde son vrai son
+fond = np.zeros(N); mu = lire(A[5]); mu /= niveau(mu); pose(fond, rampe(mu[:int((X0 - .05) * SR)], .05, .25 if EX else .8), 0, .017)
+if EX: a = SUITE - .1; pose(fond, rampe(mu[int(4 * SR):int((4 + R['duree'] - a) * SR)], .3, .4), a, .017)
 E = np.convolve(np.abs(voix), np.ones(4800) / 4800, 'same'); fond *= 1 - .35 * np.clip(E / .05, 0, 1); q = np.fft.rfft(rng.normal(0, 1, N)); fr = np.fft.rfftfreq(N, 1 / SR); piece_ = np.fft.irfft(q / np.maximum(fr, 60) ** .8, N); piece_ *= .0011 / piece_.std()
 x = voix + bruit + m + fond + piece_; pathlib.Path(A[6]).with_suffix('.f32').write_bytes(x.astype(np.float32).tobytes()); b = str(pathlib.Path(A[6]).with_suffix('.f32')); src = ['-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', b]
 def mesure(af): j = subprocess.run(['ffmpeg', '-hide_banner', *src, '-af', af + 'ebur128=peak=true', '-f', 'null', '-'], capture_output=True, text=True).stderr.split('Summary')[1]; return float(j.split('I:')[1].split('LUFS')[0])

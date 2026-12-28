@@ -24,7 +24,7 @@ class Decor:
             Y, X = np.mgrid[0:d.h, 0:d.w].astype(np.float32); zp = (n @ Q[0]) / (n[0] * (X - d.w / 2) / d.f + n[1] * (Y - d.h / 2) / d.f + n[2]); v = (np.abs(d.z - zp) < .09).astype(np.float32); v = cv2.morphologyEx(v, cv2.MORPH_CLOSE, np.ones((5, 5))); d.masque[k] = cv2.GaussianBlur(cv2.dilate(m, np.ones((9, 9))) * v, (0, 0), .8)
     def point(d, ecran, u, v):
         c = np.array(d.j['ecrans'][ecran]); return (c[0] * (1 - u) + c[1] * u) * (1 - v) + (c[3] * (1 - u) + c[2] * u) * v
-    def vue(d, pos, R, f, ecrans, flou={}, reflet=.55, moire=0.0, lum=1.0):
+    def vue(d, pos, R, f, ecrans, flou={}, reflet=.55, moire=0.0, lum=1.0, encre=()):
         """la photo refaite depuis une autre place (pos), tournée (R), avec une autre focale (f, en pixels de sortie). ecrans = {nom: image}"""
         g = 4; X, Y = np.meshgrid(np.arange(0, L + g, g, np.float32), np.arange(0, H + g, g, np.float32)); r = np.stack([(X - L / 2) / f, (Y - H / 2) / f, np.ones_like(X)], -1) @ (R.T @ d.R).astype(np.float32); o = ((pos - d.C) @ d.R).astype(np.float32); t = np.full(X.shape, float(np.median(d.z)), np.float32); s = d.zp.shape[1] / d.w
         for _ in range(9):
@@ -37,11 +37,13 @@ class Decor:
             if e < .95: im = cv2.resize(im, None, fx=e, fy=e, interpolation=cv2.INTER_AREA)
             h_, w_ = im.shape[:2]; A = cv2.getPerspectiveTransform(np.float32([[0, 0], [w_, 0], [w_, h_], [0, h_]]) - .5, p); T = cv2.warpPerspective(im.astype(np.float32), A, (L, H), flags=cv2.INTER_CUBIC if e > .95 else cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
             m = np.zeros((H, L), np.uint8); cv2.fillConvexPoly(m, np.round(p * 16).astype(np.int32), 255, cv2.LINE_AA, 4); m = cv2.GaussianBlur(m.astype(np.float32) / 255, (0, 0), .8); m = np.clip(m * 1.6 - .6, 0, 1); m *= cv2.warpPerspective(arrondi(w_, h_, COINS.get(n, .01)), A, (L, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); m *= np.clip(cv2.remap(d.masque[n], u, v, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE), 0, 1)
-            if moire:   # les lignes de l'écran qui se mélangent à celles du capteur : de fines ondes de couleur, qui bougent avec la main
+            if moire and n not in encre:   # les lignes de l'écran qui se mélangent à celles du capteur : de fines ondes de couleur, qui bougent avec la main
                 B = np.linalg.inv(A); yy, xx = np.mgrid[0:H, 0:L].astype(np.float32); den = B[2, 0] * xx + B[2, 1] * yy + B[2, 2]; U, V = (B[0, 0] * xx + B[0, 1] * yy + B[0, 2]) / den / w_ * 2560, (B[1, 0] * xx + B[1, 1] * yy + B[1, 2]) / den / h_ * 1600
                 for c in range(3): T[..., c] *= 1 + moire * (np.cos(2 * np.pi * (U + c / 3)) + .7 * np.cos(2 * np.pi * V))
             if flou.get(n): T = cv2.GaussianBlur(T, (0, 0), flou[n]); m = cv2.GaussianBlur(m, (0, 0), flou[n] * .6)
-            m = m[..., None]; F = F * (1 - m) + m * (255 - (255 - np.clip(T * lum, 0, 255)) * (1 - F / 255 * reflet))
+            m = m[..., None]
+            if n in encre: F = F * (1 - m * (1 - np.clip(T, 0, 255) / 255)); continue   # l'encre sur le papier garde les ombres et le grain de la page
+            F = F * (1 - m) + m * (255 - (255 - np.clip(T * lum, 0, 255)) * (1 - F / 255 * reflet))
         return F
 yy, xx = np.mgrid[0:H, 0:L].astype(np.float32); COIN = (1 - .20 * (((xx - L / 2) / L) ** 2 + ((yy - H / 2) / H) ** 2) ** 1.0 * 2)[..., None]; rng = np.random.default_rng(3); GRAIN = [cv2.GaussianBlur(rng.normal(0, 1, (H // 2, L // 2, 3)).astype(np.float32), (0, 0), .7) for _ in range(12)]
 def capteur(F, i, expo=1.0, net=0.0, grain=2.6):

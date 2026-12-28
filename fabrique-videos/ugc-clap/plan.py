@@ -8,8 +8,12 @@ PHRASES = [('Cette vidéo,|*personne* ne l’a montée|C’est *un logiciel*|qui
 EXTRAIT, FIN = 2.92, .95   # l'extrait de la vidéo faite par Clap (après « prête à poster »), et la fin
 VISAGE = [('T’as envie de faire|*des vidéos*,|mais pas de montrer|*ta tête* ?', .22), ('Dans *celle-là*,|personne s’est *filmé*', .20), ('Dans *celle-là*|*non plus*', .16), ('Et dans *celle-là*|*non plus* !', .22), ('C’est *un logiciel*|qui les a faites,|*en entier* !', .24),
     ('Toi, tu choisis juste|*les thèmes*|et *les styles*', .60), ('Les idées,|il les trouve *tout seul* !', .42), ('Et après, il fait|*l’histoire*,|*les images*,|*la voix*|et *le montage*', .26), ('Ça s’appelle *Clap*|Ça s’installe *sur ton ordi*|et ça se paie|*une seule fois*', .26), ('Tu commencerais|*par quoi*, toi ?|*Un quiz*,|ou un truc|*qui fait peur* ?', .10)]
+PILOTE = [('T’as lancé *ta chaîne*|à fond,|et t’as *tout lâché*|au bout de *trois vidéos* ?', .22), ('*Normal !*|Trouver *l’idée*,|*écrire*,|*enregistrer*,|*monter*,|et le lendemain,|faut *tout recommencer* !', .26), ('Ben, y’a *un logiciel*|qui *s’en occupe* !|Ça s’appelle *Clap*', .22),
+    ('T’allumes *Pilote*,|et *chaque jour*,|il trouve *l’idée*,|il fait *la vidéo*,|il *la vérifie*,|et il *la publie* !', .30), ('Toi, tu laisses|*ton ordi allumé*,|et tu finis|*ton croissant* !', .60), ('Et toi,|t’as lâché au bout|de *combien de vidéos* ?', .10)]
 THEMES, STYLES = (.50, .82, 1.14), (.26, .52, .78)   # les instants où l'on coche, dans la deuxième vidéo
-TEXTES = {'clair': (PHRASES, 5, EXTRAIT), 'visage': (VISAGE, 4, 3.16)}   # le texte, la phrase que suit l'extrait, sa durée
+CROC, CLIC_PILOTE = (-.42, .10, .62), .34   # les bouchées dans le croissant ; l'interrupteur
+def ENCRE(P): d = lambda k, j=0: P[k]['groupes'][j]['debut']; return [(d(0, 1), 0, .3), *[(d(0, 1) + .30 + x, 0, .2) for x in (.0, .22, .44)], (d(0, 2) + .05, .1, .4), (d(0, 3) + .3, .2, .5), *[(d(1, j), .1 * j, .4) for j in (1, 2, 3, 4)], (d(1, 6), .2, .6)]
+TEXTES = {'clair': (PHRASES, 5, EXTRAIT), 'visage': (VISAGE, 4, 3.16), 'pilote': (PILOTE, None, 0)}   # le texte, la phrase que suit l'extrait, sa durée
 nu = lambda m: re.sub(r'[^a-z0-9]', '', unicodedata.normalize('NFD', m.lower().replace('œ', 'oe')).encode('ascii', 'ignore').decode())
 def aligner(M, W):
     """les mots écrits, au temps des mots entendus : si l'oreille automatique colle ou écorche deux mots (« chats font » → « chaffons »), on partage leur temps"""
@@ -41,8 +45,10 @@ def plan(dossier, vitesse=1.0, texte='clair'):
         a = max(0, a - .02); f = lambda s: round(t + max(0, s - a) / vitesse, 3); L, j = [], 0
         for q, mots in zip(p[0].split('|'), g): L.append({'texte': q, 'debut': f(W[j]['s']), 'fin': f(W[j + len(mots) - 1]['e']), 'mots': [f(w['s']) for w in W[j:j + len(mots)]]}); j += len(mots)
         fin = t + (z - a) / vitesse; P.append({'de': round(a, 3), 'a': round(z, 3), 'debut': round(t, 3), 'fin': round(fin, 3), 'groupes': L}); t = fin + p[1] + (EXTRAIT if k == KX else 0)
-    d = lambda k, j=0: P[k]['groupes'][j]['debut']; sons = None if texte == 'clair' else [*[('passage-1', x, .07, 0, .45) for x in (P[1]['debut'] - .10, P[2]['debut'] - .12, P[3]['debut'] - .12, d(9, 2) - .14, d(9, 3) - .10)], *[('souris-1', P[5]['debut'] + x - .10, .22, 0, 0) for x in THEMES], *[('souris-1', d(5, 2) + x - .10, .22, 0, 0) for x in STYLES], ('souris-1', d(6, 1) + .10, .30, 0, 0)]
-    return {**({'sons': sons} if sons else {}), 'phrases': P, 'extrait': [round(P[KX]['fin'] + .10, 3), round(P[KX]['fin'] + .10 + EXTRAIT, 3)], 'duree': round(P[-1]['fin'] + FIN, 3), 'vitesse': vitesse}
+    d = lambda k, j=0: P[k]['groupes'][j]['debut']; sons = None
+    if texte == 'visage': sons = [*[('passage-1', x, .07, 0, .45) for x in (P[1]['debut'] - .10, P[2]['debut'] - .12, P[3]['debut'] - .12, d(9, 2) - .14, d(9, 3) - .10)], *[('souris-1', P[5]['debut'] + x - .10, .22, 0, 0) for x in THEMES], *[('souris-1', d(5, 2) + x - .10, .22, 0, 0) for x in STYLES], ('souris-1', d(6, 1) + .10, .30, 0, 0)]
+    if texte == 'pilote': m = d(4, 3); sons = [*[('stylo-1', x, .085, de, dur) for x, de, dur in ENCRE(P)], ('papier-froisse-1', P[1]['debut'] - .16, .10, 0, .35), ('interrupteur-1', d(3, 0) + CLIC_PILOTE - .03, .42, 0, 0), *[q for i, x in enumerate(CROC) for q in (('salade-coupe-1', m + x - .02, .20, .19, .14), ('pas-feuilles-1', m + x - .01, .26, (.08, .58, 2.47)[i], .30))]]
+    return {**({'sons': sons} if sons else {}), 'phrases': P, 'extrait': None if KX is None else [round(P[KX]['fin'] + .10, 3), round(P[KX]['fin'] + .10 + EXTRAIT, 3)], 'duree': round(P[-1]['fin'] + FIN, 3), 'vitesse': vitesse}
 if __name__ == '__main__':
     R = plan(sys.argv[1], float(sys.argv[2]) if len(sys.argv) > 2 else 1.0, sys.argv[4] if len(sys.argv) > 4 else 'clair')
     if len(sys.argv) > 3: json.dump(R, open(sys.argv[3], 'w', encoding='utf-8'), ensure_ascii=False)

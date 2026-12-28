@@ -2,7 +2,7 @@
 import json, subprocess, sys
 from filme import *
 A = sys.argv; R = json.load(open(A[1])); DEC, ECR, TXT, VID, OUT = A[2:7]; opt = lambda k, d: type(d)(A[A.index(k) + 1]) if k in A else d
-P = R['phrases']; DUREE = R['duree']; N = round(DUREE * FPS); X0, X1 = R['extrait']; D = functools.lru_cache(8)(lambda n: Decor(f'{DEC}/d-{n}'))
+P = R['phrases']; DUREE = R['duree']; N = round(DUREE * FPS); X0, X1 = R['extrait'] or (999, 999); D = functools.lru_cache(8)(lambda n: Decor(f'{DEC}/d-{n}'))
 DY = -.5; v3 = lambda x, y, z: np.array((x, y + DY, z), float); K26 = 26 / 36 * H
 def entre(t, cles):
     if t <= cles[0][0]: return cles[0][1]
