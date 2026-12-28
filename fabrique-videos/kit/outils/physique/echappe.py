@@ -145,7 +145,9 @@ def main():
         print(f'⚠️ Aucune partie entre {tmin:g} et {tmax:g} s avec cette graine : la plus proche finit à {fin:.1f} s '
               '(change de graine ou de règle ; « naissance » finit en général avant 45 s).')
     duree = round(fin + commun.APRES, 2)
-    print(f'Règle {regle}, graine {graine}, essai {essai} : {issue} à {fin:.2f} s, {len(M.rebonds)} rebonds, {len(M.r)} balles, calcul {calcul} s')
+    # ce que l'écran affiche à l'instant de l'issue : les balles continuent de rebondir (et de naître) après, sans compter
+    nr, nb = len([1 for x in M.rebonds if x[0] <= fin]), len([1 for x in M.ne if x <= fin])
+    print(f'Règle {regle}, graine {graine}, essai {essai} : {issue} à {fin:.2f} s, {nr} rebonds, {nb} balles, calcul {calcul} s')
 
     # ---------- l'image : données pour <Echappe /> ----------
     n_ech = min(len(M.ech), int(duree * 60) + 2)
@@ -212,9 +214,9 @@ def main():
         cfg['musique'] = {'fichier': mode_son[4:], 'volume': 0.5}
         commun.ecrire_json(D / 'config.json', cfg, joli=True)
     commun.ecrire_json(D / 'evenements.json', {'rebonds': [x[0] for x in M.rebonds if x[0] <= fin], 'passages': [x[0] for x in M.passages], 'fin': fin})
-    resume = f"{regle}, {issue} à {fin:.1f} s, {len([x for x in M.rebonds if x[0] <= fin])} rebonds"
+    resume = f"{regle}, {issue} à {fin:.1f} s, {nr} rebonds"
     commun.resume_physique(D, 'echappe', graine, essai, {'regle': regle, 'issue': issue, 'fin': fin, 'duree': duree, 'palier': palier, 'calcul_s': calcul,
-                                                        'rebonds': len([x for x in M.rebonds if x[0] <= fin]), 'balles': int(T.shape[1]),
+                                                        'rebonds': nr, 'balles': nb,
                                                         'accroche': accroche, 'son': mode_son, 'lufs': lufs})
     commun.noter_graine(a.get('compte'), 'echappe', graine, D.name, resume)
     print(f'Vidéo de {duree} s, son à {lufs} LUFS. Dans plans.tsx : <Echappe /> sur [0, {duree}].')

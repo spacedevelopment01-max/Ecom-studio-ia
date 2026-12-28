@@ -15,11 +15,21 @@ const outil = (...a: string[]) => new Promise<{ code: number; dit: string }>((ok
 const LONGUE = "De plus en plus vite : elle finira par trouver la sortie ?";
 const CAS: [string, string[]][] = [["porcelaine", ["--graine", "3000", "--regle", "couches", "--duree", "tres_courte"]], ["sucre", ["--graine", "2611", "--regle", "couches", "--duree", "tres_courte"]], ["verre", ["--graine", "3002", "--regle", "accelere", "--duree", "tres_courte", "--accroche", LONGUE]],
   ["glace", ["--graine", "2003", "--regle", "grossit", "--duree", "courte"]], ["biscuit", ["--graine", "2009", "--regle", "couches", "--duree", "courte"]], ["blanche", ["--graine", "2001", "--regle", "naissance", "--duree", "tres_courte"]]];
-const V: Record<string, any> = {}, positions = (n: string) => { const b = fs.readFileSync(path.join(dossier(n), "medias/echappe.bin")); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); };
+const V: Record<string, any> = {}, DIT: Record<string, string> = {}, positions = (n: string) => { const b = fs.readFileSync(path.join(dossier(n), "medias/echappe.bin")); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); };
 beforeAll(async () => {
-  const faire = async ([n, a]: [string, string[]]) => { fs.mkdirSync(dossier(n), { recursive: true }); const r = await outil(dossier(n), ...a); expect(r.code, r.dit.slice(-500)).toBe(0); V[n] = lire(path.join(dossier(n), "medias/echappe.json")); };
+  const faire = async ([n, a]: [string, string[]]) => { fs.mkdirSync(dossier(n), { recursive: true }); const r = await outil(dossier(n), ...a); expect(r.code, r.dit.slice(-500)).toBe(0); V[n] = lire(path.join(dossier(n), "medias/echappe.json")); DIT[n] = r.dit; };
   await Promise.all([0, 1, 2].map(async (q) => { for (const c of CAS.filter((_, i) => i % 3 === q)) await faire(c); }));
 }, 200000);
+
+// 28 décembre 2026 : l'outil disait « 749 rebonds, 38 balles » quand l'écran s'arrêtait à 573 et 33 (il comptait aussi après l'évasion) ; Clap pouvait le recopier dans un titre
+it("les nombres que dit l'outil sont ceux que l'écran affiche à la fin, dans son message et dans le fichier que lit Clap", () => {
+  let apres = 0;
+  for (const [n] of CAS) {
+    const S = V[n], ph = lire(path.join(dossier(n), "physique.json")), nr = S.rebonds.filter((r: number[]) => r[0] <= S.fin).length, nb = S.naissances.filter((x: number) => x <= S.fin).length; apres += S.rebonds.length - nr;
+    expect([ph.rebonds, ph.balles], n).toEqual([nr, nb]); expect(DIT[n], n).toContain(`${nr} rebonds, ${nb} balles,`);
+  }
+  expect(apres, "des balles rebondissent encore après la fin").toBeGreaterThan(0);
+});
 
 describe.skipIf(!navigateur)("la balle et ses anneaux, dans un vrai navigateur", () => {
   let o: any, nom = ""; const fautes: string[] = [];
