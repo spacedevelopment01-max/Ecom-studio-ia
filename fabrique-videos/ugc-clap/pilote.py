@@ -41,8 +41,8 @@ def image(i):
         if t < e[4]: return ecr(.64, .74, entre(t, [(e[3], 1.15), (e[4], 1.02)]), .2, .1, t, 26, 'i-valide')
         return ecr(entre(t, [(e[4], .80), (e[4] + .9, .85)]), .755, entre(t, [(e[4], 1.15), (e[4] + 1, 1.0)]), -.1, .1, t, 29, 'i-publie')
     if t < P[5]['debut'] - .08:   # 5 · l'ordi allumé, et le croissant qui y passe
-        a = P[4]['debut'] - .06; m = d(4, 3); k = sum(t >= m + x for x in CROC); s = max([m + x for x in CROC if t >= m + x], default=-9); z = entre(t, [(a, 1.32), (d(4, 1) + .5, 1.18), (m - .5, 1.22), (m + 1, 1.42)]) * (1 + .035 * max(0, 1 - (t - s) / .12))
-        c = entre(t, [(a, 0), (d(4, 1) + .4, 0), (m - .35, 1)]); return croissant(t, k, z, (1.6 + 1.42 * c, .35 - .95 * c, 1.0 - .55 * c), 32, 'i-publie', 3.0 + t - a, expo=eclat(a))
+        a = P[4]['debut'] - .06; m = d(4, 3); k = sum(t >= m + x for x in CROC); s = max([m + x for x in CROC if t >= m + x], default=-9); z = entre(t, [(a, 1.40), (d(4, 1) + .5, 1.27), (m - .5, 1.24), (m + 1, 1.40)]) * (1 + .035 * max(0, 1 - (t - s) / .12))
+        c = entre(t, [(a, 0), (d(4, 1) + .4, 0), (m - .35, 1)]); return croissant(t, k, z, (1.86 + 1.02 * c, .35 - .95 * c, .98 - .53 * c), 32, 'i-publie', 3.0 + t - a, expo=eclat(a))
     a = P[5]['debut'] - .08; D_ = D('matin-carnet'); return carnet(t, [('c-page', 0, None)], entre(t, [(a, 1.12), (a + 2.4, 1.32)]), (.49, .46), 36, expo=eclat(a))   # 6 · et toi ?
 def textes(F, t):
     for k, p in enumerate(P):

@@ -89,6 +89,11 @@ def granito():
             m = np.minimum(m, r - np.hypot(xx, yy)); m = np.clip(m + .5, 0, 1)[..., None]; z = im[y0:y0 + 2 * w, x0:x0 + 2 * w]; z[:] = z * (1 - m) + m * C[rng.integers(len(C))] * rng.uniform(.88, 1.08)
     i = bpy.data.images.new('granito', n, n, float_buffer=True); i.colorspace_settings.name = 'Non-Color'; B = np.ones((n, n, 4), np.float32); B[..., :3] = im; i.pixels.foreach_set(B.ravel()); i.update()
     m = matiere('granito', '#ffffff', .20, vernis=.25); t = m.node_tree; u, k = t.nodes.new('ShaderNodeTexCoord'), t.nodes.new('ShaderNodeTexImage'); g = t.nodes.new('ShaderNodeMapping'); g.inputs['Scale'].default_value = (2.4, 1.8, 1); k.image = i; t.links.new(u.outputs['UV'], g.inputs[0]); t.links.new(g.outputs[0], k.inputs[0]); t.links.new(k.outputs[0], t.nodes['Principled BSDF'].inputs['Base Color']); return m
+def alveoles():
+    """la mie du croissant : des alvéoles étirées, aux parois claires"""
+    m = matiere('mie', '#f2d49a', .85); t = m.node_tree; N, L = t.nodes.new, t.links.new; g = N('ShaderNodeNewGeometry'); mp = N('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (13, 13, 24); no = N('ShaderNodeTexNoise'); no.inputs['Scale'].default_value = 2.2; mx = N('ShaderNodeVectorMath'); mx.operation = 'ADD'
+    v = N('ShaderNodeTexVoronoi'); v.feature = 'DISTANCE_TO_EDGE'; v.inputs['Scale'].default_value = 1.0; c = N('ShaderNodeValToRGB'); c.color_ramp.elements[0].position = .02; c.color_ramp.elements[0].color = (*lin('#fbe6b8')[:3], 1); c.color_ramp.elements[1].position = .34; c.color_ramp.elements[1].color = (*lin('#b9803c')[:3], 1); b = N('ShaderNodeBump'); b.inputs['Strength'].default_value = 1.0; b.inputs['Distance'].default_value = .06; b.invert = True
+    L(g.outputs['Position'], mp.inputs[0]); L(mp.outputs[0], no.inputs['Vector']); L(mp.outputs[0], mx.inputs[0]); L(no.outputs['Color'], mx.inputs[1]); L(mx.outputs[0], v.inputs['Vector']); L(v.outputs['Distance'], c.inputs[0]); L(v.outputs['Distance'], b.inputs['Height']); p = t.nodes['Principled BSDF']; L(c.outputs[0], p.inputs['Base Color']); L(b.outputs[0], p.inputs['Normal']); return m
 def croquer(k, n, rng):
     """« n » bouchées dans le croissant : la mie apparaît, et des miettes tombent dans l'assiette ; à trois, il ne reste que les miettes"""
     if not k: return
@@ -98,7 +103,7 @@ def croquer(k, n, rng):
     if n >= 3:
         for o in O: o.hide_render = True
         return
-    mie = matiere('mie', '#f2d49a', .95, bosse=(38, .9))
+    mie = alveoles()
     for o in O:
         W = np.array([o.matrix_world @ v.co for v in o.data.vertices]); c = W.mean(0); _, _, V = np.linalg.svd(W[::7] - c, full_matrices=False); ax = V[0] * np.sign(-V[0][0]); u = (W - c) @ ax; lo, hi = u.min(), u.max(); lg = hi - lo
         for q in range(n):
@@ -151,7 +156,7 @@ def photo(angle, sortie, pc=100, ech=160):
         so = P.arrondi(.62, .5, .06, .1, .02, matiere('socle', '#2a2b30', .4)); so.location = (.12, -1.45 + DY, 0); d = P.arrondi(.5, .9, .05, .1, .02, matiere('socle', '#2a2b30', .4)); d.rotation_euler = (R(76), 0, R(5)); d.location = (.10, -1.44 + DY, .42)
     pos, vers, foc = ANGLES[angle]; pos, vers = ((a, b + DY, c) for a, b, c in (pos, vers)); c = camera(*pos, vers=vers, focale=foc / MARGE); c.data.sensor_width = 36; c.data.sensor_fit = 'AUTO'
     d = (Vector(vers) - Vector(pos)).length; c.data.dof.use_dof = True; c.data.dof.focus_distance = d * {'tel': .55, 'soir-anneau': .78, 'matin-croissant': .60, 'soir-tel': .97}.get(angle, .92); c.data.dof.aperture_fstop = .9 if angle in ('tasse', 'tel', 'matin-croissant') else 1.1 if angle == 'soir-anneau' else 1.6
-    entier = pathlib.Path(re.sub(r'-[123]$', '-0', sortie) + '.png'); bout = angle == 'matin-croissant' and sortie[-2:] in ('-1', '-2', '-3') and entier.exists(); X0, X1, Y0, Y1 = .22, 1.0, .42, .78   # une bouchée de plus : on ne recalcule que l'assiette
+    entier = pathlib.Path(re.sub(r'-[123]$', '-0', sortie) + '.png'); bout = angle == 'matin-croissant' and sortie[-2:] in ('-1', '-2', '-3') and entier.exists(); X0, X1, Y0, Y1 = .10, 1.0, .42, .78   # une bouchée de plus : on ne recalcule que l'assiette
     if bout: s.render.use_border = True; s.render.use_crop_to_border = False; s.render.border_min_x, s.render.border_max_x, s.render.border_min_y, s.render.border_max_y = X0, X1, 1 - Y1, 1 - Y0
     rendre(f'{sortie}.png'); bpy.context.view_layer.update(); M = np.array(c.matrix_world); s.render.use_border = False
     if bout:
