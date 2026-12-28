@@ -10,13 +10,18 @@ for m in json.loads((D / 'mots.json').read_text(encoding='utf-8')):
     elif nu(m['w']): M.append(dict(m))
 R, T = json.load(open(RP, encoding='utf-8')), json.load(open(TX, encoding='utf-8'))
 x = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', str(D / 'voix.wav'), '-ac', '1', '-ar', '16000', '-f', 's16le', '-'], capture_output=True).stdout, '<i2').astype(np.float32) / 32768
-pas = 160; E = np.sqrt((x[:len(x) // pas * pas].reshape(-1, pas) ** 2).mean(1)); parle = E > max(.006, np.percentile(E, 95) * .045); son = lambda a, z: [i for i in range(max(0, int(a * 100)), min(len(E), int(z * 100))) if parle[i]]
+pas = 160; E = np.sqrt((x[:len(x) // pas * pas].reshape(-1, pas) ** 2).mean(1)); parle = E > max(.006, np.percentile(E, 95) * .045)
 # les mots dits, dans l'ordre : l'oreille automatique peut mal écrire un mot, jamais en changer le nombre sans qu'on le voie
 P = [[w for w in p[3].split() if nu(w)] for p in R['voix']]; n = sum(map(len, P)); print(len(M), 'mots entendus pour', n, 'attendus'); assert len(M) == n, [m['w'] for m in M]
 i, mots = 0, []
 for k, (p, r) in enumerate(zip(P, R['voix'])):
     W = M[i:i + len(p)]; av = M[i - 1]['e'] if i else 0; ap = M[i + len(p)]['s'] if i + len(p) < n else len(x) / 16000; i += len(p)
-    a0, z0 = W[0]['s'], W[-1]['e']; s = son(max(av + .02, a0 - .25), min(ap + .05, z0 + .35)); a, z = s[0] / 100, (s[-1] + 1) / 100   # du premier au dernier son de la phrase
+    # du premier au dernier son de la phrase : on part du milieu du mot et on s'arrête au premier vrai silence (0,1 s)
+    def bord(t, sens, lim):
+        i = int(t * 100); dernier = i; vide = 0
+        while 0 <= i < len(E) and (i / 100 - lim) * sens < 0 and vide < 10: vide = 0 if parle[i] else vide + 1; dernier = i if parle[i] else dernier; i += sens
+        return dernier / 100
+    a = bord((W[0]['s'] + W[0]['e']) / 2, -1, max(0, av - .1)); z = bord((W[-1]['s'] + W[-1]['e']) / 2, 1, ap + .1) + .01
     r[0], r[1] = round(a, 3), round(z, 3); mots.append([round(max(0, w['s'] - a) / V, 2) for w in W]); fin = r[2] + (z - a) / V; suite = R['voix'][k + 1][2] if k + 1 < len(P) else 99
     print(f"{r[2]:6.2f} → {fin:5.2f}  {r[3]:32s}", '⚠️ déborde sur la suivante' if fin > suite - .03 else '')
 R['vitesse'] = V; k = 0
