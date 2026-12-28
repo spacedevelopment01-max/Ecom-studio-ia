@@ -2,7 +2,7 @@
   python3 son.py <voix.wav brute> <vidéo du phare> <musique.wav> <sortie.wav> [--pistes <dossier>]"""
 import json, pathlib, subprocess, sys
 import numpy as np
-K = pathlib.Path(__file__).resolve().parent.parent / 'kit/moteur/public'; R = 48000; DUREE = 31.4; N = int(DUREE * R); ICI = pathlib.Path(__file__).resolve().parent
+K = pathlib.Path(__file__).resolve().parent.parent / 'kit/moteur/public'; R = 48000; DUREE = 33.0; N = int(DUREE * R); ICI = pathlib.Path(__file__).resolve().parent
 def lire(f, filtre=None, de=0, d=None):
     o = subprocess.run(['ffmpeg', '-v', 'error', *(['-ss', str(de)] if de else []), *(['-t', str(d)] if d else []), '-i', str(f), *(['-af', filtre] if filtre else []), '-ac', '2', '-ar', str(R), '-f', 's16le', '-'], capture_output=True, check=True).stdout; return np.frombuffer(o, '<i2').reshape(-1, 2).T.astype(np.float32) / 32768
 bus = lambda: np.zeros((2, N), np.float32)

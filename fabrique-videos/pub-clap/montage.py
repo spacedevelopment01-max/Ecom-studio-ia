@@ -2,9 +2,9 @@
   python3 montage.py <prises> <vidéos v-*.mp4> <textes> <son.wav> <sortie.mp4> [--images 10,20… <planche.jpg>] [--de n --a n [--muet]]"""
 import pathlib, subprocess, sys
 import cv2, numpy as np
-P, V, X, SON, OUT = [pathlib.Path(a) for a in sys.argv[1:6]]; L, H, FPS, FIN = 1080, 1920, 30, 941; o = lambda n: sys.argv[sys.argv.index(n) + 1] if n in sys.argv else None
+P, V, X, SON, OUT = [pathlib.Path(a) for a in sys.argv[1:6]]; L, H, FPS, FIN = 1080, 1920, 30, 990; o = lambda n: sys.argv[sys.argv.index(n) + 1] if n in sys.argv else None
 im = lambda t: int(t * FPS + .5 + 1e-6); lisse = lambda x: (lambda u: u * u * u * (u * (u * 6 - 15) + 10))(min(1, max(0, x))); sort = lambda x, p=3.0: 1 - (1 - min(1, max(0, x))) ** p
-PRISES = [('nuit', 0, 6.15), ('cherche', 6.15, 8.25), ('verifie', 8.25, 9.75), ('ecrit', 9.75, 11.25), ('raconte', 11.25, 14.55), ('monte', 14.55, 17.55), ('matin', 22.35, 26.55), ('clap', 26.55, 31.4)]
+PRISES = [('nuit', 0, 6.15), ('cherche', 6.15, 8.25), ('verifie', 8.25, 9.75), ('ecrit', 9.75, 11.25), ('raconte', 11.25, 14.55), ('monte', 14.55, 17.55), ('matin', 22.35, 26.55), ('clap', 26.55, 33.0)]
 #          vidéo, seconde, zoom de départ et d'arrivée, vers le haut (0) ou le milieu (.5), sens du coup de fouet
 CLIPS = [('peur', .65, 1.0, 1.06, .5, 0), ('miniserie', 6.75, 1.22, 1.06, .35, 1), ('quiz', 19.2, 1.2, 1.05, .4, -1), ('emojis', 16.2, 1.34, 1.18, .25, 1), ('course', 7.2, 1.3, 1.10, .5, -1), ('descente', 8.6, 1.2, 1.05, .5, 1)]
 T0, PAS, MUR, FMUR = 17.55, .45, 20.25, 22.35

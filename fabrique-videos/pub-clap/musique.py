@@ -5,7 +5,7 @@ import pathlib, sys, wave
 import numpy as np
 K = pathlib.Path(__file__).resolve().parent.parent / 'kit'; sys.path.insert(0, str(K / 'outils'))
 from musique import Banque, Partition, jouer, reverb, R
-DUREE = 31.6; N = int(DUREE * R); B = .6; D0 = .15; T = lambda k: D0 + B * k   # l'instant du temps numéro k
+DUREE = 33.2; N = int(DUREE * R); B = .6; D0 = .15; T = lambda k: D0 + B * k   # l'instant du temps numéro k
 hz = lambda m: 440 * 2 ** ((m - 69) / 12); rng = np.random.default_rng(7)
 def bus(): return np.zeros((2, N), np.float32)
 def poser(b, y, t, v=1.0, pan=0.0):
@@ -93,13 +93,13 @@ poser(doux, nappe([53, 60, 65, 69], 2.3, 900, .25, .6), T(37), .42); poser(doux,
 for k, m, d, f in ((37, 53, 3, .5), (37, 77, 1.6, .52), (37.5, 72, 1, .42), (38, 69, 1, .42), (38.5, 72, 1, .42), (39, 76, 2, .5), (40, 72, 1, .42), (40.5, 69, 1, .4), (41, 46, 3, .48), (41, 74, 1.4, .52), (41.5, 70, 1, .42), (42, 65, 1, .42), (42.75, 48, 2, .48), (42.75, 72, 1.2, .5), (43.25, 76, 1, .46)): P.n('piano', T(k), d * B, m, f)
 P.n('viole', T(37), 4 * B, 57, .34); P.n('viole', T(41), 1.7 * B, 58, .34); P.n('viole', T(42.75), 1.2 * B, 60, .36)
 # 7. le clap (temps 45) et la signature : trois accords clairs, le dernier reste
-for k, A, d in ((45, [41, 53, 57, 60, 65, 69], 2.5), (47.5, [46, 53, 58, 62, 65, 74], 1.5), (49, [41, 53, 57, 60, 65, 77], 4)):
-    poser(doux, nappe(A, d * B - .05 if k < 49 else 1.1, 1700, .02, .3 if k < 49 else 1.0), T(k), .55); poser(bat, grosse(), T(k), .8); poser(sec, basse(A[0] - (12 if A[0] > 42 else 0), min(d * B, 1.3)), T(k), .42)
+for k, A, d in ((45, [41, 53, 57, 60, 65, 69], 2.5), (47.5, [46, 53, 58, 62, 65, 74], 1.5), (49, [41, 53, 57, 60, 65, 77], 5.6)):
+    poser(doux, nappe(A, d * B - .05 if k < 49 else 2.5, 1700, .02, .3 if k < 49 else 1.0), T(k), .55); poser(bat, grosse(), T(k), .8); poser(sec, basse(A[0] - (12 if A[0] > 42 else 0), min(d * B, 1.3)), T(k), .42)
     for i, m in enumerate(A[1:]): P.n('piano', T(k) + i * .012, d * B, m, .60); P.n('cordes', T(k), d * B * .95, m + 12, .42)
     poser(eff, filtre(rng.standard_normal((2, int(1.4 * R))), 4500) * np.exp(-np.arange(int(1.4 * R)) / R * 3), T(k), .07)
-for i, m in enumerate((77, 81, 84, 89)): P.n('cel', T(49) + .15 * i, 1.6, m, .55)
+for i, m in enumerate((77, 81, 84, 89)): P.n('cel', T(49) + .15 * i, 2.4, m, .55)
 inst = jouer(P, bq, DUREE)[:, :N]
 mix = doux * duck * .75 + reverb(doux)[:, :N] * duck * .25 + sec * (.4 + .6 * duck) * .85 + reverb(sec)[:, :N] * .30 + inst * .95 * (.5 + .5 * duck) + bat * .85 + reverb(bat)[:, :N] * .06 + eff
-mix = filtre(mix, 28); fin = np.ones(N, np.float32); q = int(1.1 * R); fin[-q:] = np.linspace(1, 0, q) ** 1.5; mix *= fin; mix = np.tanh(mix * 1.0 / max(.3, np.percentile(np.abs(mix), 99.9)) * .9) * .85
+mix = filtre(mix, 28); fin = np.ones(N, np.float32); q = int(1.5 * R); fin[-q:] = np.linspace(1, 0, q) ** 1.5; mix *= fin; mix = np.tanh(mix * 1.0 / max(.3, np.percentile(np.abs(mix), 99.9)) * .9) * .85
 with wave.open(sys.argv[1], 'wb') as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(R); w.writeframes((np.clip(mix, -1, 1).T * 32767).astype('<i2').tobytes())
 e = [round(float(20 * np.log10(np.sqrt((mix[:, int(s * R):int((s + 1) * R)] ** 2).mean()) + 1e-6)), 1) for s in range(int(DUREE))]; print('niveau par seconde', e)
