@@ -1,0 +1,45 @@
+"""Le déroulé de la vidéo, calé sur la voix : chaque phrase, chaque mot, et la durée de tout. plan(dossier de la voix) -> dict"""
+import difflib, json, pathlib, re, subprocess, sys, unicodedata
+import numpy as np
+# une phrase par ligne : (les groupes de mots écrits à l'écran ; *mot* en jaune), silence après la phrase
+PHRASES = [('J’ai demandé à mon ordi|pourquoi *la piscine*|donne les *cheveux verts*', .14), ('Voilà.|C’est *tout*|ce que j’ai écrit', .42), ('Et là, il s’est mis|au boulot, *tout seul*', .10),
+    ('Il a cherché *les études*|il a écrit *l’histoire*|il a fait *la voix*|et il a *tout monté*', .22), ('Moi, pendant ce temps…|j’ai *vécu ma vie*', .24), ('Et le résultat…|c’est *ça*', .10),
+    ('*Couleur grenouille ?!*|Mais qui parle *comme ça*', .22), ('Ça s’appelle *Clap*|Ça tourne *sur ton ordi*|et ça se paie *une seule fois*', .24), ('Bon.|Maintenant, je lui demande|pourquoi *les chats*|font tout tomber|*de la table*', .10)]
+EXTRAIT, FIN = 2.92, 1.05   # l'extrait de la vidéo faite par Clap (après « c'est ça »), et la chute
+nu = lambda m: re.sub(r'[^a-z0-9]', '', unicodedata.normalize('NFD', m.lower().replace('œ', 'oe')).encode('ascii', 'ignore').decode())
+def aligner(M, W):
+    """les mots écrits, au temps des mots entendus : si l'oreille automatique colle ou écorche deux mots (« chats font » → « chaffons »), on partage leur temps"""
+    S, faux = difflib.SequenceMatcher(None, [nu(m['w']) for m in M], [nu(w) for w in W], False), []; R = []
+    for op, a, b, c, d in S.get_opcodes():
+        if op == 'equal' or b - a == d - c: R += [dict(m) for m in M[a:b]]
+        else:
+            t0 = M[a]['s'] if a < b else M[a - 1]['e']; t1 = M[b - 1]['e'] if a < b else M[min(a, len(M) - 1)]['s']; q = np.cumsum([0] + [len(w) + 1 for w in W[c:d]]) / max(1, sum(len(w) + 1 for w in W[c:d])); R += [{'w': w, 's': t0 + (t1 - t0) * q[i], 'e': t0 + (t1 - t0) * q[i + 1]} for i, w in enumerate(W[c:d])]
+        if op != 'equal': faux.append((' '.join(m['w'] for m in M[a:b]), ' '.join(W[c:d])))
+    if faux: print('entendu autrement :', faux, file=sys.stderr)
+    return R
+def plan(dossier, vitesse=1.0):
+    D = pathlib.Path(dossier); M = []
+    for m in json.loads((D / 'mots.json').read_text(encoding='utf-8')):
+        if M and m['w'].strip()[:1] in "'’-": M[-1] = {'w': M[-1]['w'] + m['w'].strip(), 's': M[-1]['s'], 'e': m['e']}
+        elif nu(m['w']): M.append(dict(m))
+    x = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', str(D / 'voix.wav'), '-ac', '1', '-ar', '16000', '-f', 's16le', '-'], capture_output=True).stdout, '<i2').astype(np.float32) / 32768
+    E = np.sqrt((x[:len(x) // 160 * 160].reshape(-1, 160) ** 2).mean(1)); parle = E > max(.006, np.percentile(E, 95) * .045)
+    G = [[[w for w in g.replace('*', '').split() if nu(w)] for g in p.split('|')] for p, _ in PHRASES]; n = sum(len(g) for p in G for g in p); M = aligner(M, [w for p in G for g in p for w in g]); assert len(M) == n
+    def bord(t, sens, lim):
+        i = der = int(t * 100); vide = 0
+        while 0 <= i < len(E) and (i / 100 - lim) * sens < 0 and vide < 12:
+            vide = 0 if parle[i] else vide + 1; der = i if parle[i] else der; i += sens
+        return der / 100
+    P, i, t = [], 0, .06
+    for k, (p, g) in enumerate(zip(PHRASES, G)):
+        c = sum(map(len, g)); W = M[i:i + c]; av = M[i - 1]['e'] if i else 0; ap = M[i + c]['s'] if i + c < n else len(x) / 16000
+        a = bord((W[0]['s'] + W[0]['e']) / 2, -1, max(0, av - .1)); z = bord((W[-1]['s'] + W[-1]['e']) / 2, 1, ap + .1) + .02; i += c
+        a = max(0, a - .02); f = lambda s: round(t + max(0, s - a) / vitesse, 3); L, j = [], 0
+        for q, mots in zip(p[0].split('|'), g): L.append({'texte': q, 'debut': f(W[j]['s']), 'fin': f(W[j + len(mots) - 1]['e']), 'mots': [f(w['s']) for w in W[j:j + len(mots)]]}); j += len(mots)
+        fin = t + (z - a) / vitesse; P.append({'de': round(a, 3), 'a': round(z, 3), 'debut': round(t, 3), 'fin': round(fin, 3), 'groupes': L}); t = fin + p[1] + (EXTRAIT if k == 5 else 0)
+    return {'phrases': P, 'extrait': [round(P[5]['fin'] + .10, 3), round(P[5]['fin'] + .10 + EXTRAIT, 3)], 'duree': round(P[-1]['fin'] + FIN, 3), 'vitesse': vitesse}
+if __name__ == '__main__':
+    R = plan(sys.argv[1], float(sys.argv[2]) if len(sys.argv) > 2 else 1.0)
+    if len(sys.argv) > 3: json.dump(R, open(sys.argv[3], 'w', encoding='utf-8'), ensure_ascii=False)
+    for p in R['phrases']: print(p['debut'], p['fin'], ' | '.join(f"{g['debut']} {g['texte']}" for g in p['groupes']))
+    print(R['extrait'], R['duree'])
