@@ -6,7 +6,7 @@ import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { KIT, lueurs, navigateur, ouvrirMoteur } from "./clap-navigateur";
 
-// 3.34 : « Le décryptage » dans de vraies matières (marbre, cuir, noyer, laiton), avec les vrais bâtiments d'un lieu qui sortent de terre
+// 3.34 : « Le décryptage » dans de vraies matières (marbre, cuir, laiton), avec les vrais bâtiments d'un lieu qui sortent de terre
 // (demandes du 26 décembre : « une nette amélioration visuelle dans tout, pas juste un fond » ; « est-ce que Clap sera capable de le faire tout seul ? »).
 // Deux moitiés : l'outil qui va chercher les bâtiments (outils/lieu.py, ici avec un faux Internet), et les pièces, dans un vrai navigateur,
 // avec des textes que personne n'a préparés : ce que la fiche promet à Clap doit tenir quand il s'en sert seul.
@@ -171,6 +171,16 @@ describe.skipIf(!navigateur)("3.34 : les pièces du décryptage, dans un vrai na
     const main = await voir(["CarteDuCiel", { image: "medias/carte/loin.jpg", contour: [[900, 900], [1150, 900], [1150, 1150], [900, 1150]], centre: [1024, 1024], nom: "GIZEH" }], 2); expect(compter(main, zone, laiton)).toBeGreaterThan(14000);
     dits.length = 0; await voir(["CarteDuCiel", { lieu: "absent", nom: "NULLE PART" }], 1); expect(dits.join(" ")).toContain("python3 outils/lieu.py"); expect(fautes).toEqual([]);
   }, 60000);
+
+  it("la fiche d'une personne : ses lignes s'arrêtent au-dessus d'un sous-titre de deux lignes (« pour la réforme des retraites ») ; le mur est en cuir, jamais en bois", async () => {
+    for (const lignes of [[["49.3 UTILISÉS", "28 FOIS", 0.2]], [["16 MARS 2023", "49.3", 0.2], ["LE TEXTE", "RÉFORME DES RETRAITES", 0.4]], [["A", "UN", 0.2], ["B", "DEUX", 0.3], ["C", "TROIS", 0.4]]]) {
+      await voir(["FichePersonne", { photo: "visage.jpg", nom: "ESSAI", fonction: "FONCTION", lignes }], 3); const T = (await textes()).filter((x) => x.y > 1100 && x.y < 1500);
+      expect(T.length, String(lignes.length)).toBeGreaterThan(0); expect(Math.max(...T.map((x) => x.y2)), `${lignes.length} ligne(s)`).toBeLessThanOrEqual(1352);
+    }
+    // « Bois feutrine laine, je ne veux pas » (27 décembre 2026)
+    expect(await J(() => [...document.querySelectorAll("img")].map((e) => e.getAttribute("src")).join(" "))).toMatch(/bureau-dec_grenat/); expect(MOTEUR + FICHE).not.toMatch(/boiserie|dec_bois|noyer|acajou/i);
+    expect(fs.existsSync(path.join(KIT, "moteur/public/objets/bureau-dec_bois.webp"))).toBe(false);
+  });
 
   it("les nombres ne se coupent jamais en fin de ligne", async () => {
     const lier = (x: string) => J<string>((a) => (window as any).lier(a), x), S = "\u00a0";

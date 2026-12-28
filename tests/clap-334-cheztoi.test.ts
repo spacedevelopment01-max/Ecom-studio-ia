@@ -73,7 +73,7 @@ describe("3.34 : outils/poser.py, un endroit posé sur une ville à partir de le
     expect(r.dit).toMatch(/Stade : 31 km du centre de Grandville, dehors/); expect(r.dit).toMatch(/Gare du Nord : 11 km du centre de Grandville, DEDANS/); expect(r.dit).toMatch(/Port : 500 m du centre/);
     expect(Object.keys(r.couches).filter((k) => !k.startsWith("_"))).toEqual(expect.arrayContaining(["ville", "ville-loin", "ville-large", "zone", "zone-loin", "zone-large"])); for (const k of ["ville", "zone"]) expect(fs.existsSync(path.join(r.d, `medias/carte/${k}.jpg`))).toBe(true);
     expect(r.lus.filter((h) => /wikipedia/.test(h)).length, "tous les noms en une seule demande").toBe(1);
-  }, 90000);
+  }, 240000);   // 25 s seul ; jusqu’à trois minutes quand huit lots de contrôles tournent ensemble
 
   it("de vrais bords : la forme et sa taille viennent d'OpenStreetMap ; un nom français qu'il ignore se retrouve par son nom anglais ; le crédit est écrit", () => {
     const o = { zone: "Île Perdue", ville: "Grandville", contour: true, lieux: ["Port", "Phare"] }, r = poser(MONDE, o); expect(r.code, r.dit).toBe(0); const z = r.j.zone;
@@ -81,14 +81,14 @@ describe("3.34 : outils/poser.py, un endroit posé sur une ville à partir de le
     expect(fs.readFileSync(path.join(r.d, "medias/carte/CREDITS.txt"), "utf8")).toContain("OpenStreetMap");
     const a = poser({ wiki: W, anglais: { "Île Perdue": "Lost Island" }, osm: { "Lost Island": [terre("Lost Island")] } }, o); expect(a.code, a.dit).toBe(0); expect(a.j.zone.bords).toEqual(z.bords);
     const b = poser({ wiki: W }, o); expect(b.code).not.toBe(0); expect(b.dit).toMatch(/ne connaît pas ses bords.*ou prends --rayon/); expect(b.dit).not.toContain("Traceback");
-  }, 90000);
+  }, 240000);
 
   it("Wikipédia ne répond plus : OpenStreetMap prend la suite ; un homonyme que personne ne connaît est refusé, avec quoi faire", () => {
     const x = (nom: string, p: number[], plus: any = {}) => ({ name: nom, display_name: `${nom}, quelque part`, lat: String(p[0]), lon: String(p[1]), category: "place", type: "city", importance: 0.6, boundingbox: ["0", "1", "0", "1"], ...plus }), panne = ["fr.wikipedia.org"];
     const r = poser({ panne, osm: { "Zone interdite": [x("Zone interdite", [51.4, 30.1])], Grandville: [x("Grandville", VILLE)] } }, { ...RONDE, agrandie: undefined, lieux: [] }); expect(r.code, r.dit).toBe(0); expect(r.j.ville.lat).toBeCloseTo(VILLE[0], 3); expect(r.lus.filter((h) => /wikipedia/.test(h)).length, "un service muet n'est pas redemandé sans fin").toBeLessThan(4);
     const f = poser({ panne, osm: { "Le cratère": [x("Le cratère", [-27, 117], { importance: 0 })] } }, { ...RONDE, zone: "Le cratère" }); expect(f.code).not.toBe(0); expect(f.dit).toMatch(/Wikipédia refuse de répondre.*"Le cratère=latitude,longitude"/); expect(f.j).toBeNull();
     const m = poser({ panne, osm: { Grandville: [x("Grandville", VILLE)] } }, { ...RONDE, zone: "Le cratère=35.03,-111.02", rayon: 0.6, agrandie: undefined, lieux: [] }); expect(m.code, m.dit).toBe(0); expect(m.j.zone).toMatchObject({ nom: "Le cratère", lat: 35.03, lon: -111.02 }); expect(m.dit).toContain("600 m de rayon");
-  }, 90000);
+  }, 240000);
 
   it("une grande ville étrangère n'est jamais prise pour un hameau de France ; un lieu trop loin pour être vu est dit", () => {
     const ici: [number, number] = [48.8566, 2.3522], monde = { wiki: { Paris: [...ici, "capitale"], "Grand Pays": [60, 25, "pays"] }, ign: { Bruxel: [[44.1, 1.2, "Bruxel", "Gauré"]] }, osm: { Bruxel: [{ name: "Bruxel", display_name: "Bruxel, Belgique", lat: "50.85", lon: "4.35", category: "place", type: "city", importance: 0.8, boundingbox: ["0", "1", "0", "1"] }] } };
@@ -96,7 +96,7 @@ describe("3.34 : outils/poser.py, un endroit posé sur une ville à partir de le
 z, v = (60.0, 25.0), (48.8566, 2.3522)
 print('LOIN', poser.trouver('Bruxel', [z, v], 1200)[1:3])`); expect(r.code, r.dit).toBe(0); expect(r.dit).toMatch(/LOIN \(50\.85, 4\.35\)/);
     const l = poser(MONDE, { ...RONDE, rayon: 0.6, agrandie: undefined, lieux: ["Port", "Stade"] }); expect(l.code, l.dit).toBe(0); expect(l.dit).toMatch(/! Stade est à 31 km, trop loin pour être vu avec la zone \(600 m\) : enlève-le/); expect(l.dit).not.toMatch(/! Port/);
-  }, 90000);
+  }, 240000);
 
   it("la mer vue de tout près garde sa profondeur ; une aiguille d'altitude fausse disparaît ; une terre sous le niveau de la mer n'est pas de l'eau", () => {
     const r = python({ mer: 20 }, "PY", `
@@ -116,7 +116,7 @@ z = 9; x, y = int(carte.tx(35.48, z)), int(carte.ty(31.5, z)); S = np.full((256,
     const vide = path.join(D, "vide/medias"); fs.mkdirSync(vide, { recursive: true }); const a = pret(plan(`repere="tour"`), vide); expect(a[0]).toMatch(/python3 outils\/poser\.py .*--lieux "Port" "Stade"/); expect(a[1]).toMatch(/« tour » n’est pas dans medias\/logos/); expect(a).toHaveLength(2);
     const r = poser(MONDE, { ...RONDE, agrandie: undefined }), m = path.join(r.d, "medias"); expect(pret(plan(), m)).toEqual([]); expect(pret(plan("", ["Port", "Grandville", "Zone interdite"]), m)).toEqual([]);
     const f = pret(plan("agrandie={4}", ["Port", "Stad"]), m); expect(f[0]).toMatch(/« Stad » n’est pas sur la carte : écris « Stade »/); expect(f[1]).toMatch(/--agrandie <km>/); expect(pret("<Autre nom='x' />", m)).toEqual([]); expect(pret(plan(), "")).toEqual([]);
-  }, 90000);
+  }, 240000);
 });
 
 describe.skipIf(!navigateur)("3.34 : l'endroit posé sur la ville, dans un vrai navigateur, avec ce que l'outil a mesuré", () => {
@@ -158,7 +158,7 @@ describe.skipIf(!navigateur)("3.34 : l'endroit posé sur la ville, dans un vrai 
     await film(p, 20.8); expect(await tout()).not.toMatch(/\d KM/); await film(p, 22.1); L = await tout(); expect(L).toContain("STADE"); expect(L).toContain("31 KM"); expect(Math.round(ronde.lieux.Stade.km)).toBe(31);
     await film(p, 23.2); expect(await tout()).toContain("SAUVÉ"); await film(p, 26.4); L = await tout(); expect(L).toContain("DEDANS ?"); expect(L).not.toContain("SAUVÉ");
     await film(p, 31.5); L = await tout(); expect(L).toContain("DANS LA ZONE INTERDITE ?"); expect(L).not.toContain("POSÉE SUR GRANDVILLE"); expect(fautes).toEqual([]);
-  }, 90000);
+  }, 240000);
 
   it("cinq lieux serrés, des noms longs, des panneaux, une photo : tout se lit, rien ne se cache ni ne sort de l'écran, et aucun halo", async () => {
     const vus = [] as string[]; for (const [p, T] of [[{ ...RP, donnees: ronde }, [0, 2.9, 4.6, 6.6, 7.4, 11.4, 12.5, 14.7, 15.9, 21.9, 24, 26.4, 28.2, 31.5]], [{ ...IP, donnees: ile }, [1.8, 6.2, 10.4, 13]]] as [any, number[]][]) for (const t of T) {
@@ -185,7 +185,7 @@ describe.skipIf(!navigateur)("3.34 : l'endroit posé sur la ville, dans un vrai 
     const vues = [] as Buffer[]; for (const j of [ile, ileInverse]) { await film({ ...IP, donnees: j }, 0.5); vues.push(await photo()); } expect(terreux(vues[0]), "les falaises de terre").toBeGreaterThan(4000); expect(ecart(vues[0], vues[1])).toBeLessThan(1.5);
     await film({ ...IP, donnees: ile, sol: "origine" }, 0.5); expect(ecart(vues[0], await photo()), "une île : son terrain, d'office").toBeLessThan(0.2);
     const z = { ...RP, donnees: ronde }; await film(z, 0.5); const a = await photo(); await film({ ...z, sol: "ville" }, 0.5); expect(ecart(a, await photo()), "une zone ronde : la ville, d'office").toBeLessThan(0.2); await film({ ...z, sol: "origine" }, 0.5); expect(ecart(a, await photo())).toBeGreaterThan(1.5);
-  }, 90000);
+  }, 240000);
 
   it("le vol : jamais si bas ni si vite que le sol se brouille, le terrain garde sa taille, même à l'autre bout du monde ou tout près", async () => {
     const trop = (L: any[], nom: string) => { const V = L.filter((x) => x.vol); expect(V.length, nom).toBeGreaterThan(60); for (const x of L) { expect(x.e, `${nom}, ${x.t} s : la Terre entière au plus loin`).toBeGreaterThanOrEqual(610); expect(x.pas, `${nom}, ${x.t.toFixed(2)} s : le sol défile`).toBeLessThan(330); if (x.taille !== null && x.vol) { expect(x.taille, `${nom}, ${x.t.toFixed(2)} s`).toBeLessThan(560); expect(x.taille, `${nom}, ${x.t.toFixed(2)} s`).toBeGreaterThan(150); } } };

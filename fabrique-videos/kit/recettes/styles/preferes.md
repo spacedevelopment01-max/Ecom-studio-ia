@@ -32,10 +32,11 @@ facile à écrire). Composants : `moteur/src/formats/preferes.tsx`. Exemple comp
 - `tHaut` / `tBas` = moment où la voix commence chaque choix (dans le plan) ; `compteA` = début de la pause.
 - Couleurs : `couleurs="rougebleu" | "violetvert" | "orangeturquoise" | "rosenoir"` ; sans rien, elles changent d'un
   dilemme à l'autre. La fin reprend les mêmes paires.
-- Illustrations, au choix : un dessin prêt (`dessin: 'soleil' | 'burger' | 'chat' | 'globe' | 'telephone' | 'musique'`),
-  un dessin SVG écrit pour la vidéo (centré sur 0,0, environ ±200, il peut bouger : `dessin: (t) => <g>…</g>`), une vraie
-  image Pixabay (`src: 'medias/plage-1.jpg'`, montrée dans un rond) ou un émoji (`emoji: '🏝️'`, en dernier recours : un
-  émoji agrandi est un peu flou). Jamais de personne ni de visage réaliste.
+- Illustrations, au choix : un objet en relief (`emoji: '🏝️'`, net même en grand ;
+  `python3 outils/objets.py --chercher "<mot>" "<mot>" --style preferes` trouve le bon et donne la ligne à écrire), un
+  dessin prêt (`dessin: 'soleil' | 'burger' | 'chat' | 'globe' | 'telephone' | 'musique'`), un dessin SVG écrit pour la
+  vidéo (centré sur 0,0, environ ±200, il peut bouger : `dessin: (t) => <g>…</g>`) ou une vraie image Pixabay
+  (`src: 'medias/plage-1.jpg'`, montrée dans un rond). Jamais de personne ni de visage réaliste.
 - `config.json` : `"sousTitres": "aucun"` (le texte est déjà écrit en grand ; des sous-titres le couvriraient). Bruitages
   (CLAUDE.md, « Les bruitages ») : le temps de réflexion joue **son propre tic-tac** (n'en ajoute
   jamais un autre), la fin du temps sonne déjà toute seule ; rien à l'arrivée des dilemmes ni du « OU ».

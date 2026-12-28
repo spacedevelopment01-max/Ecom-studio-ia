@@ -4,5 +4,6 @@ moteur/controle/
 *.mp4
 moteur/public/sons/musique.wav
 !kit/app/guide/*.mp4
+!kit/app/images/styles/*.mp4
 theme-shopify-dist/
 !theme-shopify/assets/*.mp4

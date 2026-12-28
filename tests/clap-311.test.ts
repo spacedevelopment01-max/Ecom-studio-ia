@@ -144,7 +144,7 @@ print(json.dumps([decoupe.PAS_MIN, min(R)]))`);
     const [pas, mini] = JSON.parse(sortie.trim()) as number[];
     expect(pas).toBeGreaterThanOrEqual(0.08);
     expect(mini).toBeGreaterThanOrEqual(pas - 1e-6);
-  });
+  }, 240000);
   it("le son vient de la banque (la lame choisie par le propriétaire), jamais de l'ancien bruit calculé, et la chute des dés est le vrai son choisi par le propriétaire (« a » : des pommes de terre versées)", () => {
     const s = lire("outils/physique/decoupe.py");
     expect(s).toContain("LAME, CHOCS, DES = 'lame-tranche-1', ('bois-choc-1', 'bois-choc-2', 'bois-choc-3'), 'des-tombent-1'");

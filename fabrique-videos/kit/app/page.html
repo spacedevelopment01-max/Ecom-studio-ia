@@ -393,6 +393,9 @@ button.compteur:hover { background: var(--surface-2) }
 .theme .im { position: relative; display: block; aspect-ratio: 240 / 427; border-radius: 12px; overflow: hidden; background: var(--surface-2); outline: 1px solid rgba(255,255,255,.08); outline-offset: 0; transition: outline-color .15s, box-shadow .2s, transform .2s var(--doux-ease) }
 .theme img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .5s var(--doux-ease), filter .2s }
 .theme:hover img { transform: scale(1.035) }
+/* 3.34 : la petite boucle du style, posée sur son image (la coche et les étiquettes restent devant) */
+.theme .boucle { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .18s; pointer-events: none }
+.theme .boucle.joue { opacity: 1 }
 .theme .coche { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: rgba(5,6,14,.6); border: 2px solid rgba(255,255,255,.85); color: transparent; font: 800 15px/1 var(--f-texte); box-shadow: 0 2px 8px rgba(0,0,0,.45); transition: background .15s, color .15s, transform .2s var(--doux-ease) }
 .theme b { display: block; font-size: 14px; font-weight: 700; line-height: 1.25; margin-top: 7px }
 .theme small { display: block; color: var(--pale); font-size: 12px; line-height: 1.35 }
@@ -1408,7 +1411,7 @@ function blocMoteur(v) {
 const couvertureIdee = (id) => (id && (E.idees || []).find((x) => x.id === id)?.couverture) || null;
 const imageDe = (v) => v.video?.couverture || v.couverture || v.accroches?.[choixAccroche(v)]?.apercu || couvertureIdee(v.idee || (E.demandes || []).find((d) => d.type === 'nouvelle_video' && d.video === v.id)?.idee);
 /** pas encore d'image : celle de son style, voilée, avec son émoji (avant : le nom du style coupé en morceaux, « TROUVE L'INTRU S ») */
-const imageAttente = (style, nom = false) => `<span class="im-style">${IMAGE_STYLE.has(style) ? `<img src="/images/styles/${style}.jpg" alt="" loading="lazy" draggable="false">` : ''}<i><span>${h(sty(style)?.[1] || '🎬')}</span>${nom ? `<small>${h(nomStyle(style) || '')}</small>` : ''}</i></span>`;
+const imageAttente = (style, nom = false) => `<span class="im-style">${IMAGE_STYLE.has(style) ? `<img src="/images/styles/${style}.jpg?2" alt="" loading="lazy" draggable="false">` : ''}<i><span>${h(sty(style)?.[1] || '🎬')}</span>${nom ? `<small>${h(nomStyle(style) || '')}</small>` : ''}</i></span>`;
 const vignIdee = (style, couverture) => `<span class="vign">${couverture ? `<img src="${fichier(couverture)}" alt="" loading="lazy" draggable="false">` : imageAttente(style)}</span>`;
 const vignette = (v, cls = 'vign') => { const i = imageDe(v); return `<span class="${cls}">${i ? `<img src="${fichier(i)}" alt="" loading="lazy" draggable="false">` : imageAttente(v.style, cls === 'im')}</span>`; };
 const choixAccroche = (v) => (Number.isInteger(v.accroche_choisie) ? v.accroche_choisie : Math.max(0, (v.accroches || []).findIndex((a) => a.conseille)));
@@ -2430,7 +2433,7 @@ function annonce(ba) {
 /** sa demande, en résumé, une fois la chaîne présentée (« Changer ma demande » rouvre le formulaire, juste ici) */
 function taDemande(ba, enCoursBA) {
 	const S = stylesChoisis(), L = sujetsChoisis(), ton = TONS.find((x) => x[0] === E.ton_chaine)?.[1], phrase = String((enCoursBA || ba)?.phrase || '').trim();
-	const morceaux = S.map((x) => `<span class="mini-theme">${IMAGE_STYLE.has(x) ? `<img src="/images/styles/${x}.jpg" alt="" width="240" height="427">` : `<span class="ic">${h(sty(x)?.[1] || '🎬')}</span>`}<span>${h(nomStyle(x))}</span></span>`)
+	const morceaux = S.map((x) => `<span class="mini-theme">${IMAGE_STYLE.has(x) ? `<img src="/images/styles/${x}.jpg?2" alt="" width="240" height="427">` : `<span class="ic">${h(sty(x)?.[1] || '🎬')}</span>`}<span>${h(nomStyle(x))}</span></span>`)
 		.concat(L.map((c) => `<span class="mini-theme"><span class="ic">${symbole(c)}</span><span>${h(cat(c)[1])}</span></span>`));
 	return `<div class="thematiques replie"><div class="facon-titre"><h2>Ta demande</h2></div>${phrase ? `<p>« ${h(phrase)} »</p>` : ''}${morceaux.length ? `<div class="mini-themes">${morceaux.join('')}</div>` : ''}
 		${ton ? `<p class="note">${h('Ton : ' + ton.toLowerCase())}</p>` : ''}${enCoursBA ? '' : '<div><button type="button" class="btn btn-ligne btn-petit" data-a="ouvrirThemes">Changer ma demande</button></div>'}</div>`;
@@ -2449,9 +2452,32 @@ function raisonSujet(id, styles = stylesChoisis()) {
 	if (styles.every((x) => clapSansSujet(x))) return styles.length > 1 ? 'Tes styles n’ont pas besoin de thématique' : `« ${nomStyle(styles[0])} » n’a pas besoin de thématique`;
 	return styles.length > 2 ? 'Ne va avec aucun de tes styles' : 'Ne va pas avec ' + enListe(styles.map((x) => '« ' + nomStyle(x) + ' »'));
 }
-const imageStyle = (id, emoji) => (IMAGE_STYLE.has(id) ? `<img src="/images/styles/${id}.jpg" alt="" width="240" height="427" loading="lazy" decoding="async">` : `<span class="plaque grande"><span style="font-size:40px">${h(emoji || '🎬')}</span></span>`);
+const imageStyle = (id, emoji) => (IMAGE_STYLE.has(id) ? `<img src="/images/styles/${id}.jpg?2" alt="" width="240" height="427" loading="lazy" decoding="async">` : `<span class="plaque grande"><span style="font-size:40px">${h(emoji || '🎬')}</span></span>`);
 /** 3.33 : les styles montrés d'abord (les plus parlants d'un coup d'œil), avec ceux déjà choisis ; les autres derrière « Voir les N styles » */
 const STYLES_DEBUT = ['dessin', 'lepourquoi', 'quiz', 'vraifaux', 'dossier', 'motion', 'cheztoi', 'presentateur', 'intrus', 'sms', 'peur', 'decoupe'];
+/** 3.34 : le style bouge sur sa carte (images/styles/<id>.mp4 : 4 secondes, sans le son). À la souris ou au clavier, la carte visée ; au doigt,
+ *  la rangée au milieu de l'écran. Rien ne se télécharge avant, tout s'arrête dès qu'on la quitte, et rien ne bouge si l'appareil le demande. */
+function jouerBoucles(cartes) {
+	const L = document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches ? [] : cartes;
+	for (const f of document.querySelectorAll('.theme .boucle')) if (!L.includes(f.closest('.theme'))) { f.onerror = null; f.pause(); f.removeAttribute('src'); f.load(); f.remove(); }
+	for (const c of L) {
+		const im = c.querySelector('.im img'); if (!im || c.querySelector('.boucle')) continue;
+		const f = document.createElement('video'); f.className = 'boucle'; f.muted = f.loop = f.playsInline = true; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true');
+		f.onerror = () => f.remove(); f.onplaying = () => f.classList.add('joue');
+		f.src = im.getAttribute('src').replace('.jpg', '.mp4'); im.after(f); f.play().catch(() => f.remove());
+	}
+}
+const auDoigt = () => matchMedia('(hover: none)').matches;
+function bouclesVisees() {
+	if (!auDoigt()) return jouerBoucles([document.querySelector('.theme:hover') || document.querySelector('.theme:focus-visible')].filter(Boolean));
+	const y = innerHeight / 2; jouerBoucles([...document.querySelectorAll('.theme')].filter((c) => { const r = c.getBoundingClientRect(); return r.top < y && r.bottom > y; }));
+}
+let bouclesTantot = null;
+document.addEventListener('pointerover', (e) => { if (e.pointerType !== 'touch') bouclesVisees(); });
+document.documentElement.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') jouerBoucles([]); });
+document.addEventListener('focusin', () => { if (!auDoigt()) bouclesVisees(); });
+document.addEventListener('scroll', () => { clearTimeout(bouclesTantot); bouclesTantot = setTimeout(bouclesVisees, 160); }, {capture: true, passive: true});
+document.addEventListener('visibilitychange', bouclesVisees);
 /** « Tes vidéos ressemblent à… » : une carte par style, avec une vraie image de vidéo Clap (images/styles/<id>.jpg) */
 const cartesStyles = () => { const vus = G.tous_styles ? STYLES : STYLES.filter(([id]) => STYLES_DEBUT.includes(id) || (E.styles || []).includes(id));
 	return `<div class="themes">${vus.map(([id, emoji, n, d]) => { const on = (E.styles || []).includes(id), r = raisonStyle(id), sans = clapSansSujet(id);
@@ -4394,7 +4420,7 @@ function afficher(force) {
 	const pl = $('#pilote'); pl.setAttribute('aria-checked', String(piloteActif())); pl.classList.toggle('verrou', E.offre !== 'pilote'); document.body.classList.toggle('avec-pilote', E.offre === 'pilote'); pl.title = E.offre !== 'pilote' ? 'Pilote fait partie de Clap Pilote' : piloteActif() ? `Pilote en marche, plafond ${euros(E.pilote.plafond_mois)} par mois` : 'Allumer Pilote';
 	pl.hidden = bloque;
 	dessinerSelecteur(); majChat(); surveiller(); rappels(); majFenetrePilote(); if (!bloque) inviterPilote();
-	if (!force && ([...document.querySelectorAll('#contenu video, #contenu audio')].some((m) => !m.paused) || Date.now() - pauseFichier < 60000)) return;
+	if (!force && ([...document.querySelectorAll('#contenu video:not(.boucle), #contenu audio')].some((m) => !m.paused) || Date.now() - pauseFichier < 60000)) return;
 	// il écrit dans un champ de la page : rien n'est redessiné sous ses doigts (le reste, discussion comprise, suit)
 	// 3.29 : seulement tant qu'il s'en sert. Avant, une liste déroulante ou un champ resté sélectionné après un clic figeait la
 	// page pour de bon (plus d'avancement, plus de carte « À toi »). Un champ de texte : 2 minutes après la dernière frappe, et
@@ -4414,7 +4440,7 @@ function afficher(force) {
 	html += bloque ? V.licence() : r.vue === 'plateau' ? V.plateau() : r.vue === 'montage' ? V.montage(r.arg) : V[r.vue](r.arg);
 	html = insecable(html);
 	if (html !== dernierHtml) {
-		const pos = {}; $$('#contenu video, #contenu audio').forEach((m) => { if (m.currentTime) pos[m.getAttribute('src')] = m.currentTime; });
+		const pos = {}; $$('#contenu video:not(.boucle), #contenu audio').forEach((m) => { if (m.currentTime) pos[m.getAttribute('src')] = m.currentTime; });
 		const defil = [...document.querySelectorAll('#contenu .bande, #contenu .storyboard, #contenu .grille-cadre, #contenu .bobine-choix')].map((x) => x.scrollLeft);
 		// un bloc qu'il a ouvert (ou fermé) le reste quand la page se redessine
 		const cleDet = (d) => (d.dataset.persoPartie ? 'p:' + d.dataset.persoPartie : d.querySelector('summary')?.textContent.replace(/\(\d+\)/g, '').trim()) || '';
@@ -4427,7 +4453,7 @@ function afficher(force) {
 		requestAnimationFrame(() => $$('#contenu textarea.champ').forEach(grandir));
 		if (garde) { const el = document.getElementById(garde.id); if (el) { el.focus(); try { el.setSelectionRange(garde.s, garde.e); } catch {} } }
 		else if (gardeBouton) { const el = [...document.querySelectorAll('#contenu button[data-a][data-v]')].find((x) => x.dataset.a === gardeBouton.a && x.dataset.v === gardeBouton.v); if (el) el.focus({preventScroll: true}); }
-		dessinerQr(); dessinerQrAlertes();
+		dessinerQr(); dessinerQrAlertes(); bouclesVisees();
 	}
 }
 addEventListener('resize', () => $$('#contenu textarea.champ').forEach(grandir));

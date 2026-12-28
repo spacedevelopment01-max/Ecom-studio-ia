@@ -1,7 +1,7 @@
 # 🗃️ « Le décryptage » (`decryptage`)
 
 Une règle, une institution, une décision ou un grand événement public **expliqué comme un dossier d'archives**, en noir et
-or, dans de vraies matières : le marbre noir, le cuir, la boiserie, des lettres et des plaques de laiton vissées, du papier
+or, dans de vraies matières : le marbre noir, le cuir noir ou grenat, des lettres et des plaques de laiton vissées, du papier
 officiel. Un cadre fixe (le sujet en haut de la première à la dernière image, les chapitres et leur barre qui avance en bas,
 la source de chaque image écrite en dessous, le numéro de l'image), et des plans qui montrent au lieu de raconter : le lieu
 vu du ciel dont **les vrais bâtiments sortent de terre en laiton**, le grand numéro en métal massif, le texte officiel que le

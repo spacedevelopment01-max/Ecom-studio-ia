@@ -1,5 +1,5 @@
 // Clap 3.29, refait en 3.34 : le style « Le décryptage » (`decryptage`), noir et or : une règle, une institution ou un événement public expliqué avec
-// ses pièces. Tout y est une vraie matière : le marbre noir, le cuir, la boiserie, des lettres et des plaques de laiton, du papier officiel, un panneau à
+// ses pièces. Tout y est une vraie matière : le marbre noir, le cuir noir ou grenat, des lettres et des plaques de laiton, du papier officiel, un panneau à
 // palettes, une assemblée, un livre, une grande porte. Aucune lueur : c'est le métal qui prend la lumière, et elle bouge avec la caméra.
 // Un cadre fixe (le sujet en haut, les chapitres et la source de chaque image en bas), et des plans qui montrent.
 // Dans plans.tsx :  import {PlanDecryptage, …} from '../formats/decryptage';
@@ -59,7 +59,7 @@ const Arrivee = createContext<{premier: boolean; sens: number}>({premier: false,
 /** le temps d'une pièce qui doit déjà être posée à la première image de la vidéo */
 const useDepart = () => { const t = useT(), {premier} = useContext(Arrivee); return premier ? t + 1.2 : t; };
 /** le fond d'un plan : une vraie matière, vue d'en haut */
-const Fond: React.FC<{nom: 'marbre' | 'cuir' | 'bois'}> = ({nom}) => <Img src={ADR(`bureau-dec_${nom}`)} style={{position: 'absolute', left: -40, top: -71, width: 1160, height: 2062}} />;
+const Fond: React.FC<{nom: 'marbre' | 'cuir' | 'grenat'}> = ({nom}) => <Img src={ADR(`bureau-dec_${nom}`)} style={{position: 'absolute', left: -40, top: -71, width: 1160, height: 2062}} />;
 type Geste = 'tombe' | 'pose' | 'gauche' | 'droite' | 'bas' | 'aucun';
 /** une pièce peinte une fois : (x, y) = son milieu ; elle arrive à `a` avec du poids, et s'en va à `fin` */
 const Pose: React.FC<{p: PieceMetal; x: number; y: number; t: number; a?: number; fin?: number; geste?: Geste; angle?: number; haut?: number; duree?: number; pivot?: string; /** repeint la pièce quand `cran` change (son reflet a bougé) */ vive?: (g: Pinceau) => void; cran?: string; children?: React.ReactNode}> = ({p, x, y, t, a = 0, fin = 999, geste = 'pose', angle = 0, haut = 1, duree, pivot, vive, cran = '', children}) => {
@@ -330,11 +330,11 @@ export const FichePersonne: React.FC<{
 	/** « ARCHIVE » : la photo passe en noir et blanc (seulement la couleur : le visage ne change pas) */
 	archive?: string; cadrage?: string;
 }> = ({photo, nom, fonction, lignes = [], archive, cadrage = '50% 22%'}) => {
-	const t = useT(), u = useDepart(), {premier} = useContext(Arrivee), src = photo.includes('/') ? media(photo) : media(`medias/${photo}`), H = clamp(808 - 82 * (lignes.length - 1), 400, 860), L = H > 740 ? 780 : 700, ep = 34, y = 250 + ep + H / 2, arrive = premier ? 1 : pose(t / 0.55), cadre = cadreMetal(L + 2 * ep, H + 2 * ep, ep, {ep: 12, ombre: 26});
+	const t = useT(), u = useDepart(), {premier} = useContext(Arrivee), src = photo.includes('/') ? media(photo) : media(`medias/${photo}`), H = clamp(766 - 82 * (lignes.length - 1), 400, 860), L = H > 740 ? 780 : 700, ep = 34, y = 250 + ep + H / 2, arrive = premier ? 1 : pose(t / 0.55), cadre = cadreMetal(L + 2 * ep, H + 2 * ep, ep, {ep: 12, ombre: 26});
 	const e = tenir(nom, ecrire(58, 700, 4), 780), m = mesurer(nom, e), ef = tenir(fonction, ecrire(28, 600, 4), 780), l = Math.round(Math.max(m.l, mesurer(fonction, ef).l) + 120), y1 = 324 + H;
 	return (
 		<AbsoluteFill>
-			<Fond nom="bois" />
+			<Fond nom="grenat" />
 			<div style={{position: 'absolute', inset: 0, transform: arrive < 1 ? `translate(${(-1100 * (1 - arrive)).toFixed(1)}px, 0) rotate(${(-4 * (1 - arrive)).toFixed(2)}deg)` : undefined}}>
 				<div style={{position: 'absolute', left: 540 - L / 2, top: y - H / 2, width: L, height: H, overflow: 'hidden', background: '#1a1814'}}>
 					<Img src={src} style={{width: '100%', height: '100%', objectFit: 'cover', objectPosition: cadrage, transform: `scale(${(1 + 0.045 * Math.min(1, t / 7)).toFixed(4)})`, transformOrigin: cadrage, filter: archive ? 'grayscale(1)' : undefined}} />
@@ -384,7 +384,7 @@ export const GrandChiffre: React.FC<{de: number; vers?: number; quand?: [number,
 	const t = useT(), u = useDepart(), but = vers ?? de, dit = (n: number) => (Number.isInteger(n) && n >= 1500 && n < 2100 ? String(n) : n.toLocaleString('fr-FR').replace(/[\u202f\u00a0]/g, ' ')), A = dit(de), B = dit(but), n = Math.max(A.length, B.length), C1 = A.padStart(n, ' '), C2 = B.padStart(n, ' '), cases = [...C2].map((c, i) => ({de: C1[i], vers: c, mince: !/\d/.test(c) && !/\d/.test(C1[i])})), large = 900, unites = cases.reduce((s, c) => s + (c.mince ? 0.36 : 1), 0), l = Math.min(290, Math.floor((large - 16 * (n - 1) - 64) / unites)), h = Math.round(l * 1.5), W = cases.reduce((s, c) => s + (c.mince ? l * 0.36 : l), 0) + 16 * (n - 1), y = 830 - h / 2, p = haut ? plaqueDe(haut, 34, 920) : null, q = legende ? plaqueDe(legende, 44, 920, 46) : null, boite = laqueNoire(Math.round(W + 76), h + 76, {filet: 8, vis: 10, ep: 16, ombre: 30}), fini = t - quand[1], eu = unite ? tenir(unite, ecrire(84, 700, 6), 700) : null; let x = 540 - W / 2;
 	return (
 		<AbsoluteFill>
-			<Fond nom="bois" />
+			<Fond nom="grenat" />
 			{p && <Plaque t={u} a={0} x={540} y={420} {...p} r={7} />}
 			<AbsoluteFill style={{transform: vers !== undefined && fini > 0 ? secousse(fini, 0.35) || undefined : undefined}}>
 				<Pose p={boite} x={540} y={830} t={u} a={0} geste="pose" />
@@ -405,13 +405,13 @@ export type LigneCompteur = {nom: string; n: number; unite?: string; a: number; 
 export const Compteur: React.FC<{titre: string; lignes: LigneCompteur[]; max?: number}> = ({titre, lignes, max}) => {
 	const t = useT(), u = useDepart(), n = Math.min(40, max || Math.max(...lignes.map((l) => l.n))), seul = lignes.length === 1, rang = seul ? (n > 24 ? Math.ceil(n / (n > 32 ? 3 : 2)) : n > 12 ? Math.ceil(n / 2) : n) : n > 30 ? 20 : n, etages = Math.ceil(n / rang), notes = lignes.some((l) => l.note), HL = Math.min(392, Math.floor(922 / lignes.length)), tN = seul ? 250 : clamp(Math.round(HL * 0.3), 56, 104), pas = Math.min(seul ? 92 : 104, Math.floor((seul ? 900 : 826) / rang)), lb = Math.max(10, pas - 9), hb = seul ? (etages > 2 ? 92 : etages > 1 ? 126 : 190) : clamp(Math.floor((HL - Math.round(tN * 1.08) - 50 - (notes ? 58 : 0) - (etages - 1) * 10) / etages), 26, etages > 1 ? 62 : 118), W = pas * rang + 9, x0 = seul ? Math.round(540 - W / 2) : 122, droite = 952, HB = etages * hb + (etages - 1) * 10 + 22, T = plaqueDe(titre, 44, 920, 50);
 	const f: Fonte = {ep: 6, biseau: 3, ombre: 7, brosse: 0.5}, bac = uneToile(`bac|${W}|${HB}|${n}|${rang}|${lb}`, W + 40, HB + 40, (g) => {
-		// un bac creusé dans le bois : son bord de laiton, et une case vide pour chaque fois
+		// un bac creusé dans le mur de cuir : son bord de laiton, et une case vide pour chaque fois
 		const p = plaqueMetal(W + 14, HB + 14, {ep: 6, ombre: 14, biseau: 5, brosse: 0.3, rayon: 7}); g.drawImage(p.c, 13 - p.x, 13 - p.y); g.fillStyle = '#0d0a07'; g.beginPath(); g.roundRect(20, 20, W, HB, 4); g.fill(); g.save(); g.clip(); g.shadowColor = 'rgba(0,0,0,.95)'; g.shadowBlur = 16; g.shadowOffsetX = 7; g.shadowOffsetY = 9; g.strokeStyle = '#000'; g.lineWidth = 6; g.strokeRect(17, 17, W + 6, HB + 6); g.restore();
 		for (let i = 0; i < n; i++) { const x = 20 + 9 + (i % rang) * pas, y = 20 + 11 + Math.floor(i / rang) * (hb + 10); g.fillStyle = '#1b150f'; g.beginPath(); g.roundRect(x, y, lb, hb, 3); g.fill(); g.fillStyle = 'rgba(0,0,0,.75)'; g.fillRect(x, y, lb, 5); g.fillRect(x, y, 3, hb); g.fillStyle = 'rgba(217,178,95,.30)'; g.fillRect(x + 2, y + hb - 1.6, lb - 3, 1.6); }
 	}), lingot = plaqueMetal(lb, hb, {...f, rayon: 3}), pret = (l: LigneCompteur) => Math.min(l.n, Math.round(clamp((t - l.a) / (l.duree ?? 1.5)) * l.n));
 	return (
 		<AbsoluteFill>
-			<Fond nom="bois" />
+			<Fond nom="grenat" />
 			<Plaque t={u} a={0} x={540} y={286 + T.h / 2} {...T} r={9} f={{ep: 11, biseau: 5, ombre: 20}} />
 			{lignes.map((l, j) => {
 				const y = 470 + j * HL, d = l.duree ?? 1.5, fini = pret(l), un = l.unite ? ecrire(seul ? 74 : 38, 600, 4) : null, eN: Ecriture = {police: SERRE, taille: tN, graisse: 700, serre: 2}, hN = mesurer('0', eN).haut, yb = seul ? 868 - Math.round(HB / 2) + 88 : y + Math.round(tN * 1.08), saut = l.a < 0 ? 0 : fini < l.n ? 0.03 : 0.08 * Math.exp(-Math.max(0, t - l.a - d) / 0.12), lu = un ? mesurer(l.unite!, un).l : 0, en = tenir(l.nom, ecrire(seul ? 62 : clamp(Math.round(HL * 0.15), 30, 44), 700, 4), seul ? 900 : 790 - mesurer(String(l.n), eN).l - (un ? lu + 18 : 0)), ln = mesurer(String(l.n), eN).l, bord = seul ? 540 + (ln + (un ? lu + 34 : 0)) / 2 - (un ? lu + 34 : 0) : droite - (un ? lu + 18 : 0);

@@ -54,19 +54,20 @@ def cuir(c='#171310', e=1.0, rug=0.40, plat=False, force=0.75):
 def fond_cuir():
     """le sous-main d'un bureau de ministre : du cuir noir, grainé, éclairé de biais"""
     s = prise(int(96 * Q)); [bpy.data.objects.remove(o) for o in list(s.collection.objects) if o.type == 'LIGHT']; ciel('#fff6ea', 0.30); plan(34, 34, 0, 0, 0, m=cuir('#120e0c', 0.62, 0.44, True, 0.5)); aire(-13, 15, 9, 6500, 7, '#fff3e0', (0, 0, 0)); rendre(O / 'bureau-dec_cuir.png')
-def etalonner(f, gamma, couleur, contraste, clarte=1.0):
-    """le bois sort pâle et gris de l'atelier : on lui rend sa profondeur et sa chaleur"""
+def etalonner(f, gamma, couleur, contraste):
+    """le cuir sort pâle de l'atelier : on lui rend sa profondeur et sa couleur"""
     from PIL import Image, ImageEnhance
     im = Image.open(f).convert('RGB').point([round(255 * (v / 255) ** gamma) for v in range(256)] * 3)
-    for outil, k in ((ImageEnhance.Color, couleur), (ImageEnhance.Contrast, contraste), (ImageEnhance.Brightness, clarte)): im = outil(im).enhance(k)
+    for outil, k in ((ImageEnhance.Color, couleur), (ImageEnhance.Contrast, contraste)): im = outil(im).enhance(k)
     im.save(f)
-def fond_bois():
-    """un panneau de noyer sombre, avec sa moulure : le mur d'un grand bureau"""
-    prise(int(96 * Q)); m = texture('smoked_walnut_veneer', '2k', 2.0, 0.34, '#4e3a2a', 0.8, rot=90); plan(34, 34, 0, 0, 0, m=m)
+def fond_grenat():
+    """un mur tendu de cuir grenat, avec sa moulure et son filet de laiton : celui d'un grand bureau (jamais de bois : le propriétaire n'en veut pas)"""
+    s = prise(int(96 * Q)); [bpy.data.objects.remove(o) for o in list(s.collection.objects) if o.type == 'LIGHT']; ciel('#fff2e2', 0.26); m = cuir('#4a1118', 0.62, 0.40, True, 0.42); plan(34, 34, 0, 0, 0, m=m)
     for a, l, r in ((0.0, 0.34, 0.10), (0.52, 0.10, 0.045)):
         x0, y0, x1, y1 = -5.02 + a, -7.35 + a, 5.02 - a, 7.75 - a
-        for X, Y, L, z in (((x0 + x1) / 2, y1, x1 - x0 + l, 0), ((x0 + x1) / 2, y0, x1 - x0 + l, 0), (x0, (y0 + y1) / 2, y1 - y0 - l * .96, 90), (x1, (y0 + y1) / 2, y1 - y0 - l * .96, 90)): poser(boite(L, l, 2 * r, r * .9, 8), X, Y, r * .3, 0, 0, z, m=m if a == 0 else laiton(0.3))
-    rendre(O / 'bureau-dec_bois.png'); etalonner(O / 'bureau-dec_bois.png', 1.2, 1.28, 1.62, 0.86)
+        for X, Y, L, z in (((x0 + x1) / 2, y1, x1 - x0 + l, 0), ((x0 + x1) / 2, y0, x1 - x0 + l, 0), (x0, (y0 + y1) / 2, y1 - y0 - l * .96, 90), (x1, (y0 + y1) / 2, y1 - y0 - l * .96, 90)): poser(boite(L, l, 2 * r, r * .9, 8), X, Y, r * .3, 0, 0, z, m=cuir('#3a0c12', 0.5, 0.34, False, 0.3) if a == 0 else laiton(0.3))
+    aire(-11, 14, 10, 5200, 8, '#ffeeda', (0, 1, 0)); rendre(O / 'bureau-dec_grenat.png')
+    etalonner(O / 'bureau-dec_grenat.png', 1.5, 1.45, 1.12)
 
 
 # ---------------------------------------------------------------- l'assemblée : des gradins en demi-cercle, vus depuis la tribune
@@ -176,7 +177,7 @@ if __name__ == '__main__':
     for a in [x for x in sys.argv[1:] if not x.startswith('-')]:
         q, _, v = a.partition(':')
         if q == 'matcap': matcap()
-        elif q == 'fond': {'marbre': fond_marbre, 'cuir': fond_cuir, 'bois': fond_bois}[v]()
+        elif q == 'fond': {'marbre': fond_marbre, 'cuir': fond_cuir, 'grenat': fond_grenat}[v]()
         elif q == 'assemblee': assemblee(int(v or 11))
         elif q == 'sieges': sieges()
         elif q == 'livre': livre()

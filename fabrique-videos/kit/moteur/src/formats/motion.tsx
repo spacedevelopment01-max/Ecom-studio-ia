@@ -493,6 +493,8 @@ export const Pictos: React.FC<{total: number; actifs: number; y: number; colonne
 /** une frise : une corde se pose, chaque étape y plante son jeton à son temps (etapes = [temps, date, texte]) ; verticale par défaut */
 export const Frise: React.FC<{etapes: [number, string, string][]; y: number; verticale?: boolean; couleur?: string; hauteur?: number}> = ({etapes, y, verticale = true, couleur = ACCENT, hauteur = 840}) => {
 	const amb = useAmbiance(), ecrit = amb.clair ? amb.encre : couleur, t = useT(), t1 = etapes[0]?.[0] ?? 0, fin = etapes[etapes.length - 1]?.[0] ?? 0, k = avance(t, t1, Math.max(0.6, fin - t1 + 0.4), 'lin'), ici = etapes.filter((e) => t >= e[0]).length - 1, n = Math.max(1, etapes.length - 1);
+	// les dates tiennent entre le bord gauche (50 px) et le trait : « 0 min » le touchait presque, « 10 juillet » en sortait
+	const corps = Math.round(Math.min(64, 290 / Math.max(1, ...etapes.map((e) => e[1].length))));
 	const jeton = (e: number, i: number, te: number) => <div style={{position: 'absolute', width: 0, height: 0, transform: `scale(${(e * (1 + (i === ici ? 0.12 * Math.max(0, Math.sin((t - te) * 5)) : 0))).toFixed(3)})`}}><FormeRelief d={DISQUE} echelle={34} v={vol(couleur, 110)} /><FormeRelief d={DISQUE} echelle={17} v={vol('#ffffff', 50, {ombre: 2})} /></div>;
 	if (!verticale) return (
 		<div style={{position: 'absolute', left: 0, right: 0, top: y, height: 400}}>
@@ -510,7 +512,7 @@ export const Frise: React.FC<{etapes: [number, string, string][]; y: number; ver
 			<TraitRelief traits={[`M 262 0 L 262 ${hauteur}`]} k={[k]} epaisseur={18} v={vol(couleur, 90)} tete={false} />
 			{etapes.map(([te, date, texte], i) => { const yy = (hauteur * i) / n, e = avance(t, te, 0.45, 'rebond'); return (
 				<div key={i} style={{position: 'absolute', left: 0, right: 0, top: yy, height: 0, opacity: t >= te ? 1 : 0}}>
-					<div style={{position: 'absolute', left: 0, width: 214, top: -40, textAlign: 'right', lineHeight: 1, whiteSpace: 'nowrap', transform: `translateX(${((1 - e) * -40).toFixed(1)}px)`}}><Relief texte={date} taille={64} couleur={ecrit} /></div>
+					<div style={{position: 'absolute', left: 0, width: 214, top: -0.62 * corps, textAlign: 'right', lineHeight: 1, whiteSpace: 'nowrap', transform: `translateX(${((1 - e) * -40).toFixed(1)}px)`}}><Relief texte={date} taille={corps} couleur={ecrit} /></div>
 					<div style={{position: 'absolute', left: 262, top: 0}}>{jeton(e, i, te)}</div>
 					<div style={{...etiq(amb, 50), position: 'absolute', left: 340, maxWidth: 640, top: 0, translate: '0 -50%', color: amb.sur, isolation: 'isolate', padding: '20px 32px', transform: `translateX(${((1 - e) * 60).toFixed(1)}px) scale(${(0.8 + 0.2 * e).toFixed(4)})`, transformOrigin: 'left center'}}><PlaqueDerriere v={vol(i <= ici ? amb.plaque : ton(amb.plaque, 0.8, 1), 150)} rayon={24} marge={[0, 0]} />{texte}</div>
 				</div>); })}

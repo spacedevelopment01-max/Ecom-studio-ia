@@ -16,7 +16,7 @@ import {Accessoires, Confettis, Plaque, PlateauJeu} from './jeu';
 
 type Dessin = React.ReactNode | ((t: number) => React.ReactNode) | string;
 /** un côté du duel. couleurs = [lumière, couleur, ombre] ; dessin : SVG centré sur 0,0 (environ ±220), ou le nom d'un
- *  dessin prêt (DESSINS_DUEL) ; src : une vraie image (dans medias/) ; emoji : en dernier recours */
+ *  dessin prêt (DESSINS_DUEL) ; src : une vraie image (dans medias/) ; emoji : un objet en relief (outils/objets.py --chercher) */
 export type Combattant = {nom: string; sous?: string; dessin?: Dessin; src?: string; emoji?: string; couleurs?: [string, string, string]};
 /** un critère. gauche / droite : les vraies valeurs (nombres) ; texteGauche / texteDroite : ce qu'on écrit à la place du nombre
  *  (« 150 à 250 kg ») ou un critère sans nombre (« en groupe ») ; egal : une phrase au centre, sans barres (« les sources ne

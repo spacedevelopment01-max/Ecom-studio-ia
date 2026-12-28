@@ -73,9 +73,23 @@ describe("le thème Shopify de Clap", () => {
     const tout = ["templates/index.json", ...fs.readdirSync(path.join(T, "sections")).map((f) => "sections/" + f)].map(lire).join("\n");
     expect(tout).not.toMatch(/démo du site|maquette|page de démonstration/i);
   });
-  it("les aperçus des 34 vidéos sont dans le thème (trois cartes en 3.08 ; la découpe de 3.11 attend d’être refaite), les vidéos complètes se choisissent dans les Fichiers", () => {
+  it("3.34 : la galerie et le mur ne montrent que des styles que Clap sait faire, avec leur aperçu et leur image, sans fichier oublié", () => {
+    // le propriétaire, 26 décembre 2026 : « remplacer les vidéo de présentation dans clap par les nouvelles et sur l'accueil du site aussi »
+    const choix = fs.readFileSync(path.resolve(import.meta.dirname, "../fabrique-videos/kit/app/choix.js"), "utf8"), idx = JSON.parse(lire("templates/index.json")), a = new Set(fs.readdirSync(path.join(T, "assets")));
+    const connu = (n: string) => choix.includes(`['${n.replace("histoire-ecran", "histoire_ecran")}', `);
+    const st = idx.sections.styles, G = st.block_order.map((b: string) => st.blocks[b].settings), mur = idx.sections.ouverture.settings.videos.split(",").map((x: string) => x.trim());
+    expect(G.length).toBe(36); expect(st.settings.etiquette).toBe("37 styles, 36 vraies vidéos"); expect(new Set(G.map((g: any) => g.fichier)).size).toBe(36);
+    for (const g of G) { expect(connu(g.fichier.slice(2)), g.fichier).toBe(true); expect(a.has(g.fichier + ".jpg"), g.fichier).toBe(true); expect(a.has(g.fichier + "-apercu.mp4"), g.fichier).toBe(true); expect(fs.statSync(path.join(T, "assets", g.fichier + "-apercu.mp4")).size, g.fichier).toBeLessThan(700_000); }
+    for (const m of mur) expect(connu(m), m).toBe(true);
+    const servis = new Set([...G.flatMap((g: any) => [g.fichier + ".jpg", g.fichier + "-apercu.mp4"]), ...mur.flatMap((m: string) => [`m-${m}.jpg`, `m-${m}.mp4`])]);
+    expect([...a].filter((x) => /^[vm]-/.test(x) && !servis.has(x))).toEqual([]);
+    // les nouvelles vidéos ont été montées une à une : le site ne dit plus que rien n'a été touché à la main
+    expect(lire("templates/index.json") + lire("sections/clap-styles.liquid")).not.toMatch(/retouché à la main|comme en automatique/);
+    expect(lire("templates/index.json")).not.toMatch(/\b(23|31) styles|"valeur": "23"/);
+  });
+  it("les aperçus des 36 vidéos sont dans le thème, les vidéos complètes se choisissent dans les Fichiers", () => {
     const a = fs.readdirSync(path.join(T, "assets"));
-    expect(a.filter((f) => /^v-.+-apercu\.mp4$/.test(f)).length).toBe(34);
+    expect(a.filter((f) => /^v-.+-apercu\.mp4$/.test(f)).length).toBe(36);
     expect(lire("sections/clap-styles.liquid")).toMatch(/"type": ?"video"/);
   });
   it("les vidéos complètes se trouvent toutes seules en ligne : rien à téléverser ni à choisir après un nouveau thème (9 décembre 2026)", () => {

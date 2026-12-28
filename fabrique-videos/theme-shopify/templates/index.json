@@ -10,7 +10,7 @@
 				"bouton_1": "Voir les offres",
 				"bouton_1_lien": "#offres",
 				"bouton_2": "▶ Voir la démo (2 min)",
-				"videos": "chaquepays, emojis, peur, astuce, dossier, quiz, objets, carte, duel, chiffres, preferes, corps3d, dessinvie, motion, avantapres, course, intrus, 3d, cheztoi, presentateur, dessin, etsi, pov, miniserie, top, vraifaux, bonhommes, reel, echappe, expression, histoire-ecran, sms, fondhypnotique"
+				"videos": "chaquepays, emojis, peur, astuce, dossier, quiz, objets, carte, duel, chiffres, preferes, descente, dessinvie, motion, avantapres, course, intrus, decoupe, cheztoi, presentateur, dessin, etsi, pov, miniserie, top, vraifaux, bonhommes, reel, echappe, expression, histoire-ecran, sms, fondhypnotique, lepourquoi, pixels, illusion"
 			},
 			"blocks": {
 				"preuve-1": {
@@ -114,7 +114,7 @@
 				"chiffre-7": {
 					"type": "chiffre",
 					"settings": {
-						"valeur": "23",
+						"valeur": "37",
 						"libelle": "styles de vidéos"
 					}
 				},
@@ -193,9 +193,9 @@
 		"styles": {
 			"type": "clap-styles",
 			"settings": {
-				"etiquette": "31 styles, 34 vraies vidéos",
+				"etiquette": "37 styles, 36 vraies vidéos",
 				"titre": "Fais glisser. Choisis. Regarde jusqu'au bout.",
-				"texte": "Chacune a été fabriquée par Clap comme en automatique : l'idée, les faits vérifiés, l'histoire, la voix, le montage, puis le contrôle. Des voix, des musiques et des tons différents selon les vidéos. Rien n'a été retouché à la main.",
+				"texte": "Toutes sont montées avec Clap, avec les mêmes décors, les mêmes personnages et les mêmes animations que tes futures vidéos. Des voix, des musiques et des tons différents selon les vidéos.",
 				"indice": "Clique sur une vidéo pour la regarder en entier, avec le son.",
 				"libelle_voix": "Voix :",
 				"galerie_description": "Les [nombre] vidéos, à faire glisser",
@@ -259,7 +259,7 @@
 						"ton": "joueur",
 						"musique": "Électro de jeu télé (musique ajoutée)",
 						"duree": "1 min 07",
-						"soustitres": "aucun (tout est à l’écran)",
+						"soustitres": "en bas, mot par mot",
 						"fichier": "v-quiz"
 					}
 				},
@@ -413,7 +413,7 @@
 						"ton": "pratique",
 						"musique": "Musique joyeuse (Clap)",
 						"duree": "25 s",
-						"soustitres": "aucun (tout est à l’écran)",
+						"soustitres": "sur une étiquette, mot par mot",
 						"fichier": "v-astuce"
 					}
 				},
@@ -441,7 +441,7 @@
 						"ton": "mystérieux",
 						"musique": "Mystère (Clap)",
 						"duree": "28 s",
-						"soustitres": "aucun (tout est à l’écran)",
+						"soustitres": "en bas, mot par mot",
 						"fichier": "v-peur"
 					}
 				},
@@ -497,7 +497,7 @@
 						"ton": "émouvant",
 						"musique": "Nostalgie (Clap)",
 						"duree": "27 s",
-						"soustitres": "aucun (tout est à l’écran)",
+						"soustitres": "sous l’histoire, mot par mot",
 						"fichier": "v-fondhypnotique"
 					}
 				},
@@ -506,11 +506,11 @@
 					"settings": {
 						"nom": "Évasion des anneaux",
 						"emoji": "⭕",
-						"titre": "Elle va traverser les 11 anneaux ?",
+						"titre": "9 anneaux. Une balle sortira ?",
 						"voix": "aucune",
 						"ton": "hypnotique",
 						"musique": "Les rebonds font la musique",
-						"duree": "45 s",
+						"duree": "20 s",
 						"soustitres": "aucun (tout est à l’écran)",
 						"fichier": "v-echappe"
 					}
@@ -520,11 +520,11 @@
 					"settings": {
 						"nom": "Course éliminatoire",
 						"emoji": "🏁",
-						"titre": "La course des pays : lequel restera le dernier ?",
+						"titre": "Quel pays restera le dernier ?",
 						"voix": "aucune",
 						"ton": "suspense",
 						"musique": "Les rebonds font la musique",
-						"duree": "32 s",
+						"duree": "18 s",
 						"soustitres": "aucun (tout est à l’écran)",
 						"fichier": "v-course"
 					}
@@ -532,43 +532,43 @@
 				"style-38": {
 					"type": "style",
 					"settings": {
-						"nom": "3D · nouveauté",
-						"emoji": "🧊",
-						"titre": "Comment une écluse fait monter un bateau de 300 tonnes, sans pompe ni moteur",
-						"voix": "Paul",
-						"ton": "pédagogue",
-						"musique": "Lo-fi douce (musique ajoutée)",
-						"duree": "45 s",
-						"soustitres": "en bas, mot par mot",
-						"fichier": "v-3d"
+						"nom": "Descente · nouveauté",
+						"emoji": "🎲",
+						"titre": "Mise sur une couleur. Interdit de changer !",
+						"voix": "aucune",
+						"ton": "suspense",
+						"musique": "Les chocs font la musique",
+						"duree": "26 s",
+						"soustitres": "aucun (tout est à l’écran)",
+						"fichier": "v-descente"
 					}
 				},
 				"style-39": {
 					"type": "style",
 					"settings": {
 						"nom": "Illusion",
-						"emoji": "🌀",
-						"titre": "Ce cône tourne dans le sens que ton cerveau choisit",
+						"emoji": "👁",
+						"titre": "Ce renard tourne dans quel sens ?",
 						"voix": "aucune",
 						"ton": "hypnotique",
-						"musique": "Cloches douces (Clap)",
-						"duree": "32 s",
+						"musique": "Musique douce (Clap)",
+						"duree": "35 s",
 						"soustitres": "aucun (tout est à l’écran)",
-						"fichier": "v-cone"
+						"fichier": "v-illusion"
 					}
 				},
 				"style-40": {
 					"type": "style",
 					"settings": {
-						"nom": "Illusion",
-						"emoji": "🐧",
-						"titre": "Il marche dans quel sens ? Cligne des yeux : il change",
+						"nom": "Devine en pixels · nouveauté",
+						"emoji": "🧩",
+						"titre": "Devine l’animal avant la dernière coupe",
 						"voix": "aucune",
-						"ton": "hypnotique",
-						"musique": "Musique douce (Clap)",
-						"duree": "33 s",
+						"ton": "joueur",
+						"musique": "aucune : la lame",
+						"duree": "22 s",
 						"soustitres": "aucun (tout est à l’écran)",
-						"fichier": "v-pingouin"
+						"fichier": "v-pixels"
 					}
 				},
 				"style-41": {
@@ -630,15 +630,15 @@
 				"style-45": {
 					"type": "style",
 					"settings": {
-						"nom": "Ton corps en 3D · nouveauté",
-						"emoji": "🫀",
-						"titre": "Ce qui se passe dans ton corps quand tu retiens ta respiration",
-						"voix": "La documentariste (gratuite)",
-						"ton": "fascinant",
-						"musique": "Science (composée pour la vidéo)",
-						"duree": "36 s",
-						"soustitres": "en bas, mot par mot",
-						"fichier": "v-corps3d"
+						"nom": "La découpe · nouveauté",
+						"emoji": "🔪",
+						"titre": "4 manches, toujours plus de coupes : combien de morceaux à la fin ?",
+						"voix": "aucune",
+						"ton": "satisfaisant",
+						"musique": "aucune : la lame et les morceaux",
+						"duree": "20 s",
+						"soustitres": "aucun (tout est à l’écran)",
+						"fichier": "v-decoupe"
 					}
 				},
 				"style-46": {
@@ -682,17 +682,49 @@
 						"soustitres": "en bas, mot par mot",
 						"fichier": "v-dossier"
 					}
+				},
+				"style-49": {
+					"type": "style",
+					"settings": {
+						"nom": "Le pourquoi du quotidien · nouveauté",
+						"emoji": "🔍",
+						"titre": "Pourquoi tes doigts se fripent dans l'eau ?",
+						"voix": "La copine qui raconte (gratuite)",
+						"ton": "curieux, simple",
+						"musique": "Science (composée pour la vidéo)",
+						"duree": "24 s",
+						"soustitres": "en bas, mot par mot",
+						"fichier": "v-lepourquoi"
+					}
+				},
+				"style-50": {
+					"type": "style",
+					"settings": {
+						"nom": "Le graphique animé · nouveauté",
+						"emoji": "📈",
+						"titre": "La lumière du Soleil a 8 minutes de retard",
+						"voix": "Le narrateur documentaire (gratuite)",
+						"ton": "posé, captivant",
+						"musique": "Rêveuse (composée pour la vidéo)",
+						"duree": "28 s",
+						"soustitres": "en bas, mot par mot",
+						"fichier": "v-motion"
+					}
 				}
 			},
 			"block_order": [
+				"style-38",
 				"style-46",
+				"style-45",
 				"style-47",
 				"style-48",
+				"style-40",
+				"style-49",
+				"style-50",
 				"style-41",
 				"style-42",
 				"style-43",
 				"style-44",
-				"style-45",
 				"style-15",
 				"style-16",
 				"style-17",
@@ -716,9 +748,7 @@
 				"style-35",
 				"style-36",
 				"style-37",
-				"style-38",
-				"style-39",
-				"style-40"
+				"style-39"
 			]
 		},
 		"voix_gratuite": {
@@ -1320,7 +1350,7 @@
 						"prix": "47 €",
 						"mention": "une seule fois",
 						"mise_en_avant": false,
-						"inclus": "<ul><li>Les 31 styles de vidéos</li><li>Faits vérifiés et contrôleur avant chaque vidéo</li><li><strong>Chaînes illimitées</strong>, chacune avec sa voix, son ton et ses thèmes</li><li>Plan de publication et heures conseillées</li><li>Tes vidéos sur ton téléphone, prêtes à publier</li><li>Une vidéo longue YouTube faite toute seule dès 8 minutes de vidéos, que tu postes toi-même</li><li>Mises à jour à vie : Clap reste compatible avec les réseaux</li></ul>",
+						"inclus": "<ul><li>Les 37 styles de vidéos</li><li>Faits vérifiés et contrôleur avant chaque vidéo</li><li><strong>Chaînes illimitées</strong>, chacune avec sa voix, son ton et ses thèmes</li><li>Plan de publication et heures conseillées</li><li>Tes vidéos sur ton téléphone, prêtes à publier</li><li>Une vidéo longue YouTube faite toute seule dès 8 minutes de vidéos, que tu postes toi-même</li><li>Mises à jour à vie : Clap reste compatible avec les réseaux</li></ul>",
 						"non_inclus": "<ul><li>Pilote et publication automatiques</li><li>Vidéos dans d'autres langues</li></ul>",
 						"bouton": "Choisir Créateur",
 						"mot": "créateur"

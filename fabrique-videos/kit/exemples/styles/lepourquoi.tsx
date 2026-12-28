@@ -114,9 +114,9 @@ export const PLANS: [number, number, React.FC][] = [
 	)],
 	// la vraie raison, étape par étape : le cœur de la vidéo, un vrai doigt ouvert en deux
 	[6.5, 12, () => (
-		<P debut={6.5} decor="classe" cadrage={[[0, 1], [2.6, 1.12], [5, 1]]} vers={[400, 700]}>
+		<P debut={6.5} decor="classe" cadrage={[[0, 1], [2.6, 1.07], [5, 1]]} vers={[460, 700]}>
 			<Mecanisme />
-			<Icone e="🧠" x={830} y={990} taille={330} t0={0.9} effet="pulse" />
+			<Icone e="🧠" x={806} y={990} taille={310} t0={0.9} effet="pulse" />
 			<Etapes etapes={[[0.2, 'L’eau touche ta peau'], [1.4, 'Le nerf prévient ton cerveau'], [2.6, 'Les vaisseaux se serrent'], [3.9, 'La peau se plisse']]} />
 			<Rubrique texte="La vraie raison" ton="vif" />
 		</P>

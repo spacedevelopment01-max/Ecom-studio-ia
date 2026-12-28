@@ -128,22 +128,22 @@ print(json.dumps(m))`);
 describe("4. les vidéos sur l'accueil du site", () => {
   const index = JSON.parse(fs.readFileSync(path.join(THEME, "templates/index.json"), "utf8").replace(/^\/\*[\s\S]*?\*\/\s*/, ""));
   const styles = index.sections.styles;
-  it("cinq cartes à la suite parmi les styles (en tête jusqu'à 3.07), chacune avec son affiche et son aperçu dans le thème", () => {
+  it("quatre cartes à la suite parmi les styles (en tête jusqu'à 3.07 ; la cinquième, l'intérieur du corps, n'est plus un style depuis 3.34), chacune avec son affiche et son aperçu dans le thème", () => {
     const debut = styles.block_order.findIndex((b: string) => styles.blocks[b].settings.fichier === "v-intrus");
-    const tete = styles.block_order.slice(debut, debut + 5).map((b: string) => styles.blocks[b].settings);
-    expect(tete.map((s: { fichier: string }) => s.fichier)).toEqual(["v-intrus", "v-objets", "v-miniserie", "v-dessinvie", "v-corps3d"]);
+    const tete = styles.block_order.slice(debut, debut + 4).map((b: string) => styles.blocks[b].settings);
+    expect(tete.map((s: { fichier: string }) => s.fichier)).toEqual(["v-intrus", "v-objets", "v-miniserie", "v-dessinvie"]);
     for (const s of tete) {
       expect(s.nom, s.fichier).toContain("nouveauté");
       expect(fs.existsSync(path.join(THEME, "assets", `${s.fichier}.jpg`)), s.fichier).toBe(true);
       expect(fs.existsSync(path.join(THEME, "assets", `${s.fichier}-apercu.mp4`)), s.fichier).toBe(true);
     }
     expect(styles.block_order.length).toBeGreaterThanOrEqual(31);
-    expect(styles.settings.etiquette).toBe(`${styles.block_order.length - 3} styles, ${styles.block_order.length} vraies vidéos`);
+    expect(styles.settings.etiquette).toBe(`${CH.CLAP_STYLES.length} styles, ${styles.block_order.length} vraies vidéos`);
   });
   it("les nombres du site et des notices sont à jour", () => {
-    // le site compte les styles qu’il montre (la découpe de 3.11 n’y est pas encore : sa démonstration est à refaire)
-    const v = styles.block_order.length, n = v - 3;
-    expect(n).toBeLessThanOrEqual(CH.CLAP_STYLES.length);
+    // 28 décembre 2026 : chaque style a sa vraie vidéo ; seule celle du décryptage n'est pas sur le site (elle montre deux personnes publiques, et le site vend quelque chose)
+    const v = styles.block_order.length, n = CH.CLAP_STYLES.length, montres = new Set(styles.block_order.map((b: string) => styles.blocks[b].settings.fichier.slice(2).replace('histoire-ecran', 'histoire_ecran')));
+    expect(CH.CLAP_STYLES.map((x: string[]) => x[0]).filter((x: string) => !montres.has(x))).toEqual(['decryptage']); expect(v).toBe(n - 1);
     expect(fs.readFileSync(path.join(THEME, "sections/clap-styles.liquid"), "utf8")).toContain(`"default": "${n} styles, ${v} vraies vidéos"`);
     expect(fs.readFileSync(path.join(THEME, "sections/clap-offres.liquid"), "utf8")).toContain(`Les ${n} styles de vidéos`);
     expect(fs.readFileSync(path.join(THEME, "LISEZMOI.md"), "utf8")).toContain(`les ${v} vidéos complètes`);

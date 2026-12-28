@@ -257,7 +257,7 @@ describe("le plateau : de vraies images, rien de coupé, une chose à faire à l
       { type: "nouvelle_video", statut: "en_cours", idee: "i1", video: "v1" }, { type: "nouvelle_video", statut: "en_attente", idee: "i2" }], (e) => { e.idees = IDEES; }));
     const h = o.html("plateau");
     expect(carte(h, "La machine à moustache")).toContain("idees%2Fi1%2Fcouverture.png".replace(/%2F/g, h.includes("idees%2Fi1") ? "%2F" : "/"));
-    expect(carte(h, "Le robot raté")).toContain('src="/images/styles/intrus.jpg"');
+    expect(carte(h, "Le robot raté")).toContain('src="/images/styles/intrus.jpg?2"');
     expect(h).not.toContain('class="plaque');
   });
 

@@ -41,9 +41,10 @@ prend parti et le défend en commentaire. Composants : `moteur/src/formats/duel.
 - **Un seul plan** `<Duel>` pour toute la vidéo : `criteres[i].t` = moment où la voix commence le critère (dans phrases.txt),
   `suspense` = début de « Alors, qui gagne ? », `verdict.t` = début de la phrase du verdict.
 - Les critères à venir sont déjà là, en attente (« ? »), pour que l'écran ne soit jamais vide.
-- Illustrations : un dessin prêt (`dessin: 'lion' | 'tigre'`), un dessin SVG écrit pour la vidéo (centré sur 0,0, environ
-  ±220 ; il peut bouger : `dessin: (t) => <g>…</g>`), une vraie image Pixabay (`src`, montrée dans un rond) ou un émoji.
-  Les deux côtés dans le même style (deux dessins ou deux photos). Jamais de personne ni de visage réaliste, aucun logo.
+- Illustrations : un objet en relief (`emoji: '🐊'`, net même en grand ; `python3 outils/objets.py --chercher "<mot>"
+  "<mot>" --style duel` trouve le bon et donne la ligne à écrire), un dessin prêt (`dessin: 'lion' | 'tigre'`), un dessin
+  SVG écrit pour la vidéo (centré sur 0,0, environ ±220 ; il peut bouger : `dessin: (t) => <g>…</g>`) ou une vraie image
+  Pixabay (`src`, montrée dans un rond). Les deux côtés dans le même style (deux objets, deux dessins ou deux photos). Jamais de personne ni de visage réaliste, aucun logo.
 - `couleurs` : `[lumière, couleur, ombre]` de chaque côté (par défaut or à gauche, orange tigré à droite) : prendre des
   couleurs qui disent chaque adversaire (bleu glacé contre rouge feu, vert contre violet…).
 - Titres longs (« 1995 CONTRE AUJOURD'HUI ») : la taille s'adapte ; `mot="ou"` remplace « contre » si besoin.

@@ -78,10 +78,12 @@ const tailleSousTitres = (i: number, mots: string[], police: string) => {
 };
 
 /** 3.34 : le mot que la voix dit saute à l'œil, puis se repose. Il ne grandit que de ce que sa marge permet : il ne touche jamais son voisin */
+// deux mots qui se suivent grandissent en même temps : chacun ne prend donc qu'un quart de l'espace qui les sépare (28 décembre : « Sansvote. »)
+const MARGE_MOT = 0.15;
 const motDit = (t: number, m: Mot, taille: number) => {
 	const u = (t - m.s + 0.03) / 0.3; if (u <= 0 || u >= 1) return undefined;
 	const k = u < 0.3 ? rebond(u / 0.3) : 1 - (u - 0.3) / 0.7, large = Math.max(1, m.w.length * taille * 0.52);
-	return `translateY(${(-0.07 * taille * k).toFixed(2)}px) scale(${(1 + Math.min(0.12, 14 / large) * k).toFixed(4)})`;
+	return `translateY(${(-0.07 * taille * k).toFixed(2)}px) scale(${(1 + Math.min(0.12, (taille * MARGE_MOT) / large) * k).toFixed(4)})`;
 };
 /** 3.34, « Histoires à l'écran » : chaque phrase est écrite sur une vraie feuille de papier, qui tombe sur la précédente ; l'encre fonce sous la voix */
 const PAGE = {l: 956, corps: 86, ligne: 103, police: 'Caladea, Georgia, serif'};
