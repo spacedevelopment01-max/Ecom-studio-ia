@@ -87,6 +87,7 @@ for k in range(29, 37):
     if k % 2 == 0: poser(bat, frappe(), T(k), .62)
     for j in (0, 1, 2, 3): poser(bat, cymb(.10 if j == 2 else .028), T(k) + j * B / 4, .15 if j == 2 else .09, .3)
 poser(bat, grosse(), T(36) + B * .75, .6)
+for j in range(1, 6): poser(bat, cymb(.16, 6000), T(29 + .75 * j), .16, .5 if j % 2 else -.5); poser(bat, frappe(), T(29 + .75 * j), .22)   # un accent sur chaque changement de vidéo
 # 6. le matin (temps 37 à 44) : le piano, chaud et simple
 poser(doux, nappe([53, 60, 65, 69], 2.3, 900, .25, .6), T(37), .42); poser(doux, nappe([46, 58, 62, 65], 1.0, 900, .2, .4), T(41), .40); poser(doux, nappe([48, 60, 64, 67], .9, 1100, .2, .4), T(42.75), .42)
 for k, m, d, f in ((37, 53, 3, .5), (37, 77, 1.6, .52), (37.5, 72, 1, .42), (38, 69, 1, .42), (38.5, 72, 1, .42), (39, 76, 2, .5), (40, 72, 1, .42), (40.5, 69, 1, .4), (41, 46, 3, .48), (41, 74, 1.4, .52), (41.5, 70, 1, .42), (42, 65, 1, .42), (42.75, 48, 2, .48), (42.75, 72, 1.2, .5), (43.25, 76, 1, .46)): P.n('piano', T(k), d * B, m, f)

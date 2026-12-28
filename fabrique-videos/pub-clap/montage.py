@@ -1,13 +1,13 @@
 """Le montage du film : les prises 3D, les vraies vidéos de Clap coupées sur les temps, le mur des 37 styles, les textes, l'étalonnage et le son.
-  python3 montage.py <prises> <vidéos v-*.mp4> <textes> <son.wav> <sortie.mp4> [--images 10,20… <planche.jpg>] [--de n --a n]"""
+  python3 montage.py <prises> <vidéos v-*.mp4> <textes> <son.wav> <sortie.mp4> [--images 10,20… <planche.jpg>] [--de n --a n [--muet]]"""
 import pathlib, subprocess, sys
 import cv2, numpy as np
 P, V, X, SON, OUT = [pathlib.Path(a) for a in sys.argv[1:6]]; L, H, FPS, FIN = 1080, 1920, 30, 941; o = lambda n: sys.argv[sys.argv.index(n) + 1] if n in sys.argv else None
 im = lambda t: int(t * FPS + .5 + 1e-6); lisse = lambda x: (lambda u: u * u * u * (u * (u * 6 - 15) + 10))(min(1, max(0, x))); sort = lambda x, p=3.0: 1 - (1 - min(1, max(0, x))) ** p
 PRISES = [('nuit', 0, 6.15), ('cherche', 6.15, 8.25), ('verifie', 8.25, 9.75), ('ecrit', 9.75, 11.25), ('raconte', 11.25, 14.55), ('monte', 14.55, 17.55), ('matin', 22.35, 26.55), ('clap', 26.55, 31.4)]
 #          vidéo, seconde, zoom de départ et d'arrivée, vers le haut (0) ou le milieu (.5), sens du coup de fouet
-CLIPS = [('peur', .75, 1.0, 1.05, .5, 0), ('miniserie', 6.75, 1.22, 1.08, .35, 1), ('dessin', 40.6, 1.22, 1.08, .4, -1), ('quiz', 19.2, 1.2, 1.06, .4, 1), ('emojis', 16.6, 1.34, 1.2, .25, -1), ('intrus', 9.6, 1.2, 1.06, .4, 1), ('course', 7.2, 1.3, 1.12, .5, -1), ('echappe', 12.2, 1.24, 1.08, .55, 1), ('descente', 8.6, 1.2, 1.06, .5, -1)]
-T0, PAS, MUR, FMUR = 17.55, .30, 20.25, 22.35
+CLIPS = [('peur', .65, 1.0, 1.06, .5, 0), ('miniserie', 6.75, 1.22, 1.06, .35, 1), ('quiz', 19.2, 1.2, 1.05, .4, -1), ('emojis', 16.2, 1.34, 1.18, .25, 1), ('course', 7.2, 1.3, 1.10, .5, -1), ('descente', 8.6, 1.2, 1.05, .5, 1)]
+T0, PAS, MUR, FMUR = 17.55, .45, 20.25, 22.35
 def lire(f, de, n, l, h):
     r = subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{de:.3f}', '-i', str(f), '-frames:v', str(n), '-vf', f'fps={FPS},scale={l}:{h}:flags=lanczos', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-'], capture_output=True).stdout; A = np.frombuffer(r, np.uint8).reshape(-1, h, l, 3); return A if len(A) >= n else np.concatenate([A, np.repeat(A[-1:], n - len(A), 0)])
 class Prises:
@@ -24,13 +24,13 @@ class Prises:
 def entre_deux(a, b):
     """l'image du milieu, quand la caméra glisse très lentement : chaque point avance de la moitié de son chemin"""
     g = [cv2.cvtColor(q, cv2.COLOR_BGR2GRAY) for q in (a, b)]; F = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM).calc(g[0], g[1], None); h, l = g[0].shape; Y, X_ = np.mgrid[0:h, 0:l].astype(np.float32); u = cv2.remap(a, X_ - F[..., 0] * .5, Y - F[..., 1] * .5, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE); v = cv2.remap(b, X_ + F[..., 0] * .5, Y + F[..., 1] * .5, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE); return cv2.addWeighted(u, .5, v, .5, 0)
-def etalonner(a, n):
+def etalonner(a, n, k=0):
     """la couleur du film : des noirs profonds et des jaunes qui restent jaunes, sans toucher aux peaux ni aux blancs du matin"""
     if n == 'clap': return a
-    x = a.astype(np.float32) / 255; g = x.mean(-1, keepdims=True); c = 1.20 if n != 'matin' else 1.16; x = g + (x - g) * c; k = 1.10 if n != 'matin' else 1.12; x = np.clip(x * (1.12 if n != 'matin' else 1.10), 0, 1); x = np.clip(.5 + (x - .5) * k + (.012 if n != 'matin' else .03), 0, 1); return (x * 255 + .5).astype(np.uint8)
+    x = a.astype(np.float32) / 255; g = x.mean(-1, keepdims=True); c = 1.20 if n != 'matin' else 1.16; x = g + (x - g) * c; x = np.clip(x * (1.10 if n == 'matin' else 1.34 - .22 * lisse((k - 66) / 20) if n == 'monte' else 1.12), 0, 1); x = np.clip(.5 + (x - .5) * (1.12 if n == 'matin' else 1.10) + (.012 if n != 'matin' else .03), 0, 1); return (x * 255 + .5).astype(np.uint8)
 def clip(j, i, A):
     """un extrait plein cadre : il arrive d'un coup de fouet, puis avance un peu"""
-    n, _, z0, z1, cy, sens = CLIPS[j]; N = im(PAS); a = A[j][i]; place = lambda u: sens * 760 * (1 - sort((u + .55) / 3.2, 4)) if u < 2.65 else 0.0; z = z0 + (z1 - z0) * sort(i / N, 4); M = np.array([[z, 0, L / 2 - z * L / 2 + place(i)], [0, z, H * cy - z * H * cy]], np.float32); O = cv2.warpAffine(a, M, (L, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
+    n, _, z0, z1, cy, sens = CLIPS[j]; N = 14; a = A[j][i]; place = lambda u: sens * 760 * (1 - sort((u + .55) / 3.2, 4)) if u < 2.65 else 0.0; z = z0 + (z1 - z0) * sort(i / N, 4); M = np.array([[z, 0, L / 2 - z * L / 2 + place(i)], [0, z, H * cy - z * H * cy]], np.float32); O = cv2.warpAffine(a, M, (L, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
     v = int(abs(place(i + .5) - place(i - .5)) * .8) | 1   # un vrai filé : la longueur parcourue pendant l'image, sans copies visibles
     return cv2.blur(cv2.blur(O, (v, 1)), (max(1, v // 3) | 1, 1)) if v > 3 and sens else O
 class Mur:
@@ -60,12 +60,12 @@ class Film:
     def image(s, i):
         t = i / FPS; nom = next((q for q in PRISES if im(q[1]) <= i < im(q[2])), None)
         if nom:
-            n, a, b = nom; A = etalonner(s.p(n, i - im(a)), n); grain = 3.0 if n not in ('clap',) else 1.2
+            n, a, b = nom; A = etalonner(s.p(n, i - im(a)), n, i - im(a)); grain = 3.0 if n not in ('clap',) else 1.2
             if n == 'clap':   # après le claquement, la prise continue d'avancer tout doucement
                 k = i - im(a); M = 1 + .016 * max(0, k - 48) / 97; A = cv2.warpAffine(A, np.float32([[M, 0, L / 2 * (1 - M)], [0, M, 620 * (1 - M)]]), (L, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
         elif i < im(MUR):
-            if s.c is None: s.c = [lire(V / f'v-{c[0]}.mp4', c[1], im(PAS), L, H) for c in CLIPS]
-            k = i - im(T0); A = clip(k // im(PAS), k % im(PAS), s.c); grain = 0
+            if s.c is None: s.c = [lire(V / f'v-{c[0]}.mp4', c[1], 14, L, H) for c in CLIPS]
+            j = max(q for q in range(len(CLIPS)) if im(T0 + q * PAS) <= i); A = clip(j, i - im(T0 + j * PAS), s.c); grain = 0
         else:
             if s.m is None: s.m = Mur()
             A = s.m(i - im(MUR)); grain = 0
@@ -73,7 +73,7 @@ class Film:
         for q, f, d in ((16.95, 14, .22), (T0, 26, .25), (27.15, 12, .22)):   # la secousse des trois grands coups
             u = t - q
             if 0 <= u < d: e = f * (1 - u / d) ** 2; z = 1 + 2.4 * e / H; x = cv2.warpAffine(x, np.float32([[z, 0, L / 2 * (1 - z) + e * np.sin(u * 95) * .5], [0, z, H / 2 * (1 - z) + e * np.cos(u * 80) * .7]]), (L, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
-        if T0 <= t < T0 + .10: x += (255 - x) * .55 * (1 - (t - T0) / .10)
+        if T0 <= t < T0 + .13: x *= 1 + 1.3 * (1 - (t - T0) / .13)   # un éclat, comme un flash : la photo reste lisible
         if grain: x += s.g[i % 6][..., None] * grain * np.roll(np.ones(1), 0)
         f = X / f'{i:04d}.png'
         if f.exists():
@@ -86,6 +86,6 @@ if o('--images'):
     for j, a in enumerate(T): y, x = j // n * (h + 6), j % n * (a.shape[1] + 6); W[y:y + h, x:x + a.shape[1]] = a
     cv2.imwrite(str(OUT), W, [cv2.IMWRITE_JPEG_QUALITY, 90]); sys.exit()
 d, a = int(o('--de') or 0), int(o('--a') or FIN)
-p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{L}x{H}', '-r', str(FPS), '-i', '-', '-ss', str(d / FPS), '-i', str(SON), '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-preset', o('--vite') and 'veryfast' or 'slow', '-crf', o('--crf') or '15', '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:a', 'aac', '-b:a', '256k', '-t', str((a - d) / FPS), '-movflags', '+faststart', str(OUT)], stdin=subprocess.PIPE)
+p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{L}x{H}', '-r', str(FPS), '-i', '-', *(['-ss', str(d / FPS), '-i', str(SON), '-map', '0:v', '-map', '1:a'] if '--muet' not in sys.argv else []), '-c:v', 'libx264', '-preset', o('--vite') and 'veryfast' or 'slow', '-crf', o('--crf') or '15', '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:a', 'aac', '-b:a', '256k', '-t', str((a - d) / FPS), '-movflags', '+faststart', str(OUT)], stdin=subprocess.PIPE)
 for i in range(d, a): p.stdin.write(F_.image(i).tobytes())
 p.stdin.close(); print('code', p.wait())
