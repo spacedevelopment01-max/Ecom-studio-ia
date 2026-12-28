@@ -8,7 +8,7 @@ PHRASES = [('Cette vidéo,|*personne* ne l’a montée|C’est *un logiciel*|qui
 EXTRAIT, FIN = 2.92, .95   # l'extrait de la vidéo faite par Clap (après « prête à poster »), et la fin
 VISAGE = [('T’as envie de faire|*des vidéos*,|mais pas de montrer|*ta tête* ?', .22), ('Dans *celle-là*,|personne s’est *filmé*', .20), ('Dans *celle-là*|*non plus*', .16), ('Et dans *celle-là*|*non plus* !', .22), ('C’est *un logiciel*|qui les a faites,|*en entier* !', .24),
     ('Toi, tu choisis juste|*les thèmes*|et *les styles*', .60), ('Les idées,|il les trouve *tout seul* !', .42), ('Et après, il fait|*l’histoire*,|*les images*,|*la voix*|et *le montage*', .26), ('Ça s’appelle *Clap*|Ça s’installe *sur ton ordi*|et ça se paie|*une seule fois*', .26), ('Tu commencerais|*par quoi*, toi ?|*Un quiz*,|ou un truc|*qui fait peur* ?', .10)]
-PILOTE = [('T’as lancé *ta chaîne*|à fond,|et t’as *tout lâché*|au bout de *trois vidéos* ?', .22), ('*Normal !*|Trouver *l’idée*,|*écrire*,|*enregistrer*,|*monter*,|et le lendemain,|faut *tout recommencer* !', .26), ('Ben, y’a *un logiciel*|qui *s’en occupe* !|Ça s’appelle *Clap*', .22),
+PILOTE = [('T’as lancé *ta chaîne*|à fond,|et t’as *tout lâché*|au bout de *trois vidéos* ?', .36), ('*Normal !*|Trouver *l’idée*,|*écrire*,|*enregistrer*,|*monter*,|et le lendemain,|faut *tout recommencer* !', .26), ('Ben, y’a *un logiciel*|qui *s’en occupe* !|Ça s’appelle|*Clap* !', .26),
     ('T’allumes *Pilote*,|et *chaque jour*,|il trouve *l’idée*,|il fait *la vidéo*,|il *la vérifie*,|et il *la publie* !', .30), ('Toi, tu laisses|*ton ordi allumé*,|et tu finis|*ton croissant* !', .60), ('Et toi,|t’as lâché au bout|de *combien de vidéos* ?', .10)]
 THEMES, STYLES = (.50, .82, 1.14), (.26, .52, .78)   # les instants où l'on coche, dans la deuxième vidéo
 CROC, CLIC_PILOTE = (-.42, .10, .62), .34   # les bouchées dans le croissant ; l'interrupteur
@@ -33,15 +33,16 @@ def plan(dossier, vitesse=1.0, texte='clair'):
     x = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', str(D / 'voix.wav'), '-ac', '1', '-ar', '16000', '-f', 's16le', '-'], capture_output=True).stdout, '<i2').astype(np.float32) / 32768
     E = np.sqrt((x[:len(x) // 160 * 160].reshape(-1, 160) ** 2).mean(1)); parle = E > max(.006, np.percentile(E, 95) * .045)
     G = [[[w for w in g.replace('*', '').split() if nu(w)] for g in p.split('|')] for p, _ in PHRASES]; n = sum(len(g) for p in G for g in p); M = aligner(M, [w for p in G for g in p for w in g]); assert len(M) == n
-    def bord(t, sens, lim):
+    def bord(t, sens, lim, mot):
+        """où la voix s'arrête vraiment ; le mot est toujours parcouru jusqu'au bout (« Ça s'appelle… Clap » : une pause l'avait fait couper)"""
         i = der = int(t * 100); vide = 0
-        while 0 <= i < len(E) and (i / 100 - lim) * sens < 0 and vide < 12:
+        while 0 <= i < len(E) and (i / 100 - lim) * sens < 0 and (vide < 12 or (mot - i / 100) * sens > 0):
             vide = 0 if parle[i] else vide + 1; der = i if parle[i] else der; i += sens
         return der / 100
     P, i, t = [], 0, .06
     for k, (p, g) in enumerate(zip(PHRASES, G)):
         c = sum(map(len, g)); W = M[i:i + c]; av = M[i - 1]['e'] if i else 0; ap = M[i + c]['s'] if i + c < n else len(x) / 16000
-        a = bord((W[0]['s'] + W[0]['e']) / 2, -1, max(0, av - .1)); z = bord((W[-1]['s'] + W[-1]['e']) / 2, 1, ap + .1) + .02; i += c
+        a = bord((W[0]['s'] + W[0]['e']) / 2, -1, max(0, av - .1), len(E)); z = bord((W[-1]['s'] + W[-1]['e']) / 2, 1, ap + .1, W[-1]['e']) + .02; i += c
         a = max(0, a - .02); f = lambda s: round(t + max(0, s - a) / vitesse, 3); L, j = [], 0
         for q, mots in zip(p[0].split('|'), g): L.append({'texte': q, 'debut': f(W[j]['s']), 'fin': f(W[j + len(mots) - 1]['e']), 'mots': [f(w['s']) for w in W[j:j + len(mots)]]}); j += len(mots)
         fin = t + (z - a) / vitesse; P.append({'de': round(a, 3), 'a': round(z, 3), 'debut': round(t, 3), 'fin': round(fin, 3), 'groupes': L}); t = fin + p[1] + (EXTRAIT if k == KX else 0)

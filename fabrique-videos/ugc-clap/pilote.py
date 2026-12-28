@@ -51,7 +51,7 @@ def textes(F, t):
             z = G[j + 1]['debut'] - .03 if j + 1 < len(G) else min(p['fin'] + .24, suite - .03)
             if q['debut'] - (.03 if k + j else 1) <= t < z: u = min(1, (t - q['debut'] + .05) / .13) if k + j else 1; colle(F, f'{k}-{j}', Y.get(k, 1420), .86 + .14 * (1 - (1 - u) ** 3))
     monte = lambda n, a, z, y: a <= t < z and colle(F, n, y, .8 + .2 * (1 - (1 - min(1, (t - a) / .16)) ** 3))
-    monte('lien', d(2, 2) + .1, P[2]['fin'] + .16, 430); monte('pilote', d(3, 0) + CLIC_PILOTE + .05, P[3]['fin'] + .2, 1570)
+    monte('lien', d(2, 3) + .05, P[2]['fin'] + .16, 430); monte('pilote', d(3, 1), P[3]['fin'] + .2, 1570)
 Y = {0: 262, 1: 262, 2: 262, 4: 262, 5: 262}
 M.image, M.textes = image, textes
 if __name__ == '__main__': M.principal()
