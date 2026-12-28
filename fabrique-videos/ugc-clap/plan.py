@@ -6,10 +6,10 @@ PHRASES = [('Cette vidéo,|*personne* ne l’a montée|C’est *un logiciel*|qui
     ('Il a vérifié *les infos*|il a écrit *l’histoire*|il a fait *la voix*|et il a *tout monté*', .20), ('Moi, pendant ce temps|j’ai *bu mon café*', .20), ('Et à la fin, la vidéo|est *prête à poster*', .10),
     ('Ça s’appelle *Clap*|Ça s’installe *sur ton ordi*|et ça se paie|*une seule fois*', .24), ('Et toi,|tu lui demanderais *quoi*|comme vidéo ?', .10)]
 EXTRAIT, FIN = 2.92, .95   # l'extrait de la vidéo faite par Clap (après « prête à poster »), et la fin
-VISAGE = [('T’as envie de faire|*des vidéos*,|mais pas de montrer|*ta tête* ?', .22), ('Dans *celle-là*,|personne s’est *filmé*', .20), ('Dans *celle-là*|*non plus*', .16), ('Et dans *celle-là*|*non plus* !', .22), ('C’est *un logiciel*|qui les a faites,|*en entier* !', .14),
+VISAGE = [('T’as envie de faire|*des vidéos*,|mais pas de montrer|*ta tête* ?', .22), ('Dans *celle-là*,|personne s’est *filmé*', .20), ('Dans *celle-là*|*non plus*', .16), ('Et dans *celle-là*|*non plus* !', .22), ('C’est *un logiciel*|qui les a faites,|*en entier* !', .24),
     ('Toi, tu choisis juste|*les thèmes*|et *les styles*', .60), ('Les idées,|il les trouve *tout seul* !', .42), ('Et après, il fait|*l’histoire*,|*les images*,|*la voix*|et *le montage*', .26), ('Ça s’appelle *Clap*|Ça s’installe *sur ton ordi*|et ça se paie|*une seule fois*', .26), ('Tu commencerais|*par quoi*, toi ?|*Un quiz*,|ou un truc|*qui fait peur* ?', .10)]
 THEMES, STYLES = (.50, .82, 1.14), (.26, .52, .78)   # les instants où l'on coche, dans la deuxième vidéo
-TEXTES = {'clair': (PHRASES, 5, EXTRAIT), 'visage': (VISAGE, 4, 3.78)}   # le texte, la phrase que suit l'extrait, sa durée
+TEXTES = {'clair': (PHRASES, 5, EXTRAIT), 'visage': (VISAGE, 4, 3.16)}   # le texte, la phrase que suit l'extrait, sa durée
 nu = lambda m: re.sub(r'[^a-z0-9]', '', unicodedata.normalize('NFD', m.lower().replace('œ', 'oe')).encode('ascii', 'ignore').decode())
 def aligner(M, W):
     """les mots écrits, au temps des mots entendus : si l'oreille automatique colle ou écorche deux mots (« chats font » → « chaffons »), on partage leur temps"""

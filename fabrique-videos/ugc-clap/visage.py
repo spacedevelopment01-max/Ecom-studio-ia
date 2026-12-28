@@ -40,9 +40,9 @@ def image(i):
         if t >= c: im = glisse(im if t - c < SW else im, tel(SAUMON, .3 + t - c), (t - c) / SW)
         return dans_anneau(t, a, im, .97, 1.05, P[4]['debut'] - a, 6)
     if t < X0: a = P[4]['debut'] - .06; return bureau(t, a, ordi('p-fini'), 1.12, 1.62, X0 - a, 9, (.5, .66), (.6, .62), expo=eclat(a))   # 4 · l'ordinateur, et les trois vidéos dans Clap
-    if t < P[5]['debut'] - .05: return ('plein', video(FACTEUR, min(t - X0, X1 - X0)).copy())   # 5 · un extrait, avec son vrai son
+    if t < X1: return ('plein', video(FACTEUR, min(t - X0, X1 - X0)).copy())   # 5 · un extrait, avec son vrai son
     if t < d(5, 2) - .05:   # 6 · on choisit ses thèmes
-        a = P[5]['debut'] - .05; m = a + 1.0; k = sum(t >= P[5]['debut'] + x for x in THEMES); return fr('', entre(t, [(a, .64), (m + .5, .665)]), entre(t, [(a, .30), (m + .5, .36)]), entre(t, [(a, 1.95), (m + .6, 1.62)]), .2, .1, t, 13, page(f'c-themes-{k}', 310), expo=eclat(a))
+        a = X1; m = a + 1.0; k = sum(t >= P[5]['debut'] + x for x in THEMES); return fr('', entre(t, [(a, .64), (m + .5, .665)]), entre(t, [(a, .30), (m + .5, .36)]), entre(t, [(a, 1.95), (m + .6, 1.62)]), .2, .1, t, 13, page(f'c-themes-{k}', 310), expo=eclat(a))
     if t < P[6]['debut'] - .05:   # 7 · et ses styles
         a = d(5, 2) - .05; k = sum(t >= a + .05 + x for x in STYLES); return fr('', entre(t, [(a, .22), (a + 1.0, .52)]), entre(t, [(a, .34), (a + 1.2, .42)]), entre(t, [(a, 1.40), (a + 1.3, 1.62)]), -.2, .1, t, 16, page(f'c-styles-{k}', 330))
     if t < P[7]['debut'] - .05:   # 8 · le champ reste vide, un clic : Clap cherche l'idée
