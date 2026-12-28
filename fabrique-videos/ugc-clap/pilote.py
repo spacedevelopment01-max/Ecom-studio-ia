@@ -43,7 +43,7 @@ def image(i):
     if t < P[5]['debut'] - .08:   # 5 · l'ordi allumé, et le croissant qui y passe
         a = P[4]['debut'] - .06; m = d(4, 3); k = sum(t >= m + x for x in CROC); s = max([m + x for x in CROC if t >= m + x], default=-9); z = entre(t, [(a, 1.40), (d(4, 1) + .5, 1.27), (m - .5, 1.24), (m + 1, 1.40)]) * (1 + .035 * max(0, 1 - (t - s) / .12))
         c = entre(t, [(a, 0), (d(4, 1) + .4, 0), (m - .35, 1)]); return croissant(t, k, z, (1.86 + 1.02 * c, .35 - .95 * c, .98 - .53 * c), 32, 'i-publie', 3.0 + t - a, expo=eclat(a))
-    a = P[5]['debut'] - .08; D_ = D('matin-carnet'); return carnet(t, [('c-page', 0, None)], entre(t, [(a, 1.12), (a + 2.4, 1.32)]), (.49, .46), 36, expo=eclat(a))   # 6 · et toi ?
+    a = P[5]['debut'] - .08; D_ = D('matin-carnet'); return carnet(t, [('c-page', 0, None)], entre(t, [(a, 1.10), (a + 2.4, 1.22)]), (.49, .46), 36, expo=eclat(a))   # 6 · et toi ?
 def textes(F, t):
     for k, p in enumerate(P):
         G = p['groupes']; suite = P[k + 1]['debut'] if k + 1 < len(P) else 99
@@ -51,7 +51,7 @@ def textes(F, t):
             z = G[j + 1]['debut'] - .03 if j + 1 < len(G) else min(p['fin'] + .24, suite - .03)
             if q['debut'] - (.03 if k + j else 1) <= t < z: u = min(1, (t - q['debut'] + .05) / .13) if k + j else 1; colle(F, f'{k}-{j}', Y.get(k, 1420), .86 + .14 * (1 - (1 - u) ** 3))
     monte = lambda n, a, z, y: a <= t < z and colle(F, n, y, .8 + .2 * (1 - (1 - min(1, (t - a) / .16)) ** 3))
-    monte('lien', d(2, 3) + .05, P[2]['fin'] + .16, 430); monte('pilote', d(3, 1), P[3]['fin'] + .2, 1570)
+    monte('lien', d(2, 2), P[2]['fin'] + .16, 430); monte('lien', d(5, 1), 99, 1610); monte('pilote', d(3, 1), P[3]['fin'] + .2, 1570)
 Y = {0: 262, 1: 262, 2: 262, 4: 262, 5: 262}
 M.image, M.textes = image, textes
 if __name__ == '__main__': M.principal()
