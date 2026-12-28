@@ -28,6 +28,9 @@ if EX: clip = lire(A[3], '-t', str(X1 - X0 + .1)); pose(m, rampe(clip[:int((min(
 fond = np.zeros(N); mu = lire(A[5]); mu /= niveau(mu); pose(fond, rampe(mu[:int((X0 - .05) * SR)], .05, .25 if EX else .8), 0, .017)
 if EX: a = SUITE - .1; pose(fond, rampe(mu[int(4 * SR):int((4 + R['duree'] - a) * SR)], .3, .4), a, .017)
 E = np.convolve(np.abs(voix), np.ones(4800) / 4800, 'same'); fond *= 1 - .35 * np.clip(E / .05, 0, 1); q = np.fft.rfft(rng.normal(0, 1, N)); fr = np.fft.rfftfreq(N, 1 / SR); piece_ = np.fft.irfft(q / np.maximum(fr, 60) ** .8, N); piece_ *= .0011 / piece_.std()
+if R.get('ambiance'):   # un bruit de lieu, très bas, bouclé en fondu (le roulement du train)
+    n, vol = R['ambiance']; a = br(n); a = rampe(a / niveau(a), .5, .5); t = 0
+    while t < R['duree']: pose(piece_, a, t, vol); t += len(a) / SR - .5
 x = voix + bruit + m + fond + piece_; pathlib.Path(A[6]).with_suffix('.f32').write_bytes(x.astype(np.float32).tobytes()); b = str(pathlib.Path(A[6]).with_suffix('.f32')); src = ['-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', b]
 def mesure(af): j = subprocess.run(['ffmpeg', '-hide_banner', *src, '-af', af + 'ebur128=peak=true', '-f', 'null', '-'], capture_output=True, text=True).stderr.split('Summary')[1]; return float(j.split('I:')[1].split('LUFS')[0])
 G = 0.0
