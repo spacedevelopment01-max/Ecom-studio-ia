@@ -39,7 +39,7 @@ def image(i):
     if t < P[3]['debut'] - .04:   # 3 · la carte apparaît sur le plateau
         a = P[2]['debut']; k = 1 if t < a + .75 else 2 if t < a + 1.35 else 3; return prise('cote', v3(entre(t, [(a, 1.66), (a + 2, 1.44)]), entre(t, [(a, -2.52), (a + 2, -2.24)]), 2.22), v3(entre(t, [(a, .18), (a + 1.6, -.14)]), 1.0, 1.02), t, 7, {'ordi': ecran(f'{ECR}/p-idee-{k}.jpg')}, f=K26 * entre(t, [(a + .2, 1.0), (a + 1.6, 1.22)]), moire=.025, force=1.0, expo=entre(t, [(a, 1.12), (a + .3, 1.0)]))
     if t < g(3, 1)['debut'] - .05: a = P[3]['debut']; return pres('ordi', .47, entre(t, [(a, .42), (a + 1.3, .56)]), 1.75, -.3, .05, t, 11, ecran(f'{ECR}/v-faits.jpg'), moire=.035, net=entre(t, [(a, 1.6), (a + .22, 0)]))
-    if t < g(3, 2)['debut'] - .05: a = g(3, 1)['debut']; return pres('ordi', entre(t, [(a, .44), (a + 1.3, .52)]), .40, 1.62, .32, .08, t, 14, ecran(f'{ECR}/v-texte.jpg'), moire=.035)
+    if t < g(3, 2)['debut'] - .05: a = g(3, 1)['debut']; return pres('ordi', entre(t, [(a, .45), (a + 1.0, .53)]), .66, 1.42, .32, .08, t, 14, ecran(f'{ECR}/v-texte.jpg'), moire=.035)
     if t < g(3, 3)['debut'] - .05: a = g(3, 2)['debut']; k = 1 if t < a + .35 else 2 if t < a + .72 else 3; return pres('ordi', .285, .70, entre(t, [(a, 1.35), (a + 1.2, 1.15)]), .25, .1, t, 17, ecran(f'{ECR}/p-voix-{k}.jpg'), moire=.035)
     if t < P[4]['debut'] - .06: a = g(3, 3)['debut']; return pres('ordi', entre(t, [(a, .42), (a + 1.5, .64)]), .52, 1.8, -.25, .05, t, 20, ecran(f'{ECR}/v-deroule.jpg'), moire=.03)
     if t < P[5]['debut'] - .06:   # 5 · le café
@@ -66,7 +66,7 @@ def textes(F, t):
         G = p['groupes']; suite = P[k + 1]['debut'] if k + 1 < len(P) else 99
         for j, q in enumerate(G):
             z = G[j + 1]['debut'] - .03 if j + 1 < len(G) else min(p['fin'] + .22, suite - .03, X0 if k == 5 else 99)
-            if q['debut'] - .03 <= t < z: u = min(1, (t - q['debut'] + .05) / .13); colle(F, f'{k}-{j}', Y.get(k, 1330), .86 + .14 * (1 - (1 - u) ** 3))
+            if q['debut'] - (.03 if k + j else 1) <= t < z: u = min(1, (t - q['debut'] + .05) / .13) if k + j else 1; colle(F, f'{k}-{j}', Y.get(k, 1330), .86 + .14 * (1 - (1 - u) ** 3))
     if t < P[1]['debut'] - .04: colle(F, 'titre', 330)
     if P[2]['debut'] <= t < P[4]['fin']: colle(F, 'accelere', 235)
     if X0 + 1.42 <= t < X1: colle(F, 'faite', 1640)
