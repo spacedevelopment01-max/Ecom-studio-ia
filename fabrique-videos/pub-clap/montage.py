@@ -78,7 +78,7 @@ class Film:
         f = X / f'{i:04d}.png'
         if f.exists():
             T = cv2.imread(str(f), cv2.IMREAD_UNCHANGED).astype(np.float32); a = T[..., 3:] / 255; x = x * (1 - a) + T[..., :3] * a
-        if t < .30: x *= lisse(t / .30) * .75 + .25
+        if t < .24: x *= lisse(t / .24) * .45 + .55
         return np.clip(x + .5, 0, 255).astype(np.uint8)
 F_ = Film()
 if o('--images'):

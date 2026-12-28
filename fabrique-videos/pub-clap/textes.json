@@ -1,7 +1,7 @@
 {"titres": [
-[0.75, 2.12, "Il est|3 heures du matin.", [0, 0.12, 0.3, 0.34, 0.66, 0.80], "nuit"],
-[2.25, 3.10, "Tu dors.", [0, 0.2], "nuit"],
-[3.72, 6.08, "Sur ton bureau,|*Clap* se met au travail.", [0, 0.2, 0.36, 0.9, 1.2, 1.42, 1.55, 1.72], "nuit"],
+[0.75, 2.12, "Il est|3 heures du matin.", [0, 0.12, 0.3, 0.34, 0.66, 0.80], "nuit haut", 296],
+[2.25, 3.10, "Tu dors.", [0, 0.2], "nuit haut", 350],
+[3.72, 6.08, "Sur ton bureau,|*Clap* se met au travail.", [0, 0.2, 0.36, 0.9, 1.2, 1.42, 1.55, 1.72], "nuit", 296],
 [6.35, 8.18, "Il *trouve* une histoire vraie.", [0, 0.12, 0.42, 0.55, 0.9], "etiq"],
 [8.38, 9.70, "Il la *vérifie*.", [0, 0.12, 0.26], "etiq"],
 [9.90, 11.20, "Il *l’écrit*.", [0, 0.14], "etiq"],
