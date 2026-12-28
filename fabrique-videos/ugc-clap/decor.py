@@ -50,7 +50,7 @@ def telephone():
     p, e, o = P.telephone(None); o.data.materials.clear(); o.data.materials.append(matiere('dalle2', '#030405', .06, vernis=.6)); return p, o
 ANGLES = {   # d'où l'on filme, ce qu'on regarde, la focale (26 = le grand-angle d'un téléphone)
     'large': ((.95, -5.3, 3.9), (.12, .45, 1.05), 26), 'pres': ((-.5, -1.75, 2.45), (-.08, 1.0, 1.02), 26), 'cote': ((1.7, -2.6, 2.2), (.25, 1.0, 1.15), 26),
-    'tasse': ((2.1, -3.3, 1.5), (1.75, .2, .62), 34), 'tel': ((.1, -3.3, 1.9), (.12, -.2, .72), 30), 'fin': ((-1.3, -4.6, 3.3), (.2, .5, 1.0), 26)}
+    'tasse': ((2.0, -3.3, 2.0), (2.25, .1, .60), 34), 'tel': ((.1, -3.3, 1.9), (.12, -.2, .72), 30), 'fin': ((-1.3, -4.6, 3.3), (.2, .5, 1.0), 26)}
 def coins(o, l, h):
     """les quatre coins de l'écran dans la pièce : haut gauche, haut droite, bas droite, bas gauche"""
     bpy.context.view_layer.update(); return [list(o.matrix_world @ Vector(v)) for v in ((-l / 2, 0, h / 2), (l / 2, 0, h / 2), (l / 2, 0, -h / 2), (-l / 2, 0, -h / 2))]
