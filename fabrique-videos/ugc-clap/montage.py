@@ -47,7 +47,7 @@ def image(i):
     if t < P[4]['debut'] - .06: a = g(3, 3)['debut']; return pres('ordi', entre(t, [(a, .42), (a + 1.5, .64)]), .52, 1.8, -.25, .05, t, 20, ecran(f'{ECR}/v-deroule.jpg'), moire=.03)
     if t < P[5]['debut'] - .06:   # 5 · le café
         a = P[4]['debut']; return prise('tasse', v3(entre(t, [(a, 2.04), (a + 3, 1.96)]), entre(t, [(a, -3.34), (a + 3, -3.18)]), 2.0), v3(entre(t, [(a, 2.10), (a + 1.6, 2.27)]), .1, .60), t, 23, {'ordi': ecran(f'{ECR}/p-monter-{1 if t < a + 1.2 else 2}.jpg')}, f=entre(t, [(a, 31), (a + 2.4, 34)]) / 36 * H, flou={'ordi': 2.6}, force=.7)
-    if t < X0: a = P[5]['debut']; m = g(5, 1)['debut']; return pres('ordi', entre(t, [(a, .30), (m - .2, .42), (m + .5, .72)]), entre(t, [(a, .50), (m - .2, .62), (m + .5, .84)]), entre(t, [(a, 1.85), (m + .5, 1.55)]), .2, .1, t, 29, ecran(f'{ECR}/v-haut.jpg'), moire=.03, net=entre(t, [(a, 1.8), (a + .22, 0)]))   # 6 · validée, prête à publier
+    if t < X0: a = P[5]['debut']; m = g(5, 1)['debut']; return pres('ordi', entre(t, [(a, .30), (m - .2, .42), (m + .5, .62)]), entre(t, [(a, .50), (m - .2, .60), (m + .5, .72)]), entre(t, [(a, 1.85), (m + .5, 1.72)]), .2, .1, t, 29, ecran(f'{ECR}/v-haut.jpg'), moire=.03, net=entre(t, [(a, 1.8), (a + .22, 0)]))   # 6 · validée, prête à publier
     if t < P[6]['debut'] - .05: return ('plein', video(min(t - X0, X1 - X0)).copy())   # 7 · un extrait, avec son vrai son
     if t < P[7]['debut'] - .05:   # 8 · Clap, sur l'ordi
         a = P[6]['debut']; return prise('fin', v3(entre(t, [(a, -1.35), (a + 4.5, -.75)]), entre(t, [(a, -4.7), (a + 4.5, -3.9)]), entre(t, [(a, 3.4), (a + 4.5, 3.1)])), v3(.12, .5, 1.08), t, 31, {'ordi': ecran(f'{ECR}/p-fini.jpg')}, moire=.02, expo=entre(t, [(a, 1.1), (a + .4, 1.0)]))
