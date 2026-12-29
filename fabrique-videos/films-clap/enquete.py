@@ -28,7 +28,7 @@ def le_montage():
 def sac():
     """un sac de voleur, en toile"""
     m = matiere('toile', '#d9d2c0', .85, bosse=(60, .5)); s = tournee([(0, .02), (.55, .02), (.86, .22), (1.0, .62), (.92, 1.08), (.62, 1.42), (.30, 1.58), (.24, 1.68), (.36, 1.90), (.30, 1.92), (0, 1.80)], m, 64); doux(s); n = brut(tore(.27, .06), ma('rouge')); n.location.z = 1.66
-    O = [s, n]; [O.append(ecrit(t, .36, 'encre', 0, -.965, .90 - .36 * i, ep=.02, biseau=.0)) for i, t in enumerate(('TES', 'SOIRÉES'))]; return groupe(O)
+    O = [s, n]; [O.append(ecrit(t, .33, 'encre', 0, -.985, 1.10 - .33 * i, ep=.02, biseau=.0)) for i, t in enumerate(('TES', 'SOIRÉES'))]; return groupe(O)
 def mur_police():
     """le mur gradué, le sol gris, la lampe dure"""
     ambiance('studio_small_09', .05, 20); m = matiere('mur', '#c9ccd2', .7, bosse=(3, .15)); w = plan(60, 30, 0, 2.3, 8, 90, m=m); plan(60, 40, 0, -12, 0, m=matiere('sol', '#3a4152', .35, vernis=.3, bosse=(8, .1)))

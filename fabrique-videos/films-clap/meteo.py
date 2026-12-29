@@ -70,7 +70,7 @@ def cactus(e=1.0):
     for s, z, h in ((-1, 1.0, 1.0), (1, 1.45, .8)): c = bras(.62, .22); c.location = (s * .25, 0, z); c.rotation_euler = (0, R(s * 90), 0); d = bras(h, .22); d.location = (s * .85, 0, z - .06); O += [c, d]
     O.append(rond(.15, 0, 0, 2.76, 'rouge', 20)); return groupe(O, e=e)
 def titre():
-    ciel(); ile_, h = ile(3.4, '#58b843', g=5, bosse=.3, prof=3.0); H_ = herbe(h, 3.2, 2600, '#58b843'); H_.parent = ile_; ile_.location = (0, .6, -.6); L_ = [lettres(t, s, m, .42) for t, s, m in (('LA MÉTÉO', 2.10, 'jaune'), ('DE TES', 1.10, 'nuit'), ('VIDÉOS', 2.35, 'rouge'))]
+    ciel(); ile_, h = ile(3.4, '#58b843', g=5, bosse=.3, prof=3.0); H_ = herbe(h, 3.2, 2600, '#58b843'); H_.parent = ile_; ile_.location = (0, .6, -.6); L_ = [lettres(t, s, m, .42) for t, s, m in (('LA MÉTÉO', 2.10, 'nuit'), ('DE TES', 1.10, 'jaune'), ('VIDÉOS', 2.35, 'rouge'))]
     for o, z in zip(L_, (4.45, 2.80, .98)): o.location = (0, 0, z)
     s, co, Y = astre(1.0); n1, n2 = nuage(3.4, 1.7, 3), nuage(2.8, 1.4, 4); c = camera(0, -17, 2)
     def a(t):

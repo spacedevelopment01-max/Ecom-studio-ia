@@ -9,7 +9,7 @@ def u(t, n): return t / D[n]
 def scene(t): k = sortie(u(t, 'scene'), 2); return (-1.9 + 1.5 * k, -6.4 + 1.3 * k, 8.3 - 1.2 * k), (.05, .55 - .15 * k, 0), 40, 10.4 - 1.6 * k, 4
 def rang(t): k = lisse(u(t, 'rang')); return (0, -14.6 + 1.2 * k, 2.6), (-.15, 0, 2.75), 40, 13.6 - 1.2 * k, 5
 def gros(n, x, z, c): return lambda t: (lambda k: ((x + c * (1 - k), -9.6 + 1.0 * k, z - .3), (x, 0, z), 45, 9.4 - 1.0 * k, 3.4))(lisse(u(t, n) * .9 + .05))
-s1, s2, s3 = gros('s1', -3.85, 2.45, -1.3), gros('s2', 0, 2.75, 1.2), gros('s3', 3.85, 2.35, 1.2)
+s1, s2, s3 = gros('s1', -3.85, 2.15, -1.3), gros('s2', 0, 2.75, 1.2), gros('s3', 3.85, 2.35, 1.2)
 def resolu(t): k = lisse(u(t, 'resolu')); return (-1.9 + 1.6 * k, -7.9 + 1.1 * k, 2.6 - .3 * k), (.05, 0, 1.70), 40, 7.8 - 1.0 * k, 3
 def preuves(t): k = lisse(u(t, 'preuves')); return (-.9 + 1.7 * k, -8.2 + .4 * k, 4.3 - .2 * k), (0, .55, 1.75), 42, 8.6 - .4 * k, 4.5
 def paie(t): k = lisse(u(t, 'paie')); return (1.4 - 1.1 * k, -8.0 + .5 * k, 2.2), (.0, 0, 2.35), 42, 7.9 - .5 * k, 2.4
