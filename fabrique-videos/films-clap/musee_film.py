@@ -38,6 +38,7 @@ def aiguilles(C, cam, t):
     x, y, _ = cam.voir(c); z = np.zeros((H, L), np.uint8); cv2.circle(z, (int(x * 16), int(y * 16)), int(9.5 * 16), 255, -1, cv2.LINE_AA, 4); m = z.astype(f32)[..., None] / 255; C *= 1 - m; C += m * np.array((.035, .03, .62), f32)
 def image(n, t, i=0):
     c, e = prise(n); k = t * 30; p, v, f, net, o = SP.CAM[n](t); cam = Camera(p, v, f, net, o); a = c(k); C = np.zeros((H, L, 3), f32) + np.array([.02, .012, .008], f32); expo, sat, tein, seuil = 1.30, 1.08, (1.02, 1.0, .97), 1.0
+    if n == 'page' and int(round(k)) % 8 == 0: a = cv2.GaussianBlur(a, (0, 0), .38)   # l'image calculée a la même netteté que ses voisines : le cadre doré ne frémit pas
     if n == 'ordi': a = e.pose(a, k, [('visage', vieux_logiciel(t), 1.1, 0)], .08)
     if n in ('clap', 'paie'): a = e.pose(a, k, [('portable', DS.yeux((0, .05) if n == 'clap' else (0, 0), clin(t, 1.05) if t > SP.ARRIVE or n == 'paie' else 1, 'content' if n == 'paie' or t > .75 else 'faim'), 1.4, 0)], .04)
     sur(C, a)
