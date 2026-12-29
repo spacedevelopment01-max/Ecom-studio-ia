@@ -3,32 +3,9 @@ import os, random, sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from montage import *
 import fusee_plans as SP
+from effets import bruit2, bouffees, fumee
 B = pathlib.Path(os.environ['BANC']); CIEUX = pathlib.Path(os.environ['ATELIER']) / 'reserve/ciels'; T = SP.T; G = T.G; _L = {}
 VERT, ROUGE = np.array([.45, 2.2, .55], f32), np.array([.12, .14, 2.4], f32)
-def bruit2(n, o, g):
-    """un nuage de bruit, fait de plusieurs grains"""
-    r = np.random.default_rng(g); a = np.zeros((n, n), f32); f = 1.0
-    for k in range(o): m = 3 * 2 ** k + 1; a += cv2.resize(r.random((m, m)).astype(f32), (n, n), interpolation=cv2.INTER_CUBIC) * f; f *= .55
-    return (a - a.min()) / (a.max() - a.min())
-def bouffees():
-    """huit bouffées de fumée : la densité, et le côté éclairé d'en haut ou d'en bas"""
-    if 'b' in _L: return _L['b']
-    n = 224; Y, X = np.mgrid[0:n, 0:n].astype(f32); X, Y = (X - n / 2) / (n / 2), (Y - n / 2) / (n / 2); O = []
-    for g in range(8):
-        w = bruit2(n, 5, g); d = np.hypot(X, Y) + (w - .5) * .75; a = np.clip((.80 - d) / .42, 0, 1); a = a * a * (3 - 2 * a) * (.55 + .45 * bruit2(n, 5, g + 40)); h = cv2.GaussianBlur(a + .55 * w, (0, 0), 4); gx, gy = cv2.Sobel(h, cv2.CV_32F, 1, 0), cv2.Sobel(h, cv2.CV_32F, 0, 1); O.append((a, np.clip(.5 + 3.2 * gy, 0, 1), np.clip(.5 + 3.2 * gx, 0, 1)))
-    _L['b'] = O; return O
-def fumee(C, cam, P):
-    """P = [(position, rayon, opacité, angle, numéro, lumière du dessus, lumière du dessous)] : du plus loin au plus près"""
-    b = bouffees(); h2, l2 = H // 2, L // 2; R_ = np.zeros((h2, l2, 3), f32); A = np.zeros((h2, l2, 1), f32); Q = []
-    for p, r, o, a, g, hau, bas in P:
-        x, y, z = cam.voir(p)
-        if z < .5: continue
-        ra = r * abs(cam.voir((p[0] + cam.r[0], p[1] + cam.r[1], p[2] + cam.r[2]))[0] - x) / 2; Q.append((z, x / 2, y / 2, ra, o, a, g, hau, bas))
-    for z, x, y, ra, o, a, g, hau, bas in sorted(Q, key=lambda q: -q[0]):
-        x0, x1, y0, y1 = int(max(0, x - ra * 1.05)), int(min(l2, x + ra * 1.05)), int(max(0, y - ra * 1.05)), int(min(h2, y + ra * 1.05))
-        if x1 - x0 < 2 or y1 - y0 < 2 or ra < 1.5: continue
-        d, s, _ = b[g % 8]; k = 112 / ra; c, n = math.cos(a) * k, math.sin(a) * k; gx, gy = np.meshgrid(np.arange(x0, x1, dtype=f32) - x, np.arange(y0, y1, dtype=f32) - y); u, v = c * gx - n * gy + 112, n * gx + c * gy + 112; m = cv2.remap(d, u.astype(f32), v.astype(f32), cv2.INTER_LINEAR)[..., None] * o; e = cv2.remap(s, u.astype(f32), v.astype(f32), cv2.INTER_LINEAR)[..., None]; co = e * np.array(hau, f32) + (1 - e) * np.array(bas, f32); Z = slice(y0, y1), slice(x0, x1); R_[Z] = R_[Z] * (1 - m) + co * m; A[Z] = A[Z] * (1 - m) + m
-    A = cv2.resize(A, (L, H))[..., None]; C *= 1 - A; C += cv2.resize(R_, (L, H))
 def flamme(C, cam, base, l, t, force=1.0, sens=(0, 0, -1), r=.34):
     """le jet : un cœur blanc, puis jaune, puis orange, qui tremble"""
     s = np.array(sens, float); a = cam.voir(base); b = cam.voir(np.array(base) + s * l); q = cam.voir(np.array(base) + cam.r * r); w = max(1.0, abs(q[0] - a[0])); d = np.array([b[0] - a[0], b[1] - a[1]]); n = np.linalg.norm(d)
