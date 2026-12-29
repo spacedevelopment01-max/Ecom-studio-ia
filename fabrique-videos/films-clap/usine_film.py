@@ -36,7 +36,7 @@ def compteur(t):
     a = np.asarray(im).astype(f32); k = 10; p = cv2.resize(a, (w // k, h // k), interpolation=cv2.INTER_AREA); a = cv2.resize(p, (w, h), interpolation=cv2.INTER_NEAREST); Y, X = np.mgrid[0:h, 0:w]; m = np.clip(5.2 - np.hypot(X % k - 4.5, Y % k - 4.5), 0, 1)[..., None]; a = a * m * 1.25 + cv2.GaussianBlur(a, (0, 0), 14) * .28; return cv2.cvtColor(a.clip(0, 255).astype(np.uint8), cv2.COLOR_RGB2BGR)
 _P = {}
 def prise(n):
-    if n not in _P: _P.clear(); _P[n] = (Clip(B / f'c-{n}'), Ecrans(B / f'c-{n}'))
+    if n not in _P: _P.clear(); _P[n] = (Clip(B / f'c-{n}'), Ecrans(B / f'c-{n}')); _P[n][0].avant = n == 'voix'
     return _P[n]
 CH = {'hall': [(-7.2, -1.2, 6.8), (7.9, -1.2, 7.7), (-2.2, 5.4, 9.7), (.2, 5.4, 8.9)], 'sortie': [(-1.9, 1.7, 5.2), (1.9, 1.7, 5.8)], 'monte': [(6.0, .5, 7.8)]}
 clin = lambda t, *I: min([1] + [1 - .97 * math.exp(-((t - i) / .06) ** 2) for i in I])
@@ -44,7 +44,7 @@ def image(n, t, i=0):
     c, e = prise(n); k = t * 30; p, v, f, net, o = SP.CAM[n](t); cam = Camera(p, v, f, net, o); D = SP.D[n]; a = c(k); expo, tein, sat = 1.25, (1.03, 1.0, .97), 1.12
     if n in ('clavier', 'fin'):
         C = np.zeros((H, L, 3), f32) + np.array([.030, .012, .007], f32); Y = np.linspace(0, 1, H, dtype=f32)[:, None, None]; C += np.exp(-((Y - .30) / .35) ** 2) * np.array([.055, .020, .012], f32)
-        if n == 'clavier': im = DS.yeux((0, 0), .03, 'guet')
+        if n == 'clavier': r = lisse((t - .95) / .25); im = DS.yeux((0, .85 * r), max(.04, 1 - max(0, 1 - abs(t - .62) / .09)), 'faim')
         else:
             q = t - (T(7, 'Clap') - G['fin']) + .05; im = DS.yeux((0, .1 - .1 * lisse(t / .3)), .03 + .97 * lisse(t / .22), 'faim') if q < 0 else DS.ecran_icone(taille=.27 * (1 + .25 * math.exp(-q * 9)))
         a = e.pose(a, k, [('ecran', im, 1.3, 0)], .03); sur(C, a)

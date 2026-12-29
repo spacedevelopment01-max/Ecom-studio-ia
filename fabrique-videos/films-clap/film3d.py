@@ -67,18 +67,29 @@ def trajets(s, anim, D, n):
         for dy in range(-2, 3):
             for dx in range(-2, 3): m &= np.roll(ix, (dy, dx), (0, 1)) == ix
         return m
-    for k in K: _, ix, P, T = passe(k); J[k] = (ix, P, T, pur(ix))
+    def loin(ix, r=6):   # encore plus loin : le bord flou d'un objet qui bouge ne laisse pas de trace derrière lui
+        import cv2
+        e = (ix != np.roll(ix, 1, 0)) | (ix != np.roll(ix, 1, 1)); e[0] = False; e[:, 0] = False; return cv2.distanceTransform((~e).astype(np.uint8), cv2.DIST_L2, 5) > r
+    for k in K: _, ix, P, T = passe(k); J[k] = (ix, P, T, pur(ix), loin(ix))
     yy, xx = np.mgrid[0:H_, 0:W_]
     for i in range(n + 1):
         if i in J or i > K[-1]: continue
         a = max((k for k in K if k < i), default=K[0]); b = min(k for k in K if k > i); po, ix, _, T = passe(i); Ti = np.linalg.pinv(T); I = ix.reshape(-1); po = po.reshape(-1, 3).copy()
         for j, o in enumerate(O):   # un sol mouillé : ce qu'on y voit est un reflet, plus loin que le sol lui-même
             if 'miroir' in o: q = I == j + 1; v_ = po[q] - np.array(C.matrix_world.translation, np.float32); po[q] += v_ / (np.linalg.norm(v_, axis=1, keepdims=True) + 1e-6) * o['miroir']
-        h = np.concatenate([po, np.ones((H_ * W_, 1), np.float32)], 1); g = I > 0; r = {}
+        h = np.concatenate([po, np.ones((H_ * W_, 1), np.float32)], 1); g = I > 0; r = {}; G = {}
         for nom, k in (('a', a), ('b', b)):
-            ik, P, Tk, pk = J[k]; M = (P @ Tk @ Ti).astype(np.float32); d = np.zeros((H_ * W_, 2), np.float32); q = np.einsum('nij,nj->ni', M[I[g]], h[g]); w = np.maximum(1e-6, q[:, 3]); X, Y = (q[:, 0] / w + 1) / 2 * W_ - .5, (1 - (q[:, 1] / w + 1) / 2) * H_ - .5; d[g, 0] = X - xx.reshape(-1)[g]; d[g, 1] = Y - yy.reshape(-1)[g]; u = np.zeros(H_ * W_, bool); XI, YI = np.clip(np.rint(X), 0, W_ - 1).astype(int), np.clip(np.rint(Y), 0, H_ - 1).astype(int); ok = np.zeros(g.sum(), bool)
+            ik, P, Tk, pk, lk = J[k]; M = (P @ Tk @ Ti).astype(np.float32); d = np.zeros((H_ * W_, 2), np.float32); q = np.einsum('nij,nj->ni', M[I[g]], h[g]); w = np.maximum(1e-6, q[:, 3]); X, Y = (q[:, 0] / w + 1) / 2 * W_ - .5, (1 - (q[:, 1] / w + 1) / 2) * H_ - .5; d[g, 0] = X - xx.reshape(-1)[g]; d[g, 1] = Y - yy.reshape(-1)[g]; u = np.zeros(H_ * W_, bool); XI, YI = np.clip(np.rint(X), 0, W_ - 1).astype(int), np.clip(np.rint(Y), 0, H_ - 1).astype(int); ok = np.zeros(g.sum(), bool)
             for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)): ok |= ik[np.clip(YI + dy, 0, H_ - 1), np.clip(XI + dx, 0, W_ - 1)] == I[g]
-            dd = (X > -1) & (X < W_) & (Y > -1) & (Y < H_); u[g] = ok & dd; w = np.zeros(H_ * W_, bool); w[g] = dd & (ik[YI, XI] == I[g]) & pk[YI, XI]; r['p' + nom] = np.packbits(w.reshape(H_, W_)); r['d' + nom] = np.clip(d * 32, -32000, 32000).astype(np.int16).reshape(H_, W_, 2); r['v' + nom] = np.packbits(u.reshape(H_, W_))
+            dd = (X > -1) & (X < W_) & (Y > -1) & (Y < H_); u[g] = ok & dd; w = np.zeros(H_ * W_, bool); w[g] = dd & (ik[YI, XI] == I[g]) & pk[YI, XI]; wl = w.copy(); wl[g] &= lk[YI, XI]; G[nom] = (d, u, w, wl)
+        ici = np.stack([xx.reshape(-1), yy.reshape(-1)], 1).astype(np.float32); vu = G['a'][2] | G['b'][2]; mal = g & pur(ix).reshape(-1) & ~vu   # caché dans les deux images : on prend le point visible le plus proche du même objet
+        for j in np.unique(I[mal]):
+            s_ = (I == j) & vu; m_ = mal & (I == j)
+            if s_.sum() < 40: continue
+            import cv2
+            _, lab = cv2.distanceTransformWithLabels((~s_).reshape(H_, W_).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL); lab = lab.reshape(-1); ou = np.zeros(lab.max() + 1, np.int64); ou[lab[s_]] = np.flatnonzero(s_); q = ou[lab[m_]]
+            for d, u, w, wl in G.values(): d[m_] = ici[q] + d[q] - ici[m_]; u[m_] = u[q]; w[m_] = w[q]; wl[m_] = wl[q]
+        for nom, (d, u, w, wl) in G.items(): r['d' + nom] = np.clip(d * 32, -32000, 32000).astype(np.int16).reshape(H_, W_, 2); r['v' + nom], r['p' + nom], r['l' + nom] = (np.packbits(z_.reshape(H_, W_)) for z_ in (u, w, wl))
         np.savez_compressed(D / f't-{i:04d}.npz', g=np.packbits(g.reshape(H_, W_)), a=a, b=b, **r)
     print('trajets', len(K), 'repères', round(time.time() - t0, 1), 's', flush=True)
 def lancer(prises, detoure=False):

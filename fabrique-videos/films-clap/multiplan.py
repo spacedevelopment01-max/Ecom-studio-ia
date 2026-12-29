@@ -95,7 +95,7 @@ class Clip:
         i = max(s.N[0], min(s.N[-1], i)); k = max(0, int(np.searchsorted(s.N, i, 'right')) - 1); k = min(k, len(s.N) - 1)
         if s.N[k] == i or k + 1 >= len(s.N): return s.im(k)
         f = s.L[k].parent / f't-{int(round(i)):04d}.npz'
-        if abs(i - round(i)) < .01 and f.exists(): return repris(s.im(k), s.im(k + 1), np.load(f), (i - s.N[k]) / (s.N[k + 1] - s.N[k]))
+        if abs(i - round(i)) < .01 and f.exists(): return repris(s.im(k), s.im(k + 1), np.load(f), 0 if getattr(s, 'avant', False) else (i - s.N[k]) / (s.N[k + 1] - s.N[k]))   # avant : reprendre seulement l'image d'avant (des objets qui changent d'un coup)
         u = (i - s.N[k]) / (s.N[k + 1] - s.N[k]); a, b = s.im(k), s.im(k + 1)
         if k not in s.fl:
             if len(s.fl) > 2: s.fl.clear()
@@ -106,7 +106,7 @@ def repris(a, b, Q, u):
     h, l = Q['da'].shape[:2]; g = np.unpackbits(Q['g'])[:h * l].reshape(h, l).astype(bool)
     if not g.any(): return a
     _, lab = cv2.distanceTransformWithLabels((~g).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL); idx = np.zeros(lab.max() + 1, np.int64); idx[lab[g]] = np.flatnonzero(g); near = idx[lab]; R = []; W = []; y, x = _XY; z = H / h
-    for d, v in (('da', 'va'), ('db', 'vb')): D = Q[d].reshape(-1, 2)[near].reshape(h, l, 2).astype(f32) / 32 * z; V = np.unpackbits(Q[v])[:h * l].reshape(-1)[near].reshape(h, l).astype(f32) * .03; V = np.maximum(V, np.unpackbits(Q['p' + v[1]])[:h * l].reshape(-1)[near].reshape(h, l).astype(f32)) if 'p' + v[1] in Q else V * 33; D = cv2.resize(D, (L, H), interpolation=cv2.INTER_LINEAR); V = cv2.resize(cv2.GaussianBlur(V, (0, 0), .8), (L, H)); X, Y = x + D[..., 0], y + D[..., 1]; V = V * np.clip(np.minimum(np.minimum(X, L - X) / (L * .16), np.minimum(Y, H - Y) / (H * .12)), .02, 1); R.append(cv2.remap(a if d == 'da' else b, X, Y, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)); W.append(V)
+    for d, v in (('da', 'va'), ('db', 'vb')): D = Q[d].reshape(-1, 2)[near].reshape(h, l, 2).astype(f32) / 32 * z; V = np.unpackbits(Q[v])[:h * l].reshape(-1)[near].reshape(h, l).astype(f32) * .03; V = np.maximum(V, np.unpackbits(Q['p' + v[1]])[:h * l].reshape(-1)[near].reshape(h, l).astype(f32)) if 'p' + v[1] in Q else V * 33; V = V * (.12 + .88 * np.unpackbits(Q['l' + v[1]])[:h * l].reshape(-1)[near].reshape(h, l).astype(f32)) if 'l' + v[1] in Q else V; D = cv2.resize(D, (L, H), interpolation=cv2.INTER_LINEAR); V = cv2.resize(cv2.GaussianBlur(V, (0, 0), .8), (L, H)); X, Y = x + D[..., 0], y + D[..., 1]; V = V * np.clip(np.minimum(np.minimum(X, L - X) / (L * .16), np.minimum(Y, H - Y) / (H * .12)), .02, 1); R.append(cv2.remap(a if d == 'da' else b, X, Y, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)); W.append(V)
     w0, w1 = W[0] * (1 - u) + 1e-3 * (1 - u), W[1] * u + 1e-3 * u; w = (w0 / (w0 + w1))[..., None]; return np.maximum(0, R[0] * w + R[1] * (1 - w))
 def _suit(a, b, m):
     """le déplacement de a vers b : d'abord le mouvement d'ensemble (la caméra), puis ce qui reste. m = là où il y a quelque chose"""

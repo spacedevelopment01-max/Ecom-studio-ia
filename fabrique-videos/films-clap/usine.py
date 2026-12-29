@@ -45,7 +45,7 @@ def ville_puces(graine=3, libre=7.5, devant=-13, n=46):
         if r.random() < .5: b = brut(boule(.13, 20), ma('chaud' if r.random() < .7 else 'vert')); b.location = (x + q * .5, y - q * .75, .3)
 def touches():
     """au-dessus : le dessous des touches du clavier, la lumière de la chambre passe entre elles"""
-    m = matiere('touche', '#1a1c24', .55); 
+    m = matiere('dessous', '#1428a8', .55);   # bleu franc : sous la lampe chaude, un gris tirait sur le marron 
     for i in range(-5, 6):
         for j in range(-2, 8): bloc(6.6, 6.6, 1.3, i * 7.5 + (j % 2) * 2.4, j * 7.5 - 2, 17.5, m, .9, .22)
 def base(libre=7.5, plafond=False, n=46, graine=3, force=1.0):
@@ -58,7 +58,7 @@ class Tapis:
         s.l, s.pas = l, .46; V, F = [], []; n = int(l / s.pas)
         for i in range(n + 1):
             a = -l / 2 + i * s.pas; v = len(V); V += [(a + .02, -p / 2, 0), (a + s.pas - .02, -p / 2, 0), (a + s.pas - .02, p / 2, 0), (a + .02, p / 2, 0), (a + .05, -p / 2, .07), (a + s.pas - .05, -p / 2, .07), (a + s.pas - .05, p / 2, .07), (a + .05, p / 2, .07)]; F += [[v + 4, v + 5, v + 6, v + 7], [v, v + 1, v + 5, v + 4], [v + 1, v + 2, v + 6, v + 5], [v + 3, v, v + 4, v + 7], [v + 2, v + 3, v + 7, v + 6]]
-        me = bpy.data.meshes.new('lames'); me.from_pydata(V, [], F); s.o = objet('lames', me, ma('noir')); s.o.location = (x, y, z); s.x = x; s.z = z + .07; bloc(l, p - .05, .10, x, y, z - .12, 'noir', .04, .01)
+        me = bpy.data.meshes.new('lames'); me.from_pydata(V, [], F); s.o = objet('lames', me, matiere('caoutchouc', '#1c39b8', .5)); s.o.location = (x, y, z); s.x = x; s.z = z + .07; bloc(l, p - .05, .10, x, y, z - .12, 'noir', .04, .01)
         for c in (-1, 1): bloc(l, .16, .34, x, y + c * (p / 2 + .10), z - .16, 'jaune', .05, .03)
         for i in range(int(l / 2.6) + 1):
             X = x - l / 2 + .5 + i * 2.6; [bloc(.20, .20, z - .1, X, y + c * p * .42, 0, 'nuit', .05, .02) for c in (-1, 1)]; [tube(.07, .06, X + 1.3, y + c * (p / 2 + .20), z + .02, 'acier', rx=90, c=20) for c in (-1, 1)]
@@ -142,14 +142,33 @@ def volume():
     f = os.path.join(os.environ['VOIX'], 'dix-f-usine', 'voix_finale.wav')
     if not os.path.exists(f): return None
     w = wave.open(f); a = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(float).reshape(-1, w.getnchannels())[:, 0]; n = w.getframerate(); k = n // 30; e = np.array([np.sqrt((a[i:i + k] ** 2).mean()) for i in range(0, len(a) - k, k)]); return e / np.percentile(e, 97)
+def micro():
+    """un gros micro de studio : la grille en acier, le corps bleu nuit, tenu par sa fourche"""
+    p = vide(); a = []; R0, zb, zh = .98, 1.28, 2.30; ray = lambda z: R0 if zb <= z <= zh else R0 * math.sqrt(max(0, 1 - ((zb - z if z < zb else z - zh) / R0) ** 2))
+    corps = [(0, zb - R0)] + [(ray(zb - R0 + .02 + k * .08), zb - R0 + .02 + k * .08) for k in range(1, 14)] + [(R0, 1.52), (R0 + .02, 1.56), (R0 - .06, 1.62), (0, 1.62)]; a.append(brut(tourner(corps, 72), ma('nuit')))
+    coeur = [(0, 1.5)] + [(.90 * ray(z), z) for z in (1.6, 1.9, 2.2, 2.4, 2.6, 2.8, 2.95, 3.08, 3.17)] + [(0, 3.19)]; a.append(brut(tourner(coeur, 48), ma('noir')))
+    for k in range(17):
+        z = 1.70 + k * .092; r = ray(z)
+        if r > .12: o = brut(tore(r, .026), ma('acier')); o.location.z = z; a.append(o)
+    for k in range(12):   # les nervures qui montent jusqu'en haut
+        g = k * math.pi / 12; pts = [(ray(z) * 1.012, z) for z in [1.62 + .06 * n for n in range(28)] if z <= zh + R0 - .01]; pts = pts + [(0, zh + R0 * 1.012)] + [(-x, z) for x, z in reversed(pts)]; cu = bpy.data.curves.new('n', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = .024; sp = cu.splines.new('POLY'); sp.points.add(len(pts) - 1)
+        for q, (x, z) in zip(sp.points, pts): q.co = (x * math.cos(g), x * math.sin(g), z, 1)
+        o = bpy.data.objects.new('n', cu); bpy.context.collection.objects.link(o); o.data.materials.append(ma('acier')); a.append(o)
+    for z, m_ in ((1.60, 'laiton'),): o = brut(tore(R0 + .02, .075), ma(m_)); o.location.z = z; a.append(o)
+    a.append(tube(.13, .42, 0, 0, 0, 'acier', c=32)); a.append(tube(.62, .12, 0, 0, -.04, 'acier', c=48)); f = 1.22
+    cu = bpy.data.curves.new('fourche', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = .085; cu.bevel_resolution = 5; sp = cu.splines.new('POLY'); P_ = [(-f, 1.60)] + [(-f * math.cos(x), 1.45 - 1.22 * math.sin(x)) for x in [math.pi * k / 24 for k in range(25)]] + [(f, 1.60)]; sp.points.add(len(P_) - 1)
+    for q, (x, z) in zip(sp.points, P_): q.co = (x, 0, z, 1)
+    o = bpy.data.objects.new('fourche', cu); bpy.context.collection.objects.link(o); o.data.materials.append(ma('jaune')); a.append(o)
+    for s_ in (-1, 1): b = tube(.17, .30, 0, 0, 0, 'laiton', c=32); b.rotation_euler.y = R(90); b.location = (s_ * 1.14, 0, 1.60); a.append(b)
+    attacher(a, p); return p
 def voix():
-    """le grand pavillon qui parle, et ses barres qui dansent sur la vraie voix"""
-    base(6.5, n=44, graine=11); machine(-1.5, .6, .2, 3.6, 2.8, 2.5); pv = brut(tourner([(.20, 0), (.22, .5), (.30, 1.0), (.46, 1.5), (.78, 2.0), (1.30, 2.42), (1.85, 2.62), (1.90, 2.66), (1.86, 2.68), (1.28, 2.50), (.72, 2.08), (.40, 1.55), (.24, 1.0), (.15, .4), (.14, 0)], 96), ma('laiton')); pv.rotation_euler = (R(62), 0, R(20)); pv.location = (-1.75, 1.35, 3.0); tube(.24, 1.6, -1.75, 1.2, 2.9, 'laiton')
+    """le gros micro qui parle, et ses barres qui dansent sur la vraie voix"""
+    base(6.5, n=44, graine=11); machine(-1.5, .6, .2, 3.6, 2.8, 2.5); pv = micro(); pv.location = (-1.55, .35, 2.72); pv.rotation_euler = (R(-6), 0, R(-10))
     B = []; bloc(3.3, .9, .5, 2.0, -.2, .1, 'nuit', .2, .07); E = volume(); d0 = UP.G['voix']; bloc(3.3, .5, .12, 2.0, -.2, .58, 'jaune', .1, .03)
     for i in range(11): m = emission('b', ('#ffc21f', '#ffd75e', '#ff9f3a')[i % 3], 3.2); o = bloc(.19, .19, 1.0, .72 + i * .256, -.2, .68, m, .08, .04); B.append(o)
     en = [engrenage(.62), engrenage(.42, 9, 'cuivre')]; en[0].location = (-2.3, -.88, 1.15); en[1].location = (-1.28, -.88, 1.35); c = camera(0, -9, 4); r = random.Random(1); ph = [(r.uniform(0, 6), r.uniform(7, 15)) for _ in B]
     def a(t):
-        cadrer(c, 'voix', t); i = (T_VOIX(d0 + t)) * 30; v = .55 + .4 * math.sin(t * 9) if E is None else float(np.interp(i, range(len(E)), E)); s = 1 + .05 * min(1.2, v); pv.scale = (s, s, 1 + .02 * v)
+        cadrer(c, 'voix', t); i = (T_VOIX(d0 + t)) * 30; v = .55 + .4 * math.sin(t * 9) if E is None else float(np.interp(i, range(len(E)), E)); s = 1 + .05 * min(1.2, v); pv.scale = (1.28 * s, 1.28 * s, 1.28 * (1 + .02 * v)); t = math.floor(t * 15 + 1e-4) / 15; i = (T_VOIX(d0 + t)) * 30; v = .55 + .4 * math.sin(t * 9) if E is None else float(np.interp(i, range(len(E)), E))   # les barres changent quinze fois par seconde, comme sur un vrai appareil
         for k, o in enumerate(B): h = .25 + 3.1 * min(1.15, v) * math.exp(-((k - 5) / 4.2) ** 2) * (.55 + .45 * math.sin(ph[k][0] + ph[k][1] * t)); o.scale.z = max(.16, h)
         en[0].rotation_euler.y = 2.2 * t; en[1].rotation_euler.y = -3.0 * t
     return a
