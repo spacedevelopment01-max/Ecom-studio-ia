@@ -2,6 +2,8 @@
 import React from 'react';
 import {Img, OffthreadVideo} from 'remotion';
 import {media, ressort, useT} from '../../formats/base';
+import {Accessoires, PlateauJeu} from '../../formats/jeu';
+import {SousTitresA} from '../../formats/trait';
 import {Emo} from '../../relief';
 import {borne, pose} from '../../vie';
 
@@ -17,6 +19,12 @@ export const Adresse: React.FC<{t0: number; y?: number; fin?: number}> = ({t0, y
 		</div>
 	);
 };
+/** les mots de la voix, sur les plans qui n'en montrent pas (les jeux ont leurs propres textes) */
+export const Dit: React.FC<{y?: number}> = ({y = 1400}) => <SousTitresA y={y} taille={86} couleur="#fff" actif="#ffd42e" contour="#17130a" grossit={1.08} />;
+/** la fin d'un jeu, dans le décor du jeu : l'ordinateur, l'adresse… devant le plateau */
+export const Decor: React.FC<{nom?: 'cannele' | 'arches' | 'rideau' | 'duel'; palette?: string; teintes?: string[]; objets?: string[]; children?: React.ReactNode}> = ({nom = 'cannele', palette = 'violet', teintes, objets, children}) => <div style={{position: 'absolute', inset: 0, overflow: 'hidden'}}><PlateauJeu nom={nom} palette={palette} teintes={teintes} />{objets && <Accessoires liste={objets} />}{children}</div>;
+/** la scène du théâtre des émojis, sans son parquet : le bas d'un autre plateau, peint de la couleur du rideau */
+export const Sol: React.FC<{teintes: [string, string, string]; objets?: string[]; tour?: number; children: React.ReactNode}> = ({teintes, objets, tour, children}) => <>{children}<div style={{position: 'absolute', left: 0, top: 1428, width: 1080, height: 492, overflow: 'hidden'}}><div style={{position: 'absolute', left: 0, top: -1428, width: 1080, height: 1920}}><PlateauJeu nom="cannele" teintes={teintes} />{objets && <Accessoires liste={objets} tour={tour} sol={1790} />}</div></div></>;
 /** un vrai écran de Clap dans un ordinateur en métal ; `vues` = [moment, image, x, y, largeur vue] : la page change, le regard avance d'une vue à l'autre */
 export const Ordi: React.FC<{vues: [number, string, number, number, number][]; y?: number; l?: number; t0?: number; penche?: number; pied?: number}> = ({vues, y = 330, l = 980, t0 = -0.4, penche = 5, pied}) => {
 	const t = useT(), k = ressort(t, t0, 150, 16), h = Math.round(l * 0.66), n = Math.max(0, vues.reduce((a, v, i) => (t >= v[0] ? i : a), 0)), V = vues[n], u = t - V[0], e = l - 44, z = e / V[4], avance = 1 + 0.018 * Math.min(4, Math.max(0, u));

@@ -6,7 +6,7 @@
    "couverture": 0.8,
    "sousTitres": "aucun",
    "style": "objets",
-   "sujet": "astuces",
+   "sujet": "cinema",
    "musique": {
     "fichier": "composee",
     "ambiance": "comique",
@@ -22,7 +22,7 @@
    "couverture": 0.8,
    "sousTitres": "bas",
    "style": "vraifaux",
-   "sujet": "astuces",
+   "sujet": "cinema",
    "musique": {
     "fichier": "composee",
     "ambiance": "jeu",
@@ -71,7 +71,7 @@
    "couverture": 0.8,
    "sousTitres": "bas",
    "style": "top",
-   "sujet": "astuces",
+   "sujet": "cinema",
    "musique": {
     "fichier": "composee",
     "ambiance": "epique",
@@ -100,6 +100,102 @@
     "fichier": "composee",
     "ambiance": "comique",
     "volume": 0.1
+   },
+   "passages": "aucun"
+  },
+  "sons": []
+ },
+ "p-peur": {
+  "voix": "dix-p-peur",
+  "fin": 2.0,
+  "config": {
+   "couverture": 0.8,
+   "sousTitres": "aucun",
+   "style": "peur",
+   "sujet": "cinema",
+   "musique": {
+    "fichier": "composee",
+    "ambiance": "peur",
+    "volume": 0.16
+   },
+   "passages": "aucun"
+  },
+  "sons": [
+   [
+    "T(1)",
+    "bruitages/clavier/clavier-3.mp3",
+    0.5
+   ],
+   [
+    "T(3,'porte')",
+    "bruitages/porte-grince/porte-grince-1.mp3",
+    0.5
+   ]
+  ]
+ },
+ "p-duel": {
+  "voix": "dix-p-duel",
+  "fin": 1.7,
+  "config": {
+   "couverture": 0.8,
+   "sousTitres": "bas",
+   "style": "duel",
+   "sujet": "cinema",
+   "musique": {
+    "fichier": "composee",
+    "ambiance": "epique",
+    "volume": 0.13
+   },
+   "passages": "aucun"
+  },
+  "sons": []
+ },
+ "p-prefere": {
+  "voix": "dix-p-prefere",
+  "fin": 1.7,
+  "config": {
+   "couverture": 0.8,
+   "sousTitres": "aucun",
+   "style": "preferes",
+   "sujet": "cinema",
+   "musique": {
+    "fichier": "composee",
+    "ambiance": "jeu",
+    "volume": 0.13
+   },
+   "passages": "aucun"
+  },
+  "sons": []
+ },
+ "p-intrus": {
+  "voix": "dix-p-intrus",
+  "fin": 1.7,
+  "config": {
+   "couverture": 0.8,
+   "sousTitres": "aucun",
+   "style": "intrus",
+   "sujet": "cinema",
+   "musique": {
+    "fichier": "composee",
+    "ambiance": "suspense",
+    "volume": 0.12
+   },
+   "passages": "aucun"
+  },
+  "sons": []
+ },
+ "p-emojis": {
+  "voix": "dix-p-emojis",
+  "fin": 1.7,
+  "config": {
+   "couverture": 0.8,
+   "sousTitres": "bas",
+   "style": "emojis",
+   "sujet": "cinema",
+   "musique": {
+    "fichier": "composee",
+    "ambiance": "jeu",
+    "volume": 0.13
    },
    "passages": "aucun"
   },
