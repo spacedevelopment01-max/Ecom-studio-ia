@@ -36,7 +36,7 @@ def passe():
     """la commande arrive au passe : une vidéo !"""
     cuisine_(); bloc(16, .34, .16, 0, 0, 4.95, inox(), .05, .03); bloc(16, .10, .10, 0, -.20, 4.88, 'rouge', .03, .02); tk = ticket((('TABLE 7', 74, '#1b2140'), ('1 VIDÉO', 150, '#e0262f'), ('bien relevée', 66, '#1b2140'), ('TOUT DE SUITE !', 80, '#1b2140')), 2.3, 3.1); [(lambda o: setattr(o, 'location', (x, -.10, 4.86)))(ticket(((n, 70, '#9aa0ad'),), 1.2, 1.7)) for x, n in ((-3.4, 'fait'), (3.5, 'fait '))]
     so = sonnette(1.15); so.location = (1.75, -1.9, .02); [lampe_passe(x, .9, 5.7) for x in (-2.4, 2.4)]; a_ = pile_assiettes(5); a_.location = (-2.15, -1.2, 0); c = camera(0, -11, 3); tete = [o for o in so.children][-1]
-    def a(t): cadrer(c, 'passe', t); r = t - CP.TICKET; k = ressort(r / .35, 7, 6) if r > 0 else 0; tk.location = (0, -.30, 4.92 + 3.4 * (1 - k)); tk.rotation_euler = (R(14 * math.exp(-max(0, r) * 5) * math.sin(max(0, r) * 16)), 0, R(3 * math.exp(-max(0, r) * 4) * math.sin(max(0, r) * 12)))
+    def a(t): cadrer(c, 'passe', t); r = t - CP.TICKET; k = ressort(r / .35, 7, 8) if r > 0 else 0; tk.location = (0, -.30 - .5 * math.exp(-max(0, r) * 8), 4.92 + 10.5 * (1 - k)); tk.rotation_euler = (R(-14 * math.exp(-max(0, r) * 5) * math.sin(max(0, r) * 16)), 0, R(3 * math.exp(-max(0, r) * 4) * math.sin(max(0, r) * 12)))
     return a
 def assiette(r=1.0, m='blanc'): return tournee([(0, .03), (r * .55, .03), (r * .62, .06), (r * .95, .17), (r, .19), (r * .985, .215), (r * .93, .20), (r * .60, .10), (0, .085)], ma(m), 96)
 def pile_assiettes(n, r=1.0, bouge=0.0):

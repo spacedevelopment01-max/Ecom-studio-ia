@@ -5,7 +5,7 @@ from temps_film import Montage
 T = Montage(os.path.join(os.environ['VOIX'], 'dix-f-cuisine'), [.40, .28, .42, .30, .85, .34, .45], 1.8, [(0, 'Une', .12), (1, 'un', .22), (3, 'et', .22), (6, "t'as", .18)])
 TAC = [T(2, 'tac', k) for k in range(3)]
 D = T.coupes([('passe', 0), ('fraiche', T(1) - .12), ('releve', T(1, 'un') - .10), ('coupe', T(2) - .12), ('pincee', T(3) - .12), ('pret', T(3, 'et') - .10), ('chef', T(4) - .14), ('addition', T(5) - .14), ('vaisselle', T(6) - .14)]); G = T.G
-TICKET = max(.10, T(0, 'Une') - .12); COUPS = [x - G['coupe'] for x in TAC]; LEVE = .10; MONTRE = T(4, 'Clap') - G['chef'] - .05
+TICKET = .10; COUPS = [x - G['coupe'] for x in TAC]; LEVE = .10; MONTRE = T(4, 'Clap') - G['chef'] - .05
 def u(t, n): return t / D[n]
 def passe(t): k = lisse(u(t, 'passe')); return (-1.6 + 1.4 * k, -10.6 + 3.6 * k, 2.6 + .4 * k), (0, 0, 2.75 + .25 * k), 40, 11.8 - 3.6 * k, 2.8
 def fraiche(t): k = sortie(u(t, 'fraiche'), 1.6); return (1.5 - 1.1 * k, -8.0 + 1.1 * k, 3.7 - .5 * k), (0, 0, 1.0), 45, 8.2 - 1.1 * k, 2.6
@@ -21,8 +21,8 @@ def images(n):
     N = int(round(D[n] * 30)) + 6
     if n == 'coupe': return sorted(set(range(0, N + 6, 6)) | {max(0, int(round(x * 30)) + q) for x in COUPS for q in range(-9, 6)})
     if n == 'pret': return sorted(set(range(0, 24)) | set(range(24, N + 8, 8)))
-    if n == 'passe': o = int(TICKET * 30); return sorted(set(range(0, N + 8, 8)) | {o + q for q in range(12)})
+    if n == 'passe': return sorted(set(range(0, 22)) | set(range(24, N + 8, 8)))   # la chute du ticket : chaque image
     if n == 'chef': return range(0, N + 1)   # tout saute : chaque image est calculée
     if n == 'pincee': return range(0, N + 2, 2)
-    if n in ('fraiche', 'releve'): return range(0, N + 4, 4)
+    if n in ('fraiche', 'releve'): return sorted(set(range(0, 17 if n == 'fraiche' else 1)) | set(range(0, N + 4, 4)))   # la chute de l'ampoule : chaque image
     return range(0, N + 8, 8)
