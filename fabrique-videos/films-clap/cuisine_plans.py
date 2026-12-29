@@ -19,8 +19,10 @@ def vaisselle(t): k = lisse(u(t, 'vaisselle')); return (-1.7 + 1.5 * k, -11.2 + 
 CAM = {n: globals()[n] for n in D}
 def images(n):
     N = int(round(D[n] * 30)) + 6
-    if n == 'coupe': return sorted(set(range(0, N + 6, 6)) | {max(0, int(round(x * 30)) + q) for x in COUPS for q in (-6, -4, -2, 0, 2, 4)})
-    if n == 'pret': return sorted(set(range(0, 24, 3)) | set(range(24, N + 8, 8)))
-    if n == 'passe': o = int(TICKET * 30); return sorted(set(range(0, N + 8, 8)) | {o + q for q in (0, 2, 4, 6, 9)})
-    if n in ('fraiche', 'chef', 'pincee', 'releve'): return range(0, N + 4, 4)
+    if n == 'coupe': return sorted(set(range(0, N + 6, 6)) | {max(0, int(round(x * 30)) + q) for x in COUPS for q in range(-9, 6)})
+    if n == 'pret': return sorted(set(range(0, 24)) | set(range(24, N + 8, 8)))
+    if n == 'passe': o = int(TICKET * 30); return sorted(set(range(0, N + 8, 8)) | {o + q for q in range(12)})
+    if n == 'chef': return range(0, N + 1)   # tout saute : chaque image est calculée
+    if n == 'pincee': return range(0, N + 2, 2)
+    if n in ('fraiche', 'releve'): return range(0, N + 4, 4)
     return range(0, N + 8, 8)

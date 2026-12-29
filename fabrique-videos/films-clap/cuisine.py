@@ -1,4 +1,4 @@
-"""Film 10, « En cuisine ! » : inox, marbre blanc et cuivre ; l'idée sur la glace, le texte au poivre, le montage au couteau, la pincée de voix, et Clap en toque."""
+"""Film 10, « En cuisine ! » : inox et marbre blanc ; l'idée sur la glace, le texte au poivre, le montage au couteau, la pincée de voix, et Clap en toque."""
 from objets import *
 from personnages import coul, marbre
 import cuisine_plans as CP
@@ -17,7 +17,7 @@ def poele(r=1.55):
 def cuisine_(mur=5.2, chaud=1.0, plan_=True):
     """la cuisine d'un grand restaurant : plan en inox, carrelage blanc, cuivres pendus, lampes de passe"""
     ambiance('studio_small_09', .20, 30); s = plan(40, 14, 0, -1.8, 0, m=marbre('comptoir', '#f5f3ee', '#b9b3a6', .13, 7)); s['miroir'] = 4.0; plan(60, 26, 0, mur, 9, 90, m=carrelage()); b = tube(.055, 26, 0, mur - .8, 6.1, inox(), ry=90, c=20); bloc(26, 1.3, .10, 0, mur - .7, 7.6, inox(), .03, .02)
-    for i, (x, r) in enumerate(((-5.4, .9), (-3.1, 1.1), (3.0, 1.0), (5.3, .8))): p = casserole(r, .5); p.rotation_euler = (R(90), R(-90), 0); p.location = (x, mur - .85, 4.25 - .2 * (i % 2))
+    for i, (x, r) in enumerate(((-5.4, .9), (-3.1, 1.1), (3.0, 1.0), (5.3, .8))): p = casserole(r, .5, inox()); p.rotation_euler = (R(90), R(-90), 0); p.location = (x, mur - .85, 4.25 - .2 * (i % 2))
     for i, x in enumerate((-4.6, -2.4, .2, 2.6, 4.8)): p = casserole(.75 + .12 * (i % 3), .75, inox() if i % 2 else None); p.location = (x, mur - .7, 7.72); p.rotation_euler.z = R(-70 + 25 * i)
     aire(-4.5, -6, 8.5, 850 * chaud, 3, '#ffe0b5', (0, 0, 1.6)); aire(5, -7, 6, 420, 4, '#cfe0ff', (0, 0, 1.6)); aire(0, 1.5, 8.5, 900 * chaud, 6, '#fff0dc', (0, 5.0, 3.6)); aire(0, 3.6, 6.5, 260, 3, '#ffd29a', (0, 0, 1.6))
 def lampe_passe(x, y, z):
@@ -69,14 +69,12 @@ def releve():
     """le texte bien relevé : du piment et du poivre"""
     cuisine_(); assiette(1.9); f = feuille(1.75, 2.30, 'IL ÉTAIT UNE FOIS'); f.location = (0, .15, .16); f.rotation_euler = (R(-6), 0, R(-4)); P = []
     for x, y, z, e in ((-1.15, -.55, .30, (75, 60, 10)), (1.10, -.60, .30, (80, -70, 170)), (.35, -.95, .28, (90, 95, -8))): o = piment(); o.location = (x, y, z); o.rotation_euler = tuple(R(q) for q in e)
-    m = moulin(); m.scale = (.95,) * 3; c = camera(0, -8, 3); gr = []; r = random.Random(4); no = matiere('poivre', '#1a1512', .6)
-    for i in range(46): o = rond(r.uniform(.016, .032), 0, 0, 0, no, 8); gr.append((o, r.uniform(-.75, .75), r.uniform(-.7, .25), r.uniform(0, .6)))
+    m = moulin(); m.scale = (.95,) * 3; c = camera(0, -8, 3)
     def a(t):
         cadrer(c, 'releve', t); m.location = (1.45 + .05 * math.sin(t * 24), -.35, 4.30 + .04 * math.sin(t * 20)); m.rotation_euler = (0, R(-138 + 4 * math.sin(t * 12)), R(20 * math.sin(t * 11)))
-        for o, x, y, d in gr: s = (t + d * 1.6) % .62; o.location = (-.10 + x * (.25 + s), -.55 + y, max(.24, 3.05 - 1.0 * s - 7.0 * s * s))
     return a
 def couteau():
-    P = [(-2.35, .0), (-2.05, -.16), (-1.2, -.30), (0, -.36), (.75, -.36), (.75, .36), (-1.2, .34), (-1.95, .20)]; n = len(P); V = [(x, y, z) for y in (-.022, .022) for x, z in P]; me = bpy.data.meshes.new('lame'); me.from_pydata(V, [], [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]); la = objet('lame', me, matiere('lame', '#eef2f8', .30, metal=.65)); b = la.modifiers.new('b', 'BEVEL'); b.width = .012; b.segments = 2
+    P = [(-2.35, .0), (-2.05, -.16), (-1.2, -.30), (0, -.36), (.75, -.36), (.75, .36), (-1.2, .34), (-1.95, .20)]; n = len(P); V = [(x, y, z) for y in (-.022, .022) for x, z in P]; me = bpy.data.meshes.new('lame'); me.from_pydata(V, [], [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]); la = objet('lame', me, matiere('lame', '#66738a', .26, metal=.55)); b = la.modifiers.new('b', 'BEVEL'); b.width = .012; b.segments = 2
     return groupe([la, bloc(.26, .20, .66, .86, 0, -.33, inox(), .05, .04), bloc(1.75, .22, .40, 1.80, 0, -.16, 'noir', .12, .07), *[tube(.055, .24, x, 0, .05, inox(), rx=90, c=16) for x in (1.35, 1.85, 2.35)]])
 def coupe():
     """le montage, coupé au couteau : tac, tac, tac"""

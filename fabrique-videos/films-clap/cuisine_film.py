@@ -32,7 +32,23 @@ def eclats(C, cam, t, src, dst, n, graine=2, dur=.75):
     for j in range(n):
         d, vx, vy, s0 = r.random(), r.uniform(-.65, .65), r.uniform(-.3, .3), r.uniform(.6, 1.3); u = (t / dur + d) % 1; x, y, z = cam.voir((src[0] + (dst[0] - src[0]) * u + vx * u, src[1] + vy * u, src[2] + (dst[2] - src[2]) * u * u)); s = s0 * (1 + .6 * math.sin(t * 22 + j * 3)) * math.sin(math.pi * min(1, u * 1.1)) ** .4; c = ((.16, .72, 1.5), (.9, .35, 1.4), (1.3, 1.1, .9))[j % 3]; P.append((x, y, 4.2 * s + 1.0, 1.0, c))
         if j % 3 == 0: k = int(9 * s); P += [(x + e, y, 1.6, .7, c) for e in range(-k, k + 1, 3)] + [(x, y + e, 1.6, .7, c) for e in range(-k, k + 1, 3)]
-    points(C, P)
+    points(C, P, .7)
+def poivre(C, cam, t, n=46):
+    """les grains de poivre qui tombent du moulin, avec le flou de leur chute, tracés au-dessus de l'image 3D"""
+    r = random.Random(4); g = [(r.uniform(.016, .032), r.uniform(-.75, .75), r.uniform(-.7, .25), r.uniform(0, .6)) for _ in range(n)]; m = np.zeros((H, L), f32); N = 5
+    for j in range(N):
+        z = np.zeros((H, L), np.uint8)
+        for e, x, y, d in g: s = (t + d * 1.6) % .62 + (j / (N - 1) - 1) / 70; (X, Y, Z) = cam.voir((-.10 + x * (.25 + s), -.55 + y, max(.24, 3.05 - 1.0 * s - 7.0 * s * s))); s > 0 and cv2.circle(z, (int(X * 16), int(Y * 16)), int(16 * e * cam.F / Z), 255, -1, cv2.LINE_AA, 4)
+        m += z.astype(f32) / 255 / N
+    m = m[..., None]; C *= 1 - m; C += m * np.array([.012, .014, .018], f32)
+def sous_cloche(cam, t):
+    """là où la cloche passe devant l'écran : la vidéo ne se voit pas au travers"""
+    k = lisse((t - SP.LEVE) / .42); a = math.radians(24 * k); q0 = np.array([.9 * k * k, .2, .12 + 7.2 * k]); n = np.array([math.sin(a), 0, math.cos(a)])
+    def anneau(r, z): return np.array([cam.voir(q0 + np.array([x * math.cos(a) + z * math.sin(a), y, -x * math.sin(a) + z * math.cos(a)]))[:2] for x, y in ((r * math.cos(b), r * math.sin(b)) for b in np.linspace(0, 2 * math.pi, 65)[:-1])])
+    R_ = [anneau(r, z) for r, z in ((2.06, .0), (1.98, .12), (1.94, 1.9), (1.80, 2.9), (1.46, 3.75), (.95, 4.35), (.40, 4.62))]; m = np.zeros((H, L), np.uint8); f = lambda P, v: cv2.fillConvexPoly(m, np.round(cv2.convexHull(P.astype(f32))[:, 0] * 16).astype(np.int32), v, cv2.LINE_AA, 4)
+    f(np.concatenate(R_), 255)
+    if float((np.array(cam.p) - q0) @ n) < 0: f(R_[0], 0)   # vue d'en dessous : on voit par l'ouverture
+    return m.astype(f32)[..., None] / 255
 def bulles(C, cam, t, n, g=5):
     """des bulles de savon"""
     r = random.Random(g)
@@ -42,13 +58,14 @@ def bulles(C, cam, t, n, g=5):
         X0, Y0 = int(x - R_ - 2), int(y - R_ - 2); m = int(2 * R_ + 5); Y, X = np.mgrid[Y0:Y0 + m, X0:X0 + m].astype(f32); X0_, Y0_ = max(0, X0), max(0, Y0); X1_, Y1_ = min(L, X0 + m), min(H, Y0 + m); a, b = (X - x) / R_, (Y - y) / R_; q = np.sqrt(a * a + b * b); an = np.arctan2(b, a) + t * .4 + j; bord = np.clip(1 - np.abs(q - .95) / .06, 0, 1) + .35 * np.clip((q - .6) / .4, 0, 1) * (q < 1); co = np.stack([.75 + .35 * np.sin(an * 2 + 1), .72 + .25 * np.sin(an * 2 + 3), .80 + .35 * np.sin(an * 2 + 5)], -1); ref = np.exp(-(((a + .38) / .16) ** 2 + ((b + .42) / .11) ** 2)) + .5 * np.exp(-(((a - .42) / .08) ** 2 + ((b - .45) / .06) ** 2)); K = (co * (bord * .55)[..., None] + ref[..., None] * 1.1) * (q < 1.03)[..., None]; C[Y0_:Y1_, X0_:X1_] += K[Y0_ - Y0:Y1_ - Y0, X0_ - X0:X1_ - X0]
 def image(n, t, i=0):
     c, e = prise(n); k = t * 30; p, v, f, net, o = SP.CAM[n](t); cam = Camera(p, v, f, net, o); a = c(k); C = np.zeros((H, L, 3), f32) + np.array([.05, .05, .05], f32); expo, sat, tein, seuil = 1.06, 1.10, (1.03, 1.0, .97), 1.05
-    if n == 'pret': a = e.pose(a, k, [('film', T.film(t) if hasattr(T, 'film') else video(t), 1.0, 0)], .05)
+    if n == 'pret': m_ = sous_cloche(cam, t); a = a * m_ + (1 - m_) * e.pose(a, k, [('film', T.film(t) if hasattr(T, 'film') else video(t), 1.0, 0)], .05)
     if n in ('chef', 'vaisselle'): a = e.pose(a, k, [('portable', DS.yeux((.35 * math.sin(t * 2.1), .05), clin(t, 1.2, 2.9), 'content' if n == 'vaisselle' or t > SP.MONTRE + .4 else 'faim'), 1.4, 0)], .04)
     if n == 'chef':
         sur(C, a); al = a[..., 3:] if a.shape[-1] == 4 else None
         for s in (-1, 1): feu(C, cam, (s * 2.55, .42, .40), 1.25, 1.25, t + s)
         for s in (-1, 1): vapeur(C, cam, t + s, (s * 2.55, .8, 1.4), 4, 2.4, .12)
     else: sur(C, a)
+    if n == 'releve': poivre(C, cam, t)
     if n == 'passe': vapeur(C, cam, t, (-3.6, 2.5, .4), 6, 3.5, .22, 1.0)
     if n == 'fraiche': vapeur(C, cam, t * .7, (0, -1.6, .55), 8, .7, .20, 1.7)
     if n == 'pincee':
@@ -61,5 +78,9 @@ def video(t):
     if 'v' not in _K: _K['v'] = sorted(pathlib.Path(os.environ['FILM']).glob('*.jpg'))
     return cv2.imread(str(_K['v'][int(t * 30) % len(_K['v'])]))
 ST = SousTitres(T.mots()); PL = Plaque(395)
-def dessus(im, t): return ST(PL(im, t, T(5, 'Une')) if G['addition'] <= t < G['vaisselle'] else im, t)
+_V = (1 - np.clip((np.arange(H, dtype=f32) - 540) / 130, 0, 1))[:, None, None]; _V = _V * _V * (3 - 2 * _V)
+def dessus(im, t):
+    if G['addition'] <= t < G['vaisselle']:   # la signature : le haut du mur s'assombrit derrière elle, pour qu'elle se lise
+        d = T(5, 'Une'); k = min(1, max(0, (t - d) / .30)); im = np.clip(im.astype(f32) * (1 - .66 * k * _V), 0, 255).astype(im.dtype) if k > 0 else im; im = PL(im, t, d)
+    return ST(im, t)
 if __name__ == '__main__': lancer(sys.modules['__main__'])
