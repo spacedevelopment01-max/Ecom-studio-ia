@@ -2,7 +2,7 @@
 import os
 from multiplan_c import cles, lisse, sortie, borne
 from temps_film import Montage
-T = Montage(os.path.join(os.environ['VOIX'], 'dix-f-cuisine'), [.40, .20, .22, .25, .28, .32, .40], 1.7, [(0, 'Une', .12), (3, 'et', .15), (6, "t'as", .18)])
+T = Montage(os.path.join(os.environ['VOIX'], 'dix-f-cuisine'), [.40, .28, .42, .30, .85, .34, .45], 1.8, [(0, 'Une', .12), (1, 'un', .22), (3, 'et', .22), (6, "t'as", .18)])
 TAC = [T(2, 'tac', k) for k in range(3)]
 D = T.coupes([('passe', 0), ('fraiche', T(1) - .12), ('releve', T(1, 'un') - .10), ('coupe', T(2) - .12), ('pincee', T(3) - .12), ('pret', T(3, 'et') - .10), ('chef', T(4) - .14), ('addition', T(5) - .14), ('vaisselle', T(6) - .14)]); G = T.G
 TICKET = max(.10, T(0, 'Une') - .12); COUPS = [x - G['coupe'] for x in TAC]; LEVE = .10; MONTRE = T(4, 'Clap') - G['chef'] - .05
