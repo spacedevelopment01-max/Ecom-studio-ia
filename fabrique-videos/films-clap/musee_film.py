@@ -24,11 +24,25 @@ def poussiere(C, cam, t, n, c, g=5):
         x, y, z = r.uniform(-4, 4), r.uniform(-8, 1), r.uniform(1, 9); x += .25 * math.sin(t * .6 + j); z = (z - .12 * t) % 9 + .5; X, Y, Z = cam.voir((x, y, z)); s = .35 + .65 * math.sin(t * 1.3 + j * 2.1) ** 2
         if Z > 1 and 0 < X < L and 0 < Y < H: P.append((X, Y, 14 / Z + .8, 1.0, tuple(k * s for k in c)))
     points(C, P)
+def aiguilles(C, cam, t):
+    """l'horloge qui s'emballe : les aiguilles sont tracées ici, avec le flou de leur course, au-dessus de l'image 3D"""
+    c = np.array([3.35, 1.30, 7.1]); N = 7
+    def forme(k, long, large):
+        m = np.zeros((H, L), f32)
+        for j in range(N):
+            w = SP.heure(max(0, t + (j / (N - 1) - .5) / 110))[k]; a, b = np.array([math.sin(w), 0, math.cos(w)]), np.array([math.cos(w), 0, -math.sin(w)]) * large / 2
+            q = np.array([cam.voir(c + p)[:2] for p in (b - a * .08, b + a * long, -b + a * long, -b - a * .08)]); z = np.zeros((H, L), np.uint8); cv2.fillPoly(z, [np.round(q * 16).astype(np.int32)], 255, cv2.LINE_AA, 4); m += z.astype(f32) / 255 / N
+        return m
+    for k, long, large, coul in ((0, .37, .062, (.015, .012, .012)), (1, .56, .040, (.035, .03, .62))):
+        m = forme(k, long, large); o = cv2.GaussianBlur(np.roll(m, (7, 4), (0, 1)), (0, 0), 4)[..., None] * .35; C *= 1 - o; C *= 1 - m[..., None]; C += m[..., None] * np.array(coul, f32)
+    x, y, _ = cam.voir(c); z = np.zeros((H, L), np.uint8); cv2.circle(z, (int(x * 16), int(y * 16)), int(9.5 * 16), 255, -1, cv2.LINE_AA, 4); m = z.astype(f32)[..., None] / 255; C *= 1 - m; C += m * np.array((.035, .03, .62), f32)
 def image(n, t, i=0):
     c, e = prise(n); k = t * 30; p, v, f, net, o = SP.CAM[n](t); cam = Camera(p, v, f, net, o); a = c(k); C = np.zeros((H, L, 3), f32) + np.array([.02, .012, .008], f32); expo, sat, tein, seuil = 1.30, 1.08, (1.02, 1.0, .97), 1.0
     if n == 'ordi': a = e.pose(a, k, [('visage', vieux_logiciel(t), 1.1, 0)], .08)
     if n in ('clap', 'paie'): a = e.pose(a, k, [('portable', DS.yeux((0, .05) if n == 'clap' else (0, 0), clin(t, 1.05) if t > SP.ARRIVE or n == 'paie' else 1, 'content' if n == 'paie' or t > .75 else 'faim'), 1.4, 0)], .04)
-    sur(C, a); poussiere(C, cam, t, 60, (.10, .16, .22) if n != 'micro' else (.10, .08, .22))
+    sur(C, a)
+    if n == 'page': aiguilles(C, cam, t)
+    poussiere(C, cam, t, 60, (.10, .16, .22) if n != 'micro' else (.10, .08, .22))
     if n == 'clap' and t > SP.ARRIVE: u = t - SP.ARRIVE; C *= 1 + .8 * math.exp(-u * 9)
     if n == 'excuse':
         q = t - SP.MONTRE
@@ -36,7 +50,7 @@ def image(n, t, i=0):
         P = []; r = random.Random(8)
         for j in range(16):   # l'or qui brille
             s = max(0, math.sin(t * 2.6 + j * 1.7)) ** 10
-            if q > .2 and s > .02: x, y, z = cam.voir((r.uniform(-1.1, 1.1), -.3, r.uniform(3.2, 4.4))); P += [(x + d, y, 2.0 + 3 * s * (d == 0), 1.0, (.55 * s, .85 * s, 1.1 * s)) for d in range(-16, 17, 4)] + [(x, y + d, 2.0, 1.0, (.55 * s, .85 * s, 1.1 * s)) for d in range(-16, 17, 4)]
+            if q > .2 and s > .02: x, y, z = cam.voir((r.uniform(-1.1, 1.1), -.3, r.uniform(3.2, 4.4))); P += [(x + dx * d, y + dy * d, 2.6 - abs(d) * .08, 1.0, tuple(v * s * (1 - abs(d) / 24) ** 2 * .6 for v in (.55, .85, 1.1))) for d in range(-22, 23, 2) for dx, dy in ((1, 0), (0, 1))]
             else: r.random(); r.random()
         P and points(C, P)
     C = lueur(C, seuil, .09, 80); return pellicule(C, i, expo, 1.14, sat, tein, .35)

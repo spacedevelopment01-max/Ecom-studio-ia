@@ -58,9 +58,9 @@ def cadre(l, h, x, y, z, prof=.22):
 def page():
     """la page blanche, encadrée comme un chef-d'œuvre, et l'horloge qui s'emballe"""
     salle('#8d1f30', 1.6, 9.8); f = feuille(3.1, 4.1, vierge=True); f.location = (0, 1.45, 3.05); cadre(3.1, 4.1, 0, 1.52, 5.10); plaque(['LA PAGE BLANCHE', 'ARTISTE : TOUT LE MONDE'], 0, 1.42, 2.02, 3.1, .92, .34); cordon([(-3.0, -.9), (0, -1.4), (3.0, -.9)], 1.35)
-    h = groupe([tube(.86, .16, 0, 0, 0, OR(), rx=90, c=72, b=.05), tube(.74, .18, 0, -.01, 0, 'blanc', rx=90, c=72), *[bloc(.045, .03, .13, .60 * math.sin(i * math.pi / 6), -.11, .60 * math.cos(i * math.pi / 6) - .065, 'noir', .01, .003) for i in (0, 3, 6, 9)]], 3.35, 1.45, 7.1); g, k = vide(0, -.13, 0), vide(0, -.15, 0); bloc(.06, .02, .36, 0, 0, 0, 'noir', .02, .005).parent = g; bloc(.045, .02, .54, 0, 0, 0, 'rouge', .02, .005).parent = k; g.parent = k.parent = h
+    groupe([tube(.86, .16, 0, 0, 0, OR(), rx=90, c=72, b=.05), tube(.74, .18, 0, -.01, 0, 'blanc', rx=90, c=72), *[bloc(.045, .03, .13, .60 * math.sin(i * math.pi / 6), -.11, .60 * math.cos(i * math.pi / 6) - .065, 'noir', .01, .003) for i in (0, 3, 6, 9)]], 3.35, 1.45, 7.1)
     spot(0, -6, 10, (0, 1.5, 5.0), 2600, '#fff0d6', 30); spot(3.4, -4, 9.6, (3.35, 1.5, 7.1), 300, a=22); c = camera(0, -13, 3)
-    def a(t): cadrer(c, 'page', t); w = t * t * 1.4 + t * 1.2; k.rotation_euler.y = w * 2.6; g.rotation_euler.y = w * .5 + 1
+    def a(t): cadrer(c, 'page', t)
     return a
 def micro():
     """le micro, protégé comme un diamant"""
