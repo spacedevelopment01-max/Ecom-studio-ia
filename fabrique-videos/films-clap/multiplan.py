@@ -67,7 +67,7 @@ class Ciel:
     def __init__(s, f, regard, force=1.0): s.I = cv2.imread(str(f), cv2.IMREAD_UNCHANGED).astype(f32) * force; s.g = regard; s.y, s.x = np.mgrid[0:H // 2, 0:L // 2].astype(f32) * 2
     def vu(s, cam, flou=0.0, sol=None):
         X, Y = (s.x - L / 2 - cam.s[0]) / cam.F, -(s.y - H / 2 - cam.s[1]) / cam.F; d = [cam.f[i] + X * cam.r[i] + Y * cam.u[i] for i in range(3)]; n = np.sqrt(d[0] ** 2 + d[1] ** 2 + d[2] ** 2); lon = np.arctan2(d[0], d[1]) + math.radians(s.g); lat = np.arcsin(d[2] / n); h, w = s.I.shape[:2]
-        u = ((lon / (2 * math.pi) + .5) % 1 * w).astype(f32); v = ((.5 - lat / math.pi) * h).astype(f32); p = cv2.remap(s.I, u, v, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP); p = flouter(p, flou / 2); return cv2.resize(p, (L, H), interpolation=cv2.INTER_CUBIC).clip(0)
+        u = ((lon / (2 * math.pi) + .5) % 1 * w).astype(f32); v = ((.5 - lat / math.pi) * h).astype(f32); p = cv2.remap(s.I, u, v, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP); p = flouter(p, flou / 2); bas = cv2.resize(p, (L, H), interpolation=cv2.INTER_LINEAR); return np.maximum(cv2.resize(p, (L, H), interpolation=cv2.INTER_CUBIC), bas * .72)   # pas de cerne noir autour des étoiles
 def lueur(C, seuil=1.0, force=.10, r=60):
     """la lumière déborde un peu autour de ce qui brille vraiment"""
     p = cv2.resize(np.maximum(0, C - seuil), (L // 8, H // 8), interpolation=cv2.INTER_AREA); C += force * cv2.resize(cv2.GaussianBlur(p, (0, 0), r / 8) + .6 * cv2.GaussianBlur(p, (0, 0), r / 24), (L, H), interpolation=cv2.INTER_LINEAR); return C

@@ -115,5 +115,9 @@ def image(n, t, i=0):
             C += cv2.resize(im, (L, H))[..., None] * np.array([.75, .62, .55], f32)
     C = lueur(C, 1.0, .10, 90); return pellicule(C, i, expo, 1.14, sat, tein, .34)
 ST = SousTitres(T.mots()); PL = Plaque(395)
-def dessus(im, t): return ST(PL(im, t, T(6, 'Clap')) if t >= G['espace'] else im, t)
+def dessus(im, t):
+    im = PL(im, t, T(6, 'Clap')) if t >= G['espace'] else im
+    for n, w in zip(('c1', 'c2', 'c3', 'c4', 'c5'), ('Un', 'Deux', 'Trois', 'Quatre', 'Cinq')):   # dans le compte à rebours, le mot change pile avec le chiffre
+        if G[n] - .017 <= t < G['feu'] - .017: return ST(im, T(4, w) + min(t - G[n] + .017, .6))
+    return ST(im, t)
 if __name__ == '__main__': lancer(sys.modules['__main__'])
