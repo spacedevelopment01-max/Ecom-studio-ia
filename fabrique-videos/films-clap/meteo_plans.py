@@ -19,5 +19,5 @@ def images(n):
     N = int(round(D[n] * 30)) + 6
     if n == 'arc': return sorted(set(range(0, N + 10, 10)) | {max(0, int(x * 30) + q) for x in VUS for q in (0, 3, 6)})
     if n == 'clap': return sorted(set(range(0, 18, 3)) | set(range(18, N + 8, 8)))
-    if n == 'pluie': o = int(TOMBE * 30); return sorted({0, o // 2} | set(range(max(0, o), N + 3, 3)))
+    if n == 'pluie': o = int(TOMBE * 30); return sorted({0, o // 2} | set(range(max(0, o), N + 1)))
     return range(0, N + 10, 10)

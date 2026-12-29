@@ -45,11 +45,14 @@ class Plaque:
 def tout(film, dossier, part='0/1'):
     """toutes les images du film : film.T (le montage), film.image(prise, t, i) et film.dessus(im, t)"""
     k, m = (int(x) for x in part.split('/')); D = pathlib.Path(dossier); D.mkdir(parents=True, exist_ok=True); T = film.T; n = int(round(T.duree * FPS)); d = [int(round(g * FPS)) for _, g in T.C] + [n]; c = max(1, n // (m * 8)) if m > 1 else n   # par paquets, pour garder les images 3D en mémoire
+    neuf = {}
     for i in range(n):
         if (i // c) % m != k: continue
         f = D / f'{i:04d}.jpg'
-        if f.exists() and f.stat().st_size > 1000: continue
-        j = max(q for q in range(len(T.C)) if d[q] <= i); im = film.image(T.C[j][0], (i - d[j]) / FPS, i); im = film.dessus(im, i / FPS); q = str(f) + '.part.jpg'; cv2.imwrite(q, im, [cv2.IMWRITE_JPEG_QUALITY, 97]); os.replace(q, f)
+        j = max(q for q in range(len(T.C)) if d[q] <= i); nom = T.C[j][0]
+        if nom not in neuf: neuf[nom] = max([p.stat().st_mtime for p in (pathlib.Path(os.environ['BANC']) / f'c-{nom}').glob('*.exr')] or [0])   # une prise recalculée : ses images se refont toutes
+        if f.exists() and f.stat().st_size > 1000 and f.stat().st_mtime > neuf[nom]: continue
+        im = film.image(T.C[j][0], (i - d[j]) / FPS, i); im = film.dessus(im, i / FPS); q = str(f) + '.part.jpg'; cv2.imwrite(q, im, [cv2.IMWRITE_JPEG_QUALITY, 97]); os.replace(q, f)
 def lancer(film):
     """im <instants du film,…> <sortie> : des images à l'essai ; pl <prise> <instants,…> <sortie> ; tout <dossier> [part]"""
     m, *r = sys.argv[1:]
