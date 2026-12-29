@@ -2,9 +2,9 @@
 import math, os
 from multiplan_c import cles, lisse, sortie, borne
 from temps_film import Montage
-T = Montage(os.path.join(os.environ['VOIX'], 'dix-f-fusee'), [.60, .15, .18, .18, .30, .45, .45, .30], 1.4)
+T = Montage(os.path.join(os.environ['VOIX'], 'dix-f-fusee'), [.60, .15, .18, .18, .30, .45, .45, .30], 1.4, [(4, 'Quatre', .35), (4, 'Trois', .15), (4, 'Deux', .25), (4, 'Un', .35), (5, 'Ta', 1.3)])
 _c = [T(4, m) - .06 for m in ('Cinq', 'Quatre', 'Trois', 'Deux', 'Un')]
-D = T.coupes([('pas', 0), ('console', T(1) - .10), ('ecran', T(2) - .10), ('choix', T(3) - .10), *[(f'c{5 - i}', x) for i, x in enumerate(_c)], ('feu', T(5) - .22), ('vol', T(5, 'vidéo') - .10), ('espace', T(6) - .12), ('base', T(7) - .12)]); G = T.G
+D = T.coupes([('pas', 0), ('console', T(1) - .10), ('ecran', T(2) - .10), ('choix', T(3) - .10), *[(f'c{5 - i}', x) for i, x in enumerate(_c)], ('feu', T(5) - .22), ('vol', T(5, 'Ta') - .55), ('espace', T(6) - .12), ('base', T(7) - .12)]); G = T.G
 PRETS = [T(1, m, k) - G['console'] for m, k in (('prête', 0), ('prêt', 0), ('prête', 1), ('prêt', 1))]; NOMS = ("L'IDÉE", 'LE TEXTE', 'LA VOIX', 'LE MONTAGE')
 APPUIS = [T(3, 'thème') - G['choix'], T(3, 'style') - G['choix']]; DEPART = .14   # l'allumage, dans la prise « feu »
 def altitude(t): q = max(0, t - DEPART - .22); return 7.5 * q ** 1.9
@@ -25,7 +25,7 @@ def base(t): k = lisse(u(t, 'base') * .95); return (1.2 - 1.0 * k, -8.6 + 1.2 * 
 CAM = {n: globals()[n] for n in D}
 def images(n):
     N = int(round(D[n] * 30)) + 6
-    if n == 'console': return sorted(set(range(0, N, 6)) | {i for x in PRETS for i in range(int(x * 30) - 1, int(x * 30) + 6)})
-    if n == 'choix': return sorted(set(range(0, N, 5)) | {i for x in APPUIS for i in range(max(0, int(x * 30) - 6), int(x * 30) + 8, 2)})
-    if n == 'feu': return sorted(set(range(0, N, 3)))
-    return range(0, N, {'vol': 5}.get(n, 6))
+    if n == 'console': return sorted(set(range(0, N + 10, 10)) | {i for x in PRETS for i in range(int(x * 30) - 1, int(x * 30) + 6, 2)})
+    if n == 'choix': return sorted(set(range(0, N + 9, 9)) | {i for x in APPUIS for i in range(max(0, int(x * 30) - 6), int(x * 30) + 8, 3)})
+    if n == 'feu': return range(0, N + 5, 5)
+    return range(0, N + 10, {'vol': 8}.get(n, 10))

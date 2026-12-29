@@ -30,9 +30,9 @@ class SousTitres:
         for k, g in enumerate(s.G):
             fin = min(g[-1][2] + .35, s.G[k + 1][0][1] if k + 1 < len(s.G) else 1e9)
             if g[0][1] - .03 <= t < fin:
-                actif = max([i for i, q in enumerate(g) if q[1] - .03 <= t] or [0]); l = [s.f.getlength(w) * (1.06 if i == actif else 1) for i, (w, *_) in enumerate(g)]; e = s.f.getlength(' ') * 1.75; T = sum(l) + e * (len(g) - 1); z = min(1.0, 940 / T); x = 540 - T * z / 2
+                actif = max([i for i, q in enumerate(g) if q[1] - .03 <= t] or [0]); l = [s.f.getlength(w) * (1.06 if i == actif else 1) for i, (w, *_) in enumerate(g)]; e = s.f.getlength(' ') * 2.35; T = sum(l) + e * (len(g) - 1); z = min(1.0, 940 / T); x = 540 - T * z / 2
                 for i, (w, a, b, _) in enumerate(g):
-                    u = t - a + .03; q = (1 + .09 * math.exp(-u * 11) * (u >= 0)) * (1.06 if i == actif else 1); y = s.y + 14 * math.exp(-max(0, t - g[0][1] + .03) * 22); pose2d(im, s.mot(w, s.j if i == actif else s.b), x + l[i] * z / 2, y, z * q); x += (l[i] + e) * z
+                    u = t - a + .03; q = (1 + .07 * math.exp(-u * 11) * (u >= 0)) * (1.06 if i == actif else 1); y = s.y + 14 * math.exp(-max(0, t - g[0][1] + .03) * 22); pose2d(im, s.mot(w, s.j if i == actif else s.b), x + l[i] * z / 2, y, z * q); x += (l[i] + e) * z
                 return im
         return im
 class Plaque:

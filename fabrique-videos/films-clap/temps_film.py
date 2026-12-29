@@ -23,17 +23,28 @@ class Temps:
 class Montage:
     """la voix posée dans le film, avec des respirations avant certaines phrases ; T(phrase, mot) est donné en temps du film.
     coupes = [(prise, début)…] : rend la durée de chaque prise"""
-    def __init__(s, dossier, pauses, fin=1.6): s.d = pathlib.Path(dossier); s.v = Temps(dossier); s.o = []; c = 0; s.o = [c := c + (pauses[i] if i < len(pauses) else 0) for i in range(len(s.v.P))]; s.duree = s.v.duree + s.o[-1] + fin
-    def __call__(s, p, mot=None, k=0, fin=False): return s.v(p, mot, k, fin) + s.o[p]
+    def __init__(s, dossier, pauses, fin=1.6, dedans=()):
+        """pauses : avant chaque phrase ; dedans = [(phrase, mot, secondes)…] : avant un mot, au milieu d'une phrase"""
+        s.d = pathlib.Path(dossier); s.v = Temps(dossier); P = s.v.P; W = [(i, w) for i, p in enumerate(P) for w in p]; av = {}; s.K = []
+        for i, p in enumerate(P): av[p[0][1]] = pauses[i] if i < len(pauses) else 0
+        for i, m, x in dedans: av[s.v(i, m)] = x
+        c = 0
+        for n, (_, w) in enumerate(W):   # s.K = les reprises : (instant de la voix où l'on coupe, décalage à partir de là)
+            if w[1] in av: c += av[w[1]]; s.K.append((0 if n == 0 else (W[n - 1][1][2] + w[1]) / 2, c))
+        s.duree = s.v.duree + c + fin
+    def dec(s, v): return next(c for k, c in reversed(s.K) if k <= v + 1e-6)
+    def __call__(s, p, mot=None, k=0, fin=False):
+        if p >= len(s.v.P): return s.v.duree + s.K[-1][1]
+        v = s.v(p, mot, k, fin); return v + s.dec(v - (.02 if fin else 0))
     def dans_voix(s, t):
         """l'instant du film, ramené à l'instant de la voix (sans les respirations ajoutées)"""
-        p = max([i for i, P in enumerate(s.v.P) if P[0][1] + s.o[i] - .05 <= t] or [0]); return t - s.o[p]
+        n = max([i for i, (k, c) in enumerate(s.K) if k + c <= t] or [0]); return max(0, min(t - s.K[n][1], s.K[n + 1][0] if n + 1 < len(s.K) else 1e9))
     def coupes(s, C): s.C = C; s.D = {n: (C[i + 1][1] if i + 1 < len(C) else s.duree) - d for i, (n, d) in enumerate(C)}; s.G = dict(C); return s.D
-    def mots(s): return [(w, a + o, b + o, i) for i, (P, o) in enumerate(zip(s.v.P, s.o)) for w, a, b in P]
+    def mots(s): return [(w, a + s.dec(a), b + s.dec(a), i) for i, P in enumerate(s.v.P) for w, a, b in P]
     def audio(s, sortie, sr=48000):
         """écrit la voix avec ses respirations"""
         import subprocess, numpy as np
-        a = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', str(s.d / 'voix_finale.wav'), '-ac', '1', '-ar', str(sr), '-f', 'f32le', '-'], capture_output=True).stdout, np.float32); O = np.zeros(int(s.duree * sr), np.float32); P = s.v.P
-        for i in range(len(P)):
-            d = 0 if i == 0 else (P[i - 1][-1][2] + P[i][0][1]) / 2; e = s.v.duree if i + 1 == len(P) else (P[i][-1][2] + P[i + 1][0][1]) / 2; x = a[int(d * sr):int(e * sr)].copy(); f = min(len(x) // 2, int(.006 * sr)); x[:f] *= np.linspace(0, 1, f); x[-f:] *= np.linspace(1, 0, f); j = int((d + s.o[i]) * sr); O[j:j + len(x)] += x[:max(0, len(O) - j)]
+        a = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', str(s.d / 'voix_finale.wav'), '-ac', '1', '-ar', str(sr), '-f', 'f32le', '-'], capture_output=True).stdout, np.float32); O = np.zeros(int(s.duree * sr), np.float32)
+        for n, (d, c) in enumerate(s.K):
+            e = s.K[n + 1][0] if n + 1 < len(s.K) else s.v.duree; x = a[int(d * sr):int(e * sr)].copy(); f = min(len(x) // 2, int(.006 * sr)); x[:f] *= np.linspace(0, 1, f); x[-f:] *= np.linspace(1, 0, f); j = int((d + c) * sr); O[j:j + len(x)] += x[:max(0, len(O) - j)]
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(sr), '-ac', '1', '-i', '-', str(sortie)], input=O.tobytes(), check=True)

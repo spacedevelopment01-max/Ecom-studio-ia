@@ -17,7 +17,7 @@ def vide(t): k = lisse(u(t, 'vide')); return (-1.6 + 1.3 * k, -13.2 + 3.7 * k, 3
 def fin(t): k = lisse(u(t, 'fin') * 1.05); return (.9 - .9 * k, -3.6 - 3.0 * k, 1.1 + .75 * k), (0, .25 + .2 * k, .62 + .33 * k), 42, 3.9 + 3.0 * k, 5.6
 CAM = {n: globals()[n if n != 'sortie' else 'sortie_'] for n in D}
 def images(n):
-    N = int(round(D[n] * 30)) + 6; P = {'hall': 4, 'voix': 2, 'monte': 3, 'idees': 4}.get(n, 6)
-    if n == 'texte': return sorted({i for i in range(0, N, 5)} | {i for x in TACS for i in range(max(0, int(x * 30) - 4), int(x * 30) + 6, 1)})
-    if n == 'sortie': return sorted(set(range(0, N, 5)) | set(range(max(0, int(HOP * 30) - 1), int(HOP * 30) + 16)) | set(range(int(HOP * 30) + 16, min(N, int(HOP * 30) + 34), 2)))
-    return range(0, N, P)
+    N = int(round(D[n] * 30)) + 6; P = {'hall': 8, 'voix': 4, 'monte': 6, 'idees': 7}.get(n, 10)
+    if n == 'texte': return sorted({i for i in range(0, N + 8, 8)} | {i for x in TACS for i in range(max(0, int(x * 30) - 4), int(x * 30) + 6, 2)})
+    if n == 'sortie': return sorted(set(range(0, N + 8, 8)) | set(range(max(0, int(HOP * 30) - 1), int(HOP * 30) + 16, 2)) | set(range(int(HOP * 30) + 16, min(N, int(HOP * 30) + 34), 4)))
+    return range(0, N + P, P)

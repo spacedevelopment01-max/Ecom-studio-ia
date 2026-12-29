@@ -13,4 +13,4 @@ def adieu(t): k = lisse(u(t, 'adieu')); return (-3.4 + .8 * k, -7.6 - .4 * k, 1.
 def nouveau(t): k = lisse(u(t, 'nouveau')); return (-3.2 + 3.0 * k, -11.4 + 2.4 * k, 3.3 - .1 * k), (.05, 0, 3.35), 45, 11.6 - 2.6 * k, 1.6
 def rancune(t): k = lisse(u(t, 'rancune')); return (-1.2 - .8 * k, -10.8 - 2.6 * k, 1.9 + .5 * k), (.8, 0, 2.6), 42, 9.4 + 2.6 * k, 1.8
 CAM = {n: globals()[n] for n in D}
-def images(n): return range(0, int(round(D[n] * 30)) + 6, 6)
+def images(n): return range(0, int(round(D[n] * 30)) + 10, 10)

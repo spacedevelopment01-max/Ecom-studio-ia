@@ -43,7 +43,7 @@ def prise(n):
     if n not in _P: _P.clear(); _P[n] = (Clip(B / f'c-{n}'), Ecrans(B / f'c-{n}'))
     return _P[n]
 def image(nom, t, i=0):
-    n, dt = ('gros' + nom[1], SP.D['s' + nom[1]] if nom[0] == 'c' else 0) if nom[:-1] in ('s', 'c') else (nom, 0); t2 = t + dt; c, e = prise(n); k = t2 * 30; a = c(k); p, v, f, net, o = SP.CAM[n](t2); cam = Camera(p, v, f, net, o); ex, te = 1.0, (1, 1, 1)
+    n, dt = ('gros' + nom[1], round(SP.D['s' + nom[1]] * 30) / 30 if nom[0] == 'c' else 0) if nom[:-1] in ('s', 'c') else (nom, 0); t2 = t + dt; c, e = prise(n); k = t2 * 30; a = c(k); p, v, f, net, o = SP.CAM[n](t2); cam = Camera(p, v, f, net, o); ex, te = 1.0, (1, 1, 1)
     if n == 'horloge': j = lisse(t / SP.D['horloge']); a = e.pose(a, k, [('cadran', cadran(t, SP.D['horloge']), .30 + .22 * j, 0)], .5); te = (1 + .16 * j, 1.0, 1 - .14 * j); ex = 1 + .35 * j
     if n == 'equipe': cl = t > T(4, 'Clap') - G['equipe'] - .05; q = t - (T(4, 'Clap') - G['equipe']); r = (.8 * math.sin(t * 2.6), -.05); a = e.pose(a, k, [('portable', DS.ecran_icone(taille=.27 * (1 + .25 * math.exp(-max(0, q) * 9))) if cl else masque(r, min(1, 1 - .97 * math.exp(-((t - 1.25) / .06) ** 2))), 1.5, 0)], .03)
     if n == 'salon': a = e.pose(a, k, [('portable', DS.yeux((0, 0), 1, 'content') if t < T(7, 'Et') - G['salon'] else DS.ecran_icone(), 1.6, 0)], .03)

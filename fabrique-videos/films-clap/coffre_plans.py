@@ -26,6 +26,6 @@ def salon(t): k = lisse(u(t, 'salon')); return (-2.9 + 1.9 * k, 4.4 + 1.0 * k, -
 CAM = {'entree': entree, 'note': note, 'serrures': serrures, **{f'gros{i}': gros(i) for i in range(4)}, 'horloge': horloge, 'equipe': equipe, 'ouverture': ouverture, 'salon': salon}
 def images(n):
     d = D.get(n) or DG[n]; N = int(round(d * 30)) + 6
-    if n.startswith('gros'): a = int(round(D['s' + n[-1]] * 30)); return sorted(set(range(0, a, 7)) | set(range(a, a + 11, 2)) | set(range(a + 11, N, 6)))
-    if n == 'ouverture': return list(range(0, 84, 3)) + list(range(84, N, 6))
-    return range(0, N, 6)
+    if n.startswith('gros'): a = int(round(D['s' + n[-1]] * 30)); return sorted(set(range(0, a, 12)) | set(range(a, a + 11, 3)) | set(range(a + 11, N + 11, 11)))
+    if n == 'ouverture': return list(range(0, 84, 6)) + list(range(84, N + 10, 10))
+    return range(0, N + 10, 10)

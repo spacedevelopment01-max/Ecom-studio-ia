@@ -57,20 +57,25 @@ def lire_exr(f):
 def trajets(s, anim, D, n):
     """pour chaque instant qui n'a pas été calculé : où se trouvait chaque point dans les deux images calculées qui l'entourent.
     On relit seulement la position et le numéro de l'objet (une passe très rapide) : l'image intermédiaire est ensuite reprise au point près."""
-    t0 = time.time(); K = sorted(int(f.stem) for f in D.glob('[0-9]*.exr') if f.stat().st_size > 1000); W_, H_ = 540, 960; s.render.resolution_percentage = 50; s.cycles.samples = 1; s.cycles.use_adaptive_sampling = False; s.cycles.use_denoising = False; s.cycles.max_bounces = 0; s.cycles.pixel_filter_type = 'BOX'; v = bpy.context.view_layer; v.use_pass_position = True; v.use_pass_object_index = True; s.render.image_settings.media_type = 'MULTI_LAYER_IMAGE'; s.render.image_settings.file_format = 'OPEN_EXR_MULTILAYER'; s.render.image_settings.color_depth = '32'; s.render.image_settings.exr_codec = 'NONE'
+    t0 = time.time(); K = sorted(int(f.stem) for f in D.glob('[0-9]*.exr') if f.stat().st_size > 1000); W_, H_ = 540, 960; s.render.resolution_percentage = 50; s.cycles.samples = 1; s.cycles.use_adaptive_sampling = False; s.cycles.use_denoising = False; s.cycles.max_bounces = 0; s.cycles.pixel_filter_type = 'BOX'; v = bpy.context.view_layer; v.use_pass_position = True; uni = bpy.data.materials.new('uni'); uni.use_nodes = True; N_ = uni.node_tree; N_.nodes.clear(); N_.links.new(N_.nodes.new('ShaderNodeEmission').outputs[0], N_.nodes.new('ShaderNodeOutputMaterial').inputs[0]); v.material_override = uni; [setattr(o, 'hide_render', True) for o in bpy.data.objects if o.type == 'LIGHT']; v.use_pass_object_index = True; s.render.image_settings.media_type = 'MULTI_LAYER_IMAGE'; s.render.image_settings.file_format = 'OPEN_EXR_MULTILAYER'; s.render.image_settings.color_depth = '32'; s.render.image_settings.exr_codec = 'NONE'
     O = [o for o in bpy.data.objects if o.type in ('MESH', 'CURVE', 'FONT')]; [setattr(o, 'pass_index', i + 1) for i, o in enumerate(O)]; tmp = str(TMP / 'passe.exr'); C = s.camera; s.cycles.use_animated_seed = False; J = {}
     def passe(i):
         anim(i / FPS); C.data.dof.use_dof = False; v.update(); s.render.filepath = tmp; bpy.ops.render.render(write_still=True); Q = lire_exr(tmp); po = np.stack([next(x for k, x in Q.items() if 'Position' in k and k.endswith('.' + z)) for z in 'XYZ'], -1); ix = next((x for k, x in Q.items() if 'Index' in k), None); assert ix is not None, list(Q); po = np.asarray(po, np.float32).reshape(H_, W_, 3); ix = np.rint(np.asarray(ix, np.float32).reshape(H_, W_, -1)[..., 0]).astype(np.int32)
         P = np.array(C.calc_matrix_camera(bpy.context.evaluated_depsgraph_get(), x=1080, y=1920) @ C.matrix_world.inverted()); T = np.stack([np.eye(4)] + [np.array(o.matrix_world) for o in O]); return po, ix, P, T
-    for k in K: _, ix, P, T = passe(k); J[k] = (ix, P, T)
+    def pur(ix):   # loin du bord d'un autre objet : là, l'image calculée n'est mêlée à rien
+        m = np.ones(ix.shape, bool)
+        for dy in range(-2, 3):
+            for dx in range(-2, 3): m &= np.roll(ix, (dy, dx), (0, 1)) == ix
+        return m
+    for k in K: _, ix, P, T = passe(k); J[k] = (ix, P, T, pur(ix))
     yy, xx = np.mgrid[0:H_, 0:W_]
     for i in range(n + 1):
         if i in J or i > K[-1]: continue
         a = max((k for k in K if k < i), default=K[0]); b = min(k for k in K if k > i); po, ix, _, T = passe(i); Ti = np.linalg.pinv(T); h = np.concatenate([po, np.ones((H_, W_, 1), np.float32)], 2).reshape(-1, 4); I = ix.reshape(-1); g = I > 0; r = {}
         for nom, k in (('a', a), ('b', b)):
-            ik, P, Tk = J[k]; M = (P @ Tk @ Ti).astype(np.float32); d = np.zeros((H_ * W_, 2), np.float32); q = np.einsum('nij,nj->ni', M[I[g]], h[g]); w = np.maximum(1e-6, q[:, 3]); X, Y = (q[:, 0] / w + 1) / 2 * W_ - .5, (1 - (q[:, 1] / w + 1) / 2) * H_ - .5; d[g, 0] = X - xx.reshape(-1)[g]; d[g, 1] = Y - yy.reshape(-1)[g]; u = np.zeros(H_ * W_, bool); XI, YI = np.clip(np.rint(X), 0, W_ - 1).astype(int), np.clip(np.rint(Y), 0, H_ - 1).astype(int); ok = np.zeros(g.sum(), bool)
+            ik, P, Tk, pk = J[k]; M = (P @ Tk @ Ti).astype(np.float32); d = np.zeros((H_ * W_, 2), np.float32); q = np.einsum('nij,nj->ni', M[I[g]], h[g]); w = np.maximum(1e-6, q[:, 3]); X, Y = (q[:, 0] / w + 1) / 2 * W_ - .5, (1 - (q[:, 1] / w + 1) / 2) * H_ - .5; d[g, 0] = X - xx.reshape(-1)[g]; d[g, 1] = Y - yy.reshape(-1)[g]; u = np.zeros(H_ * W_, bool); XI, YI = np.clip(np.rint(X), 0, W_ - 1).astype(int), np.clip(np.rint(Y), 0, H_ - 1).astype(int); ok = np.zeros(g.sum(), bool)
             for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)): ok |= ik[np.clip(YI + dy, 0, H_ - 1), np.clip(XI + dx, 0, W_ - 1)] == I[g]
-            u[g] = ok & (X > -1) & (X < W_) & (Y > -1) & (Y < H_); r['d' + nom] = np.clip(d * 32, -32000, 32000).astype(np.int16).reshape(H_, W_, 2); r['v' + nom] = np.packbits(u.reshape(H_, W_))
+            dd = (X > -1) & (X < W_) & (Y > -1) & (Y < H_); u[g] = ok & dd; w = np.zeros(H_ * W_, bool); w[g] = dd & (ik[YI, XI] == I[g]) & pk[YI, XI]; r['p' + nom] = np.packbits(w.reshape(H_, W_)); r['d' + nom] = np.clip(d * 32, -32000, 32000).astype(np.int16).reshape(H_, W_, 2); r['v' + nom] = np.packbits(u.reshape(H_, W_))
         np.savez_compressed(D / f't-{i:04d}.npz', g=np.packbits(g.reshape(H_, W_)), a=a, b=b, **r)
     print('trajets', len(K), 'repères', round(time.time() - t0, 1), 's', flush=True)
 def lancer(prises, detoure=False):
