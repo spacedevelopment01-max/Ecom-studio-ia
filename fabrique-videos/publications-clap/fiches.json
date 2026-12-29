@@ -130,6 +130,11 @@
     "T(3,'porte')",
     "bruitages/porte-grince/porte-grince-1.mp3",
     0.5
+   ],
+   [
+    "T(5)+.4",
+    "bruitages/claque/claque-1.mp3",
+    0.5
    ]
   ]
  },

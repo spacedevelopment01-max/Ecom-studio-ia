@@ -7,11 +7,11 @@ import {media, useT} from '../formats/base';
 import {Adresse, Ordi, monte} from './style/commun';
 
 /** un plan de la chambre en 3D, qui avance doucement vers `vers` */
-const Nuit: React.FC<{src: string; depart?: number; vit?: number; z?: [number, number]; vers?: string; duree?: number; allume?: number}> = ({src, depart = 0, vit = 1, z = [1, 1.08], vers = '50% 50%', duree = 4, allume}) => {
+const Nuit: React.FC<{src: string; depart?: number; vit?: number; z?: [number, number]; vers?: string; duree?: number; allume?: number; mots?: string}> = ({src, depart = 0, vit = 1, z = [1, 1.08], vers = '50% 50%', duree = 4, allume, mots}) => {
 	const t = useT(), film = (f: string, o = 1) => <OffthreadVideo src={media(f)} muted startFrom={Math.round(depart * 30)} playbackRate={vit} style={{position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: o}} />;
 	// l'écran s'allume : il grésille deux fois, puis reste allumé
 	const u = allume === undefined ? 0 : t - allume, feu = u < 0 ? 0 : u < 0.07 ? 0.8 : u < 0.16 ? 0.1 : u < 0.24 ? 1 : u < 0.31 ? 0.25 : 1;
-	return <><div style={{position: 'absolute', inset: 0, transformOrigin: vers, transform: `scale(${(z[0] + (z[1] - z[0]) * Math.min(1, t / duree)).toFixed(4)})`}}>{film(src)}{allume !== undefined && film('medias/nuit-chambre.mp4', feu)}</div><SousTitresPeur /></>;
+	return <><div style={{position: 'absolute', inset: 0, transformOrigin: vers, transform: `scale(${(z[0] + (z[1] - z[0]) * Math.min(1, t / duree)).toFixed(4)})`}}>{film(src)}{allume !== undefined && film('medias/nuit-chambre.mp4', feu)}</div><SousTitresPeur couleur={mots} /></>;
 };
 /** la porte qui s'ouvre dans le noir : un trait de lumière, puis la lumière tombe sur le sol */
 const Porte: React.FC<{pas: number[]; ouvre: number}> = ({pas, ouvre}) => {
@@ -39,16 +39,22 @@ const Porte: React.FC<{pas: number[]; ouvre: number}> = ({pas, ouvre}) => {
 		</div>
 	);
 };
-const Lune: React.FC<{children?: React.ReactNode}> = ({children}) => <><div style={{position: 'absolute', inset: 0, transformOrigin: '50% 0', transform: 'scale(1.2)'}}><PlanPeur lune={{x: 770, y: 195, r: 54}} ambiance={null} zoom={[[0, 1.32], [4, 1.36]]} vers={[540, 0]} /></div>{children}</>;
+const Lune: React.FC<{children?: React.ReactNode}> = ({children}) => <><div style={{position: 'absolute', inset: 0, transformOrigin: '50% 0', transform: 'scale(1.2)'}}><PlanPeur lune={{x: 770, y: 195, r: 54}} ambiance={null} sousTitres={false} zoom={[[0, 1.32], [4, 1.36]]} vers={[540, 0]} /></div>{children}<SousTitresPeur /></>;
 
 export const PLANS: [number, number, React.FC][] = [
-	[0, T(0,'Et')-.12, () => <Nuit src="medias/nuit-chambre.mp4" vit={1.1} z={[1.12, 1.3]} vers="42% 66%" duree={3} />],
-	[T(0,'Et')-.12, T(1)-.1, () => <Nuit src="medias/nuit-eteint.mp4" depart={3.7} vit={1.15} z={[1, 1.03]} allume={R(0,'allumer')} />],
-	[T(1)-.1, T(2)-.1, () => <Nuit src="medias/nuit-ecrit.mp4" vit={0.8} z={[1.75, 2]} vers="46% 88%" duree={3} />],
-	[T(2)-.1, T(3)-.1, () => <Nuit src="medias/nuit-raconte.mp4" vit={0.8} z={[1.1, 1.25]} vers="50% 56%" />],
+	[0, T(0,'Et')-.12, () => <Nuit src="medias/nuit-eteint.mp4" depart={0.3} z={[1.12, 1.24]} vers="42% 66%" duree={1.6} />],
+	[T(0,'Et')-.12, T(1)-.1, () => <Nuit src="medias/nuit-eteint.mp4" depart={2.95} vit={1.12} z={[1, 1.03]} allume={R(0,'allumer')} />],
+	[T(1)-.1, T(2)-.1, () => <Nuit src="medias/nuit-ecrit.mp4" vit={0.62} z={[1.7, 1.95]} vers="46% 88%" duree={2.4} />],
+	[T(2)-.1, T(3)-.1, () => <Nuit src="medias/nuit-raconte.mp4" z={[1.1, 1.25]} vers="50% 56%" />],
 	[T(3)-.1, T(4)-.08, () => <Porte pas={[R(3,'Un')+.1, R(3,'Deux')+.1]} ouvre={R(3,'pousses')} />],
-	[T(4)-.08, T(5)-.1, () => <Lune><Ordi y={400} l={960} t0={-0.6} vues={[[0, 'medias/p-fini.jpg', 1180, 700, 1000]]} /></Lune>],
-	[T(5)-.1, T(6)-.1, () => <Lune><Ordi y={400} l={960} t0={-1} vues={[[0, 'medias/p-idee-1.jpg', 0, 700, 1240], [R(5,'idée')-.1, 'medias/p-idee-3.jpg', 0, 700, 1240], [R(5,'écrit')-.1, 'medias/p-idee-4.jpg', 0, 700, 1240], [R(5,'voix')-.1, 'medias/p-voix-2.jpg', 300, 700, 1240], [R(5,'monte')-.1, 'medias/p-monter-2.jpg', 650, 700, 1240]]} /></Lune>],
-	[T(6)-.1, T(7)-.1, () => <Lune><Ordi y={400} l={960} t0={-1} vues={[[0, 'medias/p-fini.jpg', 1180, 700, 1000]]} /><Adresse t0={0} y={1150} /></Lune>],
-	[T(7)-.1, T(8)+1.7, () => <Nuit src="medias/nuit-chambre.mp4" vit={0.9} z={[1.3, 1.12]} vers="42% 66%" />],
+	[T(4)-.08, T(4,'et')-.05, () => <Nuit src="medias/nuit-chambre.mp4" depart={5} vit={0.8} z={[1.25, 1.7]} vers="42% 60%" duree={1.4} />],
+	[T(4,'et')-.05, T(5)-.1, () => <Lune><Ordi y={400} l={960} t0={-0.35} vues={[[0, 'medias/p-fini.jpg', 1180, 700, 1000]]} /></Lune>],
+	// la chute : un grand coup de clap, en pleine lumière
+	[T(5)-.1, T(5,'nuit')-.3, () => <Nuit src="medias/nuit-clap.mp4" vit={1.5} z={[1.15, 1.2]} vers="50% 45%" duree={1} mots="#fff" />],
+	[T(5,'nuit')-.3, T(5,'écrit')-.12, () => <Nuit src="medias/nuit-cherche.mp4" vit={1.25} z={[1, 1.05]} />],
+	[T(5,'écrit')-.12, T(5,'fait')-.19, () => <Nuit src="medias/nuit-ecrit.mp4" depart={0.6} z={[1, 1.06]} duree={0.8} />],
+	[T(5,'fait')-.19, T(5,'et')-.04, () => <Nuit src="medias/nuit-raconte.mp4" depart={1.6} z={[1, 1.05]} duree={0.6} />],
+	[T(5,'et')-.04, T(6,'ça')-.1, () => <Nuit src="medias/nuit-monte.mp4" depart={0.9} vit={1.06} z={[1, 1]} />],
+	[T(6,'ça')-.1, T(7)-.1, () => <Lune><Ordi y={400} l={960} t0={-1} vues={[[0, 'medias/p-fini.jpg', 1180, 700, 1000]]} /><Adresse t0={0} y={1150} /></Lune>],
+	[T(7)-.1, T(8)+1.7, () => <Nuit src="medias/nuit-chambre.mp4" depart={0.2} vit={0.8} z={[1.3, 1.12]} vers="42% 66%" />],
 ];
