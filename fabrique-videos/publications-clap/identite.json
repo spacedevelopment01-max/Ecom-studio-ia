@@ -1,0 +1,7 @@
+{
+ "version": 1, "humeur": "vive", "palette": "clap", "police": "bricolage",
+ "titre": {"fichier": "polices/Bricolage-800.ttf", "graisse": "800", "nom": "Bricolage Grotesque"},
+ "fonds": [["#14121f", "#2c2650", "#ffd42e"], ["#0c1f33", "#17507e", "#ffd42e"], ["#2a0d1c", "#7a1f46", "#ffd42e"]],
+ "accent": "#ffd42e", "sur_accent": "#17130a", "etiquette": "pilule", "motif": "aucun", "coins": 30,
+ "sous_titres": {"dit": "#ffd42e", "police": "bricolage"}, "matiere": "pate"
+}

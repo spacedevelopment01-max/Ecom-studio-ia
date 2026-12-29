@@ -16,7 +16,7 @@ niveau = lambda x: np.sqrt(np.mean(x[np.abs(x) > .01] ** 2) + 1e-12)
 v = lire(A[2]); voix = np.zeros(N)
 for p in P: pose(voix, rampe(filtre(v[int(p['de'] * SR):int(p['a'] * SR)], f"atempo={R['vitesse']}") if R['vitesse'] != 1 else v[int(p['de'] * SR):int(p['a'] * SR)]), p['debut'])
 voix = filtre(piece(voix, .30), 'highpass=f=105,equalizer=f=420:t=q:w=1:g=1.5,equalizer=f=3000:t=q:w=1.1:g=3,lowpass=f=12500,acompressor=threshold=0.09:ratio=3.2:attack=4:release=90:makeup=2.2'); voix = voix[:N] * (.115 / niveau(voix))
-br = lambda n: (lambda x: x / (np.abs(x).max() + 1e-9))(lire(BR / f"{n.rsplit('-', 1)[0]}/{n}.mp3")); bruit = np.zeros(N)
+br = lambda n: (lambda x: x / (np.abs(x).max() + 1e-9))(lire(BR / (f"{n}.mp3" if '/' in n else f"{n.rsplit('-', 1)[0]}/{n}.mp3"))); bruit = np.zeros(N)
 S_ = R.get('sons')   # la liste des petits bruits d'une autre vidéo (plan.py) ; sinon, ceux de la première
 for n, t, vol, de, dur in S_ or []: q = br(n)[int(de * SR):]; pose(bruit, rampe(q[:int(dur * SR)] if dur else q, .004, .03), t, vol)
 if S_ is None:

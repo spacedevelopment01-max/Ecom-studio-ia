@@ -1,0 +1,108 @@
+{
+ "p-objet": {
+  "voix": "dix-p-objet",
+  "fin": 1.5,
+  "config": {
+   "couverture": 0.8,
+   "sousTitres": "aucun",
+   "style": "objets",
+   "sujet": "astuces",
+   "musique": {
+    "fichier": "composee",
+    "ambiance": "comique",
+    "volume": 0.13
+   }
+  },
+  "sons": []
+ },
+ "p-vraifaux": {
+  "voix": "dix-p-vraifaux2",
+  "fin": 1.7,
+  "config": {
+   "couverture": 0.8,
+   "sousTitres": "bas",
+   "style": "vraifaux",
+   "sujet": "astuces",
+   "musique": {
+    "fichier": "composee",
+    "ambiance": "jeu",
+    "volume": 0.13
+   },
+   "passages": "aucun"
+  },
+  "sons": [
+   [
+    "T(2)-.05",
+    "bruitages/bonne-reponse/bonne-reponse-1.mp3",
+    0.35
+   ],
+   [
+    "T(4)-.05",
+    "bruitages/mauvaise-reponse/mauvaise-reponse-1.mp3",
+    0.3
+   ],
+   [
+    "T(6)-.05",
+    "bruitages/mauvaise-reponse/mauvaise-reponse-1.mp3",
+    0.3
+   ]
+  ]
+ },
+ "p-etapes": {
+  "voix": "dix-p-etapes",
+  "fin": 1.7,
+  "config": {
+   "couverture": 0.9,
+   "sousTitres": "aucun",
+   "style": "motion",
+   "sujet": "cinema",
+   "musique": {
+    "fichier": "composee",
+    "ambiance": "energique",
+    "volume": 0.13
+   }
+  },
+  "sons": []
+ },
+ "p-top": {
+  "voix": "dix-p-top",
+  "fin": 1.7,
+  "config": {
+   "couverture": 0.8,
+   "sousTitres": "bas",
+   "style": "top",
+   "sujet": "astuces",
+   "musique": {
+    "fichier": "composee",
+    "ambiance": "epique",
+    "volume": 0.13
+   },
+   "passages": "aucun"
+  },
+  "sons": [
+   [
+    "T(3)+1.05",
+    "bruitages/lame-tranche/lame-tranche-1.mp3",
+    0.25,
+    2.2
+   ]
+  ]
+ },
+ "p-sms": {
+  "voix": "dix-p-sms",
+  "fin": 2.2,
+  "config": {
+   "couverture": 1.0,
+   "sousTitres": "aucun",
+   "style": "sms",
+   "sujet": "cinema",
+   "musique": {
+    "fichier": "composee",
+    "ambiance": "comique",
+    "volume": 0.1
+   },
+   "passages": "aucun"
+  },
+  "sons": []
+ }
+}
