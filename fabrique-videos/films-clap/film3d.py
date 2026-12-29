@@ -71,7 +71,10 @@ def trajets(s, anim, D, n):
     yy, xx = np.mgrid[0:H_, 0:W_]
     for i in range(n + 1):
         if i in J or i > K[-1]: continue
-        a = max((k for k in K if k < i), default=K[0]); b = min(k for k in K if k > i); po, ix, _, T = passe(i); Ti = np.linalg.pinv(T); h = np.concatenate([po, np.ones((H_, W_, 1), np.float32)], 2).reshape(-1, 4); I = ix.reshape(-1); g = I > 0; r = {}
+        a = max((k for k in K if k < i), default=K[0]); b = min(k for k in K if k > i); po, ix, _, T = passe(i); Ti = np.linalg.pinv(T); I = ix.reshape(-1); po = po.reshape(-1, 3).copy()
+        for j, o in enumerate(O):   # un sol mouillé : ce qu'on y voit est un reflet, plus loin que le sol lui-même
+            if 'miroir' in o: q = I == j + 1; v_ = po[q] - np.array(C.matrix_world.translation, np.float32); po[q] += v_ / (np.linalg.norm(v_, axis=1, keepdims=True) + 1e-6) * o['miroir']
+        h = np.concatenate([po, np.ones((H_ * W_, 1), np.float32)], 1); g = I > 0; r = {}
         for nom, k in (('a', a), ('b', b)):
             ik, P, Tk, pk = J[k]; M = (P @ Tk @ Ti).astype(np.float32); d = np.zeros((H_ * W_, 2), np.float32); q = np.einsum('nij,nj->ni', M[I[g]], h[g]); w = np.maximum(1e-6, q[:, 3]); X, Y = (q[:, 0] / w + 1) / 2 * W_ - .5, (1 - (q[:, 1] / w + 1) / 2) * H_ - .5; d[g, 0] = X - xx.reshape(-1)[g]; d[g, 1] = Y - yy.reshape(-1)[g]; u = np.zeros(H_ * W_, bool); XI, YI = np.clip(np.rint(X), 0, W_ - 1).astype(int), np.clip(np.rint(Y), 0, H_ - 1).astype(int); ok = np.zeros(g.sum(), bool)
             for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)): ok |= ik[np.clip(YI + dy, 0, H_ - 1), np.clip(XI + dx, 0, W_ - 1)] == I[g]

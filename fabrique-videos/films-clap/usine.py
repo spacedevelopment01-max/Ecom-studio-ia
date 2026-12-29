@@ -75,7 +75,7 @@ def bete(ouverture=106, icone=False):
     for o in T_: o.data.materials.clear(); o.data.materials.append(tm)
     L_ = 'AZERTYUIOP'; bpy.context.view_layer.update(); w = 2.66 / 13
     for i, q in enumerate(L_): o = mot(q, 'Oswald', .0006, 0, .060); o.data.materials.append(emission('l', '#ffe2b0', 1.6)); o.rotation_euler = (0, 0, 0); r = T_[14 * 2 + i + 1]; B = [v.co for v in r.data.vertices]; o.location = (sum(b.x for b in B) / 8, sum(b.y for b in B) / 8, .1352)
-    s = plan(60, 40, 0, 8, 0, m=matiere('bureau', '#1a2350', .32, vernis=.3, bosse=(60, .05))); aire(-4, -3, 5, 190, 2.5, '#7d9bff', (0, 0, .3)); aire(4, 4, 4, 220, 3, '#6f8cff', (0, 0, .4)); aire(2.5, -4, 3, 60, 2, '#ffc27a', (0, 0, .2)); return p, T_
+    s = plan(60, 40, 0, 8, 0, m=matiere('bureau', '#1a2350', .32, vernis=.3, bosse=(60, .05))); s['miroir'] = 3.0; aire(-4, -3, 5, 190, 2.5, '#7d9bff', (0, 0, .3)); aire(4, 4, 4, 220, 3, '#6f8cff', (0, 0, .4)); aire(2.5, -4, 3, 60, 2, '#ffc27a', (0, 0, .2)); return p, T_
 def clavier():
     p, T_ = bete(112); c = camera(0, -3, 1)
     def a(t):

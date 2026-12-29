@@ -23,7 +23,7 @@ def fusee():
 Z0 = 1.35
 def pas_de_tir(bras=0.0, force=1.0):
     """la nuit étoilée, le béton, la tour rouge et ses projecteurs"""
-    lieu('rogland_clear_night', FP_REGARD, .8, '4k', 0); s = plan(160, 160, 0, 30, 0, m=texture('asphalt_02', '2k', 16, rug=.45, teinte='#79829a')); tube(5.4, .7, 0, 0, .35, 'beton', b=.10, c=96); tube(2.3, .16, 0, 0, .72, 'sombre', b=.04, c=72); [bloc(.9, .34, .03, 4.7 * math.cos(a), 4.7 * math.sin(a), .70, 'jaune' if i % 2 else 'noir', .02, .005, rz=math.degrees(a) + 90) for i, a in enumerate([2 * math.pi * k / 32 for k in range(32)])]; [bloc(.34, .34, .62, x, y, .72, 'acier', .05, .03) for x in (-1.60, 1.60) for y in (-.25, .85)]
+    lieu('rogland_clear_night', FP_REGARD, .8, '4k', 0); s = plan(160, 160, 0, 30, 0, m=texture('asphalt_02', '2k', 16, rug=.45, teinte='#79829a')); s['miroir'] = 6.0; tube(5.4, .7, 0, 0, .35, 'beton', b=.10, c=96); tube(2.3, .16, 0, 0, .72, 'sombre', b=.04, c=72); [bloc(.9, .34, .03, 4.7 * math.cos(a), 4.7 * math.sin(a), .70, 'jaune' if i % 2 else 'noir', .02, .005, rz=math.degrees(a) + 90) for i, a in enumerate([2 * math.pi * k / 32 for k in range(32)])]; [bloc(.34, .34, .62, x, y, .72, 'acier', .05, .03) for x in (-1.60, 1.60) for y in (-.25, .85)]
     X, Y, w, h = 4.7, 1.8, 1.7, 14.5; A = [(X + a * w / 2, Y + b * w / 2) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; [barre((x, y, 0), (x, y, h), .085, 'rouge') for x, y in A]; n = 9
     for i in range(n):
         z0, z1 = h * i / n, h * (i + 1) / n
@@ -80,7 +80,7 @@ def casque_audio(p):
 def portable(icone=False):
     p, m, e = ordinateur(None, 104); im = Image.new('RGB', (480, 300), '#070a16'); d = ImageDraw.Draw(im); [d.ellipse([x - 52, 92, x + 52, 208], fill='#ffc21f') for x in (150, 330)]; f = TMP / 'yf.png'; im.save(f); ecran_suivi('portable', e, f, 1.6); bpy.context.view_layer.update(); q = vide(0, .92, 1.42, rx=-14); casque_audio(q); q.parent = p; return p
 def ecran():
-    poste(); s = plan(60, 30, 0, -5, 0, m=matiere('pupitre', '#222c52', .28, vernis=.4, bosse=(60, .05))); p = portable(); c = camera(0, -8, 3); bloc(1.0, .8, .10, 2.5, -.8, 0, 'sombre', .1, .03); return lambda t: cadrer(c, 'ecran', t)
+    poste(); s = plan(60, 30, 0, -5, 0, m=matiere('pupitre', '#222c52', .28, vernis=.4, bosse=(60, .05))); s['miroir'] = 3.0; p = portable(); c = camera(0, -8, 3); bloc(1.0, .8, .10, 2.5, -.8, 0, 'sombre', .1, .03); return lambda t: cadrer(c, 'ecran', t)
 def pointeur():
     """la flèche de la souris, en vrai volume : c'est toi"""
     P = [(0, 0), (0, -1.62), (.37, -1.27), (.62, -1.86), (.88, -1.75), (.63, -1.17), (1.14, -1.13)]; p = vide(); O = []
@@ -89,7 +89,7 @@ def pointeur():
     attacher(O, p); return p
 def choix():
     """deux gros boutons : le thème, le style. C'est tout ce que tu choisis"""
-    poste(1.1); s = plan(40, 40, 0, 3, 0, m=ma('nuit')); bloc(6.3, 4.4, .42, 0, .1, 0, 'sombre', .4, .12); B = []
+    poste(1.1); s = plan(40, 40, 0, 3, 0, m=ma('nuit')); s['miroir'] = 3.0; bloc(6.3, 4.4, .42, 0, .1, 0, 'sombre', .4, .12); B = []
     for x, nom, m in ((-1.5, 'THÈME', 'jaune'), (1.5, 'STYLE', 'rouge')):
         tube(1.12, .22, x, .55, .50, 'acier', b=.06, c=72); b = tournee([(0, .62), (.35, .60), (.68, .52), (.88, .36), (.93, .16), (.93, 0)], m, 72); b.location = (x, .55, .52); B.append(b); w = mot(nom, 'Oswald', .012, .004, .74); w.data.materials.append(ma('gravure')); w.rotation_euler = (0, 0, 0); w.location = (x, -1.28, .435)
     f = pointeur(); f.scale = (1.15, 1.15, 1.15); c = camera(0, -8, 4)
@@ -100,7 +100,7 @@ def choix():
     return a
 def base():
     """le poste, après : une tasse bien chaude, et le portable tout content"""
-    poste(1.1); s = plan(60, 30, 0, -5, 0, m=matiere('pupitre', '#222c52', .28, vernis=.4, bosse=(60, .05))); p = portable(); p.location = (.55, 1.4, 0); p.rotation_euler.z = R(-10); t = tournee([(0, .06), (.60, .06), (.66, .02), (.70, .06), (.72, .3), (.74, 1.45), (.72, 1.50), (.68, 1.48), (.66, 1.40), (.64, .2), (0, .16)], 'blanc', 96); t.location = (-1.05, -1.35, 0); t.scale = (.95, .95, .95); h = brut(tore(.40, .085), ma('blanc')); h.rotation_euler.x = R(90); h.location = (-1.92, -1.35, .75); h.scale = (.85, 1, 1); ca = brut(cylindre(.63, .02, 0, 48), matiere('cafe', '#2a1408', .1)); ca.location = (-1.05, -1.35, 1.24)
+    poste(1.1); s = plan(60, 30, 0, -5, 0, m=matiere('pupitre', '#222c52', .28, vernis=.4, bosse=(60, .05))); s['miroir'] = 3.0; p = portable(); p.location = (.55, 1.4, 0); p.rotation_euler.z = R(-10); t = tournee([(0, .06), (.60, .06), (.66, .02), (.70, .06), (.72, .3), (.74, 1.45), (.72, 1.50), (.68, 1.48), (.66, 1.40), (.64, .2), (0, .16)], 'blanc', 96); t.location = (-1.05, -1.35, 0); t.scale = (.95, .95, .95); h = brut(tore(.40, .085), ma('blanc')); h.rotation_euler.x = R(90); h.location = (-1.92, -1.35, .75); h.scale = (.85, 1, 1); ca = brut(cylindre(.63, .02, 0, 48), matiere('cafe', '#2a1408', .1)); ca.location = (-1.05, -1.35, 1.24)
     cu = mot('COMMANDANT', 'Oswald', .0, .0, .335); me = bpy.data.meshes.new_from_object(cu.evaluated_get(bpy.context.evaluated_depsgraph_get())); cu.hide_render = True; bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.triangulate(bm, faces=bm.faces); bmesh.ops.subdivide_edges(bm, edges=[e for e in bm.edges if e.calc_length() > .12], cuts=2); bm.to_mesh(me); bm.free(); r = .712
     for v in me.vertices: x, z = v.co.x, v.co.y; a = x / r; v.co = (r * math.sin(a), -r * math.cos(a), z)
     o = objet('txt', me, matiere('encre', '#d3202f', .4)); o.location = (-1.05, -1.35, .78); o.rotation_euler.z = R(12); c = camera(0, -8, 3); return lambda t: cadrer(c, 'base', t)

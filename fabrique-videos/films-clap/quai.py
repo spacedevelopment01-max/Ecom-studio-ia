@@ -23,7 +23,8 @@ def valise(x, y, rz=0):
     h = brut(tore(.36, .065), n); h.rotation_euler.x = R(90); h.scale = (1, .8, 1); h.location = (0, 0, 2.02); O.append(h); ti = arrondi(.62, .38, .02, .06, .006, matiere('carton', '#f3e3bd', .8)); ti.rotation_euler = (R(90), R(14), 0); ti.location = (.35, -.53, 1.62); O.append(ti); attacher(O, p); return p
 def quai(regard=112, force=1.0):
     """le bord du quai mouillé ; derrière, la vraie gare photographiée de nuit"""
-    lieu('dresden_station_night', regard, 1.1 * force, '4k', 0); m = texture('asphalt_02', '2k', 9, rug=.22, teinte='#59606c'); s = plan(80, 26, 0, -2.0, 0, m=m); b = arrondi(80, 1.3, .5, .05, .05, matiere('bord', '#c9ccd2', .3, bosse=(40, .12))); b.location = (0, 11.6, -.44); j = plan(80, .55, 0, 10.2, .012, m=matiere('ligne', '#f3c21b', .35))
+    lieu('dresden_station_night', regard, 1.1 * force, '4k', 0); m = texture('asphalt_02', '2k', .1, rug=.22, teinte='#59606c', projection='OBJET'); next(x for x in m.node_tree.nodes if x.type == 'MAPPING').inputs['Location'].default_value = (.5, .65, 0);   # les raccords du sol tombent hors de l'image
+    s = plan(80, 26, 0, -2.0, 0, m=m); s['miroir'] = 6.0; b = arrondi(80, 1.3, .5, .05, .05, matiere('bord', '#c9ccd2', .3, bosse=(40, .12))); b.location = (0, 11.6, -.44); j = plan(80, .55, 0, 10.2, .012, m=matiere('ligne', '#f3c21b', .35))
     aire(-7, -5, 11, 520 * force, 2.2, '#ffd6a1', (0, 0, 1)); aire(8, 6, 10, 480 * force, 2.5, '#9fc0ff', (0, 0, 1.5)); aire(-3, 9, 7, 260 * force, 2, '#ffcf8f', (0, 0, 2))
 def cadrer(c, nom, t): p, v, f, net, o = QP.CAM[nom](t); viser(c, p, v, f, net, o)
 def scene(nom, rz=-8, ticket=False):
