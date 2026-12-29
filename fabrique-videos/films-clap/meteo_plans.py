@@ -4,7 +4,7 @@ from multiplan_c import cles, lisse, sortie, borne
 from temps_film import Montage
 T = Montage(os.path.join(os.environ['VOIX'], 'dix-f-meteo'), [.45, .22, .25, .25, .32, .35, .40], 1.7, [(4, "L'idée", .28), (6, 'Une', .22)])
 D = T.coupes([('titre', 0), ('lundi', T(1) - .12), ('mercredi', T(2) - .12), ('dimanche', T(3) - .12), ('clap', T(4) - .14), ('arc', T(4, "L'idée") - .16), ('paie', T(5) - .14), ('pluie', T(6) - .14)]); G = T.G
-VUS = [T(4, m) - G['arc'] - .04 for m in ("L'idée", 'texte', 'voix', 'montage')]; TOMBE = T(6, 'Une') - G['pluie'] - .15
+VUS = [T(4, m) - G['arc'] - .04 for m in ("L'idée", 'texte', 'voix', 'montage')]; TOMBE = T(6, 'Une') - G['pluie'] - .45
 def u(t, n): return t / D[n]
 REGARD = 60
 def titre(t): k = sortie(u(t, 'titre'), 2); return (-2.0 + 1.8 * k, -11.6 + 1.7 * k, 1.6 + .6 * k), (0, 0, 2.95), 38, 11.6 - 1.7 * k, 4

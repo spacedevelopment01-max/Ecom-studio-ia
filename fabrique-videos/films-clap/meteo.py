@@ -155,7 +155,7 @@ def pluie():
         P.append((o, x, y, r.uniform(0, 1.15), r.uniform(-28, 28), r.uniform(-22, 22), r.uniform(-1, 1)))
     def a(t):
         cadrer(c, 'pluie', t); p.location.z = .05 * math.sin(t * 1.7); u.rotation_euler = (0, R(3 * math.sin(t * 3)), t * .3)
-        for o, x, y, d, rx, rz, w in P: s = t - MP.TOMBE - d * 1.5; v = 6.4; o.location = (x, y, 9.5 - v * max(0, s)); o.rotation_euler = (R(rx * .6 + 20 * w * s), R(rz), R(rx + 25 * w * s)); 
+        for o, x, y, d, rx, rz, w in P: s = t - MP.TOMBE - d * 1.5; v = 8.4; o.location = (x, y, 4.6 + .86 * (11.9 + y) - v * max(0, s)); o.rotation_euler = (R(rx * .6 + 20 * w * s), R(rz), R(rx + 25 * w * s)); 
     return a
 PRISES = {n: (globals()[n], MP.D[n], MP.images(n)) for n in MP.D}
 if __name__ == '__main__': lancer(PRISES, detoure=True)
