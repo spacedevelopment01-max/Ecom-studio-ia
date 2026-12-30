@@ -147,6 +147,9 @@ d'eux ne doit se retrouver dans une consigne envoyée à l'IA ni peser sur une d
   les future montage de vidéo pour avoir les meilleurs possible ») : la gêne ou la promesse comprise en 2 secondes, aucune
   image vide ni geste d'attente au début, aucun blanc, une image qui change toutes les 2 à 3 secondes, un seul sujet, une
   preuve vraie. Avant l'envoi : `python3 fabrique-videos/controle_retention.py <vidéo>`.
+- **Vidéos : de l'énergie, et jamais de bruit de vent** (30 décembre 2026 : « tes bruits de vent à chaque animation c'est
+  horrible », « ça doit bouger 100 fois plus », « Ça doit vraiment donner envie de regarder ») : aucun souffle ni montée sur
+  les animations, tout calé sur les temps d'une musique rapide, une caméra qui ne s'arrête jamais, des visuels poussés loin.
 - **Les vidéos se traitent en dernier.**
 
 ## Règles du produit
