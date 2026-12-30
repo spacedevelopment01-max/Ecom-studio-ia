@@ -13,7 +13,7 @@ q = np.arange(int(.42 * SR)) / SR; h = np.zeros((2, len(q)))   # la pièce : le 
 for c in range(2):
     for t, g in ((0, 1.0), (.0011 + .0002 * c, .34), (.0037 + .0006 * c, -.24), (.0083 - .0009 * c, .20), (.0146 + .0012 * c, .15), (.0229, -.11), (.0341 + .002 * c, .08)): h[c, int(t * SR)] += g
     z = rng.normal(0, 1, len(q)); z = np.convolve(z, np.ones(4) / 4, 'same'); h[c] += z * np.exp(-q / .085) * .030 * (q > .012)
-b = convolue(b, h); t = np.arange(N) / SR; d = np.zeros((2, N)); pose(d, net, T0, 1.0); b = b * .72 + d * .42   # un vrai haut-parleur d'ordinateur, mais la batterie garde son coup
+b = convolue(b, h); t = np.arange(N) / SR; d = np.zeros((2, N)); pose(d, net, T0, 1.0); b = b * G_.get('piece', .72) + d * G_.get('direct', .42)   # un vrai haut-parleur d'ordinateur, mais la batterie garde son coup
 prox = np.interp(t, *G_.get('proche', ([0, .9, 2.3, 6, 6.35, 28, 37.45, 38.1, 54.4, 60.2, 61.5, 62.5], [.84, .96, 1, .98, 1.05, .98, 1.04, .97, 1.04, .96, .84, .72]))); b *= prox * (1 + .02 * np.sin(6.283 * .23 * t))   # plus près, plus fort
 def bruit(n): f = next(iter(sorted(BR.rglob(n + '.mp3')) + sorted(BR.rglob(n + '.wav')))); x = lire(f); return x / (np.abs(x).max() + 1e-9)
 k = np.zeros((2, N)); _ = 0 if T0 <= 0 else pose(k, bruit('souris-1'), T0 - .03, .20)
