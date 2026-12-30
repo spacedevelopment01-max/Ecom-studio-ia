@@ -4,8 +4,8 @@ import numpy as np, son
 from son import S, lire, pose
 from bruit import *
 T = 60 / 176; b_ = lambda n: n * T; TM, T0 = .34103, .1377; son.FIN = 76 * T; son.N = int(son.FIN * S)
-son.PH = [('w6', 'Choisis une carte', .03, 1.45), ('w6', 'Une seule', b_(6) + .02, .92), ('w6', 'Et retiens', b_(9) + .02, 1.3), ('w6', "C'est bon", b_(16) + .02, .85), ('w6', 'Regarde', b_(19) + .02, 1.0), ('w6', 'Ta carte a', b_(24) + .02, 1.5), ('w6', "Elle n'est", b_(29.4) + .02, 1.12), ('w6', 'Eh bien', b_(33) + .02, 1.62, dict(plus=1)), ('w6', 'Avec Clap', b_(38), 1.5, dict(plus=1)), ('w6', 'Tu choisis un thème', b_(43) + .02, 1.25), ('w6', 'tu choisis un style', b_(47) + .02, 1.25),
-	('w6', 'et hop', b_(51) + .02, .95), ('w6', "L'idée", b_(54) + .01, .64), ('w6', 'La voix', b_(56) + .01, .64), ('w6', 'Les images', b_(58) + .01, .64), ('w6', 'La musique', b_(60) + .01, .66), ('w6', 'Et tu le paies', b_(62) + .02, 1.62), ('w6', 'Alors', b_(69), 1.9, dict(plus=1))]
+son.PH = [('w6', 'Choisis une carte', .03, 1.45), ('w6', 'Une seule', b_(6) + .02, .92), ('w6', 'Et retiens', b_(9) + .02, 1.3), ('w6', "C'est bon", b_(16) + .02, .85), ('w6', 'Regarde', b_(19) + .02, 1.0), ('w6', 'Ta carte a', b_(24) + .02, 1.5), ('w6', "Elle n'est", b_(29.4) + .02, 1.15, dict(plus=1)), ('w6', 'Eh bien', b_(33) + .02, 1.62, dict(plus=2)), ('w6', 'Avec Clap', b_(38), 1.5, dict(plus=1)), ('w6', 'Tu choisis un thème', b_(43) + .02, 1.25), ('w6', 'tu choisis un style', b_(47) + .02, 1.25),
+	('w6', 'et hop', b_(51) + .02, .95), ('w6', "L'idée", b_(54) + .01, .64), ('w6', 'La voix', b_(56) + .01, .64), ('w6', 'Les images', b_(58) + .01, .64), ('w6', 'La musique', b_(60) + .01, .66), ('w6', 'Et tu le paies', b_(62) + .02, 1.62), ('w6', 'Alors', b_(69), 1.9, dict(plus=2))]
 def musique():
 	x = lire(os.environ['MUSIQUE']); b = np.zeros((2, son.N), np.float32); m = lambda n0, z: x[:, max(0, int((T0 + n0 * TM - .004) * S)):int((T0 + z * TM) * S)].copy()
 	pose(b, m(64, 88), 0, 1.0, .003, .008); pose(b, m(80, 132), b_(24) - .004, 1.0, .003, .008); t = np.arange(son.N) / S
