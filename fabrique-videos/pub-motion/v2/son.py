@@ -56,7 +56,7 @@ def lisse(e, a, r):
 	y, x = np.empty_like(e), 0.0
 	for i, q in enumerate(e): x += (q - x) * (a if q > x else r); y[i] = x
 	return y
-if __name__ == '__main__':
+def faire():
 	v, R = voix(); m, f = musique(), bruits(); w = S // 200; e = np.sqrt((np.abs(v).max(0)[:N // w * w].reshape(-1, w) ** 2).mean(1)); d = np.interp(np.arange(N), np.arange(len(e)) * w, lisse(np.minimum(1, e / .10), .30, .030)); m *= .58 * (1 - .62 * d); f *= .60 * (1 - .50 * d); x = v + m + f
 	p = sys.argv[1]; subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ac', '2', '-ar', str(S), '-i', '-', '-c:a', 'pcm_f32le', p + '.brut.wav'], input=x.T.astype(np.float32).tobytes(), check=True)
 	o = subprocess.run(['ffmpeg', '-hide_banner', '-i', p + '.brut.wav', '-af', 'loudnorm=I=-13:TP=-1:LRA=7:print_format=json', '-f', 'null', '-'], capture_output=True, text=True).stderr; I = float(re.search(r'"input_i" : "(-?[\d.]+)"', o)[1]); g = -13 - I
@@ -67,3 +67,4 @@ if __name__ == '__main__':
 		for i in range(n):
 			s = y[max(0, i * c - 1024):i * c + 1024]; s = np.pad(s, (0, 2048 - len(s))); P = np.abs(np.fft.rfft(s * W)); Q[i] = [np.interp(np.linspace(L[k], L[k + 1], 6), F, P).max() for k in range(24)]
 		Q = Q / (np.percentile(Q, 97, axis=0) + 1e-9); Q = np.clip(Q, 0, 1.15) ** .7; Q[1:] = np.maximum(Q[1:], Q[:-1] * .8); open(sys.argv[2], 'w').write('window.ENV=' + json.dumps([round(float(q), 2) for q in E]) + ';window.SPECTRE=' + json.dumps([[round(float(a), 2) for a in q] for q in Q]) + ';')
+if __name__ == '__main__': faire()
