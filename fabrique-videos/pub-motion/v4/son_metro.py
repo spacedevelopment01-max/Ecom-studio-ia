@@ -4,8 +4,8 @@ import numpy as np, son
 from son import S, lire, pose
 from bruit import *
 T = 60 / 168; b_ = lambda n: n * T; TM, T0 = .35693, .1928; son.FIN = 60 * T; son.N = int(son.FIN * S)
-son.PH = [('w8', 'Attention', .03, .80), ('w8', 'Trafic interrompu', b_(2.5), 2.30), ('w8', 'Motif', b_(9) + .02, 1.40, dict(plus=1)), ('w8', 'Prends plutôt', b_(13) + .02, 1.32), ('w8', 'Départ', b_(17) + .02, 1.02), ('w8', "L'idée", b_(20) + .01, .66), ('w8', "L'histoire", b_(22) + .01, .66), ('w8', 'La voix', b_(24) + .01, .66), ('w8', 'Les images', b_(26) + .01, .66), ('w8', 'La musique', b_(28) + .01, .68), ('w8', 'Et on ne', b_(30) + .02, 1.38), ('w8', 'Terminus', b_(34) + .02, 2.05, dict(plus=1)),
-	('w8', 'Toi, tu choisis', b_(40) + .02, 1.74), ('w8', 'Un seul ticket', b_(45) + .02, 2.08, dict(plus=1)), ('w8', 'Et toi', b_(52.6), 2.10, dict(plus=1))]
+son.PH = [('w8', 'Attention', .03, .80), ('w8', 'Trafic interrompu', b_(2.5), 2.30), ('w8', 'Motif', b_(9) + .02, 1.40, dict(plus=1)), ('w8', 'Prends plutôt', b_(13) + .02, 1.32), ('w8', 'Départ', b_(17) + .02, 1.02), ('w8', "L'idée", b_(20) + .01, .66), ('w8', "L'histoire", b_(22) + .01, .66), ('w8', 'La voix', b_(24) + .01, .66), ('w8', 'Les images', b_(26) + .01, .66), ('w8', 'La musique', b_(28) + .01, .68), ('w8', 'Et on ne', b_(30) + .02, 1.38), ('w8', 'Terminus', b_(34) - .04, 2.11, dict(plus=1, de=-.08)),
+	('w8', 'Toi,', b_(40) + .02, 1.74, dict(plus=1)), ('w8', 'Un seul ticket', b_(45) + .02, 2.08, dict(plus=1)), ('w8', 'Et toi', b_(52.6), 2.10, dict(plus=1))]
 def musique():
 	x = lire(os.environ['MUSIQUE']); b = np.zeros((2, son.N), np.float32); m = lambda n0, z: x[:, max(0, int((T0 + n0 * TM - .004) * S)):int((T0 + z * TM) * S)].copy()
 	d = m(64, 66.5); n = len(d[0]); q = int(1.7 * T * S); p = np.concatenate([np.arange(q), q + np.cumsum(np.linspace(1, 0, n - q))]); d = np.stack([np.interp(p, np.arange(n), c) for c in d]).astype(np.float32); pose(b, d, 0, 1.0, .003, .03)   # la rame freine : la musique ralentit et s'arrête
