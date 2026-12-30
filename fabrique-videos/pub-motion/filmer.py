@@ -22,15 +22,16 @@ def pose(t):
     p = q[:3] + n[:3] * np.array([.060, .050, .052]) * m + np.array([sx * .030, -.10 * sz, sy * .026 + .012 * bat]); v = q[3:6] + np.array([n[3] + .9 * sx, 0, n[4] + .9 * sy + .22 * bat]) * .032 * m * (np.linalg.norm(q[:3]) / 4.4)
     a = p - v; a /= np.linalg.norm(a); d = np.cross([0, 0, 1], a); d /= np.linalg.norm(d); h = np.cross(a, d); r = math.radians(n[5] * 1.15 * m - .4 + 1.3 * sx); d, h = d * math.cos(r) + h * math.sin(r), h * math.cos(r) - d * math.sin(r)
     mise = .8 * math.exp(-((t - .85) / .16) ** 2) + .4 * math.exp(-((t - G_.get('flou', 38.05)) / .14) ** 2) + .5 * math.exp(-((t - DUREE_PUB - .2) / .2) ** 2); return p, np.stack([d, h, a], 1), FOC * .955 * q[6] * (1 + .012 * mise + .010 * bat), mise   # place, sens (colonnes : droite, haut, arrière), focale, flou de mise au point
-# ---------------------------------------------------------------- les vues du bureau
-CLES = [json.loads(f.read_text()) | dict(k=int(f.stem)) for f in sorted((B / 'pl').glob('??.json')) if (B / 'pl' / f'{f.stem}-z.npy').exists()]
+# ---------------------------------------------------------------- les vues du bureau, ou d'un autre lieu (lieux.py)
+PL = pathlib.Path(G_['vues']) if 'vues' in G_ else B / 'pl'
+CLES = [json.loads(f.read_text()) | dict(k=int(f.stem)) for f in sorted(PL.glob('??.json')) if (PL / f'{f.stem}-z.npy').exists()]
 for c in CLES: M = np.array(c['M']); c['p'], c['R'], c['F'] = M[:3, 3], M[:3, :3], c['f'] / 36 * c['l']
-ECRAN = np.array(CLES[0]['ecran']) if CLES else None; EXPO, ECLAT = np.array([17.5, 11.4, 8.3], f32) * f32(.17), 14.0; REBOND = 7.5; TEINTE = np.array([1.05, 1.0, 1.0], f32); _cache = {}   # la lampe est baissée : c'est la pub qui éclaire la pièce, et son rebond colore les murs ;   # le téléphone éclaircit la pièce et corrige le jaune de la lampe
+ECRAN = np.array(CLES[0]['ecran']) if CLES else None; EXPO, ECLAT = (np.array(G_['expo'], f32) if 'expo' in G_ else np.array([17.5, 11.4, 8.3], f32) * f32(.17)), G_.get('eclat', 14.0); REBOND = G_.get('rebond', 7.5); TEINTE = np.array([1.05, 1.0, 1.0], f32); _cache = {}   # la lampe est baissée : c'est la pub qui éclaire la pièce, et son rebond colore les murs ;   # le téléphone éclaircit la pièce et corrige le jaune de la lampe
 def projette(X, p, R, F, l, h): q = (X - p) @ R; z = -q[..., 2]; return l / 2 + F * q[..., 0] / z, h / 2 - F * q[..., 1] / z, z
 def vue(k):
     if k not in _cache:
         while len(_cache) > 4: _cache.pop(next(iter(_cache)))
-        c = CLES[k]; A = np.load(B / 'pl' / f"{c['k']:02d}.npy").astype(f32); u, v, _ = projette(ECRAN, c['p'], c['R'], c['F'], c['l'], c['h']); m = np.zeros((c['h'], c['l']), np.uint8); cv2.fillPoly(m, [np.round(np.stack([u, v], 1) * 16).astype(np.int32)], 255, cv2.LINE_AA, 4); A[1:] *= 1 - (cv2.dilate(m, np.ones((3, 3), np.uint8)).astype(f32) / 255)[None, ..., None]; A[0] *= EXPO; A[1:] *= ECLAT; Z = np.load(B / 'pl' / f"{c['k']:02d}-z.npy").astype(f32); Z = np.where(Z > cv2.erode(Z, np.ones((7, 7), np.uint8)) * 1.045 + .03, f32(-1), Z); _cache[k] = (A, Z)   # au ras d'un objet, le mur porte un peu de sa couleur : on ne garde pas ces points
+        c = CLES[k]; A = np.load(PL / f"{c['k']:02d}.npy").astype(f32); u, v, _ = projette(ECRAN, c['p'], c['R'], c['F'], c['l'], c['h']); m = np.zeros((c['h'], c['l']), np.uint8); cv2.fillPoly(m, [np.round(np.stack([u, v], 1) * 16).astype(np.int32)], 255, cv2.LINE_AA, 4); A[1:] *= 1 - (cv2.dilate(m, np.ones((3, 3), np.uint8)).astype(f32) / 255)[None, ..., None]; A[0] *= EXPO; A[1:] *= ECLAT; Z = np.load(PL / f"{c['k']:02d}-z.npy").astype(f32); Z = np.where(Z > cv2.erode(Z, np.ones((7, 7), np.uint8)) * 1.045 + .03, f32(-1), np.where(Z > 199, f32(2e4), Z) if 'vues' in G_ else Z); _cache[k] = (A, Z)   # au ras d'un objet, le mur porte un peu de sa couleur : on ne garde pas ces points
     else: _cache[k] = _cache.pop(k)
     return _cache[k]
 _lib = ctypes.CDLL(str(B / 'redresse.so')); _pf = lambda a: a.ctypes.data_as(ctypes.c_void_p)
@@ -43,10 +44,10 @@ def fond(p, R, foc, C):
     for n_, k in enumerate(o[:3]):   # la troisième vue ne sert qu'à montrer ce que les deux premières ne voient pas : le mur caché derrière l'écran
         w = (max(0, lim - d[k]) / (d[k] + .02)) ** 1.5 if n_ < 2 else 0
         c = CLES[k]; A, Z = vue(k); im = A[0] * (1 + REBOND * C.mean(0) * TEINTE).astype(f32)
-        for j in range(6): im += A[1 + j] * C[j].astype(f32)
-        u, v, z = redresse(c, Z, p, R, F); V.append((cv2.remap(im, u, v, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE), z, max(w, 1e-3) if n_ < 2 else 1e-7))
+        for j in range(len(A) - 1): im += A[1 + j] * C[j].astype(f32)
+        u, v, z = redresse(c, Z, p, R, F); b = np.minimum(np.minimum(u, c['l'] - 1 - u), np.minimum(v, c['h'] - 1 - v)) if 'vues' in G_ else np.full((H, L), 999, f32); z = np.where(b > 3, z, f32(1e9)); V.append((cv2.remap(im, u, v, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE), z, (max(w, 1e-3) if n_ < 2 else 1e-7) * np.clip((b - 3) / 70, 1e-4, 1).astype(f32)))
     zm = np.minimum.reduce([z for _, z, _ in V]); som = np.zeros((H, L, 3), f32); poids = np.zeros((H, L), f32)
-    for im, z, w in V: q = (z < 1e8) & (z < zm * 1.03 + .03); q = cv2.blur(cv2.erode(q.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(f32), (5, 5)) * q * f32(w) + q * f32(1e-4); som += im * q[..., None]; poids += q
+    for im, z, w in V: q = (z < 1e8) & (z < zm * 1.03 + .03); q = cv2.blur(cv2.erode(q.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(f32), (5, 5)) * q * f32(1) * w + q * f32(1e-4); som += im * q[..., None]; poids += q
     vide = poids <= 0
     if vide.any():   # ce qu'aucune vue n'a vu (un liseré de quelques points au bord d'un objet) : la couleur d'à côté
         zs = np.where(zm < 1e8, zm, 0).astype(f32); zs[vide] = 0; col = np.where(vide[..., None], f32(0), som / np.maximum(poids, 1e-12)[..., None]).astype(f32); loin = np.clip(zs / 6, 0, 2) ** 16   # c'est toujours le fond qui se découvre : le plus loin l'emporte
@@ -91,7 +92,7 @@ yy, xx = np.mgrid[0:H, 0:L].astype(f32); VIGN = (1 - .20 * (((xx - L / 2) / (L *
 def scene(t, pub, expo=1.0):
     p, R, foc, mise = pose(t); e = ecran(pub, t); el = LIN[e]; C = cv2.resize(el, (3, 2), interpolation=cv2.INTER_AREA).reshape(6, 3); im = fond(p, R, foc, C); F = foc / 36 * L; u, v, _ = projette(ECRAN, p, R, F, L, H); q = np.stack([u, v], 1).astype(f32)
     x0, y0 = np.floor(q.min(0)).astype(int) - 2; x1, y1 = np.ceil(q.max(0)).astype(int) + 3; x0, y0, x1, y1 = max(0, x0), max(0, y0), min(L, x1), min(H, y1); s = 2; M = cv2.getPerspectiveTransform(np.array([(0, 0), (1920, 0), (1920, 1200), (0, 1200)], f32), (q - [x0, y0]).astype(f32) * s); w, h = (x1 - x0) * s, (y1 - y0) * s
-    a = cv2.resize(cv2.warpPerspective(el, M, (w, h), flags=cv2.INTER_AREA if False else cv2.INTER_LINEAR), (w // s, h // s), interpolation=cv2.INTER_AREA); m = cv2.resize(cv2.warpPerspective(np.ones((1200, 1920), f32), M, (w, h)), (w // s, h // s), interpolation=cv2.INTER_AREA)[..., None]; im[y0:y1, x0:x1] += a * 1.02 * m + .004 * m; return im, mise, float(C.mean())
+    a = cv2.resize(cv2.warpPerspective(el, M, (w, h), flags=cv2.INTER_AREA if False else cv2.INTER_LINEAR), (w // s, h // s), interpolation=cv2.INTER_AREA); m = cv2.resize(cv2.warpPerspective(np.ones((1200, 1920), f32), M, (w, h)), (w // s, h // s), interpolation=cv2.INTER_AREA)[..., None]; im[y0:y1, x0:x1] = im[y0:y1, x0:x1] * (1 - m * (1 - G_.get('reflet', 1.0))) + a * G_.get('ecran', 1.02) * m + .004 * m; return im, mise, float(C.mean())
 def appareil(im, i, mise, ae, vit):
     if mise > .05: im = cv2.GaussianBlur(im, (0, 0), 3.4 * mise)
     n = math.hypot(*vit) * .42
@@ -103,11 +104,11 @@ def vitesse(t):
     a, b = (projette(ECRAN.mean(0), *(lambda q: (q[0], q[1], q[2] / 36 * L))(pose(t + s)), L, H)[:2] for s in (-.5 / FPS, .5 / FPS)); return b[0] - a[0], b[1] - a[1]
 def expo_auto(pub):
     """l'exposition suit la lumière de l'écran avec un peu de retard, comme un vrai téléphone"""
-    f = B / f'expo-{int(DUREE_PUB * 10)}.npy'
+    f = B / f"expo-{G_.get('nom', '')}{int(DUREE_PUB * 10)}.npy"
     if f.exists(): return np.load(f)
     n = int(FIN * FPS) + 2; y = []
     for i in range(n): t = i / FPS; p = pose(t)[0]; part = .28 * (4.0 / np.linalg.norm(p - [0, .3, 1.2])) ** 2; y.append(float(LIN[cv2.resize(ecran(pub, t), (48, 30), interpolation=cv2.INTER_AREA)].mean()) * part)
-    c = np.clip((.105 / (np.array(y) + .045)) ** .30, .80, 1.16); s = c[:30].mean(); o = []
+    c = np.clip((.105 / (np.array(y) + G_.get('jour', .045))) ** .30, .80, 1.16) if 'jour' not in G_ else np.clip((G_['jour'] + .10) / (np.array(y) + G_['jour']), .85, 1.12) ** .5; s = c[:30].mean(); o = []
     for q in c: s += (q - s) * .075; o.append(s)
     np.save(f, np.array(o)); return np.array(o)
 def textes():

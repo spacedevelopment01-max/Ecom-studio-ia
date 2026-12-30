@@ -5,7 +5,7 @@
 void redresse(const float *Z, int l, int h, const float *K, int L, int H, float *mu, float *mv, float *zb) {
 	// K : matrice 3×3 (de la vue vers la sortie), translation 3, focale de la vue, focale de la sortie
 	const float *R = K, *T = K + 9; float F = K[12], G = K[13]; float *P = malloc(sizeof(float) * 3 * l * h); long N = (long)L * H; for (long i = 0; i < N; i++) { zb[i] = 1e9f; mu[i] = mv[i] = -1; }
-	for (int y = 0; y < h; y++) for (int x = 0; x < l; x++) { float z = Z[y * l + x], a = (x + .5f - l * .5f) / F * z, b = -(y + .5f - h * .5f) / F * z, c = -z; float X = R[0] * a + R[1] * b + R[2] * c + T[0], Y = R[3] * a + R[4] * b + R[5] * c + T[1], W = -(R[6] * a + R[7] * b + R[8] * c + T[2]); float *p = P + 3 * (y * l + x); if (W < .05f) { p[2] = -1; continue; } p[0] = L * .5f + G * X / W - .5f; p[1] = H * .5f - G * Y / W - .5f; p[2] = W; }
+	for (int y = 0; y < h; y++) for (int x = 0; x < l; x++) { float z = Z[y * l + x], a = (x + .5f - l * .5f) / F * z, b = -(y + .5f - h * .5f) / F * z, c = -z; float X = R[0] * a + R[1] * b + R[2] * c + T[0], Y = R[3] * a + R[4] * b + R[5] * c + T[1], W = -(R[6] * a + R[7] * b + R[8] * c + T[2]); float *p = P + 3 * (y * l + x); if (z <= 0 || W < .05f) { p[2] = -1; continue; } p[0] = L * .5f + G * X / W - .5f; p[1] = H * .5f - G * Y / W - .5f; p[2] = W; }
 	for (int y = 0; y + 1 < h; y++) for (int x = 0; x + 1 < l; x++) {
 		const float *p[4] = {P + 3 * (y * l + x), P + 3 * (y * l + x + 1), P + 3 * ((y + 1) * l + x), P + 3 * ((y + 1) * l + x + 1)}; const float cu[4] = {0, 1, 0, 1}, cv[4] = {0, 0, 1, 1}; float zmi = 1e9f, zma = 0; int ok = 1;
 		for (int k = 0; k < 4; k++) { if (p[k][2] < 0) ok = 0; if (p[k][2] < zmi) zmi = p[k][2]; if (p[k][2] > zma) zma = p[k][2]; }

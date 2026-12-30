@@ -1,0 +1,21 @@
+// Un petit moteur d'affiche animée, à plat (toile 2D) : tout est une fonction de l'instant ; plusieurs prises par image donnent un vrai flou de mouvement.
+export const W = 1920, H = 1080, PI = Math.PI, TAU = PI * 2, toile = document.getElementById('c'), X = toile.getContext('2d', {willReadFrequently: false});
+export const borne = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, k01 = (t, a, b) => borne((t - a) / (b - a)), mel = (a, b, k) => a + (b - a) * k;
+export const sort = (k, p = 3) => 1 - (1 - borne(k)) ** p, entre = (k, p = 3) => borne(k) ** p, doux = (k) => { k = borne(k); return k * k * (3 - 2 * k); };
+export const ress = (t, f = 2.6, d = 8) => t <= 0 ? 0 : 1 - Math.exp(-d * t) * Math.cos(TAU * f * t), choc = (t, d = 9) => t < 0 ? 0 : Math.exp(-d * t);
+export const alea = (i, s = 0) => { const x = Math.sin(i * 127.1 + s * 311.7 + 17.3) * 43758.5453; return x - Math.floor(x); }, al = (i, s, a, b) => a + (b - a) * alea(i, s);
+export const charge = (u) => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error('image absente ' + u)); i.src = u; });
+export const garde = (f) => { X.save(); f(); X.restore(); };
+export const fond = (c) => { X.fillStyle = c; X.fillRect(-9000, -9000, 18000, 18000); };
+export const camera = (x, y, z, r = 0) => { X.translate(W / 2, H / 2); X.rotate(r); X.scale(z, z); X.translate(-x, -y); };
+export const disque = (x, y, r, c) => { X.fillStyle = c; X.beginPath(); X.arc(x, y, Math.max(0, r), 0, TAU); X.fill(); };
+export const boite = (x, y, w, h, c, r = 0) => { X.fillStyle = c; X.beginPath(); r ? X.roundRect(x, y, w, h, r) : X.rect(x, y, w, h); X.fill(); };
+export const poly = (P, c) => { X.fillStyle = c; X.beginPath(); P.forEach(([x, y], i) => i ? X.lineTo(x, y) : X.moveTo(x, y)); X.closePath(); X.fill(); };
+export let POLICE = 'Anton'; export const large = (s, t) => { X.font = `${t}px ${POLICE}`; return X.measureText(s).width; };
+export function mot(s, x, y, t, c, {f, a = 'c', esp = 0, max = 0, trait = 0} = {}) {   // un mot, lettre par lettre ; f(i, n) donne le geste de chaque lettre
+	X.font = `${t}px ${POLICE}`; let L = [...s].map((q, i) => X.measureText([...s].slice(0, i + 1).join('')).width - X.measureText(q).width + esp * i), w = X.measureText(s).width + esp * (s.length - 1); if (max && w > max) { t *= max / w; return mot(s, x, y, t, c, {f, a, esp: esp * max / w, trait}); }
+	const x0 = a === 'c' ? x - w / 2 : a === 'd' ? x - w : x; X.textBaseline = 'alphabetic'; X.textAlign = 'center'; const n = L.length; [...s].forEach((q, i) => { if (q === ' ') return; const g = f?.(i, n) ?? {}, l = X.measureText(q).width; if (g.s === 0) return; X.save(); X.translate(x0 + L[i] + l / 2 + (g.x ?? 0), y + (g.y ?? 0) - t * .36); X.rotate(g.r ?? 0); X.scale((g.s ?? 1) * (g.sx ?? 1), (g.s ?? 1) * (g.sy ?? 1)); X.fillStyle = g.c ?? c; if (trait) { X.lineWidth = trait; X.strokeStyle = g.c ?? c; X.lineJoin = 'round'; X.strokeText(q, 0, t * .36); } else X.fillText(q, 0, t * .36); X.restore(); }); return w; }
+export const trame = (x0, y0, w, h, p, c, f) => { X.fillStyle = c; X.beginPath(); let j = 0; for (let y = y0; y < y0 + h; y += p * .866, j++) for (let x = x0 + (j % 2) * p / 2; x < x0 + w; x += p) { const r = f((x - x0) / w, (y - y0) / h) * p * .62; if (r > .4) { X.moveTo(x + r, y); X.arc(x, y, r, 0, TAU); } } X.fill(); };   // une trame d'imprimerie : des points plus ou moins gros
+export const PLANS = []; export const plan = (a, z, f, o = {}) => PLANS.push({a, z, f, ...o});
+const S2 = document.createElement('canvas'); S2.width = W; S2.height = H; const Y = S2.getContext('2d', {alpha: false}); export const FINI = {f: null};
+export async function image(t, n = 6, d = .55) { const i = Math.round(t * 30), p = PLANS.find((q) => t >= q.a - 1e-6 && t < q.z - 1e-6) ?? PLANS.at(-1); await p.avant?.(t); for (let k = 0; k < n; k++) { const u = Math.min(t + d * k / n / 30, p.z - 1e-4); X.setTransform(1, 0, 0, 1, 0, 0); X.globalAlpha = 1; X.globalCompositeOperation = 'source-over'; X.filter = 'none'; X.save(); p.f(u - p.a, u, (u - p.a) / (p.z - p.a)); X.restore(); Y.globalAlpha = 1 / (k + 1); Y.drawImage(toile, 0, 0); } Y.globalAlpha = 1; FINI.f?.(Y, i, t); return S2.toDataURL('image/jpeg', .94).split(',')[1]; }
