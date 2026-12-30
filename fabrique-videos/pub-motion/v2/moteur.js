@@ -7,7 +7,7 @@ import {Font} from 'three/addons/loaders/FontLoader.js';
 import {TextGeometry} from 'three/addons/geometries/TextGeometry.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 export {T, RoundedBoxGeometry};
-export const W = 1920, H = 1080, BT = .375, BAR = 1.5, PI = Math.PI, TAU = PI * 2;
+export const VT = new URLSearchParams(location.search).has('v'), W = VT ? 1080 : 1920, H = VT ? 1920 : 1080, BT = .375, BAR = 1.5, PI = Math.PI, TAU = PI * 2;
 export const C = {ja: '#ffc400', nu: '#10154a', cr: '#fff4dc', co: '#ff3b30', bl: '#2447ff', me: '#06d494', vi: '#7a2cff', ro: '#ff2f8e', cy: '#12bfff', or: '#ff7a00', bc: '#ffffff', no: '#070a24'};
 export const PAL = [C.ja, C.co, C.bl, C.me, C.vi, C.ro, C.cy, C.or];
 // ------------------------------------------------ les courbes
@@ -29,7 +29,7 @@ const mFin = new T.ShaderMaterial({uniforms: {t: {value: somme.texture}, flash: 
 	uniform sampler2D t; uniform float flash, ecart, vitesse, ombre, g; uniform vec3 teinte; varying vec2 vUv;
 	vec3 lis(vec2 u){ return texture2D(t, clamp(u, .0005, .9995)).rgb; }
 	float gr(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + g) * 43758.5453); }
-	void main(){ vec2 d = vUv - .5; float r = length(d * vec2(1.78, 1.)); vec3 c;
+	void main(){ vec2 d = vUv - .5; float r = length(d * ${VT ? 'vec2(1., 1.5)' : 'vec2(1.78, 1.)'}); vec3 c;
 		if (vitesse > .001) { c = vec3(0.); float s = 0.; for (int i = 0; i < 12; i++) { float k = float(i) / 11.; float p = 1. - .5 * k; c += lis(.5 + d * (1. - vitesse * k * r)) * p; s += p; } c /= s; } else c = lis(vUv);
 		if (ecart > .0001) { vec2 e = d * ecart * (.4 + r); c.r = mix(c.r, lis(vUv + e).r, .9); c.b = mix(c.b, lis(vUv - e).b, .9); }
 		c *= 1. - ombre * smoothstep(.45, 1.25, r); float mx = max(c.r, max(c.g, c.b)); if (mx > 1.) c = mix(c / mx, vec3(1.), .30 * (1. - 1. / mx)); c = mix(c, teinte, flash); c = max(c, 0.); c = mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(.0031308, c));
@@ -89,7 +89,8 @@ const gl = new GLTFLoader(), OB = {}; export const objet = (n, e = 1) => { const
 // ------------------------------------------------ les plans
 export const PLANS = []; export const plan = (a, z, faire, o = {}) => PLANS.push({a, z, faire, ...o});
 export const lumiere = (s, i = 2.2, p = [4, 7, 9]) => { const l = new T.DirectionalLight('#fff', i); l.position.set(...p); s.add(l); return l; };
-export const vise = (p, c, roul = 0, f = 55) => { cam.position.set(...p); cam.up.set(0, 1, 0); cam.lookAt(...c); cam.rotateZ(roul); if (cam.fov !== f) cam.fov = f; };
+export const VF = {f: 1, g: 1};   // en vertical : l'objectif s'ouvre (f) et la caméra recule (g)
+export const vise = (p, c, roul = 0, f = 55) => { if (VT && VF.f !== 1) { p = p.map((x, i) => c[i] + (x - c[i]) * VF.g); f = 360 / PI * Math.atan(Math.tan(Math.min(f, 120) * PI / 360) * VF.f); } cam.position.set(...p); cam.up.set(0, 1, 0); cam.lookAt(...c); cam.rotateZ(roul); if (cam.fov !== f) cam.fov = f; };
 export async function pret() {
 	police = new Font(window.POLICE); await Promise.all(['clap', 'ampoule', 'ampoule_on', 'micro', 'note', 'tete', 'verifie', 'ordi'].map((n) => gl.loadAsync(`glb/${n}.glb`).then((g) => { OB[n] = g.scene; g.scene.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) { m.envMapIntensity = .9; m.transmission = 0; if (m.color && !m.transparent && m.emissiveIntensity !== undefined && m.emissive.getHex() === 0) { m.emissive = m.color.clone(); m.emissiveIntensity = .16; } } }); })));
 	for (const n of Object.keys(NB)) clip(n); }
