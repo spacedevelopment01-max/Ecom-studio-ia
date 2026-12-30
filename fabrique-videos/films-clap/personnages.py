@@ -15,7 +15,7 @@ def la_flemme():
     for v in V.data.vertices: a = math.atan2(v.co.y, v.co.x); q = max(0, 1 - v.co.z / 3.4); d = 1 + .035 * math.sin(a * 7 + v.co.z * 2) * q + .03 * math.sin(v.co.z * 7) * q; v.co.x *= d; v.co.y *= d
     O = [V]; bo = matiere('bonnet', '#2b54d8', .4, sousp=.05, bosse=(260, .12)); b = [(1.08, 0), (1.10, .16), (1.02, .30), (.86, .62), (.62, .98), (.38, 1.32), (.18, 1.62), (.05, 1.80), (0, 1.82)]; h = tournee(b, bo, 56); 
     for v in h.data.vertices: k = max(0, v.co.z - .4); v.co.x += .42 * k * k; v.co.z -= .20 * k * k
-    h.location = (0, 0, 2.92); O.append(h); w = brut(tore(1.08, .15), ma('blanc')); w.location = (0, 0, 2.96); O.append(w); O.append(rond(.24, 1.42, 0, 4.02, 'blanc', 32)); attacher(O, p); Y = yeux(p, 0, -1.02, 2.28, .36, .42, (0, .3), .82, m, -6); return p, Y
+    h.location = (0, 0, 2.92); O.append(h); w = brut(tore(1.08, .15), ma('blanc')); w.location = (0, 0, 2.96); O.append(w); O.append(rond(.24, .96, 0, 4.30, 'blanc', 32)); attacher(O, p); Y = yeux(p, 0, -1.02, 2.28, .36, .42, (0, .3), .82, m, -6); return p, Y
 def coul(h): h = h.lstrip('#'); return (*[(int(h[i:i + 2], 16) / 255) ** 2.2 for i in (0, 2, 4)], 1)
 def marbre(nom, clair, veine, rug=.12, ech=1.1, damier=None):
     """un marbre poli, avec ses veines ; damier = la seconde couleur des dalles"""
