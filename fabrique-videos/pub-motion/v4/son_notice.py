@@ -4,7 +4,7 @@ import subprocess, numpy as np, son
 from son import S, lire, pose
 from bruit import *
 T = .4; b_ = lambda n: n * T; TM, T0 = .44454, .25; son.FIN = 67 * T; son.N = int(son.FIN * S)
-son.PH = [('w10', 'Comment', .03, 1.35), ('w10', 'Voici la notice', b_(3.6), .98), ('w10', 'Étape un', b_(6) + .02, 1.55, dict(plus=1, n=0)), ('w10', 'Étape deux', b_(10) + .02, 1.55, dict(plus=1, n=0)), ('w10', 'Étape trois', b_(14) + .02, 2.35, dict(plus=3)), ('w10', 'Étape quarante', b_(20) + .02, 2.35, dict(plus=1)), ('w10', 'Évidemment', b_(26) + .02, .8, dict(g=1.1)), ('w10', 'Maintenant', b_(28) + .02, 1.55),
+son.PH = [('w10', 'Comment', .03, 1.35), ('w10', 'Voici la notice', b_(3.6), .98), ('w10', 'Étape un', b_(6) + .02, 1.55, dict(plus=1, n=0)), ('w10', 'Étape deux', b_(10) + .02, 1.55, dict(plus=1, n=0)), ('w10', 'Étape trois', b_(14) + .02, .5), ('w10', 'parler', b_(15.2), .42, dict(de=-.08)), ('w10', 'se tromper', b_(16.15), .5), ('w10', 'recommencer', b_(17.6), .7), ('w10', 'Étape quarante', b_(21.1), .72), ('w10', 'et il manque', b_(23) + .02, 1.05), ('w10', 'Évidemment', b_(26) + .02, .8, dict(g=1.1)), ('w10', 'Maintenant', b_(28) + .02, 1.5, dict(plus=1)),
 	('w10', 'Étape un', b_(32) + .02, 2.35, dict(plus=1, n=1)), ('w10', 'Étape deux', b_(38) + .02, .75, dict(n=1)), ('w10', "Il n'y a pas", b_(40) + .02, 1.55), ('w10', "L'idée", b_(44) + .01, .56), ('w10', 'La voix', b_(45.5) + .01, .56), ('w10', 'Les images', b_(47) + .01, .56), ('w10', 'La musique', b_(48.5) + .01, .58), ('w10', 'Tout se monte', b_(50) + .02, 1.15), ('w10', 'Même pas', b_(53) + .02, 1.55), ('w10', 'Et tu le paies', b_(57) + .02, 1.55), ('w10', 'Et toi', b_(62.2), 1.85, dict(plus=1))]
 def musique():
 	k = TM / T; p = subprocess.run(['ffmpeg', '-v', 'error', '-i', os.environ['MUSIQUE'], '-af', f'atempo={k}', '-f', 'f32le', '-ac', '2', '-ar', str(S), '-'], capture_output=True, check=True).stdout; x = np.frombuffer(p, np.float32).reshape(-1, 2).T; b = np.zeros((2, son.N), np.float32); a = int((T0 / k + 68 * T - .004) * S)
@@ -14,7 +14,7 @@ def musique():
 def bruits():
 	b = np.zeros((2, son.N), np.float32); j = lambda y, n, v=1.0, pan=0.0: pose(b, y.copy(), n * T, v * .5, .001, .02, pan)
 	j(coup(.2, 190, 70, .8), 0, .7); j(grosse(.6, 3), 3.6, 1.1)
-	for n in (6, 10, 14, 15.6, 17.4, 20): j(carton(int(n), .06), n, 1.0); j(coup(.18, 180, 75, .6, int(n)), n + .5, .7)
+	for n in (6, 10, 14, 16.1, 17.6, 20): j(carton(int(n), .06), n, 1.0); j(coup(.18, 180, 75, .6, int(n)), n + .5, .7)
 	j(klaxon((165, 175), .28), 8.6, .55); j(klaxon((165, 175), .28), 16.6, .5); j(pop(300, .14), 23, .9); [j(toc(900 - 90 * i, .06, i), 23.2 + i * .22, .6) for i in range(4)]
 	[j(coup(.2, 160 + 40 * (i % 3), 60, 1.2, i), 26 + i * .22, 1.0 - .08 * i, .5 * (-1) ** i) for i in range(8)]; j(grosse(.8, 6), 26, 1.1)
 	j(clap(2), 28, .9); j(tintement((784, 1047, 1319, 1568)), 28.3, .8)
