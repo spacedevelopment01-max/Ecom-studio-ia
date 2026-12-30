@@ -1,0 +1,127 @@
+"""« Je filme mon ordi avec mon téléphone » : une seule prise, tenue à la main, où la pub tourne sur l'écran de l'ordinateur.
+Chaque image part des vues du bureau (bureau.py) ; on les redresse vers la place exacte du téléphone, on recolore les lumières de l'écran avec les vraies couleurs de la pub, puis on passe l'image dans l'appareil photo d'un téléphone.
+  python filmer.py images <pub.mp4> <sortie.jpg> <t,t,…> [colonnes] [largeur]      python filmer.py film <pub.mp4> <i0> <i1> <sortie.mp4>"""
+import ctypes, json, math, pathlib, subprocess, sys, time, cv2, numpy as np
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+cv2.setNumThreads(1); f32 = np.float32; B = pathlib.Path('/tmp/claude-0/s/262362439077/scratchpad/bureau'); L, H, FPS = 1080, 1920, 30; T0, DUREE_PUB = 1.70, 73.5; FIN = T0 + DUREE_PUB + 1.6; FOC = 43.45
+x_ = np.arange(256) / 255; LIN = np.where(x_ <= .04045, x_ / 12.92, ((x_ + .055) / 1.055) ** 2.4).astype(f32); lisse = lambda a, b, t: (lambda k: k * k * (3 - 2 * k))(min(1, max(0, (t - a) / (b - a))))
+# ---------------------------------------------------------------- le chemin de la main
+PTS = [(-1, 1.2, -7.75, 5.0, .15, .2, 1.76), (0, 1.12, -7.5, 4.85, .15, .2, 1.74), (1.7, .92, -6.75, 4.28, .13, .2, 1.66), (3.0, .48, -5.25, 3.3, .08, .25, 1.48), (4.3, .14, -4.12, 2.6, .02, .3, 1.36), (9, -.05, -3.95, 2.45, 0, .3, 1.33), (15, -.32, -3.88, 2.42, 0, .3, 1.33), (23, -.95, -3.8, 2.48, 0, .3, 1.33), (30, -.70, -3.72, 2.55, 0, .3, 1.32), (37, .0, -3.66, 2.62, 0, .3, 1.31), (45, .78, -3.82, 2.45, .02, .3, 1.33), (52, .62, -4.08, 2.7, .03, .3, 1.38), (60, .28, -4.05, 2.72, .02, .3, 1.37), (66, .05, -3.78, 2.5, 0, .3, 1.32), (69.5, .0, -3.86, 2.55, 0, .3, 1.34), (72, -.18, -4.45, 2.92, 0, .28, 1.45), (75, -.52, -5.5, 3.62, 0, .25, 1.62), (77.5, -.66, -6.05, 3.98, 0, .22, 1.70), (79, -.68, -6.12, 4.02, 0, .2, 1.71)]
+P_ = np.array(PTS)
+def spline(t):
+    i = int(np.clip(np.searchsorted(P_[:, 0], t) - 1, 0, len(P_) - 2)); t0, t1 = P_[i, 0], P_[i + 1, 0]; k = np.clip((t - t0) / (t1 - t0), 0, 1); d = lambda j: (P_[min(j + 1, len(P_) - 1), 1:] - P_[max(j - 1, 0), 1:]) / (P_[min(j + 1, len(P_) - 1), 0] - P_[max(j - 1, 0), 0])
+    a, b, m0, m1 = P_[i, 1:], P_[i + 1, 1:], d(i) * (t1 - t0), d(i + 1) * (t1 - t0); return (2 * k ** 3 - 3 * k ** 2 + 1) * a + (k ** 3 - 2 * k ** 2 + k) * m0 + (-2 * k ** 3 + 3 * k ** 2) * b + (k ** 3 - k ** 2) * m1
+_r = np.random.default_rng(7); _PH = _r.uniform(0, 6.283, (6, 12)); _FL = np.stack([np.concatenate([_r.uniform(.12, .32, 3), _r.uniform(.45, 1.1, 4), _r.uniform(2.2, 4.2, 2), _r.uniform(6, 9.5, 3)]) for _ in range(6)]); _AM = np.array([1, .8, .7, .42, .36, .3, .26, .05, .04, .020, .016, .014])
+def tremble(t): return (np.sin(6.283 * _FL * t + _PH) * _AM).sum(1) / 1.55   # six mouvements lents (la respiration, le poignet) et un tout petit tremblement
+def pose(t):
+    q = spline(t); n = tremble(t); m = 1 + .8 * math.exp(-((t - 2.6) / 1.5) ** 2) + .5 * math.exp(-((t - 73.5) / 2) ** 2); pas = math.sin(t * 6.283 * 1.7) * .035 * math.exp(-((t - 2.4) / 1.1) ** 2); p = q[:3] + n[:3] * np.array([.052, .045, .046]) * m + np.array([0, 0, pas]); v = q[3:] + np.array([n[3], 0, n[4]]) * .040 * m * (np.linalg.norm(q[:3]) / 4.4)
+    a = p - v; a /= np.linalg.norm(a); d = np.cross([0, 0, 1], a); d /= np.linalg.norm(d); h = np.cross(a, d); r = math.radians(n[5] * .85 * m - .5); d, h = d * math.cos(r) + h * math.sin(r), h * math.cos(r) - d * math.sin(r)
+    mise = .9 * math.exp(-((t - 3.55) / .22) ** 2) + .55 * math.exp(-((t - 72.6) / .25) ** 2) + .16 * math.exp(-((t - 31.4) / .3) ** 2); return p, np.stack([d, h, a], 1), FOC * (1 + .012 * mise), mise   # place, sens (colonnes : droite, haut, arrière), focale, flou de mise au point
+# ---------------------------------------------------------------- les vues du bureau
+CLES = [json.loads(f.read_text()) | dict(k=int(f.stem)) for f in sorted((B / 'pl').glob('??.json')) if (B / 'pl' / f'{f.stem}-z.npy').exists()]
+for c in CLES: M = np.array(c['M']); c['p'], c['R'], c['F'] = M[:3, 3], M[:3, :3], c['f'] / 36 * c['l']
+ECRAN = np.array(CLES[0]['ecran']) if CLES else None; EXPO, ECLAT = np.array([10.4, 8.0, 6.5], f32), 5.0; _cache = {}   # le téléphone éclaircit la pièce et corrige le jaune de la lampe
+def projette(X, p, R, F, l, h): q = (X - p) @ R; z = -q[..., 2]; return l / 2 + F * q[..., 0] / z, h / 2 - F * q[..., 1] / z, z
+def vue(k):
+    if k not in _cache:
+        while len(_cache) > 3: _cache.pop(next(iter(_cache)))
+        c = CLES[k]; A = np.load(B / 'pl' / f"{c['k']:02d}.npy").astype(f32); u, v, _ = projette(ECRAN, c['p'], c['R'], c['F'], c['l'], c['h']); m = np.zeros((c['h'], c['l']), np.uint8); cv2.fillPoly(m, [np.round(np.stack([u, v], 1) * 16).astype(np.int32)], 255, cv2.LINE_AA, 4); A[1:] *= 1 - (cv2.dilate(m, np.ones((3, 3), np.uint8)).astype(f32) / 255)[None, ..., None]; A[0] *= EXPO; A[1:] *= ECLAT; _cache[k] = (A, np.load(B / 'pl' / f"{c['k']:02d}-z.npy"))
+    else: _cache[k] = _cache.pop(k)
+    return _cache[k]
+_lib = ctypes.CDLL(str(B / 'redresse.so')); _pf = lambda a: a.ctypes.data_as(ctypes.c_void_p)
+def redresse(c, Z, p, R, F):
+    """où lire chaque point de l'image finale dans cette vue, et à quelle distance"""
+    K = np.concatenate([(R.T @ c['R']).ravel(), R.T @ (c['p'] - p), [c['F'], F]]).astype(f32); u, v, z = (np.empty((H, L), f32) for _ in range(3)); Z = np.ascontiguousarray(Z, f32); _lib.redresse(_pf(Z), c['l'], c['h'], _pf(K), L, H, _pf(u), _pf(v), _pf(z)); return u, v, z
+def fond(p, R, foc, C):
+    """la pièce vue de la place exacte du téléphone : les vues voisines, redressées grâce à leur profondeur, puis mélangées ; C = couleur des six carreaux de l'écran"""
+    d = np.array([np.linalg.norm(c['p'] - p) for c in CLES]); o = np.argsort(d); lim = d[o[2]] if len(o) > 2 else d[o[-1]] + 1; F = foc / 36 * L; V = []
+    for k in o[:2]:
+        w = (max(0, lim - d[k]) / (d[k] + .02)) ** 1.5
+        if w <= 1e-4 and V: continue
+        c = CLES[k]; A, Z = vue(k); im = A[0].copy()
+        for j in range(6): im += A[1 + j] * C[j].astype(f32)
+        u, v, z = redresse(c, Z, p, R, F); V.append((cv2.remap(im, u, v, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE), z, max(w, 1e-3)))
+    zm = np.minimum.reduce([z for _, z, _ in V]); som = np.zeros((H, L, 3), f32); poids = np.zeros((H, L), f32)
+    for im, z, w in V: q = (z < 1e8) & (z < zm * 1.03 + .03); q = cv2.blur(cv2.erode(q.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(f32), (5, 5)) * q * f32(w) + q * f32(1e-4); som += im * q[..., None]; poids += q
+    vide = poids <= 0
+    if vide.any():   # ce qu'aucune vue n'a vu (un liseré de quelques points au bord d'un objet) : la couleur d'à côté
+        for r in (3, 9, 31, 101):
+            n = cv2.blur((~vide).astype(f32), (r, r)); m = cv2.blur(np.where(vide[..., None], f32(0), som / np.maximum(poids, 1e-9)[..., None]).astype(f32), (r, r)); q = vide & (n > .01); som[q] = m[q] / n[q][:, None]; poids[q] = 1; vide = poids <= 0
+            if not vide.any(): break
+    return np.maximum(som / np.maximum(poids, 1e-9)[..., None], 0)
+# ---------------------------------------------------------------- ce qu'affiche l'ordinateur : la pub en plein écran, avec le lecteur au début et à la fin
+PO = lambda t, g=None: ImageFont.truetype('/tmp/claude-0/s/262362439077/scratchpad/bureau/Inter.ttf', t)
+class Pub:
+    def __init__(s, f): s.c = cv2.VideoCapture(str(f)); s.n = int(s.c.get(7)); s.i = -1; s.im = None; s.c.set(1, s.n - 12); s.der = s.c.read()[1]; s.c.set(1, 0)
+    def lire(s, i):
+        i = max(0, min(s.n - 1, i))
+        if i == s.i: return s.im
+        if not 0 < i - s.i < 40: s.c.set(1, i); s.i = i - 1
+        while s.i < i: ok, a = s.c.read(); s.i += 1; s.im = a if ok else s.im
+        return s.im
+def ecran(pub, t):
+    a = np.zeros((1200, 1920, 3), np.uint8); ta = t - T0; a[60:1140] = pub.der if ta < 0 or ta > DUREE_PUB - .4 else pub.lire(int(round(ta * 30))); barre = 1 - lisse(1.0, 1.35, ta) if ta < 5 else lisse(DUREE_PUB + .15, DUREE_PUB + .4, ta); voile = .38 if ta < 0 else 0
+    if ta > DUREE_PUB: voile = .30 * barre
+    if barre <= 0 and voile <= 0: return a
+    im = Image.fromarray(a[..., ::-1]).convert('RGB'); c = Image.new('RGBA', im.size, (0, 0, 0, int(255 * voile))); d = ImageDraw.Draw(c); o = int(255 * barre)
+    for y in range(260): d.line((0, 1200 - y, 1920, 1200 - y), fill=(0, 0, 0, int(max(voile * 255, o * .72 * (1 - y / 260) ** 1.4))))
+    k = max(0, min(1, ta / DUREE_PUB)); d.rounded_rectangle((60, 1086, 1860, 1094), 4, fill=(255, 255, 255, o // 3)); d.rounded_rectangle((60, 1086, 60 + max(8, 1800 * k), 1094), 4, fill=(255, 90, 70, o)); d.ellipse((50 + 1800 * k, 1079, 72 + 1800 * k, 1101), fill=(255, 90, 70, o)); s = int(max(0, min(DUREE_PUB, ta))); d.text((150, 1144), f'{s // 60}:{s % 60:02d}  /  1:13', font=PO(34), fill=(255, 255, 255, o), anchor='lm')
+    if 0 <= ta <= DUREE_PUB: d.rounded_rectangle((70, 1122, 82, 1166), 3, fill=(255, 255, 255, o)); d.rounded_rectangle((94, 1122, 106, 1166), 3, fill=(255, 255, 255, o))
+    else: d.polygon(((70, 1120), (70, 1168), (108, 1144)), fill=(255, 255, 255, o))
+    for i, (x0, y0) in enumerate(((1816, 1124), (1848, 1124), (1816, 1160), (1848, 1160))): sx, sy = (1 if i % 2 else -1), (1 if i > 1 else -1); d.line((x0, y0, x0 + sx * 12 - sx * 12, y0), fill=(255, 255, 255, o)); d.line((x0 - sx * 14, y0, x0, y0), fill=(255, 255, 255, o), width=5); d.line((x0, y0, x0, y0 - sy * 14), fill=(255, 255, 255, o), width=5)
+    d.polygon(((1720, 1134), (1732, 1134), (1750, 1118), (1750, 1168), (1732, 1152), (1720, 1152)), fill=(255, 255, 255, o)); d.arc((1744, 1126, 1772, 1160), -55, 55, fill=(255, 255, 255, o), width=5)
+    b = 1 if ta < 0 else 1 - lisse(0, .22, ta)
+    if ta < .25 and b > 0: r = 92 * (1 - .10 * lisse(-.09, 0, ta) + .5 * lisse(0, .22, ta)); d.ellipse((960 - r, 600 - r, 960 + r, 600 + r), fill=(255, 255, 255, int(238 * b))); q = r / 92; d.polygon(((960 - 26 * q, 600 - 42 * q), (960 - 26 * q, 600 + 42 * q), (960 + 46 * q, 600)), fill=(20, 26, 63, int(255 * b)))
+    if ta < 1.4:
+        k = lisse(-1.35, -.42, ta); cx, cy = 1370 - 390 * k + 26 * math.sin(k * 3.1), 985 - 372 * k; m = 2.3 * (1 - .10 * (1 if -.08 < ta < .06 else 0)); Q = [(0, 0), (0, 17), (4, 13.2), (6.8, 19.6), (9.6, 18.4), (6.9, 12.2), (12.2, 12.2)]; al = int(255 * (1 - lisse(1.15, 1.4, ta)))
+        d.polygon([(cx + a_ * m, cy + b_ * m) for a_, b_ in Q], fill=(0, 0, 0, al)); d.line([(cx + a_ * m, cy + b_ * m) for a_, b_ in Q + Q[:1]], fill=(255, 255, 255, al), width=3)
+    return np.asarray(Image.alpha_composite(im.convert('RGBA'), c).convert('RGB'))[..., ::-1]
+# ---------------------------------------------------------------- l'appareil photo du téléphone
+_g = np.random.default_rng(3); GRAIN = [(lambda n, c: (cv2.GaussianBlur(n, (0, 0), .75) * 1.7 + cv2.GaussianBlur(c, (0, 0), 2.2) * 2.6).astype(f32))(np.repeat(_g.standard_normal((H + 256, L + 256, 1)).astype(f32), 3, 2) * .8, _g.standard_normal((H + 256, L + 256, 3)).astype(f32)) for _ in range(3)]
+yy, xx = np.mgrid[0:H, 0:L].astype(f32); VIGN = (1 - .20 * (((xx - L / 2) / (L * .9)) ** 2 + ((yy - H / 2) / (H * .72)) ** 2)).astype(f32)[..., None]
+def scene(t, pub, expo=1.0):
+    p, R, foc, mise = pose(t); e = ecran(pub, t); el = LIN[e]; C = cv2.resize(el, (3, 2), interpolation=cv2.INTER_AREA).reshape(6, 3); im = fond(p, R, foc, C); F = foc / 36 * L; u, v, _ = projette(ECRAN, p, R, F, L, H); q = np.stack([u, v], 1).astype(f32)
+    x0, y0 = np.floor(q.min(0)).astype(int) - 2; x1, y1 = np.ceil(q.max(0)).astype(int) + 3; x0, y0, x1, y1 = max(0, x0), max(0, y0), min(L, x1), min(H, y1); s = 2; M = cv2.getPerspectiveTransform(np.array([(0, 0), (1920, 0), (1920, 1200), (0, 1200)], f32), (q - [x0, y0]).astype(f32) * s); w, h = (x1 - x0) * s, (y1 - y0) * s
+    a = cv2.resize(cv2.warpPerspective(el, M, (w, h), flags=cv2.INTER_AREA if False else cv2.INTER_LINEAR), (w // s, h // s), interpolation=cv2.INTER_AREA); m = cv2.resize(cv2.warpPerspective(np.ones((1200, 1920), f32), M, (w, h)), (w // s, h // s), interpolation=cv2.INTER_AREA)[..., None]; im[y0:y1, x0:x1] += a * 1.02 * m + .004 * m; return im, mise, float(C.mean())
+def appareil(im, i, mise, ae, vit):
+    if mise > .05: im = cv2.GaussianBlur(im, (0, 0), 3.4 * mise)
+    n = math.hypot(*vit) * .42
+    if n > 1.6: k = int(n) | 1; k = max(3, min(41, k)); N = np.zeros((k, k), f32); a = math.atan2(vit[1], vit[0]); c = k // 2; cv2.line(N, (round(c - c * math.cos(a)), round(c - c * math.sin(a))), (round(c + c * math.cos(a)), round(c + c * math.sin(a))), 1, 1, cv2.LINE_AA); im = cv2.filter2D(im, -1, N / N.sum())
+    p = cv2.resize(np.minimum(im, 3), (L // 8, H // 8), interpolation=cv2.INTER_AREA); im = im * .955 + cv2.resize(cv2.GaussianBlur(p, (0, 0), 3) * .022 + cv2.GaussianBlur(p, (0, 0), 14) * .030, (L, H), interpolation=cv2.INTER_LINEAR); im = im * VIGN * ae   # le voile de l'objectif, les bords plus sombres, l'exposition automatique
+    im = im * np.array([.985, 1, 1.02], f32); im = np.where(im < .62, im, .62 + .38 * (1 - np.exp(-(im - .62) / .40))); d = np.where(im <= .0031308, im * 12.92, 1.055 * np.maximum(im, 1e-6) ** (1 / 2.4) - .055).astype(f32); y = d.mean(2, keepdims=True); d = y + (d - y) * 1.06
+    d = d + (d - cv2.GaussianBlur(d, (0, 0), 1.3)) * .42; r = np.random.default_rng(i); g = GRAIN[i % 3]; a, b = r.integers(0, 256, 2); d = d + g[a:a + H, b:b + L] * (.0065 + .010 * np.exp(-y * 4.2)); return np.clip(d * 255 + .5, 0, 255).astype(np.uint8)
+def vitesse(t):
+    a, b = (projette(ECRAN.mean(0), *(lambda q: (q[0], q[1], q[2] / 36 * L))(pose(t + s)), L, H)[:2] for s in (-.5 / FPS, .5 / FPS)); return b[0] - a[0], b[1] - a[1]
+def expo_auto(pub):
+    """l'exposition suit la lumière de l'écran avec un peu de retard, comme un vrai téléphone"""
+    f = B / 'expo.npy'
+    if f.exists(): return np.load(f)
+    n = int(FIN * FPS) + 2; y = []
+    for i in range(n): t = i / FPS; p = pose(t)[0]; part = .28 * (4.0 / np.linalg.norm(p - [0, .3, 1.2])) ** 2; y.append(float(LIN[cv2.resize(ecran(pub, t), (48, 30), interpolation=cv2.INTER_AREA)].mean()) * part)
+    c = np.clip((.105 / (np.array(y) + .045)) ** .30, .80, 1.16); s = c[:30].mean(); o = []
+    for q in c: s += (q - s) * .075; o.append(s)
+    np.save(f, np.array(o)); return np.array(o)
+def textes():
+    f = B / 'textes'; return [(json.loads((f / 'textes.json').read_text()), {p.stem: cv2.imread(str(p), -1) for p in f.glob('*.png')})] if (f / 'textes.json').exists() else []
+def poser(d, T, t):
+    for J, I in T:
+        for n, a, b in J:
+            k = min(lisse(a, a + .16, t), 1 - lisse(b - .14, b, t))
+            if k <= 0: continue
+            im = I[n].astype(f32) / 255; e = .86 + .14 * k; M = np.array([[e, 0, L / 2 * (1 - e)], [0, e, H * .17 * (1 - e)]], f32); im = cv2.warpAffine(im, M, (L, H), flags=cv2.INTER_AREA) if e < .999 else im; al = im[..., 3:] * k; d = (d * (1 - al) + im[..., :3] * 255 * al + .5).astype(np.uint8)
+    return d
+def image(i, pub, ae, T): t = i / FPS; im, mise, _ = scene(t, pub); return poser(appareil(im, i, mise, float(ae[min(i, len(ae) - 1)]), vitesse(t)), T, t)
+if __name__ == '__main__':
+    pub = Pub(sys.argv[2]); ae = expo_auto(pub); T = textes()
+    if sys.argv[1] == 'images':
+        c = int(sys.argv[5]) if len(sys.argv) > 5 else 4; l = int(sys.argv[6]) if len(sys.argv) > 6 else 540; I = []; t = time.time()
+        for x in sys.argv[4].split(','): I.append(cv2.resize(image(int(round(float(x) * FPS)), pub, ae, T), (l, l * 16 // 9), interpolation=cv2.INTER_AREA))
+        print(round((time.time() - t) / len(I), 2), 's par image')
+        while len(I) % c: I.append(np.zeros_like(I[0]))
+        cv2.imwrite(sys.argv[3], np.vstack([np.hstack(I[k:k + c]) for k in range(0, len(I), c)]), [1, 93])
+    else:
+        i0, i1 = int(sys.argv[3]), int(sys.argv[4]); e = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{L}x{H}', '-r', str(FPS), '-i', '-', '-an', '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '14', '-g', '30', '-threads', '1', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-video_track_timescale', '15360', sys.argv[5]], stdin=subprocess.PIPE); t = time.time()
+        for i in range(i0, i1):
+            e.stdin.write(image(i, pub, ae, T).tobytes())
+            if (i - i0) % 100 == 99: print(i + 1 - i0, 'sur', i1 - i0, round(time.time() - t), 's', flush=True)
+        e.stdin.close(); e.wait(); print('fini', sys.argv[5], round(time.time() - t), 's')

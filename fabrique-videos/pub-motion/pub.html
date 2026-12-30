@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Clap, la pub 16:9</title>
+<style>
+@font-face{font-family:B;src:url(media/bricolage.woff2);font-weight:200 800;font-stretch:75% 100%}
+@font-face{font-family:L;src:url(media/lilita.woff2)}
+:root{--ja:#ffc81e;--nu:#141a4a;--cr:#fff6e2;--co:#ff5744;--bl:#3a5bff;--me:#21cf9f;--vi:#7446ff;--bc:#fffdf7}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#000}
+#st{position:absolute;inset:0;overflow:hidden;font-family:B;font-weight:800;color:var(--nu);line-height:.9;letter-spacing:-.035em;font-variation-settings:"opsz" 96}
+.s{position:absolute;inset:0;overflow:hidden;visibility:hidden}
+.a{position:absolute}
+.t{position:absolute;white-space:nowrap}
+.li{display:block;overflow:hidden;padding:.16em .08em .22em;margin:-.16em -.08em -.22em}
+.m{display:inline-block;white-space:nowrap}.c{display:inline-block;will-change:transform}
+canvas{position:absolute;display:block}
+.ombre{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(8,10,40,.42),rgba(8,10,40,.16) 55%,rgba(8,10,40,0))}
+.d3{transform-style:preserve-3d}
+.carte{position:absolute;border-radius:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;box-shadow:inset 0 6px 0 rgba(255,255,255,.35),inset 0 -14px 0 rgba(10,12,50,.14),0 40px 70px rgba(8,10,50,.30);backface-visibility:hidden}
+.carte img{width:62%;filter:drop-shadow(0 18px 14px rgba(10,12,50,.28))}
+.carte b{font-size:44px;line-height:1;letter-spacing:-.02em;margin-top:18px;padding:0 14px}
+.tel{position:absolute;width:470px;height:960px;border-radius:78px}
+.tel i{position:absolute;inset:0;border-radius:78px;background:#0c1030}
+.tel .bord{background:linear-gradient(100deg,#4a56a8,#10153f 30%,#10153f 70%,#3b478f)}
+.tel .ec{position:absolute;inset:15px;border-radius:64px;overflow:hidden;background:#000;box-shadow:0 0 0 5px #05071c}
+.tel .ec canvas{width:100%;height:100%;left:0;top:0}
+.tel .ile{position:absolute;left:50%;top:32px;width:122px;height:34px;margin-left:-61px;border-radius:20px;background:#05071c}
+.tel .ref{position:absolute;inset:15px;border-radius:64px;background:linear-gradient(112deg,rgba(255,255,255,.30) 0%,rgba(255,255,255,.07) 26%,rgba(255,255,255,0) 27%)}
+.tuile{position:absolute;border-radius:30px;overflow:hidden;background:#10153f;box-shadow:0 26px 50px rgba(5,7,40,.36)}
+.tuile canvas{width:100%;height:100%;left:0;top:0}
+.pastille{position:absolute;border-radius:200px;display:flex;align-items:center;justify-content:center;white-space:nowrap;box-shadow:inset 0 -10px 0 rgba(10,12,50,.14),0 22px 40px rgba(8,10,50,.22)}
+.ray{background:repeating-linear-gradient(115deg,var(--nu) 0 150px,var(--ja) 150px 300px)}
+.trame{position:absolute;inset:-300px;background:repeating-linear-gradient(115deg,rgba(255,255,255,.075) 0 150px,rgba(255,255,255,0) 150px 300px)}
+.trame.n{background:repeating-linear-gradient(115deg,rgba(20,26,74,.045) 0 150px,rgba(20,26,74,0) 150px 300px)}
+mark{background:none;color:inherit;position:relative;display:inline-block}
+mark u{position:absolute;left:-.12em;right:-.12em;top:.10em;bottom:-.02em;background:var(--ja);border-radius:.12em;transform-origin:0 50%;z-index:-1}
+</style></head><body>
+<div id="st"></div>
+<script src="media/gsap.js"></script><script src="film.js"></script>
+</body></html>
