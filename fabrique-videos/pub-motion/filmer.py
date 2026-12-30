@@ -20,7 +20,7 @@ def pose(t):
 # ---------------------------------------------------------------- les vues du bureau
 CLES = [json.loads(f.read_text()) | dict(k=int(f.stem)) for f in sorted((B / 'pl').glob('??.json')) if (B / 'pl' / f'{f.stem}-z.npy').exists()]
 for c in CLES: M = np.array(c['M']); c['p'], c['R'], c['F'] = M[:3, 3], M[:3, :3], c['f'] / 36 * c['l']
-ECRAN = np.array(CLES[0]['ecran']) if CLES else None; EXPO, ECLAT = np.array([10.4, 8.0, 6.5], f32), 5.0; _cache = {}   # le téléphone éclaircit la pièce et corrige le jaune de la lampe
+ECRAN = np.array(CLES[0]['ecran']) if CLES else None; EXPO, ECLAT = np.array([17.5, 11.4, 8.3], f32), 5.0; _cache = {}   # le téléphone éclaircit la pièce et corrige le jaune de la lampe
 def projette(X, p, R, F, l, h): q = (X - p) @ R; z = -q[..., 2]; return l / 2 + F * q[..., 0] / z, h / 2 - F * q[..., 1] / z, z
 def vue(k):
     if k not in _cache:
