@@ -5,6 +5,7 @@ from son import S, lire, pose
 T = .375; b_ = lambda n: n * T; D = .0167 + float(os.environ.get('DEBUT', 0)) * T; son.FIN = 60 * T; son.N = int(son.FIN * S)
 son.PH = [('w2', 'Dans un monde', .03, 2.55, dict(plus=1, k=.98, g=1.1)), ('w2', 'quelqu', b_(7) + .05, .75, dict(k=.95)), ('w2', 'non', b_(9) + .02, .5, dict(k=1.0, g=1.25)), ('w2', 'Cette année', b_(12) + .05, .65), ('w2', 'un logiciel', b_(14) + .02, 1.3, dict(k=.95)), ('w2', 'Il trouve', b_(18) + .06, .68, dict(k=.95)), ('w2', 'Il écrit', b_(20) + .02, .70, dict(k=1.14)), ('w2', 'Il fait la voix', b_(22) + .08, .66, dict(k=1.0)), ('w2', 'Les images', b_(24) + .10, .60), ('w2', 'Le montage', b_(26) + .10, .56),
 	('w2', 'Et il fait tout', b_(28) + .08, .85), ('w2', 'tout seul', b_(30.6) + .02, .6, dict(k=1.0)), ('w2', 'Clap', b_(34) + .20, .5, dict(k=1.0, g=1.45)), ('w2', 'Bientôt', b_(45) + .05, 1.9, dict(plus=1)), ('w2', 'Popcorn', b_(50.2) + .05, 1.4)]
+son.PH = [(*q[:4], {**(q[4] if len(q) > 4 else {}), 'g': (q[4].get('g', 1) if len(q) > 4 else 1) * 1.32}) for q in son.PH]   # la voix passe devant l'orchestre
 R = np.random.default_rng(9); st = lambda y: np.stack([y, y]).astype(np.float32)
 def musique():
 	x = lire(os.environ['MUSIQUE']); b = np.zeros((2, son.N), np.float32); fx = .005

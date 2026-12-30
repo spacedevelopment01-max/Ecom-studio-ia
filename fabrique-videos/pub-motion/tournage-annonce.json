@@ -337,5 +337,7 @@
  "rebond": 1.0,
  "jour": 0.12,
  "ecran": 1.12,
- "reflet": 0.05
+ "reflet": 0.05,
+ "piece": 0.42,
+ "direct": 0.78
 }
