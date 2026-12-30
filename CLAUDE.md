@@ -143,6 +143,10 @@ d'eux ne doit se retrouver dans une consigne envoyée à l'IA ni peser sur une d
   des rayons ne sont pas interdits, mais jamais par défaut ni dans chaque style ; ils se gardent pour un moment précis qui le
   mérite. Une amélioration se voit d'abord sur ce qu'on regarde (personnages, objets, décors, matières, cadrage, gestes), dans
   chaque style, et chaque style garde son propre monde.
+- **Tout montage de vidéo suit `fabrique-videos/REGLES-DE-MONTAGE.md`** (30 décembre 2026 : « Je veux que tu analyses ça pour tous
+  les future montage de vidéo pour avoir les meilleurs possible ») : la gêne ou la promesse comprise en 2 secondes, aucune
+  image vide ni geste d'attente au début, aucun blanc, une image qui change toutes les 2 à 3 secondes, un seul sujet, une
+  preuve vraie. Avant l'envoi : `python3 fabrique-videos/controle_retention.py <vidéo>`.
 - **Les vidéos se traitent en dernier.**
 
 ## Règles du produit

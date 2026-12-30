@@ -8,7 +8,7 @@ ICI = pathlib.Path(__file__).resolve().parent; sys.path[:0] = [str(ICI.parent / 
 src = (ICI.parent / 'pub-clap/musique.py').read_text(encoding='utf-8'); src = src[:src.index("P = Partition(); bq")].replace('DUREE = 33.2', f'DUREE = {DUREE + 1.0}').replace('__file__', repr(str(ICI.parent / 'pub-clap/musique.py'))); M = {}; exec(compile(src, 'musique', 'exec'), M)
 R = M['R']; S = 48000; K = ICI.parent / 'kit/moteur/public'; n = int(DUREE * S)
 # (début, fin dans la voix, instant dans le film)
-VOIX = [(0.0, .91, .5), (.91, 2.62, 1.95), (2.80, 3.36, 4.55), (3.45, 4.0, 6.05), (4.14, 5.50, 7.62), (5.60, 7.35, 9.80), (7.50, 8.22, 12.11), (8.49, 9.50, 14.62), (9.81, 10.64, 17.08), (10.92, 12.08, 19.06), (12.20, 12.97, 20.62), (13.18, 13.97, 23.62), (13.97, 15.45, 25.55), (15.55, 16.67, 28.12), (16.83, 17.91, 30.62), (18.09, 18.78, 33.46), (19.09, 19.86, 34.98), (19.90, 21.12, 36.62), (21.12, 22.37, 38.42),
+VOIX = [(0.0, .91, .12), (.91, 2.62, 1.78), (2.80, 3.36, 4.55), (3.45, 4.0, 6.05), (4.14, 5.50, 7.62), (5.60, 7.35, 9.80), (7.50, 8.22, 12.11), (8.49, 9.50, 14.62), (9.81, 10.64, 17.08), (10.92, 12.08, 19.06), (12.20, 12.97, 20.62), (13.18, 13.97, 23.62), (13.97, 15.45, 25.55), (15.55, 16.67, 28.12), (16.83, 17.91, 30.62), (18.09, 18.78, 33.46), (19.09, 19.86, 34.98), (19.90, 21.12, 36.62), (21.12, 22.37, 38.42),
 	(22.48, 22.90, 41.0), (23.17, 23.96, 41.92), (23.96, 25.12, 44.58), (25.38, 25.87, 46.10), (26.01, 26.64, 47.62), (26.72, 27.86, 49.20), (28.00, 29.01, 51.55), (29.22, 30.33, 54.25), (30.56, 31.92, 56.66), (31.92, 33.14, 58.06), (33.33, 34.74, 59.66), (34.92, 36.0, 63.05), (36.02, 37.32, 64.18), (37.50, 37.95, 67.48), (38.19, 39.53, 68.62)]
 def lire(f, filtre=None, de=0, d=None, sr=S):
 	o = subprocess.run(['ffmpeg', '-v', 'error', *(['-ss', str(de)] if de else []), *(['-t', str(d)] if d else []), '-i', str(f), *(['-af', filtre] if filtre else []), '-ac', '2', '-ar', str(sr), '-f', 'f32le', '-'], capture_output=True, check=True).stdout; return np.frombuffer(o, np.float32).reshape(-1, 2).T.copy()
@@ -65,9 +65,14 @@ def musique():
 		for q, d, m in N_:
 			t = a + q * B; P.n(inst, t, d * B * 1.1, m, v)
 			if inst == 'cel': poser(sec, scie(m - 12, min(.6, d * B), 2600, .12), t, .10)
+	# 0. le mur de vidéos : ça démarre fort, puis tout est aspiré
+	coup(0.0, [38, 53, 57, 62, 65], 1.0); coup(.75, [34, 53, 58, 62, 65], .8, .3); poser(sec, basse(38, .3), .5, .4); crash(0.0, .09, 1.2)
+	for t in (.5, 1.0): poser(bat, grosse(), t, .7); poser(bat, frappe(), t, .22, .1)
+	for j in range(5): poser(bat, cymb(.012, 5200), .25 + .25 * j, .09, .3 if j % 2 else -.3)
+	poser(eff, montee(.55, 900, 7000), 1.05, .20)
 	# 1. la page blanche : presque rien
-	poser(doux, nappe([41, 53, 60], 4.2, 420, 1.2, .3), 0, .30)
-	for q, m in ((0.5, 77), (1.5, 76), (2.5, 72), (3.25, 69)): P.n('cel', q, 1.4, m, .40); P.n('piano', q, 1.4, m - 24, .26)
+	poser(doux, nappe([41, 53, 60], 2.9, 420, .5, .3), 1.6, .30)
+	for q, m in ((1.75, 76), (2.5, 72), (3.25, 69)): P.n('cel', q, 1.4, m, .40); P.n('piano', q, 1.4, m - 24, .26)
 	poser(eff, montee(1.5, 300, 5000), 3.0, .12)
 	# 2. les trois excuses : un coup, puis un petit motif moqueur
 	for t, A, N_ in ((4.5, Dm, (74, 72, 69)), (6.0, Co, (72, 71, 67)), (7.5, Bb, (70, 69, 65))):
@@ -153,8 +158,8 @@ def musique():
 	m = (y * .95 + sec * .80 + doux) * e + bat * .85 + eff * .9; m = m + .20 * M['reverb'](sec + doux * .6 + bat * .06, 1.6)[:, :N]; m = filtre(m, 28); return np.tanh(m / np.percentile(np.abs(m), 99.8) * .92)
 # ---------------------------------------------------------------- les bruitages : (instant, nom, volume, options)
 def sons():
-	L = []; a = lambda t, nom, v, **o: L.append((t, nom, v, o)); touches = [.42 + i * .058 + (.05 if i > 1 else 0) + (.05 if i > 10 else 0) for i in range(17)]
-	for i, t in enumerate(touches): a(t, 'tic', .55 if i % 3 else .7, ton=.8 + .05 * (i * 7 % 5), pan=-.3 + .035 * i)
+	L = []; a = lambda t, nom, v, **o: L.append((t, nom, v, o))
+	a(0.0, 'impact-sourd', .55); a(0.0, 'whoosh', .5, ton=1.2); a(1.22, 'whoosh', .85, ton=.75); a(1.6, 'pop', .8, ton=.7)
 	for i in range(17): a(1.86 + .034 * i, 'tic', .34, ton=.62)
 	a(2.4, 'whoosh', .5, ton=.7); a(4.18, 'passage', .8); a(4.5, 'impact-sourd', .9); a(5.02, 'electricite', .5, duree=.35, ferm=.1); a(5.32, 'tac', .8, ton=.7); a(5.34, 'ressort', .35, duree=.5)
 	a(5.92, 'whoosh', .7); a(6.02, 'tampon', .5)

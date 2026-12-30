@@ -3,10 +3,10 @@ Chaque image part des vues du bureau (bureau.py) ; on les redresse vers la place
   python filmer.py images <pub.mp4> <sortie.jpg> <t,t,…> [colonnes] [largeur]      python filmer.py film <pub.mp4> <i0> <i1> <sortie.mp4>"""
 import ctypes, json, math, pathlib, subprocess, sys, time, cv2, numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
-cv2.setNumThreads(1); f32 = np.float32; B = pathlib.Path('/tmp/claude-0/s/262362439077/scratchpad/bureau'); L, H, FPS = 1080, 1920, 30; T0, DUREE_PUB = 1.70, 73.5; FIN = T0 + DUREE_PUB + 1.6; FOC = 43.45
+cv2.setNumThreads(1); f32 = np.float32; B = pathlib.Path('/tmp/claude-0/s/262362439077/scratchpad/bureau'); L, H, FPS = 1080, 1920, 30; T0, DUREE_PUB = 0.0, 73.5; FIN = T0 + DUREE_PUB + 1.0; FOC = 43.45
 x_ = np.arange(256) / 255; LIN = np.where(x_ <= .04045, x_ / 12.92, ((x_ + .055) / 1.055) ** 2.4).astype(f32); lisse = lambda a, b, t: (lambda k: k * k * (3 - 2 * k))(min(1, max(0, (t - a) / (b - a))))
 # ---------------------------------------------------------------- le chemin de la main
-PTS = [(-1, 1.2, -7.75, 5.0, .15, .2, 1.76), (0, 1.12, -7.5, 4.85, .15, .2, 1.74), (1.7, .92, -6.75, 4.28, .13, .2, 1.66), (3.0, .48, -5.25, 3.3, .08, .25, 1.48), (4.3, .14, -4.12, 2.6, .02, .3, 1.36), (9, -.05, -3.95, 2.45, 0, .3, 1.33), (15, -.32, -3.88, 2.42, 0, .3, 1.33), (23, -.95, -3.8, 2.48, 0, .3, 1.33), (30, -.70, -3.72, 2.55, 0, .3, 1.32), (37, .0, -3.66, 2.62, 0, .3, 1.31), (45, .78, -3.82, 2.45, .02, .3, 1.33), (52, .62, -4.08, 2.7, .03, .3, 1.38), (60, .28, -4.05, 2.72, .02, .3, 1.37), (66, .05, -3.78, 2.5, 0, .3, 1.32), (69.5, .0, -3.86, 2.55, 0, .3, 1.34), (72, -.18, -4.45, 2.92, 0, .28, 1.45), (75, -.52, -5.5, 3.62, 0, .25, 1.62), (77.5, -.66, -6.05, 3.98, 0, .22, 1.70), (79, -.68, -6.12, 4.02, 0, .2, 1.71)]
+PTS = [(-1, .95, -6.7, 4.22, .13, .21, 1.66), (0, .74, -6.05, 3.82, .1, .22, 1.58), (1.3, .44, -5.0, 3.15, .06, .26, 1.46), (2.6, .14, -4.12, 2.6, .02, .3, 1.36), (7.3, -.05, -3.95, 2.45, 0, .3, 1.33), (13, -.32, -3.88, 2.42, 0, .3, 1.33), (21, -.95, -3.8, 2.48, 0, .3, 1.33), (28, -.70, -3.72, 2.55, 0, .3, 1.32), (35, .0, -3.66, 2.62, 0, .3, 1.31), (43, .78, -3.82, 2.45, .02, .3, 1.33), (50, .62, -4.08, 2.7, .03, .3, 1.38), (58, .28, -4.05, 2.72, .02, .3, 1.37), (64, .05, -3.78, 2.5, 0, .3, 1.32), (69.6, .0, -3.86, 2.55, 0, .3, 1.34), (71.4, -.18, -4.45, 2.92, 0, .28, 1.45), (73.3, -.48, -5.3, 3.5, 0, .25, 1.6), (74.6, -.62, -5.85, 3.86, 0, .22, 1.67), (76, -.66, -6.05, 3.98, 0, .22, 1.70)]
 P_ = np.array(PTS)
 def spline(t):
     i = int(np.clip(np.searchsorted(P_[:, 0], t) - 1, 0, len(P_) - 2)); t0, t1 = P_[i, 0], P_[i + 1, 0]; k = np.clip((t - t0) / (t1 - t0), 0, 1); d = lambda j: (P_[min(j + 1, len(P_) - 1), 1:] - P_[max(j - 1, 0), 1:]) / (P_[min(j + 1, len(P_) - 1), 0] - P_[max(j - 1, 0), 0])
@@ -14,9 +14,9 @@ def spline(t):
 _r = np.random.default_rng(7); _PH = _r.uniform(0, 6.283, (6, 12)); _FL = np.stack([np.concatenate([_r.uniform(.12, .32, 3), _r.uniform(.45, 1.1, 4), _r.uniform(2.2, 4.2, 2), _r.uniform(6, 9.5, 3)]) for _ in range(6)]); _AM = np.array([1, .8, .7, .42, .36, .3, .26, .05, .04, .020, .016, .014])
 def tremble(t): return (np.sin(6.283 * _FL * t + _PH) * _AM).sum(1) / 1.55   # six mouvements lents (la respiration, le poignet) et un tout petit tremblement
 def pose(t):
-    q = spline(t); n = tremble(t); m = 1 + .8 * math.exp(-((t - 2.6) / 1.5) ** 2) + .5 * math.exp(-((t - 73.5) / 2) ** 2); pas = math.sin(t * 6.283 * 1.7) * .035 * math.exp(-((t - 2.4) / 1.1) ** 2); p = q[:3] + n[:3] * np.array([.052, .045, .046]) * m + np.array([0, 0, pas]); v = q[3:] + np.array([n[3], 0, n[4]]) * .040 * m * (np.linalg.norm(q[:3]) / 4.4)
+    q = spline(t); n = tremble(t); m = 1 + .8 * math.exp(-((t - 1.2) / 1.4) ** 2) + .5 * math.exp(-((t - 72.6) / 2) ** 2); pas = math.sin(t * 6.283 * 1.7) * .035 * math.exp(-((t - 1.1) / 1.0) ** 2); p = q[:3] + n[:3] * np.array([.052, .045, .046]) * m + np.array([0, 0, pas]); v = q[3:] + np.array([n[3], 0, n[4]]) * .040 * m * (np.linalg.norm(q[:3]) / 4.4)
     a = p - v; a /= np.linalg.norm(a); d = np.cross([0, 0, 1], a); d /= np.linalg.norm(d); h = np.cross(a, d); r = math.radians(n[5] * .85 * m - .5); d, h = d * math.cos(r) + h * math.sin(r), h * math.cos(r) - d * math.sin(r)
-    mise = .9 * math.exp(-((t - 3.55) / .22) ** 2) + .55 * math.exp(-((t - 72.6) / .25) ** 2) + .16 * math.exp(-((t - 31.4) / .3) ** 2); return p, np.stack([d, h, a], 1), FOC * (1 + .012 * mise), mise   # place, sens (colonnes : droite, haut, arrière), focale, flou de mise au point
+    mise = .9 * math.exp(-((t - 2.3) / .20) ** 2) + .55 * math.exp(-((t - 71.3) / .25) ** 2) + .16 * math.exp(-((t - 31.4) / .3) ** 2); return p, np.stack([d, h, a], 1), FOC * (1 + .012 * mise), mise   # place, sens (colonnes : droite, haut, arrière), focale, flou de mise au point
 # ---------------------------------------------------------------- les vues du bureau
 CLES = [json.loads(f.read_text()) | dict(k=int(f.stem)) for f in sorted((B / 'pl').glob('??.json')) if (B / 'pl' / f'{f.stem}-z.npy').exists()]
 for c in CLES: M = np.array(c['M']); c['p'], c['R'], c['F'] = M[:3, 3], M[:3, :3], c['f'] / 36 * c['l']
@@ -60,7 +60,7 @@ class Pub:
         while s.i < i: ok, a = s.c.read(); s.i += 1; s.im = a if ok else s.im
         return s.im
 def ecran(pub, t):
-    a = np.zeros((1200, 1920, 3), np.uint8); ta = t - T0; a[60:1140] = pub.der if ta < 0 or ta > DUREE_PUB - .4 else pub.lire(int(round(ta * 30))); barre = 1 - lisse(1.0, 1.35, ta) if ta < 5 else lisse(DUREE_PUB + .15, DUREE_PUB + .4, ta); voile = .38 if ta < 0 else 0
+    a = np.zeros((1200, 1920, 3), np.uint8); ta = t - T0; a[60:1140] = pub.der if ta < 0 or ta > DUREE_PUB - .4 else pub.lire(int(round(ta * 30))); barre = 0 if ta < 5 else lisse(DUREE_PUB + .15, DUREE_PUB + .4, ta); voile = .38 if ta < 0 else 0
     if ta > DUREE_PUB: voile = .30 * barre
     if barre <= 0 and voile <= 0: return a
     im = Image.fromarray(a[..., ::-1]).convert('RGB'); c = Image.new('RGBA', im.size, (0, 0, 0, int(255 * voile))); d = ImageDraw.Draw(c); o = int(255 * barre)
@@ -71,8 +71,8 @@ def ecran(pub, t):
     for i, (x0, y0) in enumerate(((1816, 1124), (1848, 1124), (1816, 1160), (1848, 1160))): sx, sy = (1 if i % 2 else -1), (1 if i > 1 else -1); d.line((x0, y0, x0 + sx * 12 - sx * 12, y0), fill=(255, 255, 255, o)); d.line((x0 - sx * 14, y0, x0, y0), fill=(255, 255, 255, o), width=5); d.line((x0, y0, x0, y0 - sy * 14), fill=(255, 255, 255, o), width=5)
     d.polygon(((1720, 1134), (1732, 1134), (1750, 1118), (1750, 1168), (1732, 1152), (1720, 1152)), fill=(255, 255, 255, o)); d.arc((1744, 1126, 1772, 1160), -55, 55, fill=(255, 255, 255, o), width=5)
     b = 1 if ta < 0 else 1 - lisse(0, .22, ta)
-    if ta < .25 and b > 0: r = 92 * (1 - .10 * lisse(-.09, 0, ta) + .5 * lisse(0, .22, ta)); d.ellipse((960 - r, 600 - r, 960 + r, 600 + r), fill=(255, 255, 255, int(238 * b))); q = r / 92; d.polygon(((960 - 26 * q, 600 - 42 * q), (960 - 26 * q, 600 + 42 * q), (960 + 46 * q, 600)), fill=(20, 26, 63, int(255 * b)))
-    if ta < 1.4:
+    if T0 > 0 and ta < .25 and b > 0: r = 92 * (1 - .10 * lisse(-.09, 0, ta) + .5 * lisse(0, .22, ta)); d.ellipse((960 - r, 600 - r, 960 + r, 600 + r), fill=(255, 255, 255, int(238 * b))); q = r / 92; d.polygon(((960 - 26 * q, 600 - 42 * q), (960 - 26 * q, 600 + 42 * q), (960 + 46 * q, 600)), fill=(20, 26, 63, int(255 * b)))
+    if T0 > 0 and ta < 1.4:
         k = lisse(-1.35, -.42, ta); cx, cy = 1370 - 390 * k + 26 * math.sin(k * 3.1), 985 - 372 * k; m = 2.3 * (1 - .10 * (1 if -.08 < ta < .06 else 0)); Q = [(0, 0), (0, 17), (4, 13.2), (6.8, 19.6), (9.6, 18.4), (6.9, 12.2), (12.2, 12.2)]; al = int(255 * (1 - lisse(1.15, 1.4, ta)))
         d.polygon([(cx + a_ * m, cy + b_ * m) for a_, b_ in Q], fill=(0, 0, 0, al)); d.line([(cx + a_ * m, cy + b_ * m) for a_, b_ in Q + Q[:1]], fill=(255, 255, 255, al), width=3)
     return np.asarray(Image.alpha_composite(im.convert('RGBA'), c).convert('RGB'))[..., ::-1]

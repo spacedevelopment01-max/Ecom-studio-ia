@@ -40,14 +40,26 @@ const bEl = E(st, `<div class="a" style="background:${C.ja};z-index:40;transform
 const poseB = () => { const s = bEl.style; s.width = B.w + 'px'; s.height = B.h + 'px'; s.borderRadius = Math.min(B.r, B.w / 2, B.h / 2) + 'px'; s.transform = `translate(${B.x - B.w / 2}px,${B.y - B.h / 2}px) rotate(${B.a}deg)`; s.opacity = B.o; s.background = B.c; s.zIndex = B.z; };
 const b = (t, v, d = .4, ease = 'power3.inOut') => d ? tl.to(B, {...v, duration: d, ease}, t) : tl.set(B, v, t);
 
-/* ================= 1. LA PAGE BLANCHE (0 à 4,5) ================= */
+/* ================= 0. CE QU'ON VOUDRAIT SAVOIR FAIRE (0 à 1,6) : la première image est déjà pleine ================= */
+{
+	const s = scene('s0', 0, 1.62, '#0b0f33', 30), g = E(s, '<div class="a" style="left:960px;top:540px;width:0;height:0"></div>'), N = 7; s.style.visibility = 'visible';
+	const T = Array.from({length: 35}, (_, i) => { const e = E(g, '<div class="tuile" style="left:-155px;top:-276px;width:310px;height:552px"><canvas></canvas></div>'); video($('canvas', e), 'mur2', (t) => t * 30, [8, (i * 11 + 4) % 37, 270, 480], 270, 480); return e; });
+	const bande = E(st, `<div class="a" style="z-index:41;overflow:hidden;transform-origin:50% 50%"><div class="t" style="left:50%;top:50%;transform:translate(-50%,-53%);font-size:162px;line-height:1;color:${C.nu}">Des vidéos comme ça ?</div></div>`), dit = bande.firstElementChild;
+	chaque(0, 1.66, (t) => { const q = $('#car').getBoundingClientRect(), k = borne((t - 1.24) / .36), e = k ** 3, cx = q.x + q.width / 2, cy = q.y + q.height / 2, d = 260 * t + 150 * (1 - Math.exp(-t * 5));
+		T.forEach((c, i) => { const x = (i % N - 3) * 336, y = ((Math.floor(i / N) * 578 + (i % N % 2 ? 1 : -1) * d + (i % N) * 130 + 5780) % 2890) - 1445; c.style.transform = `translate(${x}px,${y}px)`; });
+		g.style.transform = `translate(${(cx - 960) * e}px,${(cy - 540) * e}px) rotate(${-7 + 30 * e}deg) scale(${(1.16 - .06 * so(t / 1.2)) * (1 - .9 * e)})`; s.style.clipPath = k > 0 ? `circle(${2100 * (1 - e)}px at ${cx}px ${cy}px)` : 'none';
+		const w = es(borne((t - 1.2) / .38)); B.o = t < 1.61 ? 1 : 0; B.c = C.ja; B.x = mix(960, cx, w); B.y = mix(540, cy, w); B.w = mix(2200, q.width, w); B.h = mix(268, q.height, w); B.r = mix(0, 13, w); B.a = mix(-5, 0, w);
+		Object.assign(bande.style, {width: B.w + 'px', height: B.h + 'px', transform: `translate(${B.x - B.w / 2}px,${B.y - B.h / 2}px) rotate(${B.a}deg)`, visibility: w < .97 ? 'visible' : 'hidden'}); dit.style.scale = (1.07 - .07 * so(t / .5)).toFixed(4); });
+	tl.set(bande, {visibility: 'hidden'}, 1.62);
+}
+/* ================= 1. LA PAGE BLANCHE (1,6 à 4,5) ================= */
 {
 	const s = scene('s1', 0, 4.62, '#e9e4d8'), m = E(s, '<div class="a" style="inset:0;perspective:1700px"></div>'), p = E(m, `<div class="a d3" style="left:0;top:0;width:1920px;height:1080px;background:${C.bc};transform-origin:50% 50%"></div>`);
 	const om = E(m, '<div class="a" style="left:0;top:0;width:1920px;height:1080px;background:rgba(40,30,20,.20);filter:blur(34px);opacity:0"></div>'); m.insertBefore(om, p);
-	const mots = 'Ma première vidéo', tx = E(p, `<div class="t" style="left:330px;top:432px;font-size:176px;line-height:1.2;color:${C.nu}">${[...mots].map((q) => `<span class="c" style="display:none;white-space:pre">${q}</span>`).join('')}</div>`), car = E(p, `<div class="a" style="left:0;top:425px;width:26px;height:230px;border-radius:13px;background:${C.ja}"></div>`), L = lettres(tx), X = [330];
+	const mots = 'Ma première vidéo', tx = E(p, `<div class="t" style="left:330px;top:432px;font-size:176px;line-height:1.2;color:${C.nu}">${[...mots].map((q) => `<span class="c" style="display:none;white-space:pre">${q}</span>`).join('')}</div>`), car = E(p, `<div class="a" id="car" style="left:0;top:425px;width:26px;height:230px;border-radius:13px;background:${C.ja}"></div>`), L = lettres(tx), X = [330];
 	document.fonts.ready.then(() => { L.forEach((q) => { q.style.display = 'inline-block'; X.push(tx.offsetLeft + q.offsetLeft + q.offsetWidth); }); L.forEach((q) => q.style.display = 'none'); });
-	const frappe = L.map((_, i) => .42 + i * .058 + .02 * al(i) + (i > 1 ? .05 : 0) + (i > 10 ? .05 : 0)), efface = L.map((_, i) => 2.42 - i * .034);
-	chaque(0, 4.7, (t) => { let n = 0; L.forEach((q, i) => { const v = t >= frappe[i] && t < efface[i]; q.style.display = v ? 'inline-block' : 'none'; if (v) { n = i + 1; const k = borne((t - frappe[i]) / .16); q.style.transform = k < 1 ? `translateY(${(1 - so(k)) * 46}px) scale(${.7 + .3 * so(k)})` : ''; } }); car.style.left = (X[n] || 330) + 12 + 'px'; const tape = (t > .38 && t < 1.55) || (t > 1.8 && t < 2.5); car.style.opacity = tape || t > 4.1 ? 1 : (t * 1000 % 1000) < 560 ? 1 : 0; });
+	const frappe = L.map(() => -1), efface = L.map((_, i) => 2.42 - i * .034);
+	chaque(0, 4.7, (t) => { let n = 0; L.forEach((q, i) => { const v = t >= frappe[i] && t < efface[i]; q.style.display = v ? 'inline-block' : 'none'; if (v) { n = i + 1; const k = borne((t - frappe[i]) / .16); q.style.transform = k < 1 ? `translateY(${(1 - so(k)) * 46}px) scale(${.7 + .3 * so(k)})` : ''; } }); car.style.left = (X[n] || 330) + 12 + 'px'; const tape = t < 2.5; car.style.opacity = tape || t > 4.1 ? 1 : (t * 1000 % 1000) < 560 ? 1 : 0; });
 	const k = {z: 1, rx: 0, ry: 0, rz: 0, x: 0, y: 0, o: 0}; tl.to(k, {z: 1.045, duration: 2.4, ease: 'sine.out'}, 0).to(k, {z: .40, rx: 26, ry: -20, rz: 7, x: 60, y: -20, o: 1, duration: 1.75, ease: 'power3.inOut'}, 2.38).to(k, {z: .385, rz: 8.5, ry: -23, duration: .8, ease: 'none'}, 3.7);
 	chaque(0, 4.7, () => { p.style.transform = `translate3d(${k.x}px,${k.y}px,0) rotateX(${k.rx}deg) rotateY(${k.ry}deg) rotateZ(${k.rz}deg) scale(${k.z})`; om.style.transform = `translate3d(${k.x + 70 * k.o}px,${k.y + 120 * k.o}px,-10px) rotateX(${k.rx}deg) rotateY(${k.ry}deg) rotateZ(${k.rz}deg) scale(${k.z})`; om.style.opacity = k.o; });
 	// on plonge dans le curseur : il remplit l'écran
