@@ -3,24 +3,29 @@ Chaque image part des vues du bureau (bureau.py) ; on les redresse vers la place
   python filmer.py images <pub.mp4> <sortie.jpg> <t,t,…> [colonnes] [largeur]      python filmer.py film <pub.mp4> <i0> <i1> <sortie.mp4>"""
 import ctypes, json, math, pathlib, subprocess, sys, time, cv2, numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
-cv2.setNumThreads(1); f32 = np.float32; B = pathlib.Path('/tmp/claude-0/s/262362439077/scratchpad/bureau'); L, H, FPS = 1080, 1920, 30; T0, DUREE_PUB = 0.0, 73.5; FIN = T0 + DUREE_PUB + 1.0; FOC = 43.45
+cv2.setNumThreads(1); f32 = np.float32; B = pathlib.Path('/tmp/claude-0/s/262362439077/scratchpad/bureau'); L, H, FPS = 1080, 1920, 30; T0, DUREE_PUB = 0.0, 61.5; FIN = T0 + DUREE_PUB + 1.0; FOC = 43.45
 x_ = np.arange(256) / 255; LIN = np.where(x_ <= .04045, x_ / 12.92, ((x_ + .055) / 1.055) ** 2.4).astype(f32); lisse = lambda a, b, t: (lambda k: k * k * (3 - 2 * k))(min(1, max(0, (t - a) / (b - a))))
 # ---------------------------------------------------------------- le chemin de la main
-PTS = [(-1, .95, -6.7, 4.22, .13, .21, 1.66), (0, .74, -6.05, 3.82, .1, .22, 1.58), (1.3, .44, -5.0, 3.15, .06, .26, 1.46), (2.6, .14, -4.12, 2.6, .02, .3, 1.36), (7.3, -.05, -3.95, 2.45, 0, .3, 1.33), (13, -.32, -3.88, 2.42, 0, .3, 1.33), (21, -.95, -3.8, 2.48, 0, .3, 1.33), (28, -.70, -3.72, 2.55, 0, .3, 1.32), (35, .0, -3.66, 2.62, 0, .3, 1.31), (43, .78, -3.82, 2.45, .02, .3, 1.33), (50, .62, -4.08, 2.7, .03, .3, 1.38), (58, .28, -4.05, 2.72, .02, .3, 1.37), (64, .05, -3.78, 2.5, 0, .3, 1.32), (69.6, .0, -3.86, 2.55, 0, .3, 1.34), (71.4, -.18, -4.45, 2.92, 0, .28, 1.45), (73.3, -.48, -5.3, 3.5, 0, .25, 1.6), (74.6, -.62, -5.85, 3.86, 0, .22, 1.67), (76, -.66, -6.05, 3.98, 0, .22, 1.70)]
+# (instant, place du téléphone x y z, point visé x y z, zoom des doigts) : la main bouge avec la musique, elle ne reste jamais posée
+PTS = [(-1, .62, -5.4, 3.42, .06, .25, 1.50, 1.0), (0, .50, -5.05, 3.18, .05, .27, 1.45, 1.02), (.9, .20, -4.2, 2.64, .02, .3, 1.36, 1.08), (2.3, -.10, -3.95, 2.45, 0, .3, 1.33, 1.13), (4.0, -.42, -3.86, 2.44, 0, .3, 1.33, 1.15), (5.7, -.12, -4.10, 2.60, 0, .3, 1.34, 1.10), (6.35, .02, -3.70, 2.56, 0, .3, 1.31, 1.19), (9, .55, -3.72, 2.44, 0, .3, 1.31, 1.17), (12, .82, -3.76, 2.42, .01, .3, 1.31, 1.16), (15, .30, -3.66, 2.55, 0, .3, 1.30, 1.18), (18.5, -.45, -3.68, 2.56, 0, .3, 1.31, 1.17), (22.5, -.98, -3.76, 2.47, 0, .3, 1.32, 1.18), (26, -.40, -3.66, 2.58, 0, .3, 1.31, 1.17), (28, .06, -3.95, 2.72, 0, .3, 1.34, 1.13), (31, .50, -3.72, 2.50, 0, .3, 1.31, 1.18), (34, .84, -3.78, 2.42, .01, .3, 1.32, 1.17), (36.2, .22, -3.72, 2.56, 0, .3, 1.31, 1.18), (37.45, .02, -3.58, 2.60, 0, .3, 1.30, 1.22), (38.1, -.08, -4.10, 2.76, 0, .3, 1.35, 1.10), (40.6, -.55, -3.74, 2.54, 0, .3, 1.31, 1.17), (44, -.96, -3.77, 2.47, 0, .3, 1.32, 1.17), (47.4, -.20, -3.62, 2.60, 0, .3, 1.30, 1.20), (50, .46, -3.72, 2.50, 0, .3, 1.31, 1.17), (53, .10, -3.86, 2.62, 0, .3, 1.33, 1.14), (54.4, .0, -3.64, 2.60, 0, .3, 1.30, 1.19), (57.5, .30, -3.80, 2.52, 0, .3, 1.32, 1.16), (60.2, .02, -3.95, 2.62, 0, .3, 1.34, 1.13), (61.5, -.2, -4.5, 2.95, 0, .28, 1.45, 1.05), (62.4, -.42, -5.2, 3.44, 0, .25, 1.58, 1.0), (64, -.5, -5.5, 3.6, 0, .25, 1.6, 1.0)]
 P_ = np.array(PTS)
 def spline(t):
     i = int(np.clip(np.searchsorted(P_[:, 0], t) - 1, 0, len(P_) - 2)); t0, t1 = P_[i, 0], P_[i + 1, 0]; k = np.clip((t - t0) / (t1 - t0), 0, 1); d = lambda j: (P_[min(j + 1, len(P_) - 1), 1:] - P_[max(j - 1, 0), 1:]) / (P_[min(j + 1, len(P_) - 1), 0] - P_[max(j - 1, 0), 0])
     a, b, m0, m1 = P_[i, 1:], P_[i + 1, 1:], d(i) * (t1 - t0), d(i + 1) * (t1 - t0); return (2 * k ** 3 - 3 * k ** 2 + 1) * a + (k ** 3 - 2 * k ** 2 + k) * m0 + (-2 * k ** 3 + 3 * k ** 2) * b + (k ** 3 - k ** 2) * m1
 _r = np.random.default_rng(7); _PH = _r.uniform(0, 6.283, (6, 12)); _FL = np.stack([np.concatenate([_r.uniform(.12, .32, 3), _r.uniform(.45, 1.1, 4), _r.uniform(2.2, 4.2, 2), _r.uniform(6, 9.5, 3)]) for _ in range(6)]); _AM = np.array([1, .8, .7, .42, .36, .3, .26, .05, .04, .020, .016, .014])
 def tremble(t): return (np.sin(6.283 * _FL * t + _PH) * _AM).sum(1) / 1.55   # six mouvements lents (la respiration, le poignet) et un tout petit tremblement
+COUPS = ((6.0, 1.0), (15.0, .45), (27.72, .55), (37.5, 1.35), (47.55, .5), (54.0, .9), (60.0, .5))   # la personne sursaute un peu quand ça explose à l'écran
 def pose(t):
-    q = spline(t); n = tremble(t); m = 1 + .8 * math.exp(-((t - 1.2) / 1.4) ** 2) + .5 * math.exp(-((t - 72.6) / 2) ** 2); pas = math.sin(t * 6.283 * 1.7) * .035 * math.exp(-((t - 1.1) / 1.0) ** 2); p = q[:3] + n[:3] * np.array([.052, .045, .046]) * m + np.array([0, 0, pas]); v = q[3:] + np.array([n[3], 0, n[4]]) * .040 * m * (np.linalg.norm(q[:3]) / 4.4)
-    a = p - v; a /= np.linalg.norm(a); d = np.cross([0, 0, 1], a); d /= np.linalg.norm(d); h = np.cross(a, d); r = math.radians(n[5] * .85 * m - .5); d, h = d * math.cos(r) + h * math.sin(r), h * math.cos(r) - d * math.sin(r)
-    mise = .9 * math.exp(-((t - 2.3) / .20) ** 2) + .55 * math.exp(-((t - 71.3) / .25) ** 2) + .16 * math.exp(-((t - 31.4) / .3) ** 2); return p, np.stack([d, h, a], 1), FOC * (1 + .012 * mise), mise   # place, sens (colonnes : droite, haut, arrière), focale, flou de mise au point
+    q = spline(t); n = tremble(t * 1.25); m = 1.15 + .7 * math.exp(-((t - .5) / .9) ** 2) + .6 * math.exp(-((t - 61.6) / 1.2) ** 2); bat = .5 - .5 * math.cos(6.283 * t / .75) if .5 < t < 36 or 37.6 < t < 60 else 0; sx = sy = sz = 0.0   # bat : la main suit un peu la musique
+    for i, (c, f) in enumerate(COUPS):
+        if t > c: e = f * math.exp(-(t - c) * 6.5); sx += e * math.sin((t - c) * 41 + i); sy += e * math.cos((t - c) * 35 + 2 * i); sz += e * math.exp(-(t - c) * 3)
+    p = q[:3] + n[:3] * np.array([.060, .050, .052]) * m + np.array([sx * .030, -.10 * sz, sy * .026 + .012 * bat]); v = q[3:6] + np.array([n[3] + .9 * sx, 0, n[4] + .9 * sy + .22 * bat]) * .032 * m * (np.linalg.norm(q[:3]) / 4.4)
+    a = p - v; a /= np.linalg.norm(a); d = np.cross([0, 0, 1], a); d /= np.linalg.norm(d); h = np.cross(a, d); r = math.radians(n[5] * 1.15 * m - .4 + 1.3 * sx); d, h = d * math.cos(r) + h * math.sin(r), h * math.cos(r) - d * math.sin(r)
+    mise = .8 * math.exp(-((t - .85) / .16) ** 2) + .4 * math.exp(-((t - 38.05) / .14) ** 2) + .5 * math.exp(-((t - 61.7) / .2) ** 2); return p, np.stack([d, h, a], 1), FOC * .955 * q[6] * (1 + .012 * mise + .010 * bat), mise   # place, sens (colonnes : droite, haut, arrière), focale, flou de mise au point
 # ---------------------------------------------------------------- les vues du bureau
 CLES = [json.loads(f.read_text()) | dict(k=int(f.stem)) for f in sorted((B / 'pl').glob('??.json')) if (B / 'pl' / f'{f.stem}-z.npy').exists()]
 for c in CLES: M = np.array(c['M']); c['p'], c['R'], c['F'] = M[:3, 3], M[:3, :3], c['f'] / 36 * c['l']
-ECRAN = np.array(CLES[0]['ecran']) if CLES else None; EXPO, ECLAT = np.array([17.5, 11.4, 8.3], f32), 5.0; _cache = {}   # le téléphone éclaircit la pièce et corrige le jaune de la lampe
+ECRAN = np.array(CLES[0]['ecran']) if CLES else None; EXPO, ECLAT = np.array([17.5, 11.4, 8.3], f32) * f32(.17), 14.0; REBOND = 7.5; TEINTE = np.array([1.05, 1.0, 1.0], f32); _cache = {}   # la lampe est baissée : c'est la pub qui éclaire la pièce, et son rebond colore les murs ;   # le téléphone éclaircit la pièce et corrige le jaune de la lampe
 def projette(X, p, R, F, l, h): q = (X - p) @ R; z = -q[..., 2]; return l / 2 + F * q[..., 0] / z, h / 2 - F * q[..., 1] / z, z
 def vue(k):
     if k not in _cache:
@@ -37,7 +42,7 @@ def fond(p, R, foc, C):
     d = np.array([np.linalg.norm(c['p'] - p) for c in CLES]); o = np.argsort(d); lim = d[o[2]] if len(o) > 2 else d[o[-1]] + 1; F = foc / 36 * L; V = []
     for n_, k in enumerate(o[:3]):   # la troisième vue ne sert qu'à montrer ce que les deux premières ne voient pas : le mur caché derrière l'écran
         w = (max(0, lim - d[k]) / (d[k] + .02)) ** 1.5 if n_ < 2 else 0
-        c = CLES[k]; A, Z = vue(k); im = A[0].copy()
+        c = CLES[k]; A, Z = vue(k); im = A[0] * (1 + REBOND * C.mean(0) * TEINTE).astype(f32)
         for j in range(6): im += A[1 + j] * C[j].astype(f32)
         u, v, z = redresse(c, Z, p, R, F); V.append((cv2.remap(im, u, v, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE), z, max(w, 1e-3) if n_ < 2 else 1e-7))
     zm = np.minimum.reduce([z for _, z, _ in V]); som = np.zeros((H, L, 3), f32); poids = np.zeros((H, L), f32)
@@ -69,7 +74,7 @@ def ecran(pub, t):
     if barre <= 0 and voile <= 0: return a
     im = Image.fromarray(a[..., ::-1]).convert('RGB'); c = Image.new('RGBA', im.size, (0, 0, 0, int(255 * voile))); d = ImageDraw.Draw(c); o = int(255 * barre)
     for y in range(260): d.line((0, 1200 - y, 1920, 1200 - y), fill=(0, 0, 0, int(max(voile * 255, o * .72 * (1 - y / 260) ** 1.4))))
-    k = max(0, min(1, ta / DUREE_PUB)); d.rounded_rectangle((60, 1086, 1860, 1094), 4, fill=(255, 255, 255, o // 3)); d.rounded_rectangle((60, 1086, 60 + max(8, 1800 * k), 1094), 4, fill=(255, 90, 70, o)); d.ellipse((50 + 1800 * k, 1079, 72 + 1800 * k, 1101), fill=(255, 90, 70, o)); s = int(max(0, min(DUREE_PUB, ta))); d.text((150, 1144), f'{s // 60}:{s % 60:02d}  /  1:13', font=PO(34), fill=(255, 255, 255, o), anchor='lm')
+    k = max(0, min(1, ta / DUREE_PUB)); d.rounded_rectangle((60, 1086, 1860, 1094), 4, fill=(255, 255, 255, o // 3)); d.rounded_rectangle((60, 1086, 60 + max(8, 1800 * k), 1094), 4, fill=(255, 90, 70, o)); d.ellipse((50 + 1800 * k, 1079, 72 + 1800 * k, 1101), fill=(255, 90, 70, o)); s = int(max(0, min(DUREE_PUB, ta))); d.text((150, 1144), f'{s // 60}:{s % 60:02d}  /  1:01', font=PO(34), fill=(255, 255, 255, o), anchor='lm')
     if 0 <= ta <= DUREE_PUB: d.rounded_rectangle((70, 1122, 82, 1166), 3, fill=(255, 255, 255, o)); d.rounded_rectangle((94, 1122, 106, 1166), 3, fill=(255, 255, 255, o))
     else: d.polygon(((70, 1120), (70, 1168), (108, 1144)), fill=(255, 255, 255, o))
     for i, (x0, y0) in enumerate(((1816, 1124), (1848, 1124), (1816, 1160), (1848, 1160))): sx, sy = (1 if i % 2 else -1), (1 if i > 1 else -1); d.line((x0, y0, x0 + sx * 12 - sx * 12, y0), fill=(255, 255, 255, o)); d.line((x0 - sx * 14, y0, x0, y0), fill=(255, 255, 255, o), width=5); d.line((x0, y0, x0, y0 - sy * 14), fill=(255, 255, 255, o), width=5)
@@ -98,7 +103,7 @@ def vitesse(t):
     a, b = (projette(ECRAN.mean(0), *(lambda q: (q[0], q[1], q[2] / 36 * L))(pose(t + s)), L, H)[:2] for s in (-.5 / FPS, .5 / FPS)); return b[0] - a[0], b[1] - a[1]
 def expo_auto(pub):
     """l'exposition suit la lumière de l'écran avec un peu de retard, comme un vrai téléphone"""
-    f = B / 'expo.npy'
+    f = B / f'expo-{int(DUREE_PUB * 10)}.npy'
     if f.exists(): return np.load(f)
     n = int(FIN * FPS) + 2; y = []
     for i in range(n): t = i / FPS; p = pose(t)[0]; part = .28 * (4.0 / np.linalg.norm(p - [0, .3, 1.2])) ** 2; y.append(float(LIN[cv2.resize(ecran(pub, t), (48, 30), interpolation=cv2.INTER_AREA)].mean()) * part)
