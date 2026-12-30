@@ -27,8 +27,8 @@ def voix():
 		o = o[0] if o else {}
 		if d not in J: J[d] = phrases(d); f = pathlib.Path(os.environ['VOIX']) / f'dix-{d}/voix_finale.wav'; X[d] = f
 		if not J[d]: print('ABSENTE', d, q); continue
-		L = [i for i, p in enumerate(J[d]) if p[2].startswith(q)]; assert L, (d, q); i = L[0]; a, z, _ = J[d][i]; z = J[d][i + o.get('plus', 0)][1]; i_ = i + o.get('plus', 0); av = J[d][i - 1][1] if i else 0; ap = J[d][i_ + 1][0] if i_ + 1 < len(J[d]) else z + .3; a = max(a - .035, (a + av) / 2 if i else 0) + o.get('de', 0); z = min(z + .08, (z + ap) / 2 if ap > z else z)
-		k = o.get('k') or max(1.12, min(1.42, (z - a) / mx)); y = lire(X[d], f'atempo={k:.4f},highpass=f=80,equalizer=f=220:t=q:w=1:g=-1.5,equalizer=f=3600:t=q:w=1.1:g=3,equalizer=f=9500:t=h:w=2000:g=1.5,acompressor=threshold=-24dB:ratio=3.4:attack=4:release=90:makeup=2', a, z - a); r = np.sqrt((y[np.abs(y) > .012] ** 2).mean()); y *= .21 / r; pose(b, y, t, 1, .004, .03); R.append((round(t, 2), round(t + y.shape[1] / S, 2), round(k, 2), J[d][i][2]))
+		L = [i for i, p in enumerate(J[d]) if p[2].startswith(q)]; assert L, (d, q); i = L[o.get('n', 0)]; a, z, _ = J[d][i]; z = J[d][i + o.get('plus', 0)][1]; i_ = i + o.get('plus', 0); av = J[d][i - 1][1] if i else 0; ap = J[d][i_ + 1][0] if i_ + 1 < len(J[d]) else z + .3; a = max(a - .035, (a + av) / 2 if i else 0) + o.get('de', 0); z = min(z + .08, (z + ap) / 2 if ap > z else z)
+		k = o.get('k') or max(1.12, min(1.42, (z - a) / mx)); y = lire(X[d], f'atempo={k:.4f},highpass=f=80,equalizer=f=220:t=q:w=1:g=-1.5,equalizer=f=3600:t=q:w=1.1:g=3,equalizer=f=9500:t=h:w=2000:g=1.5,acompressor=threshold=-24dB:ratio=3.4:attack=4:release=90:makeup=2', a, z - a); r = np.sqrt((y[np.abs(y) > .012] ** 2).mean()); y *= .21 / r * o.get('g', 1); pose(b, y, t, 1, .004, .03); R.append((round(t, 2), round(t + y.shape[1] / S, 2), round(k, 2), J[d][i][2]))
 	return b, R
 # ---------- la musique : D1 et D2, ses deux explosions, tombent à 6 s et à 37,5 s
 D1, D2 = 23.254, 72.754
