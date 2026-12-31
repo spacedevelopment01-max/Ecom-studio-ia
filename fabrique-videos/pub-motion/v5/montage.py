@@ -22,14 +22,14 @@ class Ligne:
             if e <= 0: continue
             colle(im, g, s.x + x + (1 - e) * 22, s.y + y, e * q)
         if s.filet:
-            e = sort((t - s.a) / .35) * 90
+            e = sort((t - s.a) / .35) * max(20, min(90, s.x - 34 - 36))
             for a, b in ((s.x - 34 - e, s.x - 34), (s.x + s.w + 34, s.x + s.w + 34 + e)): cv2.line(im, (int(a), int(s.y + s.t * .74)), (int(b), int(s.y + s.t * .74)), (*[c * q for c in OR],), 2, cv2.LINE_AA)
 def colle(im, g, x, y, k):
     x, y = int(round(x)), int(round(y)); h, w = g.shape[:2]; x0, y0, x1, y1 = max(0, x), max(0, y), min(L, x + w), min(H, y + h)
     if x1 > x0 and y1 > y0: q = g[y0 - y:y1 - y, x0 - x:x1 - x]; a = q[..., 3:] * k; z = im[y0:y1, x0:x1]; z *= 1 - a; z += q[..., :3] * a
-Y1, Y2 = fmt((796, 872), (292, 372)); G = fmt(104, 96); P = fmt(42, 40); PT = dict(pol='cinzel-800', esp=fmt(9, 6), vite=.004, filet=True)
+Y1, Y2 = fmt((796, 872), (236, 306)); G = fmt(104, 96); P = fmt(42, 40); PT = dict(pol='cinzel-800', esp=fmt(9, 6), vite=.004, filet=True)
 def duo(petit, grand, a, z, g=G, a2=None): return [Ligne(petit, a, z, Y1, P, **PT), Ligne(grand, a if a2 is None else a2, z, Y2, g)]
-TX = (duo('TON DERNIER MONTAGE VIDÉO', 'COMBIEN D’HEURES ?', .02, b_(6), a2=.25) if not V else duo('TON DERNIER MONTAGE VIDÉO', 'COMBIEN', .02, b_(6), 132, .25) + [Ligne('D’HEURES ?', .45, b_(6), Y2 + 132, 132)]) + [Ligne('COUPER', b_(6), b_(9), Y2 - 20, fmt(130, 150), esp=10), Ligne('CALER', b_(9), b_(12), Y2 - 20, fmt(130, 150), esp=10), Ligne('RECOMMENCER', b_(12), b_(15), Y2 - 20, fmt(130, 112), esp=fmt(10, 2))]
+TX = (duo('TON DERNIER MONTAGE VIDÉO', 'COMBIEN D’HEURES ?', .02, b_(6), a2=.25) if not V else duo('TON DERNIER MONTAGE VIDÉO', 'COMBIEN', .02, b_(6), 132, .25) + [Ligne('D’HEURES ?', .45, b_(6), Y2 + 128, 132)]) + [Ligne('COUPER', b_(6), b_(9), Y2 - 20, fmt(130, 150), esp=10), Ligne('CALER', b_(9), b_(12), Y2 - 20, fmt(130, 150), esp=10), Ligne('RECOMMENCER', b_(12), b_(15), Y2 - 20, fmt(130, 112), esp=fmt(10, 2))]
 TX += duo('ET SI ON ARRÊTAIT', 'LE TEMPS ?', b_(15), b_(23.7), fmt(120, 128), b_(16.7)) + [Ligne('CES HEURES-LÀ', b_(24.6), b_(29.6), Y2, G)] + (duo('CLAP LES FAIT', 'À TA PLACE', b_(30.2), b_(36), 118, b_(31.6)) if V else [Ligne('CLAP LES FAIT À TA PLACE', b_(30.2), b_(36), 926, 84, vite=.03)])
 TX += (duo('TU CHOISIS', 'UN THÈME', b_(36), b_(40)) if V else [Ligne('TU CHOISIS UN THÈME', b_(36), b_(40), 926, 84)]) + duo('TU CHOISIS', 'UN STYLE', b_(40), b_(44))
 for n, w in ((44, "L’IDÉE"), (47, 'LA VOIX'), (50, 'LES IMAGES'), (53, 'LA MUSIQUE')): TX += [Ligne('CLAP FAIT', b_(n) - (.0 if n == 44 else 9), b_(n + 3) if n == 53 else b_(n + 3) + .1, Y1, P, **PT)] if n == 44 else []; TX += [Ligne(w, b_(n), b_(n + 3), Y2, fmt(124, 132), esp=6)]
