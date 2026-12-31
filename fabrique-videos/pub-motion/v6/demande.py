@@ -109,12 +109,12 @@ def seul_oui():
     """l'alliance : UN SEUL OUI, elle pivote, UN SEUL PAIEMENT ; le diamant tourne au milieu"""
     L = nuit(force=1.15); C = camera(46, 2.6); feu(12); r = 2.3; H = .92; G = vide('alliance'); tour(arrondi([(r - .16, -H / 2), (r, -H / 2), (r, H / 2), (r - .16, H / 2)], .03, 3), 300, 'nuit', G, ferme=True, angle=50); tour([(r - .165, -H / 2), (r - .165, H / 2)], 300, 'platine', G)
     for z in (-H / 2, H / 2): anneau(r - .19, r + .075, z - .045, z + .045, 'platine', G, b=.03, n=300)
-    A = inscription('UN SEUL OUI', r + .02, .54, 'blanc', G, -PI / 2, .07, esp=.09); B = inscription('UN SEUL PAIEMENT', r + .02, .37, 'blanc', G, PI / 2, .07, esp=.05); [diamant('eclat', G, ((r + .04) * math.cos(a), (r + .04) * math.sin(a), 0), .13) for a in (0, PI)]
+    A = inscription('UN SEUL OUI', r + .02, .48, 'blanc', G, -PI / 2, .07, esp=.09); B = inscription('UN SEUL PAIEMENT', r + .02, .37, 'blanc', G, PI / 2, .07, esp=.05); [diamant('eclat', G, ((r + .04) * math.cos(a), (r + .04) * math.sin(a), 0), .13) for a in (0, PI)]
     PV = [diamant('eclat', G, ((r - .06) * math.cos(a), (r - .06) * math.sin(a), z), .052) for a in np.linspace(0, TAU, 73)[:72] for z in (H / 2 + .05,)]; Dm = diamant('diamant', None, (0, 0, .75), 1.05)
     d0, vd, g = poussiere(200, .012, 'eclat', 12); an = g.uniform(0, TAU, 200); vv = g.uniform(.5, 2.4, 200); vz = g.uniform(-.8, 2.6, 200)
     def anim(t):
         x = t / T; q = sort((x + .4) / 2.4, 3); f = doux(k01(x, 6.4, 8.0)); f = f + .06 * math.sin(max(0, x - 8) * T * 22) * math.exp(-7 * max(0, x - 8) * T) if x > 8 else f
-        G.rotation_euler = (0, .0 + .05 * math.sin(2 * t), mel(-2.6, 0, q) - .10 + .035 * x + (PI - .34) * f); G.location.z = -.35 + .22 * math.sin(PI * k01(x, 6.4, 8.0)); Dm.rotation_euler = (.38 * math.sin(1.3 * t) + .25, .2 * math.cos(t), 2.2 * t + 3 * f); Dm.location.z = .78 + .06 * math.sin(3 * t) + .5 * math.sin(PI * k01(x, 6.4, 8.0))
+        G.rotation_euler = (0, .0 + .05 * math.sin(2 * t), mel(-2.6, 0, q) - .10 - .15 * (1 - k01(x, 6.4, 8.0)) + .035 * x + (PI - .34) * f); G.location.z = -.35 + .22 * math.sin(PI * k01(x, 6.4, 8.0)); Dm.rotation_euler = (.38 * math.sin(1.3 * t) + .25, .2 * math.cos(t), 2.2 * t + 3 * f); Dm.location.z = .78 + .06 * math.sin(3 * t) + .5 * math.sin(PI * k01(x, 6.4, 8.0))
         k = max(0, x - 8.0) * T; m = 1 - math.exp(-3.4 * k); vd(np.stack([(r + .1 + vv * m) * np.cos(an), (r + .1 + vv * m) * np.sin(an), -.35 + vz * m - .6 * k * k], 1), (1 - entre(k / 1.9, 2)) if k > 0 else .001); L(-.5 + .9 * t, True)
         v = x / 14; a = mel(-2.15, -1.48, sort(v * 1.6, 2)); r_ = mel(11.5, fmt(8.0, 10.6), sort(v * 1.7, 2)) - .5 * v; C((r_ * math.cos(a), r_ * math.sin(a), mel(4.2, 1.55, sort(v * 1.5, 2))), (0, 0, fmt(.10, .15)), mel(-.18, .03, sort(v * 1.5)), net=(0, -r, 0), f=2.8, foc=fmt(43, 42), dec=fmt((0, 0), (0, .02)))
     return anim
