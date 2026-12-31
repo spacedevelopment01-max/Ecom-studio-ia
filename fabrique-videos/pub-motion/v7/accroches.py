@@ -109,11 +109,12 @@ def soirs(monde='demande'):
     """les vidéos défilent comme sur ton téléphone le soir ; puis une pluie d'or les traverse"""
     a, b, fin = TEMPS['5' if monde == 'demande' else '10']; ta = b - .1 if monde == 'demande' else a - .5; C = camera(38, 0); H_ = 4.3
     if monde == 'demande': L, vp = joaillier(False); m = 'platine'; CL = [VRAIES[k] for k in (3, 0, 1, 2, 5, 4, 7, 3, 1)]
-    else: L = plateau(); vp = lambda t: None; m = 'orpoli'; CL = [VRAIES[k] for k in (0, 5, 3, 4, 1, 2, 7, 0, 5)]
-    T_ = [tel(c, 3.7, 1.08, f's{k}', None, m) for k, c in enumerate(CL)]; p1 = pluie(150, (-4.2, 4.2, .9, 6), 9, -7, 6.5, 3, .34, t0=ta); p2 = pluie(42 if monde != 'demande' else 26, (-2.3, 2.3, -3.8, -1.2), 7, -6, 7.5, 9, .22, t0=ta + .1); pas = .5 if monde == 'demande' else .4687; R = []
+    else: L = plateau(force=1.35); vp = lambda t: None; m = 'orpoli'; CL = [VRAIES[k] for k in (0, 5, 3, 4, 1, 2, 7, 0, 5)]
+    T_ = [tel(c, 3.7, 1.08, f's{k}', None, m) for k, c in enumerate(CL)]; p1 = pluie(150, (-4.2, 4.2, .9, 6), 9, -7, 6.5, 3, .34, t0=ta); p2 = pluie(120, (-4.4, 4.4, -4.5, -.9), 9, -8, 7.5, 9, .30, t0=ta + .1) if monde != 'demande' else pluie(26, (-2.3, 2.3, -3.8, -1.2), 7, -6, 7.5, 9, .22, t0=ta + .1); pas = .5 if monde == 'demande' else .4687; R = []
     if monde != 'demande':
         for s in (-1, 1): V0 = vide('rv', None, (s * 1.62, .5, 0)); V0.rotation_euler.y = PI / 2; R.append(roue(4.9, 60, .24, 8, m='or', parent=V0)); W = vide('rw', None, (s * 3.0, 1.6, 1.2)); W.rotation_euler.y = PI / 2 - .5 * s; R.append(roue(2.2, 30, .2, 5, m='rose', parent=W))
     F = chemin([(0, (1.3, -7.0, -.4, 0, 0, .2, 38, .10)), (ta, (-.9, -7.6, .3, 0, 0, .1, 38, -.05)), (ta + .8, (.5, -9.2, .6, 0, 0, .3, 36, .04)), (fin + .4, (-1.2, -7.6, -.3, 0, 0, .2, 38, -.05))])
+    if monde != 'demande': F = chemin([(0, (1.3, -7.4, -.4, 0, 0, .2, 38, .10)), (ta, (-1.6, -9.4, .4, 0, 0, .3, 36, -.05)), (ta + .7, (2.2, -14.2, 1.2, 0, 0, .9, 34, .05)), (fin + .4, (-2.4, -12.0, -.6, 0, 0, .7, 34, -.05))])
     def anim(t):
         n = t / pas; k = int(n); q = k + sort((n - k) / .55, 3); L(.6 + .3 * t); vp(t); p1(t); p2(t)
         for i, (e, v) in enumerate(T_):
