@@ -27,7 +27,7 @@ def choix():
         x = t / T
         for k, (x0, x1, to) in enumerate(((.0, 2.7, 1.6), (2.2, 5.3, -1.6))): q = k01(x, x0, x1); G = BA[k]; G.rotation_euler.z = to * TAU * (1 - (1 - q) ** 2.4) - to * TAU + (.05 * math.exp(-9 * (x - x1) * T) * math.sin(60 * (x - x1) * T) if x > x1 else 0)
         s = 1 + .05 * sum(math.exp(-14 * (x - c) * T) for c in (2.7, 5.3) if x >= c); P.scale = (s,) * 3; P.rotation_euler = (.3 + .4 * math.sin(t), .2, 1.6 * t + 1.2 * entre((x - 6) / 2, 2)); P.location.z = .02 + .07 * math.sin(3 * t); vd(Q + np.array((0, .1, .35)) * t); L(.2 + .8 * t, True)
-        v = x / 8; a = mel(-2.15, -1.44, sort(v, 1.8)); r_ = mel(12, fmt(10.6, 11.8), sort(v, 1.6)) - 2.2 * entre((x - 6.4) / 1.6, 2.2); C((r_ * math.cos(a), r_ * math.sin(a), mel(2.6, .5, sort(v, 1.6))), (0, 0, mel(-.9, fmt(-1.25, -1.1), sort(v)) + 1.5 * entre((x - 6.2) / 1.8, 2)), mel(.16, -.02, sort(v)), net=(0, -1.6, -1.2), f=2.6, foc=fmt(42, 40), dec=fmt((0, -.02), (0, .02)))
+        v = x / 8; a = mel(-2.15, -1.44, sort(v, 1.8)); r_ = mel(12, fmt(10.6, 11.8), sort(v, 1.6)) - 2.2 * entre((x - 6.4) / 1.6, 2.2); C((r_ * math.cos(a), r_ * math.sin(a), mel(2.6, .5, sort(v, 1.6))), (0, 0, mel(-.9, fmt(-1.25, -1.1), sort(v)) + 1.5 * entre((x - 6.2) / 1.8, 2)), mel(.16, -.02, sort(v)), net=(0, -1.6, -1.2), f=2.6, foc=fmt(42, 40), dec=fmt((-.17, -.075), (0, .02)))
     return anim
 STADES = (0, 3, 6, 9)
 @plan(17, 30)
@@ -61,7 +61,7 @@ def taille():
         for i, (o, a, z, v, w) in enumerate(LET): k = (x - .12 - .03 * i) * T; o.hide_render = not (0 < k < 1.15); m = .6 + v * (1 - math.exp(-3.2 * max(0, k))); o.location = (m * math.cos(a), m * math.sin(a), z * m * .7); o.rotation_euler = [float(q) * (.3 + max(0, k)) for q in w]; o.scale = (max(.001, sort(k / .1) * (1 - entre(k / 1.15, 4))),) * 3
         for i, o in enumerate(ON): k = (x - 3.0 - .30 * i) * T; o.hide_render = not (0 < k < .75); m = 1.0 + 4.6 * sort(k / .75, 1.7); o.scale = (m, m, 1 + 4 * (1 - k01(k, 0, .75))); o.rotation_euler = (PI / 2 + .3, 0, 0); o.location = (0, 0, 0)
         se = sum(.05 * math.exp(-10 * (x - c) * T) * math.sin(55 * (x - c) * T) for c in STADES if x >= c); X.rotation_euler = (.42 - .25 * sort((x - 9) / 3), se, .9 * t + sum(1.05 * sort((x - c) / 1.6, 3) for c in STADES)); L(.4 + 1.2 * t, True)
-        i = min(3, int(x // 3)); u = k01(x - 3 * i, 0, 3.9 if i == 3 else 3); a0, a1, z0, z1, r0, r1, ro = ((-2.3, -1.9, 2.8, 1.6, 7.4, 6.0, .18), (-1.0, -1.35, -.6, .5, 7.2, 6.0, -.16), (-1.9, -1.45, 3.9, 3.0, 6.4, 5.4, .20), (-1.2, -1.57, .4, 1.5, 6.4, 4.7, -.10))[i]; e = sort(u, 2.2); a, z, r = mel(a0, a1, e), mel(z0, z1, e), mel(r0, r1, e) * fmt(1., 1.15); C((r * math.cos(a), r * math.sin(a), z + se), (0, 0, -.05), mel(ro, ro * .2, e), f=2.8, foc=fmt(46, 44), dec=fmt((0, -.03), (0, .03)))
+        i = min(3, int(x // 3)); u = k01(x - 3 * i, 0, 3.9 if i == 3 else 3); a0, a1, z0, z1, r0, r1, ro = ((-2.3, -1.9, 2.8, 1.6, 7.4, 6.0, .18), (-1.0, -1.35, -.6, .5, 7.2, 6.0, -.16), (-1.9, -1.45, 3.9, 3.0, 6.4, 5.4, .20), (-1.2, -1.57, .4, 1.5, 6.4, 4.7, -.10))[i]; e = sort(u, 2.2); a, z, r = mel(a0, a1, e), mel(z0, z1, e), mel(r0, r1, e) * fmt(1., 1.15); C((r * math.cos(a), r * math.sin(a), z + se), (0, 0, -.05), mel(ro, ro * .2, e), f=2.8, foc=fmt(46, 44), dec=fmt((-.15, 0), (0, .03)))
     return anim
 VRAIES = [('dessin', 14, 72), ('quiz', 0, 72), ('peur', 0, 56), ('film', 850, 930), ('etsi', 0, 60), ('dossier', 0, 72), ('course2', 0, 90), ('film', 500, 590), ('carte', 0, 72)]   # de vraies vidéos faites par Clap
 def facette_video(P, n, matiere, parent, zoom=1.):
@@ -85,7 +85,7 @@ def prete():
         for o, va, x0 in E:
             o.hide_render = xi < x0; va(t); k = max(0, x - x0) * T; m = .34 * math.exp(-7 * k) * math.cos(13 * k); n, c = Vector(o['n']), Vector(o['c']); o.location = c + n * (.004 + max(0, m)); o.scale = (1 - .5 * math.exp(-16 * k),) * 3
         for i, (o, r) in enumerate(AN): e = sort((x + .3 - .4 * i) / 2.4, 3); o.rotation_mode = 'ZYX'; o.rotation_euler = (PI / 2 + .55 * math.sin(1.4 * t + 2 * i), .55 * math.cos(1.1 * t + 1.3 * i), 1.6 * t * (-1) ** i); o.scale = (max(.01, e),) * 3; o.hide_render = False
-        vd(Q * rr * (.35 + .65 * sort(x / 2.5, 3)) + np.array((0, 0, .2)) * t); L(-.4 + 1.3 * t, True); p = entre((x - 8.6) / 2.4, 2.6); v = sort(x / 8, 1.8); a = mel(-2.25, -1.50, v); r = mel(6.4, fmt(4.25, 6.0), v) * (1 - p) + .62 * p; a = mel(a, -PI / 2, p); C((r * math.cos(a), r * math.sin(a), mel(1.6, .15, v) * (1 - p)), (0, 0, 0), mel(.22, -.04, v) * (1 - p), net=(0, -.33, 0), f=mel(3.2, 8, p), foc=fmt(47, 43), dec=fmt((0, -.035 * (1 - p)), (0, .03 * (1 - p))))
+        vd(Q * rr * (.35 + .65 * sort(x / 2.5, 3)) + np.array((0, 0, .2)) * t); L(-.4 + 1.3 * t, True); p = entre((x - 8.6) / 2.4, 2.6); v = sort(x / 8, 1.8); a = mel(-2.25, -1.50, v); r = mel(6.4, fmt(4.25, 6.0), v) * (1 - p) + .62 * p; a = mel(a, -PI / 2, p); C((r * math.cos(a), r * math.sin(a), mel(1.6, .15, v) * (1 - p)), (0, 0, 0), mel(.22, -.04, v) * (1 - p), net=(0, -.33, 0), f=mel(3.2, 8, p), foc=fmt(47, 43), dec=fmt((-.16 * (1 - p), 0), (0, .03 * (1 - p))))
     return anim
 @plan(41, 56)
 def miroirs():
