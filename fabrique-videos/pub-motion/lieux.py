@@ -186,20 +186,20 @@ def palace():
     G = vide(2.62, -1.95, .035, 0, 0, 24); P = []   # la clé et son étiquette de laque
     for i in range(3): a = i * 2.094 + math.pi / 2; P.append(fil([(.115 * math.cos(a) + .085 * math.cos(u), .47 + .115 * math.sin(a) + .085 * math.sin(u), 0) for u in [6.2832 * k / 24 for k in range(25)]], .024, or_))
     P += [fil([(0, .36, 0), (0, -.42, 0)], .030, or_), arrondi(.16, .10, .05, .012, .008, or_, 3), arrondi(.12, .07, .05, .012, .008, or_, 3)]; P[-2].location = (.10, -.36, -.025); P[-1].location = (.08, -.20, -.025)
-    e = arrondi(.52, .86, .035, .10, .012, laque, 4); e.location = (-.52, .30, -.03); f = arrondi(.56, .90, .022, .12, .008, or_, 4); f.location = (-.52, .30, -.033); im = Image.new('RGBA', (520, 860), (0, 0, 0, 0)); d = ImageDraw.Draw(im); d.text((260, 450), 'CLAP', font=police(168, 800), fill='#f6e3b8', anchor='mm'); d.ellipse((230, 90, 290, 150), fill='#f6e3b8'); l = decal('etiquette', im, .52, .86, 0, .3); l.rotation_euler = (0, 0, 0); l.location = (-.52, .30, .0125); P += [e, f, l]; attacher(P, G)
+    e = arrondi(.52, .86, .035, .10, .012, laque, 4); e.location = (-.52, .30, -.03); f = arrondi(.56, .90, .022, .12, .008, or_, 4); f.location = (-.52, .30, -.033); im = Image.new('RGBA', (520, 860), (0, 0, 0, 0)); d = ImageDraw.Draw(im); d.text((260, 450), 'CLAP', font=police(168, 800), fill='#f6e3b8', anchor='mm'); d.ellipse((230, 90, 290, 150), fill='#f6e3b8'); l = decal('etiquette', im, .52, .86, 0, .3); l.rotation_euler = (R(-90), 0, 0); l.location = (-.52, .30, .0125); P += [e, f, l]; attacher(P, G)
     ev = marbre('emeraude', '#0c5a42', '#063426', '#d8a94f', .10)   # deux colonnes de marbre vert, un lustre, une plante
     for x, y in ((-6.6, 9.5), (6.4, 8.2)):
         o = [brut(cylindre(1.45, 46, .1, 96), ev), brut(tourner([(0, 0), (2.3, 0), (2.3, .9), (1.95, 1.2), (2.05, 1.6), (1.62, 2.2), (1.46, 2.6), (0, 2.6)], 96), or_)]; o[0].location = (x, y, 15.5); o[1].location = (x, y, -7.5); [doux(q, 2) for q in o]
         b = brut(tourner([(1.44, 0), (1.62, .1), (1.62, .5), (1.44, .6)], 96), or_); b.location = (x, y, 2.4); doux(b, 2)
     amp = matiere('lum_lustre', '#ffd08a', .4); q = amp.node_tree.nodes['Principled BSDF']; q.inputs['Emission Color'].default_value = (*lin('#ffbf6b'), 1); q.inputs['Emission Strength'].default_value = 26
-    cx, cy, cz = 1.2, 17, 11.5
+    cx, cy, cz = 1.2, 17, 8.0
     for ra, z, n in ((4.2, 0, 18), (2.6, 1.7, 12)):
         fil([(cx + ra * math.cos(6.2832 * k / 60), cy + ra * math.sin(6.2832 * k / 60), cz + z) for k in range(61)], .13, or_)
         for k in range(n):
             a = 6.2832 * k / n; u, v = cx + ra * math.cos(a), cy + ra * math.sin(a); f = brut(tourner([(0, 0), (.10, .05), (.19, .28), (.12, .58), (0, .86)], 20), amp); f.location = (u, v, cz + z + .55); f = brut(cylindre(.13, .55, .02, 20), principled('bougie', '#fff6e2', .4)); f.location = (u, v, cz + z)
             if k % 3 == 0: fil([(u, v, cz + z), (cx + (u - cx) * .4, cy + (v - cy) * .4, cz + z + 2.6), (cx, cy, cz + 5.2)], .05, or_)
     fil([(cx, cy, cz + 5), (cx, cy, cz + 30)], .09, or_); importer('potted_plant_04', -4.9, 4.4, -4.6, 40, 9)
-    ciel('solitude_interior', 1.05, float(os.environ.get('ROT', 180)), 1.2, 1.0, '#ffedd6'); soleil((.62, .55, -.95), 4.2, '#ffe2b0', 1.2); aire(-6, -5, 7, 320, 3, '#ffd9a0', (0, 0, 1)); return ve
+    ciel('solitude_interior', 1.05, float(os.environ.get('ROT', 180)), .92, 1.0, '#fff3e4'); soleil((.62, .55, -.95), 4.2, '#ffe2b0', 1.2); aire(-6, -5, 7, 320, 3, '#ffd9a0', (0, 0, 1)); return ve
 LIEUX = dict(balcon=(balcon, False), joueur=(joueur, True), cuisine=(cuisine, False), parc=(parc, False), cinema=(cinema, True), palace=(palace, False))
 V_ = lambda *L: [dict(p=l[:3], v=l[3:6], f=36, net=round(math.dist(l[:3], (l[3], l[4] - .1, l[5])), 3), ech=l[6] if len(l) > 6 else 24) for l in L]
 VUES = dict(
