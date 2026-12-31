@@ -175,7 +175,7 @@ def marbre(nom, fond, veine, dore, ech=1.0):
     Lk(mele(crete(.8, .010, 3, 1.8), mele(crete(.55, .10, 4, 1.6), fond, veine, .85), dore, .85), b.inputs['Base Color']); return m
 def palace():
     """la table de marbre vert, cerclée de laiton, dans un vrai hall de château ; la sonnette du film est posée à côté de l'ordinateur"""
-    COUL.update(alu='#cfc7b8'); or_ = principled('or', '#e8b45a', .10, 1.0, taches=.03, ech=4); laque = principled('laque', '#0a4a34', .10, vernis=.7); t = arrondi(9.8, 6.0, .30, 1.3, .06, marbre('calacatta', '#f6f3ec', '#cfc8bb', '#d9ab5c', .55), 6); t.location = (.1, -1.0, -.30); c = arrondi(9.92, 6.12, .15, 1.36, .05, or_, 5); c.location = (.1, -1.0, -.24); g, ch, ve = ordinateur()
+    COUL.update(alu='#cfc7b8'); or_ = principled('or', '#e8b45a', .10, 1.0, taches=.03, ech=4); laque = principled('laque', '#0a4a34', .10, vernis=.7); t = arrondi(9.8, 6.0, .30, 1.3, .06, marbre('calacatta', '#f6f3ec', '#cfc8bb', '#d9ab5c', .55), 6); t.location = (.1, -1.0, -.30); c = arrondi(9.92, 6.12, .15, 1.36, .05, or_, 5); c.location = (.1, -1.0, -.24); t['couche'] = c['couche'] = 0; g, ch, ve = ordinateur()
     r = .56; x, y = 2.42, -.55; o = [brut(tourner([(0, 0), (r * 1.18, 0), (r * 1.18, .035), (r * 1.06, .115), (0, .115)], 96), laque), brut(tourner([(r * 1.10, 0), (r * 1.22, 0), (r * 1.22, .03), (r * 1.10, .03)], 96), or_), brut(tourner([(r * .97, .150), (r, .145), (r, .158), (r * .93, .172)] + [(r * .90 * math.cos(a) ** .92, .178 + r * .60 * math.sin(a)) for a in [math.pi / 2 * .96 * i / 30 for i in range(31)]], 128), or_), brut(tourner([(.034, .48), (.034, .60)], 32), or_), brut(tourner([(0, .585), (.085, .585), (.104, .61), (.085, .645), (0, .660)], 64), or_)]
     for q in o: q.location = (x, y, 0); doux(q, 2)
     expresso(-2.62, -.62, '#fbfaf7', 200); assiette(-2.72, .62, .50); g_ = random.Random(3)
@@ -187,7 +187,7 @@ def palace():
     for i in range(3): a = i * 2.094 + math.pi / 2; P.append(fil([(.115 * math.cos(a) + .085 * math.cos(u), .47 + .115 * math.sin(a) + .085 * math.sin(u), 0) for u in [6.2832 * k / 24 for k in range(25)]], .024, or_))
     P += [fil([(0, .36, 0), (0, -.42, 0)], .030, or_), arrondi(.16, .10, .05, .012, .008, or_, 3), arrondi(.12, .07, .05, .012, .008, or_, 3)]; P[-2].location = (.10, -.36, -.025); P[-1].location = (.08, -.20, -.025)
     e = arrondi(.52, .86, .035, .10, .012, laque, 4); e.location = (-.52, .30, -.03); f = arrondi(.56, .90, .022, .12, .008, or_, 4); f.location = (-.52, .30, -.033); im = Image.new('RGBA', (520, 860), (0, 0, 0, 0)); d = ImageDraw.Draw(im); d.text((260, 450), 'CLAP', font=police(168, 800), fill='#f6e3b8', anchor='mm'); d.ellipse((230, 90, 290, 150), fill='#f6e3b8'); l = decal('etiquette', im, .52, .86, 0, .3); l.rotation_euler = (R(-90), 0, 0); l.location = (-.52, .30, .0125); P += [e, f, l]; attacher(P, G)
-    ev = marbre('emeraude', '#0c5a42', '#063426', '#d8a94f', .10)   # deux colonnes de marbre vert, un lustre, une plante
+    deja = set(bpy.data.objects); ev = marbre('emeraude', '#0c5a42', '#063426', '#d8a94f', .10)   # deux colonnes de marbre vert, un lustre, une plante
     for x, y in ((-6.6, 9.5), (6.4, 8.2)):
         o = [brut(cylindre(1.45, 46, .1, 96), ev), brut(tourner([(0, 0), (2.3, 0), (2.3, .9), (1.95, 1.2), (2.05, 1.6), (1.62, 2.2), (1.46, 2.6), (0, 2.6)], 96), or_)]; o[0].location = (x, y, 15.5); o[1].location = (x, y, -7.5); [doux(q, 2) for q in o]
         b = brut(tourner([(1.44, 0), (1.62, .1), (1.62, .5), (1.44, .6)], 96), or_); b.location = (x, y, 2.4); doux(b, 2)
@@ -199,6 +199,8 @@ def palace():
             a = 6.2832 * k / n; u, v = cx + ra * math.cos(a), cy + ra * math.sin(a); f = brut(tourner([(0, 0), (.10, .05), (.19, .28), (.12, .58), (0, .86)], 20), amp); f.location = (u, v, cz + z + .55); f = brut(cylindre(.13, .55, .02, 20), principled('bougie', '#fff6e2', .4)); f.location = (u, v, cz + z)
             if k % 3 == 0: fil([(u, v, cz + z), (cx + (u - cx) * .4, cy + (v - cy) * .4, cz + z + 2.6), (cx, cy, cz + 5.2)], .05, or_)
     fil([(cx, cy, cz + 5), (cx, cy, cz + 30)], .09, or_); importer('potted_plant_04', -4.9, 4.4, -4.6, 40, 9)
+    for o in bpy.data.objects:
+        if o not in deja: o['couche'] = 1
     ciel('solitude_interior', 1.05, float(os.environ.get('ROT', 180)), .92, 1.0, '#fff3e4'); soleil((.62, .55, -.95), 4.2, '#ffe2b0', 1.2); aire(-6, -5, 7, 320, 3, '#ffd9a0', (0, 0, 1)); return ve
 LIEUX = dict(balcon=(balcon, False), joueur=(joueur, True), cuisine=(cuisine, False), parc=(parc, False), cinema=(cinema, True), palace=(palace, False))
 V_ = lambda *L: [dict(p=l[:3], v=l[3:6], f=36, net=round(math.dist(l[:3], (l[3], l[4] - .1, l[5])), 3), ech=l[6] if len(l) > 6 else 24) for l in L]
@@ -208,7 +210,7 @@ VUES = dict(
     cuisine=V_((0, -6.2, 5.2, 0, .1, 1.35), (.35, -4.9, 3.6, 0, .25, 1.38), (.9, -3.95, 2.7, 0, .3, 1.32), (.05, -3.7, 2.5, 0, .3, 1.32), (-.85, -3.85, 2.55, 0, .3, 1.32), (-.35, -4.6, 3.15, 0, .28, 1.42)),
     parc=V_((1.9, -5.7, 3.0, .1, .2, 1.45), (1.35, -4.5, 2.45, .02, .3, 1.36), (.5, -3.85, 2.30, 0, .3, 1.32), (-.35, -3.80, 2.55, 0, .3, 1.32), (-1.1, -4.0, 2.65, 0, .3, 1.34), (0, -4.7, 3.2, 0, .28, 1.45)),
     cinema=V_((-1.3, -6.3, 4.3, .1, .2, 1.75), (-.8, -4.9, 3.2, 0, .27, 1.48), (-.1, -3.85, 2.45, 0, .3, 1.33), (.8, -3.85, 2.50, 0, .3, 1.33), (-.95, -3.90, 2.45, 0, .3, 1.33), (.2, -4.7, 3.2, 0, .28, 1.45)),
-    palace=V_((1.7, -6.1, 4.0, .1, .2, 1.55, 16), (1.05, -4.7, 3.0, 0, .3, 1.40, 16), (.30, -3.90, 2.48, 0, .3, 1.32, 16), (-.65, -3.80, 2.55, 0, .3, 1.32, 16), (1.05, -3.95, 2.60, 0, .3, 1.33, 16), (-.2, -4.7, 3.25, 0, .28, 1.45, 16)))
+    palace=V_((1.7, -6.1, 4.0, .1, .2, 1.55, 16), (1.05, -4.7, 3.0, 0, .3, 1.40, 16), (.30, -3.90, 2.48, 0, .3, 1.32, 16), (-.65, -3.80, 2.55, 0, .3, 1.32, 16), (1.05, -3.95, 2.60, 0, .3, 1.33, 16), (-.2, -4.7, 3.25, 0, .28, 1.45, 16)) + [dict(p=(.9, -4.6, 2.9), v=(.35, .3, 1.5), f=21, net=4.6, ech=14, couche=n, taille=(1512, 2688)) for n in (0, 1)] + V_((2.1, -5.15, 2.88, .85, .2, 1.05, 16)))
 if __name__ == '__main__':
     mode, lieu = sys.argv[1:3]; f, ecr = LIEUX[lieu]; s = reglage(1080, 1920, 48, 0); s.cycles.max_bounces = 9; s.cycles.diffuse_bounces = 3; s.cycles.glossy_bounces = 3; s.cycles.transmission_bounces = 8; s.cycles.transparent_max_bounces = 12; s.cycles.sample_clamp_indirect = 6; ve = f(); ch = ve.parent
     if ecr: lumieres_ecran(ch)
@@ -221,9 +223,12 @@ if __name__ == '__main__':
         if hasattr(s.render.image_settings, 'media_type'): s.render.image_settings.media_type = 'MULTI_LAYER_IMAGE'
         s.render.image_settings.file_format = 'OPEN_EXR_MULTILAYER'; s.render.image_settings.color_depth = '16'; s.cycles.use_denoising = False
         for k in map(int, sys.argv[4:]):
-            q = VUES[lieu][k]; f = D / f'{k:02d}.exr'; c = poser_camera(q['p'], q['v'], q['f'], 0, q['net']); s.cycles.samples = q['ech']; s.render.filepath = str(f); t = time.time(); bpy.ops.render.render(write_still=True); t1 = time.time() - t
+            q = VUES[lieu][k]; LX, LY = q.get('taille', (1008, 1792)); s.render.resolution_x, s.render.resolution_y = LX, LY; f = D / f'{k:02d}.exr'
+            for o in bpy.data.objects:   # une vue « couche » montre ce qu'il y a derrière : le reste ne se voit plus, mais garde ses ombres et ses reflets
+                if o.type != 'LIGHT': o.visible_camera = o.get('couche', 2) <= q.get('couche', 9)
+            c = poser_camera(q['p'], q['v'], q['f'], 0, q['net']); s.cycles.samples = q['ech']; s.render.filepath = str(f); t = time.time(); bpy.ops.render.render(write_still=True); t1 = time.time() - t
             c.data.dof.use_dof = False; s.cycles.samples = 1; s.render.filepath = str(D / f'{k:02d}-z.exr'); bpy.ops.render.render(write_still=True); bpy.context.view_layer.update()
-            (D / f'{k:02d}.json').write_text(json.dumps(dict(M=[list(x) for x in c.matrix_world], f=q['f'], l=LX, h=LY, ecran=[list(ve.matrix_world @ Vector((x * EL / 2, 0, z * EH / 2))) for x, z in ((-1, 1), (1, 1), (1, -1), (-1, -1))]))); print('plaque', k, round(t1, 1), round(time.time() - t, 1), 's', flush=True)
+            (D / f'{k:02d}.json').write_text(json.dumps(dict(M=[list(x) for x in c.matrix_world], f=q['f'], l=LX, h=LY, **({'couche': q['couche']} if 'couche' in q else {}), ecran=[list(ve.matrix_world @ Vector((x * EL / 2, 0, z * EH / 2))) for x, z in ((-1, 1), (1, 1), (1, -1), (-1, -1))]))); print('plaque', k, round(t1, 1), round(time.time() - t, 1), 's', flush=True)
     else:
         T = int(sys.argv[5]) if len(sys.argv) > 5 else 540; s.render.resolution_x, s.render.resolution_y = T, T * 16 // 9; s.cycles.samples = int(sys.argv[6]) if len(sys.argv) > 6 else 24; q = VUES[lieu][int(sys.argv[4])]
         im = ve.active_material.node_tree; i = im.nodes.new('ShaderNodeTexImage'); i.image = bpy.data.images.load(sys.argv[7] if len(sys.argv) > 7 else str(MOD.parent / 'ecran.png')); b = im.nodes['Principled BSDF']; im.links.new(i.outputs[0], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = 1.0 if not ecr else .35

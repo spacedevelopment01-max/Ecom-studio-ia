@@ -30,7 +30,7 @@ ECRAN = np.array(CLES[0]['ecran']) if CLES else None; EXPO, ECLAT = (np.array(G_
 def projette(X, p, R, F, l, h): q = (X - p) @ R; z = -q[..., 2]; return l / 2 + F * q[..., 0] / z, h / 2 - F * q[..., 1] / z, z
 def vue(k):
     if k not in _cache:
-        while len(_cache) > 4: _cache.pop(next(iter(_cache)))
+        while len(_cache) > 4 + 2 * any('couche' in c for c in CLES): _cache.pop(next(iter(_cache)))
         c = CLES[k]; A = np.load(PL / f"{c['k']:02d}.npy").astype(f32); u, v, _ = projette(ECRAN, c['p'], c['R'], c['F'], c['l'], c['h']); m = np.zeros((c['h'], c['l']), np.uint8); cv2.fillPoly(m, [np.round(np.stack([u, v], 1) * 16).astype(np.int32)], 255, cv2.LINE_AA, 4); A[1:] *= 1 - (cv2.dilate(m, np.ones((3, 3), np.uint8)).astype(f32) / 255)[None, ..., None]; A[0] *= EXPO; A[1:] *= ECLAT; Z = np.load(PL / f"{c['k']:02d}-z.npy").astype(f32); Z = np.where(Z > cv2.erode(Z, np.ones((7, 7), np.uint8)) * 1.045 + .03, f32(-1), np.where(Z > 199, f32(2e4), Z) if 'vues' in G_ else Z); _cache[k] = (A, Z)   # au ras d'un objet, le mur porte un peu de sa couleur : on ne garde pas ces points
     else: _cache[k] = _cache.pop(k)
     return _cache[k]
@@ -40,24 +40,24 @@ def redresse(c, Z, p, R, F):
     K = np.concatenate([(R.T @ c['R']).ravel(), R.T @ (c['p'] - p), [c['F'], F]]).astype(f32); u, v, z = (np.empty((H, L), f32) for _ in range(3)); Z = np.ascontiguousarray(Z, f32); _lib.redresse(_pf(Z), c['l'], c['h'], _pf(K), L, H, _pf(u), _pf(v), _pf(z)); return u, v, z
 def fond(p, R, foc, C):
     """la pièce vue de la place exacte du téléphone : les vues voisines, redressées grâce à leur profondeur, puis mélangées ; C = couleur des six carreaux de l'écran"""
-    d = np.array([np.linalg.norm(c['p'] - p) for c in CLES]); o = np.argsort(d); lim = d[o[2]] if len(o) > 2 else d[o[-1]] + 1; F = foc / 36 * L; V = []
-    for n_, k in enumerate(o[:3]):   # la troisième vue ne sert qu'à montrer ce que les deux premières ne voient pas : le mur caché derrière l'écran
+    d = np.array([np.linalg.norm(c['p'] - p) + 1e3 * ('couche' in c) for c in CLES]); o = np.argsort(d); derriere = [k for k in range(len(CLES)) if 'couche' in CLES[k]]; lim = d[o[2]] if len(o) > 2 else d[o[-1]] + 1; F = foc / 36 * L; V = []
+    for n_, k in enumerate([*o[:3], *derriere]):   # la troisième vue ne sert qu'à montrer ce que les deux premières ne voient pas : le mur caché derrière l'écran
         w = (max(0, lim - d[k]) / (d[k] + .02)) ** 1.5 if n_ < 2 else 0
         c = CLES[k]; A, Z = vue(k); im = A[0] * (1 + REBOND * C.mean(0) * TEINTE).astype(f32)
         for j in range(len(A) - 1): im += A[1 + j] * C[j].astype(f32)
-        u, v, z = redresse(c, Z, p, R, F); b = np.minimum(np.minimum(u, c['l'] - 1 - u), np.minimum(v, c['h'] - 1 - v)) if 'vues' in G_ else np.full((H, L), 999, f32); z = np.where(b > 3, z, f32(1e9)); V.append((cv2.remap(im, u, v, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE), z, (max(w, 1e-3) if n_ < 2 else 1e-7) * np.clip((b - 3) / 70, 1e-4, 1).astype(f32)))
+        u, v, z = redresse(c, Z, p, R, F); b = np.minimum(np.minimum(u, c['l'] - 1 - u), np.minimum(v, c['h'] - 1 - v)) if 'vues' in G_ else np.full((H, L), 999, f32); z = np.where(b > 3, z, f32(1e9)); V.append((cv2.remap(im, u, v, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE), z, (max(w, 1e-3) if n_ < 2 else 1e-7 if n_ == 2 else 1e-11) * np.clip((b - 3) / 70, 1e-4, 1).astype(f32)))
     zm = np.minimum.reduce([z for _, z, _ in V]); som = np.zeros((H, L, 3), f32); poids = np.zeros((H, L), f32)
     for im, z, w in V: q = (z < 1e8) & (z < zm * 1.03 + .03); q = cv2.blur(cv2.erode(q.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(f32), (5, 5)) * q * f32(1) * w + q * f32(1e-4); som += im * q[..., None]; poids += q
     vide = poids <= 0
     if vide.any():   # ce qu'aucune vue n'a vu (un liseré de quelques points au bord d'un objet) : la couleur d'à côté
-        zs = np.where(zm < 1e8, zm, 0).astype(f32); zs[vide] = 0; col = np.where(vide[..., None], f32(0), som / np.maximum(poids, 1e-12)[..., None]).astype(f32); loin = np.clip(zs / 6, 0, 2) ** 16   # c'est toujours le fond qui se découvre : le plus loin l'emporte
+        zs = np.where(zm < 1e8, zm, 0).astype(f32); zs[vide] = 0; col = np.where(vide[..., None], f32(0), som / np.maximum(poids, 1e-25)[..., None]).astype(f32); loin = np.clip(zs / 6, 0, 2) ** 16   # c'est toujours le fond qui se découvre : le plus loin l'emporte
         for r in (61, 201, 601):
             n = m = zz = 0
             for q in ((r, 3), (3, r)): n = n + cv2.blur(loin, q); m = m + cv2.blur(col * loin[..., None], q); zz = zz + cv2.blur(loin * zs, q)
             q = vide & (n > 1e-9) & (zz > .8 * n * cv2.dilate(zs, np.ones((61, 61), np.uint8))); som[q] = m[q] / n[q][:, None]; poids[q] = 1; vide = vide & ~q
             if not vide.any(): break
         if vide.any(): som[vide] = cv2.inpaint(np.clip(col * 40, 0, 255).astype(np.uint8), vide.astype(np.uint8), 5, cv2.INPAINT_TELEA)[vide] / 40; poids[vide] = 1
-    im = np.maximum(som / np.maximum(poids, 1e-12)[..., None], 0); zz = np.minimum(zm, 50).astype(f32); k3 = np.ones((3, 3), np.uint8); bord = (cv2.dilate(zz, k3) > cv2.erode(zz, k3) * 1.03 + .02).astype(f32)   # les contours : adoucis d'un point, comme à travers une vraie optique
+    im = np.maximum(som / np.maximum(poids, 1e-25)[..., None], 0); zz = np.minimum(zm, 50).astype(f32); k3 = np.ones((3, 3), np.uint8); bord = (cv2.dilate(zz, k3) > cv2.erode(zz, k3) * 1.03 + .02).astype(f32)   # les contours : adoucis d'un point, comme à travers une vraie optique
     bord = np.clip(cv2.GaussianBlur(cv2.dilate(bord, k3), (0, 0), 1.0), 0, 1)[..., None]; return im * (1 - bord) + cv2.GaussianBlur(im, (0, 0), 1.15) * bord
 # ---------------------------------------------------------------- ce qu'affiche l'ordinateur : la pub en plein écran, avec le lecteur au début et à la fin
 PO = lambda t, g=None: ImageFont.truetype('/tmp/claude-0/s/262362439077/scratchpad/bureau/Inter.ttf', t)
