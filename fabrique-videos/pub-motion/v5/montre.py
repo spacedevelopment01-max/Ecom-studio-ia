@@ -56,7 +56,7 @@ def heures():
     """l'accroche : les aiguilles s'emballent, la caméra plonge sur le cadran"""
     W = montre(); W['verre'].children[0].hide_render = True; L = plateau(); C = camera(42, .5); d, vd, g = poussiere(90, .012); P = np.stack([g.uniform(-3, 3, 90), g.uniform(-3, 3, 90), g.uniform(.5, 2.6, 90)], 1)
     def anim(t):
-        u = t / (6 * T); W['va'](.155 + 5.5 * u ** 1.5 + .4 * u, t * 2.2); W['s'].rotation_euler.z = -TAU * (.60 + 9 * u); W['h'].rotation_euler.z = -TAU * (.83 + 1.6 * u); L(mel(-.2, 2.6, u)); a = mel(-2.25, -1.15, sort(u, 1.6)); r, z = mel(3.9, 2.35, sort(u, 1.7)), mel(4.6, 1.75, sort(u, 1.7)); vd(P + np.array((.2, .1, .5)) * t)
+        u = max(0., t / (6 * T)); W['va'](.155 + 5.5 * u ** 1.5 + .4 * u, t * 2.2); W['s'].rotation_euler.z = -TAU * (.60 + 9 * u); W['h'].rotation_euler.z = -TAU * (.83 + 1.6 * u); L(mel(-.2, 2.6, u)); a = mel(-2.25, -1.15, sort(u, 1.6)); r, z = mel(3.9, 2.35, sort(u, 1.7)), mel(4.6, 1.75, sort(u, 1.7)); vd(P + np.array((.2, .1, .5)) * t)
         C((r * math.cos(a), r * math.sin(a), z), (0, fmt(.05, 0), 0), mel(-.16, .08, u), net=(0, 0, .1), f=mel(1.4, .7, u), foc=mel(34, 40, u), dec=fmt((0, 0), (0, .10)))
     return anim
 def coupe_en_deux(o):
@@ -94,7 +94,7 @@ def recommencer():
     """tout repart en arrière : les heures se recollent, les aiguilles tournent à l'envers"""
     W = montre(); W['verre'].children[0].hide_render = True; L = plateau(); C = camera(40, 1.); N = {i: coupe_en_deux(W['chiffres'][k]) for k, i in enumerate([j for j in range(12) if j != 6])}
     def anim(t):
-        u = t / (4 * T); W['va'](.7 - 7 * u ** 1.2, -t * 3); W['s'].rotation_euler.z = TAU * 8 * u; W['h'].rotation_euler.z = TAU * (1.9 * u + .1); L(2.4 - 3.2 * u)
+        u = max(0., t / (4 * T)); W['va'](.7 - 7 * u ** 1.2, -t * 3); W['s'].rotation_euler.z = TAU * 8 * u; W['h'].rotation_euler.z = TAU * (1.9 * u + .1); L(2.4 - 3.2 * u)
         for i, H in N.items():
             v = (1 - sort((u - .05 * (11 - i) * .9) / .42, 3)) * 1.0
             for h in H: h.location = Vector(h['p']) * (1 + .35 * v) + Vector((h['s'] * .5 * v * math.cos(h['z']), h['s'] * .5 * v * math.sin(h['z']), (.7 + .5 * al(i, h['s'])) * v)); h.rotation_euler = (v * 2.6, h['s'] * v * 4, h['z'] - h['s'] * v * 1.6)
