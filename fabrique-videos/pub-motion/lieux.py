@@ -1,4 +1,4 @@
-"""Cinq autres endroits où l'on filme l'écran avec son téléphone : balcon à la mer, chambre de joueur, cuisine au soleil, parc en automne, salle de cinéma.
+"""Six autres endroits où l'on filme l'écran avec son téléphone : balcon à la mer, chambre de joueur, cuisine au soleil, parc en automne, salle de cinéma, hall de palace.
 Tout ce qui est posé est modelé ici ou vient de Poly Haven (domaine public) ; le fond est un vrai lieu photographié à 360° (domaine public aussi).
   python lieux.py essai <lieu> <sortie.jpg> <n° de vue> [taille] [échantillons] [image de l'écran]        python lieux.py plaques <lieu> <dossier> <n°> …
 1 unité = 10 cm. Les vues de chaque lieu sont en bas (VUES)."""
@@ -9,10 +9,11 @@ CIELS = pathlib.Path(os.environ.get('CIELS', '/tmp/claude-0/s/262362439077/scrat
 _pr = bureau.principled
 def principled(nom, c, *a, **k): return _pr(nom, COUL.get(nom, c), *a, **k)
 bureau.principled = principled
-def ciel(nom, force, rot, fond=1.0, sat=1.0):
+def ciel(nom, force, rot, fond=1.0, sat=1.0, teinte=None):
     """un vrai lieu tout autour : il éclaire avec « force », et on le voit avec « fond »"""
-    s = bpy.context.scene; w = s.world; t = w.node_tree; N, Lk = t.nodes.new, t.links.new; b = t.nodes['Background']; e = N('ShaderNodeTexEnvironment'); e.image = bpy.data.images.load(str(CIELS / f'{nom}.hdr')); m = N('ShaderNodeMapping'); m.inputs['Rotation'].default_value = (0, 0, R(rot)); c = N('ShaderNodeTexCoord'); Lk(c.outputs['Generated'], m.inputs[0]); Lk(m.outputs[0], e.inputs[0]); h = N('ShaderNodeHueSaturation'); h.inputs['Saturation'].default_value = sat; Lk(e.outputs[0], h.inputs['Color'])
-    b2 = N('ShaderNodeBackground'); b2.inputs[1].default_value = fond; b.inputs[1].default_value = force; Lk(h.outputs[0], b.inputs[0]); Lk(h.outputs[0], b2.inputs[0]); lp = N('ShaderNodeLightPath'); x = N('ShaderNodeMixShader'); Lk(lp.outputs['Is Camera Ray'], x.inputs[0]); Lk(b.outputs[0], x.inputs[1]); Lk(b2.outputs[0], x.inputs[2]); Lk(x.outputs[0], t.nodes['World Output'].inputs[0])
+    s = bpy.context.scene; w = s.world; t = w.node_tree; N, Lk = t.nodes.new, t.links.new; b = t.nodes['Background']; e = N('ShaderNodeTexEnvironment'); e.image = bpy.data.images.load(str(CIELS / f'{nom}.hdr')); m = N('ShaderNodeMapping'); m.inputs['Rotation'].default_value = (0, 0, R(rot)); c = N('ShaderNodeTexCoord'); Lk(c.outputs['Generated'], m.inputs[0]); Lk(m.outputs[0], e.inputs[0]); h = N('ShaderNodeHueSaturation'); h.inputs['Saturation'].default_value = sat; Lk(e.outputs[0], h.inputs['Color']); so = h.outputs[0]
+    if teinte: mu = N('ShaderNodeVectorMath'); mu.operation = 'MULTIPLY'; mu.inputs[1].default_value = lin(teinte); Lk(so, mu.inputs[0]); so = mu.outputs[0]
+    b2 = N('ShaderNodeBackground'); b2.inputs[1].default_value = fond; b.inputs[1].default_value = force; Lk(so, b.inputs[0]); Lk(so, b2.inputs[0]); lp = N('ShaderNodeLightPath'); x = N('ShaderNodeMixShader'); Lk(lp.outputs['Is Camera Ray'], x.inputs[0]); Lk(b.outputs[0], x.inputs[1]); Lk(b2.outputs[0], x.inputs[2]); Lk(x.outputs[0], t.nodes['World Output'].inputs[0])
 def groupes(ecran):
     vl = bpy.context.view_layer; s = bpy.context.scene
     for n in ['salle'] + ([f'e{r}{c}' for r in range(RANGS) for c in range(COLS)] if ecran else []): vl.lightgroups.add(name=n)
@@ -164,14 +165,50 @@ def cinema():
     gg = vide(-2.55, -1.55, .02, 0, 0, 24); attacher(G, gg); gg.scale = (1.35,) * 3
     go = brut(tourner([(0, 0), (.36, 0), (.38, .04), (.50, 1.45), (.52, 1.48), (.52, 1.54), (0, 1.56)], 72), principled('gobelet2', '#d3121f', .35, vernis=.3)); go.location = (-2.75, .35, 0); c = brut(cylindre(.53, .07, .02, 64), principled('couvercle', '#f4f4f4', .3, vernis=.3)); c.location = (-2.75, .35, 1.55); tube(.045, 1.15, -2.68, .30, 1.6, 'blanc', rx=-8, ry=9)
     ciel('pretville_cinema', .10, float(os.environ.get('ROT', 90)), .5); aire(-7, 6, 9, 2200, 3, '#ffb36b', (0, 2, 1)); aire(8, 7, 8, 1700, 3, '#ff7a4a', (1, 2, 1)); aire(0, -9, 10, 420, 6, '#9fb4ff', (0, 0, 1)); return ve
-LIEUX = dict(balcon=(balcon, False), joueur=(joueur, True), cuisine=(cuisine, False), parc=(parc, False), cinema=(cinema, True))
+# ---------------------------------------------------------------- 6. le hall d'un palace, l'après-midi
+def marbre(nom, fond, veine, dore, ech=1.0):
+    """un marbre poli : de grandes veines et de fines veines dorées"""
+    m = principled(nom, '#ffffff', .07, vernis=.55, taches=.02, ech=1.5); t = m.node_tree; N, Lk = t.nodes.new, t.links.new; b = t.nodes['Principled BSDF']; co = N('ShaderNodeTexCoord')
+    def crete(e, w, det, dis):
+        z = N('ShaderNodeTexNoise'); z.inputs['Scale'].default_value = e * ech; z.inputs['Detail'].default_value = det; z.inputs['Distortion'].default_value = dis; Lk(co.outputs['Object'], z.inputs['Vector']); r = N('ShaderNodeValToRGB'); E = r.color_ramp.elements; E[0].position = .5 - w; E[0].color = (0, 0, 0, 1); E[1].position = .5 + w; E[1].color = (0, 0, 0, 1); q = E.new(.5); q.color = (1, 1, 1, 1); Lk(z.outputs[0], r.inputs[0]); return r.outputs[0]
+    def mele(f, a, c, k): x = N('ShaderNodeMix'); x.data_type = 'RGBA'; g = N('ShaderNodeMath'); g.operation = 'MULTIPLY'; g.inputs[1].default_value = k; Lk(f, g.inputs[0]); Lk(g.outputs[0], x.inputs[0]); x.inputs[7].default_value = (*lin(c), 1); (setattr(x.inputs[6], 'default_value', (*lin(a), 1)) if isinstance(a, str) else Lk(a, x.inputs[6])); return x.outputs[2]
+    Lk(mele(crete(.8, .010, 3, 1.8), mele(crete(.55, .10, 4, 1.6), fond, veine, .85), dore, .85), b.inputs['Base Color']); return m
+def palace():
+    """la table de marbre vert, cerclée de laiton, dans un vrai hall de château ; la sonnette du film est posée à côté de l'ordinateur"""
+    COUL.update(alu='#cfc7b8'); or_ = principled('or', '#e8b45a', .10, 1.0, taches=.03, ech=4); laque = principled('laque', '#0a4a34', .10, vernis=.7); t = arrondi(9.8, 6.0, .30, 1.3, .06, marbre('calacatta', '#f6f3ec', '#cfc8bb', '#d9ab5c', .55), 6); t.location = (.1, -1.0, -.30); c = arrondi(9.92, 6.12, .15, 1.36, .05, or_, 5); c.location = (.1, -1.0, -.24); g, ch, ve = ordinateur()
+    r = .56; x, y = 2.42, -.55; o = [brut(tourner([(0, 0), (r * 1.18, 0), (r * 1.18, .035), (r * 1.06, .115), (0, .115)], 96), laque), brut(tourner([(r * 1.10, 0), (r * 1.22, 0), (r * 1.22, .03), (r * 1.10, .03)], 96), or_), brut(tourner([(r * .97, .150), (r, .145), (r, .158), (r * .93, .172)] + [(r * .90 * math.cos(a) ** .92, .178 + r * .60 * math.sin(a)) for a in [math.pi / 2 * .96 * i / 30 for i in range(31)]], 128), or_), brut(tourner([(.034, .48), (.034, .60)], 32), or_), brut(tourner([(0, .585), (.085, .585), (.104, .61), (.085, .645), (0, .660)], 64), or_)]
+    for q in o: q.location = (x, y, 0); doux(q, 2)
+    expresso(-2.62, -.62, '#fbfaf7', 200); assiette(-2.72, .62, .50); g_ = random.Random(3)
+    for i, c_ in enumerate(('#f3a6a0', '#f7e2b4', '#8fc7a4', '#f3a6a0', '#f7e2b4')):   # des macarons
+        a = i * 1.256; q = (-2.72 + .23 * math.cos(a) * (i < 4), .62 + .23 * math.sin(a) * (i < 4), .06 + .17 * (i == 4)); m = principled(f'macaron{i}', c_, .55, grain=.35, ech_grain=60)
+        for z in (0, .10): k = brut(tourner([(0, z), (.155, z), (.170, z + .025), (.150, z + .055), (.09, z + .072), (0, z + .076)], 48), m); k.location = q; doux(k, 1)
+        k = brut(cylindre(.150, .03, .004, 40), principled('creme_m', '#fff4dd', .5)); k.location = (q[0], q[1], q[2] + .088)
+    G = vide(2.62, -1.95, .035, 0, 0, 24); P = []   # la clé et son étiquette de laque
+    for i in range(3): a = i * 2.094 + math.pi / 2; P.append(fil([(.115 * math.cos(a) + .085 * math.cos(u), .47 + .115 * math.sin(a) + .085 * math.sin(u), 0) for u in [6.2832 * k / 24 for k in range(25)]], .024, or_))
+    P += [fil([(0, .36, 0), (0, -.42, 0)], .030, or_), arrondi(.16, .10, .05, .012, .008, or_, 3), arrondi(.12, .07, .05, .012, .008, or_, 3)]; P[-2].location = (.10, -.36, -.025); P[-1].location = (.08, -.20, -.025)
+    e = arrondi(.52, .86, .035, .10, .012, laque, 4); e.location = (-.52, .30, -.03); f = arrondi(.56, .90, .022, .12, .008, or_, 4); f.location = (-.52, .30, -.033); im = Image.new('RGBA', (520, 860), (0, 0, 0, 0)); d = ImageDraw.Draw(im); d.text((260, 450), 'CLAP', font=police(168, 800), fill='#f6e3b8', anchor='mm'); d.ellipse((230, 90, 290, 150), fill='#f6e3b8'); l = decal('etiquette', im, .52, .86, 0, .3); l.rotation_euler = (0, 0, 0); l.location = (-.52, .30, .0125); P += [e, f, l]; attacher(P, G)
+    ev = marbre('emeraude', '#0c5a42', '#063426', '#d8a94f', .10)   # deux colonnes de marbre vert, un lustre, une plante
+    for x, y in ((-6.6, 9.5), (6.4, 8.2)):
+        o = [brut(cylindre(1.45, 46, .1, 96), ev), brut(tourner([(0, 0), (2.3, 0), (2.3, .9), (1.95, 1.2), (2.05, 1.6), (1.62, 2.2), (1.46, 2.6), (0, 2.6)], 96), or_)]; o[0].location = (x, y, 15.5); o[1].location = (x, y, -7.5); [doux(q, 2) for q in o]
+        b = brut(tourner([(1.44, 0), (1.62, .1), (1.62, .5), (1.44, .6)], 96), or_); b.location = (x, y, 2.4); doux(b, 2)
+    amp = matiere('lum_lustre', '#ffd08a', .4); q = amp.node_tree.nodes['Principled BSDF']; q.inputs['Emission Color'].default_value = (*lin('#ffbf6b'), 1); q.inputs['Emission Strength'].default_value = 26
+    cx, cy, cz = 1.2, 17, 11.5
+    for ra, z, n in ((4.2, 0, 18), (2.6, 1.7, 12)):
+        fil([(cx + ra * math.cos(6.2832 * k / 60), cy + ra * math.sin(6.2832 * k / 60), cz + z) for k in range(61)], .13, or_)
+        for k in range(n):
+            a = 6.2832 * k / n; u, v = cx + ra * math.cos(a), cy + ra * math.sin(a); f = brut(tourner([(0, 0), (.10, .05), (.19, .28), (.12, .58), (0, .86)], 20), amp); f.location = (u, v, cz + z + .55); f = brut(cylindre(.13, .55, .02, 20), principled('bougie', '#fff6e2', .4)); f.location = (u, v, cz + z)
+            if k % 3 == 0: fil([(u, v, cz + z), (cx + (u - cx) * .4, cy + (v - cy) * .4, cz + z + 2.6), (cx, cy, cz + 5.2)], .05, or_)
+    fil([(cx, cy, cz + 5), (cx, cy, cz + 30)], .09, or_); importer('potted_plant_04', -4.9, 4.4, -4.6, 40, 9)
+    ciel('solitude_interior', 1.05, float(os.environ.get('ROT', 180)), 1.2, 1.0, '#ffedd6'); soleil((.62, .55, -.95), 4.2, '#ffe2b0', 1.2); aire(-6, -5, 7, 320, 3, '#ffd9a0', (0, 0, 1)); return ve
+LIEUX = dict(balcon=(balcon, False), joueur=(joueur, True), cuisine=(cuisine, False), parc=(parc, False), cinema=(cinema, True), palace=(palace, False))
 V_ = lambda *L: [dict(p=l[:3], v=l[3:6], f=36, net=round(math.dist(l[:3], (l[3], l[4] - .1, l[5])), 3), ech=l[6] if len(l) > 6 else 24) for l in L]
 VUES = dict(
     balcon=V_((-1.75, -5.9, 3.9, -.05, .2, 1.55), (-1.15, -4.55, 2.95, 0, .3, 1.38), (-.35, -3.85, 2.45, 0, .3, 1.32), (.55, -3.75, 2.55, 0, .3, 1.32), (1.15, -4.05, 2.75, 0, .3, 1.36), (.3, -4.7, 3.3, 0, .28, 1.45)),
     joueur=V_((1.35, -6.6, 4.5, 0, .2, 2.0), (.75, -5.0, 3.35, 0, .15, 1.78), (.10, -4.0, 2.60, 0, .15, 1.72), (-.75, -3.95, 2.55, 0, .15, 1.72), (.95, -4.05, 2.35, 0, .15, 1.72), (0, -4.8, 3.6, 0, .15, 1.8)),
     cuisine=V_((0, -6.2, 5.2, 0, .1, 1.35), (.35, -4.9, 3.6, 0, .25, 1.38), (.9, -3.95, 2.7, 0, .3, 1.32), (.05, -3.7, 2.5, 0, .3, 1.32), (-.85, -3.85, 2.55, 0, .3, 1.32), (-.35, -4.6, 3.15, 0, .28, 1.42)),
     parc=V_((1.9, -5.7, 3.0, .1, .2, 1.45), (1.35, -4.5, 2.45, .02, .3, 1.36), (.5, -3.85, 2.30, 0, .3, 1.32), (-.35, -3.80, 2.55, 0, .3, 1.32), (-1.1, -4.0, 2.65, 0, .3, 1.34), (0, -4.7, 3.2, 0, .28, 1.45)),
-    cinema=V_((-1.3, -6.3, 4.3, .1, .2, 1.75), (-.8, -4.9, 3.2, 0, .27, 1.48), (-.1, -3.85, 2.45, 0, .3, 1.33), (.8, -3.85, 2.50, 0, .3, 1.33), (-.95, -3.90, 2.45, 0, .3, 1.33), (.2, -4.7, 3.2, 0, .28, 1.45)))
+    cinema=V_((-1.3, -6.3, 4.3, .1, .2, 1.75), (-.8, -4.9, 3.2, 0, .27, 1.48), (-.1, -3.85, 2.45, 0, .3, 1.33), (.8, -3.85, 2.50, 0, .3, 1.33), (-.95, -3.90, 2.45, 0, .3, 1.33), (.2, -4.7, 3.2, 0, .28, 1.45)),
+    palace=V_((1.7, -6.1, 4.0, .1, .2, 1.55, 16), (1.05, -4.7, 3.0, 0, .3, 1.40, 16), (.30, -3.90, 2.48, 0, .3, 1.32, 16), (-.65, -3.80, 2.55, 0, .3, 1.32, 16), (1.05, -3.95, 2.60, 0, .3, 1.33, 16), (-.2, -4.7, 3.25, 0, .28, 1.45, 16)))
 if __name__ == '__main__':
     mode, lieu = sys.argv[1:3]; f, ecr = LIEUX[lieu]; s = reglage(1080, 1920, 48, 0); s.cycles.max_bounces = 9; s.cycles.diffuse_bounces = 3; s.cycles.glossy_bounces = 3; s.cycles.transmission_bounces = 8; s.cycles.transparent_max_bounces = 12; s.cycles.sample_clamp_indirect = 6; ve = f(); ch = ve.parent
     if ecr: lumieres_ecran(ch)

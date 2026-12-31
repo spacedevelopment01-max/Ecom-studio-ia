@@ -62,7 +62,7 @@ def fond(p, R, foc, C):
 # ---------------------------------------------------------------- ce qu'affiche l'ordinateur : la pub en plein écran, avec le lecteur au début et à la fin
 PO = lambda t, g=None: ImageFont.truetype('/tmp/claude-0/s/262362439077/scratchpad/bureau/Inter.ttf', t)
 class Pub:
-    def __init__(s, f): s.c = cv2.VideoCapture(str(f)); s.n = int(s.c.get(7)); s.i = -1; s.im = None; s.c.set(1, s.n - 12); s.der = s.c.read()[1]; s.c.set(1, 0)
+    def __init__(s, f): s.c = cv2.VideoCapture(str(f)); s.n = int(s.c.get(7)); s.fps = s.c.get(5) or 30; s.i = -1; s.im = None; s.c.set(1, s.n - 12); s.der = s.c.read()[1]; s.c.set(1, 0)
     def lire(s, i):
         i = max(0, min(s.n - 1, i))
         if i == s.i: return s.im
@@ -70,7 +70,7 @@ class Pub:
         while s.i < i: ok, a = s.c.read(); s.i += 1; s.im = a if ok else s.im
         return s.im
 def ecran(pub, t):
-    a = np.zeros((1200, 1920, 3), np.uint8); ta = t - T0; a[60:1140] = pub.der if ta < 0 or ta > DUREE_PUB - .4 else pub.lire(int(round(ta * 30))); barre = 0 if ta < 5 else lisse(DUREE_PUB + .15, DUREE_PUB + .4, ta); voile = .38 if ta < 0 else 0
+    a = np.zeros((1200, 1920, 3), np.uint8); ta = t - T0; a[60:1140] = pub.der if ta < 0 or ta > DUREE_PUB - .4 else pub.lire(int(round(ta * pub.fps))); barre = 0 if ta < 5 else lisse(DUREE_PUB + .15, DUREE_PUB + .4, ta); voile = .38 if ta < 0 else 0
     if ta > DUREE_PUB: voile = .30 * barre
     if barre <= 0 and voile <= 0: return a
     im = Image.fromarray(a[..., ::-1]).convert('RGB'); c = Image.new('RGBA', im.size, (0, 0, 0, int(255 * voile))); d = ImageDraw.Draw(c); o = int(255 * barre)
