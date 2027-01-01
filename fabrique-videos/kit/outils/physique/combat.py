@@ -15,7 +15,7 @@ l'ordinateur, les images (moteur/src/combat), la musique (composée pour cette v
         -> seulement une image fixe et sa fiche <sortie>.json pour --comme, sans rien noter : pour les 3 accroches de nouvelle_video.
     python3 outils/physique/combat.py --liste   -> les matières et les lieux possibles
 
-Il écrit tout : medias/combat.json (les combattants, les lieux, la suite des prises), voix_finale.wav (tout le son), plans.tsx (rien à
+Il écrit tout : medias/combat.json (les combattants, les lieux, la suite des prises), voix_finale.wav (tout le son), son_tiktok.wav (les chocs sans la musique), plans.tsx (rien à
 écrire à la main), config.json (« sousTitres »: « aucun », « musique »: null), minutage.json sans mots, phrases.txt, physique.json, et note la
 graine dans le registre du compte.
 """
@@ -48,10 +48,10 @@ EVIDENTS = [('lave', 'glace'), ('lave', 'marbre'), ('lave', 'eau'), ('ombre', 'o
 # ---------------- les lieux ---------------- (nom : fichier, clair ou sombre, directions où le fond est beau)
 LIEUX = {
     'desert': ('goegap', 1, (0.2, 2.6, 4.4)), 'arene': ('kourion_ancient_amphitheater', 1, (1.3, 3.1, 4.6)), 'plage': ('noordhoek_sunset', 1, (0.4, 2.4, 3.3, 5.2)),
-    'plaine': ('golden_gate_hills', 1, (0.6, 2.2, 3.9, 5.3)), 'orage': ('overcast_soil', 0, (0.3, 1.9, 3.4, 5.0)), 'nuit': ('rogland_clear_night', 0, (0.0, 1.5, 3.0, 4.6)),
+    'plaine': ('golden_gate_hills', 1, (0.6, 2.2, 3.9, 5.3)), 'orage': ('quarry_cloudy', 0, (0.0, 0.8, 2.4, 3.9, 5.5)), 'aube': ('kiara_1_dawn', 0, (0.0, 0.8, 1.6, 3.1, 5.5)), 'crepuscule': ('qwantani_dusk_2', 0, (0.0, 0.8, 1.6, 2.4)), 'nuit': ('rogland_clear_night', 0, (0.0, 1.5, 3.0, 4.6)),
     'sel': ('quarry_04', 0, (0.5, 2.0, 3.6, 5.1)), 'neige': ('snow_field', 0, (0.4, 1.9, 3.3, 4.9)),
 }
-LIEUX_AUTREMENT = {'amphitheatre': 'arene', 'colisee': 'arene', 'mer': 'plage', 'coucherdesoleil': 'plage', 'champ': 'plaine', 'prairie': 'plaine', 'tempete': 'orage', 'etoiles': 'nuit', 'lacdesel': 'sel', 'banquise': 'neige', 'montagne': 'nuit', 'canyon': 'desert'}
+LIEUX_AUTREMENT = {'amphitheatre': 'arene', 'colisee': 'arene', 'mer': 'plage', 'coucherdesoleil': 'plage', 'champ': 'plaine', 'prairie': 'plaine', 'tempete': 'orage', 'ruines': 'aube', 'matin': 'aube', 'leverdesoleil': 'aube', 'soir': 'crepuscule', 'rochers': 'crepuscule', 'volcan': 'crepuscule', 'etoiles': 'nuit', 'lacdesel': 'sel', 'banquise': 'neige', 'montagne': 'nuit', 'canyon': 'desert'}
 
 ACCROCHES = ['{Un} contre {deux}. Qui va tomber ?', '{Un} ou {deux} : tu paries sur qui ?', 'Et si {un} affrontait {deux} ?', '{Un} attaque {deux}. Un seul reste debout.']
 FINS = ['Tu avais parié sur qui ?', 'Tu l’avais vu venir ?', 'Et contre qui, la prochaine fois ?']
@@ -72,43 +72,56 @@ COUPES = {
 
 def histoire(rng, palier, P, V, lieux):
     """la suite des prises, en temps de musique. P : celui qui attaque et finira par tomber ; V : celui qui reste calme.
-    Chaque combat a la même colonne vertébrale (le coup arrêté d'un doigt, la colère, les pouvoirs, la planète, le silence, la chute),
-    et des échanges tirés au sort."""
+    Chaque combat a la même colonne vertébrale (le coup arrêté d'un doigt, la riposte, la colère, les pouvoirs, la planète, le silence, la
+    chute), et des échanges tirés au sort, qui s'enchaînent vraiment : qui est projeté traverse le décor, glisse, se relève."""
     R, n = [], len(lieux); court, long_ = palier == 'tres_courte', palier == 'moyenne'
-    L = lambda part: lieux[min(n - 1, int(part * n))]
-    acte = {'lieu': 0, 'cote': 1, 'angle': 0.0}
+    acte = {'lieu': 0, 'cote': 1, 'angle': 0.0, 'faits': []}
 
     def scene(part):   # un nouveau moment : le lieu, le côté de la caméra, ce qu'il y a derrière
-        acte['lieu'] = min(n - 1, int(part * n)); acte['cote'] = rng.choice((-1, 1)); a = rng.choice([x for x in LIEUX[lieux[acte['lieu']]][2] if x != acte.get('base')] or LIEUX[lieux[acte['lieu']]][2]); acte['base'] = a; acte['angle'] = a + rng.uniform(-.15, .15)
+        acte['lieu'] = min(n - 1, int(part * n)); acte['cote'] = rng.choice((-1, 1)); L = LIEUX[lieux[acte['lieu']]][2]; a = rng.choice([x for x in L if x != acte.get('base')] or L); acte['base'] = a; acte['angle'] = a + rng.uniform(-.15, .15)
 
     def met(coup, temps, qui, niveau, **o): acte['avant'] = coup; R.append({'coup': coup, 'temps': temps, 'qui': qui, 'niveau': niveau, 'lieu': acte['lieu'], 'cote': acte['cote'], 'angle': round(acte['angle'], 3), **o})
 
-    def echange(fort):   # une passe d'armes : l'un frappe, l'autre répond ; jamais deux fois la même à la suite
-        k = rng.choice([x for x in ('rafale', 'marteau', 'pied', 'uppercut') if x not in acte.setdefault('faits', [])[-2:]]); acte['faits'].append(k)
-        if k == 'rafale': met('rafale', 4, P, 3); met('regard', 1, V, 3, serre=.9)
-        elif k == 'marteau': met('marteau', 4, P, 3); met('regard', 1, V, 2, serre=.6)
-        elif k == 'pied': met('pied', 3, V, 3); met('ecrase', 3, P, fort)
-        else: met('uppercut', 3, V, 3); met('atterrissage', 3, P, fort, vue='haut')
+    def pioche(*L):   # jamais deux fois la même passe d'armes tant qu'il en reste une autre
+        k = rng.choice([x for x in L if x not in acte['faits']] or L); acte['faits'].append(k); return k
 
-    # 1. la promesse, dès la première image
+    def encaisse(q, fort):   # ce qui arrive à celui qu'on vient de projeter
+        k = pioche('traverse', 'ecrase', 'glissade')
+        if k == 'traverse': met('traverse', 4, q, fort)
+        elif k == 'ecrase': met('ecrase', 3, q, fort)
+        else: met('glissade', 3, q, fort)
+
+    def attaque(q, fort):   # q attaque et tient le dessus
+        k = pioche('combo', 'poursuite', 'marteau', 'pied')
+        if k == 'combo': met('combo', 4, q, fort)
+        elif k == 'poursuite': met('poursuite', 4, q, fort)
+        elif k == 'marteau': met('marteau', 4, q, fort)
+        else: met('pied', 3, q, fort)
+        return k
+
+    # 1. la promesse, dès la première image ; puis la riposte, et le premier grand vol plané
     scene(0); met('charge', 2, P, 3); met('arret', 4, P, 2); met('regard', 2, V, 1, nom=V)
-    if not court: echange(3)
-    if long_: echange(3); met('mepris', 3, V, 1)
-    if acte['avant'] not in ('ecrase', 'atterrissage'):
-        if 'pied' in acte.get('faits', []): met('uppercut', 3, V, 3); met('atterrissage', 3, P, 3, vue='haut')
-        else: met('pied', 3, V, 3); met('ecrase', 3, P, 3); acte.setdefault('faits', []).append('pied')
+    if not court: met(pioche('rafale', 'rafale', 'derriere'), 4, P, 3)
+    if long_: met('mepris', 3, V, 1); attaque(P, 3); met('regard', 1, V, 2, serre=.9)
+    met('suspendu', 5, V, 3); acte['faits'].append('traverse'); met('traverse', 4, P, 3)
+    if not court: met('glissade', 3, P, 2)
     met('regard', 2, P, 1, serre=1, luit=1, nom=P)
-    # 2. la colère
-    scene(.34); met('transformation', 5, P, 4, etat={P: {'luit': 1.25, 'aura': .30}})
-    if not court: met('charge', 2, P, 4); met('marteau', 4, P, 4); met('pied', 3, V, 4); met('derriere', 4, P, 3)
-    if long_: echange(4); met('lutte', 4, P, 4); echange(4)
-    # 3. les pouvoirs
-    if not court: scene(.5); met('transformation', 5, V, 4, etat={V: {'luit': 1.2, 'aura': .28}})
+    # 2. la colère : il prend le dessus
+    scene(.34); met('transformation', 5, P, 4, etat={P: {'luit': 1.25, 'aura': .17}})
+    if court: met('poursuite', 4, P, 4)
+    else:
+        k = attaque(P, 4)
+        if k != 'poursuite': acte['faits'].append('poursuite'); met('poursuite', 4, P, 4)
+        else: attaque(P, 4); encaisse(V, 4)
+        met('plongeon', 5, P, 4)
+        if long_: met('derriere', 4, P, 3); attaque(P, 4); met('lutte', 4, P, 4); met('uppercut', 3, P, 4); met('atterrissage', 3, V, 4, vue='haut')
+    # 3. les pouvoirs : l'autre se dévoile à son tour
+    if not court: scene(.5); met('transformation', 5, V, 4, etat={V: {'luit': 1.2, 'aura': .16}})
     met('ciel', 5 if court else 6, P, 4)
-    if not court: met('atterrissage', 3, V, 4)
-    if long_: met('paume', 4, P, 4); met('derriere', 4, P, 3); met('ciel', 6, V, 4); met('uppercut', 3, V, 4); met('atterrissage', 3, P, 4, vue='haut')
+    if long_: attaque(V, 4); encaisse(P, 4); met('derriere', 4, P, 3); met('ciel', 6, V, 4)
+    if not court: met('uppercut', 3, V, 4); met('atterrissage', 3, P, 4, vue='haut')
     scene(.99)
-    if not court and not long_: met('paume', 4, P, 4)
+    if not court: met('paume', 4, P, 4)
     met('rayons', 6 if court else 7, P, 4); met('planete', 4 if court else 5, P, 4)
     # 4. le silence, puis la chute
     acte['angle'] = rng.choice(LIEUX[lieux[acte['lieu']]][2]); met('front', 6, V, 0); met('brise', 6, P, 2, fin=1)
@@ -182,7 +195,7 @@ def banque_de_sons():
     return son
 
 
-def melange(duree, sons, mus, prises, b, rng):
+def melange(duree, sons, mus, prises, b, rng, tiktok=None):
     bruit, piste = banque_de_sons(), musique.Piste(duree)
     for s in sons:
         for noms, g, h, c in SONS.get(s['son'], []):
@@ -194,6 +207,7 @@ def melange(duree, sons, mus, prises, b, rng):
                 y = bruit('impact-sourd-2', .62 + .04 * (k % 2), .4)
                 if y is not None: piste.poser(p['t'] + k * b / 2, y, .7, .15 * (-1) ** k)
     piste.reverb(1.1, .10, 6000); E = np.stack([piste.g[:piste.n], piste.d[:piste.n]]); n = min(E.shape[1], mus.shape[1]); E, M = E[:, :n], mus[:, :n]
+    if tiktok: piste.g[:] = 0; piste.d[:] = 0; piste.g[:n] = E[0]; piste.d[:n] = E[1]; piste.ecrire(tiktok, lufs=-20)   # les chocs seuls : la musique se pose dans TikTok
     k = int(.01 * SR); e = np.abs(E).max(0); m = len(e) // k + 1; q = np.zeros(m * k); q[:len(e)] = e; q = q.reshape(m, k).max(1)   # la musique s'écarte un instant sous chaque choc
     for i in range(1, m): q[i] = max(q[i], q[i - 1] * .93)
     M = M * (1 - .55 * np.clip(np.interp(np.arange(n), np.arange(m) * k, q) / .8, 0, 1)); piste.g[:] = 0; piste.d[:] = 0; piste.g[:n] = E[0] * 1.15 + M[0] * 1.5; piste.d[:n] = E[1] * 1.15 + M[1] * 1.5
@@ -245,7 +259,7 @@ def calculer(D, a, noter=True):
     r = subprocess.run([systeme.node(), '--no-warnings', str(KIT / 'moteur' / 'src' / 'combat' / 'minutage.mjs'), str(f)], capture_output=True, text=True, encoding='utf-8')
     if r.returncode: sys.exit('La mise en scène du combat a échoué : ' + (r.stderr or '').strip()[-600:])
     J = json.loads(r.stdout); grands = sorted({round(s['t'], 3) for s in J['sons'] if s['son'] in ('choc', 'choc2', 'explosion')})
-    mus, info = composer(niveaux, b, duree, [(x, .9) for x in grands if niveaux[min(len(niveaux) - 1, int(x / b))] >= 2], rng); piste = melange(duree, J['sons'], mus, J['prises'], b, rng); lufs = piste.ecrire(D / 'voix_finale.wav', lufs=SONIE, crete_db=-2.0)
+    mus, info = composer(niveaux, b, duree, [(x, .9) for x in grands if niveaux[min(len(niveaux) - 1, int(x / b))] >= 2], rng); piste = melange(duree, J['sons'], mus, J['prises'], b, rng, D / 'son_tiktok.wav'); lufs = piste.ecrire(D / 'voix_finale.wav', lufs=SONIE, crete_db=-2.0)
     couverture = next(p['t'] + p['d'] * .80 for p in J['prises'] if p['coup'] == 'arret')
     commun.preparer_sans_voix(D, duree, couverture=couverture, phrases=f'0.0\t{accroche}\n{duree - 2.0:.1f}\t{fin}\n'); cfg = json.loads((D / 'config.json').read_text(encoding='utf-8')); cfg['sonie'] = SONIE; commun.ecrire_json(D / 'config.json', cfg, joli=True)
     (D / 'plans.tsx').write_text("// Le combat : tout vient du calcul (outils/physique/combat.py, medias/combat.json).\n// <Combat accroche=\"…\" fin=\"…\" /> change les textes sans refaire le calcul.\nimport React from 'react';\nimport {Combat} from '../formats/combat';\n\n" f"export const PLANS: [number, number, React.FC][] = [[0, {duree}, () => <Combat />]];\n", encoding='utf-8')

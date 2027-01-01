@@ -10,7 +10,7 @@ Le `format` dit en 2 à 4 mots **comment c'est raconté** ; le `style` dit à qu
 | Pourquoi… | une question que tout le monde se pose, même gênante, et sa réponse vérifiée ; l'image suggère sans montrer | `lepourquoi`, `motion`, `dessin`, `bonhommes` |
 | Scène vécue | un moment de la vie à deux, en famille ou au travail, que tout le monde reconnaît, raconté par ses gestes ; personne n'a tort, aucun conseil | `mannequins`, `sms`, `pov` |
 | Jeu | le spectateur joue avant d'avoir la réponse | `quiz`, `vraifaux`, `emojis`, `intrus`, `pixels`, `preferes`, `illusion` |
-| Classement, face-à-face | on attend le numéro 1 ou le vainqueur | `top`, `duel`, `chiffres`, `course` |
+| Classement, face-à-face | on attend le numéro 1 ou le vainqueur | `top`, `duel`, `chiffres`, `course`, `combat` |
 | Tour du monde | un pays, un lieu après l'autre | `chaquepays`, `carte` |
 | Sketch | une scène de tous les jours qui dérape | `sms`, `miniserie`, `expression`, `pov` |
 | Astuce | un geste utile, montré | `astuce`, `avantapres` |

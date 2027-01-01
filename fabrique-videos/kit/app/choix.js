@@ -254,7 +254,7 @@ var CLAP_REGLAGES = {
 	combat: {
 		un: {question: 'Qui attaque ?', choix: CLAP_COMBATTANTS},
 		deux: {question: 'Contre qui ?', choix: CLAP_COMBATTANTS},
-		lieux: {question: 'Où commence le combat ?', choix: {arene: 'Une arène antique', desert: 'Un désert de pierres', plage: 'Une plage au soleil couchant', plaine: 'Une grande plaine', orage: 'Un champ sous l’orage', nuit: 'Un canyon sous les étoiles', sel: 'Une carrière', neige: 'Un champ de neige'}}
+		lieux: {question: 'Où commence le combat ?', choix: {arene: 'Une arène antique', desert: 'Un désert de pierres', plage: 'Une plage au soleil couchant', plaine: 'Une grande plaine', aube: 'Des ruines au lever du soleil', crepuscule: 'Des aiguilles de pierre au crépuscule', orage: 'Des ruines sous l’orage', nuit: 'Un canyon sous les étoiles', sel: 'Une carrière', neige: 'Un champ de neige'}}
 	}
 };
 /** les réglages valables d'un style ({} : tout est laissé à Clap) ; null si le style n'en a pas */

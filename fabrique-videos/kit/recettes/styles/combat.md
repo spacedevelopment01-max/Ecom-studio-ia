@@ -19,7 +19,7 @@ La demande porte parfois `reglages` {un, deux, lieux} : ce que l'utilisateur a c
 | Option | Valeurs |
 |---|---|
 | `--un`, `--deux` | `lave`, `marbre`, `glace`, `obsidienne` (la pierre noire), `bronze`, `or`, `fer`, `jade`, `ombre`, `eau`, `sable`, `foudre` : chacun a sa silhouette, son armure, ses yeux et la couleur de sa puissance |
-| `--lieux` | un à trois, dans l'ordre : `arene`, `desert`, `plage`, `plaine` (en plein jour) ; `orage`, `nuit`, `sel`, `neige` (sombres). De vrais lieux photographiés ; le combat commence au jour et finit dans le sombre |
+| `--lieux` | un à trois, dans l'ordre : `arene`, `desert`, `plage`, `plaine` (en plein jour) ; `aube` (des ruines au lever du soleil), `crepuscule` (des aiguilles de pierre au bord de l'eau), `orage` (des ruines sous l'orage), `nuit`, `sel`, `neige` (plus sombres). De vrais lieux photographiés ; le combat commence au jour et finit dans le sombre |
 | `--nom-un`, `--nom-deux` | le nom écrit à l'image, 1 à 3 mots : « Le feu », « Le lundi » |
 | `--gagnant` | `un` ou `deux` ; sinon tiré au sort. `--un` est à gauche au début |
 | `--duree` | `tres_courte` (environ 20 s), `courte` (35 s), `moyenne` (62 s, la bonne pour une chaîne qui vise l'argent de TikTok) |

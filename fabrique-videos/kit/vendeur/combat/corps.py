@@ -28,6 +28,9 @@ CORPS = {
     'athlete': [(M_ + 'caucasian-male-young', .7), (M_ + 'asian-male-young', .3), (M_ + 'universal-male-young-maxmuscle-averageweight', .85), (M_ + 'universal-male-young-averagemuscle-averageweight', .05), (M_ + 'universal-male-young-maxmuscle-minweight', .2), (P_ + 'male-young-maxmuscle-averageweight-idealproportions', .95),
         ('torso/torso-vshape-incr', .3), ('torso/torso-muscle-dorsi-incr', .35), ('stomach/stomach-tone-incr', .6)] + lr('arms', ['upperarm-shoulder-muscle-incr'], .3),
     'guerriere': [(M_ + 'caucasian-female-young', .6), (M_ + 'african-female-young', .2), (M_ + 'asian-female-young', .2), (M_ + 'universal-female-young-maxmuscle-averageweight', .42), (M_ + 'universal-female-young-averagemuscle-averageweight', .38), (M_ + 'universal-female-young-maxmuscle-minweight', .2), (P_ + 'female-young-maxmuscle-averageweight-idealproportions', .9), ('stomach/stomach-tone-incr', .5)]}
+# les visages : arcades avancées, pommettes et mâchoire taillées, joues creusées, regard enfoncé, bouche dure (les réglages libres de MakeHuman)
+def dur(f, **k): return [(n, v * f) for n, v in [('head/head-square', .35), ('eyebrows/eyebrows-trans-forward', .9), ('eyebrows/eyebrows-trans-down', .55), ('eyebrows/eyebrows-angle-down', .7), ('chin/chin-bones-incr', .9), ('chin/chin-width-incr', .55), ('chin/chin-prominent-incr', .5), ('chin/chin-cleft-incr', .5), ('mouth/mouth-angles-down', .45), ('mouth/mouth-laugh-lines-in', .7), ('mouth/mouth-scale-horiz-incr', .3), ('nose/nose-hump-incr', .35), ('nose/nose-greek-incr', .25), ('head/head-age-incr', .30), ('forehead/forehead-temple-decr', .6), ('head/head-fat-decr', .6)]] + [(n, v * f) for n, v in lr('cheek', ['cheek-bones-incr'], 1.0) + lr('cheek', ['cheek-volume-decr', 'cheek-inner-decr'], .8) + lr('eyes', ['eye-push1-in', 'eye-push2-in'], .5) + lr('eyes', ['eye-eyefold-angle-down'], .5) + lr('eyes', ['eye-bag-incr'], .4)]
+CORPS['colosse'] += dur(1.0) + [('nose/nose-width2-incr', .6), ('nose/nose-flaring-incr', .6), ('chin/chin-height-incr', .4)]; CORPS['athlete'] += dur(.85); CORPS['guerriere'] += dur(.40) + lr('cheek', ['cheek-bones-incr'], .5)
 def existe(l): return [(n, v) for n, v in l if os.path.exists(f'{D}/targets/{n}.target.gz') or print('   absent :', n)]
 # ——— le squelette : 53 os, nourris par les 163 du rig d'origine ———
 RIG = json.load(open(D + '/rigs/standard/rig.default.json')); POIDS = json.load(open(D + '/rigs/standard/weights.default.json'))['weights']
@@ -83,18 +86,20 @@ EX = {'colere': deux('eyebrows-*-down', 1.05) + deux('nose-*-elevation', .55) + 
       'cri': deux('eyebrows-*-down', .9) + deux('nose-*-elevation', 1.) + deux('nose-*-dilatation', 1.) + deux('eye-*-opened-up', .35) + [(U_ + 'mouth-upward-retraction', .8), (U_ + 'mouth-depression-retraction', .75), (U_ + 'nose-compression', .6), (U_ + 'neck-platysma', .9), (U_ + 'mouth-parling', .3)],
       'sourire': [(U_ + 'mouth-corner-puller', .85), (U_ + 'eyebrows-left-up', .5)] + deux('eye-*-slit', .3), 'clos': deux('eye-*-closure', 1.)}
 # les muscles mieux dessinés : ce qui dépasse de la forme générale est accentué (ni le visage, ni les mains, ni les pieds)
-RELIEF = {'colosse': 1.05, 'athlete': .75, 'guerriere': .35}; AR = np.unique(np.sort(np.concatenate([F1[:, [i, (i + 1) % 4]] for i in range(4)]), 1), axis=0); VO = sp.coo_matrix((np.ones(len(AR) * 2), (np.r_[AR[:, 0], AR[:, 1]], np.r_[AR[:, 1], AR[:, 0]])), (N1, N1)).tocsr(); VO = sp.diags(1 / np.maximum(np.asarray(VO.sum(1)).ravel(), 1)) @ VO
+RELIEF = {'colosse': 1.05, 'athlete': .75, 'guerriere': .35}; VISAGE = {'colosse': .55, 'athlete': .5, 'guerriere': .25}; AR = np.unique(np.sort(np.concatenate([F1[:, [i, (i + 1) % 4]] for i in range(4)]), 1), axis=0); VO = sp.coo_matrix((np.ones(len(AR) * 2), (np.r_[AR[:, 0], AR[:, 1]], np.r_[AR[:, 1], AR[:, 0]])), (N1, N1)).tocsr(); VO = sp.diags(1 / np.maximum(np.asarray(VO.sum(1)).ravel(), 1)) @ VO
 def flou(A, n):
     for _ in range(n): A = A * .4 + np.asarray(VO @ A) * .6
     return A
 fins = [i for i, x in enumerate(noms) if x.split('.')[0] in ('tete', 'machoire', 'main', 'pied', 'orteil') or x[:-3] in DO]; LA = flou(np.clip(1 - W1[:, fins].sum(1) * 1.3, 0, 1)[:, None] * (mat_point := np.isin(np.arange(N1), np.unique(F1[mat == 0]))[:, None]), 6)
 def dessine(P): return flou(P - flou(P, 130), 2) * LA
+VI = flou(np.clip(W1[:, [noms.index('tete'), noms.index('machoire')]].sum(1) * 1.2 - .1, 0, 1)[:, None] * mat_point, 4)
+def taille(P): d = flou(P - flou(P, 34), 1); return d * VI # le visage aussi, avec des détails plus fins
 out = dict(noms=noms, parents=parents, F=F1, i4=i4, w4=w4, mat=mat)
 for x, l in EX.items(): out['x_' + x] = np.asarray(S1 @ melange(existe(l))[vus]) * .1
 for k, l in CORPS.items():
     U = V + melange(existe(l)); P = np.asarray(S1 @ U[vus]) * .1; sol = P[:, 1].min(); P[:, 1] -= sol; J = {n: bout(U, TETE[n], 'head') * .1 - [0, sol, 0] for n in noms}; B = {n: bout(U, *FIN[n]) * .1 - [0, sol, 0] for n in noms}
     for c, L in (('g', 'L'), ('d', 'R')): J[f'orteil.{c}'] = np.mean([bout(U, f'toe{i}-1.{L}', 'head') for i in (1, 2, 3, 4)], 0) * .1 - [0, sol, 0]; B[f'pied.{c}'] = J[f'orteil.{c}']
-    P = P + dessine(P) * RELIEF[k]; N = normales(P, F1); P0 = U[vus] * .1 - [0, sol, 0]; ao = np.clip(np.asarray(S1 @ creux(P0, normales(P0, Fk), Fk)[:, None])[:, 0], 0, 1); out[k] = P; out[k + '_n'] = N; out[k + '_ao'] = ao; out[k + '_J'] = np.array([J[n] for n in noms]); out[k + '_B'] = np.array([B[n] for n in noms])
+    P = P + dessine(P) * RELIEF[k] + taille(P) * VISAGE[k]; N = normales(P, F1); P0 = U[vus] * .1 - [0, sol, 0]; ao = np.clip(np.asarray(S1 @ creux(P0, normales(P0, Fk), Fk)[:, None])[:, 0], 0, 1); out[k] = P; out[k + '_n'] = N; out[k + '_ao'] = ao; out[k + '_J'] = np.array([J[n] for n in noms]); out[k + '_B'] = np.array([B[n] for n in noms])
     for c, L in (('L', 'l'), ('R', 'r')): i = np.unique(F[G == f'helper-{L}-eye']); e = U[i] * .1 - [0, sol, 0]; m = (e.min(0) + e.max(0)) / 2; out[f'{k}_y{c}'] = np.r_[m, (e[:, 1].max() - e[:, 1].min()) / 2]
     print(k, 'taille', P[:, 1].max().round(3), 'largeur', P[:, 0].max().round(3), 'œil', out[f'{k}_yL'].round(4), 'creux', ao.min().round(2), ao.mean().round(2))
 np.savez(SORTIE, **out)
