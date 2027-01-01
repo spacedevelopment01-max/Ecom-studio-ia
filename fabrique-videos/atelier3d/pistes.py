@@ -215,9 +215,9 @@ class jungle:
             for i in range(n): a = 6.28318 * (i + g.uniform(-.18, .18)) / n + r * 9; en(boule(e * g.uniform(.8, 1.2), 24), x + 100 * r * math.cos(a), y + 100 * r * math.sin(a), 0.62 * math.sqrt(max(0, 0.46 ** 2 - r * r)), m=m, e=(1.1, 1, .55))
     def plot(x, y):   # une demi-noix de coco, sa chair blanche en haut
         en(tourner([(0, 0.06), (0.10, 0.075), (0.15, 0.125), (0.178, 0.205), (0.188, 0.218), (0.208, 0.222), (0.213, 0.21)], 64), x, y, 0, m=M('#fffaf0', 0.42, 0.35, sousp=0.15)); en(tourner([(0.206, 0.205), (0.214, 0.226), (0.229, 0.224), (0.238, 0.20), (0.236, 0.10), (0.20, 0.0)], 64), x, y, 0, m=M('#7a4a26', 0.9, bosse=(24, 0.9)))
-    def moyeu(x, y):
-        en(cylindre(0.285, 0.20, 0.03), x, y, 0.10, m=texture('bark_brown_02', '1k', 0.8, 0.95, '#a98a68', 0.8, projection='BOX')); en(cylindre(0.245, 0.22, 0.01), x, y, 0.105, m=M('#e6be88', 0.65))
-        for r in (0.20, 0.15, 0.10, 0.05): forme([cercle(r), cercle(r - 0.014)[::-1]], 0.003, M('#a8743f', 0.7), x + 1.2, y - 1, 0.2155, 0, 0.0005)
+    def moyeu(x, y):   # un médaillon de jade, cerclé d'or (3.35 : plus de rondelle de bois)
+        en(cylindre(0.285, 0.20, 0.03), x, y, 0.10, m=M('#d8a03c', 0.28, metal=0.95)); en(cylindre(0.245, 0.22, 0.01), x, y, 0.105, m=M('#3f9a74', 0.3, 0.5))
+        for r in (0.20, 0.15, 0.10, 0.05): forme([cercle(r), cercle(r - 0.014)[::-1]], 0.003, M('#d8a03c', 0.3, metal=0.9), x, y, 0.2155, 0, 0.0005)
     def plaque(x, y):   # une pancarte de pierre, encordée
         m = matiere_image(par_image(bois_im('oak_veneer_01', 580, 300, 0.42, True, 1.10, 1.1), 'jungle_plaque'), 0.6, 0.25, 300); forme([rond_(2.9, 1.5, 0.10)], 0.14, M('#6f7d78', 0.7, bosse=(8, 0.4)), x, y, 0, 0, 0.03); en(plan(2.80, 1.40, 0, 0, 0), x, y, 0.1415, m=m)
         for u in (-1, 1): [en(boite(0.05, 1.56, 0.20, 0.022, 4), x + u * (126 + i * 5.2), y, 0.07, m=CORDE()) for i in range(3)]
