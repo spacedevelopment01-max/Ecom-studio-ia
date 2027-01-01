@@ -1,4 +1,4 @@
-"""les autres pièces et plateaux : étagère, téléphone, livre ouvert, table en bois vue de haut : python objets3d.py <nom> …"""
+"""les autres pièces et plateaux : étagère, téléphone, livre ouvert, table de marbre vue de haut : python objets3d.py <nom> …"""
 import sys; sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from atelier import *
 import pieces as P, plateaux as D
@@ -37,12 +37,6 @@ def bois(nom='oak_veneer_01', sortie='decor-bois', ech=3.2):
     """une table de marbre vue de haut, sous la lumière d'une fenêtre (en vraies couleurs)"""
     neuf(1123, 1997, 48, transparent=False); ciel('#dfe6ff', 0.32); camera_face(); f = plan(30, 40, 0, 0, 0, 90, m=pierre('#e7ddce', '#b19a78', 0.6, 0.2)); so = bpy.data.lights.new('s', 'SUN'); so.energy = 3.4; so.angle = R(2.2); so.color = lin('#fff0d8'); q = bpy.data.objects.new('s', so); bpy.context.scene.collection.objects.link(q); q.rotation_euler = Vector((5.0, 7.0, -4.4)).to_track_quat('-Z', 'Y').to_euler()
     g = plaque([(0, 0, 120, 120, 0.1), *[(x, z, 4.6, 5.6, 0.05) for x in (-5.4, 0, 5.4) for z in (-6.4, 0.0, 6.4)]], 0.05, 0.01); g.location = (-7.2, -10.0, 6.3); g.rotation_euler = (R(90), R(9), 0); g.visible_camera = False; rendre(O / f'{sortie}.png')
-
-def dalle():
-    """la table de marbre noir de la carte : une dalle vue de haut, puis ouverte en livre (deux fois en miroir), pour qu'elle se répète sans couture"""
-    neuf(900, 900, 40, transparent=False); ciel('#eaf0ff', 0.55); camera_face(); plan(30, 40, 0, 0, 0, 90, m=pierre('#1c262e', '#b9c6cd', 0.55, 0.20, 0.3, 0.2)); so = bpy.data.lights.new('s', 'SUN'); so.energy = 2.6; so.color = lin('#fff3e0'); q = bpy.data.objects.new('s', so); bpy.context.scene.collection.objects.link(q); q.rotation_euler = Vector((3.0, 7.0, -3.4)).to_track_quat('-Z', 'Y').to_euler(); rendre(O / 'dalle.png')
-    from PIL import Image, ImageOps
-    a = Image.open(O / 'dalle.png').convert('RGB'); b = ImageOps.mirror(a); t = Image.new('RGB', (1800, 1800)); t.paste(a, (0, 0)); t.paste(b, (900, 0)); t.paste(ImageOps.flip(a), (0, 900)); t.paste(ImageOps.flip(b), (900, 900)); t.resize((1600, 1600), 3).save(O / 'table-marbre.webp', quality=84, method=6); (O / 'dalle.png').unlink()
 
 if __name__ == '__main__':
     for q in sys.argv[1:]:
