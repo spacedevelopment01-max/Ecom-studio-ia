@@ -163,7 +163,7 @@ export const PLANS: [number, number, React.FC][] = [
 			<Couche d={0.4}><Bloc>{Array.from({length: 26}).map((_, i) => <circle key={i} cx={n(-300 + 1680 * hasard(i))} cy={n(-200 + 1500 * hasard(i + 70))} r={n(4 + 5 * hasard(i + 9))} fill="#ffeeb8" data-argile={i % 4 ? 'plat' : undefined} />)}</Bloc><PiecePate nom="lune" x={846} y={560} s={1.2} t={t} /></Couche>
 			<Couche d={0.6}>{([[150, 470], [330, 640], [690, 380], [950, 860]] as [number, number][]).map(([x, y], i) => <PiecePate key={x} nom="etoile" x={x} y={y} s={0.8} t={t + i} />)}{[0, 1, 2].map((i) => <PiecePate key={i} nom="nuage" x={60 + i * 500 + (t - 2.6) * 22} y={1240 + 130 * (i % 2)} s={1.1} c="#aebcf0" c2="#7f8fd6" />)}</Couche>
 			<Arrive t={t} a={4.5} de="droite" x={960} y={840}><g transform={`translate(0 ${n(1700 * mur)}) rotate(${n(24 * mur)} 960 1300)`}>{Array.from({length: 24}).map((_, i) => <rect key={i} x={850 + (i % 2) * 118 - (Math.floor(i / 2) % 2) * 56} y={420 + Math.floor(i / 2) * 70} width={110} height={62} rx={8} fill={['#c8553d', '#b54a35', '#d9694e'][i % 3]} />)}</g></Arrive>
-			<Arrive t={t} a={5.15} de="bas" x={540} y={1230}><g transform={`translate(0 ${n(1500 * sol)}) rotate(${n(-14 * sol)} 540 1230)`}>{[0, 1, 2].map((i) => <rect key={i} x={-60 + i * 400} y={1205} width={392} height={74} rx={10} fill={['#2f6f66', '#87552a', '#a86f38'][i]} />)}</g></Arrive>
+			<Arrive t={t} a={5.15} de="bas" x={540} y={1230}><g transform={`translate(0 ${n(1500 * sol)}) rotate(${n(-14 * sol)} 540 1230)`}>{[0, 1, 2].map((i) => <rect key={i} x={-60 + i * 400} y={1205} width={392} height={74} rx={10} fill={['#2f6f66', '#e2b04a', '#c8473f'][i]} />)}</g></Arrive>
 			<Chat x={520} y={840 + 16 * Math.sin(t * 2.6)} s={1.02} t={t} penche={-6 * pose((t - 4.7) / 0.4) + 10 * pose((t - 5.4) / 0.5)} pli={5 * Math.sin(t * 3)} tar={0.85} tete={180 + 14 * Math.sin(t * 2.2)} />
 		</>); }}</Plan>
 		<TitreHaut texte="*Rien* pour pousser" a={0.85} />
@@ -171,7 +171,7 @@ export const PLANS: [number, number, React.FC][] = [
 	// « Des savants étaient sûrs qu'il trichait, avec un coup de patte sur la main qui le lâche. »
 	[6.5, 10.4, () => (<>
 		<Plan debut={6.5} fin={10.4} cam={(t) => ({z: 1.06 + 0.36 * pose((t - 8.1) / 0.55) - 0.24 * pose((t - 9.75) / 0.4), x: 30, y: -100 - 120 * pose((t - 8.1) / 0.55) + 90 * pose((t - 9.75) / 0.4)})} secousse={(t) => (t > 8.8 && t < 9.05 ? 26 : 0)}>{(t) => { const coup = t < 8.75 ? 0 : Math.exp(-(t - 8.75) * 6) * Math.cos((t - 8.75) * 17), ouvre = pose((t - 9.72) / 0.35), chute = 700 * file((t - 9.78) / 0.62); return (<>
-			<Couche d={0.8}><SallePate mur="#2f7a6b" motif="panneaux" sol="#a5744a" plinthe="#1f5a50"><PiecePate nom="cadre" x={540} y={470} s={1.1} /><PiecePate nom="bibliotheque" x={60} y={1190} s={1.3} /><PiecePate nom="bibliotheque" x={1030} y={1190} s={1.3} /></SallePate><PiecePate nom="horloge" x={540} y={760} s={0.9} t={t} /></Couche>
+			<Couche d={0.8}><SallePate mur="#2f7a6b" motif="panneaux" sol="#a9b5c0" plinthe="#1f5a50"><PiecePate nom="cadre" x={540} y={470} s={1.1} /><PiecePate nom="bibliotheque" x={60} y={1190} s={1.3} /><PiecePate nom="bibliotheque" x={1030} y={1190} s={1.3} /></SallePate><PiecePate nom="horloge" x={540} y={760} s={0.9} t={t} /></Couche>
 			<Chat x={540} y={930 - 34 * coup + chute} s={1.06} t={t} tav={0.8 + 0.34 * Math.max(0, coup)} tar={0.8 + 0.34 * Math.max(0, coup)} pli={-6 - 10 * coup} tete={180 + 8 * Math.sin(t * 2.4)} regard={t < 8.15 ? 'peur' : 'malin'} />
 			<Main x={704} y={722 - 60 * Math.max(0, coup)} ouvre={ouvre} /><Main x={398} y={722 - 60 * Math.max(0, coup)} ouvre={ouvre} />
 			<Choc t={t} a={8.75} x={704} y={760} couleur="#ffd23f" force={0.8} poussiere={false} /><Choc t={t} a={8.75} x={398} y={760} couleur="#ffd23f" force={0.8} poussiere={false} />
@@ -182,9 +182,9 @@ export const PLANS: [number, number, React.FC][] = [
 	// « Alors en 1894, un Français le filme, image par image. »
 	[10.4, 14.65, () => (<>
 		<Plan debut={10.4} fin={14.65} nuit cam={(t) => ({z: 1.5 - 0.48 * pose((t - 11.75) / 0.6) + 0.02 * (t - 10.4), x: 250 * (1 - pose((t - 11.75) / 0.6)), y: -110 + 60 * pose((t - 11.75) / 0.6) + 14 * (t - 10.4)})}>{(t) => (<>
-			<Couche d={0.9}><SallePate mur="#a5765a" motif="planches" sol="#8a6a50">
-				<path d="M400 396H1160" stroke="#6a4028" strokeWidth={30} strokeLinecap="round" /><path d="M470 410H1010V1180Q970 1150 930 1180T840 1180T750 1180T660 1180T570 1180T470 1180Z" fill="#3a3550" />{[540, 640, 760, 880, 960].map((x, i) => <path key={x} d={`M${x} 430Q${x + 14 * (i % 2 ? 1 : -1)} 760 ${x} 1140`} stroke="#2a2640" strokeWidth={16} strokeLinecap="round" fill="none" data-argile="fin" />)}
-				<rect x={944} y={450} width={62} height={690} rx={12} fill="#f0dfb8" />{Array.from({length: 12}).map((_, i) => <rect key={i} x={950} y={480 + i * 56} width={i % 5 ? 22 : 40} height={9} rx={4} fill="#5a3a2a" data-argile="plat" />)}
+			<Couche d={0.9}><SallePate mur="#8fa6b4" motif="panneaux" sol="#a9b5c0">
+				<path d="M400 396H1160" stroke="#33414f" strokeWidth={30} strokeLinecap="round" /><path d="M470 410H1010V1180Q970 1150 930 1180T840 1180T750 1180T660 1180T570 1180T470 1180Z" fill="#3a3550" />{[540, 640, 760, 880, 960].map((x, i) => <path key={x} d={`M${x} 430Q${x + 14 * (i % 2 ? 1 : -1)} 760 ${x} 1140`} stroke="#2a2640" strokeWidth={16} strokeLinecap="round" fill="none" data-argile="fin" />)}
+				<rect x={944} y={450} width={62} height={690} rx={12} fill="#f0dfb8" />{Array.from({length: 12}).map((_, i) => <rect key={i} x={950} y={480 + i * 56} width={i % 5 ? 22 : 40} height={9} rx={4} fill="#2a2640" data-argile="plat" />)}
 			</SallePate></Couche>
 			{PHASES.map((p, i) => { const u = t - 12.45 - i * 0.34; return u < 0 ? null : <Chat key={i} {...p} x={704} y={580 + 540 * (i / 5) ** 1.15} s={0.42 + 0.05 * Math.exp(-u * 9)} t={12 + i * 0.2} />; })}
 			{PHASES.map((_, i) => { const u = t - 12.45 - i * 0.34; return u < 0 || u > 0.14 ? null : <rect key={i} x={-900} y={-900} width={2900} height={3800} fill="#fff6dc" opacity={n(0.5 * (1 - u / 0.14))} />; })}
@@ -195,9 +195,9 @@ export const PLANS: [number, number, React.FC][] = [
 	// « Et là, on voit le truc. »
 	[14.65, 15.7, () => (
 		<Plan debut={14.65} fin={15.7} nuit sansSortie cam={(t) => ({z: 1 + 1.12 * file((t - 15.22) / 0.48), x: 0, y: -100})}>{(t) => { const o = -2480 * (1 - pose((t - 14.55) / 0.72)); return (<>
-			<Bloc>{Array.from({length: 9}).map((_, i) => <rect key={i} x={-760 + i * 290} y={-900} width={284} height={3800} rx={12} fill={['#a86f42', '#98613a', '#b57a4a'][i % 3]} />)}</Bloc>
+			<Bloc>{Array.from({length: 9}).map((_, i) => <rect key={i} x={-760 + i * 290} y={-900} width={284} height={3800} rx={12} fill={['#8fa0ae', '#8496a5', '#9aaab7'][i % 3]} />)}</Bloc>
 			<g transform={`translate(0 ${n(o)}) rotate(${n(-3 * (1 - doux((t - 15.22) / 0.44)))} 540 860)`}><rect x={90} y={-3600} width={900} height={7000} fill="#0b0910" />
-				{Array.from({length: 44}).map((_, i) => <g key={i}>{[112, 916].map((x) => <rect key={x} x={x} y={-3560 + i * 155} width={52} height={74} rx={12} fill="#5b4028" />)}</g>)}
+				{Array.from({length: 44}).map((_, i) => <g key={i}>{[112, 916].map((x) => <rect key={x} x={x} y={-3560 + i * 155} width={52} height={74} rx={12} fill="#4a5563" />)}</g>)}
 				{[-2, -1, 0, 1, 2, 3].map((i) => [i, PHASES[(i + 6) % 6]] as const).map(([i, p]) => <g key={i} transform={`translate(540 ${860 + 620 * i})`}><rect x={-350} y={-290} width={700} height={580} rx={18} fill="#16307c" /><Chat {...p} x={0} y={0} s={0.6} t={12 + i * 0.2} /></g>)}
 			</g>
 			<rect x={-900} y={-900} width={2900} height={3800} fill="#fff" opacity={n(0.9 * file((t - 15.42) / 0.28))} />
@@ -209,8 +209,8 @@ export const PLANS: [number, number, React.FC][] = [
 			const av = va(t, 18.95, 20.15, PI, 0), ar = va(t, 18.95, 20.15, PI, PI + 0.22) + va(t, 20.75, 21.6, 0, -PI - 0.22), pli = -34 * rebond((t - 16.4) / 0.6) * (1 - doux((t - 20.95) / 0.75)), q = (pli * PI) / 180;
 			const tourAv = {x: 540 + 128 * Math.cos(q), y: 860 + 128 * Math.sin(q), r: pli, k: (t - 18.9) / 1.2}, tourAr = {x: 540 - 128 * Math.cos(q), y: 860 + 128 * Math.sin(q), r: -pli, k: (t - 20.7) / 0.85};
 			return (<>
-				<Couche d={0.8}><Bloc><rect x={-900} y={-900} width={2900} height={3800} fill="#8a5a3a" /><rect x={-150} y={20} width={1380} height={1640} rx={30} fill="#c98a50" /><rect x={-96} y={74} width={1272} height={1532} rx={14} fill="#234a9e" data-argile="fin" />
-					{Array.from({length: 11}).map((_, i) => <path key={i} d={`M-80 ${190 + i * 128}H1160M${-60 + i * 124} 92V1588`} stroke="#5f8ae0" strokeWidth={5} data-argile="plat" />)}<rect x={-190} y={1646} width={1460} height={52} rx={18} fill="#a86f3a" />{[['#ffffff', 120], ['#ffd23f', 300], ['#ff8fa3', 820]].map(([c, x]) => <rect key={x} x={x as number} y={1618} width={120} height={32} rx={14} fill={c as string} />)}</Bloc></Couche>
+				<Couche d={0.8}><Bloc><rect x={-900} y={-900} width={2900} height={3800} fill="#3d4a57" /><rect x={-150} y={20} width={1380} height={1640} rx={30} fill="#e6ebf0" /><rect x={-96} y={74} width={1272} height={1532} rx={14} fill="#234a9e" data-argile="fin" />
+					{Array.from({length: 11}).map((_, i) => <path key={i} d={`M-80 ${190 + i * 128}H1160M${-60 + i * 124} 92V1588`} stroke="#5f8ae0" strokeWidth={5} data-argile="plat" />)}<rect x={-190} y={1646} width={1460} height={52} rx={18} fill="#aab4c2" />{[['#ffffff', 120], ['#ffd23f', 300], ['#ff8fa3', 820]].map(([c, x]) => <rect key={x} x={x as number} y={1618} width={120} height={32} rx={14} fill={c as string} />)}</Bloc></Couche>
 				<Vitesse t={t * 0.35} x={540} y={760} largeur={860} longueur={240} nombre={10} couleur="#bcd4ff" force={0.8} />
 				<Tour {...tourAv} /><Tour {...tourAr} />
 				<Chat x={540} y={860 + 12 * Math.sin(t * 1.6)} s={1.26} t={t * 0.45} av={av} ar={ar} pli={pli} tav={va(t, 18.15, 18.65, 1, 0) + va(t, 20.35, 20.75, 0, 1)} tar={va(t, 20.35, 20.75, 1, 0.1) + va(t, 21.45, 21.85, 0, 0.9)} tete={va(t, 18.8, 19.8, 180, 0)} />
@@ -225,7 +225,7 @@ export const PLANS: [number, number, React.FC][] = [
 			const u = t - SOL, k = choc(t), leve = pose((u - 0.75) / 0.6), y = u < 0 ? 1090 - 860 * (1 - ((t - 21.6) / (SOL - 21.6)) ** 2) : 1090, w = borne((t - CASSE + 0.5) / 0.5), vase = u < 0 ? 0 : 13 * Math.exp(-u * 2.2) * Math.sin(u * 15) - 7 * doux((t - 23.85) / 0.5) * (1 - w), surpris = t > CASSE && t < CASSE + 0.55;
 			return (<>
 				<Couche d={0.8}><SallePate heure="soir" mur="#5a7fa8" motif="rayures" sol="#b9c6ce" lambris="#f0e2c8"><PiecePate nom="fenetre" x={270} y={520} s={1.05} etat="soir" c2="#ffb36b" /></SallePate><g data-ton={tonDedans('soir')} transform={`rotate(${n(vase * 0.6)} 800 520)`}><PiecePate nom="cadre" x={800} y={640} s={1.1} /></g></Couche>
-				<Bloc ton={tonDedans('soir')}><PiecePate nom="canape" x={420} y={1226} s={1.16} c="#3f8a86" /><PiecePate nom="tapis" x={540} y={1330} s={1.3} c="#e2574f" /><path d="M985 1262V1060" stroke="#7a4e34" strokeWidth={34} /><ellipse cx={985} cy={1266} rx={92} ry={22} fill="#7a4e34" /><rect x={860} y={1040} width={250} height={34} rx={16} fill="#a5663a" /></Bloc>
+				<Bloc ton={tonDedans('soir')}><PiecePate nom="canape" x={420} y={1226} s={1.16} c="#3f8a86" /><PiecePate nom="tapis" x={540} y={1330} s={1.3} c="#e2574f" /><path d="M985 1262V1060" stroke="#33414f" strokeWidth={34} /><ellipse cx={985} cy={1266} rx={92} ry={22} fill="#33414f" /><rect x={860} y={1040} width={250} height={34} rx={16} fill="#e6ebf0" /></Bloc>
 				<ellipse cx={540} cy={1312} rx={n(u < 0 ? 90 + 150 * borne((t - 21.9) / 0.41) : 250 + 40 * k)} ry={30} fill="#4a1430" opacity={0.35} data-argile="plat" />
 				<PiecePate nom="plante" x={-40} y={1330} s={1.05} t={t} />
 				<Choc t={t} a={SOL} x={540} y={1318} force={1.5} />

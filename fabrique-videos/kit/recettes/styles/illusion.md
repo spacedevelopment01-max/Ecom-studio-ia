@@ -41,7 +41,7 @@ tous les sujets : `python3 outils/illusions/apercu_sujets.py planche <sortie.jpg
 **La matière** se tire au sort avec le reste. `--matiere fil`, `perles`, `papier` (carton découpé) ou `tiges` l'impose, si
 l'utilisateur la demande : `tourne`, `bascule` et `sphere` vont en fil ou en perles, `silhouette` en carton, `anneau` dans les
 trois, `necker` en tiges. **Le décor** se choisit tout seul pour que le sujet s'en détache : six murs (plâtre, laque bleu nuit, terre
-cuite, moulures vertes, pierre claire, ardoise) pour le fil et les perles ; onze mondes de papier (la mer, la savane, la ferme, la forêt,
+cuite, moulures vertes, marbre vert, ardoise) pour le fil et les perles ; onze mondes de papier (la mer, la savane, la ferme, la forêt,
 la neige, le désert, le ciel, la nuit, la ville, le théâtre, le fond de l'eau) pour le carton : le loup est dans sa forêt, la
 baleine en mer.
 

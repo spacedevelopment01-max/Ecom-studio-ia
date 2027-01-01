@@ -198,11 +198,11 @@ class jungle:
         for u in (-330, 0, 330):
             for i in range(5): en(boite(0.052, 0.56, 0.27, 0.024, 4), x + u + (i - 2) * 5.6, y, 0.115, m=CORDE())
     def socle(x, y):
-        m = texture('bark_brown_02', '2k', 1.0, 0.95, '#c9b294', 1.0, projection='BOX'); q = cylindre(0.37, 8.8, 0.03, 128); en(q, x, y, 0, 0, 90, 0, m=m); g = random.Random(2)
+        m = pierre('#747f78', '#aab6aa', 0.62, 0.15); q = cylindre(0.37, 8.8, 0.03, 128); en(q, x, y, 0, 0, 90, 0, m=m); g = random.Random(2)
         for i in range(120): u = x - 430 + 860 * g.random(); v = g.uniform(-30, -6) if g.random() < .8 else g.uniform(-6, 20); en(boule(g.uniform(0.03, 0.085), 16), u, y + v, math.sqrt(max(0, 0.37 ** 2 - (v / 100) ** 2)), m=M(g.choice(['#6f9a35', '#5d8a2c', '#88ad45']), 0.95), e=(1.5, 1, .6))
-    def pic(x, y, s):   # trois pieux taillés
+    def pic(x, y, s):   # trois pointes de pierre taillée, liées (3.35 : plus de pieux en bois)
         for v, L, r, z in ((0.56, 0.72, 0.13, 0), (-0.56, 0.66, 0.13, 0), (0.33, 1.46, 0.165, 0.03), (-0.33, 1.38, 0.165, 0.03), (0, 2.36, 0.215, 0.08)):
-            c = 0.60 if v == 0 else 0.44 if L > 1 else 0.32; en(cylindre(r, L - c + 0.3, 0.02, 64), x + s * 50 * (L - c - 0.3), y - 100 * v, z, 0, 90, 0, m=texture('bark_brown_02', '1k', 0.8, 0.95, '#ffe2bd', 0.8, projection='BOX')); axe([(r * 0.99, 0), (r * 0.96, 0.02), (r * 0.52, c * 0.5), (0.012, c)], x + s * 100 * (L - c), y - 100 * v, s, M('#ecc793', 0.6, bosse=(5, 0.3)), z, 12)
+            c = 0.60 if v == 0 else 0.44 if L > 1 else 0.32; en(cylindre(r, L - c + 0.3, 0.02, 64), x + s * 50 * (L - c - 0.3), y - 100 * v, z, 0, 90, 0, m=pierre('#87918a', '#b9c3b8', 0.6, 0.15)); axe([(r * 0.99, 0), (r * 0.96, 0.02), (r * 0.52, c * 0.5), (0.012, c)], x + s * 100 * (L - c), y - 100 * v, s, M('#e9e4d6', 0.5, bosse=(5, 0.3)), z, 12)
         for i in range(5): en(boite(0.055, 1.42, 0.10, 0.03, 4), x + s * (38 + i * 5.6), y, 0.235, m=CORDE())
     def mine(x, y, k):   # un cactus en boule, sa fleur au milieu
         pointes(x, y, k, 9, M('#4f9a4a', 0.6, 0.2, bosse=(7, 0.35)), M('#fff3c4', 0.5), 0.325, 0.47, 0.030, 0.006, 12); a0 = 40 * k; X, Y = p(x, y)

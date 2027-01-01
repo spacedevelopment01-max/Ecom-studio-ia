@@ -192,3 +192,8 @@ Si tu viens d’une version plus ancienne que la 3.31 : les photos de profil, le
 • Plus solide : ce que tu règles ne change plus tout seul, et si Clap s’arrête, il se relance.
 • Ton abonnement Claude dure plus longtemps, et la voix gratuite ne relit plus ce qui est déjà bien dit.
 Si tu viens d’une version plus ancienne que la 3.31 : les photos de profil et les montages ne bloquent plus, et tes factures sont dans Coulisses › Aide.
+
+3.35 — Des décors tout neufs, et des vidéos qui repartent toutes seules. Rien à réinstaller : un seul clic suffit.
+• Tous les décors refaits en marbre, en pierre, en métal et en laque de couleur, dans tous les styles.
+• Si la création d’une vidéo s’arrête sans raison connue, Clap la relance lui-même, sans rien repayer.
+• Sur Windows, un nom de dossier avec des accents ne bloque plus les connexions de Clap.

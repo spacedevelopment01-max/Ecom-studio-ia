@@ -27,7 +27,7 @@ METAL = ('laiton', 'cuivre', 'argent', 'fer')
 MURS = {
     'platre': ('#dbcebd', ['fer', 'cuivre', 'bleu', 'rouge'], ['#c8402f', '#1f5f8a', '#2f7d5b', '#d98a1f']), 'velours': ('#323c5e', ['laiton', 'argent', 'ivoire', 'cuivre'], ['#f6efdf', '#f2b84b', '#f08a6b', '#9fd6cf']),
     'terre': ('#bf7856', ['ivoire', 'argent', 'bleu', 'vert'], ['#f6efdf', '#23405c', '#1f6b52']), 'sauge': ('#afbea0', ['fer', 'cuivre', 'rouge'], ['#c8402f', '#23405c', '#f6efdf']),
-    'chene': ('#9e7047', ['ivoire', 'bleu'], ['#f6efdf', '#23405c']), 'ardoise': ('#66727b', ['laiton', 'ivoire', 'argent', 'cuivre'], ['#f6efdf', '#f2b84b', '#8e2b2a']),
+    'chene': ('#587873', ['ivoire', 'laiton', 'argent'], ['#f6efdf', '#f2b84b', '#f08a6b']), 'ardoise': ('#66727b', ['laiton', 'ivoire', 'argent', 'cuivre'], ['#f6efdf', '#f2b84b', '#8e2b2a']),
 }
 # les mondes de papier : la couleur des cartons découpés qui y ressortent
 PAPIERS = {

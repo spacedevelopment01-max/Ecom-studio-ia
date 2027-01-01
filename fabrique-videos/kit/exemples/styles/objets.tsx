@@ -18,7 +18,7 @@ const FourchetteFeu: React.FC = () => <g>
 	{[0, 1, 2, 3, 4, 5, 6].map((r) => [-1, 0, 1, 2, 3].map((c) => <rect key={`${r}${c}`} x={c * 152 + (r % 2 ? 76 : 0) + 4} y={r * 54 + 4} width={144} height={46} rx={7} fill={(r * 3 + c * 5) % 4 ? '#96604a' : '#a86d53'} />))}
 	<rect x={-10} y={382} width={620} height={70} rx={10} fill="#4e2f24" /></g>
 	<FeuObjet x={214} y={398} s={1.24} />
-	<path d="M 640 60 L 446 164" stroke="#8a5a3a" strokeWidth={30} strokeLinecap="round" />
+	<path d="M 640 60 L 446 164" stroke="#9aa6b2" strokeWidth={30} strokeLinecap="round" />
 	<path d="M 470 151 L 392 193" stroke="#b9bec6" strokeWidth={13} strokeLinecap="round" />
 	<path d="M 402 158 Q 372 176 398 222 M 402 158 L 330 186 M 398 222 L 336 262" stroke="#b9bec6" strokeWidth={11} strokeLinecap="round" fill="none" />
 	<Tranche x={322} y={226} r={-24} s={0.92} cuit={1} />
@@ -26,8 +26,8 @@ const FourchetteFeu: React.FC = () => <g>
 /** le premier grille-pain électrique : des fils nus qui rougissent, et une tranche grillée d'un seul côté */
 const PremierGrillePain: React.FC = () => { const t = useTA(), vif = Math.sin(t * 5) > 0 ? '#ff7a2e' : '#ff5a1f';
 	return <g>
-		<rect width={600} height={440} fill="#d9c093" /><rect x={-10} y={352} width={620} height={100} fill="#b98a55" />
-		<rect x={96} y={336} width={408} height={44} rx={14} fill="#74452a" />
+		<rect width={600} height={440} fill="#d9c093" /><rect x={-10} y={352} width={620} height={100} fill="#c3ccd3" />
+		<rect x={96} y={336} width={408} height={44} rx={14} fill="#33414f" />
 		<path d="M 178 336 V 116 Q 178 96 198 96 H 372 Q 392 96 392 116 V 336" stroke="#c3c8cf" strokeWidth={17} strokeLinecap="round" fill="none" />
 		{[0, 1, 2, 3, 4].map((i) => <path key={i} d={`M ${213 + i * 36} 118 V 326`} stroke={vif} strokeWidth={9} strokeLinecap="round" />)}
 		<Tranche x={452} y={246} r={7} s={1.12} cuit={2} />
@@ -39,20 +39,20 @@ const Usine: React.FC = () => { const t = useTA(), fumee = (x: number, y: number
 		<rect width={600} height={440} fill="#ead8b2" />
 		{[0, 1, 2].map((i) => fumee(256, 62, i, '#a79c90'))}
 		<g data-bloc="16">
-			<path d="M 232 210 L 238 62 H 280 L 286 210 Z" fill="#9a5f45" /><rect x={230} y={56} width={58} height={16} rx={6} fill="#7d4a35" />
-			<path d="M 14 346 V 206 L 112 144 V 206 L 210 144 V 206 L 308 144 V 346 Z" fill="#b5765a" strokeLinejoin="round" />
+			<path d="M 232 210 L 238 62 H 280 L 286 210 Z" fill="#a8503a" /><rect x={230} y={56} width={58} height={16} rx={6} fill="#86392a" />
+			<path d="M 14 346 V 206 L 112 144 V 206 L 210 144 V 206 L 308 144 V 346 Z" fill="#c4654a" strokeLinejoin="round" />
 			{[36, 134, 232].map((x) => <rect key={x} x={x} y={228} width={56} height={52} rx={6} fill="#ffe08a" />)}
 			<rect x={132} y={296} width={60} height={50} rx={4} fill="#6d4130" />
 		</g>
-		<rect x={-10} y={344} width={620} height={110} rx={8} fill="#a97a4c" />
+		<rect x={-10} y={344} width={620} height={110} rx={8} fill="#b9c6ce" />
 		<ellipse cx={452} cy={364} rx={132} ry={32} fill="#fdf8ec" /><ellipse cx={452} cy={358} rx={92} ry={18} fill="#e8dfca" data-argile="fin" />
 		<Tranche x={452} y={262} r={-8} s={1.02} cuit={2} />
 		{[0, 1, 2].map((i) => fumee(430, 150, i, '#5e5552'))}
 	</g>; };
-/** le pain de mie, déjà tranché, sur sa planche */
+/** le pain de mie, déjà tranché, sur son plateau */
 const PainTranche: React.FC = () => <g>
-	<rect width={600} height={440} fill="#efdcb6" /><rect x={-10} y={330} width={620} height={120} fill="#c79a63" />
-	<rect x={44} y={318} width={512} height={46} rx={20} fill="#8d5a34" />
+	<rect width={600} height={440} fill="#efdcb6" /><rect x={-10} y={330} width={620} height={120} fill="#c3ccd3" />
+	<rect x={44} y={318} width={512} height={46} rx={20} fill="#33414f" />
 	{[0, 1, 2, 3, 4, 5].map((i) => <Tranche key={i} x={128 + i * 62} y={214 + (i === 5 ? 6 : 0)} r={i === 5 ? 9 : 0} s={1.34} />)}
 </g>;
 /** la fausse page Internet : du papier, pas du relief (`data-argile="plat"`) */

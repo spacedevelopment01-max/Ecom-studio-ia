@@ -10,7 +10,7 @@ export const MONDES: Record<string, Monde> = {
 	fonds: papier('#0f3d58', '#0f3d58'), mer: papier('#1f3a5f', '#8a5f45'), savane: papier('#54202a', '#7a3a2a'), ferme: papier('#8e2b2a', '#5d7f86'), foret: papier('#1f4d38', '#5a6b3a'), neige: papier('#24425f', '#5d82a0'), desert: papier('#6e2b2d', '#8a5a40'),
 	ciel: papier('#23405c', '#4f86a0'), nuit: papier('#1a2048', '#8f9ac8'), ville: papier('#46264a', '#9a5a6a'), theatre: papier('#5a1420', '#e8c78c'),
 	platre: mur('mat', '#23405c', '#23405c', '#fff6e4', '#6a5a4a', '#2f2f36'), velours: mur('email', '#f2c258', '#fff6e4', '#1c2748', '#c9a45a', '#d8a03c'), terre: mur('email', '#fff4df', '#fff4df', '#5a2416', '#4a2015', '#2f2f36'), sauge: mur('mat', '#24452f', '#24452f', '#fbf6e6', '#5f7358', '#c56f3c'),
-	chene: mur('email', '#fff4df', '#fff4df', '#3a2416', '#33200f', '#2f2f36'), ardoise: mur('email', '#fff4df', '#fff4df', '#24303c', '#c9ccd2', '#d8a03c'),
+	chene: mur('email', '#fff4df', '#fff4df', '#1f302d', '#b9d0c6', '#d8a03c'), ardoise: mur('email', '#fff4df', '#fff4df', '#24303c', '#c9ccd2', '#d8a03c'),
 };
 export const mondeDe = (n: string): Monde => MONDES[n] || MONDES.platre;
 export const adresseMonde = (n: string) => `objets/bureau-il_${MONDES[n] ? n : 'platre'}.webp`;
