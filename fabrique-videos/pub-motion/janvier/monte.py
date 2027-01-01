@@ -52,6 +52,14 @@ if FILM == 'parfum':
     for n, w, q in ((19, 'l’idée', 'NOTE DE TÊTE'), (21, 'la voix', 'NOTE DE CŒUR'), (23, 'les images', 'NOTE DE FOND')): TX += bloc(q, (w,), b_(n), b_(n + 2) - .02, 190, 176, [b_(n + .05)], 56, **W)
     TX += bloc(None, ('En janvier',), b_(25.1), b_(30.9), 200, 176, [b_(25.1)], **W) + [Mots('JUSQU’AU 31 JANVIER', b_(28.8), b_(30.9), 1745, 66, POP, *CP, 2, .008, .6)] + fin(b_(31), 'L’ESSENCE DE LA NOUVELLE ANNÉE', 130, cg=CP, t=142) + bloc(None, ('−40 %',), b_(33.6), 99, 1440, 210, [b_(33.6)], pol='jost-800-normal', **W) + [Mots('JUSQU’AU 31 JANVIER', b_(34.2), 99, 1690, 62, POP, *CP, 2, .008, .6), Mots('Gains non garantis', b_(33.6), 99, 1806, 30, POP, BLANC, BLANC, 0, .002, 0)]
     CHOCS = {1: .7, 3: .5, 6: .7, 9: .4, 15: .5, 19: .6, 21: .6, 23: .6, 25: .6, 27: 1.1, 31: .8, 33.6: .5}; VOILE = [(-1, 99, 'haut', .42), (b_(31), 99, 'bas', .70)]
+if FILM == 'boule':
+    POP = GRA = 'baloo2-800'; CB = (BLANC, (196, 240, 255)); W = dict(cg=CB, cp=(255, 206, 150), pas=1.02)
+    TX += bloc('TU DORS', ('et tes vidéos', 'tournent'), -.5, b_(5.9), 120, 148, [-.5, b_(2.8)], 66, **W) + bloc('DES CHAÎNES GAGNENT', ('des milliers', 'd’euros par mois'), b_(6), b_(12.9), 130, 128, [b_(9), b_(10.3)], 58, **W)
+    TX += bloc('ET TU N’AS MÊME PAS', ('à les monter',), b_(13), b_(17.4), 150, 158, [b_(14.8)], 62, **W)
+    for n, z, p_, w in ((17.6, 20.9, 'CLAP TROUVE', 'l’histoire'), (21, 23.8, 'IL FAIT', 'la voix'), (23.9, 27.8, 'IL ASSEMBLE', 'les images')): TX += bloc(p_, (w,), b_(n), b_(z), 150, 186, [b_(n + .9)], 66, **W)
+    TX += bloc('TOUT LE MOIS', ('de janvier',), b_(28), b_(35.9), 150, 186, [b_(29)], 66, **W) + [Mots('JUSQU’AU 31 JANVIER', b_(32.5), b_(35.9), 1560, 74, POP, *CB, 1, .008, .6)] + bloc('DEMAIN MATIN', ('une vidéo', 'peut t’attendre'), b_(36.1), b_(42.9), 120, 138, [b_(38.6), b_(40.2)], 64, **W)
+    TX += fin(b_(43), 'LE LOGICIEL QUI FAIT TES VIDÉOS', 150, cg=CB, t=150) + bloc(None, ('−40 %',), b_(44), 99, 1370, 260, [b_(44)], **W) + [Mots('JUSQU’AU 31 JANVIER', b_(44.8), 99, 1664, 66, POP, *CB, 1, .008, .6), Mots('Gains non garantis', b_(44), 99, 1800, 32, POP, BLANC, BLANC, 0, .002, 0)]
+    CHOCS = {0: .3, 6: 1., 9: .8, 16: .4, 18: .6, 21: .6, 24: .6, 31: 1.2, 36: .4, 38.6: .7, 43: .7, 44: .5}; VOILE = [(-1, 99, 'haut', .45), (b_(43), 99, 'bas', .75)]
 GR = m.GR; HAUT = (1 - np.clip(r / .30, 0, 1)) ** .8; BAS = np.clip((r - .70) / .28, 0, 1) ** .9
 def image(d, i):
     t = i / IPS; im = cv2.imread(f'{d}/{i:04d}.jpg')[..., ::-1]; h, w = im.shape[:2]; c = max((v * np.exp(-9 * (t - b_(n))) for n, v in CHOCS.items() if t >= b_(n) - 1e-6), default=0); k = L / w * (1 + .05 * c); im = cv2.warpAffine(im, np.array([[k, 0, (L - w * k) / 2], [0, k, (H - h * k) / 2]], np.float32), (L, H), flags=cv2.INTER_CUBIC if k > 1.02 else cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE).astype(np.float32)
