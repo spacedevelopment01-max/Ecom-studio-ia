@@ -5,8 +5,8 @@ from son import S, lire, pose
 from bruit import *
 from son_montre import tic, metal, verre, lame, cran
 T = 60 / 168.05; b_ = lambda n: n * T; M0, PH0 = 22, .05; NB = 50; son.FIN = NB * T; son.N = int(son.FIN * S); D = 'j1'; dd = dict
-son.PH = [(D, 'Cinq secondes', .03, 1.62), (D, 'Le sport', b_(6) + .02, .55), (D, 'Déjà fait', b_(8), .62), (D, 'Et si', b_(10) + .04, .95, dd(k=1.0)), (D, 'Certaines chaînes', b_(13), 1.85), (D, 'Clap les crée', b_(19), 1.10),
-    (D, "l'idée", b_(23), .6), (D, 'la voix', b_(25), .6), (D, 'les images', b_(27), .6), (D, 'le montage', b_(29), .6), (D, 'Et pour la nouvelle', b_(31.2), .95), (D, 'il est à moins', b_(34) - .10, 1.0, dd(k=1.0)), (D, "Jusqu'au trente", b_(38), 1.5)]
+son.PH = [(D, 'Cinq secondes', .03, 1.62), (D, 'Le sport', b_(6) + .02, .55), (D, 'Déjà fait', b_(8), .62), (D, 'Et si', b_(10) + .04, .95, dd(k=1.14)), (D, 'Certaines chaînes', b_(13), 1.85), (D, 'Clap les crée', b_(19), 1.10),
+    (D, "l'idée", b_(23), .6), (D, 'la voix', b_(25), .6), (D, 'les images', b_(27), .6), (D, 'le montage', b_(29), .6), (D, 'Et pour la nouvelle', b_(31.2), .95), (D, 'il est à moins', b_(34) - .10, 1.0, dd(k=1.05)), (D, "Jusqu'au trente", b_(38), 1.5)]
 def boum(s=0, d=1.1, f=62):
     """une bombe de feu d'artifice : un coup de ventre, puis un claquement court"""
     t = np.arange(int(d * S)) / S; g = np.random.default_rng(s); y = np.sin(2 * np.pi * (f * t + 26 * (1 - np.exp(-t * 16)) / 16)) * np.exp(-t * 6.5) * 1.1; return y + passe(g.normal(0, 1, len(t)), 180, 2600) * np.exp(-t * 26) * 1.2
@@ -27,6 +27,6 @@ def bruits():
     for k, n in enumerate((12.5, 14, 16.5, 18, 20.5, 31, 33, 39, 41, 43.5, 45, 47)): j(boum(30 + k, .8, 60), n, .45, p_(k)); j(crepite(50 + k, .6, 30), n + .4, .25, p_(k + 1))
     [j(metal(880 + 110 * (k * 3 % 7), .3, k, 14), 16 + .5 * k, .22, p_(k)) for k in range(12)]
     for k, n in enumerate((23, 25, 27, 29)): j(clap(k), n, 1.5); j(coup(.24, 190, 52, 1., k), n, 1.1); j(metal(1175 + 196 * k, .35, k, 12), n, .4)
-    j(grosse(.9, 7), 35, 1.9); j(boum(77, 1.4, 48), 35, 1.5); [j(crepite(80 + k, 1., 60), 35.2 + .6 * k, .4, p_(k)) for k in range(4)]; j(gong((1047, 1319, 1568, 2093), .05, 1.1), 35.1, .6); j(gong((784, 988, 1175, 1568), .05, 1.1), 42, .6); j(clap(8), 46, .9); return b * 1.05
+    j(grosse(.9, 7), 35, 1.4); j(boum(77, 1.4, 48), 35, .8); [j(crepite(80 + k, 1., 60), 36.7 + .6 * k, .4, p_(k)) for k in range(4)]; j(gong((1047, 1319, 1568, 2093), .05, 1.1), 36.7, .5); j(gong((784, 988, 1175, 1568), .05, 1.1), 42, .6); j(clap(8), 46, .9); return b * 1.05
 son.musique, son.bruits = musique, bruits
 if __name__ == '__main__': son.faire()

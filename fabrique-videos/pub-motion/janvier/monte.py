@@ -28,7 +28,7 @@ if FILM == 'minuit':
     TX += bloc('CLAP LES CRÉE', ('à ta place',), b_(19), b_(22.9), taille=164, a2=[b_(20.6)])
     for n, w in ((23, 'l’idée'), (25, 'la voix'), (27, 'les images'), (29, 'le montage')): TX += bloc('CLAP FAIT' if n == 23 else None, (w,), b_(n), b_(n + 2) - .02 if n < 29 else b_(31), 196 if n == 23 else 262, 168, [b_(n)])
     TX += bloc('POUR LA NOUVELLE ANNÉE', ('Clap est à',), b_(31.2), b_(34.9), taille=150, a2=[b_(33.4)]) + bloc('CLAP EN JANVIER', (), b_(35), b_(41.9), 330, pet=70) + jusque(b_(38), b_(41.9), 1060) + fin(b_(42), 'LE LOGICIEL QUI FAIT TES VIDÉOS') + jusque(b_(44), 99, 1080) + [Mots('Gains non garantis', b_(44), 99, 1790, 30, POP, BLANC, BLANC, 0, .002, 0)]
-    CHOCS = {0: .5, 2: .5, 4: .5, 6: .5, 8: .5, 10: 1.2, 13: .3, 16: .5, 19: .4, 23: .7, 25: .7, 27: .7, 29: .7, 35: 1.2, 38: .3, 42: .5, 46: .3}; VOILE = [(-1, 99, 'haut', .42)]
+    CHOCS = {0: .5, 2: .5, 4: .5, 6: .5, 8: .5, 10: 1.2, 13: .3, 16: .5, 19: .4, 23: .7, 25: .7, 27: .7, 29: .7, 35: 1.2, 38: .3, 42: .5, 46: .3}; VOILE = [(-1, 99, 'haut', .42), (b_(42), 99, 'bas', .80)]
 if FILM == 'coffre':
     POP, GRA = 'oswald-700', 'oswald-700'; CF = ((255, 246, 214), (255, 196, 70)); W = dict(cg=(BLANC, (255, 244, 220)), cp=(255, 206, 92), pas=1.14)
     TX += bloc('DERRIÈRE CETTE PORTE', ('IL Y A UN SECRET',), -.5, b_(4.9), 190, 132, [-.5], 62, **W) + bloc('DES CHAÎNES GAGNENT', ('DES MILLIERS', 'D’EUROS PAR MOIS'), b_(5), b_(10.4), 180, 122, [b_(6.6), b_(7.6)], 62, **W)

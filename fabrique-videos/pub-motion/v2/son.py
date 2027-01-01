@@ -21,13 +21,19 @@ def phrases(d):
 		m = re.match(r'\s*(\d+\.\d+)-\s*(\d+\.\d+) (.+)', l)
 		if m: L.append((float(m[1]), float(m[2]), m[3].strip().replace('Clappe', 'Clap')))
 	return L
+def silence(f, z, ap):
+	"""la vraie fin d'une phrase : si la voix parle encore à l'instant noté, on va jusqu'au premier silence (140 ms : plus long qu'un « t » ou un « p »), sans entrer dans la phrase suivante"""
+	y = np.abs(lire(f, None, max(0, z - .05), max(.1, ap - z + .05))).max(0); n = int(.02 * S); e = np.array([np.sqrt((y[i:i + n] ** 2).mean()) for i in range(0, len(y) - n, n)]); c = e < .008
+	for i in range(1, len(c) - 6):
+		if c[i:i + 7].all(): return max(z, z - .05 + i * .02)
+	return max(z, ap - .03)
 def voix():
 	b = np.zeros((2, N), np.float32); J, X = {}, {}; R = []
 	for d, q, t, mx, *o in PH:
 		o = o[0] if o else {}
 		if d not in J: J[d] = phrases(d); f = pathlib.Path(os.environ['VOIX']) / f'dix-{d}/voix_finale.wav'; X[d] = f
 		if not J[d]: print('ABSENTE', d, q); continue
-		L = [i for i, p in enumerate(J[d]) if p[2].startswith(q)]; assert L, (d, q); i = L[o.get('n', 0)]; a, z, _ = J[d][i]; z = J[d][i + o.get('plus', 0)][1]; i_ = i + o.get('plus', 0); av = J[d][i - 1][1] if i else 0; ap = J[d][i_ + 1][0] if i_ + 1 < len(J[d]) else z + .3; a = max(a - .035, (a + av) / 2 if i else 0) + o.get('de', 0); z = min(z + .08, (z + ap) / 2 if ap > z else z)
+		L = [i for i, p in enumerate(J[d]) if p[2].startswith(q)]; assert L, (d, q); i = L[o.get('n', 0)]; a, z, _ = J[d][i]; z = J[d][i + o.get('plus', 0)][1]; i_ = i + o.get('plus', 0); av = J[d][i - 1][1] if i else 0; ap = J[d][i_ + 1][0] if i_ + 1 < len(J[d]) else z + .3; a = max(a - .035, (a + av) / 2 if i else 0) + o.get('de', 0); v_ = silence(X[d], z, ap); print(f'{d} : « {J[d][i_][2]} » va en vrai jusqu’à {v_:.2f} (noté {z:.2f})') if v_ > z + .05 else None; z = max(v_ + .03, min(z + .08, (z + ap) / 2 if ap > z else z))
 		k = o.get('k') or max(1.12, min(1.42, (z - a) / mx)); y = lire(X[d], f'atempo={k:.4f},highpass=f=80,equalizer=f=220:t=q:w=1:g=-1.5,equalizer=f=3600:t=q:w=1.1:g=3,equalizer=f=9500:t=h:w=2000:g=1.5,acompressor=threshold=-24dB:ratio=3.4:attack=4:release=90:makeup=2', a, z - a); r = np.sqrt((y[np.abs(y) > .012] ** 2).mean()); y *= .21 / r * o.get('g', 1); pose(b, y, t, 1, .004, .03); R.append((round(t, 2), round(t + y.shape[1] / S, 2), round(k, 2), J[d][i][2]))
 	return b, R
 # ---------- la musique : D1 et D2, ses deux explosions, tombent à 6 s et à 37,5 s

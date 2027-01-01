@@ -6,7 +6,7 @@ from bruit import *
 from son_montre import tic, metal, verre, lame, cran
 T = 60 / 162.; b_ = lambda n: n * T; M0, PH0 = 26, .29; NB = 51; son.FIN = NB * T; son.N = int(son.FIN * S); D = 'j5'; dd = dict
 son.PH = [(D, 'Tu dors', .03, .44), (D, 'et tes vidéos', b_(1.5), 1.55), (D, "C'est comme", b_(6.05), 2.45), (D, 'Et tu n', b_(13.1), 1.18), (D, 'Clap trouve', b_(17.6), .78), (D, 'fait la voix', b_(21), .52), (D, 'et assemble', b_(23.9), 1.0), (D, 'Tout le mois', b_(28), .88),
-    (D, 'il est à moins', b_(31), .80, dd(k=1.04)), (D, 'Et demain', b_(36.1), .68), (D, 'une vidéo peut', b_(38.5), 1.50)]
+    (D, 'il est à moins', b_(31), 1.0, dd(k=1.04)), (D, 'Et demain', b_(36.1), .68), (D, 'une vidéo peut', b_(38.5), 1.50)]
 def boite_(f, s=0, d=.7): t = np.arange(int(d * S)) / S; return sum(np.sin(2 * np.pi * f * r * t) * a * np.exp(-t * q) for r, a, q in ((1, .7, 6), (2.0, .25, 9), (5.4, .14, 26))) * np.minimum(1, t / .001)
 AIR = (1047, 1319, 1568, 1319, 1760, 1568, 1319, 1047, 1175, 1397, 1760, 2093)
 def musique():
@@ -19,7 +19,7 @@ def bruits():
     [j(metal(1900 + 260 * (k * 5 % 9), .28, k, 18), 9 + .24 * k, .26, p_(k)) for k in range(28)]
     for k, n in enumerate((18, 21, 24)): j(coup(.24, 190, 52, 1., k), n, 1.2); j(boite_(784 + 196 * k, k, .9), n, .7)
     [j(carton(k, .05), 18 + .2 * k, .7, p_(k)) for k in range(3)]; j(cran(3, 1300), 21.1, 1.); [j(toc(820 + 70 * (k % 5), .06, k), 24.1 + .135 * k, .5, p_(k)) for k in range(15)]; j(tintement((1568, 2093, 2637), .05, .5), 26.2, .5)
-    j(grosse(.9, 7), 31, 1.9); j(verre(.9, 3), 31, .5); j(gong((1047, 1319, 1568, 2093), .05, 1.1), 31.1, .6)
+    j(grosse(.9, 7), 31, 1.1); j(verre(.9, 3), 31, .3); j(gong((1047, 1319, 1568, 2093), .05, 1.1), 33.4, .5)
     [j(cloche(1760, .10), 38.4 + .22 * k, .5) for k in range(4)]; j(pop(520, .12), 38.6, 1.); [j(boite_(AIR[k + 3], k), 43 + .5 * k, .5, p_(k)) for k in range(9)]; j(grosse(.8, 9), 43, 1.3); return b
 son.musique, son.bruits = musique, bruits
 if __name__ == '__main__': son.faire()
