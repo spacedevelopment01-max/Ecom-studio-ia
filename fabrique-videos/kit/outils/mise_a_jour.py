@@ -211,16 +211,29 @@ def _version_disque():
     try: return (RACINE / 'VERSION').read_text(encoding='utf-8').strip()
     except OSError: return ''
 
-def relancer_si_ancienne(ping=PING, attente=4, meme_version=False):
+PATIENCE = 120   # secondes laissées à un Clap très occupé pour répondre, à la fin d'une mise à jour
+
+def _port_pris(ping):
+    """quelque chose écoute-t-il encore là (Clap trop occupé pour répondre), ou plus rien du tout (Clap est fermé) ?"""
+    import socket
+    try: socket.create_connection(('127.0.0.1', int(ping.split(':')[2].split('/')[0])), timeout=2).close(); return True
+    except TimeoutError: return True
+    except (OSError, ValueError, IndexError): return False
+
+def relancer_si_ancienne(ping=PING, attente=4, meme_version=False, patience=0):
     """Après une mise à jour : le Clap ouvert tourne encore avec l'ancienne version. Le lanceur l'arrête et démarre la nouvelle,
     sans ouvrir de fenêtre de plus (la page déjà ouverte se recharge toute seule) : le client n'a rien à faire. Au démarrage
     normal de Clap, la version qui tourne est celle du disque : rien ne se passe. Lancé à part, après un court délai, pour que
     l'installation finisse d'abord ; il survit à l'arrêt de l'ancien Clap.
     3.29, meme_version : après un retour à la version d'avant, le Clap ouvert a démarré sur des fichiers à moitié copiés mais
     annonce la bonne version (VERSION est maintenant copié en dernier) : le lanceur ne l'arrêterait pas. On lui demande donc de
-    se fermer, et le lanceur le rouvre sur les fichiers remis."""
+    se fermer, et le lanceur le rouvre sur les fichiers remis.
+    3.35, patience : une seule question, trois secondes : un ordinateur lent, encore occupé par la mise à jour, ne répondait pas
+    à temps, et l'ancien Clap restait ouvert derrière la nouvelle page (une cliente, 1er janvier 2027 : « Ça n'a pas marché » en
+    choisissant « Vinyle », que l'ancien ne connaît pas). On redemande tant que quelque chose écoute encore."""
     if RELANCES: return False   # jamais deux lanceurs pour un même passage (--completer peut l'appeler deux fois)
-    j = _clap_ouvert(ping)
+    j, fin = _clap_ouvert(ping), time.time() + patience
+    while not j and time.time() < fin and _port_pris(ping): time.sleep(1); j = _clap_ouvert(ping)
     if not j: return False
     lancee, attendue = str(j.get('lancee') or ''), _version_disque()
     if not attendue or (lancee == attendue and not meme_version): return False
@@ -272,7 +285,7 @@ def completer():
     except OSError: pass
     try: rafraichir_icones()
     except (OSError, subprocess.SubprocessError): pass
-    try: relancer_si_ancienne()
+    try: relancer_si_ancienne(patience=PATIENCE if '--suite' in sys.argv else 0)
     except (OSError, ValueError, subprocess.SubprocessError): pass
 
 def rafraichir_icones():
@@ -755,6 +768,8 @@ def lancer_borne(cmd, limite=None, check=False, **k):
     return code
 
 def main():
+    # 3.35 : le serveur s'aperçoit lui-même qu'il est resté ouvert sur l'ancienne version (voir surveillerVersion, app/serveur.mjs)
+    if '--relancer' in sys.argv: print(json.dumps({'relance': relancer_si_ancienne(patience=PATIENCE)})); return
     if '--completer' in sys.argv:
         # une mise à jour coupée net la dernière fois (ordinateur éteint pendant la copie) : retour à la version d'avant.
         # 3.29 : la copie de secours d'une mise à jour finie reste tant que la nouvelle version n'a pas vraiment démarré

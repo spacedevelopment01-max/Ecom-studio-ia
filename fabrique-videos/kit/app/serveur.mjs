@@ -2417,6 +2417,7 @@ const routes = {
 		if (e.voix_atelier?.etat === 'en_cours') e.voix_atelier.avancement = avancementAtelier(c, e.voix_atelier);
 		e.atelier_prevu_s = Math.round(dureeAtelierVoix());
 		try { e.version = fs.readFileSync(path.join(RACINE, 'VERSION'), 'utf8').trim(); } catch {}
+		e.lancee = VERSION_LANCEE;   // 3.35 : la version qui tourne vraiment (le fichier VERSION change pendant une mise à jour, avant le redémarrage)
 		await envoyerEtat(req, res, JSON.stringify(e));
 	},
 	async 'POST /api/demande'(req, res) {
@@ -2662,8 +2663,8 @@ const routes = {
 		envoyer(res, 200, JSON.stringify({ok: true}));
 	},
 	async 'POST /api/preference'(req, res) {
-		const {compte, cle, valeur} = await corpsJson(req); if (!['musique_preferee', 'compilations_auto', 'sms_voix', 'tiktok_pro', 'debuts_compares', 'objectif_chaine', 'rythme_voix', 'matiere'].includes(cle)) return envoyer(res, 400, '{}');
-		if (cle === 'matiere' && !OPTIONS_PERSO?.matiere?.some((o) => o[0] === valeur)) return envoyer(res, 400, '{}');
+		const {compte, cle, valeur} = await corpsJson(req); if (!['musique_preferee', 'compilations_auto', 'sms_voix', 'tiktok_pro', 'debuts_compares', 'objectif_chaine', 'rythme_voix', 'matiere'].includes(cle)) return envoyer(res, 400, JSON.stringify({erreur: 'Clap ne connaît pas ce réglage.'}));
+		if (cle === 'matiere' && !OPTIONS_PERSO?.matiere?.some((o) => o[0] === valeur)) return envoyer(res, 400, JSON.stringify({erreur: OPTIONS_PERSO?.matiere ? 'Clap ne connaît pas ce choix.' : 'Clap finit de s’ouvrir : réessaie dans quelques secondes.'}));
 		if (cle === 'rythme_voix' && valeur != null && !['pose', 'lent'].includes(valeur)) return envoyer(res, 400, '{}');
 		modifier(compteDe(compte), (e) => { if (valeur === null || valeur === undefined) delete e[cle]; else e[cle] = typeof valeur === 'boolean' ? valeur : String(valeur).slice(0, 200); }); envoyer(res, 200, '{}');
 	},
@@ -2809,7 +2810,10 @@ function dessinPersonnagePage() {
 /** le sculpteur des vidéos (moteur/src/argile.js), pour l'aperçu de l'atelier : le client voit son présentateur comme dans ses vidéos */
 let pageArgile = null;
 const sculpteurPage = () => (pageArgile = pageArgile || '(function () {\n' + fs.readFileSync(path.join(RACINE, 'moteur', 'src', 'argile.js'), 'utf8').replace(/^export (const|function|let) /gm, '$1 ') + '\nwindow.ClapArgile = {modeler};\n})();\n');
-const OPTIONS_PERSO = (() => { try { return JSON.parse(fs.readFileSync(path.join(DOSSIER_PERSO, 'options.json'), 'utf8')); } catch { return {}; } })();
+// 3.35 : lue une seule fois au démarrage, une liste bloquée un instant (antivirus) restait vide jusqu'à la fermeture de Clap : plus aucune
+// matière, plus aucun présentateur ne s'enregistrait. Elle est relue jusqu'à ce qu'elle se lise.
+const OPTIONS_PERSO = {};
+(function lireOptionsPerso() { try { Object.assign(OPTIONS_PERSO, JSON.parse(fs.readFileSync(path.join(DOSSIER_PERSO, 'options.json'), 'utf8'))); } catch { setTimeout(lireOptionsPerso, 2000).unref?.(); } })();
 /** une config venue de la page : seulement des réglages connus, avec des valeurs de la liste */
 function configPerso(x) {
 	const c = {};
@@ -3858,6 +3862,22 @@ const versionClap = () => { try { return fs.readFileSync(path.join(RACINE, 'VERS
 // la version que ce serveur fait vraiment tourner (lue à son démarrage) : une installation par-dessus remplace le fichier VERSION
 // mais pas le code déjà en mémoire. Le lanceur et la fenêtre de Clap comparent les deux, et redémarrent Clap s'ils diffèrent.
 const VERSION_LANCEE = versionClap();
+/** 3.35 : la page avec laquelle ce Clap est né. Lue sur le disque à chaque ouverture, elle devenait la NOUVELLE page dès la copie d'une mise
+ *  à jour, avec l'ancien Clap derrière : des boutons que cet ancien Clap ne connaît pas (« Ça n'a pas marché »). Les deux changent
+ *  maintenant ensemble, au redémarrage. */
+const PAGE_LANCEE = (() => { try { return fs.readFileSync(path.join(ICI, 'page.html')); } catch { return null; } })();
+/** 3.35 : un Clap resté ouvert sur l'ancienne version après une mise à jour (le redémarrage tout seul n'a pas eu lieu) s'en aperçoit : au bout
+ *  d'une minute il demande au lanceur de le redémarrer, puis de nouveau toutes les cinq minutes, cinq fois au plus. */
+const GARDE_VERSION = {depuis: 0, dernier: 0, essais: 0};
+function surveillerVersion(t = Date.now(), lancer = () => spawn(PY, [path.join(RACINE, 'outils', 'mise_a_jour.py'), '--relancer'], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE, stdio: 'ignore'}).on('error', () => {})) {
+	const G = GARDE_VERSION, disque = versionClap();
+	if (disque === '?' || !disque || disque === VERSION_LANCEE || maj.travail?.statut === 'en_cours') { G.depuis = 0; return false; }
+	if (!G.depuis) { G.depuis = t; return false; }
+	if (t - G.depuis < 60000 || G.essais >= 5 || (G.dernier && t - G.dernier < 300000)) return false;
+	G.dernier = t; G.essais++; journal(`la version ${disque} est installée mais la ${VERSION_LANCEE} tourne encore : je me redémarre (essai ${G.essais})`);
+	try { lancer(); } catch (x) { journal('redémarrage impossible', String(x)); }
+	return true;
+}
 const resultatMoteur = () => json(FICHIER_MOTEUR, null);
 /** le dernier contrôle complet dit « prêt », pour cette version de Clap, et aucun contrôle ni réparation n'est en cours */
 function moteurPret() { const m = resultatMoteur(); return !!(m && m.ok === true && m.version === versionClap() && !moteur.travail); }
@@ -4442,7 +4462,7 @@ Object.assign(routes, {
 async function repondre(req, res, ici) {
 	const u = new URL(req.url, 'http://x');
 	try {
-		if (u.pathname === '/' || u.pathname === '/index.html') return envoyer(res, 200, fs.readFileSync(path.join(ICI, 'page.html')), TYPES['.html']);
+		if (u.pathname === '/' || u.pathname === '/index.html') return envoyer(res, 200, PAGE_LANCEE || fs.readFileSync(path.join(ICI, 'page.html')), TYPES['.html']);
 		if (u.pathname === '/conditions' || u.pathname === '/conditions.html') return envoyer(res, 200, fs.readFileSync(path.join(ICI, 'conditions.html')), TYPES['.html']);
 		// l'appli de l'écran d'accueil du téléphone s'ouvre par le code secret (il repose le jeton), sur Clap complet
 		if (u.pathname === '/manifest.webmanifest') return envoyer(res, 200, ici === 'telephone' ? manifeste('/', 'Clap', `/t/${json(TEL, {}).jeton}/`) : manifeste('/', 'Clap'), TYPES['.webmanifest'], {'Cache-Control': 'no-cache'});
@@ -4510,6 +4530,7 @@ const serveur = http.createServer(async (req, res) => {
 	// vidéo » pour toujours : aucune voix, aucun montage, aucun contrôle)
 	try { const pc = spawn(PY, [path.join(RACINE, 'outils', 'mise_a_jour.py'), '--completer'], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE, stdio: 'ignore'}).on('error', moteurDemarrage).on('close', moteurDemarrage);
 		setTimeout(() => { if (!demarre) { journal('fin de mise à jour au démarrage trop longue : arrêtée, je passe au moteur'); tuer(pc); moteurDemarrage(); } }, 30 * 60000).unref?.(); } catch { moteurDemarrage(); }
+	setInterval(() => surveillerVersion(), 20000).unref?.();
 	if (CHEF) {
 		console.log('');
 		console.log('  Clap est ouvert : ' + ADRESSE + '  (secours : ' + SECOURS + ')');

@@ -105,7 +105,7 @@ print(m.relancer_si_ancienne('http://127.0.0.1:' + sys.argv[2] + '/api/ping', at
 
   it("est lancé après chaque mise à jour, par l'outil de la nouvelle version", () => {
     const s = lire("outils/mise_a_jour.py");
-    expect(s).toMatch(/def completer\(\):[\s\S]*relancer_si_ancienne\(\)/);
+    expect(s).toMatch(/def completer\(\):[\s\S]*?relancer_si_ancienne\(patience=PATIENCE if '--suite' in sys\.argv else 0\)/);
     expect(s).toContain("'--completer'], check=False)");
     expect(lire("app/serveur.mjs")).toContain("Clap redémarre tout seul");
   });
@@ -135,6 +135,6 @@ describe("une nouvelle version se voit vite", () => {
     expect(s).not.toContain("listeMaj().catch(() => {}), 6 * 3600e3)");
     const p = lire("app/page.html");
     expect(p).toMatch(/function coulAide\(\) \{[\s\S]{0,400}fetch\('\/api\/maj'\)/);
-    expect(p).toContain("E.version !== versionVue) { location.reload()");
+    expect(p).toContain("const qui = E.lancee || E.version; if (qui && versionVue && qui !== versionVue) { location.reload()");
   });
 });

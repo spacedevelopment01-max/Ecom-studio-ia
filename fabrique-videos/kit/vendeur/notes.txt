@@ -197,3 +197,4 @@ Si tu viens d’une version plus ancienne que la 3.31 : les photos de profil et 
 • Tous les décors refaits en marbre, en pierre, en métal et en laque de couleur, dans tous les styles.
 • Si la création d’une vidéo s’arrête sans raison connue, Clap la relance lui-même, sans rien repayer.
 • Sur Windows, un nom de dossier avec des accents ne bloque plus les connexions de Clap.
+• Après une mise à jour, Clap redémarre toujours tout seul : tes choix (en relief, en papier, en dessin 2D…) s’enregistrent du premier coup.

@@ -1115,6 +1115,35 @@ function horsLigne(oui) {
 		setTimeout(() => { if (document.getElementById('hors_ligne') === b) { try { window.chrome.webview.postMessage('reessayer'); } catch {} } }, attente);
 	}
 }
+/** 3.35 : après une mise à jour, l'ancien Clap peut rester ouvert derrière la nouvelle page (le redémarrage tout seul n'a pas eu lieu) : il ne
+ *  connaît pas les nouveaux boutons, et répondait « Ça n'a pas marché » (une cliente, 1er janvier 2027, en choisissant « Vinyle »). La page
+ *  le voit elle-même (/api/ping dit la version installée et celle qui tourne), même devant un Clap d'avant 3.35. Dans la fenêtre de Clap,
+ *  elle le fait redémarrer ; ailleurs, un bandeau dit le geste à faire : cliquer sur l'icône suffit, elle compare les versions. */
+let ancien = null;   // {depuis, dernier, essais} tant que le Clap qui répond n'est pas celui qui est installé
+async function voirAncien(presse) {
+	if (quitte) return null;
+	let j = null; try { const r = await fetch('/api/ping', {signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined}); if (r.ok) j = await r.json(); } catch { return ancien; }
+	if (!j?.clap || !j.version || j.version === '?' || j.lancee === j.version) { ancien = null; bandeauAncien(); return null; }
+	const t = Date.now(); ancien = ancien || {depuis: t, dernier: 0, essais: 0}; ancien.maj = E?.maj?.travail?.statut === 'en_cours';
+	if (ancien.maj) { ancien.depuis = t; bandeauAncien(); return ancien; }   // la mise à jour n'est pas finie : elle redémarre Clap elle-même
+	ancien.fenetre = E?.ici !== 'telephone' && !!window.chrome?.webview;
+	const a = document.activeElement, ecrit = !presse && a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && !!a.value;   // jamais au milieu d'un texte qu'il écrit
+	if (ancien.fenetre && !ecrit && ancien.essais < 3 && (presse || t - ancien.depuis > 45000) && t - ancien.dernier > 180000) {
+		ancien.dernier = t; ancien.essais++;
+		setTimeout(() => { try { window.chrome.webview.postMessage('reessayer'); } catch {} }, 2500);   // le temps de lire le bandeau
+	}
+	bandeauAncien(presse); return ancien;
+}
+const motAncien = () => !ancien ? '' : ancien.maj ? 'La mise à jour se termine : ce bouton marchera dès que Clap aura redémarré. Il le fait tout seul, dans un moment.'
+	: E?.ici === 'telephone' ? 'Clap a été mis à jour, mais l’ancien tourne encore. Sur l’ordinateur, clique une fois sur l’icône Clap : il redémarre à jour, et rien n’est perdu.'
+	: ancien.fenetre && ancien.dernier && Date.now() - ancien.dernier < 180000 ? 'Clap a été mis à jour : je le redémarre tout seul, la page revient dans un instant. Rien n’est perdu.'
+	: 'Clap a été mis à jour, mais l’ancien tourne encore. Clique une fois sur l’icône Clap (Bureau, menu Démarrer ou Applications) : il redémarre à jour, et rien n’est perdu.';
+function bandeauAncien(presse) {
+	let b = document.getElementById('clap_ancien'); const mot = !ancien || ancien.maj || !(presse || ancien.dernier || Date.now() - ancien.depuis > 45000) ? '' : motAncien();
+	if (!mot) { if (b) b.remove(); return; }
+	if (!b) { b = document.createElement('div'); b.id = 'clap_ancien'; b.setAttribute('role', 'status'); b.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:9998;padding:10px 16px;background:#3a3f6b;color:#fff;font:600 14px/1.4 system-ui,sans-serif;text-align:center'; document.body.appendChild(b); }
+	if (b.textContent !== mot) b.textContent = mot;
+}
 /** 3.29 : un champ rangé au mauvais format (un texte à la place d'une liste) faisait tomber toute la page sur « Clap n'arrive pas à
  *  afficher cette page ». Il est remis en forme ici, une fois, pour toutes les vues. */
 function normaliser(e) {
@@ -1149,7 +1178,7 @@ async function charger() {
 		if (tour < tourAffiche || demande !== compteChoisi) return;
 		tourAffiche = tour; E = lu; compteChoisi = E.compte; echecsCharge = 0; horsLigne(false);
 		// Clap vient d'être mis à jour (une autre version répond) : la page se recharge pour prendre la nouvelle
-		if (E.version && versionVue && E.version !== versionVue) { location.reload(); return; } if (E.version) versionVue = E.version;
+		const qui = E.lancee || E.version; if (qui && versionVue && qui !== versionVue) { location.reload(); return; } if (qui) versionVue = qui;
 		proposerMaj();
 		try { afficher(); erreurAffichage = ''; setTimeout(proposerGuide, 600); } catch (err) {
 			// jamais une page bloquée sur « Clap s'ouvre… » : l'erreur exacte s'affiche, et part dans le journal de Clap
@@ -1174,7 +1203,7 @@ async function demander1(type, donnees = {}, compte) {
 	await charger(); return j;
 }
 const poster = (url, corps) => uneFois(url + '|' + JSON.stringify(corps), () => poster1(url, corps));
-const poster1 = async (url, corps) => { let j = {}; try { const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({compte: E?.compte, ...corps})}); j = await r.json().catch(() => ({})); if (!r.ok && !j.erreur) j.erreur = 'Ça n’a pas marché.'; } catch { j = {erreur: 'Clap ne répond pas.'}; } if (j.erreur) dire(j.erreur, true); await charger(); return j; };
+const poster1 = async (url, corps) => { let j = {}; try { const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({compte: E?.compte, ...corps})}); j = await r.json().catch(() => ({})); if (!r.ok && !j.erreur) { await voirAncien(true); j.erreur = motAncien() || 'Ça n’a pas marché.'; } } catch { j = {erreur: 'Clap ne répond pas.'}; } if (j.erreur) dire(j.erreur, true); await charger(); return j; };
 function dire(msg, err, action) {
 	// le même message déjà affiché : il reste à l'écran un peu plus longtemps, sans s'empiler (une erreur répétée remplissait l'écran)
 	const deja = [...document.querySelectorAll('#toasts .toast')].find((x) => x.dataset.msg === String(msg));
@@ -4461,6 +4490,7 @@ setTimeout(() => { if (E && !(E.licence?.requise && E.licence.etat !== 'ok')) ch
 // l'état se recharge toutes les 2,5 s (la discussion, les barres d'avancement suivent même pendant qu'il écrit) ; pas quand Clap
 // n'est pas à l'écran (batterie et données du téléphone), et tout de suite quand il y revient
 charger(); setInterval(() => { if (!document.hidden && !lecturesEnVol) charger(); }, 2500);
+setTimeout(voirAncien, 4000); setInterval(() => { if (!document.hidden) voirAncien(); }, 20000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) charger(); });
 </script>
 <script src="/modules.js"></script>
