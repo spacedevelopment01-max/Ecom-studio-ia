@@ -4,6 +4,13 @@ import sys, json, numpy as np, cv2
 nom, photo, hdr, dos = sys.argv[1:5]; O = dict(a.split('=') for a in sys.argv[5:]); haut = float(O.get('haut', 1.6)); cote = float(O.get('cote', 3.0)); LA = int(O.get('large', 6144))
 INV = lambda s: (lambda l: np.where(l < .55, l, .55 + (l - .55) / np.maximum(.055, 1 - (l - .55) / .47)))(s ** 2.2)
 G = cv2.imread(photo)[:, :, ::-1]; H0, W0 = G.shape[:2]; print(nom, W0, H0)
+# ce qui n'a rien à faire là : des projecteurs, une cabane (efface=x0,y0,x1,y1/… en part de l'image, remplacé par le ciel juste au-dessus), ou des bouts de paille clairs par terre (propre=1)
+if 'efface' in O:
+    G = G.copy()
+    for z in O['efface'].split('/'):
+        x0, y0, x1, y1 = [int(round(float(v) * (W0 if i % 2 == 0 else H0))) for i, v in enumerate(z.split(','))]; m = H0 // 90; b0 = cv2.GaussianBlur(G[y0 - 2 * m:y0, x0:x1].astype(np.float32), (0, 0), m / 4); hb, bb = b0[m // 2].copy(), b0[-m // 2].copy(); t = (np.arange(y1 - y0) + m / 2)[:, None, None] / (1.0 * m); f = bb[None] + (bb - hb)[None] * np.minimum(t, 2.5) * .8; f += np.random.default_rng(1).normal(0, 1.2, f.shape); mx0 = np.clip(np.minimum(np.arange(x1 - x0), np.arange(x1 - x0)[::-1]) / (m / 3.), 0, 1)[None, :, None]; G[y0:y1, x0:x1] = np.clip(G[y0:y1, x0:x1] * (1 - mx0) + f * mx0, 0, 255).astype(np.uint8)
+if 'propre' in O:
+    G = G.copy(); y0 = int(H0 * .515); P = G[y0:]; q = cv2.resize(P, (W0 // 4, P.shape[0] // 4), interpolation=cv2.INTER_AREA); md = cv2.medianBlur(q, 31); md = cv2.resize(md, (W0, P.shape[0]), interpolation=cv2.INTER_CUBIC).astype(np.float32); gm, gp = md.mean(2), P.astype(np.float32).max(2); m = (gp > gm * 1.55 + 14).astype(np.uint8); m = cv2.dilate(m, np.ones((9, 9), np.uint8)); m = cv2.GaussianBlur(m.astype(np.float32), (0, 0), 2)[:, :, None]; dec = np.roll(P, (173, 911), (0, 1)).astype(np.float32); dec = np.minimum(dec, md * 1.5 + 12); G[y0:] = np.clip(P * (1 - m) + dec * m, 0, 255).astype(np.uint8)
 L = cv2.imread(hdr, cv2.IMREAD_UNCHANGED)[:, :, ::-1].astype(np.float64); h, w = L.shape[:2]
 # tourner le lieu : ce qui est à `tourne` degrés passe derrière les combattants (direction +z = milieu de l'image)
 dg = float(O.get('tourne', 0)); G = np.roll(G, int(round(-dg / 360 * W0)), 1); L = np.roll(L, int(round(-dg / 360 * w)), 1)
