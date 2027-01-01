@@ -41,18 +41,21 @@ nuit ». On se reconnaît, on choisit son camp, on en parle dans les commentaire
 4. Dans l'état de la vidéo : `sans_voix` = true, `duree` = le palier de `physique.json`. `python3 outils/verifier.py …` comme pour toute vidéo.
 5. Version TikTok : `python3 outils/physique/tiktok.py D` → `video-tiktok.mp4` (pas `rendu.py --sans-musique`).
 
-## Ce qu'on voit (tout est déjà fait, rien à dessiner ni à ajouter)
-- **Image 0** : un géant fonce vers nous, la question écrite en gros.
-- **Avant 2 s** : son poing part, l'autre l'arrête d'un seul doigt. Chacun est nommé quand on voit son visage.
-- **Le milieu** : les échanges de coups, la colère et la première transformation, la deuxième, les rayons, la planète vue de l'espace.
+## Le début
+- **Image 0** : un géant fonce vers nous à pleine vitesse, la question écrite en gros.
+- **Juste après** : son poing part, et avant 2 s l'autre l'arrête d'un seul doigt. Chacun est nommé quand on voit son visage.
+- **Les 3 accroches proposées** = 3 duels différents (combattants, noms, lieu), chacun avec sa phrase :
+  `python3 outils/physique/combat.py D --un lave --deux glace --nom-un "L'été" --nom-deux "L'hiver" --apercu D/accroches/1.png`
+  « L'été contre l'hiver. Tu es dans quel camp ? », « Et si le réveil affrontait le sommeil ? », « La lave contre le marbre. Qui va tomber ? »
+- **Leviers** : `camp`, `curiosite`. **Le piège** : laisser deviner qui gagne dans le titre, le texte TikTok ou la couverture.
+- Personne ne parle : pas de `sousTitres`, les seuls textes sont ceux que `<Combat />` écrit déjà.
+
+## Ce qu'on voit ensuite (tout est déjà fait, rien à dessiner ni à ajouter)
+- **Le milieu** : la riposte où le temps s'arrête et où la caméra tourne autour du coup, un géant projeté à travers les colonnes ou les
+  rochers, la colère et la première transformation, la poursuite, la chute du ciel, la deuxième transformation, les rayons, la Terre vue
+  de l'espace qui se fissure.
 - **La fin** : le silence, un doigt posé sur le front, l'un des deux tombe en pierres, l'autre est debout derrière, et la question.
 Une image blanche, en noir et blanc ou très floue à l'instant d'un choc est voulue : elle dure deux images.
-
-## Les 3 accroches proposées
-Trois duels différents (combattants, noms, lieu), chacun avec sa phrase :
-`python3 outils/physique/combat.py D --un lave --deux glace --nom-un "L'été" --nom-deux "L'hiver" --apercu D/accroches/1.png`
-- « L'été contre l'hiver. Tu es dans quel camp ? », « Et si le réveil affrontait le sommeil ? », « La lave contre le marbre. Qui va tomber ? »
-- **Leviers** : `camp`, `curiosite`. **Le piège** : laisser deviner qui gagne dans le titre, le texte TikTok ou la couverture.
 
 ## Varier, et faire une série
 - Une graine nouvelle à chaque fois, d'autres matières, d'autres lieux : l'outil s'en charge si tu ne fixes rien.

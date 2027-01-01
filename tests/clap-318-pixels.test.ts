@@ -37,15 +37,15 @@ describe("le style « Devine l'image en pixels »", () => {
     expect((lire("recettes/styles.md").match(/^\| `pixels` \|/gm) || []).length).toBe(2);
   });
   it("est sans voix partout (page, serveur, outils, consignes)", () => {
-    expect(lire("app/plateau.js")).toMatch(/CLAP_STYLES_SANS_VOIX = \[.*'pixels'\]/);
-    expect(lire("app/serveur.mjs")).toMatch(/STYLES_SON_MELE = new Set\(\[.*'pixels'\]\)/);
+    expect(lire("app/plateau.js")).toMatch(/CLAP_STYLES_SANS_VOIX = \[.*'pixels', 'combat'\]/);
+    expect(lire("app/serveur.mjs")).toMatch(/STYLES_SON_MELE = new Set\(\[.*'pixels', 'combat'\]\)/);
     for (const f of ["outils/comptes.py", "outils/verifier.py", "outils/ecriture.py", "outils/juge_accroches.py", "outils/relances.py"])
-      expect(lire(f), f).toContain("'decoupe', 'pixels')");
+      expect(lire(f), f).toContain("'decoupe', 'pixels', 'combat')");
     expect(lire("app/serveur.mjs")).toContain("if (style === 'pixels') return `Cette vidéo est un « Devine l'image en pixels »");
     const c = lire("CLAUDE.md");
     expect(c).toContain("**Devine l'image en pixels** (`pixels`)");
     expect(c).toContain("**jamais une personne, un visage humain, une marque, un logo ni une œuvre protégée**");
-    expect(c).toContain("**Les styles sans voix** (`echappe`, `course`, `descente`, `illusion`, `decoupe`, `pixels`)");
+    expect(c).toContain("**Les styles sans voix** (`echappe`, `course`, `descente`, `illusion`, `decoupe`, `pixels`, `combat`)");
     expect(lire("recettes/styles/pixels.md")).toContain("## Le début");   // 3.33 : son début est dans sa fiche
   });
   it("le calcul : chaque coup coupe UNE bande en deux, en avançant sur le bloc, de 1 à 16 384 carrés en 254 coups", () => {
