@@ -258,6 +258,30 @@ function ExporterRacines([string]$dest) {
   Move-Item -Force -LiteralPath "$dest.tmp" -Destination $dest
   return $true
 }
+# 3.35 : l'outil qui relie Clap à ton compte Claude ne sait pas ouvrir un fichier dont le chemin porte un accent (un nom
+# d'utilisateur Windows comme « Société ») : il écartait ces certificats (« Ignoring extra certs … No such file or directory »),
+# et un antivirus qui inspecte les connexions bloquait alors tout travail. Il reçoit le nom court de Windows, sans accent, du
+# même fichier ; sur un disque sans noms courts, une copie rangée dans ProgramData, à toi, et relue avant de servir.
+function NomCourt([string]$f) { return (New-Object -ComObject Scripting.FileSystemObject).GetFile($f).ShortPath }
+function EstAMoi([string]$f) {
+  $p = (Get-Acl -LiteralPath $f).GetOwner([Security.Principal.SecurityIdentifier]).Value
+  return ($p -eq [Security.Principal.WindowsIdentity]::GetCurrent().User.Value -or $p -eq "S-1-5-32-544")
+}
+function CheminSansAccent([string]$f) {
+  if ($f -notmatch '[^\x20-\x7E]') { return $f }
+  try { $court = NomCourt $f; if ($court -and $court -notmatch '[^\x20-\x7E]' -and (Test-Path -LiteralPath $court)) { return $court } } catch {}
+  try {
+    $octets = [IO.File]::ReadAllBytes($f); $dossier = Join-Path $env:ProgramData "Clap"
+    New-Item -ItemType Directory -Force -Path $dossier -ErrorAction Stop | Out-Null
+    $h = -join ([Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes($f))[0..7] | ForEach-Object { $_.ToString("x2") })
+    $copie = Join-Path $dossier "racines-$h.pem"
+    # un fichier déjà là qui n'est pas à toi n'est ni écrit ni lu : un autre compte de l'ordinateur aurait pu l'y mettre
+    if ((Test-Path -LiteralPath $copie) -and -not (EstAMoi $copie)) { return $f }
+    [IO.File]::WriteAllBytes($copie, $octets)
+    if ((EstAMoi $copie) -and [Convert]::ToBase64String([IO.File]::ReadAllBytes($copie)) -eq [Convert]::ToBase64String($octets)) { return $copie }
+  } catch {}
+  return $f
+}
 # 3.29 : avant de dire « vérifie ta connexion », on regarde si Internet répond vraiment (un site utile à l'installation,
 # puis l'adresse que Windows lui-même utilise pour le savoir)
 function InternetRepond {
@@ -543,7 +567,7 @@ set "PYTHONUTF8=1"
 set "PYTHONIOENCODING=utf-8"
 set "UV_HTTP_TIMEOUT=120"
 if exist "%S%git\bin\bash.exe" set "CLAUDE_CODE_GIT_BASH_PATH=%S%git\bin\bash.exe"
-if not defined NODE_EXTRA_CA_CERTS if exist "%S%racines.pem" set "NODE_EXTRA_CA_CERTS=%S%racines.pem"
+if not defined NODE_EXTRA_CA_CERTS if exist "%S%racines.pem" for %%I in ("%S%racines.pem") do set "NODE_EXTRA_CA_CERTS=%%~fsI"
 if exist "%S%certificats-windows.txt" set "UV_SYSTEM_CERTS=1"
 '@ | Set-Content -Encoding ASCII "$SYS\env.cmd"
 $env:PATH = "$SYS\bin;$SYS\python\Scripts;$SYS\node;$SYS\claude;$env:PATH"
@@ -555,7 +579,7 @@ $env:UV_HTTP_TIMEOUT = "120"
 try { [void](ExporterRacines "$SYS\racines.pem") } catch {}
 try {
   $dejaRegle = ($env:NODE_EXTRA_CA_CERTS -and (Test-Path -LiteralPath $env:NODE_EXTRA_CA_CERTS))
-  if (-not $dejaRegle -and (Test-Path -LiteralPath "$SYS\racines.pem") -and (Get-Item -LiteralPath "$SYS\racines.pem").Length -gt 0) { $env:NODE_EXTRA_CA_CERTS = "$SYS\racines.pem" }
+  if (-not $dejaRegle -and (Test-Path -LiteralPath "$SYS\racines.pem") -and (Get-Item -LiteralPath "$SYS\racines.pem").Length -gt 0) { $env:NODE_EXTRA_CA_CERTS = CheminSansAccent "$SYS\racines.pem" }
 } catch {}
 if (Test-Path -LiteralPath "$SYS\certificats-windows.txt") { $env:UV_SYSTEM_CERTS = "1" }
 if (-not $Outils) { Ok "Clap $((Get-Content -LiteralPath (Join-Path $CLAP "VERSION") -Raw).Trim()) est rangé dans $DEST" }

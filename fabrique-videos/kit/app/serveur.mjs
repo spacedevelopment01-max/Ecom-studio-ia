@@ -847,6 +847,11 @@ function claudeTache(consigne, id, poste = null, type = null, cwd = null) {
 			fin(); });
 	});
 }
+/** ce qui s'est arrêté sans rien dire repart une fois tout seul, si rien ne s'y paie : la voix gratuite, le montage et, depuis 3.35,
+ *  l'écriture d'une vidéo et ses accroches (avant, la vidéo restait en erreur jusqu'à ce que le client la relance lui-même). Le
+ *  deuxième essai reçoit DEJA_COMMENCEE : il repart de ce qui existe, sans créer une deuxième vidéo. */
+const REPARTENT_SEULS = new Set(['monter', 'nouvelle_video', 'choisir_accroche', 'polir_accroche']);
+const repartSeul = (d, y) => !y.relance && (REPARTENT_SEULS.has(d.type) || (d.type === 'payer_voix' && Number(d.prix) === 0));
 // 3.29 : une demande coupée en route (Clap fermé, ordinateur éteint, limite du forfait, compte déconnecté) repartait de zéro :
 // une « nouvelle vidéo » pouvait créer une deuxième vidéo pour le même sujet. Elle sait maintenant qu'elle a déjà commencé.
 const DEJA_COMMENCEE = 'Attention : cette demande a déjà été commencée, puis coupée avant la fin (Clap fermé, ordinateur éteint ou limite du forfait). Regarde d’abord ce qui existe déjà (la vidéo de cette demande et son dossier, les voix déjà créées, ce qui est déjà écrit dans l’état) et repars de là : refais seulement ce qui manque, ne crée jamais une deuxième vidéo pour le même sujet, et ne repaie jamais une voix déjà dans voix.mp3.';
@@ -952,8 +957,8 @@ ${contexteDemande(d, styleD)}${lancements > 1 && !d.reprise_de ? DEJA_COMMENCEE 
 			if (d.type === 'payer_voix' && voixSurDisque(d.compte, d.video)) {
 				y.statut = 'faite'; y.reponse = VOIX_DEJA_FAITE;
 				e.demandes.push({type: 'monter', video: d.video, source: 'voix_deja_payee', id: nouvelId(), statut: 'en_attente', quand: new Date().toISOString(), compte: d.compte});
-			// une voix gratuite (rien de payé) ou un montage repart une fois tout seul ; jamais une voix payante
-			} else if (!y.relance && ((d.type === 'payer_voix' && Number(d.prix) === 0) || d.type === 'monter')) {
+			// ce qui ne paie rien repart une fois tout seul ; jamais une voix payante
+			} else if (repartSeul(d, y)) {
 				y.statut = 'en_attente'; y.relance = 1; y.reponse = REPRISE;
 			} else { y.statut = 'erreur'; y.reponse = ctx.panneLongue ? PANNE_LONGUE : 'Clap n’a pas pu finir cette demande. Réessaie ; si ça recommence, « Quitter Clap » (Coulisses › Aide), puis rouvre Clap avec son icône.'; }
 		} else y.statut = 'erreur'; });

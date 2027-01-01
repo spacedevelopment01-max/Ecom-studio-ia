@@ -166,7 +166,7 @@ describe("un antivirus ou un réseau d'entreprise qui inspecte les connexions", 
     expect(a).toMatch(/WriteAllText\("\$dest\.tmp"[\s\S]*Move-Item -Force -LiteralPath "\$dest\.tmp" -Destination \$dest/);   // jamais un fichier à moitié écrit
     for (const [t, s] of [[ps, "$SYS"], [lanceur, "$S"]] as const) {
       expect(t).toContain(`try { [void](ExporterRacines "${s}\\racines.pem") } catch {}`);
-      expect(t).toContain(`{ $env:NODE_EXTRA_CA_CERTS = "${s}\\racines.pem" }`);
+      expect(t).toContain(`{ $env:NODE_EXTRA_CA_CERTS = CheminSansAccent "${s}\\racines.pem" }`);
       // un réglage déjà fait sur l'ordinateur est respecté
       expect(t).toContain("$dejaRegle = ($env:NODE_EXTRA_CA_CERTS -and (Test-Path -LiteralPath $env:NODE_EXTRA_CA_CERTS))");
     }
