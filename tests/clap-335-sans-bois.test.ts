@@ -50,3 +50,30 @@ describe.skipIf(!navigateur)("3.35 : les pièces, les meubles et les dessins de 
     expect([...new Set(fautes)]).toEqual([]);
   });
 });
+
+describe("3.35 : chaque photo de décor livrée est ouverte et ses points comptés", () => {
+  // ce qui a le droit d'être brun, et pourquoi : rien d'autre n'y entre sans avoir été regardé
+  const VRAIS: Record<string, string> = {
+    "bureau-dos_liege": "liège du tableau d'enquête", "bureau-dos_liege_loin": "liège du tableau d'enquête", "piece-pap_carton": "carton", "ast-dos_enveloppe": "papier kraft",
+    "bureau-il_terre": "mur de terre cuite", "piece-salon": "mur de terre cuite", "plat/piece-salon": "mur de terre cuite", "piece-plage": "sable", "lieu-route-neige-lampe": "route sous un lampadaire orange",
+    "ast-eclat1": "éclats dorés", "ast-eclat3": "éclats dorés", "ast-dos_cles": "clés en laiton", "ast-dos_loupe": "laiton", "decoupe/enseigne-ardoise": "cadre en laiton", "ast-dv_crayon": "crayon jaune", "ast-sac-dos": "sac",
+    "decoupe/kiwi-peau": "fruit", "decoupe/kiwi": "fruit", "decoupe/orange": "fruit", "decoupe/citron": "fruit", "decor-piste_bonbon": "chocolat et gaufre", "bureau-piste_jungle": "terre", "decor-piste_lave": "roche en fusion",
+  };
+  it("aucune ne ressemble à une planche, sauf celles qu'on a nommées (le liège, le carton, la terre, les fruits, le laiton)", async () => {
+    sharp.concurrency(1);
+    const L = fichiers(OBJ).filter((f) => /\.(webp|png|jpg)$/.test(f) && !path.relative(OBJ, f).startsWith("emo")), fautes: string[] = [], vus = new Set<string>(); expect(L.length).toBeGreaterThan(600);
+    for (const f of L) {
+      const nom = path.relative(OBJ, f).split(path.sep).join("/").replace(/\.\w+$/, ""), d = await sharp(f).resize(48, 48, { fit: "fill" }).ensureAlpha().raw().toBuffer(); let n = 0, b = 0;
+      for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { n++; if (brun(d[i], d[i + 1], d[i + 2])) b++; }
+      if (n && b / n > 0.2) { if (VRAIS[nom]) vus.add(nom); else fautes.push(`${nom} : ${Math.round((100 * b) / n)} % de brun`); }
+    }
+    expect(fautes).toEqual([]);
+    // une exception qui ne sert plus doit sortir de la liste
+    expect(Object.keys(VRAIS).filter((x) => !vus.has(x))).toEqual([]);
+  }, 180000);
+  it("la mesure voit vraiment une planche : un veinage de chêne dépasse la limite, un marbre non", async () => {
+    const part = async (a: number[], c: number[]) => { const B = Buffer.alloc(48 * 48 * 3); for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) { const k = 0.5 + 0.5 * Math.sin(y * 0.9 + Math.sin(x * 0.2)); for (let q = 0; q < 3; q++) B[(y * 48 + x) * 3 + q] = Math.round(a[q] + (c[q] - a[q]) * k); }
+      const d = await sharp(B, { raw: { width: 48, height: 48, channels: 3 } }).raw().toBuffer(); let n = 0; for (let i = 0; i < d.length; i += 3) if (brun(d[i], d[i + 1], d[i + 2])) n++; return n / 2304; };
+    expect(await part([176, 126, 78], [122, 80, 46])).toBeGreaterThan(0.8); expect(await part([236, 228, 214], [201, 190, 172])).toBeLessThan(0.05);
+  });
+});
