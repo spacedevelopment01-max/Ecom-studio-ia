@@ -60,7 +60,7 @@ export {OBJETS} from './univers';
 export type Lien = {t: number; genre: Passage; sens: number};
 /** ces styles ont leurs propres passages (la caméra du dessin animé, la page tournée, la carte qui vole), un titre qui ne bouge pas,
  *  ou une image calculée : le film n'y ajoute rien */
-const SANS_PASSAGE = new Set(['dessin', 'motion', 'dessinvie', 'chaquepays', 'cheztoi', 'dossier', 'lepourquoi', 'illusion', 'echappe', 'course', 'descente', 'decoupe', 'pixels', 'fondhypnotique', 'objets', 'miniserie', 'presentateur', 'corps3d', 'decryptage', 'mannequins', 'combat']);
+const SANS_PASSAGE = new Set(['dessin', 'motion', 'dessinvie', 'chaquepays', 'cheztoi', 'dossier', 'lepourquoi', 'illusion', 'echappe', 'course', 'descente', 'decoupe', 'pixels', 'fondhypnotique', 'objets', 'miniserie', 'presentateur', 'corps3d', 'decryptage', 'mannequins']);
 /** ceux-ci gardent leur titre immobile d'un plan à l'autre : seule la signature passe, aux fins de phrase ; entre-temps, c'est leur dessin qui glisse (useArrivee) */
 const SIGNATURE_SEULE = new Set(['astuce', 'etsi', 'peur', 'bonhommes']);
 /** la matière qui va avec le style, quel que soit le sujet : la fumée pour ce qui fait peur, la page du cahier pour les bonshommes,

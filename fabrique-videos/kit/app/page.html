@@ -2486,7 +2486,7 @@ function raisonSujet(id, styles = stylesChoisis()) {
 }
 const imageStyle = (id, emoji) => (IMAGE_STYLE.has(id) ? `<img src="/images/styles/${id}.jpg?2" alt="" width="240" height="427" loading="lazy" decoding="async">` : `<span class="plaque grande"><span style="font-size:40px">${h(emoji || '🎬')}</span></span>`);
 /** 3.33 : les styles montrés d'abord (les plus parlants d'un coup d'œil), avec ceux déjà choisis ; les autres derrière « Voir les N styles » */
-const STYLES_DEBUT = ['dessin', 'lepourquoi', 'quiz', 'combat', 'dossier', 'motion', 'cheztoi', 'presentateur', 'mannequins', 'sms', 'peur', 'decoupe'];
+const STYLES_DEBUT = ['dessin', 'lepourquoi', 'quiz', 'vraifaux', 'dossier', 'motion', 'cheztoi', 'presentateur', 'mannequins', 'sms', 'peur', 'decoupe'];
 /** 3.34 : le style bouge sur sa carte (images/styles/<id>.mp4 : 4 secondes, sans le son). À la souris ou au clavier, la carte visée ; au doigt,
  *  la rangée au milieu de l'écran. Rien ne se télécharge avant, tout s'arrête dès qu'on la quitte, et rien ne bouge si l'appareil le demande. */
 function jouerBoucles(cartes) {

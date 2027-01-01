@@ -38,7 +38,6 @@ export * from './anatomie';
 export * from './motion';
 // 3.36 : les personnages blancs, dans la pénombre
 export * from './mannequins';
-export * from './combat';
 // 3.34 : les objets en relief, les vraies planètes et le vrai ciel, pour tous les styles
 export {Emo, Debout, Relief, TitreRelief} from '../relief';
 export {Bille, Chapelet, FormeRelief, NombreRelief, PlaqueDerriere, TraitRelief} from '../formes';

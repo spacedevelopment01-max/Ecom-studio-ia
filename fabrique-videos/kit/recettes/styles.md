@@ -46,7 +46,6 @@ Le client a choisi des `styles` : propose surtout ceux-là, en les alternant (ja
 | `motion` | 📐 Le graphique animé | des formes, des mots, des chiffres et des graphiques qui bougent au rythme de la voix |  |
 | `decryptage` | 🗃️ Le décryptage | une règle, une institution ou un grand événement expliqué comme un dossier, en noir et or : marbre, laiton, papier officiel, vrais bâtiments vus du ciel | images d'archives libres ; `outils/lieu.py` |
 | `mannequins` | 🤍 Les personnages blancs | une histoire de couple, de famille ou d'émotion jouée par des personnages tout blancs et lisses, la nuit, dans des lieux éclairés par une seule lampe | sous-titres dessinés par le style ; jamais un conseil ni un diagnostic |
-| `combat` | ⚔️ Le combat | deux géants de matière vivante (lave, glace, marbre, foudre…) s'affrontent comme au cinéma : coups, transformations, rayons, planète qui se fissure | **sans voix**, sans sujet, calculé ; 12 combattants, 8 lieux |
 
 « Clé Pixabay » : sans la clé du client (gratuite, Coulisses › Argent et clés), ne propose pas ce style et dis-lui en une phrase où la coller. Les jeux partagent `recettes/jeux.md` ; les styles à vraies images, `recettes/images-reelles.md`.
 
@@ -79,7 +78,6 @@ Le client a choisi des `styles` : propose surtout ceux-là, en les alternant (ja
 | `course` | **aucun** (pas besoin de thématique) |
 | `descente` | **aucun** (pas besoin de thématique) |
 | `decoupe` | **aucun** (pas besoin de thématique) |
-| `combat` | **aucun** (pas besoin de thématique) ; les deux noms peuvent parler de la chaîne (« Le réveil » contre « Le sommeil ») |
 | `fondhypnotique` | `histoire`, `mysteres`, `nostalgie`, `vies`, `antiquite`, `moyenage`, `batailles`, `crimes`, `science`, `espace`, `animaux`, `corps`, `volcans`, `oceans`, `dinos`, `plantes`, `pays`, `lois`, `langues`, `villes`, `lieux`, `metiers`, `pourquoi`, `cuisine`, `argent`, `psycho`, `couple`, `fabrique`, `compagnie`, `cinema`, `musique`, `jeuxvideo`, `sport`, `mode`, `art`, `livres`, `mythes`, `contes`, `techno`, `marques`, `internet`, `voitures`, `aviation`, `humour`, `savais`, `records` |
 | `illusion` | **aucun** (pas besoin de thématique) |
 | `presentateur` | `histoire`, `nostalgie`, `vies`, `antiquite`, `moyenage`, `batailles`, `crimes`, `science`, `espace`, `animaux`, `corps`, `volcans`, `oceans`, `dinos`, `plantes`, `pays`, `lois`, `langues`, `villes`, `lieux`, `metiers`, `pourquoi`, `cuisine`, `argent`, `psycho`, `couple`, `fabrique`, `compagnie`, `cinema`, `musique`, `jeuxvideo`, `sport`, `mode`, `art`, `livres`, `mythes`, `contes`, `techno`, `marques`, `internet`, `voitures`, `aviation`, `humour`, `savais`, `records`, `etsi`, `explique`, `astuces`, `politique` (sans prendre parti) |
@@ -98,7 +96,7 @@ Le client a choisi des `styles` : propose surtout ceux-là, en les alternant (ja
 
 ## Quand ça ne va pas ensemble
 
-- **Les styles sans sujet** (`illusion`, `echappe`, `course`, `descente`, `decoupe`, `combat`) : de l'animation pure, `categorie` = null. Ne leur cherche **jamais** de thématique : aucune histoire, aucune explication, juste l'animation et une accroche courte à l'écran. Une chaîne peut n'avoir que ces styles-là : son thème est alors la forme (« Illusions et défis pour les yeux », « Courses de billes »), et ses idées sont des défis, des règles, des équipes.
+- **Les styles sans sujet** (`illusion`, `echappe`, `course`, `descente`, `decoupe`) : de l'animation pure, `categorie` = null. Ne leur cherche **jamais** de thématique : aucune histoire, aucune explication, juste l'animation et une accroche courte à l'écran. Une chaîne peut n'avoir que ces styles-là : son thème est alors la forme (« Illusions et défis pour les yeux », « Courses de billes »), et ses idées sont des défis, des règles, des équipes.
 - **Le client a des styles qui ne vont avec aucun de ses sujets** (il l'a vu sur la page) : ne les marie pas. Prends chaque sujet avec un style qui lui va.
 - **Une demande impose un style et un sujet qui ne vont pas ensemble** : garde le style (c'est la forme qu'il a voulue), prends un sujet qui va avec lui (aucun pour un style sans sujet) et dis-le en une phrase dans le mot de fin.
 - **Œuvres protégées** (`cinema`, `musique`, `jeuxvideo`, `livres`) : jamais un style en images réelles ; dans `top`, `preferes`, `duel` et `fondhypnotique`, seulement des émojis ou des dessins, jamais une image tirée de l'œuvre.

@@ -110,7 +110,7 @@ def bruitages_justes(D, cfg):
     except Exception as x: print(f'⚠️ config.json non mis à jour ({x}) : le rendu prend quand même les bons sons.')
     return cfg
 
-CALCULES = ('echappe', 'course', 'descente', 'decoupe', 'pixels', 'combat')
+CALCULES = ('echappe', 'course', 'descente', 'decoupe', 'pixels')
 
 def calcul_juste(D, cfg):
     """3.25 : une vidéo calculée (outils/physique/) dure exactement ce que dure son calcul (physique.json) ; une durée écrite à

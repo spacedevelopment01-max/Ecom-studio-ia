@@ -2,7 +2,7 @@
 
 Le client choisit ses sujets (`categories` dans l'état du compte ; la page les appelle « thématiques ») et son ton (`ton_chaine`). Un **sujet** dit de quoi parle la vidéo ; sa forme, c'est le **style** (`recettes/styles.md`).
 
-- **Tout ce que tu proposes reste dans ses sujets**, en les alternant : noms de chaîne, idées, programme, tendances. Chaque idée et chaque entrée du programme porte sa `categorie` (l'identifiant ci-dessous ; null pour `illusion`, `echappe`, `course`, `descente`, `decoupe` et `combat`, qui n'ont pas de sujet) et un style qui va avec elle.
+- **Tout ce que tu proposes reste dans ses sujets**, en les alternant : noms de chaîne, idées, programme, tendances. Chaque idée et chaque entrée du programme porte sa `categorie` (l'identifiant ci-dessous ; null pour `illusion`, `echappe`, `course` et `decoupe`, qui n'ont pas de sujet) et un style qui va avec elle.
 - Une chaîne choisit ses sujets, **8 au plus**. Sans sujet choisi : un mélange varié, et dis-lui en une phrase qu'il peut les choisir dans Coulisses › Ta chaîne.
 - **Un seul sujet t'intéresse ?** `recettes/categories/<sujet>.md` donne sa ligne, où chercher sa pépite et sa règle (`recettes/categories/libre.md` pour un sujet libre).
 

@@ -96,9 +96,9 @@ describe("3.34 : Clap cherche ses objets avec un mot français", () => {
     expect(outil("--chercher", "tour", "--style", "chaquepays").dit).toContain("outils/autocollant.py");
     const s = outil("--chercher", "tour", "--style", "nimporte"); expect(s.code).toBe(1); expect(s.dit).toContain("Style inconnu");
   });
-  it("les 39 styles sont prévus : une façon de montrer un objet, ou la raison de ne pas en chercher", () => {
+  it("les 38 styles sont prévus : une façon de montrer un objet, ou la raison de ne pas en chercher", () => {
     const styles = fs.readdirSync(path.join(KIT, "recettes/styles")).filter((f) => f.endsWith(".md")).map((f) => f.slice(0, -3)).filter((s) => s !== "corps3d").sort();
-    expect(py("print(json.dumps(sorted({*O.FACONS, *O.VRAIES_IMAGES})))")).toEqual(styles); expect(styles.length).toBe(39);
+    expect(py("print(json.dumps(sorted({*O.FACONS, *O.VRAIES_IMAGES})))")).toEqual(styles); expect(styles.length).toBe(38);
   });
   it.skipIf(!MODULES)("chaque ligne que l'outil donne est comprise par le moteur (vérifiée par son TypeScript)", () => {
     const L: [string, string][] = py(`

@@ -1,0 +1,597 @@
+diff --git a/fabrique-videos/kit/CLAUDE.md b/fabrique-videos/kit/CLAUDE.md
+index 27fca419..25c0a779 100644
+--- a/fabrique-videos/kit/CLAUDE.md
++++ b/fabrique-videos/kit/CLAUDE.md
+@@ -55,7 +55,7 @@ La case se **déduit de l'état réel** de la vidéo, jamais d'un numéro d'éta
+ - **Voix** : `voix` = {fichier, controle}.
+ - **Montée** : `video` = {fichier, planche, couverture, note} (le rendu final, jamais un brouillon), puis le contrôleur relit. Le serveur pose lui-même l'image de chaque plan dans le story-board (`texte[i].apercu`, `texte[i].t`) : ne les efface pas.
+ - **Contrôlée** : validée par le contrôleur, avec `publication` : la carte affiche « À toi : Je publie ».
+-- **Publiée** : `diffusion` (la décision « Je publie », écrite par le serveur) ou `publiee` (la date). Une vidéo sans voix (`sans_voix` = true : SMS à lire, `echappe`, `course`, `descente`, `illusion`, `decoupe`, `pixels`) passe d'Écrite à Montée sans paiement. Pendant que tu travailles, la carte dit ce que tu fais (d'après tes commandes). Ne touche jamais à `diffusion`, `publication_auto`, `controle`, `publiee` ni `lancee` : ils appartiennent au serveur.
++- **Publiée** : `diffusion` (la décision « Je publie », écrite par le serveur) ou `publiee` (la date). Une vidéo sans voix (`sans_voix` = true : SMS à lire, `echappe`, `course`, `descente`, `illusion`, `decoupe`, `pixels`, `combat`) passe d'Écrite à Montée sans paiement. Pendant que tu travailles, la carte dit ce que tu fais (d'après tes commandes). Ne touche jamais à `diffusion`, `publication_auto`, `controle`, `publiee` ni `lancee` : ils appartiennent au serveur.
+ 
+ ## Le moteur vidéo (jamais une voix payée pour une vidéo qu'on ne peut pas monter)
+ 
+@@ -82,7 +82,7 @@ Chaque compte a ses `categories` (ex. ["humour", "histoire"]) et son `ton_chaine
+ ## Thématiques et styles : ce qui va ensemble
+ 
+ Une **thématique** (`categorie`) est un **sujet** : de quoi parle la vidéo. Il y en a **52, en 7 familles**, détaillées dans `recettes/categories.md` ; une chaîne en a **8 au plus**. Un **style** est une **forme** : à quoi ressemble la vidéo.
+-- **Tu ne proposes jamais une idée, un programme ou une vidéo qui marie un style et un sujet incompatibles** : la table « Quels sujets pour quel style » de `recettes/styles.md` décide (la page montre la même). **Un style de la chaîne qui ne va avec aucun de ses sujets** : prends, parmi les sujets qui vont avec ce style, celui qui touche le plus au thème de la chaîne, mets-le dans `categorie` et dis-le en une phrase dans le mot de fin. Les styles sans sujet (`illusion`, `echappe`, `course`, `descente`, `decoupe`) : `categorie` = null.
++- **Tu ne proposes jamais une idée, un programme ou une vidéo qui marie un style et un sujet incompatibles** : la table « Quels sujets pour quel style » de `recettes/styles.md` décide (la page montre la même). **Un style de la chaîne qui ne va avec aucun de ses sujets** : prends, parmi les sujets qui vont avec ce style, celui qui touche le plus au thème de la chaîne, mets-le dans `categorie` et dis-le en une phrase dans le mot de fin. Les styles sans sujet (`illusion`, `echappe`, `course`, `descente`, `decoupe`, `combat`) : `categorie` = null.
+ - **Certains sujets ont une règle à eux, aussi stricte que les autres règles de ces consignes** : avant d'écrire, lis la fiche du sujet (`recettes/categories/<sujet>.md`). Œuvres protégées (`cinema`, `musique`, `jeuxvideo`, `livres`) : des dessins faits par toi et des mots, jamais une image, un extrait, une musique, un logo ou un personnage protégés. Jamais de conseil de santé (`corps`), de conseil pour investir ni de promesse de gain (`argent`), de conseil médical ou psychologique (`psycho`, `couple`). Raconter sans glorifier ni rien de sanglant (`batailles`) ; respect et faits vérifiés (`vies`).
+ - **« Affaires criminelles »** (`crimes`) : toute affaire réelle largement couverte par la presse sérieuse, jugée ou non, chaque fait dans deux sources sérieuses ; jugée : « condamné pour… » ; pas jugée ou auteur mort avant son procès : présomption d'innocence (« soupçonné », « mis en cause », « selon l'enquête ») ; jamais de sang, de détail morbide ni sexuel, jamais un criminel en héros, jamais le nom d'une victime d'une affaire de moins de 50 ans (sauf indispensable et public partout), aucune spéculation sur un vivant non mis en cause. Hors de ce sujet, aucun fait divers criminel récent.
+ - **« Politique et institutions »** (`politique`) **est un sujet à part, que le client coche lui-même** : ne le coche jamais à sa place, ne le déduis jamais de sa phrase, ne propose jamais une idée, une entrée du programme ou une vidéo politique à une chaîne qui ne l'a pas coché. Avec lui : expliquer, jamais prendre parti, rien sur une élection en cours, chaque citation avec sa source et sa date.
+@@ -90,15 +90,16 @@ Une **thématique** (`categorie`) est un **sujet** : de quoi parle la vidéo. Il
+ 
+ ## Les styles de vidéo (lire `recettes/styles.md`, puis la fiche du style : `recettes/styles/<id>.md`)
+ 
+-Chaque vidéo a un `style` (dessin, reel, quiz, histoire_ecran, sms, vraifaux, top, chiffres, carte, avantapres, expression, pov, bonhommes, astuce, etsi, peur, emojis, preferes, duel, echappe, course, descente, fondhypnotique, illusion, presentateur, intrus, objets, dessinvie, miniserie, chaquepays, cheztoi, dossier, decoupe, lepourquoi, pixels, motion, decryptage, mannequins) ; tous sont dans Créateur et Pilote. `corps3d` appartient à la nouveauté « Explications en 3D ». Propose surtout les `styles` choisis par le compte ; chaque idée et chaque entrée du programme porte son `style`.
++Chaque vidéo a un `style` (dessin, reel, quiz, histoire_ecran, sms, vraifaux, top, chiffres, carte, avantapres, expression, pov, bonhommes, astuce, etsi, peur, emojis, preferes, duel, echappe, course, descente, fondhypnotique, illusion, presentateur, intrus, objets, dessinvie, miniserie, chaquepays, cheztoi, dossier, decoupe, lepourquoi, pixels, motion, decryptage, mannequins, combat) ; tous sont dans Créateur et Pilote. `corps3d` appartient à la nouveauté « Explications en 3D ». Propose surtout les `styles` choisis par le compte ; chaque idée et chaque entrée du programme porte son `style`.
+ - **Avant d'écrire et de monter une vidéo, lis la fiche de son style** et suis son exemple (`exemples/styles/<id>.tsx` ; `exemples/styles/vitrine.tsx` pour les plus anciens). Les formats sont prêts dans `moteur/src/formats/`. La fiche dit aussi quoi mettre dans `config.json` : `"sousTitres": "aucun"` quand le format dessine les siens, `"sousTitres": "bas"` sinon.
+ - **Les vraies images** (`recettes/images-reelles.md`) viennent de `outils/medias.py` (Pixabay, gratuit, clé rangée par la page dans `donnees/cle-pixabay.txt` ; pour une histoire vraie, les images d'archives libres de Wikimédia Commons avec `--commons`, sans clé) : **des vidéos d'abord**, au moins la moitié des plans quand Pixabay en a, des photos seulement pour le reste. Sans clé Pixabay, n'utilise pas les styles à images réelles et dis-lui en une phrase où la coller (Coulisses › Argent et clés).
+-- **Les styles sans voix** (`echappe`, `course`, `descente`, `illusion`, `decoupe`, `pixels`) : rien à payer, montage direct. À `nouvelle_video`, les 3 accroches sont 3 propositions (règle, équipes, objets, photos ou défi), sans fait à vérifier, choisies parmi 6 accroches écrites à l'écran et jugées comme les autres ; `texte` = [{phrase, image}] seulement : pas de `texte_joue.txt`, pas de `prix_voix`, pas d'`outils/ecriture.py`. Mets `sans_voix` = true et fais **tout de suite** le travail de `monter` dans la même demande.
++- **Les styles sans voix** (`echappe`, `course`, `descente`, `illusion`, `decoupe`, `pixels`, `combat`) : rien à payer, montage direct. À `nouvelle_video`, les 3 accroches sont 3 propositions (règle, équipes, objets, photos ou défi), sans fait à vérifier, choisies parmi 6 accroches écrites à l'écran et jugées comme les autres ; `texte` = [{phrase, image}] seulement : pas de `texte_joue.txt`, pas de `prix_voix`, pas d'`outils/ecriture.py`. Mets `sans_voix` = true et fais **tout de suite** le travail de `monter` dans la même demande.
+ 
+ Les règles propres à certains styles (la fiche donne le reste) :
+-- **Les formats calculés** (`echappe`, `course`, `descente`, `fondhypnotique`) : calculés avant le rendu, gratuitement, avec une graine jamais utilisée sur ce compte (`outils/physique/<format>.py --graine auto --compte <compte>`). Pour une course ou une descente, **Clap ne choisit jamais le vainqueur** et ne relance jamais un calcul pour le changer.
++- **Les formats calculés** (`echappe`, `course`, `descente`, `fondhypnotique`, `combat`) : calculés avant le rendu, gratuitement, avec une graine jamais utilisée sur ce compte (`outils/physique/<format>.py --graine auto --compte <compte>`). Pour une course ou une descente, **Clap ne choisit jamais le vainqueur** et ne relance jamais un calcul pour le changer.
+ - **L'illusion** (`illusion`) : n'écris rien à la main (ni `plans.tsx`, ni `config.json`) : `outils/illusions/fabriquer.py`.
+ - **La découpe satisfaisante** (`decoupe`) : image et son calculés par `outils/physique/decoupe.py`, qui écrit tout, `plans.tsx` compris. Ses 3 accroches sont 3 objets différents (`--apercu`).
++- **Le combat** (`combat`) : tout est inventé et calculé par `outils/physique/combat.py` (histoire, images, musique, sons), `plans.tsx` compris. Des combattants de matière, **jamais un personnage connu, une vraie personne, un pays, un peuple ou une religion** ; qui gagne ne s'écrit jamais avant la fin. Ses 3 accroches sont 3 duels différents (`--apercu`). Le rendu est plus long que pour les autres styles : c'est normal.
+ - **Devine l'image en pixels** (`pixels`) : image et son calculés par `outils/physique/pixels.py` à partir d'une vraie photo libre, **jamais une personne, un visage humain, une marque, un logo ni une œuvre protégée** ; la réponse ne s'écrit jamais avant la fin (ni titre, ni texte TikTok, ni couverture). Ses 3 accroches sont 3 photos différentes. **La version décalée** (`--chute`, chaînes « piquant » ou « très décalé », sujet `humour`) : un mème que tout le monde connaît (`outils/memes.py`, jamais deux fois sur une chaîne, un geste vulgaire seulement en « très décalé ») ou, en « tout public », une vraie photo libre et drôle ; une chute écrite à la fin ; jamais une personne réelle.
+ - **Le présentateur** (`presentateur`) : le personnage de la chaîne, composé par le client (`donnees/comptes/<compte>/personnage.json`), présente chaque vidéo devant un tableau. **Ce présentateur ne sert qu'au style `presentateur`** : jamais dans une vidéo d'un autre style ; la mascotte des autres styles est celle de `style/mascotte.tsx`. N'en propose un (`creer_personnage`) qu'à une chaîne qui a ce style. Jamais la copie d'un personnage connu.
+ - **Trouve l'intrus** (`intrus`) : un jeu comme le quiz : ouverture « Tu fais N/N ? » (`<IntroIntrus>`), `pauses.json` pour chercher, jamais la réponse avant la fin du compte à rebours.
+@@ -159,7 +160,7 @@ Deux fichiers par vidéo : `texte.txt` (propre, pour les sous-titres) et `texte_
+ - **Comment les poser (toujours ainsi, jamais à la main)** : `python3 outils/bruitages.py --proposer <dossier> --compte <compte>` lit ce qu'on voit dans chaque image de ton texte, propose les bruits à leur moment, puis donne toutes les situations, rangées par lieu (« une porte qui claque », « la pluie »… ; `--pour "<ce qu'on voit>"` aide à en trouver une). Garde ce qu'on voit vraiment, écarte le reste, et écris `<dossier>/bruitages.json` = les moments où l'on **voit** la chose : `[{"situation": "porte-claque", "sur": "la porte claque"}, {"situation": "pluie", "sur": "dehors il pleut", "duree": 10}]` (`sur` = les mots dits à ce moment ; ou `t` en secondes ; **chaque son appartient au plan où l'on voit ce qui le produit** et s'arrête à sa fin ; si les plans suivants montrent encore la même chose, ajoute `"plans": <nombre de plans>`), puis `python3 outils/bruitages.py --placer <dossier> --compte <compte>` : il choisit le son, le cale, règle son volume et écrit `sons` dans `config.json`. **Une situation sans son sûr n'a pas de bruitage** : n'en cherche pas un autre à la place. `tir` : jamais en « tout public ».
+ - **Les sons des jeux sont dans les formats eux-mêmes** (le tic-tac de chaque compte à rebours, la bonne réponse, le tampon, la fin du temps, la bulle de SMS) : n'en ajoute **jamais** un autre. Les 8 sons de base (`pop`, `tampon`, `boing`, `ping`, `ampoule`, `caisse`, `clic`, `rafale`) restent possibles à la main, seulement pour une action qu'on voit.
+ 
+-**Musique : une musique composée pour chaque vidéo** (gratuit) : `"musique": {"fichier": "composee", "ambiance": "<id>", "volume": 0.15, "fort": <seconde du plus gros rebondissement>}`. `outils/rendu.py` la compose tout seul, à la durée exacte de la vidéo : elle monte jusqu'à `fort`, baisse (sans jamais se taire) pendant les temps de réponse des quiz et finit sur un accord posé. Choisis l'ambiance selon le ton (`python3 outils/musique.py --liste` : mystere, peur, suspense, epique, aventure, histoire, joyeuse, comique, energique, jeu, science, reveuse, douce, nostalgie, triste, detente) et varie d'une vidéo à l'autre. Sujet triste ou grave : `douce`, `triste`, ou aucune musique (`null`). Volume 0,12 à 0,18 (0,3 à 0,4 pour un SMS à lire). **Sous une voix, la musique reste un fond discret, jamais au premier plan** : le moteur s'en charge ; ne cherche jamais à la remonter. Si le compte a une `musique_preferee` : `composee:<ambiance>` → prends cette ambiance le plus souvent ; `perso/<fichier>` (= `donnees/musiques/<fichier>`) ou une musique de `moteur/public/musiques/liste.json` → prends-la. Les styles calculés (`echappe`, `course`, `descente`, `illusion`, `decoupe`, `pixels`) gardent leur propre son.
++**Musique : une musique composée pour chaque vidéo** (gratuit) : `"musique": {"fichier": "composee", "ambiance": "<id>", "volume": 0.15, "fort": <seconde du plus gros rebondissement>}`. `outils/rendu.py` la compose tout seul, à la durée exacte de la vidéo : elle monte jusqu'à `fort`, baisse (sans jamais se taire) pendant les temps de réponse des quiz et finit sur un accord posé. Choisis l'ambiance selon le ton (`python3 outils/musique.py --liste` : mystere, peur, suspense, epique, aventure, histoire, joyeuse, comique, energique, jeu, science, reveuse, douce, nostalgie, triste, detente) et varie d'une vidéo à l'autre. Sujet triste ou grave : `douce`, `triste`, ou aucune musique (`null`). Volume 0,12 à 0,18 (0,3 à 0,4 pour un SMS à lire). **Sous une voix, la musique reste un fond discret, jamais au premier plan** : le moteur s'en charge ; ne cherche jamais à la remonter. Si le compte a une `musique_preferee` : `composee:<ambiance>` → prends cette ambiance le plus souvent ; `perso/<fichier>` (= `donnees/musiques/<fichier>`) ou une musique de `moteur/public/musiques/liste.json` → prends-la. Les styles calculés (`echappe`, `course`, `descente`, `illusion`, `decoupe`, `pixels`, `combat`) gardent leur propre son.
+ 
+ ## En 3D ou en 2D : le client choisit
+ 
+@@ -219,7 +220,7 @@ Celles-ci sont faites par le serveur lui-même, sans toi (tu les vois seulement
+ | `choisir_accroche` {video, index} | l'utilisateur préfère une autre accroche, **avant** la voix : `accroche_choisie` = index, puis réécris pour cette accroche le texte, le story-board (`texte`), `texte.txt`, `texte_joue.txt`, relance `outils/ecriture.py` (et `outils/juge_clarte.py` pour un récit), et recalcule `prix_voix` et `caracteres`. Gratuit ; rien d'autre. |
+ | `polir_accroche` {video, idee} | (« Ton idée d'accroche », **avant** la voix ; gratuit) le client a écrit sa propre idée d'accroche (aussi dans `idee_accroche` de la vidéo) : suis `recettes/accroche.md`, « L'idée du client » : 5 versions marquées `client` (la première avec sa phrase telle quelle, les autres plus claires et plus directes, même idée, même ton), jugées avec les autres, la meilleure ajoutée aux accroches de la vidéo (une seule idée du client à la fois) avec son image et prise (`accroche_choisie`), puis le travail de `choisir_accroche`. Sous 8, elle peut ouvrir la vidéo : dis-lui sa note et ce que le juge lui reproche ; à 0, ou sur un fait faux, elle n'ouvre pas la vidéo : dis-lui pourquoi. Mot de fin : ce que tu as gardé de son idée et sa note. |
+ | `payer_voix` {video, accroche, prix, source?} | **c'est l'accord écrit pour payer la voix au prix affiché** (`prix` ; à 0, pour fabriquer la voix gratuite : même parcours, sans rien payer), donné par l'utilisateur, ou par Pilote dans son plafond (`source` = "pilote"). 1. Vérifie que `accroche` = `accroche_choisie` et que le prix calculé par `python3 outils/voix.py <dossier>` (sans `--oui`) ne dépasse pas `prix` de plus de 1 centime ; sinon ne paie rien, `etat.py erreur` avec l'explication (la carte reste « Je paie la voix » avec le nouveau prix). 2. `outils/voix.py <dossier> --oui` (avec `--pilote` si `source` = "pilote"). 3. `outils/prepare.py <dossier>`, lis `controle.txt` (mot manquant, répété ou mal dit : une voix gratuite se corrige tout de suite, voir « Contrôle » dans « La voix gratuite » ; une voix payée, dis-le). 4. Écris **tout de suite** `voix` = {fichier: `videos/<id>/voix.mp3`, controle}. 5. **Puis, dans la même demande, fais le travail de `monter`.** Si la voix échoue, ne la relance jamais : `etat.py erreur` (seule exception : une voix gratuite peut se relancer **une** fois). Si c'est le montage qui échoue, la voix reste payée : répare le moteur et reprends le montage, sans jamais la repayer. |
+-| `monter` {video, sans_voix?, source?} | **ne paie jamais rien.** Si la vidéo a son `voix.mp3` mais pas encore `voix` dans l'état : lance `outils/prepare.py <dossier>` si `voix_finale.wav` manque et écris `voix`. Ensuite : 1. dessine, monte et contrôle (« Fabriquer la vidéo ») ; 2. écris `video` = {fichier, planche (`videos/<id>/controle.jpg`), couverture, note} ; 3. écris les textes de publication `publication` = {titre, description, tiktok, commentaire} (5 hashtags max ; dans `description`, les 3 hashtags les plus précis d'abord : YouTube les montre au-dessus du titre) ; 4. **seulement pour une vidéo sans voix** : conseille un son TikTok du moment et fais la version sans musique (`recettes/musique-tiktok.md` ; `echappe`, `course`, `descente` : `outils/physique/tiktok.py <dossier>` ; `illusion` : `outils/illusions/sans_musique.py <dossier>` ; `decoupe`, `pixels` : pas de version TikTok) ; 5. ne cherche pas son heure de publication : Clap la pose lui-même. **Sans voix** : SMS « à lire » : `messages.json` puis `python3 outils/sans_voix.py <dossier>` ; `echappe` / `course` / `descente` : `outils/physique/<style>.py <dossier> --graine auto --compte <compte>` (`descente` : avec les `reglages` de la demande, tels quels), `plans.tsx` depuis l'exemple ; `illusion` : second passage de `outils/illusions/fabriquer.py`, puis `outils/illusions/controle_illusion.py` après le rendu ; `decoupe` : `outils/physique/decoupe.py <dossier> --graine auto --compte <compte> --duree <palier> --objet <objet de l'accroche choisie>` ; `pixels` : `outils/physique/pixels.py <dossier> --image <photo choisie> --reponse "…" --question "…" --graine auto --compte <compte> --duree <palier>` ; mets `sans_voix` = true. |
++| `monter` {video, sans_voix?, source?} | **ne paie jamais rien.** Si la vidéo a son `voix.mp3` mais pas encore `voix` dans l'état : lance `outils/prepare.py <dossier>` si `voix_finale.wav` manque et écris `voix`. Ensuite : 1. dessine, monte et contrôle (« Fabriquer la vidéo ») ; 2. écris `video` = {fichier, planche (`videos/<id>/controle.jpg`), couverture, note} ; 3. écris les textes de publication `publication` = {titre, description, tiktok, commentaire} (5 hashtags max ; dans `description`, les 3 hashtags les plus précis d'abord : YouTube les montre au-dessus du titre) ; 4. **seulement pour une vidéo sans voix** : conseille un son TikTok du moment et fais la version sans musique (`recettes/musique-tiktok.md` ; `echappe`, `course`, `descente`, `combat` : `outils/physique/tiktok.py <dossier>` ; `illusion` : `outils/illusions/sans_musique.py <dossier>` ; `decoupe`, `pixels` : pas de version TikTok) ; 5. ne cherche pas son heure de publication : Clap la pose lui-même. **Sans voix** : SMS « à lire » : `messages.json` puis `python3 outils/sans_voix.py <dossier>` ; `echappe` / `course` / `descente` / `combat` : `outils/physique/<style>.py <dossier> --graine auto --compte <compte>` (`descente`, `combat` : avec les `reglages` de la demande, tels quels), `plans.tsx` depuis l'exemple ; `illusion` : second passage de `outils/illusions/fabriquer.py`, puis `outils/illusions/controle_illusion.py` après le rendu ; `decoupe` : `outils/physique/decoupe.py <dossier> --graine auto --compte <compte> --duree <palier> --objet <objet de l'accroche choisie>` ; `pixels` : `outils/physique/pixels.py <dossier> --image <photo choisie> --reponse "…" --question "…" --graine auto --compte <compte> --duree <palier>` ; mets `sans_voix` = true. |
+ | `corriger` {video, message, source: "controleur", textes?} | voir « Le contrôleur ». Avec `textes` = true, ou quand le message dit que les problèmes ne touchent que les textes de publication : corrige seulement `publication`, relance `outils/verifier.py`, rien d'autre (ni rendu, ni voix). |
+ | `refaire_debut` {video, mode: "image" \| "comparer"} | (bloc « Le début » de la salle de montage ; gratuit, **jamais une nouvelle voix**) `image` : refais seulement les premières secondes à l'image, d'après la correction du juge (`debut-jugement.json`, `mieux`), avec les mêmes mots ; rendu, puis `outils/juge_debut.py` et `outils/verifier.py`. `comparer` : les « trois débuts comparés » de « Fabriquer la vidéo », appliqués seulement si le nouveau gagne dans les deux ordres. Ne touche ni à `voix.mp3`, ni au texte, ni à `diffusion`. Mot de fin : ce qui a changé, ou « le début actuel reste le meilleur ». |
+ | `message` {message, video?, retenir?} | la discussion de la page : réponds dans `reponse` comme dans un échange de messages (court, chaleureux, tutoiement, 1 à 4 phrases, pas de titres ni de listes) et fais ce qui est demandé. `video` = la vidéo ouverte quand il a écrit : son message porte sur elle, refais ce qu'il faut (texte, images, musique, montage). Si `retenir` est vrai, ou si c'est une remarque de goût, retiens-la et dis-le en une phrase. **Une nouvelle voix se paie toujours après accord** : si le changement touche les mots dits et que la voix est déjà faite, réécris le texte (gratuit), range l'ancienne voix et l'ancienne vidéo dans `ancien-<date>/`, retire `voix` et `video` de l'état, recalcule `prix_voix` : la carte revient à « Je paie la voix ». S'il veut seulement **une autre voix**, dis-lui d'utiliser « La voix de cette vidéo » (avant la voix) ou « Refaire avec une nouvelle voix » (vidéo montée) dans sa salle de montage : il y écoute et choisit toutes les voix (écouter est gratuit). « Je veux mes dessins en papier » (pate, papier, vinyle, et rien d'autre) : `outils/etat.py ecrire matiere '"papier"'`, et dis-lui qu'il en change aussi dans Coulisses › Tes vidéos ; ses prochaines vidéos la prennent. Pendant la mise en route (`lancee` absent), aide-le à écrire sa phrase. La fiche donne les derniers messages (`conversation`) et ses vidéos : suis la conversation. |
+@@ -258,7 +259,7 @@ Tout d'un trait, sans rien payer. Plusieurs demandes d'un coup : chacune avec le
+ 8. **Relis à voix haute dans ta tête, comme quelqu'un qui ne connaît rien au sujet** : chaque phrase se comprend du premier coup, chaque « il », « elle », « on lui » désigne quelqu'un de clair, la fin fait sourire ou répond à la question du début. Puis `outils/juge_clarte.py` (une histoire racontée) et `outils/ecriture.py`, jusqu'à ce qu'il n'y ait plus rien de grave.
+ 9. **Le prix** : `python3 outils/voix.py <dossier>`, puis `prix_voix` (nombre, en euros ; **0** pour une voix gratuite) et `caracteres`. La carte attend « Je paie la voix » (« Je fabrique la voix · gratuit »).
+ 
+-**Vidéo sans voix** (SMS à lire, `echappe`, `course`, `descente`, `illusion`, `decoupe`, `pixels`) : pas de prix ; `sans_voix` = true, puis enchaîne le travail de `monter` dans la même demande.
++**Vidéo sans voix** (SMS à lire, `echappe`, `course`, `descente`, `illusion`, `decoupe`, `pixels`, `combat`) : pas de prix ; `sans_voix` = true, puis enchaîne le travail de `monter` dans la même demande.
+ 
+ ## Demande `bande_annonce` : la mise en route de la chaîne
+ 
+diff --git a/fabrique-videos/kit/app/choix.js b/fabrique-videos/kit/app/choix.js
+index 97b3cd1e..593960b3 100644
+--- a/fabrique-videos/kit/app/choix.js
++++ b/fabrique-videos/kit/app/choix.js
+@@ -193,9 +193,10 @@ var CLAP_STYLES = [
+ 	['pixels', '🧩', 'Devine l’image en pixels', 'Une vraie photo découpée en carrés de plus en plus fins : trouve avant la fin, sans voix'],
+ 	['motion', '📐', 'Le graphique animé', 'Des formes, des mots et des chiffres qui bougent au rythme de la voix'],
+ 	['decryptage', '🗃', 'Le décryptage', 'Une règle ou un grand événement expliqué comme un dossier, en noir et or'],
+-	['mannequins', '🤍', 'Les personnages blancs', 'Une histoire de couple, de famille ou d’émotion, jouée par des personnages blancs, la nuit']];
++	['mannequins', '🤍', 'Les personnages blancs', 'Une histoire de couple, de famille ou d’émotion, jouée par des personnages blancs, la nuit'],
++	['combat', '⚔️', 'Le combat', 'Deux géants de lave, de glace, de marbre ou de foudre s’affrontent comme au cinéma, sans voix']];
+ // les styles qui n'ont PAS DE SUJET : de l'animation pure (une chaîne peut n'avoir que ceux-là, sans aucune thématique)
+-var CLAP_SANS_SUJET = ['illusion', 'echappe', 'course', 'descente', 'decoupe'];
++var CLAP_SANS_SUJET = ['illusion', 'echappe', 'course', 'descente', 'decoupe', 'combat'];
+ // pour chaque style, les sujets qui vont avec lui (les autres ne se marient jamais avec lui)
+ var CLAP_COMPAT = {
+ 	dessin: ['histoire', 'mysteres', 'peur', 'nostalgie', 'vies', 'antiquite', 'moyenage', 'batailles', 'crimes', 'science', 'espace', 'animaux', 'corps', 'volcans', 'oceans', 'dinos', 'plantes', 'pays', 'lois', 'langues', 'villes', 'lieux', 'metiers', 'pourquoi', 'cuisine', 'argent', 'psycho', 'couple', 'fabrique', 'compagnie', 'cinema', 'musique', 'jeuxvideo', 'sport', 'mode', 'art', 'livres', 'mythes', 'contes', 'techno', 'marques', 'internet', 'voitures', 'aviation', 'humour', 'sketchs', 'savais', 'records', 'etsi', 'explique', 'politique'],
+@@ -222,6 +223,7 @@ var CLAP_COMPAT = {
+ 	course: [],
+ 	descente: [],
+ 	decoupe: [],
++	combat: [],
+ 	fondhypnotique: ['histoire', 'mysteres', 'nostalgie', 'vies', 'antiquite', 'moyenage', 'batailles', 'crimes', 'science', 'espace', 'animaux', 'corps', 'volcans', 'oceans', 'dinos', 'plantes', 'pays', 'lois', 'langues', 'villes', 'lieux', 'metiers', 'pourquoi', 'cuisine', 'argent', 'psycho', 'couple', 'fabrique', 'compagnie', 'cinema', 'musique', 'jeuxvideo', 'sport', 'mode', 'art', 'livres', 'mythes', 'contes', 'techno', 'marques', 'internet', 'voitures', 'aviation', 'humour', 'savais', 'records'],
+ 	illusion: [],
+ 	intrus: ['animaux', 'oceans', 'dinos', 'plantes', 'cuisine', 'espace', 'pays', 'sport', 'nostalgie', 'techno', 'voitures', 'aviation', 'humour', 'villes', 'lieux', 'metiers', 'compagnie', 'musique', 'jeuxvideo', 'cinema', 'mode', 'art', 'contes', 'mythes', 'savais', 'astuces'],
+@@ -240,12 +242,19 @@ var CLAP_COMPAT = {
+ // les quatre anciennes thématiques (avant 2.34) étaient des formes : elles deviennent des styles préférés
+ var CLAP_ANCIENNES = {hypnotique: ['illusion', 'echappe'], jeux: ['emojis', 'preferes', 'quiz', 'vraifaux'], duels: ['duel', 'avantapres', 'chiffres'], competitions: ['course']};
+ 
++/** 3.37 : ce dont un combattant est fait (outils/physique/combat.py, MATIERES) */
++var CLAP_COMBATTANTS = {lave: 'La lave', marbre: 'Le marbre', glace: 'La glace', obsidienne: 'La pierre noire', bronze: 'Le bronze', or: 'L’or', fer: 'Le fer', jade: 'Le jade', ombre: 'L’ombre', eau: 'L’eau', sable: 'Le sable', foudre: 'La foudre'};
+ /** 3.34 : ce que le client peut choisir lui-même dans un style. Ce qu'il laisse libre, Clap le varie d'une vidéo à l'autre */
+ var CLAP_REGLAGES = {
+ 	descente: {
+ 		coureurs: {question: 'Qui court ?', choix: {cubes: 'Des cubes avec un visage', billes: 'Des billes de couleur', drapeaux: 'Des pays', fruits: 'Des fruits', animaux: 'Des animaux', prenoms: 'Des prénoms'}},
+ 		decor: {question: 'Dans quel décor ?', choix: {cahier: 'Un cahier d’école', neon: 'Un flipper', glace: 'Un glacier', lave: 'Un volcan', jungle: 'La jungle', bonbon: 'Une usine à bonbons', espace: 'L’espace', chantier: 'Un chantier'}},
+ 		regle: {question: 'Avec quelle règle ?', choix: {arrivee: 'Le premier en bas gagne', elimination: 'Le dernier disparaît à chaque barrière', dernier: 'Le dernier arrivé a perdu'}}
++	},
++	combat: {
++		un: {question: 'Qui attaque ?', choix: CLAP_COMBATTANTS},
++		deux: {question: 'Contre qui ?', choix: CLAP_COMBATTANTS},
++		lieux: {question: 'Où commence le combat ?', choix: {arene: 'Une arène antique', desert: 'Un désert de pierres', plage: 'Une plage au soleil couchant', plaine: 'Une grande plaine', aube: 'Des ruines au lever du soleil', crepuscule: 'Des aiguilles de pierre au crépuscule', orage: 'Des ruines sous l’orage', nuit: 'Un canyon sous les étoiles', sel: 'Une carrière', neige: 'Un champ de neige'}}
+ 	}
+ };
+ /** les réglages valables d'un style ({} : tout est laissé à Clap) ; null si le style n'en a pas */
+diff --git a/fabrique-videos/kit/app/contexte.mjs b/fabrique-videos/kit/app/contexte.mjs
+index 9c76374a..fdfcce62 100644
+--- a/fabrique-videos/kit/app/contexte.mjs
++++ b/fabrique-videos/kit/app/contexte.mjs
+@@ -5,7 +5,7 @@
+ 
+ /** les styles à images réelles (page.html : IMAGES_REELLES) : sans la clé Pixabay du client, Clap ne les propose pas */
+ export const AVEC_PIXABAY = ['reel', 'histoire_ecran', 'top', 'avantapres', 'expression', 'pov'];
+-const MUETS = new Set(['echappe', 'course', 'illusion', 'decoupe', 'pixels']);   // sans voix ni récit : la fiche du style dit tout
++const MUETS = new Set(['echappe', 'course', 'illusion', 'decoupe', 'pixels', 'combat']);   // sans voix ni récit : la fiche du style dit tout
+ /** les recettes que chaque demande utilise toujours ; les autres se demandent à l'outil « recette » */
+ export const PAR_DEMANDE = {
+ 	nouvelle_video: ['ecriture', 'accroche', 'juge-accroches', 'faits', 'calque', 'tons'],
+diff --git a/fabrique-videos/kit/app/page.html b/fabrique-videos/kit/app/page.html
+index ff8b781e..6d532a7c 100644
+--- a/fabrique-videos/kit/app/page.html
++++ b/fabrique-videos/kit/app/page.html
+@@ -2486,7 +2486,7 @@ function raisonSujet(id, styles = stylesChoisis()) {
+ }
+ const imageStyle = (id, emoji) => (IMAGE_STYLE.has(id) ? `<img src="/images/styles/${id}.jpg?2" alt="" width="240" height="427" loading="lazy" decoding="async">` : `<span class="plaque grande"><span style="font-size:40px">${h(emoji || '🎬')}</span></span>`);
+ /** 3.33 : les styles montrés d'abord (les plus parlants d'un coup d'œil), avec ceux déjà choisis ; les autres derrière « Voir les N styles » */
+-const STYLES_DEBUT = ['dessin', 'lepourquoi', 'quiz', 'vraifaux', 'dossier', 'motion', 'cheztoi', 'presentateur', 'mannequins', 'sms', 'peur', 'decoupe'];
++const STYLES_DEBUT = ['dessin', 'lepourquoi', 'quiz', 'combat', 'dossier', 'motion', 'cheztoi', 'presentateur', 'mannequins', 'sms', 'peur', 'decoupe'];
+ /** 3.34 : le style bouge sur sa carte (images/styles/<id>.mp4 : 4 secondes, sans le son). À la souris ou au clavier, la carte visée ; au doigt,
+  *  la rangée au milieu de l'écran. Rien ne se télécharge avant, tout s'arrête dès qu'on la quitte, et rien ne bouge si l'appareil le demande. */
+ function jouerBoucles(cartes) {
+diff --git a/fabrique-videos/kit/app/plateau.js b/fabrique-videos/kit/app/plateau.js
+index 73b1abca..4940614f 100644
+--- a/fabrique-videos/kit/app/plateau.js
++++ b/fabrique-videos/kit/app/plateau.js
+@@ -2,7 +2,7 @@
+ // Clap sur le téléphone (la même page) et le serveur (le serveur la charge avec new Function ; la page avec <script src="plateau.js">).
+ // Les six cases de la bande de film se déduisent de l'état réel de la vidéo, jamais d'un numéro d'étape écrit à la main.
+ var CLAP_ETAPES = ['Idée', 'Écrite', 'Voix', 'Montée', 'Contrôlée', 'Publiée'];
+-var CLAP_STYLES_SANS_VOIX = ['echappe', 'course', 'descente', 'illusion', 'decoupe', 'pixels'];
++var CLAP_STYLES_SANS_VOIX = ['echappe', 'course', 'descente', 'illusion', 'decoupe', 'pixels', 'combat'];
+ /** une vidéo sans voix (rien à payer) : SMS à lire, balle, course, illusion */
+ function clapSansVoix(v) { return !!v && (v.sans_voix === true || CLAP_STYLES_SANS_VOIX.indexOf(v.style) >= 0); }
+ /** la vidéo finale existe (pas un brouillon) */
+diff --git a/fabrique-videos/kit/app/serveur.mjs b/fabrique-videos/kit/app/serveur.mjs
+index 36209d08..0503a145 100644
+--- a/fabrique-videos/kit/app/serveur.mjs
++++ b/fabrique-videos/kit/app/serveur.mjs
+@@ -723,7 +723,7 @@ const A_LA_CARTE = {
+ };
+ // le relecteur ne fait aucune demande : ni le tableau, ni le plateau, ni l'argent
+ const SANS_DEMANDE = new Set(['controle']);
+-const STYLES_MUETS = new Set(['echappe', 'course', 'descente', 'illusion', 'decoupe', 'pixels', 'sms']);
++const STYLES_MUETS = new Set(['echappe', 'course', 'descente', 'illusion', 'decoupe', 'pixels', 'combat', 'sms']);
+ // les lignes du tableau des demandes (et les parties « Demande … ») dont une demande a aussi besoin (payer_voix enchaîne le travail de monter…)
+ const LIGNES_EN_PLUS = {refaire_debut: ['monter'], payer_voix: ['monter'], nouvelle_video: ['monter'], corriger: ['monter'], choisir_accroche: ['nouvelle_video'], polir_accroche: ['nouvelle_video', 'choisir_accroche'], traduire: ['nouvelle_video', 'payer_voix', 'monter'], refaire_programme: ['prolonger_programme']};
+ function consignesPour(C, type, style = null) {
+@@ -1512,6 +1512,7 @@ function outil(args, minutes = 15, poste = null) {
+ function consigneStyle(style, dv) {
+ 	if (style === 'illusion') return `Cette vidéo est une ILLUSION D'OPTIQUE (recettes/styles/illusion.md) : ni voix, ni sous-titres, ni fait à vérifier. Le texte affiché est dans ${dv}/phrases.txt (l'accroche, puis les phrases du défi et leurs temps) ; le sens du mouvement est « sens » dans ${dv}/reglages.json. Vérifie surtout que la première phrase du défi dit le bon sens (tableau de la recette), que le sujet se reconnaît, que rien n'est coupé, que chaque phrase se lit, et l'orthographe. Les points 1, 3 et la voix du point 5 ne s'appliquent pas.\n`;
+ 	if (style === 'decoupe') return `Cette vidéo est une DÉCOUPE SATISFAISANTE calculée par l'ordinateur (recettes/styles/decoupe.md) : ni voix, ni sous-titres, ni fait à vérifier ; les nombres de coupes et de morceaux viennent du calcul (${dv}/physique.json) et sont justes. Vérifie surtout que l'objet se reconnaît, que l'accroche et le mot de la fin se lisent sans faute, que rien n'est coupé ni vide, que les morceaux tombent et s'empilent à chaque manche, et que le titre de publication ne donne pas le nombre final de morceaux. Les points 1, 3 et la voix du point 5 ne s'appliquent pas.\n`;
++	if (style === 'combat') return `Cette vidéo est un COMBAT calculé par l'ordinateur (recettes/styles/combat.md) : ni voix, ni sous-titres, ni fait à vérifier ; l'histoire, les coups et le vainqueur viennent du calcul (${dv}/physique.json) et ne se discutent pas. Une image floue, blanche ou en noir et blanc au moment d'un choc est voulue. Vérifie surtout que les deux combattants se distinguent, que l'accroche, les deux noms et la question de la fin se lisent sans faute, que les noms ne sont ni ceux de personnages connus, ni ceux de vraies personnes, de pays, de peuples ou de religions, et que le vainqueur n'est écrit ni dans le titre, ni dans le texte TikTok. Les points 1, 3 et la voix du point 5 ne s'appliquent pas.\n`;
+ 	if (style === 'pixels') return `Cette vidéo est un « Devine l'image en pixels » calculé par l'ordinateur (recettes/styles/pixels.md) : ni voix, ni sous-titres ; les nombres de coupes et de pixels viennent du calcul (${dv}/physique.json, avec la réponse) et sont justes. Vérifie surtout que la photo est une vraie photo, sans personne, sans visage humain, sans marque, sans logo ni texte, que la réponse est juste et la seule possible, qu'on ne la reconnaît pas dès le début, que la photo nette apparaît à la fin avec la réponse écrite sans faute, et que ni le titre ni le texte TikTok ni la couverture ne donnent la réponse. Les points 1, 3 et la voix du point 5 ne s'appliquent pas.\n`;
+ 	if (style === 'mannequins') return `Pour « Les personnages blancs » (recettes/styles/mannequins.md) : chaque phrase se joue dans l'image au même moment (qui est là, son geste, qui regarde qui) ; une scène inventée ne donne aucun chiffre et ne dit jamais « selon la science » ni « les études » ; un fait sur nos émotions est vérifié dans deux sources sérieuses ; aucun conseil, aucun ordre, aucun diagnostic sur quelqu'un, aucune accusation d'un sexe contre l'autre ; rien de violent, rien d'intime, jamais le suicide ni l'automutilation : un seul de ces points est bloquant. Un texte ne cache jamais un visage.\n`;
+ 	if (style === 'decryptage') return `Pour ce « décryptage » (recettes/styles/decryptage.md) : un vrai visage n'est permis que pour une personne publique dans son rôle public, en vraie photo sous licence libre dont l'auteur et la licence sont écrits dans la source en bas de cette image ; une photo retouchée, inventée, déformée ou moquée, ou une personne qui n'est pas publique, est bloquante ; chaque image a sa source écrite en bas du cadre ; le texte officiel est recopié mot pour mot ; chaque citation a sa source et sa date ; chaque fait est vérifié dans deux sources sérieuses ; jamais un parti pris, même par un mot, et l'hémicycle ne montre jamais qui a voté quoi ; aucun texte coupé, qui sort de l'écran ou passe sous les sous-titres.\n`;
+@@ -3290,7 +3291,7 @@ const ECRITURE_EN_COURS = 'Clap écrit encore sur cette chaîne : le prix se cal
+ // ——— la musique composée : outils/musique.py écrit une musique neuve pour chaque vidéo (rendu.py la compose tout seul quand
+ // config.json dit "fichier": "composee") ; « Une autre musique » en compose une autre et remonte la vidéo, sans Claude ———
+ const MUSIQUE = path.join(RACINE, 'outils', 'musique.py');
+-const STYLES_SON_MELE = new Set(['echappe', 'course', 'descente', 'illusion', 'decoupe', 'pixels']);   // leur musique est mêlée au son calculé : elle ne se change pas
++const STYLES_SON_MELE = new Set(['echappe', 'course', 'descente', 'illusion', 'decoupe', 'pixels', 'combat']);   // leur musique est mêlée au son calculé : elle ne se change pas
+ const maVoixEnCours = new Map(); const maVoixArretee = new Set();   // compte -> processus de « Ma propre voix » (2.94 : « en_cours » sans processus = coupé)
+ const musiquesEnCours = new Map();   // `${compte}/${video}` -> {depuis, ambiance}
+ // 3.33 : les ambiances des musiques composées, les mêmes que outils/musique.py --liste (un test le vérifie). Avant, la première page affichée
+diff --git a/fabrique-videos/kit/moteur/src/formats/index.ts b/fabrique-videos/kit/moteur/src/formats/index.ts
+index ccb7949d..b84900aa 100644
+--- a/fabrique-videos/kit/moteur/src/formats/index.ts
++++ b/fabrique-videos/kit/moteur/src/formats/index.ts
+@@ -38,6 +38,7 @@ export * from './anatomie';
+ export * from './motion';
+ // 3.36 : les personnages blancs, dans la pénombre
+ export * from './mannequins';
++export * from './combat';
+ // 3.34 : les objets en relief, les vraies planètes et le vrai ciel, pour tous les styles
+ export {Emo, Debout, Relief, TitreRelief} from '../relief';
+ export {Bille, Chapelet, FormeRelief, NombreRelief, PlaqueDerriere, TraitRelief} from '../formes';
+diff --git a/fabrique-videos/kit/moteur/src/vie.tsx b/fabrique-videos/kit/moteur/src/vie.tsx
+index f76e93b6..0397906a 100644
+--- a/fabrique-videos/kit/moteur/src/vie.tsx
++++ b/fabrique-videos/kit/moteur/src/vie.tsx
+@@ -60,7 +60,7 @@ export {OBJETS} from './univers';
+ export type Lien = {t: number; genre: Passage; sens: number};
+ /** ces styles ont leurs propres passages (la caméra du dessin animé, la page tournée, la carte qui vole), un titre qui ne bouge pas,
+  *  ou une image calculée : le film n'y ajoute rien */
+-const SANS_PASSAGE = new Set(['dessin', 'motion', 'dessinvie', 'chaquepays', 'cheztoi', 'dossier', 'lepourquoi', 'illusion', 'echappe', 'course', 'descente', 'decoupe', 'pixels', 'fondhypnotique', 'objets', 'miniserie', 'presentateur', 'corps3d', 'decryptage', 'mannequins']);
++const SANS_PASSAGE = new Set(['dessin', 'motion', 'dessinvie', 'chaquepays', 'cheztoi', 'dossier', 'lepourquoi', 'illusion', 'echappe', 'course', 'descente', 'decoupe', 'pixels', 'fondhypnotique', 'objets', 'miniserie', 'presentateur', 'corps3d', 'decryptage', 'mannequins', 'combat']);
+ /** ceux-ci gardent leur titre immobile d'un plan à l'autre : seule la signature passe, aux fins de phrase ; entre-temps, c'est leur dessin qui glisse (useArrivee) */
+ const SIGNATURE_SEULE = new Set(['astuce', 'etsi', 'peur', 'bonhommes']);
+ /** la matière qui va avec le style, quel que soit le sujet : la fumée pour ce qui fait peur, la page du cahier pour les bonshommes,
+diff --git a/fabrique-videos/kit/outils/comptes.py b/fabrique-videos/kit/outils/comptes.py
+index cdad0e7d..3a510498 100644
+--- a/fabrique-videos/kit/outils/comptes.py
++++ b/fabrique-videos/kit/outils/comptes.py
+@@ -118,7 +118,7 @@ def reparer_encodage():
+ # décisions (la voix, la publication). Rien n'est perdu : chaque vidéo retombe sur la bonne case du plateau, et ce qui
+ # attendait un clic de l'ancien parcours est confié à Clap (sans rien dépenser : une voix ne se paie qu'après accord).
+ VERSION_ETAT = 2
+-SANS_VOIX = ('echappe', 'course', 'descente', 'illusion', 'decoupe', 'pixels')
++SANS_VOIX = ('echappe', 'course', 'descente', 'illusion', 'decoupe', 'pixels', 'combat')
+ ANCIENS_MISE_EN_ROUTE = ('chaine_existe', 'garder_nom', 'autres_noms', 'proposer_voix', 'garder_voix', 'pilote_jour')
+ 
+ def prix_nombre(p):
+diff --git a/fabrique-videos/kit/outils/ecriture.py b/fabrique-videos/kit/outils/ecriture.py
+index be80dcd0..8353c7cd 100644
+--- a/fabrique-videos/kit/outils/ecriture.py
++++ b/fabrique-videos/kit/outils/ecriture.py
+@@ -34,7 +34,7 @@ LONGUEUR = {'tres_courte': (270, 450), 'courte': (360, 630), 'moyenne': (810, 13
+ DUREES_CONTROLE = {'tres_courte': (12, 30), 'courte': (17, 40), 'moyenne': (40, 82), 'longue': (80, 185),
+                    'min3': (110, 190), 'min4': (170, 250), 'min5': (230, 310)}
+ FIN_ET_MARGE = (1.5, 2.5 + 1.0)   # la fin après le dernier mot (outils/rendu.py), plus une seconde de marge en haut
+-SANS_VOIX = ('echappe', 'course', 'descente', 'illusion', 'decoupe', 'pixels')   # rien à lire : pas de relecture avant la voix
++SANS_VOIX = ('echappe', 'course', 'descente', 'illusion', 'decoupe', 'pixels', 'combat')   # rien à lire : pas de relecture avant la voix
+ DANGER = re.compile(r"(?i)\b(eau de javel|javel|ammoniaque|chlore|soude caustique|prise [ée]lectrique|fuite de gaz|bouteille de gaz|"
+                     r"vinaigre et (du )?bicarbonate dans une bouteille ferm[ée]e|m[ée]langer? (des|deux) produits)\b")
+ NOM_DUREE = {'tres_courte': '15 à 25 s', 'courte': '20 à 35 s', 'moyenne': '45 à 75 s', 'longue': '1 min 30 à 2 min',
+diff --git a/fabrique-videos/kit/outils/juge_accroches.py b/fabrique-videos/kit/outils/juge_accroches.py
+index 0f8161bc..1d43de84 100644
+--- a/fabrique-videos/kit/outils/juge_accroches.py
++++ b/fabrique-videos/kit/outils/juge_accroches.py
+@@ -24,7 +24,7 @@ LEVIERS = ('curiosite', 'orgueil', 'toi', 'renversement', 'impossible', 'enjeu',
+ # 3.18, règle du propriétaire (« je te parle pas de phrase mais plutôt de sentiment, quel sentiment fait que les gens
+ # s'arrêtent ») : chaque accroche dit le sentiment qu'elle donne à la première seconde (recettes/juge-accroches.md, 1)
+ SENTIMENTS = ('menti', 'moi', 'la_fin', 'envie', 'boulette', 'sourire', 'defi', 'camp', 'frisson', 'fascination')
+-SANS_VOIX = ('echappe', 'course', 'descente', 'illusion', 'decoupe', 'pixels')
++SANS_VOIX = ('echappe', 'course', 'descente', 'illusion', 'decoupe', 'pixels', 'combat')
+ NOTE_MIN = 8
+ CHAMPS = ('texte', 'ecran', 'image', 'verrou', 'levier')
+ 
+diff --git a/fabrique-videos/kit/outils/juge_debut.py b/fabrique-videos/kit/outils/juge_debut.py
+index ef95c8ad..22519de2 100644
+--- a/fabrique-videos/kit/outils/juge_debut.py
++++ b/fabrique-videos/kit/outils/juge_debut.py
+@@ -364,7 +364,7 @@ def accroche_choisie(v):
+     return A[i] if isinstance(i, int) and 0 <= i < len(A) and isinstance(A[i], dict) else {}
+ 
+ def est_sans_voix(v):
+-    return bool(v.get('sans_voix')) or (v.get('style') in ('echappe', 'course', 'descente', 'illusion', 'decoupe', 'pixels'))
++    return bool(v.get('sans_voix')) or (v.get('style') in ('echappe', 'course', 'descente', 'illusion', 'decoupe', 'pixels', 'combat'))
+ 
+ def promesse(v, d):
+     """ce que la vidéo veut faire comprendre : l'accroche choisie, le texte à l'écran, la fin écrite avant (accroches.json)"""
+diff --git a/fabrique-videos/kit/outils/objets.py b/fabrique-videos/kit/outils/objets.py
+index 2fe54ff9..e4deaec2 100644
+--- a/fabrique-videos/kit/outils/objets.py
++++ b/fabrique-videos/kit/outils/objets.py
+@@ -52,7 +52,7 @@ FAMILLES = {'pieces': 'piece', 'decors': 'decor', 'eaux': 'eau', 'salles': 'sall
+ VRAIES_IMAGES = {**{s: 'ce style montre de vraies images : outils/medias.py (recettes/images-reelles.md)' for s in ('reel', 'pov', 'histoire_ecran', 'avantapres')},
+     **{s: 'ce style ne montre que de vraies choses détourées : outils/autocollant.py (voir sa fiche)' for s in ('chaquepays', 'cheztoi', 'dossier', 'decryptage')},
+     'mannequins': 'ce style a ses propres lieux et ses propres gestes : la liste est dans sa fiche',
+-    **{s: 'ce style calcule toutes ses images lui-même : rien à chercher' for s in ('echappe', 'course', 'descente', 'illusion', 'decoupe', 'pixels', 'fondhypnotique')}}
++    **{s: 'ce style calcule toutes ses images lui-même : rien à chercher' for s in ('echappe', 'course', 'descente', 'illusion', 'decoupe', 'pixels', 'combat', 'fondhypnotique')}}
+ SCULPTES = {'dessin', 'miniserie', 'bonhommes', 'lepourquoi', 'dessinvie'}   # ce qui n'existe pas s'y dessine, et prend le même volume que le reste
+ VIDES = {'de', 'du', 'des', 'la', 'le', 'les', 'un', 'une', 'a', 'au', 'aux', 'en', 'd', 'l', 'et', 'pour', 'avec', 'sur', 'dans', 'qui', 'son', 'sa', 'ses', 'mon', 'ma', 'ce', 'cette'}
+ # ce qui ne change pas l'objet : « un vieux phare » se cherche à « phare » quand rien ne porte le nom entier
+diff --git a/fabrique-videos/kit/outils/physique/tiktok.py b/fabrique-videos/kit/outils/physique/tiktok.py
+index 8598f790..debe5205 100644
+--- a/fabrique-videos/kit/outils/physique/tiktok.py
++++ b/fabrique-videos/kit/outils/physique/tiktok.py
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-"""La version TikTok d'une vidéo physique (echappe, course, descente) : la même image, sans la musique ni les notes calculées,
++"""La version TikTok d'une vidéo physique (echappe, course, descente, combat) : la même image, sans la musique ni les notes calculées,
+ pour y poser dans l'appli le son conseillé (recettes/musique-tiktok.md). Rapide : l'image n'est pas refaite.
+ 
+     python3 outils/physique/tiktok.py <dossier_video>
+diff --git a/fabrique-videos/kit/outils/profils_debut.py b/fabrique-videos/kit/outils/profils_debut.py
+index 9dbee74c..fd0790bb 100644
+--- a/fabrique-videos/kit/outils/profils_debut.py
++++ b/fabrique-videos/kit/outils/profils_debut.py
+@@ -57,6 +57,7 @@ PROFILS = {
+     'chaquepays': P('La première comparaison, sur un globe lisible, le titre fixe en haut', 'Garder l’échelle, l’unité et la période', 'comprendre', 'explication'),
+     'cheztoi': P('Un repère familier et une échelle, la chose déjà posée dessus', 'Distinguer la simulation de la situation réelle', 'comprendre', 'explication'),
+     'dossier': P('Une pièce vérifiée qui pose une question', 'Séparer ce qu’on a vu, ce qu’on suppose et ce qu’on ignore', 'suivre', 'histoire'),
++    'combat': P('Le premier combattant fonce déjà vers nous, la question en gros', 'Son poing arrêté d’un seul doigt, avant 2 s', 'choisir', 'animation', False, 0.5),
+     'decoupe': P('Le contact imminent, la matière déjà visible', 'Un geste continu, un son qui tombe pile', 'voir', 'animation', False, 0.5),
+     'lepourquoi': P('Le phénomène réel en gros plan, la question écrite en haut', 'Sa cause, puis le retour au détail du départ', 'comprendre', 'explication'),
+     'mannequins': P('Les deux personnages déjà dans la situation, et ce qui cloche se voit sans la voix', 'Le petit moment où tout a commencé, dans un autre lieu', 'suivre', 'histoire', False, 1.5),
+diff --git a/fabrique-videos/kit/outils/relances.py b/fabrique-videos/kit/outils/relances.py
+index 416d9add..5d3d8bbf 100644
+--- a/fabrique-videos/kit/outils/relances.py
++++ b/fabrique-videos/kit/outils/relances.py
+@@ -22,7 +22,7 @@ from systeme import lire_texte
+ 
+ TYPES = ('question', 'sauf_que', 'chiffre', 'retournement', 'revelation', 'rebondissement', 'danger', 'toi', 'element')
+ GROS = ('retournement', 'revelation', 'rebondissement')
+-SANS = ('echappe', 'course', 'descente', 'illusion', 'decoupe', 'pixels')   # sans voix, calculés : leur rythme vient des manches et des événements calculés
++SANS = ('echappe', 'course', 'descente', 'illusion', 'decoupe', 'pixels', 'combat')   # sans voix, calculés : leur rythme vient des manches et des événements calculés
+ DATE = '2026-12-10'   # les vidéos créées avant ne sont pas bloquées (elles n'avaient pas cette règle)
+ PAR_SECONDE = 18
+ VIDES = set('''le la les un une des de du d l à au aux et ou mais donc or ni car que qui quoi dont où ce cet cette ces son sa ses
+diff --git a/fabrique-videos/kit/outils/rendu.py b/fabrique-videos/kit/outils/rendu.py
+index d0d1f060..bd687bc4 100644
+--- a/fabrique-videos/kit/outils/rendu.py
++++ b/fabrique-videos/kit/outils/rendu.py
+@@ -110,7 +110,7 @@ def bruitages_justes(D, cfg):
+     except Exception as x: print(f'⚠️ config.json non mis à jour ({x}) : le rendu prend quand même les bons sons.')
+     return cfg
+ 
+-CALCULES = ('echappe', 'course', 'descente', 'decoupe', 'pixels')
++CALCULES = ('echappe', 'course', 'descente', 'decoupe', 'pixels', 'combat')
+ 
+ def calcul_juste(D, cfg):
+     """3.25 : une vidéo calculée (outils/physique/) dure exactement ce que dure son calcul (physique.json) ; une durée écrite à
+diff --git a/fabrique-videos/kit/outils/verifier.py b/fabrique-videos/kit/outils/verifier.py
+index 5119fc69..000b4a63 100644
+--- a/fabrique-videos/kit/outils/verifier.py
++++ b/fabrique-videos/kit/outils/verifier.py
+@@ -34,7 +34,7 @@ DUREES_AVANT_317 = {'courte': (25, 52)}
+ DUREE_ILLUSION = (18, 55)   # 3.33 : une illusion dure ce que durent ses 5 à 7 phrases (environ 25 à 50 s), quelle que soit la durée choisie
+ PREMIERE_SOMBRE = ('peur',)   # 3.21 : styles dont la première image peut être sombre (on doit y voir quelque chose)
+ LONGUES = ('min4', 'min5')   # plus de 3 minutes, choisies par l'utilisateur : une vidéo normale sur YouTube, pas un Short
+-SANS_VOIX = ('echappe', 'course', 'descente', 'illusion', 'decoupe', 'pixels')   # styles toujours sans voix (rien à lire : pas de contrôle de voix ni d'écriture)
++SANS_VOIX = ('echappe', 'course', 'descente', 'illusion', 'decoupe', 'pixels', 'combat')   # styles toujours sans voix (rien à lire : pas de contrôle de voix ni d'écriture)
+ JEUX = ('quiz', 'vraifaux', 'emojis', 'preferes', 'duel', 'intrus')
+ # les styles qui expliquent (recettes/accroche.md, « Deux ouvertures ») : ils disent leur sujet avec son vrai nom dès la première phrase
+ EXPLICATIONS = PD.styles_ouverture('explication')
+@@ -809,7 +809,7 @@ def verifier_style(c, v, d, style, P):
+         P.append({'gravite': 'a_regarder', 'quoi': f'style {style} : "sousTitresTaille": "petit" conseillé dans config.json (le centre de l’écran est déjà occupé)'})
+     attendu = {'bonhommes': 'PlanBh', 'astuce': 'PlanAstuce', 'etsi': 'PlanEtsi', 'peur': 'PlanPeur', 'emojis': 'Devinette',
+                'preferes': 'Dilemme', 'duel': 'Duel', 'echappe': 'Echappe', 'course': 'Course', 'descente': 'Descente', 'decoupe': 'Decoupe', 'pixels': 'Pixels', 'presentateur': 'PlanPresentateur',
+-               'intrus': '(?:GrilleIntrus|Differences)', 'objets': 'PlanObjet', 'dessinvie': 'PageDv', 'miniserie': 'Generique', 'lepourquoi': 'PlanQuotidien', 'motion': 'PlanMotion', 'decryptage': 'PlanDecryptage', 'mannequins': 'PlanMannequins'}.get(style)
++               'intrus': '(?:GrilleIntrus|Differences)', 'objets': 'PlanObjet', 'dessinvie': 'PageDv', 'miniserie': 'Generique', 'lepourquoi': 'PlanQuotidien', 'motion': 'PlanMotion', 'decryptage': 'PlanDecryptage', 'mannequins': 'PlanMannequins', 'combat': 'Combat'}.get(style)
+     # le présentateur ne sert qu'à son style
+     if style != 'presentateur' and plans and re.search(r'<(PlanPresentateur|Personnage)\b|personnage/dessin', plans):
+         P.append({'gravite': 'bloquant', 'quoi': f'le présentateur est dans une vidéo du style « {style} » : il ne sert qu’au style « Le présentateur » ; retire-le (la mascotte de la chaîne reste possible)'})
+@@ -883,8 +883,8 @@ def verifier_style(c, v, d, style, P):
+         pc = [x for x in textes_visibles(plans) + [texte] if re.search(r'\d+\s*(%|pour ?cent)', CHANCE.sub('', x))]
+         if pc: P.append({'gravite': 'a_corriger' if style == 'preferes' else 'a_regarder', 'quoi': 'un pourcentage est écrit ou dit : jamais de pourcentage de votes ; ailleurs, seulement s’il vient d’une vraie source citée' + (f' (« {pc[0][:60]} »)' if pc[0] is not texte else '')})
+     # les formats calculés par l'ordinateur (outils/physique/) : les données du calcul, la durée, le registre de la chaîne
+-    if style in ('echappe', 'course', 'descente', 'fondhypnotique', 'decoupe', 'pixels'):
+-        nom = {'echappe': 'echappe', 'course': 'course', 'descente': 'descente', 'fondhypnotique': 'fond', 'decoupe': 'decoupe', 'pixels': 'pixels'}[style]
++    if style in ('echappe', 'course', 'descente', 'fondhypnotique', 'decoupe', 'pixels', 'combat'):
++        nom = {'echappe': 'echappe', 'course': 'course', 'descente': 'descente', 'fondhypnotique': 'fond', 'decoupe': 'decoupe', 'pixels': 'pixels', 'combat': 'combat'}[style]
+         ph, md = lire_json(d / 'physique.json'), lire_json(d / 'medias' / f'{nom}.json')
+         if md is None or (style != 'fondhypnotique' and ph is None):
+             P.append({'gravite': 'bloquant', 'quoi': f'le calcul manque (medias/{nom}.json ou physique.json) : relance outils/physique/{nom}.py, sinon l’écran est vide'})
+@@ -916,6 +916,15 @@ def verifier_style(c, v, d, style, P):
+         pub = textes_de(v)
+         if n and any(re.search(rf'\b{n}\b|\b{n // 1000}[  .]{n % 1000:03d}\b', str(pub.get(k, ''))) for k in ('titre', 'tiktok')):
+             P.append({'gravite': 'a_corriger', 'quoi': f'le nombre final de morceaux ({n}) est écrit dans le titre ou le texte TikTok : il n’y a plus rien à deviner'})
++    # le combat : celui qui gagne ne se dit pas avant la fin (titre, texte TikTok), et les deux noms restent ceux de choses, jamais de gens
++    if style == 'combat':
++        ph = lire_json(d / 'physique.json', {}) or {}; noms = [str(x) for x in ph.get('noms') or []]; pub = textes_de(v); nu = lambda s: re.sub(r"(?i)^(le |la |les |l['’])", '', s.strip()).lower()
++        if len(noms) == 2 and ph.get('gagnant') in ('un', 'deux'):
++            gagne, perd = (noms if ph['gagnant'] == 'un' else noms[::-1]); dit = lambda t: nu(gagne) in t.lower() and re.search(r'(?i)\b(gagne|l.emporte|a gagné|vainqueur|détruit|écrase|bat)\b', t)
++            if any(dit(t) or (nu(gagne) in t.lower()) != (nu(perd) in t.lower()) for t in (str(pub.get(k, '')) for k in ('titre', 'tiktok')) if t):
++                P.append({'gravite': 'a_corriger', 'quoi': f'le titre ou le texte TikTok laisse deviner qui gagne (« {gagne} ») : cite les deux combattants et pose la question'})
++        if ph.get('fin_combat') and float(cfg.get('couverture', 0)) >= float(ph['fin_combat']):
++            P.append({'gravite': 'a_corriger', 'quoi': 'la couverture est prise après la chute : elle montrerait qui a gagné'})
+     # devine l'image en pixels : la réponse ne se dit pas avant la fin (titre, texte TikTok), et la couverture est prise avant elle
+     if style == 'pixels':
+         ph = lire_json(d / 'physique.json', {}) or {}
+@@ -1043,7 +1052,7 @@ def main():
+                   "n’est pas en cause, ne refais pas le rendu pour ça : lance outils/moteur.py --reparer, puis relance outils/verifier.py"})
+         return ecrire_resultat(d, V, 0.0, P, [])
+     voulu = v.get('duree') or e.get('duree_videos')
+-    if style in ('decoupe', 'pixels', 'course', 'descente', 'echappe'): voulu = (lire_json(d / 'physique.json', {}) or {}).get('palier') or voulu   # une vidéo calculée : le palier du calcul (au plus « moyenne »)
++    if style in ('decoupe', 'pixels', 'course', 'descente', 'echappe', 'combat'): voulu = (lire_json(d / 'physique.json', {}) or {}).get('palier') or voulu   # une vidéo calculée : le palier du calcul (au plus « moyenne »)
+     bornes = DUREES_AVANT_317.get(voulu) if str(v.get('cree') or '') < DATE_317 and voulu in DUREES_AVANT_317 else DUREES.get(voulu)
+     if style == 'illusion':
+         bornes = None
+diff --git a/fabrique-videos/kit/recettes/categories.md b/fabrique-videos/kit/recettes/categories.md
+index fc5457fc..67f6265a 100644
+--- a/fabrique-videos/kit/recettes/categories.md
++++ b/fabrique-videos/kit/recettes/categories.md
+@@ -2,7 +2,7 @@
+ 
+ Le client choisit ses sujets (`categories` dans l'état du compte ; la page les appelle « thématiques ») et son ton (`ton_chaine`). Un **sujet** dit de quoi parle la vidéo ; sa forme, c'est le **style** (`recettes/styles.md`).
+ 
+-- **Tout ce que tu proposes reste dans ses sujets**, en les alternant : noms de chaîne, idées, programme, tendances. Chaque idée et chaque entrée du programme porte sa `categorie` (l'identifiant ci-dessous ; null pour `illusion`, `echappe`, `course` et `decoupe`, qui n'ont pas de sujet) et un style qui va avec elle.
++- **Tout ce que tu proposes reste dans ses sujets**, en les alternant : noms de chaîne, idées, programme, tendances. Chaque idée et chaque entrée du programme porte sa `categorie` (l'identifiant ci-dessous ; null pour `illusion`, `echappe`, `course`, `descente`, `decoupe` et `combat`, qui n'ont pas de sujet) et un style qui va avec elle.
+ - Une chaîne choisit ses sujets, **8 au plus**. Sans sujet choisi : un mélange varié, et dis-lui en une phrase qu'il peut les choisir dans Coulisses › Ta chaîne.
+ - **Un seul sujet t'intéresse ?** `recettes/categories/<sujet>.md` donne sa ligne, où chercher sa pépite et sa règle (`recettes/categories/libre.md` pour un sujet libre).
+ 
+diff --git a/fabrique-videos/kit/recettes/formats.md b/fabrique-videos/kit/recettes/formats.md
+index 51c10dba..8ebbad2b 100644
+--- a/fabrique-videos/kit/recettes/formats.md
++++ b/fabrique-videos/kit/recettes/formats.md
+@@ -10,7 +10,7 @@ Le `format` dit en 2 à 4 mots **comment c'est raconté** ; le `style` dit à qu
+ | Pourquoi… | une question que tout le monde se pose, même gênante, et sa réponse vérifiée ; l'image suggère sans montrer | `lepourquoi`, `motion`, `dessin`, `bonhommes` |
+ | Scène vécue | un moment de la vie à deux, en famille ou au travail, que tout le monde reconnaît, raconté par ses gestes ; personne n'a tort, aucun conseil | `mannequins`, `sms`, `pov` |
+ | Jeu | le spectateur joue avant d'avoir la réponse | `quiz`, `vraifaux`, `emojis`, `intrus`, `pixels`, `preferes`, `illusion` |
+-| Classement, face-à-face | on attend le numéro 1 ou le vainqueur | `top`, `duel`, `chiffres`, `course` |
++| Classement, face-à-face | on attend le numéro 1 ou le vainqueur | `top`, `duel`, `chiffres`, `course`, `combat` |
+ | Tour du monde | un pays, un lieu après l'autre | `chaquepays`, `carte` |
+ | Sketch | une scène de tous les jours qui dérape | `sms`, `miniserie`, `expression`, `pov` |
+ | Astuce | un geste utile, montré | `astuce`, `avantapres` |
+diff --git a/fabrique-videos/kit/recettes/styles.md b/fabrique-videos/kit/recettes/styles.md
+index e682d85f..6c1b0c2c 100644
+--- a/fabrique-videos/kit/recettes/styles.md
++++ b/fabrique-videos/kit/recettes/styles.md
+@@ -46,6 +46,7 @@ Le client a choisi des `styles` : propose surtout ceux-là, en les alternant (ja
+ | `motion` | 📐 Le graphique animé | des formes, des mots, des chiffres et des graphiques qui bougent au rythme de la voix |  |
+ | `decryptage` | 🗃️ Le décryptage | une règle, une institution ou un grand événement expliqué comme un dossier, en noir et or : marbre, laiton, papier officiel, vrais bâtiments vus du ciel | images d'archives libres ; `outils/lieu.py` |
+ | `mannequins` | 🤍 Les personnages blancs | une histoire de couple, de famille ou d'émotion jouée par des personnages tout blancs et lisses, la nuit, dans des lieux éclairés par une seule lampe | sous-titres dessinés par le style ; jamais un conseil ni un diagnostic |
++| `combat` | ⚔️ Le combat | deux géants de matière vivante (lave, glace, marbre, foudre…) s'affrontent comme au cinéma : coups, transformations, rayons, planète qui se fissure | **sans voix**, sans sujet, calculé ; 12 combattants, 8 lieux |
+ 
+ « Clé Pixabay » : sans la clé du client (gratuite, Coulisses › Argent et clés), ne propose pas ce style et dis-lui en une phrase où la coller. Les jeux partagent `recettes/jeux.md` ; les styles à vraies images, `recettes/images-reelles.md`.
+ 
+@@ -78,6 +79,7 @@ Le client a choisi des `styles` : propose surtout ceux-là, en les alternant (ja
+ | `course` | **aucun** (pas besoin de thématique) |
+ | `descente` | **aucun** (pas besoin de thématique) |
+ | `decoupe` | **aucun** (pas besoin de thématique) |
++| `combat` | **aucun** (pas besoin de thématique) ; les deux noms peuvent parler de la chaîne (« Le réveil » contre « Le sommeil ») |
+ | `fondhypnotique` | `histoire`, `mysteres`, `nostalgie`, `vies`, `antiquite`, `moyenage`, `batailles`, `crimes`, `science`, `espace`, `animaux`, `corps`, `volcans`, `oceans`, `dinos`, `plantes`, `pays`, `lois`, `langues`, `villes`, `lieux`, `metiers`, `pourquoi`, `cuisine`, `argent`, `psycho`, `couple`, `fabrique`, `compagnie`, `cinema`, `musique`, `jeuxvideo`, `sport`, `mode`, `art`, `livres`, `mythes`, `contes`, `techno`, `marques`, `internet`, `voitures`, `aviation`, `humour`, `savais`, `records` |
+ | `illusion` | **aucun** (pas besoin de thématique) |
+ | `presentateur` | `histoire`, `nostalgie`, `vies`, `antiquite`, `moyenage`, `batailles`, `crimes`, `science`, `espace`, `animaux`, `corps`, `volcans`, `oceans`, `dinos`, `plantes`, `pays`, `lois`, `langues`, `villes`, `lieux`, `metiers`, `pourquoi`, `cuisine`, `argent`, `psycho`, `couple`, `fabrique`, `compagnie`, `cinema`, `musique`, `jeuxvideo`, `sport`, `mode`, `art`, `livres`, `mythes`, `contes`, `techno`, `marques`, `internet`, `voitures`, `aviation`, `humour`, `savais`, `records`, `etsi`, `explique`, `astuces`, `politique` (sans prendre parti) |
+@@ -96,7 +98,7 @@ Le client a choisi des `styles` : propose surtout ceux-là, en les alternant (ja
+ 
+ ## Quand ça ne va pas ensemble
+ 
+-- **Les styles sans sujet** (`illusion`, `echappe`, `course`, `descente`, `decoupe`) : de l'animation pure, `categorie` = null. Ne leur cherche **jamais** de thématique : aucune histoire, aucune explication, juste l'animation et une accroche courte à l'écran. Une chaîne peut n'avoir que ces styles-là : son thème est alors la forme (« Illusions et défis pour les yeux », « Courses de billes »), et ses idées sont des défis, des règles, des équipes.
++- **Les styles sans sujet** (`illusion`, `echappe`, `course`, `descente`, `decoupe`, `combat`) : de l'animation pure, `categorie` = null. Ne leur cherche **jamais** de thématique : aucune histoire, aucune explication, juste l'animation et une accroche courte à l'écran. Une chaîne peut n'avoir que ces styles-là : son thème est alors la forme (« Illusions et défis pour les yeux », « Courses de billes »), et ses idées sont des défis, des règles, des équipes.
+ - **Le client a des styles qui ne vont avec aucun de ses sujets** (il l'a vu sur la page) : ne les marie pas. Prends chaque sujet avec un style qui lui va.
+ - **Une demande impose un style et un sujet qui ne vont pas ensemble** : garde le style (c'est la forme qu'il a voulue), prends un sujet qui va avec lui (aucun pour un style sans sujet) et dis-le en une phrase dans le mot de fin.
+ - **Œuvres protégées** (`cinema`, `musique`, `jeuxvideo`, `livres`) : jamais un style en images réelles ; dans `top`, `preferes`, `duel` et `fondhypnotique`, seulement des émojis ou des dessins, jamais une image tirée de l'œuvre.
+diff --git a/tests/clap-318-lepourquoi.test.ts b/tests/clap-318-lepourquoi.test.ts
+index b526e5e5..bd0aaf37 100644
+--- a/tests/clap-318-lepourquoi.test.ts
++++ b/tests/clap-318-lepourquoi.test.ts
+@@ -54,7 +54,7 @@ describe("le style « Le pourquoi du quotidien »", () => {
+     expect(lire("outils/juge_clarte.py")).toMatch(/RACONTES = \(.*'lepourquoi'/);
+     expect(lire("app/serveur.mjs")).toContain("if (style === 'lepourquoi') return `Pour ");
+     const c = lire("CLAUDE.md");
+-    expect(c).toMatch(/chaquepays, cheztoi, dossier, decoupe, lepourquoi(, pixels)?(, motion)?(, decryptage)?(, mannequins)?\)/);
++    expect(c).toMatch(/chaquepays, cheztoi, dossier, decoupe, lepourquoi(, pixels)?(, motion)?(, decryptage)?(, mannequins)?, combat\)/);
+     expect(c).toContain("**Le pourquoi du quotidien** (`lepourquoi`)");
+     expect(c).toContain("**jamais un conseil de santé ni un remède**");
+   });
+diff --git a/tests/clap-318-pixels.test.ts b/tests/clap-318-pixels.test.ts
+index 7f46e142..0028d858 100644
+--- a/tests/clap-318-pixels.test.ts
++++ b/tests/clap-318-pixels.test.ts
+@@ -37,15 +37,15 @@ describe("le style « Devine l'image en pixels »", () => {
+     expect((lire("recettes/styles.md").match(/^\| `pixels` \|/gm) || []).length).toBe(2);
+   });
+   it("est sans voix partout (page, serveur, outils, consignes)", () => {
+-    expect(lire("app/plateau.js")).toMatch(/CLAP_STYLES_SANS_VOIX = \[.*'pixels'\]/);
+-    expect(lire("app/serveur.mjs")).toMatch(/STYLES_SON_MELE = new Set\(\[.*'pixels'\]\)/);
++    expect(lire("app/plateau.js")).toMatch(/CLAP_STYLES_SANS_VOIX = \[.*'pixels', 'combat'\]/);
++    expect(lire("app/serveur.mjs")).toMatch(/STYLES_SON_MELE = new Set\(\[.*'pixels', 'combat'\]\)/);
+     for (const f of ["outils/comptes.py", "outils/verifier.py", "outils/ecriture.py", "outils/juge_accroches.py", "outils/relances.py"])
+-      expect(lire(f), f).toContain("'decoupe', 'pixels')");
++      expect(lire(f), f).toContain("'decoupe', 'pixels', 'combat')");
+     expect(lire("app/serveur.mjs")).toContain("if (style === 'pixels') return `Cette vidéo est un « Devine l'image en pixels »");
+     const c = lire("CLAUDE.md");
+     expect(c).toContain("**Devine l'image en pixels** (`pixels`)");
+     expect(c).toContain("**jamais une personne, un visage humain, une marque, un logo ni une œuvre protégée**");
+-    expect(c).toContain("**Les styles sans voix** (`echappe`, `course`, `descente`, `illusion`, `decoupe`, `pixels`)");
++    expect(c).toContain("**Les styles sans voix** (`echappe`, `course`, `descente`, `illusion`, `decoupe`, `pixels`, `combat`)");
+     expect(lire("recettes/styles/pixels.md")).toContain("## Le début");   // 3.33 : son début est dans sa fiche
+   });
+   it("le calcul : chaque coup coupe UNE bande en deux, en avançant sur le bloc, de 1 à 16 384 carrés en 254 coups", () => {
+diff --git a/tests/clap-325-reparations.test.ts b/tests/clap-325-reparations.test.ts
+index 35fe5513..094288ee 100644
+--- a/tests/clap-325-reparations.test.ts
++++ b/tests/clap-325-reparations.test.ts
+@@ -70,7 +70,7 @@ print(json.dumps([r['duree'], r['couverture'], b['duree'], b['couverture'], 'mus
+   it("écart de 0,2 s ou moins, ou style non calculé : rien ne change", () => {
+     expect(essai("decoupe", 32.1)).toEqual([32.1, 34.5, 32.1, 34.5, true]);
+     expect(essai("dessin", 34.9)).toEqual([34.9, 34.5, 34.9, 34.5, true]);
+-    expect(PY(`import rendu; print(rendu.CALCULES)`)).toBe("('echappe', 'course', 'descente', 'decoupe', 'pixels')");
++    expect(PY(`import rendu; print(rendu.CALCULES)`)).toBe("('echappe', 'course', 'descente', 'decoupe', 'pixels', 'combat')");
+   });
+ });
+ 
+diff --git a/tests/clap-333-consignes.test.ts b/tests/clap-333-consignes.test.ts
+index ffe7fd92..b4618f7f 100644
+--- a/tests/clap-333-consignes.test.ts
++++ b/tests/clap-333-consignes.test.ts
+@@ -54,9 +54,9 @@ describe("Clap 3.33 : une fiche par sujet et par style", () => {
+     }
+   });
+   // rien n'est dit au début (jeu à regarder, conversation), ou la première phrase est imposée par une autre règle de la fiche
+-  const SANS_PREMIERE_PHRASE = ["echappe", "course", "descente", "illusion", "decoupe", "pixels", "sms", "chaquepays", "miniserie"];
+-  it("les 38 styles ont leur fiche, avec leur début et ce qu'on met dans sousTitres", async () => {
+-    const L = styles(); expect(L.length).toBe(38);
++  const SANS_PREMIERE_PHRASE = ["echappe", "course", "descente", "illusion", "decoupe", "pixels", "combat", "sms", "chaquepays", "miniserie"];
++  it("les 39 styles ont leur fiche, avec leur début et ce qu'on met dans sousTitres", async () => {
++    const L = styles(); expect(L.length).toBe(39);
+     const B = await vendue();
+     for (const s of L) {
+       const t = B.texte(`recettes/styles/${s}.md`) as string;
+diff --git a/tests/clap-333-refonte.test.ts b/tests/clap-333-refonte.test.ts
+index 1508eb75..89f74243 100644
+--- a/tests/clap-333-refonte.test.ts
++++ b/tests/clap-333-refonte.test.ts
+@@ -73,19 +73,19 @@ describe("la mise en route : un écran, une chose à faire", () => {
+   const etape = (h: string) => propre(h.match(/aria-current="step"><b[^>]*>\d<\/b><span>([^<]*)/)?.[1] || "");
+   const nombre = (h: string, r: RegExp) => (h.match(r) || []).length;
+ 
+-  it("au départ : la phrase d'abord, 12 styles montrés (les 38 d'un clic), une seule famille de sujets ouverte, rien d'autre à faire", async () => {
++  it("au départ : la phrase d'abord, 12 styles montrés (les 39 d'un clic), une seule famille de sujets ouverte, rien d'autre à faire", async () => {
+     const o = await ouvrir(neuve()), h = o.html("plateau");
+     expect(titre(h)).toBe("Dis-moi ta chaîne");
+     expect(etape(h)).toBe("Tu me dis ta chaîne");
+     expect(h.indexOf('id="phrase"')).toBeLessThan(h.indexOf("Tes vidéos ressemblent à…"));
+     expect(nombre(h, /data-a="basculerStyle"/g)).toBe(12);
+-    expect(propre(h)).toContain("Voir les 38 styles");
++    expect(propre(h)).toContain("Voir les 39 styles");
+     expect(nombre(h, /data-a="basculerFamille"[^>]*aria-expanded="true"/g)).toBe(1);
+     expect(nombre(h, /data-a="basculerFamille"/g)).toBe(7);
+     for (const mot of ["Avant de commencer", "Il manque quelque chose", "Il te faut une voix", "Ta demande"]) expect(propre(h)).not.toContain(mot);
+     expect(h).not.toContain('id="cle_el"');   // la clé payante n'est jamais demandée quand la voix gratuite est prête
+     o.G.tous_styles = true;
+-    expect(nombre(o.html("plateau"), /data-a="basculerStyle"/g)).toBe(38);
++    expect(nombre(o.html("plateau"), /data-a="basculerStyle"/g)).toBe(39);
+   });
+ 
+   it("un style déjà choisi reste montré, même s'il n'est pas parmi les premiers", async () => {
+diff --git a/tests/clap-334-objets-chercher.test.ts b/tests/clap-334-objets-chercher.test.ts
+index 1fcd5e93..489d83f4 100644
+--- a/tests/clap-334-objets-chercher.test.ts
++++ b/tests/clap-334-objets-chercher.test.ts
+@@ -96,9 +96,9 @@ describe("3.34 : Clap cherche ses objets avec un mot français", () => {
+     expect(outil("--chercher", "tour", "--style", "chaquepays").dit).toContain("outils/autocollant.py");
+     const s = outil("--chercher", "tour", "--style", "nimporte"); expect(s.code).toBe(1); expect(s.dit).toContain("Style inconnu");
+   });
+-  it("les 38 styles sont prévus : une façon de montrer un objet, ou la raison de ne pas en chercher", () => {
++  it("les 39 styles sont prévus : une façon de montrer un objet, ou la raison de ne pas en chercher", () => {
+     const styles = fs.readdirSync(path.join(KIT, "recettes/styles")).filter((f) => f.endsWith(".md")).map((f) => f.slice(0, -3)).filter((s) => s !== "corps3d").sort();
+-    expect(py("print(json.dumps(sorted({*O.FACONS, *O.VRAIES_IMAGES})))")).toEqual(styles); expect(styles.length).toBe(38);
++    expect(py("print(json.dumps(sorted({*O.FACONS, *O.VRAIES_IMAGES})))")).toEqual(styles); expect(styles.length).toBe(39);
+   });
+   it.skipIf(!MODULES)("chaque ligne que l'outil donne est comprise par le moteur (vérifiée par son TypeScript)", () => {
+     const L: [string, string][] = py(`
+diff --git a/tests/clap-musique.test.ts b/tests/clap-musique.test.ts
+index 6d433b2e..3237a32b 100644
+--- a/tests/clap-musique.test.ts
++++ b/tests/clap-musique.test.ts
+@@ -62,7 +62,7 @@ describe("la musique composée", () => {
+     expect(p).toMatch(/'composee:' \+ a\.id/);
+     expect(s).toMatch(/async 'POST \/api\/autre-musique'/);
+     expect(s).toMatch(/\[MUSIQUE, dv, '--remplacer'/);
+-    expect(s).toMatch(/const STYLES_SON_MELE = new Set\(\['echappe', 'course'(, 'descente')?, 'illusion'(, 'decoupe')?(, 'pixels')?\]\)/);
++    expect(s).toMatch(/const STYLES_SON_MELE = new Set\(\['echappe', 'course'(, 'descente')?, 'illusion'(, 'decoupe')?(, 'pixels')?, 'combat'\]\)/);
+     expect(c).toMatch(/\*\*Musique : une musique composée pour chaque vidéo\*\*/);
+     expect(c).toMatch(/"fichier": "composee", "ambiance":/);
+   });
+diff --git a/tests/clap-sujets-50.test.ts b/tests/clap-sujets-50.test.ts
+index 4064f669..bc4dcb3c 100644
+--- a/tests/clap-sujets-50.test.ts
++++ b/tests/clap-sujets-50.test.ts
+@@ -134,7 +134,7 @@ describe("« Mon sujet à moi » : un sujet écrit par le client", () => {
+     expect(CH.clapEstLibre("libre:ab12")).toBe(true);
+     expect(CH.clapEstLibre("libre:")).toBe(false);
+     expect(CH.clapEstLibre("histoire")).toBe(false);
+-    for (const [st] of CH.CLAP_STYLES) expect(CH.clapVaAvec(st, "libre:ab12")).toBe(!["illusion", "echappe", "course", "descente", "decoupe"].includes(st));
++    for (const [st] of CH.CLAP_STYLES) expect(CH.clapVaAvec(st, "libre:ab12")).toBe(!["illusion", "echappe", "course", "descente", "decoupe", "combat"].includes(st));
+     expect(CH.clapStyleEstompe("sms", ["libre:ab12", "histoire"])).toBe(false);   // aucun style estompé à cause de lui
+   });
+ 
+diff --git a/tests/clap-telephone-choix.test.ts b/tests/clap-telephone-choix.test.ts
+index fad4a3e1..89c86ccb 100644
+--- a/tests/clap-telephone-choix.test.ts
++++ b/tests/clap-telephone-choix.test.ts
+@@ -28,10 +28,10 @@ const SUJETS = ["histoire", "mysteres", "peur", "nostalgie", "vies", "antiquite"
+   "humour", "sketchs", "savais", "records", "etsi", "explique"];
+ 
+ describe("les thématiques (sujets) et les styles (formes)", () => {
+-  it("52 sujets (Politique et institutions en 3.29), sans les quatre anciennes formes, et 38 styles avec chacun une vraie image (le présentateur depuis 2.52, quatre de plus en 3.00, trois cartes en 3.08, la découpe en 3.11, le pourquoi du quotidien et les pixels en 3.18, le graphique animé en 3.26, le décryptage en 3.29, la grande descente en 3.34)", () => {
++  it("52 sujets (Politique et institutions en 3.29), sans les quatre anciennes formes, et 39 styles avec chacun une vraie image (le présentateur depuis 2.52, quatre de plus en 3.00, trois cartes en 3.08, la découpe en 3.11, le pourquoi du quotidien et les pixels en 3.18, le graphique animé en 3.26, le décryptage en 3.29, la grande descente en 3.34)", () => {
+     expect(CH.CLAP_SUJETS.map((x) => x[0])).toEqual(SUJETS);
+     for (const vieux of ["hypnotique", "jeux", "duels", "competitions"]) expect(SUJETS).not.toContain(vieux);
+-    expect(CH.CLAP_STYLES).toHaveLength(38);
++    expect(CH.CLAP_STYLES).toHaveLength(39);
+     const vues = new Set<string>();
+     for (const [id] of CH.CLAP_STYLES) {
+       const f = path.join(KIT, "app/images/styles", `${id}.jpg`);
+@@ -61,7 +61,7 @@ describe("les thématiques (sujets) et les styles (formes)", () => {
+   });
+ 
+   it("estompe ce qui ne va pas ensemble, et laisse les styles sans sujet sans thématique", () => {
+-    expect(CH.CLAP_SANS_SUJET.sort()).toEqual(["course", "decoupe", "descente", "echappe", "illusion"]);
++    expect(CH.CLAP_SANS_SUJET.sort()).toEqual(["combat", "course", "decoupe", "descente", "echappe", "illusion"]);
+     expect(CH.clapVaAvec("course", "histoire")).toBe(false);
+     expect(CH.clapStyleEstompe("course", ["histoire"])).toBe(false); // « pas besoin de thématique », jamais estompé
+     expect(CH.clapStyleEstompe("avantapres", ["humour"])).toBe(true);
