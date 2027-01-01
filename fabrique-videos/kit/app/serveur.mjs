@@ -11,6 +11,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import net from 'node:net';
 import zlib from 'node:zlib';
+import {pipeline} from 'node:stream';
 import {execFile, execFileSync, spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {creerLicence, raisonEchec} from './licence.mjs';
@@ -285,6 +286,15 @@ async function envoyerEtat(req, res, texte) {
 	} catch {}
 	envoyer(res, 200, texte, 'application/json', tetes);
 }
+/** 3.35 : un fichier envoyé à la page se referme dès que la page s'en va. Avant, une vidéo quittée en route restait ouverte tant
+ *  que Clap tournait : Windows refusait alors de déplacer ou de remplacer ce fichier (« Supprimer cette chaîne » échouait). */
+const LECTURES = new Map();
+function envoyerFichier(p, res, options) {
+	const flux = fs.createReadStream(p, options); LECTURES.set(flux, path.resolve(p));
+	flux.once('close', () => LECTURES.delete(flux)); pipeline(flux, res, () => {});
+}
+/** referme tout ce que Clap lit encore dans ce dossier */
+function fermerLectures(base) { const b = path.resolve(base) + path.sep; for (const [flux, p] of LECTURES) if (p.startsWith(b)) flux.destroy(); }
 function servirFichier(req, res, base, morceaux, cache = 'no-cache') {
 	const p = path.normalize(path.join(base, ...morceaux));
 	if (!p.startsWith(base + path.sep) || !fs.existsSync(p) || !fs.statSync(p).isFile()) return envoyer(res, 404, 'introuvable', 'text/plain');
@@ -294,8 +304,8 @@ function servirFichier(req, res, base, morceaux, cache = 'no-cache') {
 	if (r && st.size > 0) { const [a, z] = r.replace('bytes=', '').split('-'); const s = a === '' ? Math.max(0, st.size - Number(z || 0)) : Number(a), f = a === '' || !z ? st.size - 1 : Math.min(Number(z), st.size - 1);
 		if (!Number.isFinite(s) || !Number.isFinite(f) || s > f || s >= st.size) { res.writeHead(416, {'Content-Range': `bytes */${st.size}`}); return res.end(); }
 		res.writeHead(206, {'Content-Range': `bytes ${s}-${f}/${st.size}`, 'Accept-Ranges': 'bytes', 'Content-Length': f - s + 1, 'Content-Type': type, 'Cache-Control': cache});
-		return fs.createReadStream(p, {start: s, end: f}).pipe(res); }
-	res.writeHead(200, {'Content-Length': st.size, 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Cache-Control': cache}); fs.createReadStream(p).pipe(res);
+		return envoyerFichier(p, res, {start: s, end: f}); }
+	res.writeHead(200, {'Content-Length': st.size, 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Cache-Control': cache}); envoyerFichier(p, res);
 }
 
 // ——— l'agenda : un rappel par vidéo prévue, à importer dans le calendrier du téléphone ———
@@ -2842,24 +2852,41 @@ function supprimerChaine(c, nom) {
 		|| (e.demandes || []).some((d) => d.statut === 'en_cours')) return {erreur: 'Clap travaille sur cette chaîne en ce moment : attends qu’il ait fini, puis supprime-la.'};
 	const prog = Object.values(e.videos || {}).find((v) => v.publication_auto?.statut === 'programmee');
 	if (prog) return {erreur: `« ${prog.titre || 'Une vidéo'} » est programmée sur tes réseaux : arrête-la d’abord (« Ne plus la publier » sur sa carte), puis supprime la chaîne.`};
-	const quand = new Date(), cible = path.join(CORBEILLE, `${c}--${quand.toISOString().slice(0, 19).replace(/[-:T]/g, '')}`);
-	try { fs.mkdirSync(CORBEILLE, {recursive: true}); fs.renameSync(dossier(c), cible); }
-	catch (err) { journal('chaîne pas mise de côté', c, String(err)); return {erreur: 'Je n’ai pas pu la mettre de côté : un de ses fichiers est sans doute ouvert ailleurs (une vidéo dans un lecteur ?). Ferme-le, puis réessaie. Rien n’est supprimé.'}; }
-	ecrireJson(path.join(cible, 'mise-de-cote.json'), {id: c, nom: n, entree: x, supprimee_le: quand.toISOString()});
+	// 3.35 : la fiche d'abord, dans le dossier de la chaîne ; le déplacement ensuite. Si Windows le refuse (une vidéo ouverte dans un
+	// lecteur, un dossier ouvert dans l'explorateur), la chaîne est supprimée quand même : son dossier attend sur place, et Clap le
+	// range dès qu'il est libre. Avant, le client devait deviner quel fichier fermer.
+	const quand = new Date(), id = idDeCote(c, quand.toISOString());
+	try { ecrireJson(path.join(dossier(c), 'mise-de-cote.json'), {id: c, nom: n, entree: x, supprimee_le: quand.toISOString()}); }
+	catch (err) { journal('chaîne pas mise de côté', c, String(err)); return {erreur: 'Je n’ai pas pu la supprimer : ton disque est peut-être plein. Rien n’a changé.'}; }
+	fermerLectures(dossier(c)); deplacerDeCote(c, id);
 	const l2 = liste(); l2.comptes = l2.comptes.filter((k) => k.id !== c); if (l2.actif === c || !l2.comptes.some((k) => k.id === l2.actif)) l2.actif = l2.comptes[0]?.id || null;
 	ecrireJson(path.join(D, 'comptes.json'), l2);
 	journal('chaîne mise de côté par le client', c);
 	return {ok: true, actif: l2.actif, message: `« ${n} » est supprimée. Je la garde de côté ${GARDE_CORBEILLE_J} jours : tu peux la reprendre dans Coulisses › Ta chaîne.`};
 }
+const idDeCote = (c, quand) => `${c}--${String(quand).slice(0, 19).replace(/[-:T]/g, '')}`, essaisDeCote = new Map();
+/** le dossier d'une chaîne supprimée part dans la corbeille ; faux si Windows le tient encore (nouvel essai une minute après) */
+function deplacerDeCote(c, id) {
+	if (Date.now() - (essaisDeCote.get(id) || 0) < 60000) return false; essaisDeCote.set(id, Date.now());
+	try { fs.mkdirSync(CORBEILLE, {recursive: true}); fs.renameSync(dossier(c), path.join(CORBEILLE, id)); essaisDeCote.delete(id); return true; }
+	catch (err) { journal('chaîne supprimée, son dossier sera rangé plus tard', c, String(err)); return false; }
+}
+/** les dossiers des chaînes supprimées : ceux de la corbeille, et ceux qui attendent encore à leur place */
+function dossiersDeCote() {
+	let L = [], A = []; try { L = fs.readdirSync(CORBEILLE); } catch {} try { A = fs.readdirSync(path.dirname(dossier('x'))); } catch {}
+	const out = L.map((f) => [f, path.join(CORBEILLE, f)]), la = new Set(liste().comptes.map((k) => k.id));
+	for (const c of A) { if (la.has(c)) continue; const m = json(path.join(dossier(c), 'mise-de-cote.json'), null); if (!m?.supprimee_le) continue;
+		const id = idDeCote(c, m.supprimee_le); out.push([id, deplacerDeCote(c, id) ? path.join(CORBEILLE, id) : dossier(c)]); }
+	return out;
+}
 /** les chaînes mises de côté (les plus récentes d'abord) ; celles de plus de 30 jours sont effacées au passage */
 function chainesDeCote() {
-	let L = []; try { L = fs.readdirSync(CORBEILLE); } catch { return []; }
 	const out = [];
-	for (const f of L) {
-		const m = json(path.join(CORBEILLE, f, 'mise-de-cote.json'), null); if (!m?.supprimee_le) continue;
+	for (const [f, ou] of dossiersDeCote()) {
+		const m = json(path.join(ou, 'mise-de-cote.json'), null); if (!m?.supprimee_le) continue;
 		const fin = new Date(new Date(m.supprimee_le).getTime() + GARDE_CORBEILLE_J * 864e5);
 		if (fin.getTime() < Date.now()) {
-			try { fs.rmSync(path.join(CORBEILLE, f), {recursive: true, force: true, maxRetries: 5, retryDelay: 300}); journal('chaîne effacée après 30 jours', m.id); } catch {}
+			try { fs.rmSync(ou, {recursive: true, force: true, maxRetries: 5, retryDelay: 300}); journal('chaîne effacée après 30 jours', m.id); } catch {}
 			continue;
 		}
 		out.push({id: f, nom: m.nom, supprimee_le: m.supprimee_le, jusqu_au: fin.toISOString()});
@@ -2868,11 +2895,12 @@ function chainesDeCote() {
 }
 function reprendreChaine(f) {
 	if (!/^[a-z0-9_-]{1,80}--\d{14}$/i.test(f)) return {erreur: 'Chaîne introuvable.'};
-	const src = path.join(CORBEILLE, f), m = json(path.join(src, 'mise-de-cote.json'), null);
+	const src = dossiersDeCote().find((x) => x[0] === f)?.[1], m = src ? json(path.join(src, 'mise-de-cote.json'), null) : null;
 	if (!m?.id) return {erreur: 'Cette chaîne n’est plus de côté.'};
-	const l = liste(); let id = m.id, k = 2;
+	const l = liste(), surPlace = path.dirname(src) !== CORBEILLE; let id = surPlace ? path.basename(src) : m.id, k = 2;
+	if (!surPlace)
 	while (fs.existsSync(dossier(id)) || l.comptes.some((x) => x.id === id)) id = `${m.id}-${k++}`;   // une chaîne recréée depuis a pris son nom
-	try { fs.mkdirSync(path.dirname(dossier(id)), {recursive: true}); fs.renameSync(src, dossier(id)); }
+	try { fs.mkdirSync(path.dirname(dossier(id)), {recursive: true}); if (!surPlace) fs.renameSync(src, dossier(id)); }
 	catch (err) { journal('chaîne pas reprise', f, String(err)); return {erreur: 'Je n’ai pas pu la reprendre : réessaie dans un instant.'}; }
 	try { fs.rmSync(path.join(dossier(id), 'mise-de-cote.json'), {force: true}); } catch {}
 	const l2 = liste(); l2.comptes.push({...(m.entree || {}), id, nom: m.nom}); l2.actif = id; ecrireJson(path.join(D, 'comptes.json'), l2);

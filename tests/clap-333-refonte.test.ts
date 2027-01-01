@@ -316,7 +316,7 @@ describe("le plateau : de vraies images, rien de coupé, une chose à faire à l
   });
 });
 
-describe("la salle de montage : la décision toujours à l'écran, les retouches et les détails à déplier", () => {
+describe("la salle de montage : la décision à la fin, les retouches et les détails à déplier", () => {
   const lect = { debut_lecture: { note: 8.5, valide: true, versions: [] }, musique_lecture: { nom: "Mystère", fichier: "m.mp3", possible: true, v: 1 }, phrase_lecture: {}, texte: TEXTE, faits: [{ fait: "La porte existe.", sources: [] }] };
   const avecVoix = (e: any) => { e.voix_possibles = [{ id: "q-a", nom: "Le copain", gratuite: true, extrait: "a.mp3" }, { id: "q-b", nom: "La copine", gratuite: true, extrait: "b.mp3" }]; };
   const plis = (h: string) => Object.fromEntries([...h.matchAll(/<details class="pli" data-perso-partie="(\w+)"( open data-ouvre="[^"]+")?>([\s\S]*?)(?=<details class="pli"|<div class="decision colle"|<p class="supprimer-video"|$)/g)].map((m) => [m[1], { ouvert: !!m[2], dedans: m[3] }]));

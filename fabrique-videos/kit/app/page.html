@@ -573,6 +573,8 @@ button.famille-tete[aria-expanded="true"] .chevron { transform: rotate(225deg) t
 .montage { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 28px; align-items: start }
 @media (max-width: 900px) { .montage { grid-template-columns: 1fr } }
 .moniteur { position: sticky; top: 84px; display: grid; gap: 14px }
+/* sur un écran bas, la vidéo et ses étapes ne tiennent pas entières : elles défilent avec la page (avant : le bas des étapes restait coupé) */
+@media (max-height: 880px) { .moniteur { position: static } }
 @media (max-width: 900px) { .moniteur { position: static; grid-template-columns: 220px 1fr; align-items: start } }
 @media (max-width: 600px) {
 	/* le téléphone : la vidéo se regarde en grand (avant : 140 points de large), où elle en est tient sur une ligne dessous */
@@ -652,7 +654,8 @@ details.texte { background: var(--surface); border: 1px solid var(--trait); bord
 details.texte summary { cursor: pointer; font-weight: 600 }
 details.texte p { color: var(--doux); margin-top: 10px; max-width: 72ch; line-height: 1.6; white-space: pre-wrap }
 .decision { display: grid; grid-template-columns: 1fr auto; gap: 18px; align-items: center; background: linear-gradient(135deg, #1b2046, #141936); border: 1px solid color-mix(in srgb, var(--craie) 40%, var(--trait)); border-radius: 16px; padding: 22px 20px 18px; position: relative; overflow: hidden }
-.decision.colle { position: sticky; bottom: calc(var(--bas-h) + env(safe-area-inset-bottom, 0px) + 12px); z-index: 12; padding: 20px 20px 14px; box-shadow: 0 18px 40px -14px rgba(0,0,0,.75) }
+/* 3.35 : ce panneau (la voix, la publication) ne suit plus l'écran. Collé en bas, il cachait le choix des voix sur un petit écran. */
+.decision.colle { padding: 20px 20px 14px }
 .decision.colle .prix { font-size: 32px }
 .decision.colle .prix.moyen { font-size: 22px; line-height: 1.2 }
 .prix.moyen::first-letter { text-transform: uppercase }
@@ -2821,8 +2824,8 @@ function blocMusique(v) {
 	if (m.erreur && !m.travail) s += `<div class="message err">${h(m.erreur)}</div>`;
 	return s + '</div>';
 }
-/** 3.33 : la salle de montage montre d'abord ce que le client doit lire ou décider ; le reste se déplie, et le bouton de la décision
- *  reste toujours à l'écran (avant : tout était empilé, 3 000 points de haut, « Je publie » tout en bas) */
+/** 3.33 : la salle de montage montre d'abord ce que le client doit lire ou décider ; le reste se déplie (avant : tout était
+ *  empilé, 3 000 points de haut). Le panneau de la décision est à la fin et défile avec la page : rien ne reste collé (3.35) */
 const pli = (cle, titre, sous, dedans, ouvert = '') => !dedans ? '' : `<details class="pli" data-perso-partie="${cle}"${ouvert ? ` open data-ouvre="${h(ouvert)}"` : ''}><summary><b>${titre}</b><small>${sous}</small></summary><div class="pli-in">${dedans}</div></details>`;
 /** tout ce qui se retouche sur une vidéo montée ; ouvert tout seul quand une retouche est en route ou n'a pas marché */
 function retouches(v, aide, plus = '') {

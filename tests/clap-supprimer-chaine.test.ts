@@ -3,6 +3,9 @@
 // pendant que Clap travaille dessus, ni tant qu'une vidéo est programmée sur ses réseaux.
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
+import http from "node:http";
+import net from "node:net";
+import { pipeline } from "node:stream";
 import os from "node:os";
 import path from "node:path";
 
@@ -21,10 +24,12 @@ function monter(chaines: Record<string, any>) {
   const nomDe = (c: any, e: any) => e.chaine?.nom || c.nom;
   const chef = {postes: new Map()}, musiquesEnCours = new Map();
   const debut = s.indexOf("const CORBEILLE = "), fin = s.indexOf("function supprimerVoix(");
-  const f = new Function("fs", "path", "D", "liste", "lire", "nomDe", "chef", "musiquesEnCours", "journal", "ecrireJson", "json", "dossier",
-    `${s.slice(debut, fin)}; return {supprimerChaine, reprendreChaine, chainesDeCote, CORBEILLE};`)(
-    fs, path, D, liste, lire, nomDe, chef, musiquesEnCours, () => {}, ecrireJson, lireJ, dossier);
-  return {...f, D, liste, dossier, chef, musiquesEnCours};
+  const bloque = {oui: false}, fermes: string[] = [];   // « oui » : Windows refuse de déplacer un dossier dont un fichier est ouvert
+  const faux = {...fs, renameSync: (a: string, b: string) => { if (bloque.oui) throw Object.assign(new Error("EPERM: operation not permitted, rename"), {code: "EPERM"}); return fs.renameSync(a, b); }};
+  const f = new Function("fs", "path", "D", "liste", "lire", "nomDe", "chef", "musiquesEnCours", "journal", "ecrireJson", "json", "dossier", "fermerLectures",
+    `${s.slice(debut, fin)}; return {supprimerChaine, reprendreChaine, chainesDeCote, CORBEILLE, essaisDeCote};`)(
+    faux, path, D, liste, lire, nomDe, chef, musiquesEnCours, () => {}, ecrireJson, lireJ, dossier, (d: string) => fermes.push(d));
+  return {...f, D, liste, dossier, chef, musiquesEnCours, bloque, fermes};
 }
 
 describe("supprimer une chaîne", () => {
@@ -69,6 +74,36 @@ describe("supprimer une chaîne", () => {
     expect(m.chainesDeCote()).toHaveLength(0);
     expect(fs.existsSync(path.join(m.CORBEILLE, id))).toBe(false);
   });
+  it("3.35 : un fichier ouvert ailleurs n'empêche plus de supprimer ; le dossier se range dès qu'il est libre", () => {
+    const m = monter({a: {chaine: {nom: "A"}}, b: {chaine: {nom: "B"}}}); m.bloque.oui = true;
+    const r = m.supprimerChaine("a", "A"); expect(r.erreur).toBeUndefined(); expect(r.ok).toBe(true); expect(r.actif).toBe("b");
+    expect(m.fermes).toEqual([m.dossier("a")]);   // Clap referme d'abord ce qu'il lit lui-même
+    expect(m.liste().comptes.map((c: any) => c.id)).toEqual(["b"]);
+    const C = m.chainesDeCote(); expect(C.map((x: any) => x.nom)).toEqual(["A"]); expect(fs.existsSync(path.join(m.dossier("a"), "videos", "v1"))).toBe(true);
+    m.bloque.oui = false; m.essaisDeCote.clear();
+    const C2 = m.chainesDeCote(); expect(C2).toEqual(C); expect(fs.existsSync(m.dossier("a"))).toBe(false); expect(fs.existsSync(path.join(m.CORBEILLE, C[0].id, "videos", "v1"))).toBe(true);
+    expect(m.reprendreChaine(C[0].id).ok).toBe(true); expect(fs.existsSync(path.join(m.dossier("a"), "videos", "v1"))).toBe(true);
+  });
+  it("3.35 : elle se reprend aussi pendant que son dossier attend encore à sa place, et s'efface après 30 jours", () => {
+    const m = monter({a: {chaine: {nom: "A"}}, b: {chaine: {nom: "B"}}}); m.bloque.oui = true; m.supprimerChaine("a", "A");
+    const r = m.reprendreChaine(m.chainesDeCote()[0].id); expect(r.ok).toBe(true); expect(r.actif).toBe("a");
+    expect(fs.existsSync(path.join(m.dossier("a"), "mise-de-cote.json"))).toBe(false); expect(m.chainesDeCote()).toHaveLength(0);
+    expect(m.liste().comptes.map((c: any) => c.id)).toEqual(["b", "a"]);
+    m.supprimerChaine("a", "A"); const f = path.join(m.dossier("a"), "mise-de-cote.json"), x = JSON.parse(fs.readFileSync(f, "utf8"));
+    x.supprimee_le = new Date(Date.now() - 31 * 864e5).toISOString(); fs.writeFileSync(f, JSON.stringify(x));
+    expect(m.chainesDeCote()).toHaveLength(0); expect(fs.existsSync(m.dossier("a"))).toBe(false);
+  });
+  it("3.35 : une vidéo quittée en route ne reste plus ouverte (le vrai envoi de Clap, cinq lectures arrêtées)", async () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "clap-lecture-")), v = path.join(d, "video.mp4"); fs.writeFileSync(v, Buffer.alloc(30_000_000, 7));
+    const a = s.indexOf("const LECTURES = "), z = s.indexOf("\n}\n", s.indexOf("function servirFichier("));
+    const {servirFichier, fermerLectures, LECTURES} = new Function("fs", "path", "pipeline", "TYPES", "envoyer", `${s.slice(a, z + 3)}; return {servirFichier, fermerLectures, LECTURES};`)(fs, path, pipeline, {".mp4": "video/mp4"}, () => {});
+    const srv = http.createServer((q, r) => servirFichier(q, r, d, ["video.mp4"])).listen(0); await new Promise((k) => srv.once("listening", k)); const port = (srv.address() as any).port;
+    const lire1 = (tete: string, garde = false) => new Promise<net.Socket>((k) => { const c = net.connect(port, "127.0.0.1", () => c.write(`GET / HTTP/1.1\r\nHost: x\r\n${tete}\r\n`)); c.on("error", () => {}); c.once("data", () => { if (garde) c.pause(); else c.destroy(); k(c); }); });
+    const attend = async (n: number) => { for (let i = 0; i < 60 && LECTURES.size !== n; i++) await new Promise((k) => setTimeout(k, 50)); return LECTURES.size; };
+    for (let i = 0; i < 5; i++) await lire1(i % 2 ? "Range: bytes=1000-\r\n" : ""); expect(await attend(0)).toBe(0);
+    const reste = await lire1("", true); expect(await attend(1)).toBe(1); fermerLectures(d); expect(await attend(0)).toBe(0);   // la vidéo encore à l'écran : refermée avant la suppression
+    reste.destroy(); srv.close(); fs.rmSync(d, {recursive: true, force: true});
+  }, 20_000);
   it("la page a le bouton, le nom à retaper, la confirmation, l'arrêt des vidéos programmées et « La reprendre »", () => {
     expect(p).toContain('data-a="supprimerChaine"'); expect(p).toContain('data-g="sup_nom"');
     expect(p).toContain("poster('/api/publier/annuler', {video: v.id})");
