@@ -92,14 +92,13 @@ def scotch(x, y, a, c='#eadfae', l=1.9, p=0.66, z=0.03, alpha=0.82):
     for i in range(n + 1): u = i / n; d = 0.03 * ((i * 7) % 3 - 1) if i in (0, n) else 0; V += [((u - .5) * l, -p / 2, 0), ((u - .5) * l, p / 2, 0)]
     dents = [(sg * l / 2 + (0.05 if k % 2 else 0) * sg, -p / 2 + p * k / 14, 0) for sg in (-1, 1) for k in range(15)]; g, d = dents[:15], dents[15:]; me = bpy.data.meshes.new('scotch'); me.from_pydata(g + d[::-1], [], [tuple(range(30))]); me.update(); o = bpy.data.objects.new('scotch', me); bpy.context.scene.collection.objects.link(o)
     m = M(c, 0.55, 0.1, bosse=(3, 0.15)); m.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value = alpha; q = o.modifiers.new('e', 'SOLIDIFY'); q.thickness = 0.012; poser(o, X, Y, z, 0, 0, a, m=m)
-def regle(x, y, a, c='#e3c188', L=9.0, p=1.02, metal=False):
+def regle(x, y, a, c='#cfd3d9', L=9.0, p=1.02):
+    """une règle en acier, ses millimètres et ses chiffres (3.35 : plus de règle en bois)"""
     l, h = int(L * 200), int(p * 200); i = Image.new('RGB', (l, h), hexa(c)); d = ImageDraw.Draw(i)
-    if not metal:
-        for k in range(70): yy = random.random() * h; d.line([(0, yy), (l, yy + random.uniform(-5, 5))], fill=tuple(int(v * random.uniform(.93, 1.03)) for v in hexa(c)), width=random.choice((1, 1, 2, 4)))
-    f = ImageFont.truetype(str(pathlib.Path(__file__).resolve().parents[1] / 'kit/moteur/public/polices/Instrument-700.ttf'), 40); e = '#3a2a1c' if not metal else '#2f343b'; mm = 9.0
+    f = ImageFont.truetype(str(pathlib.Path(__file__).resolve().parents[1] / 'kit/moteur/public/polices/Instrument-700.ttf'), 40); e = '#2f343b'; mm = 9.0
     for k in range(int((l - 60) / mm) + 1): xx = 30 + k * mm; n = 62 if k % 10 == 0 else 44 if k % 5 == 0 else 28; d.line([(xx, 0), (xx, n)], fill=e, width=3 if k % 10 == 0 else 2); (k % 10 == 0) and d.text((xx, 86), str(k // 10), font=f, fill=e, anchor='mm')
-    pth = TEX / f'regle-{"m" if metal else "b"}.png'; i.save(pth); m = matiere_image(pth, 0.32 if metal else 0.5, 0.08, 700, 0.3); X, Y = P(x, y); b = plan(L, p, X, Y, 0.09, 0, 0, a, m=m)
-    if metal: m.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value = 0.75
+    pth = TEX / 'regle-m.png'; i.save(pth); m = matiere_image(pth, 0.32, 0.08, 700, 0.3); X, Y = P(x, y); b = plan(L, p, X, Y, 0.09, 0, 0, a, m=m)
+    m.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value = 0.75
     q = boite(L, p, 0.085, 0.02, 3); poser(q, X, Y, 0.042, 0, 0, a, m=M(c, 0.4, 0.2)); return b
 def tasse(x, y, c='#f4efe6', cafe='#3a2115', anse=-40, r=1.22, z=0.0):
     X, Y = P(x, y); poser(tourner([(0, 0.0), (r * 0.72, 0.0), (r * 0.80, 0.08), (r * 0.97, 1.4), (r, 2.0), (r * 0.96, 2.06), (r * 0.92, 2.0), (r * 0.89, 1.4), (0, 1.4)], 96), X, Y, z, m=M(c, 0.18, 0.8)); poser(cylindre(r * 0.915, 0.02, 0, 96), X, Y, z + 1.62, m=M(cafe, 0.12, 0.6)); q = tore(r * 0.885, 0.035); poser(q, X, Y, z + 1.63, m=M('#a87544', 0.3, 0.3))
@@ -199,7 +198,7 @@ def th_plan(seule):
     def tapis(d, l, h):
         for i, x in enumerate(range(0, l, 100)): d.line([(x, 0), (x, h)], fill=(190, 226, 205, 90 if i % 5 == 0 else 34), width=3 if i % 5 == 0 else 2)
         for i, y in enumerate(range(0, h, 100)): d.line([(0, y), (l, y)], fill=(190, 226, 205, 90 if i % 5 == 0 else 34), width=3 if i % 5 == 0 else 2)
-    t = matiere_image(papier('tapis', '#1f6a57', tapis, 0.0, 0.02, 2320, 4124), 0.75, 0.25, 900); plan(11.6, 20.62, 0, 0, -0.14, m=t); regle(480, 1712, -2.5, '#cfd3d9', 9.6, 0.95, True); crayon(340, 1850, 5, '#25282e', 5.2); X, Y = P(870, 1840)
+    t = matiere_image(papier('tapis', '#1f6a57', tapis, 0.0, 0.02, 2320, 4124), 0.75, 0.25, 900); plan(11.6, 20.62, 0, 0, -0.14, m=t); regle(480, 1712, -2.5, '#cfd3d9', 9.6, 0.95); crayon(340, 1850, 5, '#25282e', 5.2); X, Y = P(870, 1840)
     cu = bpy.data.curves.new('eq', 'CURVE'); cu.dimensions = '2D'; cu.fill_mode = 'BOTH'; cu.extrude = 0.04; cu.bevel_depth = 0.02
     for k in (1.0, 0.46):
         sp = cu.splines.new('POLY'); sp.points.add(2); sp.use_cyclic_u = True; g = (0.72, 0.52)

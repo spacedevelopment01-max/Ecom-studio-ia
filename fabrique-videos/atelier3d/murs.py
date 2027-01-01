@@ -45,7 +45,7 @@ def platre():
     en_place(clair=('laque', '#f6f1e7'), fonce=('laque', '#f6f1e7'))
     prise_mur(); mur_(texture('white_stucco', '2k', 2.0, .95, '#fffaf0', .55)); planche_(texture('oak_veneer_01', '2k', 1.0, .5, '#e6bd88', .5)); plante(X(196), -1.2, Z(ETAGERE), .92, '#d98a62', '#5f9a5c'); livres(X(690), -1.1, Z(ETAGERE), 1.9, ['#2f5d73', '#d9a441', '#b8523c', '#e9dfcb', '#6f8a63'], 1.75, 1.3); vase('ceramic_vase_03', 930, 5.2)
 def velours():
-    en_place(clair=('laiton',), fonce=('laiton',))
+    en_place(clair=('laque', '#ece6da'), fonce=('laque', '#ece6da'))
     s = prise_mur(); n, k = 420, 60; V = []
     for j in range(k + 1):
         for i in range(n + 1): x = -6.4 + 12.8 * i / n; z = -11 + 22 * j / k; V.append((x, .16 * math.sin(x * 2.1 + .5 * math.sin(x * .7)) * (1 + .15 * math.sin(z * .25 + x)) + .05 * math.sin(x * 5.3 + 1), z))
@@ -66,7 +66,7 @@ def chene():
     while x < 6.3: l = [3.3, 2.9][i % 2]; poser(boite(l - .03, .16, 21.4, .03, 3), x + l / 2, .02 * (i % 2), 0, m=chenes[i % 3]); x += l; i += 1
     mur_(M('#1f302d', .9), .14); planche_(M('#26262b', .45, .2), .16); equerres(M('#26262b', .45, .2)); vase('ceramic_vase_02', 200, 5.0); livres(X(690), -1.1, Z(ETAGERE), 1.7, ['#26262b', '#e9dfcb', '#8a3b2a', '#4f7d5a'], 1.7, 1.3); vase('potted_plant_01', 925, 2.5)
 def ardoise():
-    en_place(clair=('laiton',), fonce=('laiton',))
+    en_place(clair=('laque', '#ece6da'), fonce=('laque', '#ece6da'))
     prise_mur(); mur_(texture('white_stucco', '2k', 1.4, .95, '#73879a', .8)); b = texture('oak_veneer_01', '2k', 1.0, .5, '#dcb07a', .5); planche_(b); reflets(force=.8)
     bobine(X(150), '#d9a441', b); bobine(X(290), '#c8743f', b, .42, .74); bol(X(745), ['#e8694f', '#f7f0e2', '#f2b84b'], '#f3eee2', .78); bol(X(935), ['#2f9a8a', '#f7f0e2', '#8fd0c4'], '#c9704e', .64)
 

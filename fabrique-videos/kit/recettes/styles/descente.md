@@ -41,7 +41,7 @@ vraie matière :
 | `jungle` | la terre et la mousse : bambous, pieux taillés, cactus en fleur, champignons, feuillage autour |
 | `bonbon` | un glaçage rose : sucres d'orge, cornets, beignets, tablettes de chocolat |
 | `espace` | la coque d'une station : tubes blancs, nez de fusée, soucoupes, panneaux solaires, planètes au loin |
-| `chantier` | une dalle de béton : tubes d'échafaudage, cônes, pneus, casques, planches |
+| `chantier` | une dalle de béton : tubes d'échafaudage, cônes, pneus, casques, tôles |
 
 Chaque coureur laisse sa trace au sol, les chocs font sauter des éclats de la matière du décor, le plancher se fend avant de
 casser, un éliminé part en morceaux, l'accroche est sur un panneau suspendu. **Jamais de lueur, de halo ni de rayon** :

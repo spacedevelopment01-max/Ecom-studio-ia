@@ -91,11 +91,11 @@ def cuisine():
             if 62 < x < 380 and 50 < y < 262: continue
             X, Y, V = P(x, y, 1.4); b = boite(1.19, .16, .92, .05); poser(b, X, Y, V, m=M)
     X, Y, V = P(220, 155, 1.6); poser(plan(5.2, 3.5, m=None), X, Y - .02, V, 90, m=m('#aee0fb', 0.6, emission=0.75)); C = m('#ffffff', 0.4, 0.3)
-    for dx, dz, l, h in ((-2.62, 0, .3, 3.7), (2.62, 0, .3, 3.7), (0, 1.75, 5.5, .3), (0, -1.75, 5.9, .34), (0, 0, .2, 3.5)): b = boite(l, .42, h, .06); poser(b, X + dx, Y - .16, V + dz, m=C)
-    for x, k in ((130, .55), (182, .75), (300, .5)): q = P(x, 236, 1.5); b = boule(k, 40); b.location = (q[0], q[1] - .02, q[2] + .0); b.scale = (1, .05, 1); b.data.materials.append(m('#8fd07a', 0.9, emission=0.35))
-    X, Y, V = P(480, 438, 0); b = boite(19, 3.6, .56, .10); poser(b, 0, .2, V, m=m('#c98d57', 0.45, 0.35, bosse=(9, .05)))
+    for dx, dz, l, h in ((-2.62, 0, .3, 3.7), (2.62, 0, .3, 3.7), (0, 1.75, 5.5, .3), (0, -1.75, 5.9, .34), (0, 0, .2, 3.5)): b = boite(l, .42, h, .06); poser(b, X + dx, Y - .16 - (.03 if l > 1 else 0), V + dz, m=C)   # les traverses un peu devant : deux faces au même endroit se noircissent
+    for x, k in ((130, .55), (182, .75), (300, .5)): q = P(x, 214, 1.5); b = boule(k, 40); b.location = (q[0], q[1] - .02, q[2] + .0); b.scale = (1, .05, 1); b.data.materials.append(m('#8fd07a', 0.9, emission=0.35))
+    X, Y, V = P(480, 438, 0); b = boite(19, 3.6, .56, .10); poser(b, 0, .2, V, m=m('#2f7f86', 0.3, 0.45))
     X, Y, V = P(480, 540, 0); b = boite(19, 3.0, 3.2, .05); poser(b, 0, .45, V - .15, m=m('#f0e4d2', 0.6, 0.1))
-    for x in (164, 480, 796): X, Y, V = P(x, 546, 0); b = boite(4.9, .3, 2.0, .10); poser(b, X, -1.06, V, m=m('#fbf3e6', 0.5, 0.2)); b = boule(.16, 32); b.location = (X, -1.36, V + .55); b.data.materials.append(m('#c98d57', 0.3, 0.4))
+    for x in (164, 480, 796): X, Y, V = P(x, 546, 0); b = boite(4.9, .3, 2.0, .10); poser(b, X, -1.06, V, m=m('#fbf3e6', 0.5, 0.2)); b = boule(.16, 32); b.location = (X, -1.36, V + .55); b.data.materials.append(m('#2f7f86', 0.3, 0.4))
     rendre(O / 'decor-scene-cuisine.png')
 def espace():
     random.seed(12); scene6('#7a6cff', 3.0, 0.22, '#fff0dc'); fond('#070a26', '#2c1a63')
