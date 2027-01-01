@@ -422,7 +422,7 @@ def _campagne():
     _carreaux(['#e9d9b9', '#e2cfaa', '#eee2c6'], '#cdbd9f', 1.25, vernis=.45, rug=.24); plan_travail(texture('wood_table_001', '2k', .16, rot=0, projection='BOX', relief=.8))
     objets('brass_pot_01', -2.6, 3.7, l=2.9, rz=30); _herbes(2.7, 3.7, graine=2); objets('yellow_onion', 1.05, 4.6, l=1.25, rz=40); objets('yellow_onion', -.45, 4.85, l=1.15, rz=160)
     torchon(1.15, -2.75, 2.5, 1.7, '#cdc3b0', '#a3442e', rz=30)
-    return dict(nom='campagne', mat=('#f0ebe2', '#b3a896', .6, .42))
+    return dict(nom='campagne', mat=('#7a766d', '#d8cdb8', .6, .42))
 
 
 def _bistrot():
@@ -441,7 +441,7 @@ def _mer():
     for x, y, z, r in ((-2.95, 3.45, .42, 20), (-1.85, 3.35, .42, 130), (-2.35, 4.35, .46, 250), (-2.38, 3.6, 1.02, 70)): objets('lemon', x, y, l=1.12, rz=r, z=z)
     objets('ceramic_vase_01', 2.9, 4.2, h=3.4); objets('food_lime_01', 1.25, 4.3, l=1.0, rz=50); objets('food_lime_01', .1, 4.8, l=.98, rz=170)
     torchon(1.15, -2.75, 2.5, 1.7, '#cdc9bc', '#2f7ea1', rz=30)
-    return dict(nom='mer', mat=('#e6eef1', '#8fb0c0', .6, .42))
+    return dict(nom='mer', mat=('#67808c', '#d5e6ee', .6, .42))
 
 
 def _chef():
@@ -456,7 +456,7 @@ def _marche():
     m = texture('blue_painted_planks', '2k', .11, rot=90, projection='BOX', teinte='#b7dcd3', relief=.7); plan(40, 16, 0, MUR + .4, 6, 90, m=m); plan_travail(texture('weathered_planks', '2k', .13, projection='BOX', relief=.8))
     _cageot(-2.5, 3.9, 'food_apple_01', cote=1.18, rz=7, graine=2, nb=6); _cageot(2.0, 4.1, 'lemon', cote=1.05, rz=-9, graine=5, nb=8)
     torchon(1.15, -2.75, 2.5, 1.7, '#cbbd9f', '#6d7d35', rz=30)
-    return dict(nom='marche', mat=('#efebe4', '#a9a49b', .6, .42))
+    return dict(nom='marche', mat=('#74716c', '#3f4247', .6, .42))
 
 
 def _dehors(nom, force, rot, res='4k'):
@@ -471,7 +471,7 @@ def _jardin():
     _dehors('killesberg_park', 3.0, 40); plan_travail(texture('weathered_planks', '2k', .15, rot=90, projection='BOX', relief=.8, teinte='#b59a78'), y1=4.4)
     _herbes(-2.7, 3.2, ('#5f9d3f', '#79b552', '#4a8434'), graine=4); objets('watering_can_metal_01', 2.05, 3.3, l=3.2, rz=150)
     torchon(1.15, -2.75, 2.5, 1.7, '#cdc4b0', '#c46f28', rz=30)
-    return dict(nom='jardin', mat=('#f1e6d6', '#c2946a', .6, .42))
+    return dict(nom='jardin', mat=('#8a6d68', '#f0d8cf', .6, .42))
 
 
 CUISINES = {'campagne': _campagne, 'bistrot': _bistrot, 'mer': _mer, 'chef': _chef, 'marche': _marche, 'jardin': _jardin}
