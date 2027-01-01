@@ -15,6 +15,8 @@ const sharp = navigateur && createRequire(path.join(process.cwd(), "package.json
 const STYLES = fs.readdirSync(path.join(KIT, "exemples/styles")).map((f) => f.replace(/\.tsx$/, "")).filter((s) => !["decoupe", "pixels", "course", "echappe", "descente", "illusion"].includes(s));
 /** ceux qui ne sont pas encore refaits : cette liste ne peut que raccourcir */
 const A_REFAIRE = [] as string[];
+/** le style dont un mot s'allume comme une enseigne (c'est la vidéo montrée par le propriétaire le 1er janvier 2027) : ce mot seul a le droit de luire */
+const NEON = ["mannequins"];
 /** les joues roses des visages : un rose peu opaque, posé sur la peau (rgba(255,111,127,.45) et ses ombres) ; ce n'est pas de la lumière */
 const JOUE = /\(2\d\d,(9\d|1[01]\d)(\.\d+)?,1[0-3]\d(\.\d+)?,0\.45\)\)/;
 
@@ -46,7 +48,7 @@ describe.skipIf(!navigateur)("3.34 : aucun halo dans les exemples de styles, dan
   });
   it.each(STYLES.filter((s) => !A_REFAIRE.includes(s)))("%s", async (s) => {
     const P: [number, number][] = await o.p.evaluate((x: string) => (window as any).plans(x), s), L = new Set<string>();
-    for (const [n, [a, b]] of P.entries()) for (const k of [0.12, 0.6]) { await o.p.evaluate(([x, i, t]: any) => (window as any).voir(x, i, t), [s, n, a + (b - a) * k]); for (const x of await o.p.evaluate(lueurs)) L.add(x); }
+    for (const [n, [a, b]] of P.entries()) for (const k of [0.12, 0.6]) { await o.p.evaluate(([x, i, t]: any) => (window as any).voir(x, i, t), [s, n, a + (b - a) * k]); if (NEON.includes(s)) expect(await o.p.evaluate(() => { const E = [...document.querySelectorAll<HTMLElement>("[data-neon]")]; for (const e of E) e.style.textShadow = "none"; return E.length; }), "un seul mot allumé à la fois").toBeLessThanOrEqual(1); for (const x of await o.p.evaluate(lueurs)) L.add(x); }
     for (const x of await o.p.evaluate(() => { const g = (window as any).__lueurs as Set<string>, v = [...g]; g.clear(); return v; })) if (!JOUE.test(x)) L.add(`dans une toile : ${x}`);
     expect([...L]).toEqual([]);
     expect(fautes.splice(0).filter((f) => !/Fichier introuvable dans medias/.test(f)), "(un motif calculé n'est pas là sans son calcul)").toEqual([]);

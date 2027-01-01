@@ -6,6 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
+import { MODULES, erreursDuMoteur } from "./clap-moteur";
 import { avec, base, bouton, ecrite, iso, montee, ouvrir, pilote, propre, salle, PAGE, TEXTE, H } from "./clap-page";
 
 const KIT = path.join(__dirname, "..", "fabrique-videos", "kit");
@@ -16,17 +17,12 @@ describe("les dessins se vérifient chez un client qui n'a pas la nouveauté « 
   // Geoffroy (15 et 16 décembre 2026) et la chaîne « Voya Cosmik » : photos de profil et vidéos refusées, « Property 'mesh'
   // does not exist… ». Les formats découpe, pixels et décryptage sont dans tous les paquets, mais la déclaration des balises
   // en 3D n'était livrée qu'avec la nouveauté payante : la vérification échouait chez tous les autres.
-  it("les fichiers vendus à tous (sans moteur/src/modules) passent la vérification", () => {
-    const tsc = path.join(MOTEUR, "node_modules", "typescript", "bin", "tsc");
-    if (!fs.existsSync(tsc)) return;   // le moteur n'est pas installé sur cet ordinateur
-    const essai = path.join(MOTEUR, "essai-client-" + process.pid + ".json");
-    fs.writeFileSync(essai, JSON.stringify({ extends: "./tsconfig.json", include: ["src"], exclude: ["node_modules", "essai", "src/modules", "src/courante"] }));
-    try {
-      const r = spawnSync(process.execPath, [tsc, "--noEmit", "-p", essai], { cwd: MOTEUR, encoding: "utf8", timeout: 110_000 });
-      expect(r.stdout.split("\n").filter((l) => l.includes("error TS")).slice(0, 5)).toEqual([]);
-      expect(r.status).toBe(0);
-    } finally { fs.rmSync(essai, { force: true }); }
-  }, 120_000);
+  it.skipIf(!MODULES)("les fichiers vendus à tous (sans moteur/src/modules) passent la vérification", () => {
+    const r = erreursDuMoteur(); expect(r.erreurs.slice(0, 5)).toEqual([]); expect(r.code).toBe(0);
+  }, 170_000);
+  it.skipIf(!MODULES)("et la vérification voit vraiment une erreur", () => {
+    const r = erreursDuMoteur({ "essai-faux/a.tsx": "export const A: number = 'un texte';\n" }, "essai-faux"); expect(r.erreurs.length).toBe(1); expect(r.code).not.toBe(0);
+  }, 170_000);
 
   it("la déclaration est rangée avec les formats, pas dans une nouveauté vendue à part", () => {
     const d = fs.readFileSync(path.join(MOTEUR, "src", "formats", "trois-d.d.ts"), "utf8");

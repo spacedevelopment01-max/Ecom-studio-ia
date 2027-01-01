@@ -66,15 +66,15 @@ describe("le style « Le décryptage »", () => {
   });
   it("le contrôleur, le relecteur, l'épreuve de clarté, le profil du début et les consignes le connaissent", () => {
     expect(lire("outils/verifier.py")).toContain("'decryptage': 'PlanDecryptage'");
-    expect(lire("outils/ecriture.py")).toMatch(/RACONTES = \(.*'decryptage'\)/);
-    expect(lire("outils/juge_clarte.py")).toMatch(/RACONTES = \(.*'decryptage'\)/);
+    expect(lire("outils/ecriture.py")).toMatch(/RACONTES = \(.*'decryptage'[,)]/);
+    expect(lire("outils/juge_clarte.py")).toMatch(/RACONTES = \(.*'decryptage'[,)]/);
     expect(lire("outils/juge_clarte.py")).toMatch(/EXPLIQUES = \(.*'decryptage'\)/);
     expect(lire("outils/profils_debut.py")).toContain("'decryptage': P(");
     const s = lire("app/serveur.mjs");
     expect(s).toContain("if (style === 'decryptage') return `Pour ");
     expect(s).toMatch(/un vrai visage n'est permis que pour une personne publique dans son rôle public/);
     const c = lire("CLAUDE.md");
-    expect(c).toMatch(/pixels, motion, decryptage\)/);
+    expect(c).toMatch(/pixels, motion, decryptage[,)]/);
     expect(c).toContain("**Le décryptage** (`decryptage`)");
     expect(c).toMatch(/dans « Le\s+décryptage », seulement une personne publique dans son rôle public/);
   });

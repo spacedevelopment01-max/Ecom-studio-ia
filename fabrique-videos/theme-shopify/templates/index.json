@@ -10,7 +10,7 @@
 				"bouton_1": "Voir les offres",
 				"bouton_1_lien": "#offres",
 				"bouton_2": "▶ Voir la démo (2 min)",
-				"videos": "course, carte, avantapres, chiffres, decoupe, astuce, bonhommes, dossier, expression, pixels, presentateur, etsi, preferes, lepourquoi, vraifaux, chaquepays, miniserie, echappe, peur, motion, illusion, cheztoi, objets, intrus, reel, quiz, dessin, pov, duel, top, sms, dessinvie, emojis, fondhypnotique, descente, histoire-ecran"
+				"videos": "course, carte, avantapres, chiffres, decoupe, astuce, bonhommes, dossier, expression, pixels, presentateur, etsi, preferes, lepourquoi, vraifaux, chaquepays, miniserie, echappe, peur, motion, illusion, cheztoi, objets, intrus, mannequins, quiz, dessin, pov, duel, top, sms, dessinvie, emojis, fondhypnotique, descente, histoire-ecran, reel"
 			},
 			"blocks": {
 				"preuve-1": {
@@ -193,7 +193,7 @@
 		"styles": {
 			"type": "clap-styles",
 			"settings": {
-				"etiquette": "37 styles, 36 vraies vidéos",
+				"etiquette": "38 styles, 37 vraies vidéos",
 				"titre": "Fais glisser. Choisis. Regarde jusqu'au bout.",
 				"texte": "Toutes sont montées avec Clap, avec les mêmes décors, les mêmes personnages et les mêmes animations que tes futures vidéos. Des voix, des musiques et des tons différents selon les vidéos.",
 				"indice": "Clique sur une vidéo pour la regarder en entier, avec le son.",
@@ -207,6 +207,21 @@
 				"lecteur_glisse": "Glisse à gauche ou à droite pour changer de vidéo"
 			},
 			"blocks": {
+				"style-51": {
+					"type": "style",
+					"settings": {
+						"nom": "Les personnages blancs",
+						"famille": "Histoires",
+						"emoji": "🤍",
+						"titre": "La dernière fois que ton père t'a pris la main",
+						"voix": "La conteuse (gratuite)",
+						"ton": "tendre, tout doux",
+						"musique": "Nostalgie (composée pour la vidéo)",
+						"duree": "22 s",
+						"soustitres": "en haut, mot par mot",
+						"fichier": "v-mannequins"
+					}
+				},
 				"style-15": {
 					"type": "style",
 					"settings": {
@@ -749,8 +764,9 @@
 				}
 			},
 			"block_order": [
-				"style-31",
+				"style-51",
 				"style-46",
+				"style-31",
 				"style-15",
 				"style-36",
 				"style-18",
@@ -1386,7 +1402,7 @@
 						"prix": "47 €",
 						"mention": "une seule fois",
 						"mise_en_avant": false,
-						"inclus": "<ul><li>Les 37 styles de vidéos</li><li>Faits vérifiés et contrôleur avant chaque vidéo</li><li><strong>Chaînes illimitées</strong>, chacune avec sa voix, son ton et ses thèmes</li><li>Plan de publication et heures conseillées</li><li>Tes vidéos sur ton téléphone, prêtes à publier</li><li>Une vidéo longue YouTube faite toute seule dès 8 minutes de vidéos, que tu postes toi-même</li><li>Mises à jour à vie : Clap reste compatible avec les réseaux</li></ul>",
+						"inclus": "<ul><li>Les 38 styles de vidéos</li><li>Faits vérifiés et contrôleur avant chaque vidéo</li><li><strong>Chaînes illimitées</strong>, chacune avec sa voix, son ton et ses thèmes</li><li>Plan de publication et heures conseillées</li><li>Tes vidéos sur ton téléphone, prêtes à publier</li><li>Une vidéo longue YouTube faite toute seule dès 8 minutes de vidéos, que tu postes toi-même</li><li>Mises à jour à vie : Clap reste compatible avec les réseaux</li></ul>",
 						"non_inclus": "<ul><li>Pilote et publication automatiques</li><li>Vidéos dans d'autres langues</li></ul>",
 						"bouton": "Choisir Créateur",
 						"mot": "créateur"

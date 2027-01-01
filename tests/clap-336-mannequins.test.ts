@@ -5,6 +5,7 @@
 import { describe, expect, it, beforeAll } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
+import sharp from "sharp";
 
 const KIT = path.resolve(__dirname, "../fabrique-videos/kit"), M = path.join(KIT, "moteur/src/mannequin");
 const LIEUX = JSON.parse(fs.readFileSync(path.join(M, "lieux.json"), "utf8")) as Record<string, any>;
@@ -25,9 +26,15 @@ const voir = (scene: any, lieu: string, t = 0.5, duree = 3, devant = 60) => {
 const ecart = (a: Uint8Array, b: Uint8Array) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 3] - b[i + 3]) > 24) n++; return n; };
 
 describe("les personnages blancs : les lieux", () => {
-  it("16 lieux, chacun avec sa photo et sa profondeur, légers", () => {
+  it("16 lieux, chacun avec sa photo et sa profondeur, légers", async () => {
     const noms = Object.keys(LIEUX); expect(noms).toHaveLength(16); let poids = 0;
-    for (const n of noms) for (const f of [`${n}.webp`, `${n}-p.webp`]) { const t = fs.statSync(path.join(KIT, "moteur/public/mannequins", f)).size; expect(t, f).toBeGreaterThan(5000); poids += t; }
+    for (const n of noms) for (const f of [`${n}.webp`, `${n}-p.webp`]) {
+      const ici = path.join(KIT, "moteur/public/mannequins", f), { data, info } = await sharp(ici).removeAlpha().raw().toBuffer({ resolveWithObject: true }); poids += fs.statSync(ici).size;
+      expect([info.width, info.height], f).toEqual([1080, 1920]);
+      if (f === `${n}.webp`) { let bas = 255, haut = 0; for (let k = 0; k < data.length; k += 997) { bas = Math.min(bas, data[k]); haut = Math.max(haut, data[k]); } expect(haut - bas, `${f} : une image vide`).toBeGreaterThan(60); continue; }
+      // la profondeur se lit comme dans le moteur : des distances nombreuses, toutes entre la caméra et le fond
+      const vues = new Set<number>(); let hors = 0; for (let k = 0; k < data.length; k += 3) { const v = data[k] * 16 + (data[k + 1] >> 4); vues.add(v); if (v < 1) hors++; } expect(vues.size, `${f} : trop peu de distances`).toBeGreaterThan(100); expect(hors, f).toBe(0);
+    }
     expect(poids).toBeLessThan(6_000_000);
   });
   it("la fiche cite tous les lieux et toutes leurs places, et n'en invente aucune", () => {
@@ -89,6 +96,20 @@ describe("les personnages blancs : le calcul", () => {
       for (const m of geste ? ["g"] : ["g", "d"]) { vus++; expect((c.poignets[m].bout[0] - c.hanches[0]) * av[0] + (c.poignets[m].bout[2] - c.hanches[2]) * av[2], lieu + " " + place + " " + geste).toBeLessThan(0.02); }
     }
     expect(vus).toBeGreaterThan(20);
+  });
+  it("le grand mot : « \\n » écrit tel quel passe à la ligne, et le mot n'est jamais posé sur un visage", () => {
+    const duo = { lieu: "vide", camera: "recule", ensemble: "se cherchent la main", qui: [{ qui: "enfant", place: "gauche" }, { qui: "son père", place: "droite" }] };
+    for (const cadre of ["large", "moyen", "serré"]) for (const mot of ["LA DERNIÈRE\\nFOIS", "LA DERNIÈRE\nFOIS", "LA DERNIÈRE FOIS"]) { const s = { ...duo, cadre, mot }, m = S.motFort(s, LIEUX.vide, 1.3, S.cadreDuPlan(s, LIEUX.vide, 1.3, () => -1));
+      expect(m.lignes, mot).toEqual(["LA DERNIÈRE", "FOIS"]); const h = m.taille * 2 / 2; expect(m.y - h).toBeGreaterThan(150); expect(m.y + h).toBeLessThan(1500);
+      if (cadre !== "serré") for (const [, y, r] of m.visages) expect(Math.abs(y - m.y), `${cadre} : le mot sur un visage`).toBeGreaterThan(h * 0.9 + r * 0.9); }
+    const seul = { ...duo, mot: "ABSENCE", motY: 1200 }; expect(S.motFort(seul, LIEUX.vide, 2, S.cadreDuPlan(seul, LIEUX.vide, 2, () => -1)).y).toBe(1200);
+  });
+  it("les sous-titres coupent là où la phrase respire, et gardent leurs virgules", async () => {
+    const X: any = await import(path.join(M, "texte.js")), mots = (p: string) => p.split(" ").map((w, i) => ({ w: w.replace(/_/g, "\u00a0"), s: i * 0.3, e: i * 0.3 + 0.28 }));
+    const lu = (p: string) => X.grouper(mots(p)).map((g: any[]) => g.map((m, i) => X.ecrit(m.w, i === g.length - 1)).join(" "));
+    expect(lu("Après, il y a eu les copains, le téléphone, la porte fermée.")).toEqual(["APRÈS, IL Y A EU LES COPAINS", "LE TÉLÉPHONE", "LA PORTE FERMÉE"]);
+    expect(lu("Alors il dit : «_Non, non. Rien d'important._» Il voulait juste entendre ta voix.")).toEqual(["ALORS IL DIT\u00a0:", "«\u00a0NON, NON", "RIEN D’IMPORTANT.\u00a0»", "IL VOULAIT JUSTE ENTENDRE TA VOIX"].map((x) => x === "ALORS IL DIT\u00a0:" ? "ALORS IL DIT" : x));
+    for (const g of X.grouper(mots("Un soir, ton père t'a pris la main pour traverser la rue, et aucun de vous deux ne savait que c'était la dernière fois."))) { expect(X.lignes(g).length).toBeLessThanOrEqual(2); for (const l of X.lignes(g)) expect(X.longueur(l)).toBeLessThanOrEqual(26); }
   });
   it("assis, le bassin suit les cuisses vers l'avant : rien ne pend entre les jambes", () => {
     for (const place of ["canape-gauche", "canape-droite", "canape-milieu"]) { const c = S.composer({ qui: [{ qui: "son père", place }] }, LIEUX.salon, 1, 3).corps[0], b = [...c].filter((x: any) => Math.abs(x.ra / x.rb - 0.110 / 0.068) < 0.01);

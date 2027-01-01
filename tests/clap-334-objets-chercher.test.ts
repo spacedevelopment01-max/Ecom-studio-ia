@@ -4,6 +4,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { KIT, MOTEUR, navigateur, ouvrirMoteur } from "./clap-navigateur";
+import { MODULES, erreursDuMoteur } from "./clap-moteur";
 
 // « C'est bien de remplacer par des objets en 3D mais est-ce que clap sera capable de le faire tout seul ? » (26 décembre 2026)
 // Clap cherche ses objets avec un mot français (outils/objets.py), reçoit la ligne à écrire pour le style de sa vidéo, et un nom qui
@@ -99,7 +100,7 @@ describe("3.34 : Clap cherche ses objets avec un mot français", () => {
     const styles = fs.readdirSync(path.join(KIT, "recettes/styles")).filter((f) => f.endsWith(".md")).map((f) => f.slice(0, -3)).filter((s) => s !== "corps3d").sort();
     expect(py("print(json.dumps(sorted({*O.FACONS, *O.VRAIES_IMAGES})))")).toEqual(styles); expect(styles.length).toBe(38);
   });
-  it("chaque ligne que l'outil donne est comprise par le moteur (vérifiée par son TypeScript)", () => {
+  it.skipIf(!MODULES)("chaque ligne que l'outil donne est comprise par le moteur (vérifiée par son TypeScript)", () => {
     const L: [string, string][] = py(`
 L = []
 for s, F in O.FACONS.items():
@@ -109,13 +110,7 @@ for s, F in O.FACONS.items():
             j = O.ecrire(f, n); L.append((f'{s}-{g}-{k}', '\\n'.join(["import React from 'react';", *O.lignes_import(O.importer(j, g, n)), f'export const A: React.FC = () => <>{j}</>;'])))
 print(json.dumps(L))`);
     expect(L.length).toBeGreaterThan(100);
-    const T = fs.mkdtempSync(path.join(MOTEUR, "essai-objets-"));
-    try {
-      for (const [n, code] of L) fs.writeFileSync(path.join(T, `${n}.tsx`), code.replace(/from '\.\.\//g, "from '../src/"));
-      fs.writeFileSync(path.join(T, "tsconfig.json"), JSON.stringify({ extends: "../tsconfig.json", include: ["."], exclude: [] }));
-      const r = spawnSync(process.execPath, [path.join(MOTEUR, "node_modules/typescript/bin/tsc"), "--noEmit", "-p", T], { cwd: MOTEUR, encoding: "utf8", timeout: 150_000 });
-      expect(r.stdout.split("\n").filter((l) => l.includes("essai-objets")).slice(0, 12)).toEqual([]);
-    } finally { fs.rmSync(T, { recursive: true, force: true }); }
+    const r = erreursDuMoteur(Object.fromEntries(L.map(([n, code]) => [`essai-objets/${n}.tsx`, code])), "essai-objets"); expect(r.erreurs.slice(0, 12)).toEqual([]); expect(r.code).toBe(0);
   }, 170_000);
 });
 

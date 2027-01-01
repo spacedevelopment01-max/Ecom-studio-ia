@@ -6,7 +6,7 @@ textes, les mêmes animations et les mêmes vidéos. Les boutons d'achat mènent
 Tu n'as besoin que d'une chose : **`clap-theme.zip`**, le thème à importer (environ 40 Mo, avec les affiches, les
 aperçus des vidéos et les voix), rangé dans le dossier `theme-shopify-dist`.
 
-Les grandes vidéos (les 36 vidéos complètes, le film de 30 secondes, la démo de 2 minutes et « Installer Clap ») sont trop lourdes pour un thème : elles
+Les grandes vidéos (les 37 vidéos complètes, le film de 30 secondes, la démo de 2 minutes et « Installer Clap ») sont trop lourdes pour un thème : elles
 sont rangées en ligne, au même endroit que les mises à jour de Clap, et **le thème les trouve tout seul**. Tu n'as
 rien à téléverser dans Shopify et aucune vidéo à choisir, ni maintenant ni quand tu charges un nouveau thème.
 

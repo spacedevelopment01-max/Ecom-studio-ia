@@ -12,7 +12,9 @@ import LIEUX from '../mannequin/lieux.json';
 // @ts-ignore
 import {charger, dessiner, estPret, profondeur} from '../mannequin/calcul.js';
 // @ts-ignore
-import {bouger, cadreDuPlan, composer, projeter, verifier} from '../mannequin/scene.js';
+import {ecrit, grouper, lignes, longueur} from '../mannequin/texte.js';
+// @ts-ignore
+import {bouger, cadreDuPlan, composer, motFort, projeter, verifier} from '../mannequin/scene.js';
 
 export type Qui = 'lui' | 'elle' | 'un ami' | 'une amie' | 'sa mère' | 'son père' | 'enfant' | 'fillette';
 export type Humeur = 'neutre' | 'triste' | 'pleure' | 'las' | 'inquiet' | 'colere' | 'froid' | 'sourire' | 'tendre' | 'surpris' | 'peur' | 'dort';
@@ -52,32 +54,23 @@ function gouttes(g: CanvasRenderingContext2D, genre: string, t: number, cam: any
 
 /* ---------- les sous-titres : deux lignes au plus, en capitales blanches, chaque mot à sa place dès le début du groupe ---------- */
 type Mot = {w: string; s: number; e: number};
-const coller = (L: Mot[]) => L.reduce<Mot[]>((R, m) => { const d = R[R.length - 1]; if (d && /^[:;!?…]+[.,]?$/.test(m.w)) { d.w += (/^…/.test(m.w) ? '' : '\u00a0') + m.w; d.e = m.e; } else R.push({...m, w: m.w.replace(/\s+…/, '…')}); return R; }, []).reduce<Mot[]>((R, m) => { const d = R[R.length - 1]; if (d && /^[«(]$/.test(d.w)) { d.w += '\u00a0' + m.w; d.e = m.e; } else R.push(m); return R; }, []);
-const LIGNE = 20, longueur = (g: Mot[]) => g.reduce((n, m) => n + m.w.length + 1, -1);
-const GROUPES: Mot[][] = (() => {
-	const G: Mot[][] = []; let g: Mot[] = [];
-	coller((MOTS_A as Mot[]).map((m) => ({...m}))).forEach((m, i, T) => { g.push(m); const s = T[i + 1], fort = /[.!?…]\W*$/.test(m.w), doux = /[,;:]$/.test(m.w); if (!s || fort || s.s - m.e > 0.55 || (doux && longueur(g) > 14) || longueur([...g, s]) > LIGNE * 2 - 4) { G.push(g); g = []; } });
-	// un mot tout seul rejoint la phrase d'avant, si elle a la place
-	for (let i = G.length - 1; i > 0; i--) if (G[i].length === 1 && longueur(G[i]) < 6 && !/[.!?…]\W*$/.test(G[i - 1][G[i - 1].length - 1].w) && longueur([...G[i - 1], ...G[i]]) <= LIGNE * 2) G[i - 1].push(...G.splice(i, 1)[0]);
-	return G;
-})();
-const lignes = (g: Mot[]) => { const n = longueur(g); if (n <= LIGNE - 2) return [g]; let m = 1, mieux = 1e9; for (let i = 1; i < g.length; i++) { const d = Math.max(longueur(g.slice(0, i)), longueur(g.slice(i)) + 0.5); if (d < mieux) { mieux = d; m = i; } } return g.length > 1 ? [g.slice(0, m), g.slice(m)] : [g]; };
+const GROUPES: Mot[][] = grouper((MOTS_A as Mot[]).map((m) => ({...m})));
 const SousTitres: React.FC<{y: number}> = ({y}) => {
 	const t = useTempsVideo(); if (COUVERTURE_A) return null;
 	const i = GROUPES.findIndex((g, k) => t >= g[0].s - 0.05 && t < Math.min(g[g.length - 1].e + 0.7, GROUPES[k + 1] ? GROUPES[k + 1][0].s - 0.05 : 1e9)); if (i < 0) return null;
-	const L = lignes(GROUPES[i]), taille = Math.min(70, Math.floor(1180 / Math.max(...L.map(longueur), 15)));
+	const L: Mot[][] = lignes(GROUPES[i]), taille = Math.min(70, Math.floor(1180 / Math.max(...L.map((g) => longueur(g) as number), 15)));
 	return (
 		<div data-sous-titres style={{position: 'absolute', left: 90, width: 900, top: y, transform: 'translateY(-50%)', textAlign: 'center', fontFamily: 'Inter, sans-serif', fontWeight: 800, fontSize: taille, lineHeight: 1.14, letterSpacing: -taille * 0.022, color: '#ffffff', textShadow: '0 3px 14px rgba(0,0,0,.7), 0 1px 3px rgba(0,0,0,.6)'}}>
-			{L.map((g, n) => <div key={n} style={{whiteSpace: 'nowrap'}}>{g.map((m, k) => <span key={k} style={{opacity: t >= m.s - 0.05 ? 1 : 0}}>{k ? ' ' : ''}{m.w.replace(/[.,;:]$/, '').toLocaleUpperCase('fr')}</span>)}</div>)}
+			{L.map((g: Mot[], n: number) => <div key={n} style={{whiteSpace: 'nowrap'}}>{g.map((m, k) => <span key={k} style={{opacity: t >= m.s - 0.05 ? 1 : 0}}>{k ? ' ' : ''}{ecrit(m.w, n === L.length - 1 && k === g.length - 1)}</span>)}</div>)}
 		</div>
 	);
 };
 
 /** le grand mot du moment fort : une seule fois par vidéo */
-const MotFort: React.FC<{texte: string; des: number; y?: number}> = ({texte, des, y = 900}) => {
+const MotFort: React.FC<{lignes: string[]; taille: number; des: number; y: number}> = ({lignes: L, taille: f, des, y}) => {
 	const t = useCurrentFrame() / 30 - des, d = useDureePlan(); if (t < 0) return null;
-	const k = interpolate(t, [0, 0.28], [0, 1], {extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic)}), L = texte.split('\n'), long = Math.max(...L.map((m) => m.length)), f = Math.min(176, 1560 / Math.max(6, long));
-	return <div style={{position: 'absolute', left: 90, right: 90, top: y, transform: `translateY(-50%) scale(${1.18 - 0.18 * k + 0.02 * t / d})`, opacity: k, textAlign: 'center', fontFamily: 'Inter, sans-serif', fontWeight: 900, fontStyle: 'italic', fontSize: f, lineHeight: 1.0, letterSpacing: -f * 0.03, color: '#ffe07a', textShadow: '0 0 34px rgba(255,186,40,.55), 0 10px 30px rgba(0,0,0,.6)'}}>{L.map((m, i) => <div key={i}>{m.toUpperCase()}</div>)}</div>;
+	const k = interpolate(t, [0, 0.28], [0, 1], {extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic)});
+	return <div data-neon style={{position: 'absolute', left: 90, right: 90, top: y, transform: `translateY(-50%) scale(${1.18 - 0.18 * k + 0.02 * t / d})`, opacity: k, textAlign: 'center', fontFamily: 'Inter, sans-serif', fontWeight: 900, fontStyle: 'italic', fontSize: f, lineHeight: 1.0, letterSpacing: -f * 0.03, color: '#ffe07a', textShadow: '0 0 34px rgba(255,186,40,.55), 0 10px 30px rgba(0,0,0,.6)'}}>{L.map((m, i) => <div key={i} style={{whiteSpace: 'nowrap'}}>{m.toLocaleUpperCase('fr')}</div>)}</div>;
 };
 
 export type PropsMannequins = {lieu: string; qui?: PersonnageBlanc[]; cadre?: 'large' | 'moyen' | 'serré' | 'visage'; /** le personnage sur lequel la caméra se cale */ sur?: Qui;
@@ -90,7 +83,7 @@ export const PlanMannequins: React.FC<PropsMannequins> = (p) => {
 	if (!L) throw new Error(`Le lieu « ${lieu} » n'existe pas. Lieux possibles : ${Object.keys(LIEU).join(', ')}`);
 	const [pret, setPret] = useState(() => PLAQUES.has(lieu) && estPret()), [attente] = useState(() => (pret ? null : delayRender(`personnages blancs : ${lieu}`)));
 	useEffect(() => { if (attente === null) return; chargerLieu(lieu).then(() => { setPret(true); requestAnimationFrame(() => continueRender(attente)); }); }, [attente, lieu]);
-	const cle = JSON.stringify({...p, children: undefined}).replace(/'/g, '’'), scene = useMemo(() => { const p = JSON.parse(cle) as PropsMannequins, e = verifier(p, L, lieu); if (e) throw new Error(e); return {...p, qui: (p.qui || []).map((a) => ({...a}))}; }, [cle]), cadre = useMemo(() => cadreDuPlan(scene, L, d, () => -1), [scene, d]);
+	const cle = JSON.stringify({...p, children: undefined}).replace(/'/g, '’'), scene = useMemo(() => { const p = JSON.parse(cle) as PropsMannequins, e = verifier(p, L, lieu); if (e) throw new Error(e); return {...p, qui: (p.qui || []).map((a) => ({...a}))}; }, [cle]), cadre = useMemo(() => cadreDuPlan(scene, L, d, () => -1), [scene, d]), fort = useMemo(() => (scene.mot ? motFort(scene, L, d, cadre) : null), [scene, cadre, d]);
 	useLayoutEffect(() => {
 		const c = toile.current, P = PLAQUES.get(lieu); if (!c || !pret || !P) return;
 		const q = composer(scene, L, t, d, () => -1), v = bouger(cadre, scene, Math.min(1, t / d)), Z = profondeur(PL, PH), X = new Int32Array(PL);
@@ -108,7 +101,7 @@ export const PlanMannequins: React.FC<PropsMannequins> = (p) => {
 			{T && <AbsoluteFill style={{background: T[0], opacity: T[1], mixBlendMode: 'color'}} />}
 			<AbsoluteFill style={{background: 'linear-gradient(180deg, rgba(6,9,14,.42) 0%, rgba(6,9,14,.16) 30%, rgba(6,9,14,0) 46%, rgba(6,9,14,0) 78%, rgba(6,9,14,.45) 100%)'}} />
 			{p.children}
-			{p.mot && <MotFort texte={p.mot} des={p.motDes ?? 0.2} y={p.motY} />}
+			{fort && <MotFort lignes={fort.lignes} taille={fort.taille} des={p.motDes ?? 0.2} y={fort.y} />}
 			{sousTitres && !p.mot && <SousTitres y={yTexte} />}
 		</AbsoluteFill>
 	);

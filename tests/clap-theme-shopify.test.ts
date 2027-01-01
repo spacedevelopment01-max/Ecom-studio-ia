@@ -78,7 +78,7 @@ describe("le thème Shopify de Clap", () => {
     const choix = fs.readFileSync(path.resolve(import.meta.dirname, "../fabrique-videos/kit/app/choix.js"), "utf8"), idx = JSON.parse(lire("templates/index.json")), a = new Set(fs.readdirSync(path.join(T, "assets")));
     const connu = (n: string) => choix.includes(`['${n.replace("histoire-ecran", "histoire_ecran")}', `);
     const st = idx.sections.styles, G = st.block_order.map((b: string) => st.blocks[b].settings), mur = idx.sections.ouverture.settings.videos.split(",").map((x: string) => x.trim());
-    expect(G.length).toBe(36); expect(st.settings.etiquette).toBe("37 styles, 36 vraies vidéos"); expect(new Set(G.map((g: any) => g.fichier)).size).toBe(36);
+    expect(G.length).toBe(37); expect(st.settings.etiquette).toBe("38 styles, 37 vraies vidéos"); expect(new Set(G.map((g: any) => g.fichier)).size).toBe(37);
     for (const g of G) { expect(connu(g.fichier.slice(2)), g.fichier).toBe(true); expect(a.has(g.fichier + ".jpg"), g.fichier).toBe(true); expect(a.has(g.fichier + "-apercu.mp4"), g.fichier).toBe(true); expect(fs.statSync(path.join(T, "assets", g.fichier + "-apercu.mp4")).size, g.fichier).toBeLessThan(700_000); }
     for (const m of mur) expect(connu(m), m).toBe(true);
     const servis = new Set([...G.flatMap((g: any) => [g.fichier + ".jpg", g.fichier + "-apercu.mp4"]), ...mur.flatMap((m: string) => [`m-${m}.jpg`, `m-${m}.mp4`])]);
@@ -87,9 +87,9 @@ describe("le thème Shopify de Clap", () => {
     expect(lire("templates/index.json") + lire("sections/clap-styles.liquid")).not.toMatch(/retouché à la main|comme en automatique/);
     expect(lire("templates/index.json")).not.toMatch(/\b(23|31) styles|"valeur": "23"/);
   });
-  it("les aperçus des 36 vidéos sont dans le thème, les vidéos complètes se choisissent dans les Fichiers", () => {
+  it("les aperçus des 37 vidéos sont dans le thème, les vidéos complètes se choisissent dans les Fichiers", () => {
     const a = fs.readdirSync(path.join(T, "assets"));
-    expect(a.filter((f) => /^v-.+-apercu\.mp4$/.test(f)).length).toBe(36);
+    expect(a.filter((f) => /^v-.+-apercu\.mp4$/.test(f)).length).toBe(37);
     expect(lire("sections/clap-styles.liquid")).toMatch(/"type": ?"video"/);
   });
   it("les vidéos complètes se trouvent toutes seules en ligne : rien à téléverser ni à choisir après un nouveau thème (9 décembre 2026)", () => {
