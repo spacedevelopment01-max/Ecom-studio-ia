@@ -184,7 +184,7 @@ def ville():
     for x in (110, 540, 970): poser_papier(unary_union([box(x - 5, 1640, x + 5, 1900), box(x - 14, 1880, x + 14, 1900), Polygon([(x - 17, 1604), (x + 17, 1604), (x + 11, 1646), (x - 11, 1646)]), Polygon([(x - 21, 1604), (x, 1584), (x + 21, 1604)])]), '#2c1836', 2.25)
 def theatre():
     r = random.Random(85); scene(); poser_papier(box(-80, -110, 1160, 2030), '#f3dfb8', 0); poser_papier(ovale(540, 1000, 408), '#fff6e0', .24)
-    poser_papier(box(-80, 1560, 1160, 2060), '#a5683a', .7); [poser_papier(box(-80, y, 1160, y + 5), '#7d4a26', .73, ep=.012) for y in (1606, 1664, 1734, 1818, 1916)]
+    poser_papier(box(-80, 1560, 1160, 2060), '#54305a', .7)   # la scène : un grand papier prune (3.35 : plus de plancher)
     for s in (1, -1):   # les rideaux : des pans de papier, l'un devant l'autre
         for i in range(6):
             x0, w = -100, 356 - 52 * i; e = [(x0, -110)] + [(x0 + w * (1 - .30 * math.sin(math.pi * min(1, max(0, (y - 300) / 1250))) ** 1.5) + 5 * math.sin(y / 60 + i), y) for y in range(-110, 1720 + 20 * i, 20)] + [(x0, 1720 + 20 * i)]
@@ -192,7 +192,7 @@ def theatre():
         x = 150 if s > 0 else 930; poser_papier(trait_(courbe((x - s * 250, 1010), (x - s * 80, 1130), (x + s * 40, 1050)), 15), '#e8b64a', 2.45); poser_papier(ovale(x + s * 40, 1050, 25), '#f2cb6c', 2.55)
     for i, (y, c) in enumerate(((330, '#8e1f2b'), (250, '#b52e3b'))): poser_papier(unary_union([box(-90, -120, 1170, y - 80)] + [ovale(x, y - 80, 96, 92) for x in range(-20 + 48 * i, 1200, 172)]), c, 2.2 + .3 * i); poser_papier(unary_union([ovale(x, y - 80, 96, 92).difference(ovale(x, y - 92, 96, 92)).intersection(box(-90, y - 78, 1170, y + 60)) for x in range(-20 + 48 * i, 1200, 172)]), '#e8b64a', 2.24 + .3 * i)
     for x in range(60, 1100, 160): poser_papier(ovale(x, 1890, 62, 56).intersection(box(-90, 1700, 1170, 1890)), '#f2cb6c', 2.3)
-    poser_papier(box(-80, 1880, 1160, 2060), '#5b2f1c', 2.5)
+    poser_papier(box(-80, 1880, 1160, 2060), '#2b1a2e', 2.5)
 
 
 MONDES = {f.__name__: f for f in (fonds, mer, savane, ferme, foret, neige, desert, ciel, nuit, ville, theatre)}
