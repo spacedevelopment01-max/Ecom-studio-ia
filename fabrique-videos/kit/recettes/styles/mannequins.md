@@ -79,7 +79,7 @@ Chaque plan est **un seul composant**, qui fait le lieu, les corps, la lumière,
   Une image forte doit se comprendre en une seconde, sans légende.
 - **`cadre`** : `large`, `moyen`, `serré`, `visage`, et `sur="elle"` pour se caler sur une seule personne. **`camera`** : `avance`, `recule`, `glisse à gauche`, `glisse à droite`,
   `monte`. Elle est toujours lente et ne s'arrête jamais. `avance` quand l'émotion monte, `recule` quand quelqu'un se retrouve seul.
-- **`mot="L’ABSENCE"`** : le grand mot jaune du moment fort, **une seule fois par vidéo**, deux mots au plus (`\n` pour passer à la ligne), `motDes` = sa seconde dans le plan. Il remplace les sous-titres de ce plan.
+- **`mot="L’ABSENCE"`** : le grand mot jaune du moment fort, **une seule fois par vidéo**, trois mots au plus (`\n` pour passer à la ligne), `motDes` = sa seconde dans le plan. Il remplace les sous-titres de ce plan.
 - **`meteo`** : `pluie` ou `neige` (dans `rue` ou `vide`). **`ambiance`**, la même dans toute la vidéo : `nuit` (par défaut, bleu-gris), `glace`, `braise`, `aube`, `brume`, `violette`.
   Un souvenir heureux peut passer en `aube` ou en `braise`, puis on revient à la nuit : la couleur dit alors quelque chose.
 - **Les sous-titres sont dessinés par le style** (blancs, en capitales, mot par mot, sur deux lignes, au-dessus des têtes) : mets `"sousTitres": "aucun"` dans `config.json`.

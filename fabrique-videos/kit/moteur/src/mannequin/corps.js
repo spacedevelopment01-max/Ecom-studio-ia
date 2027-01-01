@@ -28,15 +28,16 @@ export function personne(q, groupe) {
 		for (let i = 1; i < P.length; i++) cone(P[i - 1], P[i], ray(U[i - 1]), ray(U[i]), i === 1 ? k : 0, P[i - 1], i === 1 ? rj : 0.13); };
 	// le tronc, d'un seul tenant : bassin, taille, poitrine, épaules
 	const ta = femme ? 0.108 : 0.124, po = femme ? 0.114 : 0.131; cone(d([-0.03, 0.01, 0]), d([0.03, 0.01, 0]), femme ? 0.124 : 0.121, femme ? 0.124 : 0.121); cone(d([0, 0.03, 0]), d([0, 0.19, 0.004]), femme ? 0.126 : 0.125, ta, 0.05); cone(d([0, 0.19, 0.004]), d([0, 0.33, -0.004]), ta, po, 0.05);
-	cone(d([0, 0, 0]), d([0, -0.070, 0]), 0.110, 0.068, 0.060);   // entre les jambes : une forme pleine et lisse, comme un mannequin de vitrine
 	const ho = q.hausse || 0; cone(d([-T.epaules * 0.72, 0.352 + ho, -0.006]), d([T.epaules * 0.72, 0.352 + ho, -0.006]), femme ? 0.079 : 0.091, femme ? 0.079 : 0.091, 0.09);
-	const H = [[-1, 'g'], [1, 'd']];
+	const H = [[-1, 'g'], [1, 'd']], GEN = [];
 	for (const [s, c] of H) {
 		const h = d([s * T.hanches, -0.015, 0]), pied = m((q.pieds && q.pieds[c]) || [s * 0.092, 0.055, 0]), pole = vers(o, B, (q.genoux && q.genoux[c]) || [s * 0.10, 0.1, 1]), [g, p] = articule(h, pied, T.cuisse * e, T.tibia * e, pole);
-		(q.joints = q.joints || []).push(g, p); membre(h, g, p, 0.093, 0.075, 0.060, 0.045, 0.24); const av = unit(vers(o, B, (q.pointes && q.pointes[c]) || [s * 0.10, 0, 1])); cone(p, plus(p, fois(av, 0.052 * e)), 0.060, 0.053, 0.012, p, 0.12);
+		(q.joints = q.joints || []).push(g, p); GEN.push(g); membre(h, g, p, 0.093, 0.075, 0.060, 0.045, 0.24); const av = unit(vers(o, B, (q.pointes && q.pointes[c]) || [s * 0.10, 0, 1])); cone(p, plus(p, fois(av, 0.052 * e)), 0.060, 0.053, 0.012, p, 0.12);
 	}
+	// entre les jambes : une forme pleine et lisse, comme un mannequin de vitrine, qui suit les cuisses (debout vers le bas, assis vers l'avant)
+	const bas = d([0, 0, 0]); cone(bas, plus(bas, fois(unit(moins(mel(GEN[0], GEN[1], 0.5), bas)), 0.070 * e)), 0.110, 0.068, 0.060);
 	for (const [s, c] of H) {
-		const ep = d([s * (T.epaules + 0.004), 0.352 + ho, -0.006]), cible = q.mains && q.mains[c], main = cible ? (cible.monde ? cible.monde : d(cible)) : d([s * 0.215, -0.075, 0.045]), pole = vers(o, D, (q.coudes && q.coudes[c]) || [s * 0.75, -0.45, -0.65]), [co, pg] = articule(ep, main, T.bras * e, T.avant * e, pole);
+		const ep = d([s * (T.epaules + 0.004), 0.352 + ho, -0.006]), cible = q.mains && q.mains[c], main = cible ? (cible.monde ? cible.monde : d(cible)) : d([s * 0.222, -0.070, -0.056]), pole = vers(o, D, (q.coudes && q.coudes[c]) || [s * 0.75, -0.45, -0.65]), [co, pg] = articule(ep, main, T.bras * e, T.avant * e, pole);
 		const u = unit(moins(pg, mel(ep, co, 0.85))), bout = plus(pg, fois(u, 0.055 * e)); (q.joints = q.joints || []).push(co); membre(ep, co, pg, 0.060, 0.0520, 0.046, 0.045, 0.19); cone(pg, bout, 0.046, 0.0480, 0, pg, 0.12);
 		const paume = unit(q.paumes && q.paumes[c] ? vers(o, D, q.paumes[c]) : D[1]), lat = moins(paume, fois(u, scal(paume, u))), pouce = plus(plus(pg, fois(u, 0.034 * e)), fois(unit(lat), 0.052 * e)); cone(plus(pg, fois(u, 0.008 * e)), pouce, 0.025, 0.0190, 0.02, pg, 0.14);
 		(q.poignets = q.poignets || {})[c] = {p: pg, u, bout, paume: unit(lat)};

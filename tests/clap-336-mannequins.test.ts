@@ -90,6 +90,10 @@ describe("les personnages blancs : le calcul", () => {
     }
     expect(vus).toBeGreaterThan(20);
   });
+  it("assis, le bassin suit les cuisses vers l'avant : rien ne pend entre les jambes", () => {
+    for (const place of ["canape-gauche", "canape-droite", "canape-milieu"]) { const c = S.composer({ qui: [{ qui: "son père", place }] }, LIEUX.salon, 1, 3).corps[0], b = [...c].filter((x: any) => Math.abs(x.ra / x.rb - 0.110 / 0.068) < 0.01);
+      expect(b.length, place).toBe(1); const v = b[0].b.map((x: number, i: number) => x - b[0].a[i]); expect(Math.abs(v[1]), place).toBeLessThan(Math.hypot(v[0], v[2]) * 0.45); }
+  });
   it("la caméra ne s'arrête jamais, sauf si on le demande", () => {
     for (const camera of S.CAMERAS.filter((c: string) => c !== "immobile")) { const sc = { camera, qui: [{ qui: "elle", place: "milieu" }] }, c = S.cadreDuPlan(sc, LIEUX.vide, 3), a = S.bouger(c, sc, 0.2), b = S.bouger(c, sc, 0.8); expect(Math.abs(a.zoom - b.zoom) + Math.abs(a.x - b.x) + Math.abs(a.y - b.y), camera).toBeGreaterThan(0.004); }
   });
