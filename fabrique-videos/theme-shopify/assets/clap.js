@@ -259,7 +259,11 @@
 		const b = r.querySelector('[data-film]'), d = document.getElementById('lecteur_film'); if (!b || !d) return;
 		const v = b.querySelector('video'), g = d.querySelector('video');
 		if (!calme && 'IntersectionObserver' in window) new IntersectionObserver(([e]) => { if (e.isIntersecting) { if (!v.getAttribute('src')) v.src = v.dataset.src; v.play().catch(() => {}); } else v.pause(); }, {threshold: .25}).observe(b);
-		b.addEventListener('click', () => { if (!g.getAttribute('src')) g.src = g.dataset.src; v.pause(); d.showModal(); g.currentTime = 0; g.muted = false; g.play().catch(() => {}); });
+		// le fichier à lire, puis ceux qui le remplacent s'il ne se lit pas : un client ne reste jamais devant une image figée
+		const affiche = g.poster; let suite = [];
+		const lire = () => { const s = suite.shift(); if (!s) return; d.classList.toggle('debout', s === g.dataset.debout); g.poster = s === g.dataset.debout ? g.dataset.deboutAffiche : affiche; if (g.getAttribute('src') !== s || g.error) g.src = s; else g.currentTime = 0; g.play().catch(() => {}); };
+		g.addEventListener('error', () => { if (d.open) lire(); });
+		b.addEventListener('click', () => { const droit = matchMedia('(max-width: 880px) and (orientation: portrait)').matches; suite = [droit && g.dataset.debout, g.dataset.src, g.dataset.secours].filter(Boolean); v.pause(); d.showModal(); g.muted = false; lire(); });
 		const fermer = () => d.close();
 		d.querySelector('.l-fermer').onclick = fermer; d.addEventListener('click', (e) => { if (e.target === d) fermer(); });
 		d.addEventListener('close', () => { g.pause(); if (!calme) v.play().catch(() => {}); });

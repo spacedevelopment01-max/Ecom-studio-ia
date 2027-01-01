@@ -1,5 +1,7 @@
-{%- comment -%} Le film : l'écran large d'un bord à l'autre, muet tant qu'on ne clique pas ; un clic l'ouvre en grand, avec le son. {%- endcomment -%}
-{%- capture complet -%}{%- render 'clap-video-src', video: section.settings.video, nom: 'film-palace' -%}{%- endcapture -%}
+{%- comment -%} Le film : l'écran large d'un bord à l'autre, muet tant qu'on ne clique pas ; un clic l'ouvre en grand, avec le son. Sur un
+  téléphone tenu droit, c'est la version verticale qui s'ouvre et remplit l'écran. Si un fichier ne se lit pas, le suivant prend sa place. {%- endcomment -%}
+{%- capture complet -%}{%- render 'clap-video-src', video: section.settings.video, nom: 'film-clap' -%}{%- endcapture -%}
+{%- capture debout -%}{%- if section.settings.video == blank -%}{%- render 'clap-video-src', nom: 'film-clap-vertical' -%}{%- endif -%}{%- endcapture -%}
 {%- assign boucle = 'film-palace-boucle.mp4' | asset_url -%}
 {%- assign affiche = 'film-palace.jpg' | asset_url -%}
 <section id="film" class="film-b" aria-labelledby="titre-film">
@@ -12,7 +14,7 @@
 
 <dialog class="lecteur-demo" id="lecteur_film" aria-label="{{ section.settings.description | escape }}">
 	<button type="button" class="l-fermer" aria-label="Fermer">✕</button>
-	<video controls playsinline preload="none" poster="{{ affiche }}" data-src="{{ complet }}"></video>
+	<video controls playsinline preload="none" poster="{{ affiche }}" data-src="{{ complet }}"{% if debout != blank %} data-debout="{{ debout }}" data-debout-affiche="{{ 'film-clap-vertical.jpg' | asset_url }}"{% endif %} data-secours="{{ boucle }}"></video>
 </dialog>
 
 {% schema %}

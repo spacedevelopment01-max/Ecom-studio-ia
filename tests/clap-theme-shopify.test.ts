@@ -315,6 +315,6 @@ describe("la galerie rangée par familles", () => {
   });
   it("le film d'ouverture a sa boucle, son affiche, et son fichier complet rangé en ligne", () => {
     for (const f of ["film-palace-boucle.mp4", "film-palace.jpg", "voeux-ardoise.webp", "voeux-bras.webp", "voeux-piece.webp"]) expect(fs.existsSync(path.join(T, "assets", f)), f).toBe(true);
-    expect(lire("sections/clap-film.liquid")).toContain("nom: 'film-palace'");
+    expect(lire("sections/clap-film.liquid")).toContain("nom: 'film-clap'");
   });
 });
