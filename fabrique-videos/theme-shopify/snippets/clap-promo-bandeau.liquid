@@ -1,0 +1,21 @@
+{%- comment -%} Le bandeau de la promotion, tout en haut de chaque page : le souhait, la réduction, et le temps qu'il reste. {%- endcomment -%}
+{%- capture p -%}{%- render 'clap-promo-etat' -%}{%- endcapture -%}
+{%- assign p = p | strip | split: '|' -%}
+{%- if p[0] == 'vraie' -%}
+{%- capture reduction -%}−{{ p[1] }} %{%- endcapture -%}
+<aside class="promo" data-promo-fin="{{ p[3] }}" aria-label="Promotion">
+	<a class="promo-ligne" href="{% unless template.name == 'index' %}{{ routes.root_url }}{% endunless %}#offres">
+		<b>{{ settings.promo_titre | escape }}</b>
+		<span>{{ settings.promo_texte | escape | replace: '[réduction]', reduction | replace: '[fin]', p[2] }}</span>
+		<span class="promo-compte" data-promo-compte hidden></span>
+		<i class="promo-bouton">{{ settings.promo_bouton | escape }} <span class="fleche">→</span></i>
+	</a>
+</aside>
+{%- elsif p[0] == 'attente' -%}
+{%- comment -%} Vu seulement par le propriétaire, dans l'éditeur ou l'aperçu du thème : jamais par un client. {%- endcomment -%}
+<aside class="promo promo-attente" data-promo-attente{% unless request.design_mode %} hidden{% endunless %}>
+	<p class="promo-ligne"><b>Aperçu, vu par toi seul.</b> <span>La promo s'allumera pour tes clients dès que tes produits auront leur prix barré dans Shopify :
+	{%- assign adresses = 'clap-creator,clap-pilote' | split: ',' -%}
+	{%- for adresse in adresses -%}{%- assign v = all_products[adresse].selected_or_first_available_variant -%}{%- if v.price > 0 -%}{%- assign baisse = v.price | times: 60 | divided_by: 100 %} {{ all_products[adresse].title | escape }}, prix {% render 'clap-prix', montant: baisse %}, prix barré {% render 'clap-prix', montant: v.price %}{% unless forloop.last %} ;{% else %}.{% endunless %}{%- endif -%}{%- endfor -%}</span></p>
+</aside>
+{%- endif -%}

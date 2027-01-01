@@ -1,6 +1,13 @@
 {
 	"current": {
 		"email_contact": "shortsclap@gmail.com",
+		"adresse_videos": "https://pub-066b1bdc0c904999acde699755f654ab.r2.dev/site/2027/",
+		"promo_allumee": true,
+		"promo_debut": "2027-01-01",
+		"promo_fin": "2027-01-31",
+		"promo_titre": "Bonne année 2027 !",
+		"promo_texte": "[réduction] sur Clap jusqu'au [fin]",
+		"promo_bouton": "J'en profite",
 		"sections": {
 			"clap-entete": {
 				"type": "clap-entete",

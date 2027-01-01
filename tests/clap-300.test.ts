@@ -128,12 +128,12 @@ print(json.dumps(m))`);
 describe("4. les vidéos sur l'accueil du site", () => {
   const index = JSON.parse(fs.readFileSync(path.join(THEME, "templates/index.json"), "utf8").replace(/^\/\*[\s\S]*?\*\/\s*/, ""));
   const styles = index.sections.styles;
-  it("quatre cartes à la suite parmi les styles (en tête jusqu'à 3.07 ; la cinquième, l'intérieur du corps, n'est plus un style depuis 3.34), chacune avec son affiche et son aperçu dans le thème", () => {
-    const debut = styles.block_order.findIndex((b: string) => styles.blocks[b].settings.fichier === "v-intrus");
-    const tete = styles.block_order.slice(debut, debut + 4).map((b: string) => styles.blocks[b].settings);
-    expect(tete.map((s: { fichier: string }) => s.fichier)).toEqual(["v-intrus", "v-objets", "v-miniserie", "v-dessinvie"]);
+  it("quatre cartes dans la galerie (rangée par familles depuis le 1er janvier 2027 ; la cinquième, l'intérieur du corps, n'est plus un style depuis 3.34), chacune avec son affiche et son aperçu dans le thème", () => {
+    const voulues = ["v-intrus", "v-objets", "v-miniserie", "v-dessinvie"];
+    const tete = styles.block_order.map((b: string) => styles.blocks[b].settings).filter((s: { fichier: string }) => voulues.includes(s.fichier));
+    expect(tete.map((s: { fichier: string }) => s.fichier).sort()).toEqual([...voulues].sort());
     for (const s of tete) {
-      expect(s.nom, s.fichier).toContain("nouveauté");
+      expect(s.famille, s.fichier).toBeTruthy();
       expect(fs.existsSync(path.join(THEME, "assets", `${s.fichier}.jpg`)), s.fichier).toBe(true);
       expect(fs.existsSync(path.join(THEME, "assets", `${s.fichier}-apercu.mp4`)), s.fichier).toBe(true);
     }

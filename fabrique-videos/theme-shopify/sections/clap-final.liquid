@@ -1,10 +1,15 @@
 {%- comment -%} Le final : la salle de nouveau, les bandes du clap et les deux boutons. {%- endcomment -%}
 {%- assign s = section.settings -%}
+{%- capture promo -%}{%- render 'clap-promo-etat' -%}{%- endcapture -%}
+{%- assign promo = promo | strip | split: '|' -%}
 <section class="final bande">
 	<div class="large">
 		<div class="bandes" aria-hidden="true"></div>
 		<h2 class="apparait">{{ s.titre | escape }}</h2>
 		<p class="sous apparait" style="--i:1">{{ s.texte | escape }}</p>
+		{%- if promo[0] == 'vraie' %}
+		<p class="final-promo apparait" data-promo-fin="{{ promo[3] }}" style="--i:1">{{ settings.promo_titre | escape }} −{{ promo[1] }} % jusqu'au {{ promo[2] }}.</p>
+		{%- endif %}
 		<div class="boutons apparait" style="--i:2;justify-content:center"><a class="btn craie" href="{{ s.bouton_1_lien }}">{{ s.bouton_1 | escape }} <span class="fleche">→</span></a><a class="btn creux" href="{{ s.bouton_2_lien }}">{{ s.bouton_2 | escape }}</a></div>
 	</div>
 </section>

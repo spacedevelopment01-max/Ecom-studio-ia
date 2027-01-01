@@ -1,7 +1,7 @@
 // Le thème Shopify de Clap (fabrique-videos/theme-shopify) : l'accueil du site de vente, découpé en parties modifiables
 // dans l'éditeur de Shopify, avec les offres branchées sur les vrais produits (4 décembre 2026 : « tu peux me faire
 // l'accueil pour shopify ? donc en vrai theme »).
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -20,7 +20,7 @@ describe("le thème Shopify de Clap", () => {
   it("l'accueil range ses parties dans l'ordre de la page, et chacune existe", () => {
     const idx = JSON.parse(lire("templates/index.json"));
     expect(idx.order.length).toBeGreaterThanOrEqual(16);
-    expect(idx.order.slice(0, 3)).toEqual(["ouverture", "demo", "machine"]);
+    expect(idx.order.slice(0, 4)).toEqual(["ouverture", "film", "demo", "machine"]);
     expect(idx.order.at(-1)).toBe("final");
     for (const k of idx.order) expect(fs.existsSync(path.join(T, "sections", idx.sections[k].type + ".liquid")), k).toBe(true);
   });
@@ -94,7 +94,9 @@ describe("le thème Shopify de Clap", () => {
   });
   it("les vidéos complètes se trouvent toutes seules en ligne : rien à téléverser ni à choisir après un nouveau thème (9 décembre 2026)", () => {
     const sn = lire("snippets/clap-video-src.liquid");
-    expect(sn).toContain("https://pub-066b1bdc0c904999acde699755f654ab.r2.dev/site/");
+    // les vidéos du nouvel accueil ont leur propre dossier : le thème d'avant garde les siennes tant que le nouveau n'est pas publié
+    for (const f of ["snippets/clap-video-src.liquid", "config/settings_schema.json", "config/settings_data.json"])
+      expect(lire(f), f).toContain("https://pub-066b1bdc0c904999acde699755f654ab.r2.dev/site/2027/");
     expect(sn).toContain("assign meilleure = base | append: nom | append: '.mp4'");
     expect(lire("config/settings_schema.json")).toContain('"id": "adresse_videos"');
     expect(lire("sections/clap-styles.liquid").match(/render 'clap-video-src', video: b\.video, nom: b\.fichier/g)?.length).toBe(2);
@@ -246,5 +248,73 @@ describe("la partie des voix montre les voix d'aujourd'hui (3.09)", () => {
       expect(fs.existsSync(path.resolve(T, "../kit/voix-gratuites", id, "extrait.mp3")), id).toBe(true);
     }
     expect(fs.existsSync(path.join(T, "assets/q-papy.mp3"))).toBe(false);
+  });
+});
+
+describe("la promotion du Nouvel An (1er janvier 2027 : « rajoute une promo à moins 40 % pour le mois de janvier »)", () => {
+  const reglages = JSON.parse(lire("config/settings_data.json")).current as Record<string, unknown>;
+  type Prix = [prix: number, avant: number | null];
+  const rendre = async (fichier: string, jour: string, createur: Prix, pilote: Prix, plus: Record<string, unknown> = {}) => {
+    const { Liquid } = await import("liquidjs");
+    const e = new Liquid({ root: [path.join(T, "snippets")], partials: [path.join(T, "snippets")], extname: ".liquid", globals: {} });
+    e.registerFilter("asset_url", (f: string) => "/assets/" + f);
+    const produit = (titre: string, [price, compare_at_price]: Prix) => ({ title: titre, selected_or_first_available_variant: { id: 1, price, compare_at_price } });
+    const g = { settings: { ...reglages, ...((plus.settings as object) || {}) }, all_products: { "clap-creator": produit("Clap Createur", createur), "clap-pilote": produit("Clap Pilote", pilote) },
+      request: { design_mode: !!plus.editeur }, template: { name: "index" }, routes: { root_url: "/" } };
+    vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date(jour + "T12:00:00Z"));
+    try { return String(await e.parseAndRender(lire("snippets/" + fichier + ".liquid"), { variante: plus.variante }, { globals: g })); } finally { vi.useRealTimers(); }
+  };
+  const EN_PROMO: [Prix, Prix] = [[2820, 4700], [5220, 8700]], SANS: [Prix, Prix] = [[4700, null], [8700, null]];
+
+  it("s'affiche du 1er au 31 janvier quand Shopify a vraiment les prix barrés, avec la réduction calculée", async () => {
+    for (const jour of ["2027-01-01", "2027-01-15", "2027-01-31"]) {
+      const b = await rendre("clap-promo-bandeau", jour, ...EN_PROMO);
+      expect(b, jour).toContain("Bonne année 2027 !"); expect(b.replace(/&#39;/g, "'")).toContain("−40 % sur Clap jusqu'au 31 janvier"); expect(b).toContain('data-promo-fin="2027-01-31"');
+      const v = await rendre("clap-promo-voeux", jour, ...EN_PROMO);
+      expect(v).toContain("voeux-piece.webp"); expect(v).toMatch(/28,20&nbsp;€/); expect(v).toMatch(/<s>\s*47&nbsp;€/);
+    }
+  });
+  it("disparaît toute seule avant, après, et quand on l'éteint", async () => {
+    for (const jour of ["2026-12-31", "2027-02-01", "2027-06-10"]) for (const f of ["clap-promo-bandeau", "clap-promo-voeux"])
+      expect((await rendre(f, jour, ...EN_PROMO)).trim(), f + " " + jour).toBe("");
+    expect((await rendre("clap-promo-bandeau", "2027-01-10", ...EN_PROMO, { settings: { promo_allumee: false } })).trim()).toBe("");
+  });
+  it("ne promet jamais une réduction que le panier ne fait pas : prix pas encore baissés, le client ne voit rien, le propriétaire sait quoi faire", async () => {
+    const b = await rendre("clap-promo-bandeau", "2027-01-10", ...SANS);
+    expect(b).toMatch(/data-promo-attente hidden>/); expect(b).not.toContain("J'en profite");
+    expect(b).toMatch(/Clap Createur, prix\s+28,20&nbsp;€\s*, prix barré\s+47&nbsp;€/); expect(b).toMatch(/Clap Pilote, prix\s+52,20&nbsp;€\s*, prix barré\s+87&nbsp;€/);
+    expect(await rendre("clap-promo-voeux", "2027-01-10", ...SANS)).toMatch(/data-promo-attente hidden>/);
+    // dans l'éditeur de Shopify, l'aperçu se voit tout de suite
+    expect(await rendre("clap-promo-bandeau", "2027-01-10", ...SANS, { editeur: true })).toMatch(/data-promo-attente>/);
+  });
+  it("une autre réduction dit son vrai chiffre, sans la pièce « −40 % »", async () => {
+    const b = await rendre("clap-promo-bandeau", "2027-01-10", [3760, 4700], [6960, 8700]);
+    expect(b).toContain("−20 % sur Clap"); expect(await rendre("clap-promo-voeux", "2027-01-10", [3760, 4700], [6960, 8700])).not.toContain("voeux-piece.webp");
+    // deux réductions différentes : la plus petite est annoncée, jamais la plus flatteuse
+    expect(await rendre("clap-promo-bandeau", "2027-01-10", [2350, 4700], [6960, 8700])).toContain("−20 % sur Clap");
+  });
+  it("le prix barré s'affiche à côté du prix, et seulement s'il existe dans Shopify", async () => {
+    const avec = await rendre("clap-prix-barre", "2027-01-10", ...EN_PROMO, { variante: { price: 5220, compare_at_price: 8700 } });
+    expect(avec).toMatch(/52,20&nbsp;€/); expect(avec).toMatch(/<s>.*87&nbsp;€/s); expect(avec).toContain("−40 %");
+    expect(await rendre("clap-prix-barre", "2027-01-10", ...SANS, { variante: { price: 8700, compare_at_price: null } })).not.toContain("<s>");
+  });
+  it("le compte à rebours finit à minuit, heure de Paris, et retire la promotion d'une page restée ouverte", () => {
+    const js = lire("assets/clap.js"), debut = js.indexOf("const finDe ="), corps = js.slice(debut, js.indexOf("const blocs =", debut));
+    const finDe = new Function(corps + "; return finDe;")() as (j: string) => number;
+    expect(new Date(finDe("2027-01-31")).toISOString()).toBe("2027-01-31T23:00:00.000Z");
+    expect(new Date(finDe("2027-07-14")).toISOString()).toBe("2027-07-14T22:00:00.000Z");
+    expect(finDe("bientôt")).toBeNaN();
+  });
+});
+
+describe("la galerie rangée par familles", () => {
+  it("chaque vidéo a sa famille, chaque famille a au moins cinq vidéos, et plus aucun nom ne finit par « nouveauté »", () => {
+    const B = Object.values(JSON.parse(lire("templates/index.json")).sections.styles.blocks) as { settings: { nom: string; famille: string } }[];
+    const n: Record<string, number> = {}; for (const b of B) { expect(b.settings.nom).not.toMatch(/nouveauté/i); n[b.settings.famille] = (n[b.settings.famille] || 0) + 1; }
+    expect(Object.keys(n).sort()).toEqual(["Histoires", "Jeux", "Satisfaisantes", "Savoir"]); for (const k of Object.values(n)) expect(k).toBeGreaterThanOrEqual(5);
+  });
+  it("le film d'ouverture a sa boucle, son affiche, et son fichier complet rangé en ligne", () => {
+    for (const f of ["film-palace-boucle.mp4", "film-palace.jpg", "voeux-ardoise.webp", "voeux-bras.webp", "voeux-piece.webp"]) expect(fs.existsSync(path.join(T, "assets", f)), f).toBe(true);
+    expect(lire("sections/clap-film.liquid")).toContain("nom: 'film-palace'");
   });
 });

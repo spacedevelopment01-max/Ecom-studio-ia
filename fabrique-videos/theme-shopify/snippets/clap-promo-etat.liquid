@@ -1,0 +1,42 @@
+{%- comment -%}
+  Où en est la promotion du moment (Réglages du thème › Promotion du moment) ? Rend « état|réduction|jour de fin|dernière minute » :
+  - état « vraie » : on est entre les deux dates ET un produit a vraiment son prix barré dans Shopify ;
+  - état « attente » : on est entre les deux dates, mais aucun prix n'a encore été baissé dans Shopify (rien ne s'affiche aux clients,
+    la boutique ne promet jamais une réduction que le panier ne fait pas) ;
+  - état « non » : promotion éteinte, pas commencée ou finie.
+  La réduction est calculée sur les prix de Shopify (prix barré et prix), jamais recopiée d'un réglage.
+  Usage : capture p, render 'clap-promo-etat', puis p | strip | split: '|'.
+{%- endcomment -%}
+{%- liquid
+  assign etat = 'non'
+  assign reduction = 0
+  if settings.promo_allumee and settings.promo_debut != blank and settings.promo_fin != blank
+    assign jour = 'now' | date: '%Y%m%d' | plus: 0
+    assign debut = settings.promo_debut | strip | replace: '-', '' | plus: 0
+    assign fin = settings.promo_fin | strip | replace: '-', '' | plus: 0
+    if jour >= debut and jour <= fin
+      assign etat = 'attente'
+      assign adresses = 'clap-creator,clap-pilote' | split: ','
+      for adresse in adresses
+        assign p = all_products[adresse]
+        assign v = p.selected_or_first_available_variant
+        if v.compare_at_price > v.price and v.price > 0
+          assign etat = 'vraie'
+          assign ecart = v.compare_at_price | minus: v.price
+          assign r = ecart | times: 100.0 | divided_by: v.compare_at_price | round
+          if reduction == 0 or r < reduction
+            assign reduction = r
+          endif
+        endif
+      endfor
+    endif
+  endif
+  assign morceaux = settings.promo_fin | strip | split: '-'
+  assign mois = 'janvier,février,mars,avril,mai,juin,juillet,août,septembre,octobre,novembre,décembre' | split: ','
+  assign n = morceaux[1] | plus: 0 | minus: 1
+  assign jour_fin = morceaux[2] | plus: 0
+  if jour_fin == 1
+    assign jour_fin = '1er'
+  endif
+-%}
+{{ etat }}|{{ reduction }}|{{ jour_fin }} {{ mois[n] }}|{{ settings.promo_fin | strip }}

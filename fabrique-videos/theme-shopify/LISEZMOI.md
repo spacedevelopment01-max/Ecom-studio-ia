@@ -3,10 +3,10 @@
 Ce thème met en ligne le site de vente de Clap dans ta boutique Shopify : la même page d'accueil, avec les mêmes
 textes, les mêmes animations et les mêmes vidéos. Les boutons d'achat mènent au vrai paiement de Shopify.
 
-Tu n'as besoin que d'une chose : **`clap-theme.zip`**, le thème à importer (environ 35 Mo, avec les affiches, les
+Tu n'as besoin que d'une chose : **`clap-theme.zip`**, le thème à importer (environ 40 Mo, avec les affiches, les
 aperçus des vidéos et les voix), rangé dans le dossier `theme-shopify-dist`.
 
-Les grandes vidéos (les 36 vidéos complètes, la démo de 2 minutes et « Installer Clap ») sont trop lourdes pour un thème : elles
+Les grandes vidéos (les 36 vidéos complètes, le film de 30 secondes, la démo de 2 minutes et « Installer Clap ») sont trop lourdes pour un thème : elles
 sont rangées en ligne, au même endroit que les mises à jour de Clap, et **le thème les trouve tout seul**. Tu n'as
 rien à téléverser dans Shopify et aucune vidéo à choisir, ni maintenant ni quand tu charges un nouveau thème.
 
@@ -103,6 +103,27 @@ Pour les compléter, deux façons :
 ## 7. Publier
 
 Quand tout te plaît, retourne dans **Boutique en ligne › Thèmes**, et sur le thème Clap clique sur **Publier**.
+
+---
+
+## La promotion de janvier (« Bonne année 2027 », −40 %)
+
+Le thème s'occupe de tout l'affichage : le bandeau doré, le compte à rebours, le clap « Bonne année 2027 » et les prix
+barrés. **Les prix, eux, se changent dans Shopify**, parce que c'est Shopify qui encaisse :
+
+1. Ouvre **Produits › Clap Créateur**. Dans « Prix », mets **28,20 €**. Dans « Prix avant réduction » (ou « Prix barré »),
+   mets **47 €**. Enregistre.
+2. Ouvre **Produits › Clap Pilote**. Prix : **52,20 €**. Prix avant réduction : **87 €**. Enregistre.
+
+Tant que ces prix ne sont pas changés, tes clients ne voient aucune promotion : le site n'annonce jamais une réduction que
+le panier ne fait pas. Toi, tu la vois quand même dans l'aperçu du thème, avec un petit rappel en haut.
+
+La promotion disparaît toute seule du site le 31 janvier à minuit. **Le 1er février, remets les prix** (47 € et 87 €, et vide
+« Prix avant réduction ») : Shopify ne le fait pas tout seul.
+
+Pour une autre promotion, plus tard : **Personnaliser › Paramètres du thème › Promotion du moment** (le souhait, le texte, le
+premier et le dernier jour). Le pourcentage est calculé tout seul d'après tes prix. Le prix barré doit être le prix le plus bas
+que tu as pratiqué dans les 30 jours d'avant. L'image du clap « 2027 » est faite pour cette promotion-là.
 
 ---
 

@@ -40,6 +40,7 @@
 			</div>
 			<div class="preuves">{% for block in section.blocks %}<span {{ block.shopify_attributes }}>{{ block.settings.texte | escape }}</span>{% endfor %}</div>
 		</div>
+		{% render 'clap-promo-voeux' %}
 	</div>
 </div>
 

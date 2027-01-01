@@ -17,7 +17,7 @@
 		<div class="produit-infos">
 			{%- if s.etiquette != blank %}<p class="etiquette">{{ s.etiquette | escape }}</p>{% endif %}
 			<h1>{{ product.title | escape }}</h1>
-			<p class="prix" data-produit-prix>{% render 'clap-prix', montant: variante.price %}{% if s.mention != blank %}<small>{{ s.mention | escape }}</small>{% endif %}</p>
+			<p class="prix" data-produit-prix>{% render 'clap-prix-barre', variante: variante %}{% if s.mention != blank %}<small>{{ s.mention | escape }}</small>{% endif %}</p>
 			{%- if product.has_only_default_variant == false %}
 			<label class="produit-choix">
 				<span>{{ s.choix | escape }}</span>

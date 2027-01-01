@@ -17,7 +17,7 @@
     endfor
   endif
   if meilleure == blank and nom != blank
-    assign base = settings.adresse_videos | default: 'https://pub-066b1bdc0c904999acde699755f654ab.r2.dev/site/' | strip
+    assign base = settings.adresse_videos | default: 'https://pub-066b1bdc0c904999acde699755f654ab.r2.dev/site/2027/' | strip
     assign fin = base | slice: -1
     if fin != '/'
       assign base = base | append: '/'

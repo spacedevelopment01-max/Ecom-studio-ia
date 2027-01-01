@@ -234,7 +234,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 @media (prefers-reduced-motion: reduce) { .onde i, .barres-m i, .coeur .logo::before { animation: none } }
 
 /* la salle de projection : les 12 vraies vidéos, à faire glisser */
-.projection { background: radial-gradient(120% 70% at 50% 0%, #1b2150 0%, var(--nuit) 62%); color: var(--nuit-texte); padding-block: 96px 80px; overflow: hidden }
+.projection { background: var(--nuit); color: var(--nuit-texte); padding-block: 96px 80px; overflow: hidden }
 .projection .etiquette { color: var(--craie) }
 .projection .sous { color: var(--nuit-doux) }
 .galerie { display: flex; gap: 22px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 34px calc(50vw - 130px) 30px; scrollbar-width: none; cursor: grab; outline: none; overscroll-behavior-x: contain }
@@ -243,7 +243,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .galerie.tire .carte-v { pointer-events: none }
 .carte-v { flex: 0 0 260px; aspect-ratio: 9 / 16; position: relative; border: 0; padding: 0; border-radius: 22px; overflow: hidden; background: #000; color: #fff; cursor: pointer; scroll-snap-align: center; font: inherit; text-align: left;
 	transform: scale(.84); opacity: .55; filter: saturate(.7); transition: transform .5s var(--doux-ease), opacity .5s, filter .5s, box-shadow .5s; box-shadow: 0 0 0 1px rgba(255,255,255,.08) }
-.carte-v.actif { transform: scale(1); opacity: 1; filter: none; box-shadow: 0 0 0 2px var(--craie), 0 40px 80px -30px rgba(80, 100, 255, .65) }
+.carte-v.actif { transform: scale(1); opacity: 1; filter: none; box-shadow: 0 0 0 2px var(--craie), 0 40px 70px -34px #000 }
 .carte-v video, .carte-v img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block }
 .carte-v::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.55) 0%, transparent 22%, transparent 55%, rgba(0,0,0,.88) 100%); pointer-events: none }
 .cv-style { position: absolute; z-index: 2; left: 14px; top: 14px; font: 700 11px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; background: rgba(0,0,0,.6); backdrop-filter: blur(6px); padding: 8px 10px; border-radius: 99px }
@@ -262,7 +262,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 
 /* une vidéo, plusieurs langues */
 .langues { display: grid; grid-template-columns: 1.1fr .9fr; gap: 56px; align-items: center }
-.bulle-l { justify-self: center; width: min(420px, 100%); background: var(--nuit); color: var(--nuit-texte); border-radius: 28px; padding: 28px 26px; box-shadow: 0 40px 90px -36px color-mix(in srgb, var(--cobalt) 70%, transparent) }
+.bulle-l { justify-self: center; width: min(420px, 100%); background: var(--nuit); color: var(--nuit-texte); border-radius: 28px; padding: 28px 26px; box-shadow: 0 40px 80px -44px #000; border: 1px solid rgba(255,255,255,.1) }
 .bl-titre { margin: 0 0 18px; font: 700 12px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--craie) }
 .bl-pile { display: grid; gap: 10px }
 .bl-pile div { display: flex; align-items: center; gap: 14px; padding: 13px 16px; border-radius: 16px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); transition: background .5s, transform .5s var(--doux-ease), border-color .5s }
@@ -289,8 +289,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 /* la démo */
 .demo-b { padding-block: 90px 40px }
 .ecran-demo { display: block; position: relative; width: 100%; max-width: 1000px; margin: 34px auto 0; padding: 0; border: 1px solid var(--trait); border-radius: 18px; overflow: hidden; cursor: pointer; background: #0b0d1c;
-	box-shadow: 0 50px 100px -40px color-mix(in srgb, var(--cobalt) 60%, transparent); transition: transform .4s var(--doux-ease), box-shadow .4s }
-.ecran-demo:hover { transform: translateY(-4px); box-shadow: 0 60px 110px -40px color-mix(in srgb, var(--cobalt) 75%, transparent) }
+	box-shadow: 0 50px 90px -46px #000; transition: transform .4s var(--doux-ease), box-shadow .4s }
+.ecran-demo:hover { transform: translateY(-4px); box-shadow: 0 60px 100px -46px #000 }
 .barre-demo { display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 14px; background: #151a38; border-bottom: 1px solid rgba(255,255,255,.08) }
 .barre-demo i { width: 11px; height: 11px; border-radius: 50%; background: #ff5f57 } .barre-demo i + i { background: #febc2e } .barre-demo i + i + i { background: #28c840 }
 .barre-demo b { flex: 1; text-align: center; margin-right: 54px; font: 600 12.5px var(--texte); color: #a6acd6 }
@@ -350,7 +350,6 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 
 /* le contrôleur : l'ardoise */
 .ardoise { background: var(--nuit); color: var(--nuit-texte); position: relative; overflow: hidden; isolation: isolate }
-.ardoise::before { content: ""; position: absolute; inset: auto -20% -40% 30%; height: 90%; z-index: -1; background: radial-gradient(closest-side, color-mix(in srgb, var(--cobalt) 35%, transparent), transparent) }
 .ardoise .sous { color: var(--nuit-doux) }
 .ardoise .etiquette { color: var(--craie) }
 .deux { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(32px, 5vw, 72px); align-items: center }
@@ -436,9 +435,76 @@ details[open] summary::after { transform: rotate(45deg) }
 details p { color: var(--doux); padding-bottom: 18px; animation: monte .45s var(--doux-ease) }
 .acompleter { background: color-mix(in srgb, var(--craie) 35%, transparent); padding: 1px 6px; border-radius: 6px; color: var(--encre) }
 
+/* la promotion du moment : le bandeau, le clap « Bonne année 2027 » dans l'ouverture, les prix barrés */
+.promo { background: linear-gradient(100deg, #f7c52c, #ffe07a 38%, #ffcf33 60%, #f2b91c); color: #13152b; position: relative; z-index: 31 }
+.promo-ligne { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 18px; margin: 0; padding: 11px max(16px, env(safe-area-inset-left, 0px)); text-decoration: none; font: 600 16px/1.3 var(--texte); text-align: center }
+.promo-ligne b { font: 800 18px/1.2 var(--titre); letter-spacing: -.01em }
+.promo-compte { font: 700 13.5px/1 var(--mono); background: #13152b; color: #ffe07a; padding: 8px 11px; border-radius: 8px; font-variant-numeric: tabular-nums; white-space: nowrap }
+.promo-bouton { font: 700 15px/1 var(--texte); border-bottom: 2px solid currentColor; padding-bottom: 3px }
+.promo-bouton .fleche { display: inline-block; transition: transform .25s var(--doux-ease) }
+.promo-ligne:hover .fleche { transform: translateX(4px) }
+.promo-attente[hidden] { display: none }
+aside.promo-attente { background: #2a2f55; color: #eef0ff }
+@media (max-width: 560px) { .promo-ligne { font-size: 14.5px; gap: 6px 12px; padding-block: 9px } .promo-ligne b { font-size: 16px } .promo-bouton { display: none } .promo-compte { order: 1; font-size: 11.5px; padding: 6px 8px } .promo-ligne > span:not(.promo-compte) { order: 2; flex: 1 0 100% } }
+.ouverture-mur .ouverture:has(.voeux:not([hidden])) { grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr); gap: clamp(20px, 3vw, 48px) }
+.ouverture-mur .ouverture:has(.voeux:not([hidden])) h1 { font-size: clamp(44px, 6.3vw, 84px) }
+.voeux { position: relative; z-index: 1; text-align: center; animation: voeux-entre .9s var(--doux-ease) .2s both }
+.voeux[hidden] { display: none }
+.voeux-clap { position: relative; width: min(560px, 120%); aspect-ratio: 1; margin: -6% 0 -5% 50%; translate: -50% 0; filter: drop-shadow(0 34px 38px rgba(0, 0, 0, .7)) }
+.voeux-clap img { position: absolute; inset: 0; width: 100%; height: 100%; display: block }
+.v-bras { transform-origin: 17% 19.6%; animation: v-claque 1.5s cubic-bezier(.5, 0, .2, 1) .7s both }
+.v-piece { transform-origin: 77.5% 78%; animation: v-tombe .75s cubic-bezier(.3, 1.5, .5, 1) 1.75s both, v-berce 5s ease-in-out 2.6s infinite }
+@keyframes voeux-entre { from { opacity: 0; transform: translateY(34px) rotate(3deg) } to { opacity: 1; transform: none } }
+@keyframes v-claque { 0%, 40% { transform: rotate(-27deg) } 58% { transform: rotate(0) } 67% { transform: rotate(-5deg) } 77%, 100% { transform: rotate(0) } }
+@keyframes v-tombe { from { opacity: 0; transform: scale(2.4) rotate(-38deg) } 40% { opacity: 1 } to { opacity: 1; transform: none } }
+@keyframes v-berce { 50% { transform: rotate(5deg) scale(1.02) } }
+.v-or { position: absolute; left: 52%; top: 24%; width: 0; height: 0 }
+.v-or i { position: absolute; width: var(--l); height: calc(var(--l) * .5); background: var(--c); border-radius: 1.5px; animation: v-paillette var(--t) cubic-bezier(.12, .7, .4, 1) both; pointer-events: none }
+@keyframes v-paillette { 0% { transform: translate(0, 0) rotate(0) scale(.2); opacity: 0 } 8% { opacity: 1 } 55% { opacity: 1 } 100% { transform: translate(var(--x), calc(var(--y) + 260px)) rotate(var(--r)) scale(1); opacity: 0 } }
+.voeux-prix { position: relative; display: inline-flex; align-items: baseline; flex-wrap: wrap; justify-content: center; gap: 4px 10px; max-width: 360px; padding: 13px 22px 14px; border-radius: 16px; background: color-mix(in srgb, var(--nuit) 88%, transparent); border: 1px solid rgba(255, 207, 51, .5); font: 600 18px/1.2 var(--texte); color: #e6e9ff }
+.voeux-prix b { font: 800 40px/1 var(--titre); letter-spacing: -.03em; color: var(--craie); font-variant-numeric: tabular-nums }
+.voeux-prix s { color: #c9cdf0; text-decoration-thickness: 2px }
+.voeux-prix small { flex: 1 0 100%; font: 500 14.5px/1.3 var(--texte); color: #d4d8f5 }
+.prix-promo { display: inline-block; color: var(--craie) }
+.prix:has(.prix-avant) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px }
+.prix-avant { display: inline-flex; align-items: center; gap: 10px; font: 700 24px/1 var(--texte); letter-spacing: 0; color: var(--doux); white-space: nowrap }
+.prix-avant s { text-decoration-thickness: 2px }
+.prix-avant em { font: 800 15px/1 var(--mono); font-style: normal; background: var(--craie); color: #13152b; padding: 7px 9px; border-radius: 8px }
+.economie { margin-top: -8px; font: 600 15.5px/1.4 var(--texte); color: var(--vert) }
+.prix-note { margin-top: 8px; font-size: 13.5px }
+.final-promo { font: 700 clamp(18px, 2.4vw, 22px)/1.35 var(--texte); color: var(--craie) }
+.cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+@media (max-width: 880px) {
+	.ouverture-mur .ouverture:has(.voeux:not([hidden])) { grid-template-columns: 1fr; padding-block: 44px 150px }
+	.ouverture-mur .ouverture:has(.voeux:not([hidden])) h1 { font-size: clamp(42px, 12vw, 64px) }
+	.voeux-clap { width: min(410px, 104%); margin-block: -4% -3% }
+	.voeux-prix { padding-inline: 16px; font-size: 16.5px } .voeux-prix b { font-size: 34px }
+}
+@media (prefers-reduced-motion: reduce) { .voeux, .v-bras, .v-piece { animation: none } }
+
+/* le film : l'écran large, d'un bord à l'autre */
+.film-b { padding-block: 0; background: var(--nuit); color: var(--nuit-texte) }
+.film { position: relative; display: block; width: 100%; padding: 0; border: 0; background: #000; cursor: pointer; overflow: hidden; color: #fff; text-align: left }
+.film video { display: block; width: 100%; aspect-ratio: 16 / 9; max-height: 92svh; object-fit: cover }
+.film::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 30%, rgba(4, 5, 14, .62) 62%, rgba(4, 5, 14, .92) 100%); pointer-events: none }
+.film-texte { position: absolute; z-index: 1; left: 0; right: 0; bottom: clamp(20px, 4vw, 56px) }
+.film-texte .large { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 18px 40px }
+.film-texte .etiquette { display: block; margin-bottom: 12px; color: var(--craie) }
+.film-titre { display: block; max-width: 15ch; font: 800 clamp(32px, 5vw, 54px)/1.04 var(--titre); letter-spacing: -.025em; text-wrap: balance }
+.film-texte .lire-demo { position: static; transform: none }
+@media (max-width: 700px) { .film video { aspect-ratio: 4 / 5 } .film-texte .lire-demo { font-size: 15px } }
+
+/* la galerie : les familles de styles */
+.familles { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px }
+.familles button { font: 600 15.5px/1 var(--texte); color: var(--nuit-texte); background: transparent; border: 1.5px solid rgba(255, 255, 255, .24); border-radius: 99px; padding: 12px 18px; cursor: pointer; transition: background .2s, border-color .2s, color .2s }
+.familles button small { font: 700 12px/1 var(--mono); opacity: .7; margin-left: 6px }
+.familles button:hover { border-color: #fff }
+.familles button[aria-pressed="true"] { background: var(--craie); border-color: var(--craie); color: #13152b }
+.carte-v[hidden] { display: none }
+@media (max-width: 560px) { .familles { gap: 8px } .familles button { font-size: 14.5px; padding: 11px 14px } }
+
 /* le final : la salle de nouveau */
 .final { position: relative; background: var(--nuit); color: var(--nuit-texte); overflow: hidden; isolation: isolate; text-align: center }
-.final::before { content: ""; position: absolute; inset: -30% 15% auto; height: 100%; z-index: -1; background: radial-gradient(closest-side, color-mix(in srgb, var(--craie) 22%, transparent), transparent) }
 .final .large { display: grid; gap: 26px; justify-items: center }
 .final h2 { font-size: clamp(38px, 6vw, 72px); max-width: 14ch }
 .final .sous { color: var(--nuit-doux) }
@@ -461,7 +527,6 @@ input[type=range] { width: 100%; accent-color: var(--cobalt); height: 28px }
 .reseaux input { accent-color: var(--cobalt); width: 18px; height: 18px }
 .reseaux small { display: block; color: var(--doux); font-size: 12px; font-weight: 400 }
 .resultat { background: var(--nuit); color: var(--nuit-texte); border-color: transparent; position: relative; overflow: hidden; isolation: isolate }
-.resultat::before { content: ""; position: absolute; inset: -40% -20% auto 30%; height: 90%; z-index: -1; background: radial-gradient(closest-side, color-mix(in srgb, var(--craie) 22%, transparent), transparent) }
 .resultat .etiquette { color: var(--craie) }
 .total { font: 800 clamp(40px, 6vw, 64px)/1 var(--titre); letter-spacing: -0.035em; font-variant-numeric: tabular-nums }
 .total small { display: block; font: 500 15px var(--texte); color: var(--nuit-doux); letter-spacing: 0; margin-top: 10px }

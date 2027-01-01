@@ -1,0 +1,30 @@
+{%- comment -%} Le film : l'écran large d'un bord à l'autre, muet tant qu'on ne clique pas ; un clic l'ouvre en grand, avec le son. {%- endcomment -%}
+{%- capture complet -%}{%- render 'clap-video-src', video: section.settings.video, nom: 'film-palace' -%}{%- endcapture -%}
+{%- assign boucle = 'film-palace-boucle.mp4' | asset_url -%}
+{%- assign affiche = 'film-palace.jpg' | asset_url -%}
+<section id="film" class="film-b" aria-labelledby="titre-film">
+	<h2 id="titre-film" class="cache">{{ section.settings.titre | escape }}</h2>
+	<button type="button" class="film" data-film aria-label="{{ section.settings.description | escape }}">
+		<video muted loop playsinline preload="none" poster="{{ affiche }}" data-src="{{ boucle }}"></video>
+		<span class="film-texte bande"><span class="large"><span><span class="etiquette">{{ section.settings.etiquette | escape }}</span><span class="film-titre">{{ section.settings.titre | escape }}</span></span><span class="lire-demo"><span>▶</span>{{ section.settings.bouton | escape }}</span></span></span>
+	</button>
+</section>
+
+<dialog class="lecteur-demo" id="lecteur_film" aria-label="{{ section.settings.description | escape }}">
+	<button type="button" class="l-fermer" aria-label="Fermer">✕</button>
+	<video controls playsinline preload="none" poster="{{ affiche }}" data-src="{{ complet }}"></video>
+</dialog>
+
+{% schema %}
+{
+	"name": "Le film",
+	"settings": [
+		{ "type": "text", "id": "etiquette", "label": "Petit texte au-dessus du titre", "default": "Le film" },
+		{ "type": "text", "id": "titre", "label": "Titre", "default": "Clap, en 30 secondes." },
+		{ "type": "text", "id": "bouton", "label": "Texte du bouton", "default": "Voir le film avec le son" },
+		{ "type": "text", "id": "description", "label": "Description (lue par les lecteurs d'écran)", "default": "Voir le film de Clap, avec le son" },
+		{ "type": "video", "id": "video", "label": "Film complet", "info": "Rien à choisir : le thème prend tout seul le film rangé en ligne. Choisis une vidéo seulement pour en mettre une autre." }
+	],
+	"presets": [ { "name": "Le film" } ]
+}
+{% endschema %}

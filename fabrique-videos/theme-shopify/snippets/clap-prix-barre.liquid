@@ -1,0 +1,8 @@
+{%- comment -%} Le prix d'une variante ; quand Shopify a un prix barré plus haut, il s'affiche barré à côté, avec la réduction calculée. {%- endcomment -%}
+{%- if variante.compare_at_price > variante.price and variante.price > 0 -%}
+{%- assign ecart = variante.compare_at_price | minus: variante.price -%}
+{%- assign r = ecart | times: 100.0 | divided_by: variante.compare_at_price | round -%}
+<span class="prix-promo">{% render 'clap-prix', montant: variante.price %}</span><span class="prix-avant"><s><span class="cache">Prix avant la promotion : </span>{% render 'clap-prix', montant: variante.compare_at_price %}</s><em>−{{ r }} %</em></span>
+{%- else -%}
+{% render 'clap-prix', montant: variante.price %}
+{%- endif -%}

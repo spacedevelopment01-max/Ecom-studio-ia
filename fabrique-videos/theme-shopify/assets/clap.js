@@ -69,17 +69,19 @@
 		const cartes = [...gal.querySelectorAll('.carte-v')];
 		if (!cartes.length || !VIDEOS.length) return;
 		let actif = -1;
+		const visibles = () => cartes.map((c, k) => k).filter((k) => !cartes[k].hidden);
+		const voisine = (i, pas) => { const L = visibles(), k = L.indexOf(i); return L[((k < 0 ? 0 : k + pas) + L.length) % L.length]; };
 		const choisir = (i) => { if (i === actif) return; actif = i;
 			cartes.forEach((c, k) => { c.classList.toggle('actif', k === i); const v = c.querySelector('video'); if (k === i && !calme) v.play().catch(() => {}); else v.pause(); });
-			gnum.textContent = `${i + 1} / ${cartes.length}`; };
-		const centre = () => { const m = gal.scrollLeft + gal.clientWidth / 2; let best = 0, d = 1e9;
-			cartes.forEach((c, k) => { const e = Math.abs(c.offsetLeft + c.offsetWidth / 2 - m); if (e < d) { d = e; best = k; } }); choisir(best); };
+			const L = visibles(); gnum.textContent = `${L.indexOf(i) + 1} / ${L.length}`; };
+		const centre = () => { const m = gal.scrollLeft + gal.clientWidth / 2; let best = visibles()[0] || 0, d = 1e9;
+			cartes.forEach((c, k) => { if (c.hidden) return; const e = Math.abs(c.offsetLeft + c.offsetWidth / 2 - m); if (e < d) { d = e; best = k; } }); choisir(best); };
 		const aller = (i, doux = true) => { if (!cartes.length) return; i = (i + cartes.length) % cartes.length; const c = cartes[i];
 			gal.scrollTo({left: c.offsetLeft + c.offsetWidth / 2 - gal.clientWidth / 2, behavior: doux && !calme ? 'smooth' : 'auto'}); };
 		let att2 = false; gal.addEventListener('scroll', () => { if (!att2) { att2 = true; requestAnimationFrame(() => { att2 = false; centre(); }); } }, {passive: true});
-		r.querySelector('#g_prec').onclick = () => aller(actif - 1);
-		r.querySelector('#g_suiv').onclick = () => aller(actif + 1);
-		gal.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') { e.preventDefault(); aller(actif + 1); } if (e.key === 'ArrowLeft') { e.preventDefault(); aller(actif - 1); } });
+		r.querySelector('#g_prec').onclick = () => aller(voisine(actif, -1));
+		r.querySelector('#g_suiv').onclick = () => aller(voisine(actif, 1));
+		gal.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') { e.preventDefault(); aller(voisine(actif, 1)); } if (e.key === 'ArrowLeft') { e.preventDefault(); aller(voisine(actif, -1)); } });
 		// à la souris : on attrape la bande et on la fait glisser, comme au doigt
 		let tir = null;
 		gal.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' || e.button) return; tir = {x: e.clientX, l: gal.scrollLeft, bouge: false}; });
@@ -88,7 +90,12 @@
 		gal.addEventListener('click', (e) => { const c = e.target.closest('.carte-v'); if (!c) return; const i = +c.dataset.i; if (i !== actif) { aller(i); return; } ouvrir(i); });
 		// le visiteur arrive sur la salle : la première vidéo s'anime
 		new IntersectionObserver((en) => en.forEach((x) => { const c = cartes[actif]; if (!c) return; const v = c.querySelector('video'); if (x.isIntersecting && !calme) v.play().catch(() => {}); else v.pause(); }), {threshold: 0.3}).observe(gal);
-		requestAnimationFrame(() => { aller(0, false); centre(); });
+		// la salle s'ouvre sur la troisième vidéo : il y en a des deux côtés
+		requestAnimationFrame(() => { aller(Math.min(2, cartes.length - 1), false); centre(); });
+		const familles = r.querySelectorAll('[data-famille]');
+		familles.forEach((b) => b.addEventListener('click', () => { const f = b.dataset.famille;
+			familles.forEach((x) => x.setAttribute('aria-pressed', x === b)); cartes.forEach((c) => { c.hidden = !!f && c.dataset.style !== f; if (c.hidden) c.querySelector('video').pause(); });
+			actif = -1; const L = visibles(); aller(L[Math.min(2, L.length - 1)], false); centre(); }));
 
 		const lec = document.getElementById('lecteur'); if (!lec) return;
 		const lv = lec.querySelector('#l_video'), lecran = lec.querySelector('#l_ecran'), lson = lec.querySelector('#l_son'), lbarre = lec.querySelector('#l_barre i');
@@ -96,27 +103,27 @@
 		const majSon = () => { lson.textContent = lv.muted ? '🔊 Mettre le son' : '🔇 Couper le son'; };
 		const montrer = (i) => { li = (i + VIDEOS.length) % VIDEOS.length; const x = VIDEOS[li];
 			lv.poster = x.affiche || ''; lv.src = x.video || x.apercu; lv.muted = false; lv.play().catch(() => { lv.muted = true; lv.play().catch(() => {}); majSon(); }); majSon();
-			lec.querySelector('#l_num').textContent = `${li + 1} / ${VIDEOS.length}`;
+			const L = visibles(); lec.querySelector('#l_num').textContent = `${L.indexOf(li) + 1} / ${L.length}`;
 			lec.querySelector('#l_infos').innerHTML = `<p class="etiquette">${echappe(x.emoji)} ${echappe(x.nom)}</p><h3>${echappe(x.titre)}</h3>
 				<dl><dt>${echappe(LIB.voix)}</dt><dd>${echappe(x.voix)}</dd><dt>${echappe(LIB.musique)}</dt><dd>${echappe(x.musique)}</dd><dt>${echappe(LIB.ton)}</dt><dd>${echappe(x.ton)}</dd><dt>${echappe(LIB.duree)}</dt><dd>${echappe(x.duree)}</dd><dt>${echappe(LIB.soustitres)}</dt><dd>${echappe(x.soustitres)}</dd></dl>`; };
 		const ouvrir = (i) => { cartes.forEach((c) => c.querySelector('video').pause()); lec.showModal(); montrer(i); };
 		const fermer = () => { lv.pause(); lv.removeAttribute('src'); lv.load(); lec.close(); };
 		lec.addEventListener('close', () => { lv.pause(); aller(li, false); centre(); });
 		lec.querySelector('#l_fermer').onclick = fermer;
-		lec.querySelector('#l_prec').onclick = () => montrer(li - 1);
-		lec.querySelector('#l_suiv').onclick = () => montrer(li + 1);
+		lec.querySelector('#l_prec').onclick = () => montrer(voisine(li, -1));
+		lec.querySelector('#l_suiv').onclick = () => montrer(voisine(li, 1));
 		lson.onclick = (e) => { e.stopPropagation(); lv.muted = !lv.muted; majSon(); };
 		lv.addEventListener('timeupdate', () => { lbarre.style.width = (100 * lv.currentTime / (lv.duration || 1)).toFixed(2) + '%'; });
-		lv.addEventListener('ended', () => montrer(li + 1));
+		lv.addEventListener('ended', () => montrer(voisine(li, 1)));
 		lec.querySelector('#l_barre').addEventListener('click', (e) => { e.stopPropagation(); const rr = e.currentTarget.getBoundingClientRect(); lv.currentTime = (e.clientX - rr.left) / rr.width * (lv.duration || 0); });
-		lec.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') montrer(li + 1); if (e.key === 'ArrowLeft') montrer(li - 1); if (e.key === ' ') { e.preventDefault(); lv.paused ? lv.play() : lv.pause(); } });
+		lec.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') montrer(voisine(li, 1)); if (e.key === 'ArrowLeft') montrer(voisine(li, -1)); if (e.key === ' ') { e.preventDefault(); lv.paused ? lv.play() : lv.pause(); } });
 		lv.addEventListener('pause', () => lecran.classList.add('en-pause')); lv.addEventListener('play', () => lecran.classList.remove('en-pause'));
 		// au doigt : glisser pour changer, toucher pour mettre en pause ; un clic hors de la vidéo ferme
 		let gl = null;
 		lecran.addEventListener('pointerdown', (e) => { gl = {x: e.clientX, y: e.clientY, t: Date.now()}; });
 		lecran.addEventListener('pointerup', (e) => { if (!gl) return; const dx = e.clientX - gl.x, dy = e.clientY - gl.y; const g = gl; gl = null;
 			if (e.target.closest('button, .l-barre')) return;
-			if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) { montrer(li + (dx < 0 ? 1 : -1)); return; }
+			if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) { montrer(voisine(li, dx < 0 ? 1 : -1)); return; }
 			if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && Date.now() - g.t < 400) { lv.paused ? lv.play() : lv.pause(); } });
 		lec.addEventListener('click', (e) => { if (e.target === lec) fermer(); });
 	};
@@ -225,7 +232,40 @@
 		new IntersectionObserver(([e]) => m.classList.toggle('arret', !e.isIntersecting)).observe(m);
 	};
 
-	const PARTIES = [mur, simulateur, apparitions, boucle, galerie, langues, machine, demo, voix, produit];
+	// la promotion du moment : elle s'arrête toute seule à la fin du dernier jour, à l'heure de Paris, même sur une page restée ouverte
+	const promo = (r) => {
+		const proprio = (window.Shopify && Shopify.theme && Shopify.theme.role && Shopify.theme.role !== 'main') || (window.Shopify && Shopify.designMode);
+		r.querySelectorAll('[data-promo-attente]').forEach((e) => { if (proprio) e.hidden = false; });
+		// minuit à Paris après le dernier jour : l'heure d'été ou d'hiver est celle de ce jour-là
+		const finDe = (j) => { const [a, m, d] = String(j).split('-').map(Number); if (!a || !m || !d) return NaN; const u = Date.UTC(a, m - 1, d + 1);
+			const h = +new Intl.DateTimeFormat('en-GB', {timeZone: 'Europe/Paris', hour: '2-digit', hourCycle: 'h23'}).format(u); return u - h * 3600000; };
+		const blocs = [...r.querySelectorAll('[data-promo-fin]')]; if (!blocs.length) return;
+		const fin = finDe(blocs[0].dataset.promoFin); if (!Number.isFinite(fin)) return;
+		const deux = (n) => String(n).padStart(2, '0');
+		const pas = () => { const reste = fin - Date.now(); if (reste <= 0) { blocs.forEach((b) => b.remove()); return; }
+			const t = Math.floor(reste / 1000), j = Math.floor(t / 86400);
+			blocs.forEach((b) => b.querySelectorAll('[data-promo-compte]').forEach((c) => { c.hidden = false; c.textContent = `${j ? j + ' j ' : ''}${deux(Math.floor(t / 3600) % 24)} h ${deux(Math.floor(t / 60) % 60)} min ${deux(t % 60)} s`; })); };
+		pas(); repete(blocs[0], pas, 1000);
+		// les paillettes d'or, au moment où le clap claque (une seule fois)
+		const or = r.querySelector('.v-or'); if (!or || calme || or.childElementCount) return;
+		const tirer = (a, b) => a + Math.random() * (b - a), C = ['#ffcf33', '#ffe59a', '#f0a91b', '#fff6dc'];
+		setTimeout(() => { for (let i = 0; i < 46; i++) { const p = document.createElement('i'), a = tirer(-Math.PI * .95, -Math.PI * .05), d = tirer(90, 380);
+			p.style.cssText = `--x:${(Math.cos(a) * d).toFixed(0)}px;--y:${(Math.sin(a) * d * .8).toFixed(0)}px;--r:${tirer(-900, 900).toFixed(0)}deg;--l:${tirer(6, 15).toFixed(1)}px;--t:${tirer(1.7, 3.2).toFixed(2)}s;--c:${C[i % 4]}`;
+			or.appendChild(p); p.addEventListener('animationend', () => p.remove()); } }, 1560);
+	};
+
+	// le film : il tourne en silence quand il est à l'écran ; un clic l'ouvre en grand, depuis le début, avec le son
+	const film = (r) => {
+		const b = r.querySelector('[data-film]'), d = document.getElementById('lecteur_film'); if (!b || !d) return;
+		const v = b.querySelector('video'), g = d.querySelector('video');
+		if (!calme && 'IntersectionObserver' in window) new IntersectionObserver(([e]) => { if (e.isIntersecting) { if (!v.getAttribute('src')) v.src = v.dataset.src; v.play().catch(() => {}); } else v.pause(); }, {threshold: .25}).observe(b);
+		b.addEventListener('click', () => { if (!g.getAttribute('src')) g.src = g.dataset.src; v.pause(); d.showModal(); g.currentTime = 0; g.muted = false; g.play().catch(() => {}); });
+		const fermer = () => d.close();
+		d.querySelector('.l-fermer').onclick = fermer; d.addEventListener('click', (e) => { if (e.target === d) fermer(); });
+		d.addEventListener('close', () => { g.pause(); if (!calme) v.play().catch(() => {}); });
+	};
+
+	const PARTIES = [promo, mur, film, simulateur, apparitions, boucle, galerie, langues, machine, demo, voix, produit];
 	const lancer = (r) => PARTIES.forEach((f) => { try { f(r); } catch (e) { console.error(e); } });
 	const demarrer = () => lancer(document);
 	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', demarrer); else demarrer();

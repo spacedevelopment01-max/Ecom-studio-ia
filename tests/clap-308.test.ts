@@ -151,10 +151,10 @@ except SystemExit as e:
 describe("4. les vidéos sur l'accueil du site", () => {
   const index = JSON.parse(fs.readFileSync(path.join(THEME, "templates/index.json"), "utf8").replace(/^\/\*[\s\S]*?\*\/\s*/, ""));
   const styles = index.sections.styles;
-  it("trois cartes parmi les premières des styles, chacune avec son affiche et son aperçu", () => {
-    // 3.34 : la descente et la découpe, plus récentes, passent devant ou entre elles
-    const tete = styles.block_order.slice(0, 5).map((b: string) => styles.blocks[b].settings).filter((s: { fichier: string }) => /chaquepays|cheztoi|dossier/.test(s.fichier));
-    expect(tete.map((s: { fichier: string }) => s.fichier)).toEqual(["v-chaquepays", "v-cheztoi", "v-dossier"]);
+  it("trois cartes dans la galerie des styles, chacune avec son affiche et son aperçu", () => {
+    // depuis le 1er janvier 2027, la galerie est rangée par familles : ces trois cartes y sont, sans ordre imposé
+    const tete = styles.block_order.map((b: string) => styles.blocks[b].settings).filter((s: { fichier: string }) => /chaquepays|cheztoi|dossier/.test(s.fichier));
+    expect(tete.map((s: { fichier: string }) => s.fichier).sort()).toEqual(["v-chaquepays", "v-cheztoi", "v-dossier"]);
     for (const s of tete) {
       expect(s.voix, s.fichier).toContain("(gratuite)");
       expect(fs.existsSync(path.join(THEME, "assets", `${s.fichier}.jpg`)), s.fichier).toBe(true);

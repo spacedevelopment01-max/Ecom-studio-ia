@@ -8,6 +8,52 @@
 		"theme_support_url": "https://help.shopify.com/fr"
 	},
 	{
+		"name": "Promotion du moment",
+		"settings": [
+			{
+				"type": "paragraph",
+				"content": "La promotion s'affiche toute seule entre les deux dates, dès que tes produits ont un prix barré dans Shopify (Produits › ton produit › « Prix avant réduction »). Elle disparaît toute seule après la date de fin."
+			},
+			{
+				"type": "checkbox",
+				"id": "promo_allumee",
+				"label": "Afficher la promotion",
+				"default": true
+			},
+			{
+				"type": "text",
+				"id": "promo_debut",
+				"label": "Premier jour (année-mois-jour)",
+				"default": "2027-01-01"
+			},
+			{
+				"type": "text",
+				"id": "promo_fin",
+				"label": "Dernier jour (année-mois-jour)",
+				"default": "2027-01-31"
+			},
+			{
+				"type": "text",
+				"id": "promo_titre",
+				"label": "Le souhait",
+				"default": "Bonne année 2027 !"
+			},
+			{
+				"type": "text",
+				"id": "promo_texte",
+				"label": "Le texte du bandeau",
+				"default": "[réduction] sur Clap jusqu'au [fin]",
+				"info": "[réduction] et [fin] se remplissent tout seuls, avec le vrai prix de Shopify et la date de fin."
+			},
+			{
+				"type": "text",
+				"id": "promo_bouton",
+				"label": "Le bouton du bandeau",
+				"default": "J'en profite"
+			}
+		]
+	},
+	{
 		"name": "Contact et liens",
 		"settings": [
 			{
@@ -38,7 +84,7 @@
 				"type": "text",
 				"id": "adresse_videos",
 				"label": "Adresse des vidéos complètes",
-				"default": "https://pub-066b1bdc0c904999acde699755f654ab.r2.dev/site/",
+				"default": "https://pub-066b1bdc0c904999acde699755f654ab.r2.dev/site/2027/",
 				"info": "Les vidéos complètes du site sont rangées en ligne à cette adresse : le thème les trouve tout seul. N'y touche pas."
 			}
 		]

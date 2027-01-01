@@ -10,7 +10,7 @@
 				"bouton_1": "Voir les offres",
 				"bouton_1_lien": "#offres",
 				"bouton_2": "▶ Voir la démo (2 min)",
-				"videos": "chaquepays, emojis, peur, astuce, dossier, quiz, objets, carte, duel, chiffres, preferes, descente, dessinvie, motion, avantapres, course, intrus, decoupe, cheztoi, presentateur, dessin, etsi, pov, miniserie, top, vraifaux, bonhommes, reel, echappe, expression, histoire-ecran, sms, fondhypnotique, lepourquoi, pixels, illusion"
+				"videos": "course, carte, avantapres, chiffres, decoupe, astuce, bonhommes, dossier, expression, pixels, presentateur, etsi, preferes, lepourquoi, vraifaux, chaquepays, miniserie, echappe, peur, motion, illusion, cheztoi, objets, intrus, reel, quiz, dessin, pov, duel, top, sms, dessinvie, emojis, fondhypnotique, descente, histoire-ecran"
 			},
 			"blocks": {
 				"preuve-1": {
@@ -210,7 +210,8 @@
 				"style-15": {
 					"type": "style",
 					"settings": {
-						"nom": "Présentateur · nouveauté",
+						"nom": "Présentateur",
+						"famille": "Savoir",
 						"emoji": "🧑‍🏫",
 						"titre": "Pourquoi les chats retombent toujours sur leurs pattes ?",
 						"voix": "Le savant farfelu (gratuite)",
@@ -225,6 +226,7 @@
 					"type": "style",
 					"settings": {
 						"nom": "Dessin animé",
+						"famille": "Histoires",
 						"emoji": "🎨",
 						"titre": "Cette pigeonne a sauvé 194 soldats… et ce n’était pas une pigeonne",
 						"voix": "Kevan",
@@ -239,6 +241,7 @@
 					"type": "style",
 					"settings": {
 						"nom": "Conversation SMS",
+						"famille": "Histoires",
 						"emoji": "💬",
 						"titre": "Un inconnu t’a livré un lama. Il ne mord pas… sauf le mardi",
 						"voix": "aucune, on lit",
@@ -253,6 +256,7 @@
 					"type": "style",
 					"settings": {
 						"nom": "Quiz",
+						"famille": "Jeux",
 						"emoji": "❓",
 						"titre": "Capitales pièges : tu fais 4/4 ?",
 						"voix": "Agathe",
@@ -267,6 +271,7 @@
 					"type": "style",
 					"settings": {
 						"nom": "Images réelles",
+						"famille": "Histoires",
 						"emoji": "🎞",
 						"titre": "Un volcan est né dans son champ de maïs",
 						"voix": "Paul K",
@@ -281,6 +286,7 @@
 					"type": "style",
 					"settings": {
 						"nom": "Vrai ou faux",
+						"famille": "Jeux",
 						"emoji": "✅",
 						"titre": "Vrai ou faux : même ton corps te piège",
 						"voix": "Hugo",
@@ -295,6 +301,7 @@
 					"type": "style",
 					"settings": {
 						"nom": "Top 5",
+						"famille": "Savoir",
 						"emoji": "🏆",
 						"titre": "5 inventions nées d’une erreur (la n°1 a sauvé des millions de vies)",
 						"voix": "Léo",
@@ -309,6 +316,7 @@
 					"type": "style",
 					"settings": {
 						"nom": "Histoire à l’écran",
+						"famille": "Histoires",
 						"emoji": "📖",
 						"titre": "Trois gardiens de phare disparus en 1900 : le vrai et le faux",
 						"voix": "Lola",
@@ -323,6 +331,7 @@
 					"type": "style",
 					"settings": {
 						"nom": "Les chiffres",
+						"famille": "Savoir",
 						"emoji": "📏",
 						"titre": "Combien pèse un nuage ? Plus que tu ne crois",
 						"voix": "Hélène",
@@ -337,6 +346,7 @@
 					"type": "style",
 					"settings": {
 						"nom": "Carte animée",
+						"famille": "Savoir",
 						"emoji": "🗺",
 						"titre": "29 000 jouets de bain perdus en mer : leur incroyable voyage",
 						"voix": "Max Doré",
@@ -351,6 +361,7 @@
 					"type": "style",
 					"settings": {
 						"nom": "Avant / Après",
+						"famille": "Savoir",
 						"emoji": "⏳",
 						"titre": "Quand le réveil coûtait trop cher, on payait quelqu'un pour taper à ta fenêtre",
 						"voix": "Ophélie",
@@ -365,6 +376,7 @@
 					"type": "style",
 					"settings": {
 						"nom": "Expressions",
+						"famille": "Savoir",
 						"emoji": "🗣",
 						"titre": "Pourquoi on dit « tomber dans les pommes » ?",
 						"voix": "Martin",
@@ -379,6 +391,7 @@
 					"type": "style",
 					"settings": {
 						"nom": "POV",
+						"famille": "Histoires",
 						"emoji": "👀",
 						"titre": "POV : il pleut de la viande sur ta ferme et tu goûtes",
 						"voix": "Julien",
@@ -393,6 +406,7 @@
 					"type": "style",
 					"settings": {
 						"nom": "Bonshommes",
+						"famille": "Savoir",
 						"emoji": "✏️",
 						"titre": "Pourquoi on a le hoquet ? C’est un muscle qui se trompe",
 						"voix": "Paul",
@@ -407,6 +421,7 @@
 					"type": "style",
 					"settings": {
 						"nom": "Astuce",
+						"famille": "Savoir",
 						"emoji": "💡",
 						"titre": "Un avocat mûr en 1 à 3 jours, avec une banane",
 						"voix": "Paul",
@@ -421,6 +436,7 @@
 					"type": "style",
 					"settings": {
 						"nom": "Et si…",
+						"famille": "Savoir",
 						"emoji": "🌍",
 						"titre": "Et si la Lune disparaissait ?",
 						"voix": "Paul",
@@ -435,6 +451,7 @@
 					"type": "style",
 					"settings": {
 						"nom": "Histoire qui fait peur",
+						"famille": "Histoires",
 						"emoji": "🌙",
 						"titre": "Les trois gardiens disparus du phare",
 						"voix": "Paul",
@@ -449,6 +466,7 @@
 					"type": "style",
 					"settings": {
 						"nom": "Devine avec des émojis",
+						"famille": "Jeux",
 						"emoji": "😀",
 						"titre": "Tu fais 4/4 ? Devine avec des émojis",
 						"voix": "Paul",
@@ -463,6 +481,7 @@
 					"type": "style",
 					"settings": {
 						"nom": "Tu préfères",
+						"famille": "Jeux",
 						"emoji": "🤔",
 						"titre": "Tu préfères… ? Trois dilemmes, et toi ?",
 						"voix": "Paul",
@@ -477,6 +496,7 @@
 					"type": "style",
 					"settings": {
 						"nom": "A contre B",
+						"famille": "Jeux",
 						"emoji": "🥊",
 						"titre": "Lion contre tigre : les chiffres vérifiés, à toi de juger",
 						"voix": "Paul",
@@ -491,6 +511,7 @@
 					"type": "style",
 					"settings": {
 						"nom": "Histoire sur fond hypnotique",
+						"famille": "Histoires",
 						"emoji": "🌀",
 						"titre": "Le chien qui attendait à la gare",
 						"voix": "Paul",
@@ -505,6 +526,7 @@
 					"type": "style",
 					"settings": {
 						"nom": "Évasion des anneaux",
+						"famille": "Satisfaisantes",
 						"emoji": "⭕",
 						"titre": "9 anneaux. Une balle sortira ?",
 						"voix": "aucune",
@@ -519,6 +541,7 @@
 					"type": "style",
 					"settings": {
 						"nom": "Course éliminatoire",
+						"famille": "Satisfaisantes",
 						"emoji": "🏁",
 						"titre": "Quel pays restera le dernier ?",
 						"voix": "aucune",
@@ -532,7 +555,8 @@
 				"style-38": {
 					"type": "style",
 					"settings": {
-						"nom": "Descente · nouveauté",
+						"nom": "Descente",
+						"famille": "Satisfaisantes",
 						"emoji": "🎲",
 						"titre": "Mise sur une couleur. Interdit de changer !",
 						"voix": "aucune",
@@ -547,6 +571,7 @@
 					"type": "style",
 					"settings": {
 						"nom": "Illusion",
+						"famille": "Satisfaisantes",
 						"emoji": "👁",
 						"titre": "Ce renard tourne dans quel sens ?",
 						"voix": "aucune",
@@ -560,7 +585,8 @@
 				"style-40": {
 					"type": "style",
 					"settings": {
-						"nom": "Devine en pixels · nouveauté",
+						"nom": "Devine en pixels",
+						"famille": "Jeux",
 						"emoji": "🧩",
 						"titre": "Devine l’animal avant la dernière coupe",
 						"voix": "aucune",
@@ -574,7 +600,8 @@
 				"style-41": {
 					"type": "style",
 					"settings": {
-						"nom": "Trouve l'intrus · nouveauté",
+						"nom": "Trouve l'intrus",
+						"famille": "Jeux",
 						"emoji": "🔍",
 						"titre": "Trouve l’intrus : tu fais 4/4 ?",
 						"voix": "L'animateur (gratuite)",
@@ -588,7 +615,8 @@
 				"style-42": {
 					"type": "style",
 					"settings": {
-						"nom": "Objets qui parlent · nouveauté",
+						"nom": "Objets qui parlent",
+						"famille": "Histoires",
 						"emoji": "🗣",
 						"titre": "Ton grille-pain a des choses à te dire",
 						"voix": "Le râleur (gratuite)",
@@ -602,7 +630,8 @@
 				"style-43": {
 					"type": "style",
 					"settings": {
-						"nom": "Mini-série · nouveauté",
+						"nom": "Mini-série",
+						"famille": "Histoires",
 						"emoji": "🎬",
 						"titre": "Mamie cache quelque chose · Épisode 1",
 						"voix": "L'enquêtrice, L'ado et Mamie (gratuites)",
@@ -616,7 +645,8 @@
 				"style-44": {
 					"type": "style",
 					"settings": {
-						"nom": "Dessin qui prend vie · nouveauté",
+						"nom": "Dessin qui prend vie",
+						"famille": "Histoires",
 						"emoji": "✍️",
 						"titre": "Le voyage impossible des papillons monarques",
 						"voix": "La conteuse (gratuite)",
@@ -630,7 +660,8 @@
 				"style-45": {
 					"type": "style",
 					"settings": {
-						"nom": "La découpe · nouveauté",
+						"nom": "La découpe",
+						"famille": "Satisfaisantes",
 						"emoji": "🔪",
 						"titre": "4 manches, toujours plus de coupes : combien de morceaux à la fin ?",
 						"voix": "aucune",
@@ -644,7 +675,8 @@
 				"style-46": {
 					"type": "style",
 					"settings": {
-						"nom": "De chaque pays · nouveauté",
+						"nom": "De chaque pays",
+						"famille": "Savoir",
 						"emoji": "🌐",
 						"titre": "Les bonbons et gâteaux de chaque pays",
 						"voix": "L'aventurier (gratuite)",
@@ -658,7 +690,8 @@
 				"style-47": {
 					"type": "style",
 					"settings": {
-						"nom": "Et si c'était chez toi ? · nouveauté",
+						"nom": "Et si c'était chez toi ?",
+						"famille": "Savoir",
 						"emoji": "📍",
 						"titre": "Tchernobyl posé sur Paris",
 						"voix": "La documentariste (gratuite)",
@@ -672,7 +705,8 @@
 				"style-48": {
 					"type": "style",
 					"settings": {
-						"nom": "Le dossier d'enquête · nouveauté",
+						"nom": "Le dossier d'enquête",
+						"famille": "Histoires",
 						"emoji": "🗂",
 						"titre": "Dossier 48 : la Bête du Gévaudan",
 						"voix": "Le conteur (gratuite)",
@@ -686,7 +720,8 @@
 				"style-49": {
 					"type": "style",
 					"settings": {
-						"nom": "Le pourquoi du quotidien · nouveauté",
+						"nom": "Le pourquoi du quotidien",
+						"famille": "Savoir",
 						"emoji": "🔍",
 						"titre": "Pourquoi tes doigts se fripent dans l'eau ?",
 						"voix": "La copine qui raconte (gratuite)",
@@ -700,7 +735,8 @@
 				"style-50": {
 					"type": "style",
 					"settings": {
-						"nom": "Le graphique animé · nouveauté",
+						"nom": "Le graphique animé",
+						"famille": "Savoir",
 						"emoji": "📈",
 						"titre": "La lumière du Soleil a 8 minutes de retard",
 						"voix": "Le narrateur documentaire (gratuite)",
@@ -713,42 +749,42 @@
 				}
 			},
 			"block_order": [
-				"style-38",
+				"style-31",
 				"style-46",
-				"style-45",
+				"style-15",
+				"style-36",
+				"style-18",
 				"style-47",
-				"style-48",
-				"style-40",
-				"style-49",
+				"style-44",
+				"style-39",
+				"style-43",
 				"style-50",
 				"style-41",
+				"style-37",
 				"style-42",
-				"style-43",
-				"style-44",
-				"style-15",
+				"style-30",
+				"style-38",
+				"style-33",
+				"style-49",
+				"style-45",
 				"style-16",
-				"style-17",
-				"style-18",
 				"style-19",
-				"style-20",
 				"style-21",
-				"style-22",
+				"style-20",
+				"style-48",
+				"style-32",
 				"style-23",
+				"style-27",
+				"style-34",
 				"style-24",
+				"style-17",
 				"style-25",
 				"style-26",
-				"style-27",
+				"style-40",
 				"style-28",
 				"style-29",
-				"style-30",
-				"style-31",
-				"style-32",
-				"style-33",
-				"style-34",
-				"style-35",
-				"style-36",
-				"style-37",
-				"style-39"
+				"style-22",
+				"style-35"
 			]
 		},
 		"voix_gratuite": {
@@ -1278,14 +1314,6 @@
 						"texte": "Dès 8 minutes de vidéos dans un même thème, Clap les assemble en vidéo longue pour YouTube, avec chapitres."
 					}
 				},
-				"version-85": {
-					"type": "version",
-					"settings": {
-						"numero": "2.20",
-						"titre": "Deux offres et la mise à jour d'un clic.",
-						"texte": "Passer de Créateur à Pilote installe la partie automatique toute seule."
-					}
-				},
 				"version-86": {
 					"type": "version",
 					"settings": {
@@ -1294,28 +1322,36 @@
 						"texte": "Clap déplace tes heures de publication vers celles qui font le plus de vues, avec un retour en arrière si c'est moins bien."
 					}
 				},
-				"version-87": {
+				"version-3-34": {
 					"type": "version",
 					"settings": {
-						"numero": "2.18",
-						"titre": "Tout tourne seul.",
-						"texte": "Le plan se prolonge, un jour manqué est rattrapé, les chiffres sont lus tout seuls."
+						"numero": "3.34",
+						"titre": "Toutes les images refaites.",
+						"texte": "De vrais objets en 3D, de vrais décors et de vraies lumières dans tous les styles. Et un 37e style : la descente."
 					}
 				},
-				"version-88": {
+				"version-3-15": {
 					"type": "version",
 					"settings": {
-						"numero": "2.15",
-						"titre": "L'écriture qui retient.",
-						"texte": "Une façon d'écrire propre à chaque style, et une accroche travaillée pour les deux premières secondes."
+						"numero": "3.15",
+						"titre": "Des textes écrits comme on parle.",
+						"texte": "Clap écrit ses vidéos avec des mots simples, comme un pote qui te raconte une histoire."
 					}
 				},
-				"version-89": {
+				"version-3-09": {
 					"type": "version",
 					"settings": {
-						"numero": "2.14",
-						"titre": "Le contrôleur.",
-						"texte": "Chaque vidéo est relue avant de partir, et les quiz s'ouvrent sur « Tu fais 5/5 ? »."
+						"numero": "3.09",
+						"titre": "Cinquante voix gratuites.",
+						"texte": "25 voix de femmes et 25 voix d'hommes, fabriquées sur ton ordinateur, sans rien payer par vidéo."
+					}
+				},
+				"version-3-08": {
+					"type": "version",
+					"settings": {
+						"numero": "3.08",
+						"titre": "Trois styles sur une carte.",
+						"texte": "« De chaque pays », « Et si c'était chez toi ? » et « Le dossier d'enquête »."
 					}
 				}
 			},
@@ -1323,12 +1359,12 @@
 				"atout-81",
 				"atout-82",
 				"atout-83",
+				"version-3-34",
+				"version-3-15",
+				"version-3-09",
+				"version-3-08",
 				"version-84",
-				"version-85",
-				"version-86",
-				"version-87",
-				"version-88",
-				"version-89"
+				"version-86"
 			]
 		},
 		"offres": {
@@ -1591,10 +1627,20 @@
 				"etape-4"
 			],
 			"settings": {}
+		},
+		"film": {
+			"type": "clap-film",
+			"settings": {
+				"etiquette": "Le film",
+				"titre": "Clap, en 30 secondes.",
+				"bouton": "Voir le film avec le son",
+				"description": "Voir le film de Clap, avec le son"
+			}
 		}
 	},
 	"order": [
 		"ouverture",
+		"film",
 		"demo",
 		"machine",
 		"chiffres",

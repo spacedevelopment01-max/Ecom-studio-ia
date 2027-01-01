@@ -10,6 +10,9 @@
   bouton d'achat lui-même, jaune et animé (le texte « Bouton » du réglage ne sert que si « mention » est vide).
 {%- endcomment -%}
 {%- assign s = section.settings -%}
+{%- capture promo -%}{%- render 'clap-promo-etat' -%}{%- endcapture -%}
+{%- assign promo = promo | strip | split: '|' -%}
+{%- assign en_promo = false -%}
 <section id="offres" class="bande centre" style="padding-top:0">
 	<div class="large">
 		<div class="tete apparait">
@@ -44,7 +47,7 @@
 						assign variante = produit.selected_or_first_available_variant
 						if variante.id != blank
 							capture prix
-								render 'clap-prix', montant: variante.price
+								render 'clap-prix-barre', variante: variante
 							endcapture
 						endif
 					endif
@@ -68,6 +71,9 @@
 				{%- endif %}
 				<div><h3>{{ b.nom | escape }}</h3><p class="sous" style="margin-top:6px;font-size:16px">{{ b.accroche | escape }}</p></div>
 				<p class="prix">{{ prix }}</p>
+				{%- if variante.compare_at_price > variante.price %}{% assign en_promo = true %}
+				<p class="economie">Tu économises {% assign ecart = variante.compare_at_price | minus: variante.price %}{% render 'clap-prix', montant: ecart %}{% if promo[0] == 'vraie' %} jusqu'au {{ promo[2] }}{% endif %}</p>
+				{%- endif %}
 				<ul>
 					{{ inclus }}{{ non_inclus }}
 				</ul>
@@ -90,6 +96,9 @@
 		<p class="livraison apparait"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg><span>{{ s.livraison | escape }}</span></p>
 		{%- endif %}
 		<p class="sous apparait" style="margin-top:20px;font-size:15.5px">{{ s.note | escape }}</p>
+		{%- if en_promo %}
+		<p class="sous prix-note">Le prix barré est celui de Clap juste avant la promotion.</p>
+		{%- endif %}
 	</div>
 </section>
 

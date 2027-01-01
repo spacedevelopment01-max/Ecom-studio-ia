@@ -1,0 +1,22 @@
+{%- comment -%}
+  Dans l'ouverture : le clap « Bonne année 2027 » en laque noire et or. La barre claque, la pièce « −40 % » tombe, des paillettes d'or
+  partent ; dessous, le prix du moment, lu dans Shopify. La pièce ne se montre que si la vraie réduction est de 40 %.
+{%- endcomment -%}
+{%- capture p -%}{%- render 'clap-promo-etat' -%}{%- endcapture -%}
+{%- assign p = p | strip | split: '|' -%}
+{%- if p[0] == 'vraie' or p[0] == 'attente' -%}
+{%- assign v = all_products['clap-creator'].selected_or_first_available_variant -%}
+<div class="voeux{% if p[0] == 'attente' %} promo-attente{% endif %}"{% if p[0] == 'vraie' %} data-promo-fin="{{ p[3] }}"{% else %} data-promo-attente{% unless request.design_mode %} hidden{% endunless %}{% endif %}>
+	<div class="voeux-clap" role="img" aria-label="{{ settings.promo_titre | escape }}{% if p[1] == '40' %} −40 % jusqu'au {{ p[2] }}{% endif %}">
+		<img class="v-ardoise" src="{{ 'voeux-ardoise.webp' | asset_url }}" alt="" width="1000" height="1000">
+		<img class="v-bras" src="{{ 'voeux-bras.webp' | asset_url }}" alt="" width="1000" height="1000">
+		{%- if p[1] == '40' or p[0] == 'attente' %}
+		<img class="v-piece" src="{{ 'voeux-piece.webp' | asset_url }}" alt="" width="1000" height="1000">
+		{%- endif %}
+		<span class="v-or" aria-hidden="true"></span>
+	</div>
+	{%- if p[0] == 'vraie' and v.compare_at_price > v.price %}
+	<p class="voeux-prix"><span>Dès</span> <b>{% render 'clap-prix', montant: v.price %}</b> <span>au lieu de <s>{% render 'clap-prix', montant: v.compare_at_price %}</s></span><small>Jusqu'au {{ p[2] }}. Payé une seule fois.</small></p>
+	{%- endif %}
+</div>
+{%- endif -%}
