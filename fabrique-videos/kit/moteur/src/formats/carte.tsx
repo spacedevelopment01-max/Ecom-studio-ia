@@ -2,7 +2,7 @@
 // Les pays se nomment en anglais comme dans « world-atlas » (ex. « France », « Germany », « United States of America »).
 // 26 décembre 2026 (« une nette amélioration visuelle dans tout ») : une vraie carte en relief, posée sur la table du capitaine et vue de biais.
 // Les montagnes et les fonds marins sont les vrais (ETOPO1, GMTED2010 et Natural Earth, domaine public : atelier3d/monde.py). Les pays
-// choisis se soulèvent, le trajet est un fil de laine tendu d'une épingle à l'autre, l'avion et le bateau ont leur ombre. Aucun halo.
+// choisis se soulèvent, le trajet est un fil de soie tendu d'une épingle à l'autre, l'avion et le bateau ont leur ombre. Aucun halo.
 // La carte se peint une fois (d'ensemble, puis de près là où la caméra passe) ; à chaque image, elle ne fait que se déplacer.
 import React, {useLayoutEffect, useMemo, useRef} from 'react';
 import {AbsoluteFill, staticFile} from 'remotion';
@@ -135,7 +135,7 @@ export const Carte: React.FC<{centre: XY; zoom?: number; zoomFin?: number; duree
 	const ecran = (q: XY, h = 0) => vers((q[0] - cx) * z, (q[1] - cy) * z, h);
 	// un point se montre là où passe le trajet, sinon au plus près du milieu de l'écran
 	const pose3 = (q: XY): XY => { let m: XY = [q[0] + TOUR * Math.round((cx - q[0]) / TOUR), q[1]], d = 60; for (const a of pts) { const n = Math.round((a[0] - q[0]) / TOUR), e = Math.hypot(a[0] - q[0] - n * TOUR, a[1] - q[1]); if (e < d) { d = e; m = [q[0] + n * TOUR, q[1]]; } } return m; };
-	// ---- le fil de laine ----
+	// ---- le fil ----
 	const fil: React.ReactNode[] = []; let mobile: React.ReactNode = null; const K = 13 * Math.min(1.25, 0.8 + 0.12 * z);
 	if (pts.length > 1 && p > 0) {
 		const n = Math.floor(p * (pts.length - 1)) + 1, L = [...pts.slice(0, n), ou(p)].map((q) => ecran(q, 3)), d = L.map((q, i) => (i ? 'L' : 'M') + q.x.toFixed(1) + ',' + q.y.toFixed(1)).join(''), s = L[L.length - 1].s;
@@ -153,11 +153,11 @@ export const Carte: React.FC<{centre: XY; zoom?: number; zoomFin?: number; duree
 	const mil = g0 + TOUR / 2, OBJ: [string, number, number, number][] = [['📚', -430, 250, 330], ['🧭', -70, 290, 250], ['🔍', 330, 230, 250], ['🕯️', 600, 210, 250], ['📜', -760, 330, 260], ['🗝️', 170, 480, 200], ['🌍', -600, HAUT - BAS - 90, 260], ['⏳', 560, HAUT - BAS - 80, 220]];
 	const H = 15, plaques: {x: number; y: number; w: number}[] = [];
 	return (
-		<AbsoluteFill style={{background: '#241207', overflow: 'hidden'}}>
+		<AbsoluteFill style={{background: '#10171d', overflow: 'hidden'}}>
 			<div style={{position: 'absolute', left: MX, top: MY, width: 0, height: 0, transformOrigin: '0 0', transform: `perspective(${LOIN}px) rotateX(${PENCHE}deg)`}}>
-				{z < 2.6 && <div style={{...boite(g0 - 1500, HAUT - 1700, TOUR + 3000, 4200), background: `url(${staticFile('objets/bois-table.webp')}) 0 0 / ${(900 * z).toFixed(2)}px ${(900 * z).toFixed(2)}px`}} />}
+				{z < 2.6 && <div style={{...boite(g0 - 1500, HAUT - 1700, TOUR + 3000, 4200), background: `url(${staticFile('objets/table-marbre.webp')}) 0 0 / ${(900 * z).toFixed(2)}px ${(900 * z).toFixed(2)}px`}} />}
 				{/* le cadre de la planche, sa tranche et son ombre sur la table */}
-				<div style={{...boite(g0 - BORD, HAUT - BORD, TOUR + 2 * BORD, BAS - HAUT + 2 * BORD + 16), borderRadius: 8 * z, background: '#5b3413', boxShadow: '14px 26px 34px rgba(0,0,0,.6)'}} />
+				<div style={{...boite(g0 - BORD, HAUT - BORD, TOUR + 2 * BORD, BAS - HAUT + 2 * BORD + 16), borderRadius: 8 * z, background: '#18242e', boxShadow: '14px 26px 34px rgba(0,0,0,.6)'}} />
 				<div style={{...boite(g0 - BORD, HAUT - BORD, TOUR + 2 * BORD, BAS - HAUT + 2 * BORD), borderRadius: 7 * z, background: 'linear-gradient(180deg, #f0cf86, #c9973f 4%, #b98431 50%, #c9973f 96%, #dcb565)', boxShadow: 'inset 0 0 0 1.5px rgba(255,240,200,.65)'}} />
 				<div style={{...boite(g0 - 4, HAUT - 4, TOUR + 8, BAS - HAUT + 8), background: '#3c2208'}} />
 				{fond && <Morceau z={tout} c={fond} cam={cam} />}

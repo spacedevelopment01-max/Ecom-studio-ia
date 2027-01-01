@@ -1,5 +1,5 @@
 // Famille E : la géométrie et les courbes, en vraies matières : sable coloré versé d'un pendule, encre de l'harmonographe, tournesol de perles, carrés de
-// papier, cerceaux de bois, fils tendus entre des clous, élastiques, kaléidoscope, sucette, pétales qui tournent sur l'eau, pluie sur l'étang, relief de papier.
+// papier, cerceaux laqués, fils tendus entre des clous, élastiques, kaléidoscope, sucette, pétales qui tournent sur l'eau, pluie sur l'étang, relief de papier.
 import {CX, CY, H, L, TAU, borne, doux, entier, entre, hasard, mod, parmi, signe, type Motif} from './outils';
 import {anneau, chemin, clou, cone, cumul, degrade, feuille, feuilleNeuve, fil, grain, metalTourne, nuance, ombre, ombrePlate, PEINTURES, piece, poser, PROFONDEURS, rectangle, rond, tige, tirer, type C, type P2} from './matieres';
 import {rvb} from '../../relief';
@@ -15,16 +15,16 @@ const lissajous: Motif = {
 		const T = p.T + 2.6, tt = t + p.T * 0.55, n = Math.floor(tt / T), u = tt - n * T, fini = u >= p.T, F = 1 / 12, N = Math.floor(Math.min(u, p.T) / F), pt = (v: number): P2 => { const s = v * p.vit, e = Math.exp(-p.am * v); return [CX + p.Ax * e * Math.sin(p.a * s + p.ph + n), CY + p.Ay * e * Math.sin(p.b * s + p.der * s * 6 + n * 0.7)]; }, coul = (v: number) => degrade(p.pal, n * 0.25 + (p.tours * v) / p.T, true, 40);
 		const verse = (g: C, v0: number, v1: number, ombreSeule = false) => {
 			const P: P2[] = []; for (let i = 0; i <= 8; i++) P.push(pt(v0 + ((v1 - v0) * i) / 8)); const h = chemin(P), k = coul(v0); g.lineCap = 'butt'; g.lineJoin = 'round'; const tr = (dx: number, dy: number, l: number, co: string | CanvasPattern, a = 1) => { g.save(); g.translate(dx, dy); g.globalAlpha = a; g.strokeStyle = co; g.lineWidth = l; g.stroke(h); g.restore(); };
-			if (ombreSeule) { tr(3.4, 4.6, 11, '#1a0c14'); return; } tr(0, 0, 10.5, grain(g, nuance(k, -0.22), 'feutre')); tr(-1, -1.4, 7, grain(g, k, 'feutre')); tr(-2, -2.8, 2.6, grain(g, nuance(k, 0.45), 'feutre'), 0.9);
+			if (ombreSeule) { tr(3.4, 4.6, 11, '#1a0c14'); return; } tr(0, 0, 10.5, grain(g, nuance(k, -0.22), 'mat')); tr(-1, -1.4, 7, grain(g, k, 'mat')); tr(-2, -2.8, 2.6, grain(g, nuance(k, 0.45), 'mat'), 0.9);
 			for (let i = 0; i < 7; i++) { const q = v0 * 60 + i, m = v0 + (v1 - v0) * hasard(q), [x, y] = pt(m), d = 6 + 10 * hasard(q + 0.3) ** 2, a = TAU * hasard(q + 0.7); g.fillStyle = nuance(k, hasard(q + 0.9) < 0.5 ? 0.25 : -0.1); g.fillRect(x + d * Math.cos(a), y + d * Math.sin(a), 2, 2); }
 		};
-		// une règle de bois pousse le sable quand le dessin est plein
+		// une règle laquée pousse le sable quand le dessin est plein
 		const lisse = fini ? doux((u - p.T - 0.5) / 1.7) : 0, bord = 30 + lisse * 1022; c.save(); if (lisse > 0) { c.beginPath(); c.rect(bord, 0, L, H); c.clip(); } const nb = fini ? Math.floor(p.T / F) : N; c.globalAlpha = 0.42; c.drawImage(cumul(p, 'o' + n, nb, (g, k) => verse(g, (k - 0.1) * F, (k + 1) * F, true)), 0, 0); c.globalAlpha = 1; c.drawImage(cumul(p, 's' + n, nb, (g, k) => verse(g, (k - 0.1) * F, (k + 1) * F)), 0, 0); if (!fini && u > N * F) verse(c, (N - 0.1) * F, u); c.restore();
-		if (lisse > 0 && lisse < 1) { const m = 16 + 20 * lisse; for (let k = 0; k < 60; k++) { const y = 50 + 860 * (k / 60) + 8 * Math.sin(k), a = hasard(k + 3); c.fillStyle = nuance(p.pal[k % 8], a < 0.5 ? 0.1 : -0.1); c.beginPath(); c.ellipse(bord + 14 + a * m, y, 9 + a * 6, 11, 0, 0, TAU); c.fill(); } piece(c, rectangle(bord, CY, 34, 876, 6), '#c98a55', {ep: 12, haut: 4, genre: 'bois', force: 0.5}); }
+		if (lisse > 0 && lisse < 1) { const m = 16 + 20 * lisse; for (let k = 0; k < 60; k++) { const y = 50 + 860 * (k / 60) + 8 * Math.sin(k), a = hasard(k + 3); c.fillStyle = nuance(p.pal[k % 8], a < 0.5 ? 0.1 : -0.1); c.beginPath(); c.ellipse(bord + 14 + a * m, y, 9 + a * 6, 11, 0, 0, TAU); c.fill(); } piece(c, rectangle(bord, CY, 34, 876, 6), '#ece6da', {ep: 12, haut: 4, genre: 'laque', force: 0.5}); }
 		// le cône de laiton, pendu à son fil ; il s'écarte pendant qu'on lisse
 		const [x1, y1] = pt(fini ? p.T : u), [x0, y0] = pt(0), w = fini ? doux((u - p.T) / 2.4) : 0, X = x1 + (x0 - x1) * w, Y = y1 + (y0 - y1) * w - 24 - 180 * Math.sin(Math.PI * w), px = (X - CX) * 0.10, py = (Y - CY) * 0.10 - 10;
 		c.save(); c.globalAlpha = 0.34; c.drawImage(ombreCone(), X + 14, Y + 34, 128, 128); c.restore(); const fx = X + px * 3.2, fy = Y + py * 3.2; if (!fini) { c.strokeStyle = coul(u); c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); c.moveTo(X, Y); c.lineTo(x1, y1 - 2); c.stroke(); }
-		ombre(c, X, Y, 6, 0, 0); cone(c, X + px * 0.9, Y + py * 0.9, 48, X, Y + 4, 6, LAITON); piece(c, anneau(X + px, Y + py, 38, 52), LAITON, {ep: 6, haut: 0, force: 0, dessus: metalTourne(c, CX, CY, LAITON)}); c.fillStyle = grain(c, coul(fini ? p.T : u + 0.8), 'feutre'); c.beginPath(); c.arc(X + px, Y + py, 38, 0, TAU); c.fill(); c.save(); c.beginPath(); c.arc(X + px, Y + py, 38, 0, TAU); c.clip(); c.strokeStyle = 'rgba(12,4,8,.34)'; c.lineWidth = 12; c.beginPath(); c.arc(X + px + 6, Y + py + 8, 46, 0, TAU); c.stroke(); c.restore();
+		ombre(c, X, Y, 6, 0, 0); cone(c, X + px * 0.9, Y + py * 0.9, 48, X, Y + 4, 6, LAITON); piece(c, anneau(X + px, Y + py, 38, 52), LAITON, {ep: 6, haut: 0, force: 0, dessus: metalTourne(c, CX, CY, LAITON)}); c.fillStyle = grain(c, coul(fini ? p.T : u + 0.8), 'mat'); c.beginPath(); c.arc(X + px, Y + py, 38, 0, TAU); c.fill(); c.save(); c.beginPath(); c.arc(X + px, Y + py, 38, 0, TAU); c.clip(); c.strokeStyle = 'rgba(12,4,8,.34)'; c.lineWidth = 12; c.beginPath(); c.arc(X + px + 6, Y + py + 8, 46, 0, TAU); c.stroke(); c.restore();
 		c.strokeStyle = 'rgba(244,236,220,.95)'; c.lineWidth = 2.4; for (let k = 0; k < 3; k++) { const a = -Math.PI / 2 + (k * TAU) / 3; c.beginPath(); c.moveTo(X + px + 45 * Math.cos(a), Y + py + 45 * Math.sin(a)); c.lineTo(fx, fy); c.stroke(); } const dl = Math.hypot(fx - CX, fy + 900) || 1; c.lineWidth = 3.2; c.beginPath(); c.moveTo(fx, fy); c.lineTo(fx + ((CX - fx) / dl) * 1700, fy + ((-900 - fy) / dl) * 1700); c.stroke(); clou(c, fx, fy, 7, 40);
 	},
 };
@@ -53,7 +53,7 @@ const OR = Math.PI * (3 - Math.sqrt(5));
 /** Des perles rangées comme les graines d'un tournesol : l'angle varie à peine, et les spirales se tordent d'un sens dans l'autre. */
 const tournesol: Motif = {
 	id: 'tournesol', nom: 'Le tournesol de perles', sol: ['nuit', 'noyer', 'marbre', 'ardoise'],
-	reglages: (r) => ({N: entier(r, 520, 680), amp: entre(r, 0.004, 0.009), w: entre(r, 0.09, 0.15), ph: entre(r, 0, TAU), rot: entre(r, 0.05, 0.11) * signe(r), mod: parmi(r, [8, 13, 21, 34]), pal: tirer(r, parmi(r, PEINTURES)), vague: entre(r, 1.0, 1.6), matiere: parmi(r, ['perle', 'laque', 'bois'])}),
+	reglages: (r) => ({N: entier(r, 520, 680), amp: entre(r, 0.004, 0.009), w: entre(r, 0.09, 0.15), ph: entre(r, 0, TAU), rot: entre(r, 0.05, 0.11) * signe(r), mod: parmi(r, [8, 13, 21, 34]), pal: tirer(r, parmi(r, PEINTURES)), vague: entre(r, 1.0, 1.6), matiere: parmi(r, ['perle', 'laque', 'acier'])}),
 	dessiner: (c, t, p) => {
 		const al = OR + p.amp * Math.sin(t * p.w * TAU * 0.4 + p.ph), R = 418, e = R / Math.sqrt(p.N), Q: [number, number, number, string][] = []; for (let i = 1; i <= p.N; i++) { const s = Math.sqrt(i), o = Math.sin(t * p.vague - s * 0.42), a = i * al + t * p.rot; Q.push([CX + e * s * Math.cos(a), CY + e * s * Math.sin(a), e * (0.70 + 0.16 * (i / p.N)) * (1 + 0.10 * o), p.pal[(i % p.mod) % 8]]); }
 		for (const [x, y, r] of Q) ombre(c, x, y, r, 3, 0.5); for (const [x, y, r, k] of Q) poser(c, p.matiere, k, x, y, r);
@@ -72,7 +72,7 @@ const polygonesEmboites: Motif = {
 };
 
 /* ---------- 5. Le puits de cerceaux ---------- */
-/** Des cerceaux de bois peint, garnis de perles, montent sans fin du fond d'un puits ; leurs perles dessinent des spirales. */
+/** Des cerceaux laqués, garnis de perles, montent sans fin du fond d'un puits ; leurs perles dessinent des spirales. */
 const tunnelDeCercles: Motif = {
 	id: 'tunnel-de-cercles', nom: 'Le puits de cerceaux', sol: ['nuit', 'prune', 'ardoise'],
 	reglages: (r) => { const forme = parmi(r, [0, 0, 0, 3, 4, 6]); return {q: entre(r, 1.20, 1.27), m: forme ? forme * parmi(r, [1, 2]) : entier(r, 8, 13), forme, twist: entre(r, 0.12, 0.28) * signe(r), v: entre(r, 0.55, 0.85), rot: entre(r, 0.06, 0.16) * signe(r), pal: tirer(r, parmi(r, PEINTURES)), matiere: parmi(r, ['laque', 'perle', 'laiton'])}; },
@@ -180,7 +180,7 @@ let GRAIN8: Uint8Array | null = null;
 /** Une carte en relief faite de feuilles découpées et empilées : le paysage bouge tout doucement, les courbes glissent les unes sur les autres. */
 const lignesDeChamp: Motif = {
 	id: 'lignes-de-champ', nom: 'Le relief de papier', sol: ['papier'],
-	reglages: (r) => ({termes: Array.from({length: entier(r, 2, 3)}, (_, i): Terme => { const a = entre(r, 0, TAU); return {A: i ? entre(r, 0.35, 0.65) : 1, k: TAU / entre(r, 620, 1050), ca: Math.cos(a), sa: Math.sin(a), w1: entre(r, 0.16, 0.30) * signe(r), w2: entre(r, 0.16, 0.30) * signe(r), p1: entre(r, 0, TAU), p2: entre(r, 0, TAU)}; }), nv: entier(r, 9, 12), pal: parmi(r, [...PROFONDEURS, ['#274a7a', '#3f8fb0', '#8fc7a0', '#e8d58a', '#c98a55', '#f7f1e4']])}),
+	reglages: (r) => ({termes: Array.from({length: entier(r, 2, 3)}, (_, i): Terme => { const a = entre(r, 0, TAU); return {A: i ? entre(r, 0.35, 0.65) : 1, k: TAU / entre(r, 620, 1050), ca: Math.cos(a), sa: Math.sin(a), w1: entre(r, 0.16, 0.30) * signe(r), w2: entre(r, 0.16, 0.30) * signe(r), p1: entre(r, 0, TAU), p2: entre(r, 0, TAU)}; }), nv: entier(r, 9, 12), pal: parmi(r, [...PROFONDEURS, ['#274a7a', '#3f8fb0', '#8fc7a0', '#e8d58a', '#ece6da', '#f7f1e4']])}),
 	dessiner: (c, t, p) => {
 		const pas = 12, nx = L / pas + 1, ny = H / pas + 1, G: Float32Array = p.G || (p.G = new Float32Array(nx * ny)), T = p.termes as Terme[], N = p.nv; let A = 0; for (const q of T) A += q.A; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { let s = 0; const x = i * pas, y = j * pas; for (const q of T) s += q.A * Math.sin(q.k * (x * q.ca + y * q.sa) + q.p1 + q.w1 * t) * Math.sin(q.k * (y * q.ca - x * q.sa) + q.p2 + q.w2 * t); G[j * nx + i] = borne(0.5 + (0.56 * s) / A, 0.002, 0.998) * N; }
 		if (!GRAIN8) { GRAIN8 = new Uint8Array(65536); for (let i = 0; i < 65536; i++) GRAIN8[i] = Math.floor(4 * hasard(i * 1.37)); }

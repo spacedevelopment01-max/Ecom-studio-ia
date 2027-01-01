@@ -13,10 +13,10 @@ import {Jeu, PieceLibre, Plaque, PlateauJeu, couleursJeu} from './jeu';
 const CHIFFRE = ID ? POLICE_TITRE : INTER, NUIT = '#1b1e26', RUBAN = '#ffc928';
 /** la ligne où les choses touchent l'établi */
 const POSE = 1150;
-/** un bois clair ; sous un mur orange ou jaune, un bois sombre (sinon ils se confondraient) */
-const boisDe = (J: Jeu) => { const h = ((lch(J.mur)[2] * 180) / Math.PI + 360) % 360; return h > 35 && h < 118 && lch(J.mur)[1] > 0.05 ? '#8d5a3c' : '#d8a263'; };
-/** l'atelier : le mur percé, l'établi en bois et ses tiroirs */
-const Atelier: React.FC<{J: Jeu; children?: React.ReactNode}> = ({J, children}) => { const b = boisDe(J); return <PlateauJeu nom="etabli" teintes={[J.mur, b, ton(b, lch(b)[0] - 0.2, 0.9)]}>{children}</PlateauJeu>; };
+/** un établi laqué ivoire ; sous un mur orange ou jaune, un établi ardoise (sinon ils se confondraient) */
+const laqueDe = (J: Jeu) => { const h = ((lch(J.mur)[2] * 180) / Math.PI + 360) % 360; return h > 35 && h < 118 && lch(J.mur)[1] > 0.05 ? '#3a4753' : '#e9e2d4'; };
+/** l'atelier : le mur percé, l'établi laqué et ses tiroirs */
+const Atelier: React.FC<{J: Jeu; children?: React.ReactNode}> = ({J, children}) => { const b = laqueDe(J); return <PlateauJeu nom="etabli" teintes={[J.mur, b, ton(b, lch(b)[0] - 0.2, 0.9)]}>{children}</PlateauJeu>; };
 /** un objet : en 3D quand il existe, sinon son émoji */
 const Objet: React.FC<{e: string; taille: number; style?: React.CSSProperties}> = ({e, taille, style}) => fichierEmo(e) ? <Emo e={e} taille={taille} style={style} /> : <div style={{position: 'relative', width: taille, height: taille, display: 'grid', placeItems: 'end center', ...style}}><EmojiCouleur e={e} taille={taille * 0.9} /></div>;
 

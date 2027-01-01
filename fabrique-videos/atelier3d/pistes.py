@@ -42,12 +42,16 @@ def rond_(l, h, r, n=10): return [(x0 + r * math.cos(a0 + math.pi / 2 * i / n), 
 def cercle(r, n=64, x=0, y=0): return [(x + r * math.cos(6.28318 * i / n), y + r * math.sin(6.28318 * i / n)) for i in range(n)]
 def astre(n, r, c, a=math.pi / 2, x=0, y=0): return [(x + (c if i % 2 else r) * math.cos(a + math.pi * i / n), y + (c if i % 2 else r) * math.sin(a + math.pi * i / n)) for i in range(2 * n)]
 def image(nom, l, h, peindre, fond='#ffffff'): i = Image.new('RGB', (l, h), fond); peindre(ImageDraw.Draw(i, 'RGBA'), i); f = TEX / f'piste_{nom}.png'; i.save(f); return f
+SANS_BOIS_IM = {'ash_veneer': None, 'weathered_planks': 'concrete_wall_006', 'oak_veneer_01': 'concrete_wall_008', 'wood_planks_dirt': 'metal_plate'}   # plus de bois : de l'aluminium brossé (None), de la pierre, de la tôle
 def bois_im(nom, l, h, ech=1.0, tour=False, clair=1.0, sat=1.0):
-    """un morceau d'un vrai bois (sa photo), à la taille voulue : on peut y imprimer des traits"""
+    """un morceau d'une vraie matière (sa photo), à la taille voulue : on peut y imprimer des traits"""
+    nom = SANS_BOIS_IM[nom]
+    if nom is None:
+        g = np.random.default_rng(9).normal(0, 1, (h, max(2, l // 60)) if l > h else (max(2, h // 60), l)).astype('f4'); g = np.asarray(Image.fromarray(g, 'F').resize((l, h), Image.BICUBIC)); return Image.fromarray(np.clip(np.array([214, 220, 227], 'f4')[None, None] * (1 + g * .028)[..., None], 0, 255).astype('u1'))
     texture(nom, '2k'); f = next(q for q in sorted((RESERVE / 'matieres' / nom).iterdir()) if 'diff' in q.name or 'col' in q.name.lower()); i = Image.open(f).convert('RGB'); i = i.rotate(90, expand=True) if tour else i; i = i.resize((round(i.width * ech), round(i.height * ech)), Image.LANCZOS); o = Image.new('RGB', (l, h))
     for y in range(0, h, i.height):
         for x in range(0, l, i.width): o.paste(i, (x, y))
-    a = np.asarray(o, 'f4'); g = a.mean(2, keepdims=True); return Image.fromarray(np.clip((g + (a - g) * sat) * clair, 0, 255).astype('u1'))
+    a = np.asarray(o, 'f4'); return Image.fromarray(np.clip(a * 168 / a.mean(), 0, 255).astype('u1'))   # toutes aussi claires
 def par_image(i, nom): f = TEX / f'piste_{nom}.png'; i.save(f); return f
 def pointes(x, y, k, n, coeur, pointe, r=0.265, R1=0.50, base=0.085, bout=0.010, cotes=24, haut=(38, 68), tete=None):
     """une boule hérissée : une couronne de pointes couchées, une autre qui monte, une dernière en l'air. Elle a n fois la même face : douze positions suffisent pour un tour"""
@@ -73,7 +77,7 @@ def gradue(l, h, pas, nom, vertical=False, res=2, ec='#3b2a18'):
             s = str(k // pas // 10); w = Image.new('L', (80, 80), 0); ImageDraw.Draw(w).text((40, 40), s, 255, font=t, anchor='mm'); w = w.rotate(90) if vertical else w; m = (round(lg + H * res * 0.26), a) if vertical else (a, round(lg + H * res * 0.26)); i.paste(Image.new('RGB', (80, 80), ec), (m[0] - 40, m[1] - 40), w)
     return par_image(i, nom)
 class cahier:
-    def plancher(x, y): en(boite(8.3, 0.52, 0.16, 0.03), x, y, 0.08, m=M('#e0b67c', 0.4, 0.4)); en(plan(8.26, 0.48, 0, 0, 0), x, y, 0.1615, m=matiere_image(gradue(826, 48, 12, 'cahier_regle'), 0.34, 0.10, 300, 0.5))
+    def plancher(x, y): en(boite(8.3, 0.52, 0.16, 0.03), x, y, 0.08, m=M('#f0b93a', 0.4, 0.4)); en(plan(8.26, 0.48, 0, 0, 0), x, y, 0.1615, m=matiere_image(gradue(826, 48, 12, 'cahier_regle'), 0.34, 0.10, 300, 0.5))
     def socle(x, y):
         for s, l, c in ((-1, 5.0, '#f0929b'), (1, 3.7, '#6f86b8')): b = boite(l, 0.72, 0.5, 0.10, 6); en(b, x + s * (430 - l * 50), y, 0.25, m=M(c, 0.92, bosse=(16, 0.35)))
         en(boite(0.5, 0.735, 0.515, 0.08, 5), x + 72, y, 0.25, m=M('#f7f3ea', 0.8, bosse=(16, 0.25)))
@@ -90,7 +94,7 @@ class cahier:
     def plaque(x, y):   # une étiquette d'écolier
         forme([rond_(2.9, 1.5, 0.16)], 0.05, M('#fffdf6', 0.8), x, y, 0, 0, 0.012)
         for e, w, c in ((0.09, 0.045, '#d8343b'), (0.17, 0.018, '#2c56b8')): forme([rond_(2.9 - 2 * e, 1.5 - 2 * e, 0.12), rond_(2.9 - 2 * e - 2 * w, 1.5 - 2 * e - 2 * w, 0.09)[::-1]], 0.004, M(c, 0.7), x, y, 0.0505, 0, 0.0005)
-    def murs(x, s): f = gradue(36, 1440, 12, 'cahier_mur', True); en(boite(0.38, 16, 0.42, 0.03), x, 720, 0.21, m=M('#dcae72', 0.4, 0.4)); en(plan(0.345, 14.4, 0, 0, 0), x, 720, 0.4215, 0, 0, 0 if s > 0 else 180, m=matiere_image(f, 0.34, 0.10, 300, 0.5))
+    def murs(x, s): f = gradue(36, 1440, 12, 'cahier_mur', True); en(boite(0.38, 16, 0.42, 0.03), x, 720, 0.21, m=M('#f0b93a', 0.4, 0.4)); en(plan(0.345, 14.4, 0, 0, 0), x, 720, 0.4215, 0, 0, 0 if s > 0 else 180, m=matiere_image(f, 0.34, 0.10, 300, 0.5))
 
 
 # ---------- un flipper ----------
@@ -190,7 +194,7 @@ def ligature(x, y, r, z, n=5, a=0, pas=0.045):
     for i in range(n): d = (i - (n - 1) / 2) * pas * 100; en(tore(r, 0.026), x + d * math.cos(R(a)), y - d * math.sin(R(a)), z, 0, 90, a, m=CORDE())
 class jungle:
     def plancher(x, y):
-        m = matiere_image(par_image(bois_im('weathered_planks', 1660, 100, 0.55, True, 2.0, 1.5), 'jungle_planche'), 0.75, 0.3, 300); en(boite(8.3, 0.50, 0.20, 0.03, 3), x, y, 0.10, m=M('#a67c50', 0.8, bosse=(9, 0.4))); en(plan(8.26, 0.46, 0, 0, 0), x, y, 0.2015, m=m)
+        m = matiere_image(par_image(bois_im('weathered_planks', 1660, 100, 0.55, True, 2.0, 1.5), 'jungle_planche'), 0.75, 0.3, 300); en(boite(8.3, 0.50, 0.20, 0.03, 3), x, y, 0.10, m=M('#8b948f', 0.8, bosse=(9, 0.4))); en(plan(8.26, 0.46, 0, 0, 0), x, y, 0.2015, m=m)
         for u in (-330, 0, 330):
             for i in range(5): en(boite(0.052, 0.56, 0.27, 0.024, 4), x + u + (i - 2) * 5.6, y, 0.115, m=CORDE())
     def socle(x, y):
@@ -214,8 +218,8 @@ class jungle:
     def moyeu(x, y):
         en(cylindre(0.285, 0.20, 0.03), x, y, 0.10, m=texture('bark_brown_02', '1k', 0.8, 0.95, '#a98a68', 0.8, projection='BOX')); en(cylindre(0.245, 0.22, 0.01), x, y, 0.105, m=M('#e6be88', 0.65))
         for r in (0.20, 0.15, 0.10, 0.05): forme([cercle(r), cercle(r - 0.014)[::-1]], 0.003, M('#a8743f', 0.7), x + 1.2, y - 1, 0.2155, 0, 0.0005)
-    def plaque(x, y):   # une pancarte en bois, encordée
-        m = matiere_image(par_image(bois_im('oak_veneer_01', 580, 300, 0.42, True, 1.10, 1.1), 'jungle_plaque'), 0.6, 0.25, 300); forme([rond_(2.9, 1.5, 0.10)], 0.14, M('#9c6d3f', 0.7, bosse=(8, 0.4)), x, y, 0, 0, 0.03); en(plan(2.80, 1.40, 0, 0, 0), x, y, 0.1415, m=m)
+    def plaque(x, y):   # une pancarte de pierre, encordée
+        m = matiere_image(par_image(bois_im('oak_veneer_01', 580, 300, 0.42, True, 1.10, 1.1), 'jungle_plaque'), 0.6, 0.25, 300); forme([rond_(2.9, 1.5, 0.10)], 0.14, M('#6f7d78', 0.7, bosse=(8, 0.4)), x, y, 0, 0, 0.03); en(plan(2.80, 1.40, 0, 0, 0), x, y, 0.1415, m=m)
         for u in (-1, 1): [en(boite(0.05, 1.56, 0.20, 0.022, 4), x + u * (126 + i * 5.2), y, 0.07, m=CORDE()) for i in range(3)]
     def murs(x, s):
         X, Y = p(x, 720); m = M('#a9b545', 0.32, 0.55, bosse=(2.2, 0.10)); poser(cylindre(0.175, 16, 0, 96), X, Y, 0.20, 90, 0, 0, m=m); f = M('#7f8a30', 0.5)

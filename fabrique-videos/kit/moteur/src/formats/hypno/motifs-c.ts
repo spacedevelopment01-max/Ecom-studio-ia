@@ -1,4 +1,4 @@
-// Famille C : les vagues, les étoffes et les volumes, en vraies matières : mer de billes, blocs de bois qui montent, rideau de perles, nappe à carreaux,
+// Famille C : les vagues, les étoffes et les volumes, en vraies matières : mer de billes, blocs laqués qui montent, rideau de perles, nappe à carreaux,
 // écheveaux de soie, collines de papier, nœud en sucre d'orge, boule d'épingles, cubes de laiton.
 import {CX, CY, H, L, TAU, borne, entier, entre, hasard, mod, parmi, signe, type Motif} from './outils';
 import {bloc, chemin, degrade, eclaire, ETAGERE, feuille, grain, nuance, ombre, ombreEtagere, PEINTURES, piece, poser, PROFONDEURS, quadrilatere, rectangle, rond, tige, tirer, tour3, tourne, type P2} from './matieres';
@@ -18,7 +18,7 @@ const vagueDePoints: Motif = {
 	},
 };
 
-/** 2. Les blocs qui ondulent : un parquet de blocs peints, soulevé par des ondes qui se croisent. */
+/** 2. Les blocs qui ondulent : un sol de blocs laqués, soulevé par des ondes qui se croisent. */
 const ondesCroisees: Motif = {
 	id: 'ondes-croisees', nom: 'Les blocs qui ondulent', sol: ['noyer'],
 	reglages: (r) => { const lam = entre(r, 230, 330); return {S: Array.from({length: entier(r, 2, 3)}, () => ({ax: entre(r, 180, 380), ay: entre(r, 120, 300), fx: entre(r, 0.03, 0.07) * signe(r), fy: entre(r, 0.03, 0.06) * signe(r), px: entre(r, 0, TAU), py: entre(r, 0, TAU)})), k: TAU / lam, w: (TAU / lam) * entre(r, 90, 130), pal: parmi(r, PROFONDEURS), pas: parmi(r, [45, 48, 54])}; },
@@ -38,14 +38,14 @@ const rideauDeLignes: Motif = {
 		const X = (i: number, j: number) => { const x = 60 + i * e, k = Math.pow(j / m, 1.25); return x + k * (p.a1 * Math.sin(p.kf * x + p.wf * t + j * 0.05) * 1.7 + p.a2 * Math.sin(p.w2 * t + i * p.p2 - j * 0.16)); };
 		const P = new Path2D(); for (let i = 0; i < n; i++) { P.moveTo(60 + i * e, y0 - 20); for (let j = 0; j <= m; j += 3) P.lineTo(X(i, j), y0 + j * pas); } c.save(); c.translate(26, 36); c.strokeStyle = 'rgba(50,24,24,.17)'; c.lineWidth = R * 1.7; c.lineJoin = 'round'; c.stroke(P); c.restore(); c.strokeStyle = 'rgba(245,238,224,.8)'; c.lineWidth = 2; c.stroke(P);
 		for (let j = 0; j <= m; j++) for (let i = 0; i < n; i++) { const a = Math.abs(i - (n - 1) / 2), b = p.dessin === 'chevron' ? j + Math.round(a) : p.dessin === 'losange' ? Math.abs(((j + 200) % 16) - 8) + Math.abs(((Math.round(a) + 200) % 16) - 8) : j + Math.round(3.4 * Math.sin(i * 0.5)); const bout = j === m; poser(c, bout ? 'laiton' : 'perle', bout ? LAITON : p.pal[mod(Math.floor(b / p.larg), 8)], X(i, j), y0 + j * pas, bout ? R * 0.8 : R); }
-		tige(c, 26, 40, 1054, 40, 15, 'bois', '#8a5a3a', 22, 0.3); for (const x of [26, 1054]) { ombre(c, x, 40, 22, 20, 0.35); poser(c, 'laiton', LAITON, x, 40, 22); }
+		tige(c, 26, 40, 1054, 40, 15, 'laiton', '#d3a24a', 22, 0.3); for (const x of [26, 1054]) { ombre(c, x, 40, 22, 20, 0.35); poser(c, 'laiton', LAITON, x, 40, 22); }
 	},
 };
 
-/** 4. L'égaliseur : des colonnes de bois peint sortent d'une boîte et font sauter une bille, ou des crayons de couleur battent en soleil. */
+/** 4. L'égaliseur : des colonnes laquées sortent d'une boîte et font sauter une bille, ou des crayons de couleur battent en soleil. */
 const egaliseur: Motif = {
 	id: 'egaliseur', nom: 'Les colonnes qui dansent', sol: ['ocre', 'bleu'],
-	reglages: (r) => ({n: entier(r, 7, 9), ondes: Array.from({length: 5}, (_, m) => ({f: entre(r, 0.6, 2.2) * (1 + m * 0.3), g: (m < 2 ? entre(r, 0.25, 0.6) : entre(r, 0.9, 2)) * signe(r), ph: entre(r, 0, TAU), a: m < 2 ? entre(r, 0.7, 1) : entre(r, 0.35, 0.6)})), pal: tirer(r, parmi(r, PEINTURES)), battement: entre(r, 1.6, 2.1), bois: parmi(r, ['#a86a42', '#c98a55', '#5a3a28']), blocs: r() < 0.6}),
+	reglages: (r) => ({n: entier(r, 7, 9), ondes: Array.from({length: 5}, (_, m) => ({f: entre(r, 0.6, 2.2) * (1 + m * 0.3), g: (m < 2 ? entre(r, 0.25, 0.6) : entre(r, 0.9, 2)) * signe(r), ph: entre(r, 0, TAU), a: m < 2 ? entre(r, 0.7, 1) : entre(r, 0.35, 0.6)})), pal: tirer(r, parmi(r, PEINTURES)), battement: entre(r, 1.6, 2.1), caisse_: parmi(r, ['#2f6f6a', '#ece6da', '#2b333b']), blocs: r() < 0.6}),
 	dessiner: (c, t, p) => {
 		let somme = 0; for (const o of p.ondes) somme += o.a;
 		const niveau = (i: number, tt: number) => { let v = 0; for (const o of p.ondes) v += o.a * Math.sin(o.f * tt + i * o.g + o.ph); return borne(0.52 + (0.62 * v) / somme + Math.pow(0.5 + 0.5 * Math.sin(tt * p.battement * Math.PI), 6) * 0.22 * (1 - i / p.n), 0.05, 1); };
@@ -57,7 +57,7 @@ const egaliseur: Motif = {
 			if (p.blocs) { const e = bw * 0.92; for (let q = 0; q * e < h + 30; q++) { const kk = p.pal[(i + q) % 8]; c.fillStyle = kk; c.fillRect(X, y + q * e, bw, e + 1); c.fillStyle = 'rgba(255,252,240,.45)'; c.fillRect(X, y + q * e, bw, 3); c.fillStyle = 'rgba(20,8,16,.32)'; c.fillRect(X, y + q * e + e - 3, bw, 3); } } else { c.fillStyle = k; c.fillRect(X, y, bw, h + 30); c.fillStyle = 'rgba(255,252,240,.5)'; c.fillRect(X, y, bw, 3); }
 			c.fillStyle = 'rgba(255,252,240,.30)'; c.fillRect(X, y, bw * 0.13, h + 30); c.fillStyle = 'rgba(20,8,16,.26)'; c.fillRect(X + bw * 0.80, y, bw * 0.2, h + 30); c.restore(); poser(c, 'laque', p.pal[(i + 4) % 8], x(i, s), base - 40 - V[i][1] * hmax - bw * 0.42, bw * 0.4);
 		}
-		piece(c, rectangle(CX, (base + ETAGERE + 14) / 2 + 2, 980, ETAGERE + 14 - base, 8), p.bois, {ep: 8, haut: 2, genre: 'bois', force: 0.25}); piece(c, rectangle(CX, base + 4, 1000, 18, 5), nuance(p.bois, -0.12), {ep: 5, haut: 3, genre: 'bois', force: 0.3});
+		piece(c, rectangle(CX, (base + ETAGERE + 14) / 2 + 2, 980, ETAGERE + 14 - base, 8), p.caisse_, {ep: 8, haut: 2, genre: 'laque', force: 0.25}); piece(c, rectangle(CX, base + 4, 1000, 18, 5), nuance(p.caisse_, -0.12), {ep: 5, haut: 3, genre: 'laque', force: 0.3});
 	},
 };
 
@@ -68,13 +68,13 @@ const damierOndulant: Motif = {
 	dessiner: (c, t, p) => {
 		if (p.mode === 'plan') {
 			const N = 4, nx = p.cols, s = L / (nx - 2), ny = Math.ceil(H / s) + 2, pt = (u: number, v: number): P2 => { const x = (u - 1) * s, y = (v - 1) * s; let dx = 0, dy = 0, z = 0; for (const o of p.V) { const th = o.kx * x + o.ky * y - o.w * 0.8 * t + o.ph, k = Math.hypot(o.kx, o.ky), q = o.a * 0.55 * Math.cos(th); z += o.a * Math.sin(th); dx += (q * o.kx) / k; dy += (q * o.ky) / k; } return [x + dx, y + dy - z * 0.2]; };
-			for (const f of [0, 1]) { const q = new Path2D(); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { if ((i + j) % 2 !== f) continue; const C: P2[] = []; for (let k = 0; k < N; k++) C.push(pt(i + k / N, j)); for (let k = 0; k < N; k++) C.push(pt(i + 1, j + k / N)); for (let k = N; k > 0; k--) C.push(pt(i + k / N, j + 1)); for (let k = N; k > 0; k--) C.push(pt(i, j + k / N)); C.forEach(([x, y], k) => (k ? q.lineTo(x, y) : q.moveTo(x, y))); q.closePath(); } if (!f) { c.fillStyle = grain(c, p.duo[1], 'feutre'); c.fillRect(0, 0, L, H); } else { c.fillStyle = grain(c, p.duo[0], 'feutre'); c.fill(q); } }
+			for (const f of [0, 1]) { const q = new Path2D(); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { if ((i + j) % 2 !== f) continue; const C: P2[] = []; for (let k = 0; k < N; k++) C.push(pt(i + k / N, j)); for (let k = 0; k < N; k++) C.push(pt(i + 1, j + k / N)); for (let k = N; k > 0; k--) C.push(pt(i + k / N, j + 1)); for (let k = N; k > 0; k--) C.push(pt(i, j + k / N)); C.forEach(([x, y], k) => (k ? q.lineTo(x, y) : q.moveTo(x, y))); q.closePath(); } if (!f) { c.fillStyle = grain(c, p.duo[1], 'mat'); c.fillRect(0, 0, L, H); } else { c.fillStyle = grain(c, p.duo[0], 'mat'); c.fill(q); } }
 			// les plis : la lumière reçue, calculée en petit puis étirée
 			const l = 90, h = 80, cv = p.plis || (p.plis = Object.assign(document.createElement('canvas'), {width: l, height: h})), g = cv.getContext('2d')!, im = g.createImageData(l, h); for (let j = 0; j < h; j++) for (let i = 0; i < l; i++) { const x = ((i + 0.5) / l) * L, y = ((j + 0.5) / h) * H; let zx = 0, zy = 0, z = 0; for (const o of p.V) { const th = o.kx * x + o.ky * y - o.w * 0.8 * t + o.ph, q = o.a * Math.cos(th); zx += q * o.kx; zy += q * o.ky; z += o.a * Math.sin(th); } const n = Math.hypot(zx * 1.7, zy * 1.7, 1), v = ((0.40 + 0.72 * Math.max(0, (zx * 1.7 * 0.46 + zy * 1.7 * 0.64 + 0.615) / n)) / 0.843) * borne(1 + z / 260, 0.66, 1.06), q = (j * l + i) * 4, d = v < 1 ? 14 : 255; im.data[q] = d; im.data[q + 1] = v < 1 ? 6 : 250; im.data[q + 2] = v < 1 ? 16 : 236; im.data[q + 3] = 255 * borne(v < 1 ? (1 - v) * 1.02 : (v - 1) * 1.3); } g.putImageData(im, 0, 0); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'low'; c.drawImage(cv, 0, 0, L, H);
 			return;
 		}
 		const ns = p.secteurs, s = 0.24, R0 = 5, u = t * p.vit, n0 = Math.floor(-u) - 1, n1 = Math.ceil(Math.log(860 / R0) / s - u) + 1, ray = (n: number) => R0 * Math.exp((n + u) * s), an = (i: number, rr: number) => (i / ns) * TAU + p.torsion * Math.log(rr) + t * p.rot * TAU; c.fillStyle = '#2a1a12'; c.fillRect(0, 0, L, H);
-		for (let n = n0; n <= n1; n++) { const ra = ray(n) * 1.012, rb = ray(n + 1) * 0.988; if (rb < 3) continue; for (let i = 0; i < ns; i++) { const q = new Path2D(), j = 0.02; for (let k = 0; k <= 3; k++) { const a = an(i + j + (k / 3) * (1 - 2 * j), ra); q.lineTo(CX + ra * Math.cos(a), CY + ra * Math.sin(a)); } for (let k = 3; k >= 0; k--) { const a = an(i + j + (k / 3) * (1 - 2 * j), rb); q.lineTo(CX + rb * Math.cos(a), CY + rb * Math.sin(a)); } q.closePath(); const k = p.duo[mod(n + i, 2)], g = hasard(mod(n, 97) * 31 + i * 7), teinte = nuance(k, Math.round((g - 0.5) * 6) * 0.05); if (rb - ra > 46) piece(c, q, teinte, {ep: 0, genre: 'bois', arete: 2, force: 0}); else { c.fillStyle = teinte; c.fill(q); } } }
+		for (let n = n0; n <= n1; n++) { const ra = ray(n) * 1.012, rb = ray(n + 1) * 0.988; if (rb < 3) continue; for (let i = 0; i < ns; i++) { const q = new Path2D(), j = 0.02; for (let k = 0; k <= 3; k++) { const a = an(i + j + (k / 3) * (1 - 2 * j), ra); q.lineTo(CX + ra * Math.cos(a), CY + ra * Math.sin(a)); } for (let k = 3; k >= 0; k--) { const a = an(i + j + (k / 3) * (1 - 2 * j), rb); q.lineTo(CX + rb * Math.cos(a), CY + rb * Math.sin(a)); } q.closePath(); const k = p.duo[mod(n + i, 2)], g = hasard(mod(n, 97) * 31 + i * 7), teinte = nuance(k, Math.round((g - 0.5) * 6) * 0.05); if (rb - ra > 46) piece(c, q, teinte, {ep: 0, genre: 'laque', arete: 2, force: 0}); else { c.fillStyle = teinte; c.fill(q); } } }
 		ombre(c, CX, CY, 34, 6, 0.5); poser(c, 'laiton', LAITON, CX, CY, 34);
 	},
 };

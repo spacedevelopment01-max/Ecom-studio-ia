@@ -1,4 +1,4 @@
-// Ce qui se plante sur la vraie Terre (../terre.tsx) : les plaques émaillées, les panneaux, les choses découpées dans du bois, les tiges d'acier, les
+// Ce qui se plante sur la vraie Terre (../terre.tsx) : les plaques émaillées, les panneaux, les choses découpées dans de la résine, les tiges d'acier, les
 // mâts et leurs drapeaux, les enseignes suspendues. Chaque objet est peint une fois, puis seulement déplacé. Servi par « De chaque pays » (voyage.tsx)
 // et « Et si c'était chez toi ? » (cheztoi.tsx).
 import React from 'react';
@@ -43,16 +43,16 @@ export const lireCouleur = (c: string) => (/^#[0-9a-f]{6}$/i.test(c) ? c : '#e83
 
 export type Figurine = {c: HTMLCanvasElement; o: HTMLCanvasElement; l: number; h: number; m: number; L: number; titre?: {y: number; E: Email}};
 const FIGURINES = new Map<string, Figurine>();
-/** l'autocollant devient un vrai panneau découpé : une tranche de bois clair, une ombre portée ; la photo ou le logo n'est jamais retouché */
+/** l'autocollant devient un vrai panneau découpé : une tranche blanche, comme un panneau de résine, une ombre portée ; la photo ou le logo n'est jamais retouché */
 export const figurine = (nom: string, im: HTMLImageElement, large: number, titre?: string, place = large * 1.25): Figurine => {
 	const cle = `${nom}|${large}|${titre || ''}|${place}`, deja = FIGURINES.get(cle); if (deja) return deja;
 	const E = titre ? email(enLignes(titre, 40, place - 44).map((x) => [x, '#ffffff'] as [string, string]), {taille: 40, fond: '#15233f', vis: false, marge: [20, 9], large: place}) : null, dessous = E ? E.h - 18 : 0;
 	const k = Math.min(large / im.naturalWidth, (large * 0.8 - dessous * 0.7) / im.naturalHeight), l = Math.round(im.naturalWidth * k), h = Math.round(im.naturalHeight * k), m = 26, ep = Math.round(6 + large * 0.016), a = toile(l, h), ga = a.getContext('2d', {willReadFrequently: true})!; ga.imageSmoothingQuality = 'high'; ga.drawImage(im, 0, 0, l, h);
 	const I = ga.getImageData(0, 0, l, h), D = I.data; for (let i = 3; i < D.length; i += 4) D[i] = Math.min(D[i], Math.max(0, (D[i] - 150) * 3.4)); ga.putImageData(I, 0, 0);   // sans la petite ombre de l'autocollant : la vraie la remplace
 	const teinte = (couleur: string) => { const c = toile(l, h), g = c.getContext('2d')!; g.drawImage(a, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = couleur; g.fillRect(0, 0, l, h); return c; };
-	const L = Math.max(l, E ? E.l : 0), c = toile(L + 2 * m, h + 2 * m + dessous), g = c.getContext('2d')!, x = m + (L - l) / 2, bois = teinte('#c89a63'), sombre = teinte('#8d6236'), noir = teinte('#040a1c');
+	const L = Math.max(l, E ? E.l : 0), c = toile(L + 2 * m, h + 2 * m + dessous), g = c.getContext('2d')!, x = m + (L - l) / 2, tranche = teinte('#e6ebf1'), sombre = teinte('#8e9aa8'), noir = teinte('#040a1c');
 	g.save(); g.filter = 'blur(7px)'; g.globalAlpha = 0.34; g.drawImage(noir, x + ep + 5, m + ep + 9); g.restore();
-	for (let i = ep; i > 0; i--) g.drawImage(i === ep || i === Math.round(ep / 2) ? sombre : bois, x + i * 0.55, m + i); g.drawImage(a, x, m);
+	for (let i = ep; i > 0; i--) g.drawImage(i === ep || i === Math.round(ep / 2) ? sombre : tranche, x + i * 0.55, m + i); g.drawImage(a, x, m);
 	if (E) g.drawImage(E.c, c.width / 2 - E.c.width / 2, m + h - 18 - E.m);
 	const o = toile(l / 6 + 12, h / 6 + 12), go = o.getContext('2d')!; go.filter = 'blur(2.6px)'; go.drawImage(noir, 6, 6, l / 6, h / 6);
 	const F: Figurine = {c, o, l, h, m, L, titre: E ? {y: h / 2 - 18 + E.h / 2, E} : undefined}; FIGURINES.set(cle, F); return F;

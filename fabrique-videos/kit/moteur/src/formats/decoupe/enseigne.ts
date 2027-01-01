@@ -10,7 +10,7 @@ type Encre = {lettre: string; vif: string; police: string; graisse: number; chif
 export const ENCRES: Record<NomEnseigne, Encre> = {
   ardoise: {lettre: '#f6f3e8', vif: '#ffd86b', police: MANUSCRITE, graisse: 400, chiffre: '#f7f3e8', mot: '#e9e5d8'},
   email: {lettre: '#1d3a63', vif: '#c23b2c', police: BRICOLAGE, graisse: 800, chiffre: '#1b2b49', mot: '#1d3a63'},
-  bois: {lettre: '#3a2112', vif: '#a5341a', police: BRICOLAGE, graisse: 800, chiffre: '#f7f3e8', mot: '#3a2112'},
+  bois: {lettre: '#fff3ec', vif: '#ffd86b', police: BRICOLAGE, graisse: 800, chiffre: '#f7f3e8', mot: '#fbe3dd'},
 };
 /** où est sa photo dans la vidéo, et ses fenêtres (en points de la photo) */
 export const CADRE = {x: -40, y: 60, l: 1160, h: 480}, TRINGLE = 48;
@@ -41,7 +41,7 @@ const ecrire = (nom: NomEnseigne, photo: CanvasImageSource, titre: string, mots:
   };
   if (nom === 'ardoise') { const q = enCraie(cle, CADRE.l, CADRE.h, (p) => poser(p, 0, 0), 1); g.drawImage(q.c, 0, 0, CADRE.l, CADRE.h); g.globalAlpha = .55; poser(g, 0, 0); g.globalAlpha = 1; }   // à la craie
   else if (nom === 'email') { poser(g, 0, 1.6, 'rgba(255,255,255,.75)'); poser(g, 0, 0); }        // peint sous l'émail
-  else { poser(g, 0, 1.8, 'rgba(255,225,185,.55)'); poser(g, 0, -1.2, 'rgba(30,12,2,.55)'); poser(g, 0, 0); }     // gravé dans le bois, au fer chaud
+  else { poser(g, 0, 2.2, 'rgba(30,6,12,.55)'); poser(g, 0, 0); }     // peint sur la laque rouge (« bois » : le nom d'avant la 3.35)
   if (PRETES.size > 8) PRETES.clear(); PRETES.set(cle, c); return c;
 };
 

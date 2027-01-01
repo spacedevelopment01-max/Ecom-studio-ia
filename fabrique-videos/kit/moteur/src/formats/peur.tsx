@@ -223,7 +223,7 @@ export const Cimetiere: React.FC<{y?: number; graine?: number}> = ({y = 1260, gr
 		</g>
 	);
 };
-/** une vieille pièce, la nuit : papier peint taché, lambris, plancher, la lune par la fenêtre (le fond de l'horloge et de la table) ; `bougie` (0 à 1) = la bougie de la table éclaire le mur */
+/** une vieille pièce, la nuit : papier peint taché, bas de mur laqué, dalles, la lune par la fenêtre (le fond de l'horloge et de la table) ; `bougie` (0 à 1) = la bougie de la table éclaire le mur */
 export const PiecePeur: React.FC<{bougie?: Anime}> = ({bougie = 0}) => { const t = useTA(), b = val(bougie, t, 0, 0.6); return <g><rect x={-300} y={-300} width={1700} height={2600} fill="#05070c" /><Lieu nom="piece" x={540} y={960} s={1.06} lumieres={bougie !== 0 ? [{nom: 'piece-bougie', force: b * (0.86 + 0.09 * Math.sin(t * 13) * Math.sin(t * 4.3) + 0.05 * Math.sin(t * 27))}] : []} /></g>; };
 /** une vieille horloge arrêtée (heure et minute fixes), qui apparaît en gros */
 export const HorlogePeur: React.FC<{x?: number; y?: number; r?: number; heure?: number; minute?: number; debut?: number}> = ({x = 540, y = 820, r = 200, heure = 3, minute = 17, debut = 0}) => {
@@ -242,7 +242,7 @@ const Flamme: React.FC<{x: number; y: number; t: number; h?: number}> = ({x, y, 
 	const id = 'f' + useId().replace(/[^a-zA-Z0-9]/g, ''), p = Math.sin(t * 5.1) * 3 + Math.sin(t * 12.7) * 1.8, H = h * (0.94 + 0.07 * Math.sin(t * 9.3) + 0.05 * Math.sin(t * 21)), f = (l: number, a: number, b: number) => `M ${x} ${y - b} C ${x + l} ${y - b} ${x + l * 0.95 + p * 0.3} ${y - a * 0.42} ${x + p} ${y - a} C ${x - l * 0.95 + p * 0.3} ${y - a * 0.42} ${x - l} ${y - b} ${x} ${y - b} Z`;
 	return <g><defs><linearGradient id={id} x1="0" x2="0" y1="1" y2="0"><stop offset="0" stopColor="#4d7bff" stopOpacity={0.65} /><stop offset="0.18" stopColor="#ff9a2e" stopOpacity={0.92} /><stop offset="0.6" stopColor="#ffc24a" /><stop offset="1" stopColor="#ff8a1e" stopOpacity={0.85} /></linearGradient><linearGradient id={id + 'c'} x1="0" x2="0" y1="1" y2="0"><stop offset="0" stopColor="#ffcf6e" stopOpacity={0.4} /><stop offset="0.35" stopColor="#fffbe6" /><stop offset="1" stopColor="#ffe690" stopOpacity={0.9} /></linearGradient></defs><path d={f(12, H, 0)} fill={`url(#${id})`} /><path d={f(7, H * 0.7, 5)} fill={`url(#${id}c)`} /></g>;
 };
-/** une vraie table de bois avec un repas resté là (assiettes, pain, bouteille, gobelet couché), éclairée par sa bougie ; `chaise` = une chaise renversée devant */
+/** une vraie table de pierre avec un repas resté là (assiettes, pain, bouteille, gobelet couché), éclairée par sa bougie ; `chaise` = une chaise renversée devant */
 export const TablePeur: React.FC<{y?: number; debut?: number; chaise?: boolean}> = ({y = 1150, debut = 0, chaise = true}) => {
 	const t = useTA(), k = entreA(t, debut, debut + 1.2), fl = 0.86 + 0.09 * Math.sin(t * 13) * Math.sin(t * 4.3) + 0.05 * Math.sin(t * 27), F = (LIEUX['table-bougie'] && LIEUX['table-bougie'].flamme) || [3, -200];
 	return <g opacity={k}><Lieu nom="table" x={540} y={y} lumieres={[{nom: 'table-bougie', force: fl}]} /><Flamme x={540 + F[0]} y={y + F[1] + 6} t={t} />{chaise && <Lieu nom="table-chaise" x={540} y={y} />}</g>;

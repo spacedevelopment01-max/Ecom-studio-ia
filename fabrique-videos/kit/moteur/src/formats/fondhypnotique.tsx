@@ -3,7 +3,7 @@
 //    personnages en pâte que le style dessin), posés dans <Haut>, plan par plan ;
 //  - en bas (1080 × 960), <FondHypnotique /> : une vraie petite merveille mécanique posée sur une table ou devant un mur (billes, engrenages,
 //    fils tendus, sable, papier, verre…). Trois sont calculées par outils/physique/fond.py (medias/fond.json), les cinquante autres se
-//    dessinent à l'image (hypno/). Rien ne brille tout seul : du bois, du laiton, du papier, une seule lumière, de vraies ombres ;
+//    dessinent à l'image (hypno/). Rien ne brille tout seul : de la laque, du marbre, du laiton, du papier, une seule lumière, de vraies ombres ;
 //  - <SousTitresHaut mots={minutage.mots} /> : les sous-titres mot par mot, en bas de la moitié haute (config.json :
 //    "sousTitres": "aucun", car ceux du film tomberaient sur l'animation), et la corde tendue entre les deux moitiés.
 // Dans plans.tsx (les plans se superposent dans l'ordre : le fond d'abord, les sous-titres en dernier) :

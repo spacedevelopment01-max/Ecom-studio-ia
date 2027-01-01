@@ -47,7 +47,7 @@ une personne, jamais de violence, jamais de sang**. Composants : `moteur/src/for
   `noir={[[0, 0], [3, 1]]}` = l'image s'éteint. `etoiles={false}` pour un intérieur.
 - **Les sous-titres sont dessinés par le format** (jaunes, gros, les mots arrivent un par un, le mot dit grossit) :
   mets `"sousTitres": "aucun"` dans `config.json` (sinon ils s'affichent deux fois). `sousTitres={false}` sur un plan les cache.
-- **De vrais lieux, en relief** (pierre, bois usé, herbe, neige, éclairés par la lune ; ils passent en pleine lumière pendant un
+- **De vrais lieux, en relief** (pierre, laque usée, herbe, neige, éclairés par la lune ; ils passent en pleine lumière pendant un
   éclair) : `MerPeur` (une vraie mer qui renvoie la lune, `refletX`, `agitee` de 1 à 3), `Phare` (`lanterne`, `faisceau`, `fenetre`,
   `ombre`, `maison={false}` pour le phare seul), `MaisonPeur` (`fenetre`, `porte` qui s'ouvre, `allumee`, `ombre`), `ArbresMorts`
   (`yeux` = deux yeux de bête s'ouvrent entre les arbres), `RoutePeur` (lampadaire qui grésille et éclaire vraiment la route),

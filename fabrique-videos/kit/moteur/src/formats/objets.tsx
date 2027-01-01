@@ -171,7 +171,7 @@ const ATELIER: Record<string, {t: string[]; v: [number, number, number, number];
 	seche_cheveux: {t: ['#e05c8a', '#2b2b33', '#cfd3da'], v: [74, -446, 1.02, 62]},
 	ampoule: {t: ['#f7ecc8', '#b9bec6', '#2b2b33'], v: [0, -436, 1.14, 64]},
 	reveil: {t: ['#e2643c', '#fbf3e2', '#d9dce0', '#2b2b33'], v: [0, -270, 1.08, 62], p: '#e2643c'},
-	parapluie: {t: ['#c8402f', '#e2643c', '#cfd3da', '#7a4a2c'], v: [0, -566, 1.12, 64]},
+	parapluie: {t: ['#c8402f', '#e2643c', '#cfd3da', '#3a4550'], v: [0, -566, 1.12, 64]},
 	aspirateur: {t: ['#e2643c', '#2b2b33', '#cfd3da'], v: [50, -206, 1.02, 64]},
 	fer_a_repasser: {t: ['#4a7fc1', '#cfd3da', '#f2f2f0'], v: [98, -138, 0.76, 60]},
 	telecommande: {t: ['#2b2f38', '#e8e8e8', '#c8402f'], v: [0, -424, 0.94, 58], trait: '#f7efe2', p: '#4a5060'},
@@ -525,13 +525,13 @@ export const EtiquetteObjet: React.FC<{texte: string; x: number; y: number; vers
 	</>;
 };
 
-/** pour les souvenirs : un feu de bois déjà prêt (en coordonnées du souvenir, 600 × 440) ; ses flammes dansent */
+/** pour les souvenirs : un feu dans sa vasque d'acier, déjà prêt (en coordonnées du souvenir, 600 × 440) ; ses flammes dansent */
 export const FeuObjet: React.FC<{x?: number; y?: number; s?: number}> = ({x = 300, y = 400, s = 1}) => {
 	const t = useTA(), n = Math.floor(t * 7.5), F = (i: number, dx: number, k: number, c: string) => <path key={i} d="M -44 0 C -62 -46 -30 -74 -18 -128 C -10 -98 6 -96 12 -116 C 44 -74 58 -34 40 0 Z" fill={c} transform={`translate(${dx} -14) skewX(${(6 * Math.sin((n + i * 4) * 0.9)).toFixed(1)}) scale(${(k * (1 + 0.05 * Math.sin((n + i * 3) * 1.3))).toFixed(3)} ${(k * (1 + 0.13 * Math.sin((n + i * 5) * 1.1))).toFixed(3)})`} />;
 	return <g transform={`translate(${x} ${y}) scale(${s})`}>
-		<path d="M -112 -4 L 106 -34" stroke="#7a4522" strokeWidth={30} strokeLinecap="round" />
+		<ellipse cx={0} cy={-26} rx={118} ry={22} fill="#2b333b" />
 		{F(0, -58, 0.98, '#f0641e')}{F(1, 54, 1.06, '#f0641e')}{F(2, 0, 1.36, '#f98a1f')}{F(3, -2, 0.86, '#ffd24a')}
-		<path d="M -106 -34 L 112 -4" stroke="#8d5429" strokeWidth={30} strokeLinecap="round" />
+		<path d="M -122 -28 Q -104 26 0 28 Q 104 26 122 -28 Q 60 -4 0 -4 Q -60 -4 -122 -28 Z" fill="#59636f" />
 	</g>;
 };
 /** de la fumée qui monte (coordonnées de l'écran) : du pain qui brûle, une tasse trop chaude, une machine qui surchauffe */

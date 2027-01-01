@@ -304,7 +304,7 @@ export const PersonneAllongee: React.FC<{x: number; y: number; h?: number; gens?
 };
 
 /** le bureau, vu de face : le plateau (son bord avant à y), ses objets ; à poser devant une personne « assis_bureau » */
-export const Bureau: React.FC<{x: number; y: number; l?: number; bois?: string; objets?: boolean; t?: number}> = ({x, y, l = 760, bois = '#6b4430', objets = true, t = 0}) => {
+export const Bureau: React.FC<{x: number; y: number; l?: number; bois?: string; objets?: boolean; t?: number}> = ({x, y, l = 760, bois = '#3d4a57', objets = true, t = 0}) => {
 	const fonce = nuance(bois, -0.28), clair = nuance(bois, 0.16);
 	return (
 		<g transform={`translate(${x} ${y})`}>
@@ -366,9 +366,9 @@ export const DecorBureau: React.FC<{t?: number; mur?: string; sol?: number; nuit
 			</g>
 			{/* la bibliothèque */}
 			<g transform="translate(700 620)">
-				<rect x={0} y={0} width={380} height={560} fill="#5a3a28" /><rect x={14} y={14} width={352} height={532} fill="#3e2719" />
+				<rect x={0} y={0} width={380} height={560} fill="#33414f" /><rect x={14} y={14} width={352} height={532} fill="#3e2719" />
 				{[0, 1, 2, 3].map((r) => <g key={r}>
-					<rect x={14} y={14 + (r + 1) * 133 - 12} width={352} height={12} fill="#6b4632" />
+					<rect x={14} y={14 + (r + 1) * 133 - 12} width={352} height={12} fill="#46525f" />
 					{Array.from({length: 11}).map((_, i) => {
 						const hh = 70 + hasard(r * 31 + i) * 46, w = 22 + hasard(r * 7 + i * 3) * 12;
 						const col = ['#b8483e', '#3f6f8f', '#d9a23a', '#4d7a52', '#7a5aa0', '#c9c2b0', '#2f3b4f'][Math.floor(hasard(r * 11 + i * 5) * 7)];
@@ -378,9 +378,9 @@ export const DecorBureau: React.FC<{t?: number; mur?: string; sol?: number; nuit
 				</g>)}
 			</g>
 			{/* le parquet */}
-			<rect x={-400} y={sol} width={1880} height={1200} fill="#7a5238" />
-			{Array.from({length: 12}).map((_, i) => <path key={i} d={`M ${540 + (i - 6) * 70} ${sol} L ${540 + (i - 6) * 330} ${sol + 900}`} stroke="#5e3c28" strokeWidth={4} />)}
-			{[60, 170, 330].map((d, i) => <rect key={i} x={-400} y={sol + d} width={1880} height={3} fill="#5e3c28" />)}
+			<rect x={-400} y={sol} width={1880} height={1200} fill="#8b98a4" />
+			{Array.from({length: 12}).map((_, i) => <path key={i} d={`M ${540 + (i - 6) * 70} ${sol} L ${540 + (i - 6) * 330} ${sol + 900}`} stroke="#6f7c88" strokeWidth={4} />)}
+			{[60, 170, 330].map((d, i) => <rect key={i} x={-400} y={sol + d} width={1880} height={3} fill="#6f7c88" />)}
 			<rect x={-400} y={sol} width={1880} height={30} fill="#000" opacity={0.22} />
 			{/* la plante */}
 			<g transform={`translate(80 ${sol})`}>

@@ -3,7 +3,7 @@
 // et ce qui est derrière, il ne peut donc pas le trahir. Le sujet a autant de raisons de tourner à droite qu'à gauche.
 export type Matiere = 'fil' | 'perles' | 'papier' | 'tiges';
 export type Scene = {
-	version: number; famille: string; sujet: string; matiere: Matiere; monde: string; teintes: string[]; metal?: boolean; gros: number; email?: 'laque' | 'perle' | 'bois' | null;
+	version: number; famille: string; sujet: string; matiere: Matiere; monde: string; teintes: string[]; metal?: boolean; gros: number; email?: 'laque' | 'perle' | null;
 	accroche: string; defi: [number, number, string][]; textes: {titre: [number, number, number]; defi: [number, number, number]; bas: number};
 	poses: number; n: number; images: number; rangs: number; faces: number; aretes: number; cadre: [number, number, number, number]; anneau?: [number, number, number, number]; attache?: [number, number];
 };
@@ -51,6 +51,6 @@ export const lireAncienne = (A: Ancienne, o: ArrayBuffer): Sujet => {
 		return E;
 	};
 	const c = [1e9, 1e9, -1e9, -1e9] as [number, number, number, number]; for (let f = 0; f < F; f += 3) { const e = ou(f); for (let i = 0; i < n; i += 3) { c[0] = Math.min(c[0], e[i * 2]); c[1] = Math.min(c[1], e[i * 2 + 1]); c[2] = Math.max(c[2], e[i * 2]); c[3] = Math.max(c[3], e[i * 2 + 1]); } }
-	const S: Scene = {version: 2, famille: A.famille, sujet: A.sujet, matiere: 'perles', monde: plein ? 'theatre' : 'velours', teintes: plein ? ['#2b1a2e', '#2b1a2e', '#2b1a2e', '#2b1a2e'] : ['#f6efdf', '#8fd0c4', '#f2b84b', '#c98a5a'], gros: plein ? 8 : 5.2, email: plein ? 'bois' : 'laque', accroche: A.accroche, defi: A.defi, textes: {titre: [184, 172, 3], defi: [366, 146, 2], bas: 520}, poses: 1, n, images: F, rangs: 0, faces: 0, aretes: 0, cadre: c};
+	const S: Scene = {version: 2, famille: A.famille, sujet: A.sujet, matiere: 'perles', monde: plein ? 'theatre' : 'velours', teintes: plein ? ['#2b1a2e', '#2b1a2e', '#2b1a2e', '#2b1a2e'] : ['#f6efdf', '#8fd0c4', '#f2b84b', '#d3a24a'], gros: plein ? 8 : 5.2, email: plein ? 'perle' : 'laque', accroche: A.accroche, defi: A.defi, textes: {titre: [184, 172, 3], defi: [366, 146, 2], bas: 520}, poses: 1, n, images: F, rangs: 0, faces: 0, aretes: 0, cadre: c};
 	return {S, coul: col, bouts: [], faces: new Uint32Array(0), aretes: new Uint32Array(0), ordre: melanger(n), ou};
 };

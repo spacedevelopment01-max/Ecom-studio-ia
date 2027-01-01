@@ -5,7 +5,7 @@ or, dans de vraies matières : le marbre noir, le cuir noir ou grenat, des lettr
 officiel. Un cadre fixe (le sujet en haut de la première à la dernière image, les chapitres et leur barre qui avance en bas,
 la source de chaque image écrite en dessous, le numéro de l'image), et des plans qui montrent au lieu de raconter : le lieu
 vu du ciel dont **les vrais bâtiments sortent de terre en laiton**, le grand numéro en métal massif, le texte officiel que le
-feutre surligne quand la voix le dit, le tampon de bois, l'assemblée qui s'allume siège par siège, la photo d'une personne
+feutre surligne quand la voix le dit, le tampon, l'assemblée qui s'allume siège par siège, la photo d'une personne
 publique dans son cadre, le chiffre qui change sur un panneau à palettes, le compteur et ses lingots, la liste qui se coche,
 la coupure de presse datée, le grand livre et la porte monumentale qui s'entrouvre. Aucune clé Pixabay.
 Composants : `moteur/src/formats/decryptage.tsx`. Exemple complet : `exemples/styles/decryptage.tsx` (le 49.3).

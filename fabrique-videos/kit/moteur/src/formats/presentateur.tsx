@@ -29,19 +29,19 @@ export type ExpressionPres = 'neutre' | 'sourire' | 'content' | 'etonne' | 'rire
 export type DecorPres = 'classe' | 'labo' | 'studio' | 'magasin' | 'cuisine' | 'bureau' | 'salon' | 'exterieur' | (string & {});
 
 // ---------- le tableau qui va avec chaque lieu (craie, feutre, écran, panneau) ----------
-type Genre = 'ardoise' | 'blanc' | 'ecran' | 'panneau' | 'papier' | 'bois' | 'chevalet';
+type Genre = 'ardoise' | 'blanc' | 'ecran' | 'panneau' | 'papier' | 'plein air' | 'chevalet';
 type Tableau = {genre: Genre; fond: string; bord: string; encre: string; accent: string; police: string; ecran?: boolean};
 const TABLEAUX: Record<string, Tableau> = {
-	classe: {genre: 'ardoise', fond: '#2f5142', bord: '#a8683a', encre: '#f8f4e8', accent: '#ffd96a', police: BALOO},
+	classe: {genre: 'ardoise', fond: '#2f5142', bord: '#b9c4cf', encre: '#f8f4e8', accent: '#ffd96a', police: BALOO},
 	labo: {genre: 'blanc', fond: '#f7f8fa', bord: '#aab4c2', encre: '#1f4f9a', accent: '#d8343f', police: BRICOLAGE},
 	studio: {genre: 'ecran', fond: '#16204a', bord: '#2b2f3d', encre: '#ffffff', accent: '#ffd23f', police: BRICOLAGE, ecran: true},
 	magasin: {genre: 'panneau', fond: '#ffd23f', bord: '#d8343f', encre: '#2a1a1e', accent: '#c4202f', police: BALOO},
-	cuisine: {genre: 'ardoise', fond: '#33343a', bord: '#b9824e', encre: '#f8f4ea', accent: '#ffb347', police: BALOO},
+	cuisine: {genre: 'ardoise', fond: '#33343a', bord: '#d3a24a', encre: '#f8f4ea', accent: '#ffb347', police: BALOO},
 	bureau: {genre: 'papier', fond: '#fffdf6', bord: '#5d6675', encre: '#22304a', accent: '#d8343f', police: BRICOLAGE},
 	salon: {genre: 'ecran', fond: '#17202e', bord: '#2e3138', encre: '#ffffff', accent: '#7ee0a0', police: BRICOLAGE, ecran: true},
-	exterieur: {genre: 'bois', fond: '#fff4de', bord: '#a8703f', encre: '#3a2415', accent: '#c8402c', police: BALOO},
+	exterieur: {genre: 'plein air', fond: '#fff8e8', bord: '#2f7f8f', encre: '#1d2f3a', accent: '#c8402c', police: BALOO},
 };
-/** dehors, un panneau de bois planté dans le sol ; dedans, une ardoise sur son chevalet */
+/** dehors, un panneau laqué planté dans le sol ; dedans, une ardoise sur son chevalet */
 /** les décors qu'on retourne : ce qu'ils ont de haut (un jet d'eau, un phare…) passe derrière le tableau, jamais derrière la tête de celui qui parle */
 const RETOURNES = new Set(['jardin', 'salle_de_bain']);
 const DEHORS = new Set(['campagne', 'foret', 'montagne', 'desert', 'savane', 'plage', 'mer', 'fond_marin', 'espace', 'banquise', 'ferme', 'jardin', 'village', 'rue', 'ville', 'marche', 'gare', 'chateau', 'grotte']);
@@ -60,19 +60,19 @@ type Lieu = {t: number; h: HeurePate; c?: string; c2?: string};
 const Meubles: React.FC<{h: HeurePate; children: React.ReactNode}> = ({h, children}) => <Bloc ton={tonDedans(h)}>{children}</Bloc>;
 const FONDS = fondsChaine('presentateur') || ['#33245c'];
 const LIEUX: Record<string, React.FC<Lieu>> = {
-	classe: ({h, t, c = '#e9cf98', c2 = '#5f9484'}) => <><Couche d={0.88}><SallePate heure={h} mur={c} sol="#bd8450" lambris={c2}><P nom="fenetre" x={908} y={470} s={0.9} etat={h} c2="#e2574f" /></SallePate></Couche>
+	classe: ({h, t, c = '#e9cf98', c2 = '#5f9484'}) => <><Couche d={0.88}><SallePate heure={h} mur={c} sol="#c4d0cc" lambris={c2}><P nom="fenetre" x={908} y={470} s={0.9} etat={h} c2="#e2574f" /></SallePate></Couche>
 		<Meubles h={h}><P nom="bibliotheque" x={-200} y={1260} s={0.9} /><P nom="commode" x={236} y={1296} s={0.62} /><P nom="globe" x={170} y={1140} s={0.62} /><P nom="papiers" x={330} y={1140} s={0.6} /></Meubles></>,
 	labo: ({h, t, c = '#4f8f9a', c2 = '#e9ecf0'}) => <><Couche d={0.88}><SallePate heure={h} mur={c} motif="carreaux" sol="#8a94a6" dalle="carreaux" plinthe={c2}><P nom="fenetre" x={908} y={420} s={0.8} etat={h} c="#e9ecf0" c2="#e9ecf0" /></SallePate></Couche>
 		<Meubles h={h}><P nom="comptoir" x={230} y={1300} s={0.62} c="#5a6c86" c2="#c9ced8" /><P nom="microscope" x={60} y={1062} s={0.62} /><P nom="eprouvettes" x={380} y={1062} s={0.5} /></Meubles></>,
 	studio: ({h, t, c = '#3f4a7a', c2 = '#ff8a4a'}) => <><Couche d={0.88}><SallePate heure={h} mur={c} motif="panneaux" sol="#6a5a78" plinthe={c2} /></Couche>
 		<Meubles h={h}><P nom="fauteuil" x={190} y={1330} s={0.76} c={c2} /></Meubles><g data-ton={tonDedans(h)}><P nom="projecteur" x={830} y={60} s={1.05} etat="allume" t={t} /><P nom="projecteur" x={1010} y={60} s={0.9} miroir etat="allume" t={t + 1} /></g></>,
-	magasin: ({h, t, c = '#e2a75c', c2 = '#3f8a7a'}) => <><Couche d={0.88}><SallePate heure={h} mur={c} motif="rayures" sol="#d8c9b0" dalle="carreaux" lambris={c2}>{[430, 640].map((y, r) => <g key={y}><rect x={690} y={y} width={620} height={28} rx={10} fill="#8a5632" />{[0, 1, 2, 3, 4, 5].map((i) => { const k = ['#d9573b', '#e0a93f', '#5d8ac8', '#fff3df', '#8a5a9a', '#5d8a4a'][(i * 5 + r * 3) % 6], x = 740 + i * 100, b = 74 + ((i * 7 + r * 5) % 4) * 18; return i % 3 === r ? <circle key={i} cx={x} cy={y - 42} r={40} fill={k} /> : <rect key={i} x={x - 38} y={y - b} width={76} height={b} rx={12} fill={k} />; })}</g>)}</SallePate></Couche>
-		<Meubles h={h}><P nom="comptoir" x={230} y={1300} s={0.62} c="#8a5632" /><P nom="caisse_enregistreuse" x={150} y={1062} s={0.66} /></Meubles></>,
+	magasin: ({h, t, c = '#e2a75c', c2 = '#3f8a7a'}) => <><Couche d={0.88}><SallePate heure={h} mur={c} motif="rayures" sol="#d8c9b0" dalle="carreaux" lambris={c2}>{[430, 640].map((y, r) => <g key={y}><rect x={690} y={y} width={620} height={28} rx={10} fill="#46525f" />{[0, 1, 2, 3, 4, 5].map((i) => { const k = ['#d9573b', '#e0a93f', '#5d8ac8', '#fff3df', '#8a5a9a', '#5d8a4a'][(i * 5 + r * 3) % 6], x = 740 + i * 100, b = 74 + ((i * 7 + r * 5) % 4) * 18; return i % 3 === r ? <circle key={i} cx={x} cy={y - 42} r={40} fill={k} /> : <rect key={i} x={x - 38} y={y - b} width={76} height={b} rx={12} fill={k} />; })}</g>)}</SallePate></Couche>
+		<Meubles h={h}><P nom="comptoir" x={230} y={1300} s={0.62} c="#46525f" /><P nom="caisse_enregistreuse" x={150} y={1062} s={0.66} /></Meubles></>,
 	cuisine: ({h, t, c = '#e9d9b8', c2 = '#3f8a8a'}) => <><Couche d={0.88}><SallePate heure={h} mur={c} motif="carreaux" sol="#c8694a" dalle="carreaux" plinthe="#fff8ea"><P nom="placard" x={920} y={600} s={0.94} c={c2} /></SallePate></Couche>
 		<Meubles h={h}><P nom="cuisine" x={150} y={1300} s={0.62} c={c2} /><P nom="casserole" x={270} y={1062} s={0.5} /><P nom="plante" x={-30} y={1062} s={0.34} /></Meubles></>,
-	bureau: ({h, t, c = '#4a6a8a', c2 = '#e0a93f'}) => <><Couche d={0.88}><SallePate heure={h} mur={c} sol="#a5744a" lambris="#8a5a3a"><P nom="fenetre" x={908} y={470} s={0.9} etat={h} c2={c2} /></SallePate></Couche>
+	bureau: ({h, t, c = '#4a6a8a', c2 = '#e0a93f'}) => <><Couche d={0.88}><SallePate heure={h} mur={c} sol="#a9b5c0" lambris="#2f4358"><P nom="fenetre" x={908} y={470} s={0.9} etat={h} c2={c2} /></SallePate></Couche>
 		<Meubles h={h}><P nom="bibliotheque" x={-220} y={1250} s={0.94} /></Meubles><g data-ton={tonDedans(h)}><P nom="plante" x={36} y={1330} s={0.9} t={t} /></g></>,
-	salon: ({h, t, c = '#3f7a78', c2 = '#d9573b'}) => <><Couche d={0.88}><SallePate heure={h} mur={c} motif="rayures" sol="#b98250" lambris="#f0e2c8"><P nom="cadre" x={800} y={420} s={0.9} /><P nom="cadre" x={1000} y={560} s={0.74} c="#8a5632" c2="#ffd9b0" /></SallePate></Couche>
+	salon: ({h, t, c = '#3f7a78', c2 = '#d9573b'}) => <><Couche d={0.88}><SallePate heure={h} mur={c} motif="rayures" sol="#b9c6ce" lambris="#f0e2c8"><P nom="cadre" x={800} y={420} s={0.9} /><P nom="cadre" x={1000} y={560} s={0.74} c="#46525f" c2="#ffd9b0" /></SallePate></Couche>
 		<Meubles h={h}><P nom="tapis" x={560} y={1500} s={1.3} c={c2} /><P nom="commode" x={330} y={1290} s={0.7} /></Meubles><g data-ton={tonDedans(h)}><P nom="plante" x={-20} y={1330} s={0.9} t={t} /></g></>,
 	exterieur: ({h, t, c, c2}) => <DecorPate nom="campagne" t={t} heure={h} c={c} c2={c2} />,
 };
@@ -82,17 +82,17 @@ const Lieu: React.FC<Lieu & {nom: string}> = ({nom, ...p}) => { const X = LIEUX[
 const Montants: React.FC<{c: string; e?: number}> = ({c, e = 34}) => <><rect x={-e} y={-e + 4} width={e} height={640 + 2 * e - 8} rx={10} fill={c} /><rect x={600} y={-e + 4} width={e} height={640 + 2 * e - 8} rx={10} fill={c} /><rect x={-e - 6} y={-e} width={612 + 2 * e} height={e} rx={10} fill={melange(c, '#fff4dc', 0.08)} /><rect x={-e - 6} y={640} width={612 + 2 * e} height={e} rx={10} fill={melange(c, '#fff4dc', 0.08)} /></>;
 const CadreTableau: React.FC<{T: Tableau}> = ({T: {genre: g, fond, bord}}) => (
 	<g data-bloc="">
-		{g === 'chevalet' && <path d="M150 -120L40 1010M450 -120L560 1010M300 -120V940" stroke="#8a5632" strokeWidth={30} strokeLinecap="round" fill="none" />}
-		{g === 'bois' && <path d="M110 560V1130M490 560V1130" stroke={bord} strokeWidth={54} strokeLinecap="round" fill="none" />}
+		{g === 'chevalet' && <path d="M150 -120L40 1010M450 -120L560 1010M300 -120V940" stroke="#4a5563" strokeWidth={30} strokeLinecap="round" fill="none" />}
+		{g === 'plein air' && <path d="M110 560V1130M490 560V1130" stroke={bord} strokeWidth={54} strokeLinecap="round" fill="none" />}
 		{g === 'papier' && <path d="M70 600L10 1010M530 600L590 1010" stroke={bord} strokeWidth={22} strokeLinecap="round" fill="none" />}
-		{g === 'panneau' && <path d="M90 0V-1100M510 0V-1100" stroke="#c9a26a" strokeWidth={14} fill="none" />}
+		{g === 'panneau' && <path d="M90 0V-1100M510 0V-1100" stroke="#d5dbe3" strokeWidth={14} fill="none" />}
 		{(g === 'ardoise' || g === 'chevalet') && <><rect x={-6} y={-6} width={612} height={652} fill={fond} data-argile="fin" /><Montants c={bord} />
 			<rect x={-20} y={668} width={640} height={26} rx={12} fill={melange(bord, '#1c1030', 0.18)} /><rect x={60} y={648} width={74} height={22} rx={11} fill="#fffaf0" /><rect x={150} y={650} width={52} height={20} rx={10} fill="#ffd96a" /><rect x={430} y={636} width={104} height={34} rx={9} fill="#d9573b" /><rect x={430} y={656} width={104} height={14} rx={6} fill="#fff3df" /></>}
 		{g === 'blanc' && <><rect x={-28} y={-28} width={656} height={696} rx={34} fill={bord} /><rect x={0} y={0} width={600} height={640} rx={14} fill={fond} data-argile="verre" /><rect x={90} y={654} width={420} height={26} rx={12} fill={melange(bord, '#1c1030', 0.2)} />{['#d8343f', '#1f4f9a', '#2f8a5b'].map((c, i) => <g key={c}><rect x={130 + i * 110} y={638} width={84} height={20} rx={10} fill="#fffaf0" /><rect x={196 + i * 110} y={636} width={34} height={24} rx={10} fill={c} /></g>)}</>}
 		{g === 'papier' && <><rect x={10} y={8} width={592} height={650} rx={6} fill="#e6dfd0" /><rect x={4} y={4} width={594} height={644} rx={6} fill="#f2ecdf" /><rect x={0} y={0} width={600} height={636} rx={6} fill={fond} data-argile="fin" /><rect x={-30} y={-44} width={660} height={54} rx={20} fill={bord} /><circle cx={110} cy={-17} r={15} fill="#c9ced8" /><circle cx={490} cy={-17} r={15} fill="#c9ced8" /></>}
 		{g === 'panneau' && <><rect x={-34} y={-34} width={668} height={708} rx={40} fill={bord} /><rect x={-2} y={-2} width={604} height={644} rx={22} fill={fond} data-argile="fin" />{[[-8, -8], [608, -8], [-8, 648], [608, 648]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r={13} fill="#fff3df" />)}</>}
 		{g === 'ecran' && <><path d="M230 660H370L400 760H200Z" fill={melange(bord, '#ffffff', 0.12)} /><rect x={150} y={744} width={300} height={30} rx={15} fill={melange(bord, '#ffffff', 0.12)} /><rect x={-32} y={-32} width={664} height={708} rx={44} fill={bord} /><rect x={0} y={0} width={600} height={640} rx={20} fill={fond} data-argile="verre" /><circle cx={300} cy={658} r={8} fill="#ff5d5d" /></>}
-		{g === 'bois' && <>{[0, 1, 2, 3, 4, 5].map((i) => <rect key={i} x={-48 + 9 * Math.sin(i * 2.3)} y={-50 + i * 124} width={696 - 10 * Math.cos(i * 3.1)} height={120} rx={16} fill={melange(bord, i % 2 ? '#fff4dc' : '#3a2010', 0.1 + 0.05 * (i % 3))} />)}<rect x={0} y={0} width={600} height={640} rx={8} fill={fond} data-argile="fin" />{[[18, 18], [582, 18], [18, 622], [582, 622]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r={11} fill="#5a4030" />)}</>}
+		{g === 'plein air' && <><rect x={-44} y={-44} width={688} height={728} rx={46} fill={bord} /><rect x={-22} y={-22} width={644} height={684} rx={30} fill={melange(bord, '#0c2530', 0.28)} /><rect x={0} y={0} width={600} height={640} rx={8} fill={fond} data-argile="fin" />{[[18, 18], [582, 18], [18, 622], [582, 622]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r={11} fill="#d3a24a" />)}</>}
 	</g>
 );
 
@@ -148,8 +148,8 @@ const Bulle: React.FC<{gauche: number; largeur: number; bas: number; versX: numb
 	);
 };
 
-/** en pleine mer, on présente debout sur un ponton de bois, pas sur l'eau */
-const Ponton: React.FC = () => <g data-bloc="26">{[[1470, 70], [1546, 86], [1638, 104], [1748, 124], [1880, 150]].map(([y, h], i) => [-1, 0, 1].map((k) => <rect key={`${i}${k}`} x={-260 + (k + 1) * 560 + (i % 2) * 240 - 120} y={y} width={552} height={h} rx={16} fill={['#a5734a', '#b5835a', '#9a6a44'][(i * 2 + k + 1) % 3]} />))}</g>;
+/** en pleine mer, on présente debout sur un quai de pierre, pas sur l'eau */
+const Ponton: React.FC = () => <g data-bloc="26">{[[1470, 70], [1546, 86], [1638, 104], [1748, 124], [1880, 150]].map(([y, h], i) => [-1, 0, 1].map((k) => <rect key={`${i}${k}`} x={-260 + (k + 1) * 560 + (i % 2) * 240 - 120} y={y} width={552} height={h} rx={16} fill={['#98a4ae', '#a8b3bc', '#8b98a3'][(i * 2 + k + 1) % 3]} />))}</g>;
 
 // ---------- le plan ----------
 /**

@@ -134,6 +134,7 @@ def coeur(x, y, r=0.3, a=0, c='#e8447a', z=0.0):
 
 # ---------- les sept feuilles : theme(seule) pose la feuille du dessus, et le reste si elle n'est pas seule ----------
 def th_papier(seule):
+    en_place(clair=('pierre', '#a8bdb4', '#6f8b81', 0.5, 0.2), fonce=('pierre', '#a8bdb4', '#6f8b81', 0.5, 0.2))
     def pts(d, l, h):
         for y in range(96, h - 60, 80):
             for x in range(68, l - 40, 80): d.ellipse((x - 3.4, y - 3.4, x + 3.4, y + 3.4), fill=(176, 160, 128, 150))
@@ -153,23 +154,26 @@ def th_cahier(seule):
     for i in range(4): feuille(m, -0.02 - 0.012 * i, 0, 0.02 * i, -0.025 * i, coin=0.02)
     regle(470, 1706, 3.0); stylo(360, 1840, -7); stylo(800, 1850, 171, '#d8402f'); gomme(985, 1700, 24, c='#2a9d8f')
 def th_ardoise(seule):
+    en_place(clair=('laiton',), planche=('pierre', '#55656c', '#a9bcc0', 0.5, 0.2), wood_table_worn=('pierre', '#55656c', '#a9bcc0', 0.5, 0.2))
     def traces(d, l, h): pass
     p = papier('ardoise', '#263c33', traces, 0.0, 0.05); i = Image.open(p); l, h = i.size; k = Image.new('L', i.size, 0); d = ImageDraw.Draw(k); g = random.Random(4)   # les traces d'une ardoise effacée : de larges coups d'éponge, à peine visibles
     for _ in range(30): x, y = g.random() * l, g.random() * h; w = g.uniform(-.35, .35); n = g.uniform(400, 1100); [d.line([(x + math.cos(w) * n * .5 * 0 - n / 2, y + q), (x + n / 2, y + math.sin(w) * n + q)], fill=g.randint(5, 17), width=g.randint(2, 9)) for q in range(-70, 70, 9)]
     i = Image.composite(Image.new('RGB', i.size, (226, 232, 222)), i, k.filter(ImageFilter.GaussianBlur(11))); i.save(p); m = matiere_image(p, 0.8, 0.35, 420); x0, y0, x1, y1 = FEUILLE; X, Y = P(540, (y0 + y1) / 2); feuille(m, 0.0, coin=0, onde=0, ep=0.05)
     bo = texture('oak_veneer_03', '2k', 1.0, None, '#e9c08a', 0.6); e = 0.50; l, h = (x1 - x0) / 100, (y1 - y0) / 100
     for a, b, L, H in ((0, h / 2 - e / 2 + 0.30, l + 0.32, e), (0, -h / 2 + e / 2 - 0.30, l + 0.32, e), (-l / 2 + e / 2 - 0.16, 0, e, h + 0.6 - 2 * e), (l / 2 - e / 2 + 0.16, 0, e, h + 0.6 - 2 * e)):
-        q = boite(L, H, 0.34, 0.10, 5); q.data.uv_layers.new() if not q.data.uv_layers else None; poser(q, X + a, Y + b, 0.12, m=M('#c98f52', 0.5, 0.25, bosse=(3, 0.25)))
+        q = boite(L, H, 0.34, 0.10, 5); q.data.uv_layers.new() if not q.data.uv_layers else None; poser(q, X + a, Y + b, 0.12, m=M('#c3ccd6', 0.30, metal=0.9))
     for a in (-1, 1):
         for b in (-1, 1): poser(cylindre(0.09, 0.05, 0.02, 32), X + a * (l / 2 - 0.09), Y + b * (h / 2 + 0.05), 0.30, m=M('#b9a06a', 0.3, metal=0.9))
     if seule: return
     bureau('wood_table_worn', 2.2, z=-0.2, rot=0); eponge(860, 1745, -12); craie(300, 1700, 12); craie(430, 1770, -24, '#f7a8b4'); craie(250, 1840, 35, '#f3d66a'); craie(520, 1880, 4, '#9fcdea'); craie(640, 1690, 70)
 def th_kraft(seule):
+    en_place(clair=('pierre', '#5c7480', '#a9c0c8', 0.5, 0.2), fonce=('pierre', '#5c7480', '#a9c0c8', 0.5, 0.2))
     m = matiere_image(papier('kraft', '#e8d1aa', None, 1.0, 0.03), 0.9, 0.5, 520); feuille(m, coin=0.08)
     for x, y, a in ((70, 128, 42), (1010, 128, -42), (70, 1536, -42), (1010, 1536, 42)): scotch(x, y, a, '#d9583b' if False else '#f1e6bd', 1.7, 0.6, 0.07, 0.9)
     if seule: return
-    bureau('plywood', 2.2, rot=90, teinte='#d9c0a0'); pile(m, 2, 0.8); ciseaux(430, 1755, 14); pelote(915, 1770, 1.0); pince(300, 1900, -8); crayon(760, 1905, 4, '#2f6d4f', 4.2)
+    bureau('plywood', 2.2, rot=90, teinte='#d9c0a0'); pile(m, 2, 0.8); ciseaux(430, 1755, 14); trombone(850, 1752, 24, e=1.25); trombone(945, 1790, -34, '#e2a33a', 1.25); trombone(905, 1690, 78, '#d9583b', 1.25); pince(300, 1900, -8, '#2f9c95'); crayon(760, 1905, 4, '#2f6d4f', 4.2)
 def th_nuit(seule):
+    en_place(clair=('pierre', '#2f3340', '#b99b62', 0.45, 0.2), fonce=('pierre', '#2f3340', '#b99b62', 0.45, 0.2))
     def pts(d, l, h):
         for y in range(96, h - 60, 80):
             for x in range(68, l - 40, 80): d.ellipse((x - 3.2, y - 3.2, x + 3.2, y + 3.2), fill=(140, 156, 210, 120))

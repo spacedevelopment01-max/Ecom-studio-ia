@@ -1,4 +1,4 @@
-// Avant / Après : deux tirages photo sur une table en bois ; celui d'avant se soulève, se range dans un coin, et découvre celui d'aujourd'hui.
+// Avant / Après : deux tirages photo sur une table de marbre ; celui d'avant se soulève, se range dans un coin, et découvre celui d'aujourd'hui.
 // 26 décembre 2026 (« une nette amélioration visuelle dans tout ») : du vrai papier, de vraies ombres, la date écrite dans la marge. Aucun halo.
 import React from 'react';
 import {AbsoluteFill, Img, OffthreadVideo, staticFile} from 'remotion';

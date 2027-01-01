@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Les murs du style « illusion » : de vrais murs de face (plâtre, velours, terre, boiserie, chêne, ardoise), une étagère et
+"""Les murs du style « illusion » : de vrais murs de face (plâtre, laque ondulée, terre, moulures, pierre, ardoise), une étagère et
 quelques objets tout en bas. La place du sujet (le milieu) reste vide et calme.
 
   cd <atelier> ; ATELIER=$PWD QUALITE=0.55 env/bin/python -W ignore …/atelier3d/murs.py <mur> [<mur> …]
@@ -42,26 +42,31 @@ def vase(nom, x, e, y=-1.15, rz=0, garder=None): return modele(nom, '1k', X(x), 
 
 
 def platre():
+    en_place(clair=('laque', '#f6f1e7'), fonce=('laque', '#f6f1e7'))
     prise_mur(); mur_(texture('white_stucco', '2k', 2.0, .95, '#fffaf0', .55)); planche_(texture('oak_veneer_01', '2k', 1.0, .5, '#e6bd88', .5)); plante(X(196), -1.2, Z(ETAGERE), .92, '#d98a62', '#5f9a5c'); livres(X(690), -1.1, Z(ETAGERE), 1.9, ['#2f5d73', '#d9a441', '#b8523c', '#e9dfcb', '#6f8a63'], 1.75, 1.3); vase('ceramic_vase_03', 930, 5.2)
 def velours():
+    en_place(clair=('laiton',), fonce=('laiton',))
     s = prise_mur(); n, k = 420, 60; V = []
     for j in range(k + 1):
         for i in range(n + 1): x = -6.4 + 12.8 * i / n; z = -11 + 22 * j / k; V.append((x, .16 * math.sin(x * 2.1 + .5 * math.sin(x * .7)) * (1 + .15 * math.sin(z * .25 + x)) + .05 * math.sin(x * 5.3 + 1), z))
     me = bpy.data.meshes.new('v'); me.from_pydata(V, [], [(j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i) for j in range(k) for i in range(n)]); o = bpy.data.objects.new('v', me); s.collection.objects.link(o); [setattr(p, 'use_smooth', True) for p in me.polygons]
-    m = matiere('velours', '#24335f', .95); b = m.node_tree.nodes['Principled BSDF']; b.inputs['Sheen Weight'].default_value = .55; b.inputs['Sheen Roughness'].default_value = .35; b.inputs['Sheen Tint'].default_value = (*lin('#7f95d8'), 1); o.data.materials.append(m)
+    m = laque('#24335f', .34, .35); o.data.materials.append(m)   # 3.35 : des ondes laquées bleu nuit, plus de velours
     planche_(texture('dark_wood', '2k', 1.0, .4, '#7a4a30', .5)); reflets(force=.9); vase('brass_candleholders', 150, 4.6, garder=lambda n: n.endswith('_02')); vase('brass_candleholders', 470, 4.6, garder=lambda n: n.endswith('_01')); vase('mantel_clock_01', 850, 7.6, garder=lambda n: n.startswith('mantel'))
 def terre():
-    prise_mur(); mur_(texture('white_stucco', '2k', 1.6, .95, '#de8f68', .7)); planche_(texture('oak_veneer_03', '2k', 1.0, .5, '#c99a68', .5)); vase('ceramic_vase_01', 180, 5.4); vase('ceramic_vase_04', 330, 4.4); vase('wooden_bowl_01', 890, 5.6)
+    en_place(clair=('pierre', '#f3e7d8', '#c28f66', 0.6, 0.5), fonce=('pierre', '#f3e7d8', '#c28f66', 0.6, 0.5))
+    prise_mur(); mur_(texture('white_stucco', '2k', 1.6, .95, '#de8f68', .7)); planche_(texture('oak_veneer_03', '2k', 1.0, .5, '#c99a68', .5)); vase('ceramic_vase_01', 180, 5.4); vase('ceramic_vase_04', 330, 4.4); vase('ceramic_vase_02', 890, 4.6)
 def sauge():
     prise_mur(); m = M('#a9bda2', .62, .15); mur_(m)
     for x0, y0, x1, y1 in ((70, 610, 1010, 1600), (70, 40, 1010, 560), (-420, 610, 20, 1600), (1060, 610, 1500, 1600), (-420, 40, 20, 560), (1060, 40, 1500, 560)):
         for e, r, h in ((0, .085, .10), (.14, .045, .05), (-.14, .045, .05)): moulure(X(x0) - e, Z(y0) + e, X(x1) + e, Z(y1) - e, r, h, m)
     planche_(M('#f3eee2', .5, .2)); livres(X(110), -1.1, Z(ETAGERE), 2.0, ['#e9dfcb', '#c9704e', '#2f5d73', '#e4b84f'], 1.8, 1.3); vase('potted_plant_04', 905, 5.6)
 def chene():
+    en_place(clair=('pierre', '#d9c7a6', '#a98c5c', 0.5, 0.3), fonce=('pierre', '#d9c7a6', '#a98c5c', 0.5, 0.3))
     prise_mur(); x = -6.3; i = 0; chenes = [texture('oak_veneer_01', '2k', .16, .55, c, .5, 0, 'BOX') for c in ('#f6dcb4', '#eccb9c', '#fbe6c4')]
     while x < 6.3: l = [1.42, 1.20, 1.56, 1.30][i % 4]; poser(boite(l - .035, .16, 21.4, .03, 3), x + l / 2, .02 * (i % 2), 0, m=chenes[i % 3]); x += l; i += 1
     mur_(M('#3a2416', .9), .14); planche_(M('#26262b', .45, .2), .16); equerres(M('#26262b', .45, .2)); vase('ceramic_vase_02', 200, 5.0); livres(X(690), -1.1, Z(ETAGERE), 1.7, ['#26262b', '#e9dfcb', '#8a3b2a', '#4f7d5a'], 1.7, 1.3); vase('potted_plant_01', 925, 2.5)
 def ardoise():
+    en_place(clair=('laiton',), fonce=('laiton',))
     prise_mur(); mur_(texture('white_stucco', '2k', 1.4, .95, '#73879a', .8)); b = texture('oak_veneer_01', '2k', 1.0, .5, '#dcb07a', .5); planche_(b); reflets(force=.8)
     bobine(X(150), '#d9a441', b); bobine(X(290), '#c8743f', b, .42, .74); bol(X(745), ['#e8694f', '#f7f0e2', '#f2b84b'], '#f3eee2', .78); bol(X(935), ['#2f9a8a', '#f7f0e2', '#8fd0c4'], '#c9704e', .64)
 

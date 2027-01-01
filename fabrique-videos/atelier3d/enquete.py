@@ -32,7 +32,7 @@ def liege(e=1.0, valeur=1.0):
     f = N('ShaderNodeMath'); f.operation = 'MULTIPLY_ADD'; f.inputs[1].default_value = 0.5; L(s2.outputs[0], f.inputs[0]); L(jr.outputs[0], f.inputs[2]); f2 = N('ShaderNodeMath'); f2.operation = 'MULTIPLY_ADD'; f2.inputs[1].default_value = 0.5; L(fn.outputs[0], f2.inputs[0]); L(f.outputs[0], f2.inputs[2])
     bu = N('ShaderNodeBump'); bu.inputs['Strength'].default_value = 0.45; bu.inputs['Distance'].default_value = 0.035 * e; L(f2.outputs[0], bu.inputs['Height']); L(bu.outputs[0], b.inputs['Normal']); return m
 def cadre_bois(z=0.34, m=None, e=0.62, boite_=CADRE):
-    x0, y0, x1, y1 = boite_; X, Y = P((x0 + x1) / 2, (y0 + y1) / 2); l, h = (x1 - x0) / 100, (y1 - y0) / 100; m = m or texture('oak_veneer_03', '2k', 1.4, 0.42, '#c78a4c', 0.7)
+    x0, y0, x1, y1 = boite_; X, Y = P((x0 + x1) / 2, (y0 + y1) / 2); l, h = (x1 - x0) / 100, (y1 - y0) / 100; m = m or laque('#1d2126', 0.35, 0.4)
     for a, b, L, H, r in ((0, h / 2 + e / 2, l + 2 * e, e, 0), (0, -h / 2 - e / 2, l + 2 * e, e, 0), (-l / 2 - e / 2, 0, h, e, 90), (l / 2 + e / 2, 0, h, e, 90)): poser(boite(L, H, 0.5, 0.09, 5), X + a, Y + b, z - 0.25, 0, 0, r, m=m)
 def fond_tableau(m, z=0.0, boite_=CADRE): x0, y0, x1, y1 = boite_; X, Y = P((x0 + x1) / 2, (y0 + y1) / 2); return plan((x1 - x0) / 100 + 0.1, (y1 - y0) / 100 + 0.1, X, Y, z, m=m)
 
@@ -41,7 +41,7 @@ BOIS = {'liege': '#c78a4c'}   # le bois du cadre du tableau
 def cadres():
     """une baguette du cadre vue de près (1160 × 260 points) : le moteur la répète en miroir le long du bord du tableau"""
     prise(int(Q * 72)); plan(34, 34, 0, 0, -0.6, m=M('#8a8a86', 0.9))
-    for k, (nom, c) in enumerate(BOIS.items()): X, Y = P(540, 400 + 560 * k); poser(boite(16, 2.6, 1.2, 0.26, 8), X, Y, 0, 0, 0, 0, m=texture('oak_veneer_03', '2k', 0.42, 0.4, c, 0.9))
+    for k, (nom, c) in enumerate(BOIS.items()): X, Y = P(540, 400 + 560 * k); poser(boite(16, 2.6, 1.2, 0.26, 8), X, Y, 0, 0, 0, 0, m=laque('#1d2126', 0.35, 0.4))
     f = O / 'cadres-dos.tmp.png'; rendre(f); im = Image.open(f).convert('RGB')
     for k, nom in enumerate(BOIS): y = 400 + 560 * k + 71; im.crop((0, y - 130, 1160, y + 130)).save(O / f'piece-dos_cadre_{nom}.png')
     f.unlink()
@@ -100,7 +100,7 @@ def loupe_corps(m1, m2, r=1.55, z=0.2, ax=-52, at=(0, 0)):
 
 # ---------------------------------------------------------------- le tableau, de près (la matière seule : le moteur la répète en miroir) et de loin (dans son cadre)
 def th_liege(): plan(34, 34, 0, 0, 0, m=liege(0.62))
-def loin(m, mur, bois): plan(34, 34, 0, 0, -0.30, m=M(mur, 0.88, bosse=(1.7, 0.12))); fond_tableau(m); cadre_bois(m=texture('oak_veneer_03', '2k', 1.4, 0.42, bois, 0.7))
+def loin(m, mur, bois): plan(34, 34, 0, 0, -0.30, m=M(mur, 0.88, bosse=(1.7, 0.12))); fond_tableau(m); cadre_bois(m=laque('#1d2126', 0.35, 0.4))
 def th_liege_loin(): loin(liege(0.42), '#46626b', '#c78a4c')
 
 
@@ -115,7 +115,7 @@ def appareil_photo(x, y, a):
     for o in [o for o in bpy.data.objects if o not in avant and o is not P0 and o.parent is None]: o.parent = P0
     P0.location = (x, y, 0); P0.rotation_euler = (0, 0, R(a)); P0.scale = (1.04,) * 3
 def devant():
-    import interieurs as I; I.COUCHE = 'table'; I.prise('devant', '#eef2ff', 0.45, ech=int(Q * 90)); I.comptoir(texture('american_walnut_veneer', '2k', 2.2, projection='BOX', rug=0.32, teinte='#e6b184'), M('#6b4630', 0.5, 0.2), prof=5.6, tiroirs=2, moulure=False, bouton='#c9a24a'); I.lumiere('#fff2dc', '#d6e6ff', 1.0)
+    import interieurs as I; I.COUCHE = 'table'; I.prise('devant', '#eef2ff', 0.45, ech=int(Q * 90)); I.comptoir(pierre('#3b4148', '#b9c2c9', 0.5, 0.3), M('#2c333b', 0.4, 0.35), prof=5.6, tiroirs=2, moulure=False, bouton='#c9a24a'); I.lumiere('#fff2dc', '#d6e6ff', 1.0)
     for i, (l, p, h, c, r) in enumerate(((3.5, 2.6, 0.42, '#2f5d73', 2), (3.3, 2.5, 0.34, '#c99a5f', -3), (3.0, 2.3, 0.30, '#a8322a', 5))):
         z = sum((0.42, 0.34, 0.30)[:i]); poser(boite(l, p, h, 0.05, 4), -3.9, 0.7, z + h / 2, 0, 0, r, m=M(c, 0.62, 0.12)); poser(boite(l - .10, p - .04, h - .12, 0.02, 2), -3.88, 0.66, z + h / 2, 0, 0, r, m=M('#f3ead6', 0.9))
     appareil_photo(3.75, 0.7, -16)
@@ -151,8 +151,8 @@ def o_tampon():
     """un tampon de bureau : le caoutchouc, le socle de bois, le manche tourné ; il se redresse après avoir frappé"""
     L = []
     def met(o, m, z=0, x=0, y=0): o.location = (x, y, z); o.data.materials.append(m); L.append(o)
-    met(boite(4.4, 1.55, .10, .03, 3), M('#8f1d18', .7), .05); met(boite(4.5, 1.65, .10, .03, 3), M('#2a2422', .6), .15); b = texture('oak_veneer_01', '2k', 1.2, .4, '#b8763c', .4); met(boite(4.6, 1.75, .62, .10, 5), M('#a8652f', .32, .7, bosse=(5, .12)), .51)
-    q = tourner([(0, 0), (.62, 0), (.66, .06), (.60, .16), (.34, .30), (.27, .62), (.27, .95), (.36, 1.25), (.62, 1.62), (.78, 1.98), (.76, 2.34), (.58, 2.62), (.28, 2.76), (0, 2.78)], 96); lisse(q, 50); met(q, M('#7a3d1c', .20, 1.0), .82); met(tore(.40, .05), M('#c9a24a', .25, metal=1.0), .98); pencher(L, 63, 50)
+    met(boite(4.4, 1.55, .10, .03, 3), M('#8f1d18', .7), .05); met(boite(4.5, 1.65, .10, .03, 3), M('#2a2422', .6), .15); b = laque('#7a1f2a', 0.3, 0.5); met(boite(4.6, 1.75, .62, .10, 5), M('#7a1f2a', .32, .7, bosse=(5, .12)), .51)
+    q = tourner([(0, 0), (.62, 0), (.66, .06), (.60, .16), (.34, .30), (.27, .62), (.27, .95), (.36, 1.25), (.62, 1.62), (.78, 1.98), (.76, 2.34), (.58, 2.62), (.28, 2.76), (0, 2.78)], 96); lisse(q, 50); met(q, M('#7a1f2a', .20, 1.0), .82); met(tore(.40, .05), M('#c9a24a', .25, metal=1.0), .98); pencher(L, 63, 50)
 def o_feutre():
     """un gros feutre : la pointe biseautée, le corps blanc, la bague et le bout de la couleur"""
     L = []

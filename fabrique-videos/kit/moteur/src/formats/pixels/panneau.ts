@@ -8,15 +8,15 @@ import {BRICOLAGE, MANUSCRITE} from '../trait';
 import {borne, ligne, projeter} from './table';
 
 type Encre = {lettre: string; vif: string; police: string; graisse: number; chiffre: string; mot: string};
-/** genre : ardoise (à la craie), email (peint dessous), bois (gravé ou peint) ; haut : la hauteur de son dessus ; reponse : l'encre de la plaque ; carre : la matière du pavé de cette table */
-export type Table = {genre: 'ardoise' | 'email' | 'bois'; haut: number; encre: Encre; reponse: string; carre: 'gelee' | 'savon' | 'mat'};
+/** genre : ardoise (à la craie), email (peint dessous), laque (peint dessus) ; haut : la hauteur de son dessus ; reponse : l'encre de la plaque ; carre : la matière du pavé de cette table */
+export type Table = {genre: 'ardoise' | 'email' | 'laque'; haut: number; encre: Encre; reponse: string; carre: 'gelee' | 'savon' | 'mat'};
 const craie = (chiffre: string): Encre => ({lettre: '#f6f3e8', vif: '#ffd86b', police: MANUSCRITE, graisse: 400, chiffre, mot: '#efebdf'}), peint = (lettre: string, vif: string, chiffre: string): Encre => ({lettre, vif, police: BRICOLAGE, graisse: 800, chiffre, mot: lettre});
 export const TABLES: Record<string, Table> = {
   confiserie: {genre: 'email', haut: .0785, encre: peint('#8a2341', '#d62f52', '#6a1b30'), reponse: '#fbf4e6', carre: 'gelee'},
   savonnerie: {genre: 'ardoise', haut: .061, encre: craie('#f7f3e8'), reponse: '#f8f1e0', carre: 'savon'},
-  gouter: {genre: 'bois', haut: .084, encre: peint('#4f2a12', '#b4231f', '#5a2f14'), reponse: '#fff7e8', carre: 'mat'},
+  gouter: {genre: 'laque', haut: .084, encre: peint('#6a1b30', '#d62f52', '#6a1b30'), reponse: '#fff7e8', carre: 'mat'},
   mosaique: {genre: 'email', haut: .0785, encre: peint('#1d3a63', '#c23b2c', '#1b2b49'), reponse: '#f9f5ea', carre: 'gelee'},
-  chocolaterie: {genre: 'bois', haut: .084, encre: peint('#f8e6c4', '#ffc65a', '#3b1f15'), reponse: '#3f1f10', carre: 'savon'},
+  chocolaterie: {genre: 'laque', haut: .084, encre: peint('#f8e6c4', '#ffc65a', '#3b1f15'), reponse: '#3f1f10', carre: 'savon'},
   bricolage: {genre: 'ardoise', haut: .061, encre: craie('#2c3338'), reponse: '#262d32', carre: 'mat'},
 };
 /** les vidéos d'avant nommaient une planche : elles gardent une table */
@@ -52,7 +52,7 @@ export const ecrireQuestion = (g: CanvasRenderingContext2D, texte: string, t: Ta
   const A = t.encre, L = question(texte, t), der = L.lignes[L.lignes.length - 1], nombres = L.lignes.some((M) => M.some((m) => /\d/.test(m))), k = der.length - (/^[?!…]+$/.test(der[der.length - 1]) ? 2 : 1), vif = (i: number, j: number, m: string) => nombres ? /\d/.test(m) : i === L.lignes.length - 1 && j >= k;
   const poser = (p: CanvasRenderingContext2D, dy: number, col?: string) => { ecrire(p, L, A.police, A.graisse, (i, j, m) => col || (vif(i, j, m) ? A.vif : A.lettre), dy); p.textAlign = 'center'; p.textBaseline = 'middle'; p.font = `800 ${GROS}px ${BRICOLAGE}`; p.fillStyle = col || A.mot; ([[LIBELLES[0], COUPES], [LIBELLES[1], PIXELS]] as const).forEach(([m, X]) => p.fillText(m.split('').join(' '), milieu(X as number[]), MOTS + dy)); };
   if (t.genre === 'ardoise') { const q = enCraie(`pixels|${texte}|${A.chiffre}`, PL * E, PH * E, (p) => { p.scale(E, E); poser(p, 0); }, 1); coucher(g, q.c, 0, 0, t.haut); g.globalAlpha = .55; coucher(g, aPlat((p) => poser(p, 0)), 0, 0, t.haut); g.globalAlpha = 1; }
-  else { const clair = t.reponse === '#3f1f10'; coucher(g, aPlat((p) => { if (t.genre === 'bois') { poser(p, 2, clair ? 'rgba(20,8,2,.55)' : 'rgba(255,232,196,.6)'); poser(p, -1.4, clair ? 'rgba(255,245,220,.25)' : 'rgba(30,12,2,.5)'); } else poser(p, 2, 'rgba(255,255,255,.75)'); poser(p, 0); }), 0, 0, t.haut); }
+  else { coucher(g, aPlat((p) => { if (t.genre === 'laque') poser(p, 2, t.reponse === '#3f1f10' ? 'rgba(20,6,12,.55)' : 'rgba(255,255,255,.65)'); else poser(p, 2, 'rgba(255,255,255,.75)'); poser(p, 0); }), 0, 0, t.haut); }
 };
 /** la plaque de la réponse, écrite une fois : son dessin, et son coin dans la vidéo */
 export const plaque = (photo: CanvasImageSource, boite: number[], texte: string, t: Table) => {

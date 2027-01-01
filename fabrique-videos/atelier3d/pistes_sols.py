@@ -185,11 +185,11 @@ def dehors(nom, l=1400, h=1440, res=1.0):
     elif nom == 'chantier':
         sol('gravel_floor_02', 2, '#e8d3b2', 1.0, 1.0, .9, 1.05); G = random.Random(2)
         for v in (-h, 0, h):
-            for x, y, a in ((70, 260, 86), (1326, 980, 95)): en(boite(3.4, .30, .14, .02), x, y + v, .07, 0, 0, a, m=M('#cfa066', .8, bosse=(9, .4))); en(boite(3.1, .28, .14, .02), x + 34, y + 20 + v, .07, 0, 0, a + 4, m=M('#c08f58', .8, bosse=(9, .4)))
+            for x, y, a in ((70, 260, 86), (1326, 980, 95)): en(boite(3.4, .30, .14, .02), x, y + v, .07, 0, 0, a, m=M('#a7b1bc', .35, metal=.85)); en(boite(3.1, .28, .14, .02), x + 34, y + 20 + v, .07, 0, 0, a + 4, m=M('#8f9aa6', .38, metal=.85))
             for x, y in ((76, 700), (1310, 420)):
                 for k, (dx, dy) in enumerate(((0, 0), (0, 62), (4, 124), (-3, 31), (2, 93))): en(boite(1.05, .56, .34, .04), x + dx, y + dy + v, .17 + (.34 if k > 2 else 0), 0, 0, G.uniform(-6, 6), m=M(['#b4553a', '#a94b33', '#c0634a'][k % 3], .9, bosse=(10, .6)))
             for x, y, r in ((86, 1150, .42), (1312, 1280, .46), (660, 420, .5)): en(tore(r, .07), x, y + v, .07, m=M('#2f6fb0', .4, .4)); en(tore(r * .95, .07), x + 3, y - 2 + v, .20, m=M('#2f6fb0', .4, .4)); en(tore(r * 1.02, .07), x - 2, y + v, .32, m=M('#2f6fb0', .4, .4))
-            for x, y, a in ((620, 960, 12), (940, 1000, -24)): en(boite(3.4, .30, .14, .02), x, y + v, .07, 0, 0, a, m=M('#cfa066', .8, bosse=(9, .4)))
+            for x, y, a in ((620, 960, 12), (940, 1000, -24)): en(boite(3.4, .30, .14, .02), x, y + v, .07, 0, 0, a, m=M('#a7b1bc', .35, metal=.85))
             en(cylindre(.62, .06, .02), 1000, 520 + v, .03, m=M('#ffc71f', .35, .5)); en(cylindre(.50, .07, .01), 1000, 520 + v, .04, m=M('#8b929d', .4, metal=.8))
     rendre(f)
 def texture_planete(c, d, r):

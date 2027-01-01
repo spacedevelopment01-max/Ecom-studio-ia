@@ -39,7 +39,7 @@ const spirographe: Motif = {
 	},
 };
 
-/** La rose dans le sable : une bille d'acier creuse ses pétales, couche après couche ; une règle de bois lisse tout, et elle recommence. */
+/** La rose dans le sable : une bille d'acier creuse ses pétales, couche après couche ; une règle laquée lisse tout, et elle recommence. */
 const rose: Motif = {
 	id: 'rose-polaire', nom: 'La rose dans le sable', sol: ['sable'],
 	reglages: (r) => { const k0 = entier(r, 0, 5); return {ks: [3, 4, 5, 7, 2.5, 3.5].map((_, i, a) => a[(i * 5 + k0) % 6]), couches: entier(r, 3, 4), trace: entre(r, 9, 12), sens: signe(r), rot: entre(r, 0, TAU), ecart: entre(r, 0.13, 0.17), tour: entre(r, 0.22, 0.4)}; },
@@ -50,7 +50,7 @@ const rose: Motif = {
 		const lisse = fini ? doux((u - p.couches * p.trace - 0.6) / 1.6) : 0, bord = 36 + lisse * 1010;
 		c.save(); if (lisse > 0) { c.beginPath(); c.rect(bord, 0, L, H); c.clip(); }
 		c.drawImage(cumul(p, 'r' + n, fini ? p.couches : i, (g, j) => sillon(g, courbe(j, 1), 15)), 0, 0); if (!fini && f > 0) sillon(c, courbe(i, f), 15); c.restore();
-		if (lisse > 0 && lisse < 1) { const b = rectangle(bord, CY, 34, 872, 6); piece(c, b, '#c98a55', {ep: 12, haut: 4, genre: 'bois', force: 0.5}); }
+		if (lisse > 0 && lisse < 1) { const b = rectangle(bord, CY, 34, 872, 6); piece(c, b, '#ece6da', {ep: 12, haut: 4, genre: 'laque', force: 0.5}); }
 		const [x, y] = fini ? pt(i, periode) : pt(i, periode * f), leve = fini ? doux((u - p.couches * p.trace) / 0.5) * (1 - doux((u - p.couches * p.trace - 2.1) / 0.5)) : 0, [x2, y2] = fini ? pt(0, 0) : [x, y], v = fini ? doux((u - p.couches * p.trace - 0.4) / 1.7) : 0;
 		const X = x + (x2 - x) * v, Y = y + (y2 - y) * v; ombre(c, X, Y, 22, leve * 90, 0.5); poser(c, 'acier', '#d5d9df', X, Y - leve * 34, 22 * (1 + leve * 0.16));
 	},

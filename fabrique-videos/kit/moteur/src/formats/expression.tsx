@@ -32,7 +32,7 @@ export const Expression: React.FC<{expression: string; sens: string; nature?: st
 	const dit = '«\u00a0' + expression.replace(/ (\S+)$/, ' $1') + '\u00a0»', taille = tailleQuiTient(expression, 940, 156, 2), tSens = Math.max(tailleQuiTient(sens, 800, 74, 2), tailleQuiTient(sens, 800, 62, 3), tailleQuiTient(sens, 800, 48, 4));
 	return (
 		<AbsoluteFill>
-			<PlateauJeu nom="livre" teintes={[fond, '#8a5530', ACCENT, '#fbf3df']}>
+			<PlateauJeu nom="livre" teintes={[fond, '#dcd8cf', ACCENT, '#fbf3df']}>
 				<svg width={0} height={0} style={{position: 'absolute'}}><defs><linearGradient id="papier-livre" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity={0.28} /><stop offset="0.45" stopColor="#fff" stopOpacity={0} /><stop offset="1" stopColor="#000" stopOpacity={0.2} /></linearGradient></defs></svg>
 				{/* les nuages en papier, tenus par un fil */}
 				{[[70, 560, 1.15, 0], [792, 500, 1.3, 1.7]].map(([x, y, s, f], i) => { const k = monte(0.42 + 0.1 * i), dx = 14 * Math.sin(t * 0.8 + f); return <div key={i} style={{position: 'absolute', left: x + dx, top: y + (1 - k) * 420, transform: `scale(${(s * (0.4 + 0.6 * k)).toFixed(3)}) rotate(${(2.4 * Math.sin(t * 1.1 + f)).toFixed(2)}deg)`, transformOrigin: '110px 45px', opacity: borne(k * 4)}}><svg width={224} height={100} style={{overflow: 'visible'}}><path d={NUAGE} transform="translate(9 14)" fill="rgba(20,30,40,.22)" /><path d={NUAGE} fill="#cfdbe0" transform="translate(0 5)" /><path d={NUAGE} fill="#ffffff" /></svg></div>; })}

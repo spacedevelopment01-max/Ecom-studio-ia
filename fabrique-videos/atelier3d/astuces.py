@@ -265,8 +265,10 @@ def bol():
 def poele():
     prise(3.3, 2.4, 1.3, 0.30, 1.6, droite=5.6); e = T(rug=0.22, vernis=0.6); i = matiere('m', '#2b2c2f', 0.42, 0.25, bosse=(60, 0.05)); a = rond([(0, 0.0), (2.05, 0.0), (2.22, 0.06), (2.62, 0.60), (2.64, 0.66)], 220, 7); a.data.materials.append(e); b = rond([(2.64, 0.66), (2.60, 0.68), (2.55, 0.62), (2.16, 0.16), (2.0, 0.10), (0, 0.10)], 220, 7); b.data.materials.append(i); m = ACIER(0.2); p = boite(0.6, 0.6, 0.12, 0.05, 6); poser(p, 2.80, 0, 0.60, 0, -8, 0, m=m); q = tube([(2.98, 0, 0.64), (3.6, 0, 0.80), (4.5, 0, 1.02), (5.1, 0, 1.12)], [0.18, 0.22, 0.25, 0.22], M('#3a2417', 0.42, 0.45, bosse=(3, 0.1)), plat=1.25); rendre_ombre('poele'); rendre_piece('poele')
 def planche():
+    en_place(clair=('pierre', '#f4f1eb', '#a9a49b', 0.6, 0.4), fonce=('pierre', '#f4f1eb', '#a9a49b', 0.6, 0.4))
     prise(7.6, 1.6, 1.6, 0.0, 1.7); m = texture('plywood', '2k', 0.30, rug=0.5, teinte='#fff0d6', rot=90, projection='BOX'); o = dalle(6.8, 4.3, 0.55, 0.12, 0.06, 6); o.data.materials.append(m); o.rotation_euler = (0, 0, 0); o.location = (0, 0, -0.02 + 0.18); g = tore(1.0, 0.05); g.hide_render = True; rendre_ombre('planche'); rendre_piece('planche')
 def etagere():
+    en_place(clair=('pierre', '#f4f1eb', '#a9a49b', 0.6, 0.4), fonce=('pierre', '#f4f1eb', '#a9a49b', 0.6, 0.4))
     prise(10.6, 0.9, 1.6, 0.0, 1.5, debout=False); m = texture('oak_veneer_01', '2k', 0.42, rug=0.5, teinte='#edc090', rot=90, projection='BOX'); b = boite(9.8, 1.9, 0.36, 0.05, 5); poser(b, 0, 0.95, -0.18, m=m); a = ACIER(0.3, '#d7b277')
     for x in (-3.6, 3.6): q = boite(0.16, 1.5, 0.16, 0.04); poser(q, x, 1.05, -0.44, m=a); q = boite(0.16, 0.16, 0.9, 0.04); poser(q, x, 1.8, -0.8, m=a)
     w = plan(60, 60, 0, 1.92, 0, 90, m=matiere('table', '#d8d8d8', 0.8)); w.visible_camera = False; w.name = 'TABLE'; rendre_ombre('etagere', res=0.5); rendre_piece('etagere')
@@ -290,7 +292,9 @@ def cadran():
 MUR = 5.85   # le mur touche le plan de travail à 930 points du haut de l'écran ; le pied d'un objet posé au milieu, à 1130
 def hasarder(m, k=37.0):
     """chaque lame prend un autre morceau de la même matière : jamais deux planches pareilles"""
-    t = m.node_tree; co = next(n for n in t.nodes if n.type == 'TEX_COORD'); mp = next(n for n in t.nodes if n.type == 'MAPPING'); oi = t.nodes.new('ShaderNodeObjectInfo'); mu = t.nodes.new('ShaderNodeVectorMath'); mu.operation = 'SCALE'; mu.inputs['Scale'].default_value = k; cb = t.nodes.new('ShaderNodeCombineXYZ'); [t.links.new(oi.outputs['Random'], cb.inputs[i]) for i in range(3)]; t.links.new(cb.outputs[0], mu.inputs[0]); ad = t.nodes.new('ShaderNodeVectorMath'); t.links.new(co.outputs['Object'], ad.inputs[0]); t.links.new(mu.outputs[0], ad.inputs[1]); t.links.new(ad.outputs[0], mp.inputs[0]); return m
+    t = m.node_tree
+    if not any(n.type == 'TEX_COORD' for n in t.nodes): return m   # une pierre continue d'une dalle à l'autre
+    co = next(n for n in t.nodes if n.type == 'TEX_COORD'); mp = next(n for n in t.nodes if n.type == 'MAPPING'); oi = t.nodes.new('ShaderNodeObjectInfo'); mu = t.nodes.new('ShaderNodeVectorMath'); mu.operation = 'SCALE'; mu.inputs['Scale'].default_value = k; cb = t.nodes.new('ShaderNodeCombineXYZ'); [t.links.new(oi.outputs['Random'], cb.inputs[i]) for i in range(3)]; t.links.new(cb.outputs[0], mu.inputs[0]); ad = t.nodes.new('ShaderNodeVectorMath'); t.links.new(co.outputs['Object'], ad.inputs[0]); t.links.new(mu.outputs[0], ad.inputs[1]); t.links.new(ad.outputs[0], mp.inputs[0]); return m
 def lames(m, large=1.45, y0=-27.0, y1=MUR, ep=0.5, lmin=5, lmax=10, jeu=0.012, biseau=0.018, x0=-8.5, x1=8.5):
     L = []; y = y0
     while y < y1 - 0.01:
@@ -334,11 +338,12 @@ def ranger_decor(nom):
 def _mur(m, z1=16): return plan(60, z1, 0, MUR, z1 / 2, 90, m=m)
 def _platre(): m = T('#cfcfcf', 0.9, 0.0); t, b = noeud(m); N, L = t.nodes.new, t.links.new; n = N('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 1.6; n.inputs['Detail'].default_value = 9; u = N('ShaderNodeBump'); u.inputs['Strength'].default_value = 0.35; u.inputs['Distance'].default_value = 0.10; co = N('ShaderNodeTexCoord'); L(co.outputs['Object'], n.inputs[0]); n.inputs['Scale'].default_value = 60; L(n.outputs[0], u.inputs['Height']); L(u.outputs[0], b.inputs['Normal']); return m
 def decor_cuisine():
+    en_place(clair=('pierre', '#e9dfd0', '#b39a76', 0.6, 0.28), fonce=('pierre', '#e9dfd0', '#b39a76', 0.6, 0.28))
     from interieurs import carreaux, pot, plante
     plateau('#fff4e4', 0.55); fenetre_soleil(); carreaux(['#f7f3e8', '#fbf8f0', '#f1ece0'], '#ddd4c4', 1.46, y=MUR - 0.10, x0=-8.03, x1=8, z0=0.02, z1=4.3, jeu=0.07, varie=0.03, vernis=0.9, rug=0.14); plan(60, 16, 0, MUR - 0.13, 12.5, 90, m=_platre())
-    b = boite(20, 0.34, 0.24, 0.05); poser(b, 0, MUR - 0.14, 4.54, m=texture('oak_veneer_01', '1k', 0.4, rug=0.5, teinte='#ffe9cc', rot=90, projection='BOX')); w = hasarder(texture('oak_veneer_01', '2k', 0.34, rug=0.42, teinte='#fff0d8', rot=90, projection='BOX')); lames(w)
+    b = boite(20, 0.34, 0.24, 0.05); poser(b, 0, MUR - 0.14, 4.54, m=texture('oak_veneer_01', '1k', 0.4, rug=0.5, teinte='#ffe9cc', rot=90, projection='BOX')); w = hasarder(texture('oak_veneer_01', '2k', 0.34, rug=0.42, teinte='#fff0d8', rot=90, projection='BOX')); lames(w, 60, lmin=60, lmax=70)
     pot(-4.5, 4.55, 0, 0.92, 1.5, '#c8643f', vernis=0.1, rug=0.7); random.seed(4); plante(-4.5, 4.55, 0.5, 1.45, '#c8643f', '#3f8f4c', 16); pot(4.45, 4.7, 0, 0.86, 1.9, '#f4efe4', vernis=0.8, rug=0.2)
-    for i, (dx, a, k) in enumerate(((-0.35, -9, 0), (0.05, 3, 1), (0.42, 13, 2))): tube([(4.45 + dx, 4.7, 1.2), (4.45 + dx + math.sin(R(a)) * 2.6, 4.7, 3.7)], 0.085, M('#c79358', 0.6)); q = boule(1, 48); poser(q, 4.45 + dx + math.sin(R(a)) * 3.0, 4.7, 4.1, 0, a, 0, (0.36, 0.12, 0.52), M(('#d6a566', '#b87f45', '#e2b87c')[k], 0.6))
+    for i, (dx, a, k) in enumerate(((-0.35, -9, 0), (0.05, 3, 1), (0.42, 13, 2))): tube([(4.45 + dx, 4.7, 1.2), (4.45 + dx + math.sin(R(a)) * 2.6, 4.7, 3.7)], 0.085, M('#c9ced3', 0.25, metal=1.0)); q = boule(1, 48); poser(q, 4.45 + dx + math.sin(R(a)) * 3.0, 4.7, 4.1, 0, a, 0, (0.36, 0.12, 0.52), M(('#e2632f', '#2f8f83', '#f0b93a')[k], 0.3, 0.4))
     q = cylindre(0.5, 2.1, 0.12, 64); poser(q, 2.95, 5.0, 1.05, m=M('#7f8f2a', 0.12, 0.8, transmission=0.4)); q = cylindre(0.17, 0.8, 0.04, 48); poser(q, 2.95, 5.0, 2.45, m=M('#7f8f2a', 0.12, 0.8)); q = cylindre(0.2, 0.34, 0.05, 48); poser(q, 2.95, 5.0, 2.95, m=M('#d8b27a', 0.8)); ranger_decor('cuisine')
 def decor_eau():
     from interieurs import carreaux, pot, plante, terrazzo
@@ -350,6 +355,7 @@ def decor_eau():
     for k, (c, l) in enumerate((('#fbf7ee', 2.7), ('#f3d9c6', 2.6), ('#fbf7ee', 2.5))): b = boite(l, 2.0, 0.56, 0.24, 8); poser(b, 4.1, 4.4, 0.30 + 0.56 * k, rz=2 - 2 * k, m=M(c, 0.95, bosse=(45, 0.6)))
     random.seed(4); plante(4.2, 4.5, 1.9, 1.05, '#f4efe4', '#4b9a5a', 12); ranger_decor('eau')
 def decor_atelier():
+    en_place(clair=('pierre', '#77848c', '#c3cdd3', 0.5, 0.28), fonce=('pierre', '#77848c', '#c3cdd3', 0.5, 0.28))
     from interieurs import pot
     plateau('#fff2e0', 0.5); fenetre_soleil(); m = T('#cccccc', 0.55, 0.1, bosse=(6, 0.08)); x = -9.0; random.seed(6)
     while x < 9: b = boite(1.36, 0.3, 16, 0.05, 3); poser(b, x, MUR + 0.05, 8, m=m); x += 1.40
@@ -358,6 +364,7 @@ def decor_atelier():
     for dx, a, c, e in ((-0.4, -10, '#e2632f', 0.16), (0.0, 2, '#2f6fb0', 0.15), (0.35, 11, '#e2b02f', 0.13)): tube([(-4.4 + dx, 4.7, 1.0), (-4.4 + dx + 2.6 * math.sin(R(a)), 4.7, 3.6)], e, M(c, 0.35, 0.4)); tube([(-4.4 + dx + 2.6 * math.sin(R(a)), 4.7, 3.6), (-4.4 + dx + 3.0 * math.sin(R(a)), 4.7, 4.0)], e * 0.5, ACIER(0.3))
     q = rond([(0.55, -0.35), (1.0, -0.35), (1.02, 0.35), (0.55, 0.35), (0.55, -0.35)], 100, 4); poser(q, 4.2, 4.5, 0.36, m=M('#e6c26a', 0.5, 0.2)); q = rond([(0.55, -0.3), (0.95, -0.3), (0.97, 0.3), (0.55, 0.3), (0.55, -0.3)], 100, 4); poser(q, 4.3, 4.55, 1.02, m=M('#3d86c6', 0.45, 0.2)); q = cylindre(0.62, 2.1, 0.08, 96); poser(q, 2.75, 5.0, 1.05, m=M('#c8442f', 0.3, 0.6)); q = cylindre(0.5, 0.3, 0.12, 64); poser(q, 2.75, 5.0, 2.25, m=ACIER(0.3)); ranger_decor('atelier')
 def decor_jardin():
+    en_place(clair=('pierre', '#d8cab2', '#a8926c', 0.5, 0.3), fonce=('pierre', '#d8cab2', '#a8926c', 0.5, 0.3))
     from interieurs import pot, plante, feuillage
     plateau('#e9f4ff', 0.75, w=4.6); fenetre_soleil(cadre=None, feuilles=(((5.7, MUR, 5.6), 243, 10, 0.95), ((-5.9, 2.2, 0), 48, 9, 0.75), ((-5.8, MUR, 5.4), 28, 9, 0.8), ((5.9, -2.6, 0), 226, 9, 0.75))); m = T('#cfcfcf', 0.6, 0.05, bosse=(5, 0.12)); x = -9.0; random.seed(9)
     while x < 9: b = boite(1.62, 0.26, 9.4, 0.10, 4); poser(b, x, MUR + 0.05, 4.1, m=m); x += 1.70

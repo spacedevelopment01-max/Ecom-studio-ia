@@ -2,7 +2,7 @@
 comme de simples images. Rien ici ne part chez les clients : seulement les images rangées dans kit/moteur/public/objets.
   pip install bpy          (le module Python de Blender, gratuit)
 Les modèles et les matières photoréalistes viennent de Poly Haven (licence CC0 : libres pour tout usage)."""
-import bpy, math, json, os, pathlib, subprocess, time, urllib.request
+import bpy, math, json, os, pathlib, subprocess, time, urllib.request, re
 from mathutils import Vector
 SP = pathlib.Path(os.environ.get('ATELIER', '/tmp/atelier3d')); RESERVE = SP / 'reserve'; RESERVE.mkdir(parents=True, exist_ok=True)
 POLICES = pathlib.Path(__file__).resolve().parent.parent / 'kit' / 'moteur' / 'public' / 'polices'
@@ -215,8 +215,46 @@ def modele(nom, res='1k', x=0, y=0, z=0, rx=0, ry=0, rz=0, e=1.0, garder=None):
     p.location = (x, y, z); p.rotation_euler = (R(rx), R(ry), R(rz)); p.scale = (e, e, e); return p
 
 
+# —— plus aucun bois (« Bois feutrine laine, je ne veux pas », retiré partout le 1er janvier 2027) ——
+# Toute matière dont le nom dit « bois » est remplacée par celle que la scène a choisie avec en_place(…) : du marbre, de la
+# laque ou du métal. Ainsi, même une scène écrite plus tard ne peut pas remettre du bois sans le vouloir.
+BOIS = re.compile(r'veneer|wood|oak|walnut|plank|timber|cherry|parquet')
+FONCES = re.compile(r'walnut|dark|cherry'); PLANCHES = re.compile(r'plank|timber|rough_wood|old_wooden')
+EN_PLACE = {'clair': ('pierre', '#e9e1d4', '#b9a88c'), 'fonce': ('pierre', '#23292f', '#b79a66'), 'planche': ('pierre', '#b9b6ae', '#8e8a82')}
+def en_place(**k): EN_PLACE.update(k)
+def pierre(c='#efebe4', veine='#b5aea4', force=0.62, ech=0.42, rug=0.2, vernis=0.35, fin=0.016):
+    """du marbre, calculé dans l'espace : il couvre n'importe quelle forme sans couture (ech = plus grand, veines plus serrées)"""
+    m = bpy.data.materials.new('pierre'); m.use_nodes = True; t = m.node_tree; b = t.nodes['Principled BSDF']; N = t.nodes.new; L = t.links.new; g = N('ShaderNodeNewGeometry')
+    def vers(sx, sy, sz, rz, d=0.0):   # les veines courent en biais : l'espace est tourné, puis étiré dans leur sens
+        a = N('ShaderNodeMapping'); a.inputs['Rotation'].default_value = (0.35, 0.25, rz); a.inputs['Location'].default_value = (d, d * .7, d * .3); L(g.outputs['Position'], a.inputs[0]); e = N('ShaderNodeMapping'); e.inputs['Scale'].default_value = (sx * ech, sy * ech, sz * ech); L(a.outputs[0], e.inputs[0]); return e.outputs[0]
+    def bruit(v, s, d, r=0.55): n = N('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = s; n.inputs['Detail'].default_value = d; n.inputs['Roughness'].default_value = r; L(v, n.inputs['Vector']); return n
+    def calc(op, a, x=0.0, serre=False):
+        n = N('ShaderNodeMath'); n.operation = op; n.use_clamp = serre; L(a, n.inputs[0]); L(x, n.inputs[1]) if hasattr(x, 'links') else setattr(n.inputs[1], 'default_value', x); return n.outputs[0]
+    def rampe(a, x0, x1, y0=0.0, y1=1.0):
+        r = N('ShaderNodeMapRange'); r.interpolation_type = 'SMOOTHSTEP'
+        for k, v in (('From Min', x0), ('From Max', x1), ('To Min', y0), ('To Max', y1)): r.inputs[k].default_value = v
+        L(a, r.inputs[0]); return r.outputs[0]
+    def fil(v, s, tord, e):   # un fil : là où le bruit passe par son milieu, tordu par un autre bruit
+        w = bruit(v, s * 1.7, 4); k = N('ShaderNodeVectorMath'); k.operation = 'MULTIPLY_ADD'; L(w.outputs['Color'], k.inputs[0]); k.inputs[1].default_value = (tord,) * 3; L(v, k.inputs[2]); return rampe(calc('ABSOLUTE', calc('SUBTRACT', bruit(k.outputs[0], s, 2.2, 0.42).outputs[0], 0.5)), 0, e, 1, 0)
+    A, B = vers(0.42, 1.5, 1.0, 0.62), vers(0.8, 2.3, 1.5, 0.95, 7.3); P = vers(1, 1, 1, 0.2, 3.1)
+    v = calc('MAXIMUM', calc('MULTIPLY', fil(A, 1.0, 0.55, fin), rampe(bruit(P, 0.8, 2).outputs[0], 0.40, 0.62)), calc('MULTIPLY', fil(B, 1.9, 0.35, fin * 0.55), rampe(bruit(P, 1.5, 2).outputs[0], 0.46, 0.66, 0, 0.55)))
+    nu = rampe(bruit(A, 1.2, 6, 0.6).outputs[0], 0.40, 0.74, 0, 0.24 * min(1, force * 1.6)); x = N('ShaderNodeMix'); x.data_type = 'RGBA'; x.inputs[6].default_value = (*lin(c), 1); x.inputs[7].default_value = (*lin(veine), 1)
+    L(calc('MAXIMUM', calc('MULTIPLY', v, force), nu), x.inputs[0]); L(x.outputs[2], b.inputs['Base Color']); b.inputs['Roughness'].default_value = rug; b.inputs['Coat Weight'].default_value = vernis; b.inputs['Coat Roughness'].default_value = 0.08; return m
+def laque(c='#f2eee6', rug=0.26, vernis=0.55): return matiere('laque', c, rug, vernis)
+def laiton(c='#c99a4b', rug=0.27): return matiere('laiton', c, rug, metal=1.0, bosse=(38, 0.05))
+def sans_bois(nom, teinte=None):
+    d = EN_PLACE.get(nom) or EN_PLACE['planche' if PLANCHES.search(nom) else 'fonce' if FONCES.search(nom) else 'clair']
+    if teinte and len(d) > 1 and d[0] != 'photo':   # deux planches de deux teintes restent deux pièces de deux nuances
+        r = [int(teinte[i:i + 2], 16) for i in (1, 3, 5)]; k = min(1.04, max(0.88, 0.80 + 0.24 * sum(r) / 765)); d = (d[0], '#%02x%02x%02x' % tuple(min(255, round(int(d[1][i:i + 2], 16) * k)) for i in (1, 3, 5)), *d[2:])
+    return {'pierre': pierre, 'laque': laque, 'laiton': laiton}[d[0]](*d[1:])
+
+
 def texture(nom, res='2k', echelle=1.0, rug=None, teinte=None, relief=1.0, rot=0.0, projection='UV', bump=None):
     """une matière photoréaliste ; echelle = combien de fois elle se répète"""
+    if BOIS.search(nom):
+        d = EN_PLACE.get(nom)
+        if not (d and d[0] == 'photo'): return sans_bois(nom, teinte)
+        nom = d[1]; teinte = d[2] if len(d) > 2 else None; rug = d[3] if len(d) > 3 else rug
     J = _json(f'https://api.polyhaven.com/files/{nom}'); D = RESERVE / 'matieres' / nom
     def im(k, ext='jpg'):
         if k not in J: return None

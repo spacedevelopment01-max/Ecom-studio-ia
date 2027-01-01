@@ -1,5 +1,5 @@
 // Les vraies matières du fond hypnotique (27 décembre 2026 : « Amélioration ne veux pas dire juste mettre des halo lumineux », « je veux une nette
-// amélioration Visuel dans tout »). Plus une seule lueur : des billes laquées, des perles, de l'acier, du laiton, du bois, du fil, du sable, du papier,
+// amélioration Visuel dans tout »). Plus une seule lueur : des billes laquées, des perles, de l'acier, du laiton, de la laque, du fil, du sable, du papier,
 // posés sur de vrais plateaux (atelier3d/hypnose.py → objets/bureau-hyp_*.webp) et éclairés par la même fenêtre, en haut à gauche. Règle : une ombre ne
 // peut qu'assombrir, jamais un dégradé clair vers le transparent, jamais de mode « lighter » ou « screen ».
 import {imageDe, lch, melange, rvb, ton} from '../../relief';
@@ -14,7 +14,7 @@ export const OX = 0.52, OY = 0.73;                        // où tombe l'ombre d
 /* ---------- les plateaux ---------- */
 export type Sol = 'sable' | 'nuit' | 'prune' | 'noyer' | 'chene' | 'ardoise' | 'billard' | 'papier' | 'ocre' | 'bleu' | 'acier' | 'marbre' | 'lin' | 'etang' | 'pre';
 export const adresseSol = (nom: Sol) => `objets/bureau-hyp_${nom}.webp`;
-/** l'intérieur utile du plateau (le bord de bois ou de laiton reste visible autour) */
+/** l'intérieur utile du plateau (le bord de marbre ou de laiton reste visible autour) */
 export const BORD: Record<Sol, number> = {sable: 36, nuit: 34, prune: 34, noyer: 30, chene: 0, ardoise: 30, billard: 62, papier: 40, ocre: 0, bleu: 0, acier: 0, marbre: 18, lin: 26, etang: 0, pre: 0};
 export const ETAGERE = 846;                               // où les choses se posent, devant un mur
 export function poserSol(c: C, nom: Sol) {
@@ -45,7 +45,7 @@ const TONS = new Map<string, string>();
 export const nuance = (c: string, k: number): string => { const q = Math.round(k * 20) / 20, cle = c + q; let v = TONS.get(cle); if (!v) { const l = lch(c)[0]; v = q >= 0 ? ton(c, l + (1 - l) * q, 1 - q * 0.55) : ton(c, l * (1 + q), 1 + q * 0.15, q * 12); TONS.set(cle, v); } return v; };
 
 /* ---------- les sphères, calculées point par point une seule fois ---------- */
-export type Matiere = 'laque' | 'perle' | 'acier' | 'laiton' | 'metal' | 'verre' | 'bois' | 'mat';   // « metal » : un métal poli de la couleur qu'on veut
+export type Matiere = 'laque' | 'perle' | 'acier' | 'laiton' | 'metal' | 'verre' | 'mat';   // « metal » : un métal poli de la couleur qu'on veut
 const marche = (a: number, b: number, x: number) => { const u = borne((x - a) / (b - a)); return u * u * (3 - 2 * u); };
 /** ce qu'un métal poli voit autour de lui : la fenêtre et ses carreaux, la pièce claire, la ligne sombre de l'horizon, le rebond de la table */
 const T1 = [0.80, -0.60, 0], T2 = [0.369, 0.492, 0.788];   // les deux bords de la fenêtre, perpendiculaires à la lumière
@@ -62,12 +62,11 @@ export const sphere = (m: Matiere, coul: string, r: number): HTMLCanvasElement =
 		if (m === 'acier' || m === 'laiton' || m === 'metal') { const v = studio(rx, ry, rz, net) * (0.80 + 0.20 * Math.min(1, nz * 2.2)), k = m === 'acier' ? [0.93, 0.97, 1.05] : m === 'laiton' ? [1.12, 0.84, 0.46] : [B[0] * 1.16, B[1] * 1.16, B[2] * 1.16], w = Math.max(0, v - 0.95) * 0.8; R = Math.min(1.15, v) * k[0] + w; G = Math.min(1.15, v) * k[1] + w; V = Math.min(1.15, v) * k[2] + w; if (m === 'acier') { R *= 0.55 + 0.45 * B[0] / Math.max(...B); G *= 0.55 + 0.45 * B[1] / Math.max(...B); V *= 0.55 + 0.45 * B[2] / Math.max(...B); } }
 		else if (m === 'verre') { const dedans = marche(-0.5, 1.0, -(nx * LX + ny * LY) * 1.1 + 0.1) * nz, v = 0.42 + 0.85 * dedans - 0.28 * (1 - nz) * (nl > 0 ? 1 : 0.2), w = marche(0.90, 0.97, s) * 0.95; R = R * v + dedans * 0.10 + w; G = G * v + dedans * 0.10 + w; V = V * v + dedans * 0.10 + w; }
 		else {
-			const doux = m === 'laque' ? 1 : 0.9, v = 0.40 + 0.72 * Math.max(0, nl * doux + 0.08) + sol * 0.55; let gr = 1;
-			if (m === 'bois') gr = 1 + (0.02 + 0.05 * net) * Math.sin((nx * 0.35 + ny + 0.18 * Math.sin(nx * 5 + graine)) * (6 + 11 * net) + graine) + (hasard(x * 3.1 + y * 57.3) - 0.5) * 0.05;
-			R *= v * gr; G *= v * gr; V *= v * gr;
+			const doux = m === 'laque' ? 1 : 0.9, v = 0.40 + 0.72 * Math.max(0, nl * doux + 0.08) + sol * 0.55;
+			R *= v; G *= v; V *= v;
 			if (m === 'laque') { const w = marche(0.905, 0.955, s) * 0.82 + 0.10 * marche(0.3, 0.9, s) + 0.16 * (1 - nz) ** 3; R += w * (1 - R * 0.3); G += w * (1 - G * 0.3); V += w * (1 - V * 0.3); }
 			if (m === 'perle') { const w = 0.55 * Math.max(0, s) ** 14 + 0.14 * Math.max(0, s) ** 3, i = (1 - nz) * 0.10; R += w + i * Math.sin(nx * 4 + 1); G += w + i * Math.sin(ny * 4 + 2.6); V += w + i * Math.sin(nx * 3 - ny * 3 + 4); }
-			if (m === 'bois' || m === 'mat') { const w = (m === 'bois' ? 0.10 : 0.04) * Math.max(0, s) ** 5; R += w; G += w; V += w; }
+			if (m === 'mat') { const w = 0.04 * Math.max(0, s) ** 5; R += w; G += w; V += w; }
 		}
 		const q = (y * n + x) * 4; D[q] = borne(R) * 255; D[q + 1] = borne(G) * 255; D[q + 2] = borne(V) * 255; D[q + 3] = a * 255;
 	}
@@ -84,7 +83,7 @@ export type Boule = [number, number, number, string, number?];     // x, y, rayo
 export const billes = (c: C, B: Boule[], m: Matiere = 'laque', force = 0.46) => { for (const [x, y, r, , h = 0] of B) ombre(c, x, y, r, h, force); for (const [x, y, r, k] of B) poser(c, m, k, x, y, r); };
 
 /* ---------- les fils, les cordes, les tiges ---------- */
-/** un fil rond : son ombre, son corps, sa lumière. `tors` : les torons d'une laine ou d'une corde */
+/** un fil rond : son ombre, son corps, sa lumière. `tors` : les torons d'une soie ou d'une corde */
 export function fil(c: C, p: Path2D, coul: string, l: number, haut = l * 0.6, tors = false, force = 0.34) {
 	c.lineCap = 'round'; c.lineJoin = 'round';
 	if (force) { c.save(); c.translate(haut * OX + l * 0.12, haut * OY + l * 0.16); c.strokeStyle = `rgba(14,8,14,${force})`; c.lineWidth = l * 1.3; c.stroke(p); c.restore(); }
@@ -95,7 +94,7 @@ export function fil(c: C, p: Path2D, coul: string, l: number, haut = l * 0.6, to
 /** une ligne brisée ou une courbe donnée par ses points */
 export const chemin = (P: P2[], ferme = false) => { const p = new Path2D(); P.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y))); if (ferme) p.closePath(); return p; };
 export const rond = (x: number, y: number, r: number) => { const p = new Path2D(); p.arc(x, y, r, 0, TAU); return p; };
-/** une tige ronde de laiton, d'acier ou de bois peint */
+/** une tige ronde de laiton, d'acier ou de laque */
 export function tige(c: C, x0: number, y0: number, x1: number, y1: number, r: number, m: Matiere, coul = '#c9ccd2', haut = 0, force = 0.4) {
 	const l = Math.hypot(x1 - x0, y1 - y0); if (l < 0.5) return; const nx = -(y1 - y0) / l, ny = (x1 - x0) / l, g = c.createLinearGradient(x0 - nx * r, y0 - ny * r, x0 + nx * r, y0 + ny * r), metal = m === 'acier' || m === 'laiton', B = metal ? (m === 'acier' ? [0.93, 0.97, 1.05] : [1.12, 0.84, 0.46]) : rvb(coul);
 	if (force) { const h = haut + r * 0.6; c.strokeStyle = `rgba(14,8,14,${force})`; c.lineCap = 'round'; c.lineWidth = r * 2.1; c.beginPath(); c.moveTo(x0 + h * OX, y0 + h * OY); c.lineTo(x1 + h * OX, y1 + h * OY); c.stroke(); }
@@ -110,12 +109,12 @@ export const cone = (c: C, x0: number, y0: number, r0: number, x1: number, y1: n
 	const l = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / l, ny = (x1 - x0) / l, s = nx * -0.46 + ny * -0.64 > 0 ? 1 : -1, g = c.createLinearGradient(x0 + nx * r0 * s, y0 + ny * r0 * s, x0 - nx * r0 * s, y0 - ny * r0 * s); [[0, -0.2], [0.16, 0.2], [0.28, 0.62], [0.4, 0.12], [0.7, -0.2], [0.9, -0.5], [1, -0.28]].forEach(([u, k]) => g.addColorStop(u, nuance(coul, k))); c.fillStyle = g; c.beginPath(); c.moveTo(x0 + nx * r0, y0 + ny * r0); c.lineTo(x1 + nx * r1, y1 + ny * r1); c.lineTo(x1 - nx * r1, y1 - ny * r1); c.lineTo(x0 - nx * r0, y0 - ny * r0); c.closePath(); c.fill();
 };
 
-/* ---------- les choses plates : bois peint, papier, métal, carton ---------- */
+/* ---------- les choses plates : laque, papier, métal, carton ---------- */
 const GRAINS = new Map<string, CanvasPattern>();
-/** une couleur avec son grain : 'papier', 'bois' (le fil va de gauche à droite), 'metal' brossé, 'feutre' */
-export const grain = (c: C, coul: string, genre: 'papier' | 'bois' | 'metal' | 'feutre' = 'papier'): CanvasPattern => {
+/** une couleur avec son grain : 'papier', 'laque' (lisse), 'metal' brossé, 'mat' */
+export const grain = (c: C, coul: string, genre: 'papier' | 'laque' | 'metal' | 'mat' = 'papier'): CanvasPattern => {
 	const cle = genre + coul, deja = GRAINS.get(cle); if (deja) return deja; const n = 192, cv = document.createElement('canvas'); cv.width = cv.height = n; const g = cv.getContext('2d')!, im = g.createImageData(n, n), B = rvb(coul), h = (x: number, y: number) => hasard(((x % n) + n) % n * 1.37 + (((y % n) + n) % n) * 91.7);
-	for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let v = 1; if (genre === 'papier') v = 1 + (h(x, y) - 0.5) * 0.045 + (h(x >> 2, y >> 1) - 0.5) * 0.03; else if (genre === 'feutre') v = 1 + (h(x, y) - 0.5) * 0.11 + (h(x >> 1, y >> 1) - 0.5) * 0.09; else if (genre === 'metal') v = 1 + (h(3, y) - 0.5) * 0.10 + (h(x >> 4, y) - 0.5) * 0.05; else { const w = y + 5 * Math.sin((x / n) * TAU) + 3 * Math.sin((x / n) * TAU * 2 + 1); v = 1 + 0.055 * Math.sin((w / n) * TAU * 9 + 2 * Math.sin((w / n) * TAU * 3)) + (h(x >> 4, y) - 0.5) * 0.08; } const i = (y * n + x) * 4; im.data[i] = borne(B[0] * v) * 255; im.data[i + 1] = borne(B[1] * v) * 255; im.data[i + 2] = borne(B[2] * v) * 255; im.data[i + 3] = 255; }
+	for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let v = 1; if (genre === 'papier') v = 1 + (h(x, y) - 0.5) * 0.045 + (h(x >> 2, y >> 1) - 0.5) * 0.03; else if (genre === 'mat') v = 1 + (h(x, y) - 0.5) * 0.11 + (h(x >> 1, y >> 1) - 0.5) * 0.09; else if (genre === 'metal') v = 1 + (h(3, y) - 0.5) * 0.10 + (h(x >> 4, y) - 0.5) * 0.05; else v = 1 + 0.018 * Math.sin((x / n) * TAU) * Math.sin((y / n) * TAU) + (h(x, y) - 0.5) * 0.012; const i = (y * n + x) * 4; im.data[i] = borne(B[0] * v) * 255; im.data[i + 1] = borne(B[1] * v) * 255; im.data[i + 2] = borne(B[2] * v) * 255; im.data[i + 3] = 255; }
 	g.putImageData(im, 0, 0); const p = c.createPattern(cv, 'repeat')!; GRAINS.set(cle, p); return p;
 };
 /** l'ombre d'une forme plate posée à la hauteur `haut` : deux passages, un bord doux */
@@ -125,7 +124,7 @@ const TOURNES = new Map<string, CanvasGradient>();
 export const metalTourne = (c: C, x: number, y: number, coul: string): CanvasGradient => { const cle = `${coul}|${Math.round(x)}|${Math.round(y)}`; let g = TOURNES.get(cle); if (g) return g; if (TOURNES.size > 90) TOURNES.clear(); g = c.createConicGradient(-2.194, x, y); [0.42, 0.10, -0.20, -0.05, 0.05, -0.05, -0.22, 0.05, 0.34, 0.05, -0.24, -0.05, 0.05, -0.05, -0.20, 0.10, 0.42].forEach((k, i) => g!.addColorStop(i / 16, nuance(coul, k))); TOURNES.set(cle, g); return g; };
 /** une pièce plate qui a une épaisseur : ombre, tranche, dessus, arêtes éclairées. `ep` = épaisseur, `haut` = hauteur du dessous ; `fin` = une forme
  *  très découpée (roue dentée) : l'arête éclairée est un simple liseré, trois fois moins de tracés */
-export function piece(c: C, p: Path2D, coul: string, {ep = 8, haut = 0, genre, arete = 2.4, force = 0.36, dessus, fin}: {fin?: boolean; ep?: number; haut?: number; genre?: 'papier' | 'bois' | 'metal' | 'feutre'; arete?: number; force?: number; dessus?: CanvasGradient} = {}) {
+export function piece(c: C, p: Path2D, coul: string, {ep = 8, haut = 0, genre, arete = 2.4, force = 0.36, dessus, fin}: {fin?: boolean; ep?: number; haut?: number; genre?: 'papier' | 'laque' | 'metal' | 'mat'; arete?: number; force?: number; dessus?: CanvasGradient} = {}) {
 	if (force) ombrePlate(c, p, haut + ep, force);
 	const bas = nuance(coul, -0.42); c.fillStyle = bas; for (let k = ep; k > 0.5; k -= fin ? 5 : 3.4) { c.save(); c.translate(k * 0.22, k * 0.5); c.fill(p); c.restore(); }
 	if (fin) { c.save(); c.translate(-1.1, -1.5); c.fillStyle = nuance(coul, 0.6); c.fill(p); c.restore(); }
@@ -139,7 +138,7 @@ export const feuille = (c: C, p: Path2D, coul: string, haut = 8, avecGrain = fal
 export const SABLES: Record<string, [string, string, string]> = {sable: ['#fff6e2', '#9c8059', '#d2ba92'], nuit: ['#f4efe2', '#8c8672', '#d9d2be']};
 /** le sillon que laisse une bille dans le sable : le bord qui regarde la fenêtre s'allume, l'autre s'éteint */
 export function sillon(c: C, p: Path2D, l: number, [clair, fonce, fond]: [string, string, string] = SABLES.sable, force = 1) {
-	c.lineCap = 'round'; c.lineJoin = 'round'; const pas = (k: number, coul: string, g: number, a: number) => { c.save(); c.translate(k * l * 0.58, k * l * 0.81); c.globalAlpha = a * force; c.strokeStyle = grain(c, coul, 'feutre'); c.lineWidth = l * g; c.stroke(p); c.restore(); };
+	c.lineCap = 'round'; c.lineJoin = 'round'; const pas = (k: number, coul: string, g: number, a: number) => { c.save(); c.translate(k * l * 0.58, k * l * 0.81); c.globalAlpha = a * force; c.strokeStyle = grain(c, coul, 'mat'); c.lineWidth = l * g; c.stroke(p); c.restore(); };
 	pas(1.0, fonce, 0.42, 0.42); pas(-1.0, clair, 0.40, 0.70); pas(0, fond, 1.5, 0.9); pas(-0.40, fonce, 0.66, 0.78); pas(0.50, clair, 0.50, 0.9); c.globalAlpha = 1;
 }
 
@@ -164,8 +163,8 @@ export const cumul = (p: object, cle: string, n: number, peindre: (g: C, k: numb
 	for (; e.n < n; e.n++) { e.g.save(); peindre(e.g, e.n); e.g.restore(); } return e.cv;
 };
 
-/* ---------- le bois creusé, les roues dentées, les anneaux ---------- */
-/** une rainure creusée dans le bois : le bord haut gauche est dans l'ombre, l'autre attrape la lumière */
+/* ---------- le plateau creusé, les roues dentées, les anneaux ---------- */
+/** une rainure creusée dans le plateau : le bord haut gauche est dans l'ombre, l'autre attrape la lumière */
 export const rainure = (c: C, p: Path2D, l: number, force = 1) => { c.lineCap = 'round'; c.lineJoin = 'round'; const pas = (k: number, coul: string, g: number) => { c.save(); c.translate(k * l * 0.52, k * l * 0.73); c.strokeStyle = coul; c.lineWidth = l * g; c.stroke(p); c.restore(); }; pas(0.17, `rgba(255,238,210,${0.42 * force})`, 1); pas(0, `rgba(38,18,10,${0.66 * force})`, 1); pas(0.17, `rgba(255,226,190,${0.17 * force})`, 0.62); pas(-0.13, `rgba(12,4,4,${0.42 * force})`, 0.62); };
 /** une cuvette ronde creusée dans le plateau */
 const CUVETTES = new Map<number, HTMLCanvasElement>();

@@ -50,7 +50,7 @@ def drape(x, z, l, h, c, y=CELL - 0.6, plis=5, prof=0.24, m=None):
     for j in range(k):
         for i in range(n): a = j * (n + 1) + i; F.append((a, a + 1, a + n + 2, a + n + 1))
     me = bpy.data.meshes.new('d'); me.from_pydata(V, [], F); me.update(); o = bpy.data.objects.new('d', me); bpy.context.scene.collection.objects.link(o); lisse(o, 180); o.data.materials.append(m or M(c, 0.85, 0, sousp=0.1)); return o
-def etagere(x, z, l, c='#b98250', y=CELL, prof=1.9, consoles=True, tex=None):
+def etagere(x, z, l, c='#f2eee4', y=CELL, prof=1.9, consoles=True, tex=None):
     m = tex or M(c, 0.5, 0.1); b = boite(l, prof, 0.26, 0.07); poser(b, x, y - prof / 2, z, m=m)
     if consoles:
         for sg in (-1, 1): q = boite(0.14, prof * 0.7, 0.8, 0.04); poser(q, x + sg * l * 0.38, y - prof * 0.38, z - 0.5, m=M('#c99a4e', 0.3, 0.3, metal=0.9))
@@ -114,15 +114,16 @@ def terrazzo(fond='#f6f2e9', eclats=('#d9b9a2', '#9fb8b8', '#8a8078')):
 
 # ---------------------------------------------------------------- les pièces
 def cuisine():
+    en_place(clair=('pierre', '#f3f0ea', '#a9a49b', 0.6, 0.3), fonce=('pierre', '#f3f0ea', '#a9a49b', 0.6, 0.3))
     prise('cuisine', '#fff3e0', 0.35)
     if COUCHE == 'fond':
         carreaux(['#f3ead6', '#efe3c9', '#f7f0df'], '#d9cdb6', 1.35, 1.35); fenetre(-3.7, 12.0, 4.6, 5.8, rideau='#f0c9a4'); b = texture('oak_veneer_01', '1k', 2)
-        z = etagere(4.1, 9.4, 7.4, tex=b); pot(1.6, 7.9, z, 0.62, 1.5, '#d9583b', '#b98250'); pot(3.2, 7.9, z, 0.55, 1.2, '#e2a33a', '#b98250'); pot(4.7, 7.9, z, 0.5, 1.7, '#f5efe2', '#b98250'); plante(6.5, 7.9, z, 0.95)
-        z = etagere(4.1, 13.0, 7.4, tex=b); modele('wooden_bowl_01', '1k', 1.9, 7.9, z, e=9); pot(4.3, 7.9, z, 0.8, 1.0, '#2f7f86'); pot(6.2, 7.9, z, 0.55, 1.6, '#f2dfb8', '#b98250')
+        z = etagere(4.1, 9.4, 7.4, tex=b); pot(1.6, 7.9, z, 0.62, 1.5, '#d9583b', '#d3a24a'); pot(3.2, 7.9, z, 0.55, 1.2, '#e2a33a', '#d3a24a'); pot(4.7, 7.9, z, 0.5, 1.7, '#f5efe2', '#d3a24a'); plante(6.5, 7.9, z, 0.95)
+        z = etagere(4.1, 13.0, 7.4, tex=b); modele('ceramic_vase_02', '1k', 1.9, 7.9, z, e=5); pot(4.3, 7.9, z, 0.8, 1.0, '#2f7f86'); pot(6.2, 7.9, z, 0.55, 1.6, '#f2dfb8', '#d3a24a')
         q = cylindre(0.07, 8.4, 0.02, 24); poser(q, 3.9, 8.5, 7.7, 0, 90, 0, m=M('#c99a4e', 0.3, 0.3, metal=1.0))
-        for i, (c, l) in enumerate((('#8a5a3a', 1.9), ('#c99a4e', 1.6), ('#a6adb3', 2.1), ('#8a5a3a', 1.7), ('#c99a4e', 1.9))): x = 1.0 + i * 1.4; q = boite(0.16, 0.10, l, 0.04); poser(q, x, 8.35, 7.6 - l / 2, m=M(c, 0.4, 0.2)); q = boule(0.38, 32); poser(q, x, 8.35, 7.6 - l, e=(1, 0.3, 1.25), m=M(c, 0.35, 0.3, metal=0.5))
+        for i, (c, l) in enumerate((('#2f7f86', 1.9), ('#a6adb3', 1.6), ('#d9583b', 2.1), ('#a6adb3', 1.7), ('#2f7f86', 1.9))): x = 1.0 + i * 1.4; q = boite(0.16, 0.10, l, 0.04); poser(q, x, 8.35, 7.6 - l / 2, m=M(c, 0.4, 0.2)); q = boule(0.38, 32); poser(q, x, 8.35, 7.6 - l, e=(1, 0.3, 1.25), m=M(c, 0.35, 0.3, metal=0.5))
         suspension(1.0, 15.2, '#2f7f86'); suspension(-6.4, 16.6, '#2f7f86'); soleil(52, -38, 2.4); lumiere(k=0.7)
-        q = boite(26, 4, 0.6, 0.1); poser(q, 0, 7.2, 0.4, m=b); modele('brass_pot_01', '1k', -4.2, 7.0, 0.7, e=11); modele('wooden_cutting_board', '1k', 5.4, 8.6, 0.9, 74, 0, 0, e=9)
+        q = boite(26, 4, 0.6, 0.1); poser(q, 0, 7.2, 0.4, m=b); pot(-4.2, 7.0, 0.7, 1.15, 1.5, '#2f7f86', '#a6adb3')
     else: comptoir(texture('oak_veneer_01', '2k', 2.4, projection='BOX', rug=0.42), M('#5f8d78', 0.42, 0.25)); lumiere(); soleil(50, -38, 1.6)
 def salle_de_bain():
     prise('bain', '#e9f6ff', 0.45)
@@ -133,6 +134,7 @@ def salle_de_bain():
         q = boite(26, 4, 0.6, 0.1); poser(q, 0, 7.2, 0.4, m=M('#fbfbf7', 0.3, 0.5)); pot(-5.6, 6.4, 0.7, 0.5, 2.0, '#ff8d7a', '#fbf6ea'); pot(-4.3, 6.6, 0.7, 0.42, 1.5, '#f4f0e6', '#c99a4e'); plante(6.2, 6.6, 0.7, 1.1, '#c56a45')
     else: comptoir(terrazzo(), M('#fffdf6', 0.4, 0.3)); lumiere('#fff6e8', '#dff2ff')
 def chambre():
+    en_place(clair=('pierre', '#3d3358', '#b7a2d8', 0.5, 0.3), fonce=('pierre', '#3d3358', '#b7a2d8', 0.5, 0.3))
     prise('chambre', '#8f9ce6', 0.55)
     if COUCHE == 'fond':
         mur(M('#5a68b4', 0.85)); fenetre(-3.6, 12.2, 4.8, 6.4, '#f3edf8', '#2c3f96', 1.5, colline=None, rideau='#8f7fd0'); q = boule(0.95, 48); poser(q, -2.7, 9.0, 13.4, e=(1, 0.05, 1), m=matiere('l', '#fff4cf', 1, emission=6.0))
@@ -142,16 +144,18 @@ def chambre():
         cadre(5.2, 11.2, 3.0, 3.8, '#c99a4e', ('#f0b94a', '#8fa8e8', '#e8735a'))
         p = tourner([(0.5, 0), (0.6, 0.1), (0.18, 0.3), (0.14, 2.3), (0.05, 2.4)], 48); poser(p, 6.6, 5.0, 0.2, m=M('#c99a4e', 0.3, 0.3, metal=1.0)); p = tourner([(1.35, 0), (0.85, 1.7), (0.82, 1.7), (1.32, 0)], 64); poser(p, 6.6, 5.0, 2.2, m=matiere('ab', '#ffcf8a', 0.9, emission=2.6))
         p = bpy.data.lights.new('p', 'POINT'); p.energy = 900; p.color = lin('#ffb768'); p.shadow_soft_size = 0.7; o = bpy.data.objects.new('p', p); bpy.context.scene.collection.objects.link(o); o.location = (6.6, 5.0, 3.2); aire(-9, 0, 14, 1500, 8, '#a9b8ff', (0, 8, 6))
-    else: comptoir(texture('dark_wood', '2k', 1.6, projection='BOX', rug=0.35), M('#8a5a48', 0.45, 0.2), tiroirs=2); aire(10, -4, 9, 1500, 5, '#ffc07a', (0, 0, 0)); aire(-11, -8, 13, 1300, 8, '#a9b8ff', (0, 0, 0))
+    else: comptoir(texture('dark_wood', '2k', 1.6, projection='BOX', rug=0.35), M('#5d4a80', 0.35, 0.35), tiroirs=2); aire(10, -4, 9, 1500, 5, '#ffc07a', (0, 0, 0)); aire(-11, -8, 13, 1300, 8, '#a9b8ff', (0, 0, 0))
 def salon():
+    en_place(clair=('pierre', '#f3f0ea', '#a9a49b', 0.6, 0.3), fonce=('pierre', '#f3f0ea', '#a9a49b', 0.6, 0.3))
     prise('salon', '#ffe9cf', 0.32)
     if COUCHE == 'fond':
         mur(M('#d98a5b', 0.9)); q = boite(40, 0.4, 5.6, 0.05); poser(q, 0, CELL - 0.1, 1.2, m=M('#e9c9a2', 0.7)); q = boite(40, 0.5, 0.3, 0.08); poser(q, 0, CELL - 0.3, 4.1, m=M('#f3dfc0', 0.6)); cadre(-4.4, 12.4, 3.6, 4.6, '#6b3f28'); cadre(-0.4, 13.6, 2.5, 3.0, '#c99a4e', ('#3f8a4c', '#f3c65a')); cadre(-0.4, 9.9, 2.5, 2.6, '#f7efe0', ('#2f4f8f', '#ff8d7a'))
         c = M('#2f7f78', 0.92, sousp=0.05); b = boite(9.4, 1.6, 4.4, 0.8, 12); poser(b, -2.6, 7.2, 2.6, m=c); b = boite(1.7, 3, 3.6, 0.7, 12); poser(b, 2.6, 6.4, 1.7, m=c)
         for x, k in ((-5.0, '#f0b94a'), (-2.4, '#f3e9dc'), (0.2, '#d9583b')): b = boule(1.0, 48); poser(b, x, 5.9, 3.5, 0, random.uniform(-12, 12), 0, e=(1.25, 0.5, 1.1), m=M(k, 0.9))
         plante(6.1, 6.6, -1.6, 2.6, '#f3e9dc', n=13); p = cylindre(0.09, 13, 0.02, 24); poser(p, 4.1, 7.4, 5, m=M('#c99a4e', 0.3, 0.3, metal=1.0)); p = tourner([(1.7, 0), (1.05, 2.0), (1.02, 2.0), (1.67, 0)], 64); poser(p, 4.1, 7.4, 11.2, m=matiere('ab', '#ffdca8', 0.9, emission=1.7)); soleil(56, -42, 2.6); lumiere(k=0.7)
-    else: comptoir(texture('walnut_veneer', '2k', 2.0, projection='BOX', rug=0.36), M('#a9683f', 0.42, 0.25), tiroirs=2, moulure=False); lumiere(); soleil(50, -40, 1.4)
+    else: comptoir(texture('walnut_veneer', '2k', 2.0, projection='BOX', rug=0.36), M('#2f736d', 0.34, 0.4), tiroirs=2, moulure=False); lumiere(); soleil(50, -40, 1.4)
 def bureau():
+    en_place(clair=('pierre', '#f3f0ea', '#a9a49b', 0.6, 0.3), fonce=('pierre', '#f3f0ea', '#a9a49b', 0.6, 0.3))
     prise('bureau', '#eef4ff', 0.45)
     C = ['#d9583b', '#e2a33a', '#2f7f86', '#3f5fa8', '#f3e9dc', '#6a5aa8', '#4f9a6a', '#22304f']
     if COUCHE == 'fond':
@@ -163,13 +167,14 @@ def bureau():
         q = boite(26, 4, 0.6, 0.1); poser(q, 0, 7.2, 0.4, m=b); lampe_bras(-5.0, 6.8, 0.7); soleil(55, -36, 2.0); lumiere('#fff4e2', '#d6e6ff', 0.7)
     else: comptoir(texture('oak_veneer_01', '2k', 2.0, projection='BOX', rug=0.4, teinte='#fff3e0'), M('#f4f1ea', 0.42, 0.2), tiroirs=2, moulure=False); lumiere('#fff4e2', '#d6e6ff')
 def placard():
+    en_place(clair=('pierre', '#37485a', '#a9bdcb', 0.45, 0.3), fonce=('pierre', '#37485a', '#a9bdcb', 0.45, 0.3))
     prise('placard', '#ffe2bd', 0.12); C = ['#d9583b', '#2f7f86', '#f3e9dc', '#e2a33a', '#3f5fa8', '#c8785a', '#6a5aa8', '#4f9a6a', '#f2c4c0', '#22304f']
     if COUCHE == 'fond':
         mur(texture('wood_planks_grey' if False else 'oak_veneer_01', '1k', 3, teinte='#c08a5c')); q = cylindre(0.13, 24, 0.02, 24); poser(q, 0, 5.6, 14.6, 0, 90, 0, m=M('#c9c6bf', 0.25, 0.3, metal=1.0)); x = -6.6; i = 0
         while x < 7: l = random.uniform(1.0, 1.7); drape(x, 13.6, l, random.uniform(7.5, 10.5), C[i % len(C)], 5.6 + random.uniform(-.3, .3), 3, 0.18); t = tore(0.36, 0.05); poser(t, x, 5.6, 14.5, 90, m=M('#c9c6bf', 0.25, 0.3, metal=1.0)); x += l * 0.92; i += 1
         for k in range(4): b = boite(3.2, 2.0, 0.55, 0.22, 8); poser(b, -4.6, 6.0, 1.0 + k * 0.58, 0, 0, random.uniform(-3, 3), m=M(C[(k * 3) % 10], 0.92)); b = boite(3.0, 2.0, 0.5, 0.2, 8); poser(b, 4.9, 6.0, 1.0 + k * 0.53, 0, 0, random.uniform(-3, 3), m=M(C[(k * 3 + 1) % 10], 0.92))
         aire(0, 1.5, 19, 1700, 3, '#ffdcae', (0, 6, 5)); aire(-9, -6, 9, 260, 6, '#cfe0ff', (0, 5, 6))
-    else: comptoir(texture('oak_veneer_01', '2k', 2.0, projection='BOX', rug=0.5, teinte='#d8a878'), M('#b27c50', 0.5, 0.12), tiroirs=1); aire(0, -3, 14, 1500, 4, '#ffdcae', (0, 0, 0)); aire(-10, -9, 8, 420, 7, '#cfe0ff', (0, 0, 0))
+    else: comptoir(texture('oak_veneer_01', '2k', 2.0, projection='BOX', rug=0.5, teinte='#d8a878'), M('#53697d', 0.38, 0.3), tiroirs=1); aire(0, -3, 14, 1500, 4, '#ffdcae', (0, 0, 0)); aire(-10, -9, 8, 420, 7, '#cfe0ff', (0, 0, 0))
 def frigo():
     prise('frigo', '#eaf6ff', 0.7); V = matiere('v', '#dff1f8', 0.06, 0.4, transmission=0.0)
     if COUCHE == 'fond':
@@ -183,12 +188,13 @@ def frigo():
         aire(0, -2, 18, 2300, 6, '#f2fbff', (0, 6, 6)); aire(0, -9, 6, 500, 9, '#e2f3ff', (0, 6, 6))
     else: comptoir(M('#d6ebf2', 0.08, 0.6), None, 0.28, 6.0, 2.4, bord=0.06); q = boite(26, 0.42, 0.7, 0.16); poser(q, 0, -2.5, -0.18, m=M('#ffffff', 0.3, 0.5)); q = boite(26, 5, 5.4, 0.3); poser(q, 0, 0.6, -6.6, m=M('#c9e6ee', 0.12, 0.5)); q = boite(26, 0.4, 14, 0); poser(q, 0, 3.2, -7.3, m=M('#eef7fa', 0.5)); q = boite(5, 0.4, 0.5, 0.2); poser(q, 0, -2.2, -4.9, m=M('#ffffff', 0.3, 0.4)); aire(0, -4, 14, 1700, 6, '#f2fbff', (0, 0, 0)); aire(-10, -10, 5, 500, 8, '#e2f3ff', (0, 0, -2))
 def classe():
+    en_place(clair=('pierre', '#f0ebdf', '#b6a98f', 0.6, 0.3), fonce=('pierre', '#f0ebdf', '#b6a98f', 0.6, 0.3))
     prise('classe', '#fff3df', 0.4)
     if COUCHE == 'fond':
-        mur(M('#f0dfb8', 0.9)); q = boite(12.2, 0.3, 7.6, 0.08); poser(q, -0.4, 8.7, 11.6, m=M('#a8703f', 0.5, 0.1)); plan(11.4, 6.8, -0.4, 8.5, 11.6, 90, m=M('#2f5a4a', 0.8)); m = M('#f4f7f2', 0.95)
+        mur(M('#f0dfb8', 0.9)); q = boite(12.2, 0.3, 7.6, 0.08); poser(q, -0.4, 8.7, 11.6, m=M('#f2eee4', 0.35, 0.35)); plan(11.4, 6.8, -0.4, 8.5, 11.6, 90, m=M('#2f5a4a', 0.8)); m = M('#f4f7f2', 0.95)
         for x, z, l in ((-4.2, 13.6, 3.0), (-4.2, 12.4, 4.4), (-4.2, 11.2, 2.4)): q = boite(l, 0.02, 0.14, 0.05); poser(q, x + l / 2 - 1.4, 8.47, z, 0, random.uniform(-2, 2), 0, m=m)
-        t = tore(1.05, 0.06); poser(t, 3.2, 8.46, 12.2, 90, m=m); q = boite(2.6, 0.02, 0.12, 0.04); poser(q, 3.2, 8.46, 10.2, m=m); q = boite(11.4, 0.7, 0.2, 0.06); poser(q, -0.4, 8.3, 7.7, m=M('#a8703f', 0.5, 0.1)); q = boite(26, 4, 0.6, 0.1); poser(q, 0, 7.2, 0.4, m=texture('oak_veneer_01', '1k', 2)); livres(3.4, 6.8, 0.7, 2.6, ['#d9583b', '#e2a33a', '#2f7f86', '#3f5fa8'], 2.2); q = boule(1.15, 64); poser(q, -5.0, 6.8, 2.6, m=M('#3f7fb8', 0.35, 0.4)); t = tore(1.35, 0.08); poser(t, -5.0, 6.8, 2.6, 90, 20, 0, m=M('#c99a4e', 0.3, metal=1.0)); pot(-5.0, 6.8, 0.7, 0.7, 0.6, '#8a5a3a'); soleil(54, -40, 2.4); lumiere(k=0.75)
-    else: comptoir(texture('oak_veneer_01', '2k', 2.2, projection='BOX', rug=0.42, teinte='#ffd9a0'), M('#b8763f', 0.5, 0.15), tiroirs=1, moulure=False, bouton=None); lumiere(); soleil(50, -38, 1.4)
+        t = tore(1.05, 0.06); poser(t, 3.2, 8.46, 12.2, 90, m=m); q = boite(2.6, 0.02, 0.12, 0.04); poser(q, 3.2, 8.46, 10.2, m=m); q = boite(11.4, 0.7, 0.2, 0.06); poser(q, -0.4, 8.3, 7.7, m=M('#f2eee4', 0.35, 0.35)); q = boite(26, 4, 0.6, 0.1); poser(q, 0, 7.2, 0.4, m=texture('oak_veneer_01', '1k', 2)); livres(3.4, 6.8, 0.7, 2.6, ['#d9583b', '#e2a33a', '#2f7f86', '#3f5fa8'], 2.2); q = boule(1.15, 64); poser(q, -5.0, 6.8, 2.6, m=M('#3f7fb8', 0.35, 0.4)); t = tore(1.35, 0.08); poser(t, -5.0, 6.8, 2.6, 90, 20, 0, m=M('#c99a4e', 0.3, metal=1.0)); pot(-5.0, 6.8, 0.7, 0.7, 0.6, '#8a5a3a'); soleil(54, -40, 2.4); lumiere(k=0.75)
+    else: comptoir(texture('oak_veneer_01', '2k', 2.2, projection='BOX', rug=0.42, teinte='#ffd9a0'), M('#3f8189', 0.36, 0.35), tiroirs=1, moulure=False, bouton=None); lumiere(); soleil(50, -38, 1.4)
 def magasin():
     prise('magasin', '#fff8ec', 0.55); C = ['#e8452f', '#f3b53a', '#2f7f86', '#3f5fa8', '#4fa35a', '#f08a3a', '#8d4bb0', '#f2dfb8', '#e85a8a', '#ffffff']
     if COUCHE == 'fond':
@@ -218,6 +224,7 @@ def fleur(x, y, z, c, coeur='#f3c65a', r=0.36):
     for i in range(6): a = i * 1.047; q = boule(r * 0.46, 16); poser(q, x + r * 0.62 * math.cos(a), y, z + r * 0.62 * math.sin(a), e=(1, 0.4, 1), m=M(c, 0.6, 0.1, sousp=0.15))
     q = boule(r * 0.36, 16); poser(q, x, y - 0.1, z, m=M(coeur, 0.6))
 def jardin():
+    en_place(clair=('laque', '#f4f2ec'), fonce=('laque', '#f4f2ec'))
     prise('jardin', '#cfe8ff', 0.8); V = ['#4f9a4a', '#66ad55', '#3f8443', '#7dbb5f']
     if COUCHE == 'fond':
         mur(matiere('ciel', '#a9d8f5', 1, emission=1.25), 16); b = boule(9, 48); poser(b, -7, 15, 1.5, e=(1.4, 0.1, 1), m=matiere('co', '#9ccb86', 1, emission=0.7)); b = boule(8, 48); poser(b, 9, 14.6, 0.2, e=(1.5, 0.1, 1), m=matiere('co', '#86bd72', 1, emission=0.66))
@@ -231,12 +238,13 @@ def jardin():
         plan(60, 14, 0, 11.5, -1.9, m=M('#7fb860', 0.9)); plan(60, 24, 0, 4.4, -13.9, 90, m=M('#6fa853', 0.9)); feuillage(-3.6, 3.2, -8.6, 2.4, V, 60); feuillage(3.4, 3.4, -9.4, 2.8, V, 70); soleil(48, -36, 4.2, '#fff1d2'); aire(-9, -6, 12, 700, 9, '#ffffff', (0, 6, 4))
     else: planches(texture('weathered_planks' if False else 'oak_veneer_01', '2k', 1.6, projection='BOX', rug=0.62, teinte='#e3b98a')); lumiere('#fff1d2', '#cfe6ff', 0.9); soleil(48, -36, 2.4, '#fff1d2')
 def planches(m, n=4, ep=0.42, l=1.55, y0=-2.7):
-    """une table de lattes de bois, ses pieds dessous"""
+    """une table de lattes laquées, ses pieds dessous"""
     for i in range(n): q = boite(26, l - 0.10, ep, 0.10, 6); poser(q, random.uniform(-1, 1), y0 + l * (i + 0.5), -ep / 2, m=m)
     q = boite(26, 0.36, 1.1, 0.08); poser(q, 0, y0 + 0.7, -ep - 0.6, m=m)
     for x in (-4.3, 4.3): q = boite(1.1, 0.7, 12, 0.10); poser(q, x, y0 + 0.9, -ep - 6.4, 0, 6 if x < 0 else -6, 0, m=m)
     q = boite(8.6, 0.3, 0.6, 0.08); poser(q, 0, y0 + 1.1, -ep - 5.4, m=m)
 def atelier_():
+    en_place(clair=('laiton', '#a9b2bb', 0.25), fonce=('pierre', '#5b6770', '#b9c6cd', 0.5, 0.3))
     prise('atelier', '#ffeccd', 0.35)
     if COUCHE == 'fond':
         mur(M('#6f8f9a', 0.85)); b = texture('oak_veneer_01', '1k', 2.6, teinte='#e8c79a'); q = boite(11.4, 0.2, 7.6, 0.05); poser(q, 0.6, 8.7, 10.6, m=b); F = M('#c9ccd0', 0.25, 0.3, metal=1.0); B = [M(c, 0.4, 0.3) for c in ('#d9583b', '#e2a33a', '#2f7f86', '#8a5a3a')]
@@ -348,6 +356,7 @@ def rayures(c1, c2, n=1.5):
     m = bpy.data.materials.new('ray'); m.use_nodes = True; t = m.node_tree; b = t.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = 0.85; N = t.nodes.new; L = t.links.new; c = N('ShaderNodeTexCoord'); s = N('ShaderNodeSeparateXYZ'); L(c.outputs['Object'], s.inputs[0]); a = N('ShaderNodeMath'); a.operation = 'MULTIPLY'; a.inputs[1].default_value = n; L(s.outputs[0], a.inputs[0]); f = N('ShaderNodeMath'); f.operation = 'FRACT'; L(a.outputs[0], f.inputs[0]); g = N('ShaderNodeMath'); g.operation = 'GREATER_THAN'; g.inputs[1].default_value = 0.5; L(f.outputs[0], g.inputs[0]); x = N('ShaderNodeMix'); x.data_type = 'RGBA'; x.inputs[6].default_value = (*lin(c1), 1); x.inputs[7].default_value = (*lin(c2), 1); L(g.outputs[0], x.inputs[0]); L(x.outputs[2], b.inputs['Base Color']); return m
 def plage():
     """le comptoir de planches d'une paillote : la plage, la mer et les parasols derrière"""
+    en_place(clair=('laque', '#eef5f3'), fonce=('laque', '#eef5f3'))
     prise('plage', '#d6efff', 0.75, net=22.0)
     if COUCHE == 'fond':
         horizon('#1f86dc', '#b9e6f8'); cumulus(-90, 390, 120, 24); cumulus(120, 395, 170, 26, 8); eau(1600, 150, 419, -3.4, '#0a7ab4', '#3fb8dc', 0.05, 0.7, 0.2); eau(1600, 116, 152, -3.2, '#1fb2cf', '#9beef4', 0.08, 0.6, 0.2)

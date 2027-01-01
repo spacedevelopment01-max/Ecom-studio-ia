@@ -33,9 +33,9 @@ export const GENS = [
 export const Maison: React.FC<{x: number; y: number; s?: number; c?: string}> = ({x, y, s = 1, c = '#f1e2c0'}) => (
 	<g transform={`translate(${x} ${y}) scale(${s})`}>
 		<rect x={-140} y={-320} width={280} height={320} fill={c} stroke={INK} strokeWidth={7} />
-		{[[-140, -320, 140, 0], [140, -320, -140, 0], [-140, -160, 140, -160]].map(([a, b, cc, d], i) => <line key={i} x1={a} y1={b} x2={cc} y2={d} stroke="#6b4226" strokeWidth={12} />)}
+		{[[-140, -320, 140, 0], [140, -320, -140, 0], [-140, -160, 140, -160]].map(([a, b, cc, d], i) => <line key={i} x1={a} y1={b} x2={cc} y2={d} stroke="#4a5563" strokeWidth={12} />)}
 		<path d="M -170 -320 L 0 -470 L 170 -320 Z" fill="#6a3a2a" stroke={INK} strokeWidth={7} strokeLinejoin="round" />
-		<rect x={-40} y={-110} width={80} height={110} fill="#6b4226" stroke={INK} strokeWidth={6} />
+		<rect x={-40} y={-110} width={80} height={110} fill="#4a5563" stroke={INK} strokeWidth={6} />
 		<rect x={-110} y={-280} width={60} height={60} fill="#bfe3f2" stroke={INK} strokeWidth={5} /><rect x={50} y={-280} width={60} height={60} fill="#bfe3f2" stroke={INK} strokeWidth={5} />
 	</g>
 );
@@ -49,10 +49,10 @@ export const Ville: React.FC<{id: string; f: number; sol?: number}> = ({id, f, s
 );
 export const Gibet: React.FC<{x: number; y: number; s?: number}> = ({x, y, s = 1}) => (
 	<g transform={`translate(${x} ${y}) scale(${s})`}>
-		<rect x={-260} y={-60} width={520} height={60} fill="#7a5532" stroke={INK} strokeWidth={6} />
-		<rect x={-150} y={-560} width={36} height={500} fill="#6b4226" stroke={INK} strokeWidth={6} />
-		<rect x={-150} y={-560} width={300} height={34} fill="#6b4226" stroke={INK} strokeWidth={6} />
-		<path d="M -114 -470 L -40 -540" stroke="#6b4226" strokeWidth={22} /><path d="M 120 -526 L 120 -400" stroke="#c9a86a" strokeWidth={8} />
+		<rect x={-260} y={-60} width={520} height={60} fill="#6f7c88" stroke={INK} strokeWidth={6} />
+		<rect x={-150} y={-560} width={36} height={500} fill="#4a5563" stroke={INK} strokeWidth={6} />
+		<rect x={-150} y={-560} width={300} height={34} fill="#4a5563" stroke={INK} strokeWidth={6} />
+		<path d="M -114 -470 L -40 -540" stroke="#4a5563" strokeWidth={22} /><path d="M 120 -526 L 120 -400" stroke="#c9a86a" strokeWidth={8} />
 		<ellipse cx={120} cy={-380} rx={26} ry={30} fill="none" stroke="#c9a86a" strokeWidth={8} />
 	</g>
 );

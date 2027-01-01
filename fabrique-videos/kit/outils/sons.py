@@ -30,7 +30,7 @@ for k in range(8):
     i=int(k*0.055*R); t=T(0.05)
     x[i:i+len(t)]+=rng.standard_normal(len(t))*np.exp(-t*90)+np.sin(2*np.pi*110*t)*np.exp(-t*60)
 save('rafale',x,0.8)
-# le tic et le tac du compte à rebours : un petit coup de bois sec (deux modes accordés, attaque nette, queue très courte)
+# le tic et le tac du compte à rebours : un petit coup sec (deux modes accordés, attaque nette, queue très courte)
 def bois(f,d=0.09):
     t=T(d); n=rng.standard_normal(len(t))*np.exp(-t*900)
     return np.sin(2*np.pi*f*t)*np.exp(-t*75)+0.45*np.sin(2*np.pi*f*2.76*t)*np.exp(-t*120)+0.25*n

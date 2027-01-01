@@ -15,6 +15,7 @@ def baguette(x0, x1, y, r, m, z=None):
 
 # ---------- les cinq plateaux, propres ----------
 def ardoise():
+    en_place(clair=('laiton', '#a9b2bb', 0.25), fonce=('laiton', '#a9b2bb', 0.25))
     import numpy as np
     l, h = 1160, 2062; g = 31; F, G, f = _fbm(l, h, 420, g, 6, .55), _fbm(l, h, 90, g + 10, 5, .6), np.random.default_rng(g).normal(0, 1, (h, l)).astype('f4')
     y, x = np.mgrid[0:h, 0:l].astype('f4'); veine = np.asarray(Image.fromarray(np.random.default_rng(g + 3).normal(0, 1, (h // 3 + 1, l)).astype('f4'), 'F').resize((l // 26, h), Image.BICUBIC).resize((l, h), Image.BICUBIC))
@@ -26,13 +27,14 @@ def ardoise():
     barre(-160, SOL + 68, 1240, 2120, 0, 0.46, m('#dda972', 0)); barre(-40, SOL, 1120, SOL + 72, 0, 0.80, m('#eec594', 0), 0.12)
     for x, y, a, c, L in ((150, SOL + 112, 4, '#fbf8f0', 1.7), (330, SOL + 122, -9, '#f3d35a', 1.1), (905, SOL + 115, 6, '#ee8f9c', 1.4)): long(cylindre(0.17, L, 0.05, 48, 0.155), x, y, 0.63, a, 0, M(c, 0.95, bosse=(14, 0.5)))
 def pierre():
+    en_place(clair=('pierre', '#3a3f44', '#c49a55', 0.5, 0.3), fonce=('pierre', '#3a3f44', '#c49a55', 0.5, 0.3))
     import numpy as np
     l, h = 1160, 2062; g = 52; et = lambda pas, gr, ax: np.asarray(Image.fromarray(np.random.default_rng(gr).random((h // pas + 2, l // (pas * ax) + 2)).astype('f4') - .5, 'F').resize((l, h), Image.BICUBIC))   # des bancs couchés, plus longs que hauts
-    A, B, C, D = _fbm(l, h, 620, g, 5, .5), et(46, g + 1, 9), et(13, g + 2, 12), et(5, g + 3, 9); w = np.roll(B, 0, 0) * 1.0 + C * .7 + D * .35 + A * .8; f = np.random.default_rng(g + 4).normal(0, 1, (h, l)).astype('f4')
-    c = np.array([226, 210, 182], 'f4')[None, None] * (1 + w * .085 + f * .010)[..., None]; c += np.clip(A * 60, -12, 14)[..., None] * np.array([1.0, .86, .62], 'f4')
-    q = et(7, g + 7, 4) + et(4, g + 8, 3) * .8 + C * .5; k = np.clip((q - .56) * 9, 0, 1) * np.clip(.5 + B * 2.2, 0, 1); o = np.clip(np.roll(np.roll(k, -2, 0), -1, 1) - k, 0, 1)   # les petits trous du travertin, et leur bord éclairé
+    A, B, C, D = _fbm(l, h, 620, g, 5, .5), et(46, g + 1, 9), et(13, g + 2, 12), et(5, g + 3, 9); w = B * .30 + C * .22 + D * .12 + A * 1.5; f = np.random.default_rng(g + 4).normal(0, 1, (h, l)).astype('f4')
+    c = np.array([214, 214, 212], 'f4')[None, None] * (1 + w * .085 + f * .010)[..., None]; c += np.clip(A * 60, -12, 14)[..., None] * np.array([.62, .80, 1.0], 'f4')
+    q = et(7, g + 7, 1) + et(4, g + 8, 1) * .8; k = np.clip((q - .66) * 9, 0, 1) * np.clip(.5 + A * 2.2, 0, 1); o = np.clip(np.roll(np.roll(k, -2, 0), -1, 1) - k, 0, 1)   # les petits trous du travertin, et leur bord éclairé
     c = c * (1 - .42 * k - 0 * o)[..., None] + 26 * o[..., None]; f_ = RESERVE / 'feuilles' / 'arene_pierre.png'; f_.parent.mkdir(parents=True, exist_ok=True); Image.fromarray(np.clip(c, 0, 255).astype('u1')).save(f_)
-    plan(11.6, 20.62, 0, 0, 0, m=matiere_image(f_, 0.42, 0.06, 500)); lai = M('#c79a4a', 0.26, metal=1.0)
+    plan(11.6, 20.62, 0, 0, 0, m=matiere_image(f_, 0.42, 0.06, 500)); lai = M('#7f8a95', 0.30, metal=1.0)
     for a, l_ in ((26, 7), (40, 2.4)):
         for x0, y0, x1, y1 in ((a, -200, a + l_, SOL + 30), (1080 - a - l_, -200, 1080 - a, SOL + 30)): barre(x0, y0, x1, y1, -0.02, 0.05, lai, 0.012)
     barre(-160, SOL, 1240, SOL + 58, 0, 0.62, lai, 0.16); barre(-160, SOL + 58, 1240, 2120, 0, 0.34, bois('smoked_walnut_veneer', '#b98f6c', 0.5, 0.34), 0.05)
@@ -60,6 +62,7 @@ def givre():
     neige(); gl = matiere('glace', '#cfe6f7', 0.08, 1.0, sousp=0.2, transmission=0.55)
     for x, y, a, e in ((92, SOL + 62, 18, .62), (166, SOL + 92, -24, .50), (978, SOL + 68, -14, .60), (906, SOL + 106, 31, .46)): X, Y = P(x, y); poser(boite(e, e, e, 0.10, 6), X, Y, .70, 14, 10, a, m=gl)
 def farine():
+    en_place(clair=('pierre', '#6f979c', '#d7e6e4', 0.5, 0.17), ash_veneer=('pierre', '#f1eee8', '#a9a7a4', 0.6, 0.5))
     m = bois('oak_veneer_03', '#d9a673', 0.40, 0.50, 90, 0.7); regler(m, 1.12, 0.92); plan(20, 34, 0, 0, 0, m=m)
     r = 0.62; hetre = bois('ash_veneer', '#f0c590', 0.5, 0.36, 90); baguette(118, 962, SOL + 62, r, hetre)
     for s in (-1, 1): prof = [(0.0, 0.0), (0.18, 0.0), (0.20, 0.10), (0.20, 0.34), (0.31, 0.62), (0.33, 1.10), (0.27, 1.62), (0.14, 1.80), (0.0, 1.82)]; o = tourner(prof, 96); X, Y = P(540 + s * 422, SOL + 62); poser(o, X, Y, r, 0, 90 * s, 0, m=M('#c8483a', 0.30, 0.7))

@@ -1,5 +1,5 @@
 // Famille B : les billes et les orbites, en vraies billes (laque, perle, acier, laiton) sur de vrais plateaux : planétaire de laiton, planche creusée,
-// tapis de billard, berceau de Newton, serpent de bois, automate jongleur, bassin de poissons.
+// tapis de billard, berceau de Newton, serpent de perles, automate jongleur, bassin de poissons.
 import {CX, CY, H, L, TAU, borne, doux, entier, entre, hasard, mod, parmi, signe, triangle, type Motif} from './outils';
 import {anneau, billes, chemin, clou, cumul, cuvette, degrade, ETAGERE, feuilleNeuve, fil, nuance, ombre, ombreEtagere, PEINTURES, piece, poser, rainure, rectangle, rond, roue, roulante, tige, type Boule, type C, type P2} from './matieres';
 import {peau, rouler, type Peau} from '../peintre';
@@ -82,7 +82,7 @@ const billardTournant: Motif = {
 		if (change < 1) { c.drawImage(peint(n - 1, Math.floor(T / PAS)), 0, 0); feuilleNeuve(c, change); if (u > 0.55) { const x0 = (1 - change) * 1120 + 46; c.save(); c.beginPath(); c.rect(x0, 0, L, H); c.clip(); c.drawImage(peint(n, faits), 0, 0); trait(c, debut + faits * PAS, t); c.restore(); } }
 		else { c.drawImage(peint(n, faits), 0, 0); trait(c, debut + faits * PAS, t); }
 		const a = ang(t), e = 30, co = Math.cos(a), si = Math.sin(a), P = (x: number, y: number): P2 => [CX + x * co - y * si, CY + x * si + y * co], W = p.w / 2, B = p.hb / 2;
-		for (const [x, y, l, h] of [[0, -B - e / 2, p.w + 2 * e, e], [0, B + e / 2, p.w + 2 * e, e], [-W - e / 2, 0, e, p.hb], [W + e / 2, 0, e, p.hb]]) { const [X, Y] = P(x, y); piece(c, rectangle(X, Y, l, h, 3, a), '#c08650', {ep: 14, haut: 2, genre: 'bois', arete: 3, force: 0.4}); }
+		for (const [x, y, l, h] of [[0, -B - e / 2, p.w + 2 * e, e], [0, B + e / 2, p.w + 2 * e, e], [-W - e / 2, 0, e, p.hb], [W + e / 2, 0, e, p.hb]]) { const [X, Y] = P(x, y); piece(c, rectangle(X, Y, l, h, 3, a), '#ece6da', {ep: 14, haut: 2, genre: 'laque', arete: 3, force: 0.4}); }
 		for (const [x, y] of [[-W - e / 2, -B - e / 2], [W + e / 2, -B - e / 2], [-W - e / 2, B + e / 2], [W + e / 2, B + e / 2]]) { const [X, Y] = P(x, y); poser(c, 'laiton', LAITON, X, Y, 6); }
 		billes(c, p.billes.map((b: any) => { const [x, y] = pos(b, t); return [x, y, p.rayon, b.coul, 0] as Boule; }), 'laque', 0.5);
 	},
@@ -101,15 +101,15 @@ const berceauDeNewton: Motif = {
 			c.strokeStyle = 'rgba(60,38,30,.55)'; c.lineWidth = 2; c.beginPath(); for (let i = 0; i < b.n; i++) { const [x, y] = pos(i); c.moveTo(px(i) + 14, b.y - 18); c.lineTo(x, y); } c.stroke();
 			const Q = Array.from({length: b.n}, (_, i) => pos(i)); for (const [x, y] of Q) ombre(c, x, y, b.rb, 50, 0.42); for (const [x, y] of Q) { poser(c, p.metal, p.metal === 'acier' ? '#dfe3ea' : LAITON, x, y, b.rb); poser(c, p.metal, '#c9ccd2', x, y - b.rb - 1, 5); }
 			c.strokeStyle = 'rgba(250,248,244,.9)'; c.lineWidth = 2.2; c.beginPath(); for (let i = 0; i < b.n; i++) { const [x, y] = pos(i); c.moveTo(px(i) - 14, b.y + 8); c.lineTo(x, y - b.rb); } c.stroke();
-			const socle = rectangle(b.x, bas + 14, d - g + 96, 40, 7); piece(c, socle, '#5a3a28', {ep: 5, haut: 0, genre: 'bois', force: 0.2}); for (const x of [g - 14, d - 14]) tige(c, x, b.y + 8, x, bas + 2, e * 1.5, p.metal, '#c9ccd2', 40, 0.2); tige(c, g - 14 - e, b.y + 8, d - 14 + e, b.y + 8, e * 1.5, p.metal, '#c9ccd2', 40, 0.2); for (const x of [g - 14, d - 14]) poser(c, p.metal, '#c9ccd2', x, b.y + 8, e * 2);
+			const socle = rectangle(b.x, bas + 14, d - g + 96, 40, 7); piece(c, socle, '#2b333b', {ep: 5, haut: 0, genre: 'laque', force: 0.2}); for (const x of [g - 14, d - 14]) tige(c, x, b.y + 8, x, bas + 2, e * 1.5, p.metal, '#c9ccd2', 40, 0.2); tige(c, g - 14 - e, b.y + 8, d - 14 + e, b.y + 8, e * 1.5, p.metal, '#c9ccd2', 40, 0.2); for (const x of [g - 14, d - 14]) poser(c, p.metal, '#c9ccd2', x, b.y + 8, e * 2);
 		}
 	},
 };
 
-/* ---------- 7. Le serpent de perles de bois ---------- */
+/* ---------- 7. Le serpent de perles ---------- */
 const nb3 = (r: () => number) => entier(r, 22, 28);
 const serpentDeBilles: Motif = {
-	id: 'serpent-de-billes', nom: 'Le serpent de bois', sol: ['nuit', 'prune', 'lin', 'billard'],
+	id: 'serpent-de-billes', nom: 'Le serpent de perles', sol: ['nuit', 'prune', 'lin', 'billard'],
 	reglages: (r) => { const [a, b] = parmi(r, [[3, 2], [2, 3], [4, 3], [3, 4], [1, 2], [3, 1]]); return {a, b, Ax: entre(r, 370, 400), Ay: entre(r, 320, 345), d0: entre(r, 0, TAU), dd: entre(r, 0.03, 0.06) * signe(r), v: entre(r, 210, 280), N: nb3(r), nb: parmi(r, [2, 2, 3]), pals: PEINTURES.slice().sort(() => r() - 0.5), raies: entier(r, 2, 4), ondule: entre(r, 8, 14)}; },
 	dessiner: (c, t, p) => {
 		// la piste, mesurée : les perles gardent leur écart quand elle tourne
@@ -150,11 +150,11 @@ const danseDesBilles: Motif = {
 const placeDe = (p: any, a: number): P2 => { if (p.cercle) { const an = -Math.PI / 2 + (a * TAU) / p.N; return [CX + p.R * Math.cos(an), CY + p.R * Math.sin(an)]; } return [CX + ((a % p.cols) - (p.cols - 1) / 2) * p.esp, CY + (Math.floor(a / p.cols) - (p.rows - 1) / 2) * p.esp]; };
 
 /* ---------- 9. La fontaine de perles ---------- */
-const caisse = (c: C, x0: number, x1: number, haut: number, bas: number, coul: string) => { const n = 3, h = (bas - haut) / n; for (let k = 0; k < n; k++) piece(c, rectangle((x0 + x1) / 2, haut + h * (k + 0.5), x1 - x0, h - 3, 5), nuance(coul, k % 2 ? -0.05 : 0.05), {ep: 5, haut: 3, genre: 'bois', force: k === n - 1 ? 0.3 : 0.12}); for (const x of [x0 + 26, x1 - 26]) { piece(c, rectangle(x, (haut + bas) / 2, 30, bas - haut + 6, 4), nuance(coul, -0.14), {ep: 6, haut: 4, genre: 'bois', force: 0.3}); for (let k = 0; k < n; k++) poser(c, 'acier', '#c9ccd2', x, haut + h * (k + 0.5), 5); } };
+const caisse = (c: C, x0: number, x1: number, haut: number, bas: number, coul: string) => { const n = 3, h = (bas - haut) / n; for (let k = 0; k < n; k++) piece(c, rectangle((x0 + x1) / 2, haut + h * (k + 0.5), x1 - x0, h - 3, 5), nuance(coul, k % 2 ? -0.05 : 0.05), {ep: 5, haut: 3, genre: 'laque', force: k === n - 1 ? 0.3 : 0.12}); for (const x of [x0 + 26, x1 - 26]) { piece(c, rectangle(x, (haut + bas) / 2, 30, bas - haut + 6, 4), nuance(coul, -0.14), {ep: 6, haut: 4, genre: 'laque', force: 0.3}); for (let k = 0; k < n; k++) poser(c, 'acier', '#c9ccd2', x, haut + h * (k + 0.5), 5); } };
 const fontaine: Motif = {
 	id: 'fontaine', nom: 'La fontaine de perles', sol: ['bleu', 'ocre'],
-	reglages: (r) => { const nj = parmi(r, [1, 2, 3]), g = 1350, haut = entre(r, 640, 690), pal = melange(r, tire(r)), base = nj === 1 ? [{x: CX, a: 0}] : nj === 2 ? (r() < 0.5 ? [{x: CX - 230, a: 0.17}, {x: CX + 230, a: -0.17}] : [{x: CX - 110, a: -0.12}, {x: CX + 110, a: 0.12}]) : [{x: CX, a: 0}, {x: CX - 320, a: 0.2}, {x: CX + 320, a: -0.2}]; return {jets: base.map((j, i) => { const prof = entre(r, 0.08, 0.16); return {...j, V: Math.sqrt(2 * g * haut * (i ? entre(r, 0.72, 0.88) : 1)) / (1 + prof), taux: nj === 1 ? 120 : 90 / nj + 20, ecart: nj === 1 ? entre(r, 0.12, 0.17) : entre(r, 0.05, 0.08), prof, Pp: entre(r, 2.4, 4.5), ph: entre(r, 0, TAU), bal: entre(r, 0.02, 0.06), dec: i * 3}; }), g, pal, taille: entre(r, 13, 16), lot: [Array.from({length: 150}, () => [entre(r, 70, 1010), entre(r, 0, 30), Math.floor(r() * 8)])][0], caisse: parmi(r, ['#c98a55', '#a86a42', '#e2b27c'])}; },
-	fixe: (c, p) => { ombreEtagere(c, CX, 1010, 0.5); piece(c, rectangle(CX, 772, 984, 40, 6), nuance(p.caisse, -0.5), {ep: 0, genre: 'bois', force: 0, arete: 0}); },
+	reglages: (r) => { const nj = parmi(r, [1, 2, 3]), g = 1350, haut = entre(r, 640, 690), pal = melange(r, tire(r)), base = nj === 1 ? [{x: CX, a: 0}] : nj === 2 ? (r() < 0.5 ? [{x: CX - 230, a: 0.17}, {x: CX + 230, a: -0.17}] : [{x: CX - 110, a: -0.12}, {x: CX + 110, a: 0.12}]) : [{x: CX, a: 0}, {x: CX - 320, a: 0.2}, {x: CX + 320, a: -0.2}]; return {jets: base.map((j, i) => { const prof = entre(r, 0.08, 0.16); return {...j, V: Math.sqrt(2 * g * haut * (i ? entre(r, 0.72, 0.88) : 1)) / (1 + prof), taux: nj === 1 ? 120 : 90 / nj + 20, ecart: nj === 1 ? entre(r, 0.12, 0.17) : entre(r, 0.05, 0.08), prof, Pp: entre(r, 2.4, 4.5), ph: entre(r, 0, TAU), bal: entre(r, 0.02, 0.06), dec: i * 3}; }), g, pal, taille: entre(r, 13, 16), lot: [Array.from({length: 150}, () => [entre(r, 70, 1010), entre(r, 0, 30), Math.floor(r() * 8)])][0], caisse: parmi(r, ['#ece6da', '#2f6f6a', '#e2b27c'])}; },
+	fixe: (c, p) => { ombreEtagere(c, CX, 1010, 0.5); piece(c, rectangle(CX, 772, 984, 40, 6), nuance(p.caisse, -0.5), {ep: 0, genre: 'laque', force: 0, arete: 0}); },
 	dessiner: (c, t, p) => {
 		const g = p.g, B: Boule[] = [], sol = 800;
 		for (const [J, jet] of (p.jets as any[]).entries()) {
@@ -167,12 +167,12 @@ const fontaine: Motif = {
 	},
 };
 
-/* ---------- 10. Le jongleur : un automate de bois et de laiton ---------- */
+/* ---------- 10. Le jongleur : un automate laqué et de laiton ---------- */
 // des figures de jonglage valides (notation « siteswap » : la hauteur de chaque lancer, en temps)
 const FIGURES = [[3], [4], [5], [5], [4, 4, 1], [5, 3, 1], [5, 3, 4], [7, 4, 1], [6, 4, 5], [5, 5, 0, 5, 0]];
 const jongleur: Motif = {
 	id: 'jongleur', nom: "L'automate jongleur", sol: ['ocre', 'bleu'],
-	reglages: (r) => { const deux = r() < 0.3, pal = melange(r, tire(r)); return {pal, js: (deux ? [CX - 262, CX + 262] : [CX]).map((x) => { const fig = parmi(r, FIGURES), smax = Math.max(...fig), n = fig.reduce((a, b) => a + b, 0) / fig.length, b = smax >= 6 ? entre(r, 0.22, 0.26) : entre(r, 0.28, 0.33), d = entre(r, 0.45, 0.6), haut = deux ? 480 : 560, Tf = (smax - d) * b; return {x, fig, smax, n, b, d, g: (8 * haut) / (Tf * Tf), ecart: deux ? entre(r, 96, 108) : entre(r, 205, 235), off: entre(r, 0, 5), rb: deux ? 25 : 34}; }), yMain: 672, bois: parmi(r, ['#c98a55', '#a86a42', '#8f4a3a'])}; },
+	reglages: (r) => { const deux = r() < 0.3, pal = melange(r, tire(r)); return {pal, js: (deux ? [CX - 262, CX + 262] : [CX]).map((x) => { const fig = parmi(r, FIGURES), smax = Math.max(...fig), n = fig.reduce((a, b) => a + b, 0) / fig.length, b = smax >= 6 ? entre(r, 0.22, 0.26) : entre(r, 0.28, 0.33), d = entre(r, 0.45, 0.6), haut = deux ? 480 : 560, Tf = (smax - d) * b; return {x, fig, smax, n, b, d, g: (8 * haut) / (Tf * Tf), ecart: deux ? entre(r, 96, 108) : entre(r, 205, 235), off: entre(r, 0, 5), rb: deux ? 25 : 34}; }), yMain: 672, caisse_: parmi(r, ['#ece6da', '#2f6f6a', '#8c3350'])}; },
 	dessiner: (c, t, p) => {
 		for (const J of p.js) {
 			const T0 = t + 60 + J.off, b = J.b, d = J.d, fig = J.fig as number[], len = fig.length, jMax = Math.floor(T0 / b) + 2, ids = new Int32Array(jMax + 1).fill(-1), arrive = new Int32Array(jMax + J.smax + 2).fill(-1); let neuve = 0; for (let j = 0; j <= jMax; j++) { const s = fig[j % len]; if (!s) continue; const id = arrive[j] >= 0 ? arrive[j] : neuve++; ids[j] = id; arrive[j + s] = id; }
@@ -189,7 +189,7 @@ const jongleur: Motif = {
 			for (const [x, y, co] of Q) if (dansCuvette(y)) poser(c, 'laque', co, x, y, J.rb);
 			for (const m of [0, 1]) { const [x, y] = main(m, T0); coupe(x, y, true); }
 			for (const [x, y, co] of Q) if (!dansCuvette(y)) poser(c, 'laque', co, x, y, J.rb);
-			piece(c, boite, p.bois, {ep: 8, haut: 2, genre: 'bois', force: 0.25}); piece(c, rectangle(J.x, haut + 6, demi * 2 + 26, 22, 6), nuance(p.bois, -0.12), {ep: 5, haut: 4, genre: 'bois', force: 0.3});
+			piece(c, boite, p.caisse_, {ep: 8, haut: 2, genre: 'laque', force: 0.25}); piece(c, rectangle(J.x, haut + 6, demi * 2 + 26, 22, 6), nuance(p.caisse_, -0.12), {ep: 5, haut: 4, genre: 'laque', force: 0.3});
 			for (const m of [-1, 1]) piece(c, roue(J.x + m * demi * 0.46, haut + 66, 34, 14, 4.86, m * T0 * 1.6 + (m > 0 ? 0 : Math.PI / 14), 0, 7), LAITON, {ep: 5, haut: 3, genre: 'metal', arete: 1.6}); piece(c, roue(J.x, haut + 66, 34 * 0.99, 14, 4.86, -T0 * 1.6, 0, 7), LAITON, {ep: 5, haut: 3, genre: 'metal', arete: 1.6});
 		}
 	},
@@ -210,7 +210,7 @@ const atome: Motif = {
 		for (const [x, y, , r] of E) ombre(c, x, y, r, 74, 0.34); ombre(c, CX, Y0, 100, 60, 0.4); for (const [x, y, z, r, k] of E) if (z < 0) poser(c, 'laque', k, x, y, r);
 		const a1 = t * 0.6, a2 = t * 0.37, N: [number, number, number, string][] = []; for (let k = 0; k < p.nN; k++) { const y = 1 - (2 * (k + 0.5)) / p.nN, rr = Math.sqrt(1 - y * y), ph = k * 2.39996; let x = rr * Math.cos(ph), z = rr * Math.sin(ph); [x, z] = [x * Math.cos(a1) - z * Math.sin(a1), x * Math.sin(a1) + z * Math.cos(a1)]; N.push([x * p.Rn, (y * Math.cos(a2) - z * Math.sin(a2)) * p.Rn, y * Math.sin(a2) + z * Math.cos(a2), p.sorte[k] ? p.cP : p.cN]); } N.sort((u, v) => u[2] - v[2]); for (const [x, y, z, k] of N) { ombre(c, CX + x, Y0 + y, 34, 0, 0.35); poser(c, 'laque', k, CX + x, Y0 + y, 36 * (1 + 0.08 * z)); }
 		for (const o of p.orbites) cercle(demi(o, true), 1.05); for (const [x, y, z, r, k] of E) if (z >= 0) poser(c, 'laque', k, x, y, r);
-		piece(c, rectangle(CX, ETAGERE - 6, 250, 34, 8), '#5a3a28', {ep: 6, haut: 2, genre: 'bois', force: 0.25});
+		piece(c, rectangle(CX, ETAGERE - 6, 250, 34, 8), '#2b333b', {ep: 6, haut: 2, genre: 'laque', force: 0.25});
 	},
 };
 

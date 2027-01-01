@@ -1,15 +1,15 @@
 # 🏁 La course éliminatoire (`course`)
 
-Un petit stade en bois fait main, vu de dessus : 8 à 20 billes laquées aux couleurs de pays (ou d'équipes), un mur de
+Un petit stade de marbre, vu de dessus : 8 à 20 billes laquées aux couleurs de pays (ou d'équipes), un mur de
 blocs émaillés qui s'écaillent sous les chocs et cèdent un par un. Une bille qui passe par un trou est éliminée ; son nom
 est barré à la craie sur l'ardoise « Encore en course », ses supporters tombent de leur banc ; la dernière bille gagne.
 **Sans voix, rien à payer.** Les gens choisissent leur pays dès la première seconde et restent jusqu'au bout pour savoir
 s'il gagne.
 
 ## Ce qu'on voit (tout est déjà dans `<Course />`, rien à ajouter)
-- **Le stade** : gradins de chêne, rigole de noyer, et un sol parmi cinq selon le tirage (sable ratissé, feutre bleu, terre
-  battue, herbe tondue en cercles, velours prune), avec sa couleur de gradins et de plaques : deux courses ne se ressemblent pas.
-- **Les supporters** : des pions de bois aux couleurs de chaque équipe ; ils sautent, tombent quand leur bille sort, et tout
+- **Le stade** : gradins de marbre blanc, rigole de marbre noir, et un sol parmi cinq selon le tirage (sable ratissé, résine bleue, terre
+  battue, herbe tondue en cercles, marbre prune), avec sa couleur de gradins et de plaques : deux courses ne se ressemblent pas.
+- **Les supporters** : des pions laqués aux couleurs de chaque équipe ; ils sautent, tombent quand leur bille sort, et tout
   le stade passe aux couleurs du vainqueur à la fin.
 - **Les traces** : les billes marquent le sol, l'émail tombe en miettes, les éliminées restent dans la rigole autour de l'arène.
 - **La fin** : la bille du vainqueur au milieu, dans un laurier doré, avec sa couronne, et son nom sur une banderole.

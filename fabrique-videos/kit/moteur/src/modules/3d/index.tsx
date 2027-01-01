@@ -207,7 +207,7 @@ export const Maison: React.FC<{p: V3; rot?: number; l?: number; w?: number; h?: 
 		<group position={[0, h, 0]}><Toit l={l + 0.6} w={w + 0.8} h={2.4} c="#c4492f" /></group>
 		{[-0.85, 0.85].map((k) => [0.5].map((u) => <Boite key={k + '' + u} p={[k * l * 0.3, h * 0.55, w / 2 + 0.03]} d={[1.0, 1.2, 0.08]} c="#2c3e50" rug={0.3} />))}
 		{[-0.85, 0.85].map((k) => [-1, 1].map((s) => <Boite key={k + '' + s} p={[k * l * 0.3 + s * 0.75, h * 0.55, w / 2 + 0.06]} d={[0.45, 1.25, 0.08]} c={volets} />))}
-		<Boite p={[0, 1.05, w / 2 + 0.04]} d={[1.1, 2.1, 0.08]} c="#7a4a2e" />
+		<Boite p={[0, 1.05, w / 2 + 0.04]} d={[1.1, 2.1, 0.08]} c="#31506b" />
 		<Boite p={[l * 0.28, h + 2.0, -w * 0.15]} d={[0.6, 1.6, 0.6]} c="#d9cdbb" />
 	</group>
 );

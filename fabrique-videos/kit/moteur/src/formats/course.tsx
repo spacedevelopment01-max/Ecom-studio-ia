@@ -1,6 +1,6 @@
 // La course éliminatoire (style course). Tout est calculé par outils/physique/course.py : medias/course.json (les
 // équipes, le mur, les éliminations, le vainqueur) et medias/course.bin (la position de chaque bille, 60 fois par
-// seconde). Ici on dessine : un petit stade en bois vu d'en haut (atelier3d/stade.py), un mur de blocs émaillés qui
+// seconde). Ici on dessine : un petit stade de marbre vu d'en haut (atelier3d/stade.py), un mur de blocs émaillés qui
 // s'écaillent puis cèdent, des billes laquées aux couleurs des drapeaux (des bandes, jamais de logo), les supporters qui
 // tombent avec leur pays, l'ardoise « Encore en course », la rigole où restent les éliminées, et le vainqueur que la
 // physique a désigné. Aucune lueur : ce qui attire l'œil, ce sont les objets.
@@ -70,7 +70,7 @@ export const couleurVive = (e: {bandes: string[]}) => [...e.bandes].sort((a, b) 
 /** la bille d'une équipe : son drapeau en fait le tour, presque de face, pour que chaque bande se voie (on doit reconnaître son pays d'un coup d'œil) */
 const boule = (e: Equipe, R: number) => faceBille(e.nom, R, (g, T) => dessinerDrapeau(g, e, 0, 0, T * 1.42), 0.07, -0.1);
 
-/* ---------- les supporters : des pions de bois, assis par petits groupes (les nombres sont ceux de atelier3d/stade.py) ---------- */
+/* ---------- les supporters : des pions laqués, assis par petits groupes (les nombres sont ceux de atelier3d/stade.py) ---------- */
 const HAUT = 16, R0 = 5.05, PAS = 0.62, Z0 = 0.30, MONTE = 0.26, RANGS = 10, ALLEES = 14, CASE = 130;
 type Place = {x: number; y: number; k: number; vue: number; eq: number; col: string; ph: number; r: number; vif: boolean};
 const asseoir = (S: SceneCourse, vives: string[]): Place[] => {
@@ -130,7 +130,7 @@ const eclat = (g: Pinceau, x: number, y: number, a: number, s: number, m: number
 	g.rotate(a); const e = 1 + haut * 0.7; g.scale(e, e); const f = (d: number) => { g.beginPath(); g.moveTo(-s / 2 + d, -s * 0.3 + d); g.lineTo(s * 0.18 + d, -s / 2 + d); g.lineTo(s / 2 + d, s * 0.08 + d); g.lineTo(-s * 0.08 + d, s / 2 + d); g.closePath(); g.fill(); };
 	g.fillStyle = m % 3 === 2 ? '#7c1d18' : '#8f2a20'; f(1.6); g.fillStyle = m % 3 === 0 ? '#f6eedd' : m % 3 === 1 ? '#ffc84a' : '#cf3a30'; f(0); g.restore();
 };
-/** le socle d'un bloc parti : des bandes rouges et crème peintes sur le bois, la sortie que tout le monde redoute */
+/** le socle d'un bloc parti : des bandes rouges et crème peintes sur la pierre, la sortie que tout le monde redoute */
 const danger = (r1: number, r2: number, da: number) => {
 	const cle = `danger|${r1}|${r2}|${da}`, deja = BLOCS.get(cle); if (deja) return deja; const h = 2 * Math.sin(da) * r2 + 8, l = r2 - r1 + 8, c = toile(l * RB, h * RB), g = c.getContext('2d')!; g.scale(RB, RB); g.translate(4 - r1, h / 2); g.beginPath(); g.arc(0, 0, r2 - 2, -da, da); g.arc(0, 0, r1 + 2, da, -da, true); g.closePath(); g.save(); g.clip();
 	g.fillStyle = '#e9ddc4'; g.fillRect(r1, -h, l, 2 * h); g.fillStyle = '#c62b2b'; for (let y = -h; y < 2 * h; y += 20) { g.beginPath(); g.moveTo(r1 - 4, y); g.lineTo(r2 + 4, y - 38); g.lineTo(r2 + 4, y - 28); g.lineTo(r1 - 4, y + 10); g.fill(); } for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(92,58,34,${0.25 + 0.5 * hasard(i)})`; g.fillRect(r1 + l * hasard(i * 3), (hasard(i * 7) - 0.5) * h, 1 + 5 * hasard(i * 5), 1.2); }
@@ -296,7 +296,7 @@ export const Course: React.FC<{accroche?: string; accent?: number; regle?: strin
 		return {z: z < 1.0005 ? 1 : z, kF, kZ, camX: x0 - (dx > 0 ? libre * (1 - Math.exp(-dx / libre)) : dx), camY: cy - 4 * kF - (m[1] - cy) * suit + sy};
 	})();
 	useLayoutEffect(() => { const c = cv.current; if (!c || !bon) return; const g = c.getContext('2d', {alpha: false})!; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; dessin(g); });
-	if (!S || !D || !bon) return <AbsoluteFill style={{background: '#c99a63'}}><canvas ref={cv} width={1080} height={1920} /></AbsoluteFill>;
+	if (!S || !D || !bon) return <AbsoluteFill style={{background: '#cfd3d6'}}><canvas ref={cv} width={1080} height={1920} /></AbsoluteFill>;
 
 	const {n, cx, cy, pos, temps} = D, {camX, camY, z, kF} = camera, fini = t >= S.tv, dF = t - S.tv, nS = temps.filter((x) => x <= t).length, dE = nS ? t - temps[nS - 1] : 99, iDernier = nS ? D.sorties[nS - 1].i : -1, restants = n - nS, R = S.rayon, rMur = S.ra + S.ep, vivant = (i: number) => S.elim[i] === null || (S.elim[i] as number) > t;
 	// l'ardoise : les noms restent à leur place, celui qui sort est barré d'un trait de craie rouge
@@ -318,7 +318,7 @@ export const Course: React.FC<{accroche?: string; accent?: number; regle?: strin
 	const graineE = graineVisible ? email([[typo(`Course calculée par la physique · tirage n° ${S.graine}`), '#fff4dc']], {taille: 25, fond: '#4a3324', large: 900, marge: [30, 7], vis: false}) : null;
 	const pE = ressort(t, dE < 90 ? t - dE : 0, 220, 13) * (1 - file((dE - delai + 0.2) / 0.2));
 	return (
-		<AbsoluteFill style={{background: '#c99a63'}}>
+		<AbsoluteFill style={{background: '#cfd3d6'}}>
 			<canvas ref={cv} width={1080} height={1920} style={{position: 'absolute', left: 0, top: 0, width: 1080, height: 1920}} />
 			{!fini && kF < 1 && (
 				<div data-decor="" style={{position: 'absolute', left: 8, top: YA, width: 292, height: HA + 24, transform: kF ? `translateX(${(-340 * file(kF)).toFixed(1)}px) rotate(${(-5 * kF).toFixed(2)}deg)` : undefined}}>

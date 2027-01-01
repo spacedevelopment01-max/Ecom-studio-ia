@@ -5,7 +5,7 @@ import {borne, hasard, toile} from './physique';
 export type Pinceau = CanvasRenderingContext2D;
 /** ce qui est peint sur la boule : un carré de côté 2·T, centré sur (0, 0) */
 export type Motif = (g: Pinceau, T: number) => void;
-export type MatiereBille = 'laque' | 'verre' | 'acier' | 'bois';
+export type MatiereBille = 'laque' | 'verre' | 'acier' | 'mat';
 const FACES = new Map<string, HTMLCanvasElement>(), JOURS = new Map<string, HTMLCanvasElement>();
 const garder = (M: Map<string, HTMLCanvasElement>, k: string, c: HTMLCanvasElement) => { if (M.size > 400) M.delete(M.keys().next().value as string); M.set(k, c); return c; };
 const lisse = (a: number, b: number, x: number) => { const u = borne((x - a) / (b - a)); return u * u * (3 - 2 * u); };
@@ -32,7 +32,7 @@ export const faceBille = (cle: string, R: number, motif: Motif, penche = 0.26, v
 /** la lumière d'une boule, à poser par-dessus sa face : l'ombre propre, le reflet de la fenêtre, le jour renvoyé par le sol */
 export const jourBille = (R: number, matiere: MatiereBille = 'laque'): HTMLCanvasElement => {
 	const k = `${matiere}|${R}`, deja = JOURS.get(k); if (deja) return deja;
-	const n = 2 * R + 4, c = toile(n), x = c.getContext('2d')!, D = x.createImageData(n, n), p = D.data, [lx, ly, lz] = [-0.47, -0.58, 0.665], [hx, hy] = [-0.27, -0.335], mat = matiere === 'bois', verre = matiere === 'verre';
+	const n = 2 * R + 4, c = toile(n), x = c.getContext('2d')!, D = x.createImageData(n, n), p = D.data, [lx, ly, lz] = [-0.47, -0.58, 0.665], [hx, hy] = [-0.27, -0.335], mat = matiere === 'mat', verre = matiere === 'verre';
 	for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
 		const a = (i - n / 2 + 0.5) / R, o = (j - n / 2 + 0.5) / R, d = Math.hypot(a, o); if (d > 1 + 1 / R) continue;
 		const z = Math.sqrt(Math.max(0, 1 - Math.min(1, d * d))), jour = Math.max(0, a * lx + o * ly + z * lz), sol = Math.max(0, a * 0.5 + o * 0.62 - z * 0.1);

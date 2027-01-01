@@ -45,13 +45,13 @@ const choisir = (palette?: string, numero?: number): [string, string, string, st
 	return choisi('palette', PALETTES_EMOJIS, palette || ORDRE[((numero || 1) - 1) % ORDRE.length], 'braise');
 };
 
-/** les couleurs du théâtre d'une manche : le rideau, le parquet, les socles */
-const scene = (palette?: string, numero?: number): Jeu & {bois: string; rideau: string} => {
+/** les couleurs du théâtre d'une manche : le rideau, la scène, les socles */
+const scene = (palette?: string, numero?: number): Jeu & {scene: string; rideau: string} => {
 	const [a, b, c, encre] = choisir(palette, numero), J = couleursJeu(palette || 'violet', true), jaune = (v: string) => { const [, C, H] = lch(v), d = ((H * 180) / Math.PI + 360) % 360; return C > 0.06 && d > 62 && d < 118; }, base = [a, b, c].find((v) => lch(v)[1] > 0.05 && !jaune(v)) || a;   // un jaune assombri vire au kaki : jamais pour un rideau
-	return {...J, mur: ton(base, 0.5, 1.15), forme: ton(base, 0.6, 1.1), sol: ton(base, 0.4, 1.1), rideau: ton(base, 0.5, 1.08), bois: '#a87146', encre: ton(encre, Math.min(0.26, lch(encre)[0]), 1)};
+	return {...J, mur: ton(base, 0.5, 1.15), forme: ton(base, 0.6, 1.1), sol: ton(base, 0.4, 1.1), rideau: ton(base, 0.5, 1.08), scene: '#d8cfc0', encre: ton(encre, Math.min(0.26, lch(encre)[0]), 1)};
 };
-/** le fond : un théâtre, son rideau de velours et son parquet */
-export const FondEmojis: React.FC<{palette?: string; numero?: number; centreY?: number}> = ({palette, numero}) => { const S = scene(palette, numero); return <PlateauJeu nom="rideau" palette={palette || 'violet'} teintes={[S.rideau, S.bois, S.vif]} />; };
+/** le fond : un théâtre, son rideau et sa scène laquée */
+export const FondEmojis: React.FC<{palette?: string; numero?: number; centreY?: number}> = ({palette, numero}) => { const S = scene(palette, numero); return <PlateauJeu nom="rideau" palette={palette || 'violet'} teintes={[S.rideau, S.scene, S.vif]} />; };
 
 const estLettre = (ch: string) => /[0-9A-Za-zÀ-ÖØ-öø-ÿŒœ]/.test(ch);
 /** la plus grande taille de tuile qui fait tenir la réponse dans sa place, mots entiers */

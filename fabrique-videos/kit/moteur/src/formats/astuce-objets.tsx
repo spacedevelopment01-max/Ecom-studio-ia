@@ -237,9 +237,9 @@ export const Poele: React.FC<Pos & {couleur?: string; feu?: boolean; children?: 
 	const P = usePos(pos, feu ? 115 : 30), p = usePaletteAstuce(), {t} = P; if (!P.visible) return null;
 	return <Posee P={P} ombre={feu ? <g transform="translate(0 115)"><OmbreDe n="rechaud" /></g> : <OmbreDe n="poele" />}>{feu && <><g transform="translate(0 115)"><Photo n="rechaud" /></g><g transform="translate(0 -80)"><Feu t={t} devant={false} /><Feu t={t} devant /></g></>}<Photo n="poele" c={couleur || p.accent} /><DedansCtx.Provider value>{children}</DedansCtx.Provider></Posee>;
 };
-/** une planche à découper en bois, posée à plat : les objets se posent dessus */
+/** une planche à découper en marbre, posée à plat : les objets se posent dessus */
 export const Planche: React.FC<Pos> = (pos) => { const P = usePos(pos, 0); return P.visible ? <Posee P={P} ombre={<OmbreDe n="planche" />}><Photo n="planche" /></Posee> : null; };
-/** une étagère en bois fixée au mur : (`x`, `y`) = le dessus de la planche, là où les objets posent leur pied */
+/** une étagère laquée fixée au mur : (`x`, `y`) = le dessus de la planche, là où les objets posent leur pied */
 export const Etagere: React.FC<Pos> = (pos) => { const P = usePos({entree: 'aucune', y: 800, ...pos}, 0); return P.visible ? <><g transform={`translate(${n2(P.X)} ${n2(P.Y)}) scale(${n3(P.S)})`} data-argile="plat"><OmbreDe n="etagere" o={0.8} /><Photo n="etagere" /></g></> : null; };
 
 // ---------- les effets ----------

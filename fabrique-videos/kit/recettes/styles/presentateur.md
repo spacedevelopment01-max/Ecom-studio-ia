@@ -29,11 +29,11 @@ le sien. Composants : `moteur/src/formats/presentateur.tsx`. Exemple complet : `
 - **`<PlanPresentateur decor cote pose expression regard titre accent cadrage tableau titreTableau>`** :
   - `decor` : où il se tient. Ses huit pièces, chacune avec son tableau : `classe` (tableau noir), `labo` (tableau blanc),
     `studio` et `salon` (grand écran), `magasin` (panneau promo), `cuisine` (ardoise), `bureau` (paperboard), `exterieur`
-    (panneau de bois). **Et tous les lieux de la réserve** : dehors `campagne`, `foret`, `montagne`, `desert`, `savane`,
+    (panneau laqué bleu). **Et tous les lieux de la réserve** : dehors `campagne`, `foret`, `montagne`, `desert`, `savane`,
     `plage`, `mer` (sur un ponton), `fond_marin`, `espace`, `banquise`, `ferme`, `jardin`, `village`, `rue`, `ville`,
     `marche`, `gare`, `chateau` ; dedans `chambre`, `salle_de_bain`, `atelier`, `usine`, `musee`, `theatre`, `tribunal`, `palais`,
     `taverne`, `chaumiere`, `prison`, `cave`, `grenier`, `grotte`. Le tableau s'adapte tout seul (une feuille épinglée sur
-    des planches dehors, un tableau noir sur chevalet dedans). Un autre nom donne la salle de classe.
+    un panneau laqué dehors, un tableau noir sur chevalet dedans). Un autre nom donne la salle de classe.
     Choisis celui qui va avec le sujet et **change-le d'une vidéo à l'autre**. Dans une vidéo, un lieu, deux au plus : le
     second quand **il va voir sur place** (il explique en classe, puis finit devant le vrai endroit : `decor="jardin"` pour
     un parc, `decor="plage"` pour la mer, `decor="chateau"` pour un roi).

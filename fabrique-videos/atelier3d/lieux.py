@@ -102,9 +102,9 @@ def _phare():
     v = rond([(0.31, 4.44), (0.31, 4.88)], matiere('verre', '#cfe0ee', 0.03, transmission=1.0, speculaire=0.6), 0, 0.4); v.visible_shadow = False
     rond([(0.42, 4.87), (0.42, 4.92), (0.30, 5.02), (0.12, 5.18), (0.05, 5.22), (0.07, 5.27), (0.05, 5.32), (0.0, 5.34)], rouge, 0, 0.4); bloc(0.012, 0.012, 0.3, 0, 0.4, 5.45, fer, 0.002)
     for z, a in ((1.25, -78), (2.65, -78)): q = R(a); rr = ray(z); o = bloc(0.17, 0.10, 0.30, rr * math.cos(q), 0.4 + rr * math.sin(q), z, blanc, 0.02, rz=a + 90); o = bloc(0.10, 0.12, 0.22, (rr + .012) * math.cos(q), 0.4 + (rr + .012) * math.sin(q), z, VITRE(), 0.01, rz=a + 90)
-    q = R(-100); o = bloc(0.40, 0.12, 0.78, 0.60 * math.cos(q), 0.4 + 0.60 * math.sin(q), 0.68, pierre, 0.02, rz=-10); o = bloc(0.29, 0.12, 0.66, 0.635 * math.cos(q), 0.4 + 0.635 * math.sin(q), 0.63, texture('dark_planks', '1k', 1.4, projection='BOX', teinte='#6a3a2a'), 0.01, rz=-10)
+    q = R(-100); o = bloc(0.40, 0.12, 0.78, 0.60 * math.cos(q), 0.4 + 0.60 * math.sin(q), 0.68, pierre, 0.02, rz=-10); o = bloc(0.29, 0.12, 0.66, 0.635 * math.cos(q), 0.4 + 0.635 * math.sin(q), 0.63, laque('#7d2f2a', 0.5, 0.2), 0.01, rz=-10)
 def _logis(fenetre=False):
-    mur = texture('painted_plaster_wall', '1k', 0.7, projection='BOX', teinte='#a8a69e', relief=1.0); toit = texture('grey_roof_tiles', '1k', 1.0, teinte='#6d7078'); bois = texture('dark_planks', '1k', 1.4, projection='BOX', teinte='#4d3226'); blanc = matiere('b', '#a9a79f', 0.7)
+    mur = texture('painted_plaster_wall', '1k', 0.7, projection='BOX', teinte='#a8a69e', relief=1.0); toit = texture('grey_roof_tiles', '1k', 1.0, teinte='#6d7078'); bois = laque('#33454f', 0.55, 0.15); blanc = matiere('b', '#a9a79f', 0.7)
     bloc(2.3, 1.7, 1.05, 1.75, 0.55, 0.50, mur, 0.01)
     for s in (-1, 1): V = [(0.60, 0.55 + s * 0.85, 1.0), (2.90, 0.55 + s * 0.85, 1.0), (2.90, 0.55, 1.78), (0.60, 0.55, 1.78)] if False else None
     V = [(0.60, -0.30, 1.02), (0.60, 1.40, 1.02), (0.60, 0.55, 1.78), (2.90, -0.30, 1.02), (2.90, 1.40, 1.02), (2.90, 0.55, 1.78)]; maille(V, [(0, 1, 2), (3, 5, 4), (0, 2, 5, 3), (1, 4, 5, 2)], mur, 0)
@@ -200,7 +200,7 @@ def _fenetre(cx, cz, l, h, y=0.0, lit=False, volets=(0, 0), clouee=False, bois=N
 def maison(etat='nuit', p='0'):
     """etat : nuit, fenetre (la lumière de la fenêtre seule), porte (l'ouverture de la porte, de 0 à 5, éclairée par la lune), lueur (la lumière qui sort de la porte)"""
     P = int(p) / 5; prise((-520, -700, 480, 90), 1.45, 90, distance=15, oeil=1.55, oeilx=0.6)
-    gris = BOX('weathered_peeling_timber', .30, teinte='#c9ccce', rot=90); fonce = BOX('weathered_brown_planks', .5, teinte='#8b8a86'); nu = BOX('rough_wood', .6, teinte='#b9babb'); ard = texture('grey_roof_tiles_02', '1k', 1.0, teinte='#8d939b', relief=1.5); noir = matiere('noir', '#050608', .9)
+    gris = BOX('concrete_wall_008', .30, teinte='#c9ccce'); fonce = BOX('concrete_wall_003', .5, teinte='#8b8f94'); nu = BOX('concrete_wall_006', .6, teinte='#b9babb'); ard = texture('grey_roof_tiles_02', '1k', 1.0, teinte='#8d939b', relief=1.5); noir = matiere('noir', '#050608', .9)
     lit = etat == 'fenetre'; lum = etat in ('fenetre', 'lueur')
     with Bande() as B:
         F = [(-2.12, -1.28, 2.78, 3.82), (.78, 1.62, 2.78, 3.82), (-2.12, -1.28, 1.18, 2.22), (.55, 1.75, -.1, 2.36)]; toit = lambda z: (-2.45, 2.45) if z < 4.15 else ((-2.45 * (6.0 - z) / 1.85, 2.45 * (6.0 - z) / 1.85) if z < 5.9 else None)
@@ -222,12 +222,12 @@ def maison(etat='nuit', p='0'):
         for u in (((1.15, 1.6, 1.15), (2.4, .05, 2.4)), ((-.05, .85, 1.15), (.05, 1.5, 2.4)), ((2.35, .85, 1.15), (.05, 1.5, 2.4)), ((1.15, .85, 2.38), (2.4, 1.5, .05)), ((1.15, .85, -.02), (2.4, 1.5, .05))): bloc(u[1][0], u[1][1], u[1][2], *u[0], piece, 0)
         if etat == 'lueur': lampe(1.25, 1.05, 1.75, 95, '#ffb057', .08)
         with Bande() as Q:
-            po = BOX('rough_wood', .7, teinte='#7a5a48')
+            po = laque('#5a2f2c', 0.55, 0.15)
             for i in range(5): bloc(.215, .05, 2.30, .11 + i * .219, 0, 1.16, po, .006)
             for z in (.35, 1.95): bloc(1.06, .035, .16, .55, -.04, z, po, .006, ry=0)
             b = boule(.045, 24); poser(b, .98, -.09, 1.08, m=matiere('laiton', '#8a6a30', .4, 0, 1))
         groupe(Q.L, .60, .02, 0, rz=P * 72)
-        s2 = BOX('wood_planks_dirt', .6, teinte='#b5b2ab')   # le perron
+        s2 = BOX('concrete_wall_003', .6, teinte='#b5b2ab')   # le perron
         for i in range(9): bloc(2.1, .148, .05, 1.15, -.10 - i * .152, -.03, s2, .008, ry=random.Random(i).gauss(0, .5))
         bloc(2.0, 1.3, .22, 1.15, -.68, -.18, noir, 0)
         for i in range(2): bloc(1.5, .30, .06, 1.15, -1.55 - i * .30, -.10 - i * .11, s2, .01, rz=random.Random(i + 5).gauss(0, 1.5)); bloc(1.4, .04, .16, 1.15, -1.43 - i * .30, -.16 - i * .11, noir, 0)
@@ -367,7 +367,7 @@ def horloge(etat='cadran'):
     prise((-250, -250, 250, 250), 1.9, 110, distance=16, contraste='AgX - Medium High Contrast', expo=.2)
     fer = matiere('fer', '#15120f', .35, .5, .7); lait = matiere('laiton', '#8c6a34', .32, .2, 1.0, bosse=(24, .05))
     if etat == 'cadran':
-        o = tourner([(1.98, .0), (1.98, .34), (2.06, .40), (2.14, .34), (2.16, .26), (2.24, .30), (2.36, .22), (2.42, .06), (2.42, -.2), (0, -.2)], 160); poser(o, 0, 0, 0, rx=90, m=BOX('dark_wood', .55, teinte='#b58a68', relief=.8)); lisse(o, 40)
+        o = tourner([(1.98, .0), (1.98, .34), (2.06, .40), (2.14, .34), (2.16, .26), (2.24, .30), (2.36, .22), (2.42, .06), (2.42, -.2), (0, -.2)], 160); poser(o, 0, 0, 0, rx=90, m=laque('#1a1c20', 0.24, 0.6)); lisse(o, 40)
         o = tore(1.99, .045); poser(o, 0, -.36, 0, rx=90, m=lait)
         em = matiere('email', '#d6c8a6', .30, .35); t = em.node_tree; N = t.nodes.new; b = t.nodes['Principled BSDF']; tc = N('ShaderNodeTexCoord'); n1 = N('ShaderNodeTexNoise'); n1.inputs['Scale'].default_value = 1.6; n1.inputs['Detail'].default_value = 9; t.links.new(tc.outputs['Object'], n1.inputs[0]); cr = N('ShaderNodeValToRGB'); cr.color_ramp.elements[0].position = .36; cr.color_ramp.elements[0].color = (*lin('#7d5f38'), 1); cr.color_ramp.elements[1].position = .62; cr.color_ramp.elements[1].color = (*lin('#ddd0b0'), 1); t.links.new(n1.outputs[0], cr.inputs[0])
         g = N('ShaderNodeTexGradient'); g.gradient_type = 'SPHERICAL'; mp = N('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (.44, .44, .44); t.links.new(tc.outputs['Object'], mp.inputs[0]); t.links.new(mp.outputs[0], g.inputs[0]); c2 = N('ShaderNodeValToRGB'); c2.color_ramp.elements[0].position = .06; c2.color_ramp.elements[0].color = (.12, .07, .03, 1); c2.color_ramp.elements[1].position = .42; c2.color_ramp.elements[1].color = (1, 1, 1, 1); t.links.new(g.outputs[0], c2.inputs[0]); mx = N('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs[0].default_value = 1; t.links.new(cr.outputs[0], mx.inputs[6]); t.links.new(c2.outputs[0], mx.inputs[7]); t.links.new(mx.outputs[2], b.inputs['Base Color'])
@@ -392,9 +392,9 @@ def horloge(etat='cadran'):
 def table(etat='nuit'):
     if etat == 'chaise': prise((-120, -300, 700, 420), 1.5, 90, distance=15, oeil=3.35, oeilx=0)
     else: prise((-540, -640, 540, 330) if etat == 'bougie' else (-480, -260, 480, 270), 1.5 if etat != 'bougie' else 1.0, 100, distance=15, oeil=3.35, oeilx=0)
-    lum = etat == 'bougie'; bois = BOX('wood_table_worn', .22, teinte='#a98f7a', relief=1.3); V = Vector; u = 1 / .288
+    lum = etat == 'bougie'; bois = pierre('#4a4f55', '#9aa4ab', 0.5, 0.3, 0.34, 0.2); V = Vector; u = 1 / .288
     if etat != 'chaise':
-        for i in range(5): o = fixe(bloc(8.1, .545, .15, 0, -1.10 + i * .55, .12 + random.Random(i).gauss(0, .006), bois, .02))
+        o = fixe(bloc(8.1, 2.745, .15, 0, 0, .12, bois, .03))
         for x in (-3.55, 3.55):
             for y in (-1.05, 1.05): o = tourner([(.0, -2.2), (.10, -2.2), (.13, -2.05), (.09, -1.95), (.15, -1.6), (.17, -1.0), (.11, -.75), (.17, -.65), (.17, -.55), (.14, -.5), (.14, 0), (0, 0)], 32); poser(o, x, y, .05, m=bois)
         for y in (-1.05, 1.05): fixe(bloc(7.0, .10, .42, 0, y, -.18, bois, .01))
@@ -431,12 +431,12 @@ def piece(etat='nuit'):
     l1 = b.inputs['Base Color'].links[0].from_socket; sx = N('ShaderNodeSeparateXYZ'); t.links.new(tc.outputs['Object'], sx.inputs[0]); mu = N('ShaderNodeMath'); mu.operation = 'MULTIPLY'; mu.inputs[1].default_value = 1.9; t.links.new(sx.outputs[0], mu.inputs[0]); fr = N('ShaderNodeMath'); fr.operation = 'FRACT'; t.links.new(mu.outputs[0], fr.inputs[0]); ra = N('ShaderNodeValToRGB'); ra.color_ramp.interpolation = 'CONSTANT'; e = ra.color_ramp.elements; e[0].position = 0; e[0].color = (1, 1, 1, 1); e[1].position = .5; e[1].color = (.44, .47, .46, 1)
     for q, v in ((.06, .5), (.10, 1), (.40, .5), (.44, 1)): el = e.new(q); el.color = (v, v, v, 1)
     mi = N('ShaderNodeMix'); mi.data_type = 'RGBA'; mi.blend_type = 'MULTIPLY'; mi.inputs[0].default_value = .85; t.links.new(l1, mi.inputs[6]); t.links.new(ra.outputs[0], mi.inputs[7]); t.links.new(mi.outputs[2], b.inputs['Base Color'])
-    w = fixe(bloc(60, .1, 40, 0, Y + .05, 10, pap, 0)); lam = BOX('dark_wood', .35, teinte='#4e5661'); n = 24
+    w = fixe(bloc(60, .1, 40, 0, Y + .05, 10, pap, 0)); lam = laque('#3a434d', 0.5, 0.15); n = 24
     for i in range(-n, n): fixe(bloc(.60, .05, 2.7, i * .62 + .2, Y - .03, Z + 1.35, lam, .02))
     for z, h, e in ((Z + 2.78, .16, .20), (Z + .22, .44, .14), (Z + 2.62, .06, .12)): fixe(bloc(60, e, h, 0, Y - e / 2, z, lam, .02))
-    par = texture('old_wooden_floor_02', '2k', 1.0, teinte='#9a8878', relief=1.3); X, W = np.meshgrid(np.linspace(-20, 20, 4), np.linspace(-14, Y, 4)); grille(X, W, np.full_like(X, Z), par, 0, .16)
+    par = pierre('#77736c', '#3f3d3a', 0.5, 0.35, 0.4, 0.15); X, W = np.meshgrid(np.linspace(-20, 20, 4), np.linspace(-14, Y, 4)); grille(X, W, np.full_like(X, Z), par, 0, .16)
     for x, z, l, h, a in ((3.1, 4.3, 1.5, 1.9, 5),): 
-        for k, (u, v, q, d) in enumerate(((0, h / 2, l + .2, .16), (0, -h / 2, l + .2, .16), (l / 2, 0, .16, h), (-l / 2, 0, .16, h))): R_ = Matrix.Rotation(R(a), 4, 'Y'); p_ = R_ @ Vector((u, 0, v)); fixe(bloc(q, .10, d, x + p_.x, Y - .06, z + p_.z, matiere('cadre', '#4b3a22', .4, .3, .6), .03, ry=a))
+        for k, (u, v, q, d) in enumerate(((0, h / 2, l + .2, .16), (0, -h / 2, l + .2, .16), (l / 2, 0, .16, h), (-l / 2, 0, .16, h))): R_ = Matrix.Rotation(R(a), 4, 'Y'); p_ = R_ @ Vector((u, 0, v)); fixe(bloc(q, .10, d, x + p_.x, Y - .06, z + p_.z, matiere('cadre', '#2b333b', .4, .3, .6), .03, ry=a))
         fixe(bloc(l, .03, h, x, Y - .02, z, matiere('toile', '#1a1712', .5, .3, bosse=(6, .3)), 0, ry=a))
     noir = matiere('volet', '#000000', 1); S = Vector((9.5, -7.0, 8.6)).normalized(); C = Vector((-2.7, Y, 1.0)) + S * 24
     if etat == 'bougie':   # la bougie posée sur la table (à sa place habituelle) éclaire le vrai mur ; la table fait son ombre
@@ -449,7 +449,7 @@ def piece(etat='nuit'):
 # ---- les bateaux
 def bateau(etat='nuit'):
     prise((-190, -190, 200, 34), 3.2, 90, distance=40, oeil=.5); lum = etat == 'feux'; u = np.linspace(-1, 1, 90); v = np.linspace(0, 1, 26); U, W = np.meshgrid(u, v); f = np.where(U > 0, 1 - np.clip(U, 0, 1) ** 2.6, 1 - np.clip(-U, 0, 1) ** 5 * .75); haut = .16 + .16 * np.clip(U, 0, 1) ** 2.2 + .09 * np.clip(-U, 0, 1) ** 2
-    acier = matiere('coque', '#1b2027', .42, .25, .35, bosse=(5, .12)); pont = BOX('wood_planks_grey', 2.0, teinte='#9b958a'); blanc = BOX('painted_plaster_wall', 1.2, teinte='#c8c8c2'); rouge = matiere('rouge', '#7c1f18', .6); fer = matiere('fer', '#22262c', .5, .2, .4); jaune = feu('#ffc56a', 16); vit = VITRE(); cre = lambda W_: np.clip(1 - (1 - W_) ** 3, 0, 1)
+    acier = matiere('coque', '#1b2027', .42, .25, .35, bosse=(5, .12)); pont = BOX('blue_metal_plate', 2.0, teinte='#a9b2b8'); blanc = BOX('painted_plaster_wall', 1.2, teinte='#c8c8c2'); rouge = matiere('rouge', '#7c1f18', .6); fer = matiere('fer', '#22262c', .5, .2, .4); jaune = feu('#ffc56a', 16); vit = VITRE(); cre = lambda W_: np.clip(1 - (1 - W_) ** 3, 0, 1)
     for s in (-1, 1): X = 1.62 * U + .10 * W * np.clip(U, 0, 1); Z = -.42 + (haut + .42) * W; grille(X, s * .34 * f * (.35 + .65 * cre(W)), Z, acier, 60, 1.0)
     X, W2 = np.meshgrid(1.60 * u, np.linspace(-1, 1, 6)); ff = np.where(u > 0, 1 - np.clip(u, 0, 1) ** 2.6, 1 - np.clip(-u, 0, 1) ** 5 * .75); hh = .16 + .16 * np.clip(u, 0, 1) ** 2.2 + .09 * np.clip(-u, 0, 1) ** 2; grille(X, W2 * .33 * ff[None], np.repeat((hh - .03)[None], 6, 0), pont, 60, 1.0)
     fixe(bloc(1.55, .44, .20, -.12, 0, .25, blanc, .01)); fixe(bloc(1.62, .50, .02, -.12, 0, .36, fer, .004)); fixe(bloc(.62, .38, .20, .22, 0, .46, blanc, .01)); fixe(bloc(.70, .46, .02, .22, 0, .57, fer, .004)); fixe(bloc(.34, .40, .17, .34, 0, .66, blanc, .01)); fixe(bloc(.42, .48, .02, .34, 0, .755, fer, .004))

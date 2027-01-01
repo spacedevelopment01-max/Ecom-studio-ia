@@ -44,8 +44,8 @@ cloche de la réponse).
    - `--question` : 2 à 5 mots, ce qu'il faut deviner (« Devine l'animal », « Quel monument ? », « Tu trouves le plat ? »), 44
      caractères au plus. Un nombre écrit dedans prend la couleur vive (« Devine l'animal avant 1 000 pixels »).
    - `--table` : celle qui va avec la photo. `confiserie` (bonbons, marbre rose : ce qui est gai, coloré, drôle), `savonnerie`
-     (savons, lavande, bois clair : les plantes, les oiseaux, les papillons), `gouter` (nappe à carreaux, fraises, cookies : un plat, un
-     fruit, un animal de compagnie), `mosaique` (petits carreaux, vieilles planches bleues : les monuments, la mer, les tableaux anciens),
+     (savons, lavande, marbre clair : les plantes, les oiseaux, les papillons), `gouter` (nappe à carreaux, fraises, cookies : un plat, un
+     fruit, un animal de compagnie), `mosaique` (petits carreaux, laque bleue : les monuments, la mer, les tableaux anciens),
      `chocolaterie` (chocolat, cannelle, ardoise : les animaux sauvages, la nuit, l'espace), `bricolage` (crayons, règle, tapis vert :
      les voitures, les avions, les objets). Sans `--table`, le calcul en prend une que la chaîne n'a pas montrée depuis trois vidéos.
    - `--couteau` : `confiseur` (bout rond) ou `sujihiki` (longue lame damassée) ; sans lui, pas celui de la dernière vidéo.

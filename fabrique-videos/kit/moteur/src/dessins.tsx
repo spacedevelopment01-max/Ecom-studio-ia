@@ -610,7 +610,7 @@ export const Lapin: React.FC<LapinP> = ({x, y, s = 1, f, ph = 0, saute, vitesse 
 
 export const Cage: React.FC<{x: number; y: number; s?: number; ouvert?: number}> = ({x, y, s = 1, ouvert = 0}) => (
 	<g transform={`translate(${x} ${y}) scale(${s})`}>
-		<rect x={-80} y={-120} width={160} height={120} rx={8} fill="#8a5a35" stroke={INK} strokeWidth={6} />
+		<rect x={-80} y={-120} width={160} height={120} rx={8} fill="#5d6b78" stroke={INK} strokeWidth={6} />
 		<rect x={-66} y={-106} width={132} height={92} fill="#3b2414" />
 		<g transform={`translate(-66 -14) scale(1 ${1 - ouvert}) translate(66 14)`}>
 			<rect x={-66} y={-106} width={132} height={92} fill="none" stroke={INK} strokeWidth={4} />
@@ -622,8 +622,8 @@ export const Cage: React.FC<{x: number; y: number; s?: number; ouvert?: number}>
 
 export const PiqueNique: React.FC<{x: number; y: number; s?: number}> = ({x, y, s = 1}) => (
 	<g transform={`translate(${x} ${y}) scale(${s})`}>
-		<rect x={-200} y={-120} width={18} height={120} fill="#6b4a2b" stroke={INK} strokeWidth={5} />
-		<rect x={182} y={-120} width={18} height={120} fill="#6b4a2b" stroke={INK} strokeWidth={5} />
+		<rect x={-200} y={-120} width={18} height={120} fill="#aab4c2" stroke={INK} strokeWidth={5} />
+		<rect x={182} y={-120} width={18} height={120} fill="#aab4c2" stroke={INK} strokeWidth={5} />
 		<path d="M -230 -140 L 230 -140 L 250 -60 L -250 -60 Z" fill="#fff" stroke={INK} strokeWidth={6} strokeLinejoin="round" />
 		{[-200, -120, -40, 40, 120, 200].map((cx) => <path key={cx} d={`M ${cx - 40} -60 q 40 24 80 0`} fill="#fff" stroke={INK} strokeWidth={5} />)}
 		<ellipse cx={-120} cy={-150} rx={70} ry={14} fill="#e8e2d0" stroke={INK} strokeWidth={4} />
@@ -702,7 +702,7 @@ export const Magasin: React.FC<{x: number; y: number; s?: number; nom?: string; 
 
 export const Rayon: React.FC<{x: number; y: number; s?: number; graine?: number}> = ({x, y, s = 1, graine = 0}) => (
 	<g transform={`translate(${x} ${y}) scale(${s})`}>
-		<rect x={-260} y={-560} width={520} height={560} fill="#7a5532" stroke={INK} strokeWidth={8} />
+		<rect x={-260} y={-560} width={520} height={560} fill="#7d8b99" stroke={INK} strokeWidth={8} />
 		{[0, 1, 2, 3].map((r) => (
 			<g key={r}>
 				<rect x={-240} y={-540 + r * 135} width={480} height={118} fill="#3b2414" />
@@ -747,7 +747,7 @@ export const Maison: React.FC<{x: number; y: number; s?: number; c?: string; all
 		<rect x={-130} y={-200} width={260} height={200} fill={c} stroke={INK} strokeWidth={7} />
 		<path d="M -160 -195 L 0 -330 L 160 -195 Z" fill="#a8462e" stroke={INK} strokeWidth={7} strokeLinejoin="round" />
 		<rect x={-95} y={-160} width={80} height={70} fill={allume ? '#ffe28a' : '#bfe3f2'} stroke={INK} strokeWidth={5} />
-		<rect x={25} y={-110} width={70} height={110} fill="#7a5532" stroke={INK} strokeWidth={5} />
+		<rect x={25} y={-110} width={70} height={110} fill="#31506b" stroke={INK} strokeWidth={5} />
 		{allume > 0 && [1, 2, 3].map((i) => <path key={i} d={`M ${-30 * i} ${-360 - 26 * i} q ${30 * i} ${-22 * i} ${60 * i} 0`} stroke="#2f9be0" strokeWidth={10} fill="none" strokeLinecap="round" opacity={allume} transform={`translate(${15 * i} 0)`} />)}
 	</g>
 );
@@ -755,11 +755,11 @@ export const Maison: React.FC<{x: number; y: number; s?: number; c?: string; all
 export const Salon: React.FC<{f: number; ecran?: 'cassette' | 'lecture' | 'eteint'}> = ({f, ecran = 'eteint'}) => (
 	<g>
 		<rect x={-800} y={-800} width={2680} height={3600} fill="#f1dcc0" />
-		<rect x={-800} y={1500} width={2680} height={1200} fill="#b5835a" stroke={INK} strokeWidth={6} />
+		<rect x={-800} y={1500} width={2680} height={1200} fill="#b9c6ce" stroke={INK} strokeWidth={6} />
 		<rect x={80} y={420} width={240} height={300} fill="#bfe3f2" stroke={INK} strokeWidth={8} />
 		<line x1={200} y1={420} x2={200} y2={720} stroke={INK} strokeWidth={6} />
 		<g transform="translate(700 1150)">
-			<rect x={-30} y={150} width={60} height={200} fill="#5a3b26" stroke={INK} strokeWidth={6} />
+			<rect x={-30} y={150} width={60} height={200} fill="#33414f" stroke={INK} strokeWidth={6} />
 			<rect x={-280} y={-180} width={560} height={340} rx={24} fill="#2a2a2e" stroke={INK} strokeWidth={8} />
 			<rect x={-250} y={-150} width={500} height={280} rx={12} fill={ecran === 'eteint' ? '#3c4450' : ecran === 'lecture' ? '#141414' : '#2f5fa8'} />
 			{ecran === 'lecture' && <path d="M -40 -60 L 60 -5 L -40 50 Z" fill="#d6312c" transform={`scale(${1 + Math.sin(f * 0.2) * 0.05})`} />}
@@ -812,11 +812,11 @@ export const Mer: React.FC<{y: number; f: number; tempete?: number; visage?: 'ca
 	);
 };
 
-export const Barque: React.FC<{x: number; y: number; s?: number; f: number; c?: string; flip?: boolean; children?: React.ReactNode}> = ({x, y, s = 1, f, c = '#8a5a35', flip, children}) => (
+export const Barque: React.FC<{x: number; y: number; s?: number; f: number; c?: string; flip?: boolean; children?: React.ReactNode}> = ({x, y, s = 1, f, c = '#c8473f', flip, children}) => (
 	<g transform={`translate(${x} ${y + Math.sin(f * 0.12 + x) * 8}) rotate(${Math.sin(f * 0.1 + x) * 3}) scale(${(flip ? -1 : 1) * s} ${s})`}>
 		{children}
 		<path d="M -170 -60 L 170 -60 Q 150 30 0 40 Q -150 30 -170 -60 Z" fill={c} stroke={INK} strokeWidth={7} strokeLinejoin="round" />
-		<path d="M -160 -40 L 160 -40" stroke="#6b4a2b" strokeWidth={6} />
+		<path d="M -160 -40 L 160 -40" stroke="#7a2a26" strokeWidth={6} />
 	</g>
 );
 
@@ -825,13 +825,13 @@ export const PontBateaux: React.FC<{x1: number; x2: number; y: number; n: number
 		{Array.from({length: n}).map((_, i) => {
 			const x = x1 + (x2 - x1) * (i + 0.5) / n;
 			const dx = casse * (rnd(i) - 0.5) * 900, dy = casse * (rnd(i + 3) * 200 - 60), r = casse * (rnd(i + 5) - 0.5) * 120;
-			return <g key={i} transform={`translate(${dx} ${dy}) rotate(${r} ${x} ${y})`}><Barque x={x} y={y} s={s} f={f + i * 7} c={i % 2 ? '#8a5a35' : '#7a4a2a'} /></g>;
+			return <g key={i} transform={`translate(${dx} ${dy}) rotate(${r} ${x} ${y})`}><Barque x={x} y={y} s={s} f={f + i * 7} c={i % 2 ? '#c8473f' : '#3e6fb0'} /></g>;
 		})}
-		{casse < 0.15 && <rect x={x1} y={y - 34 - 0} width={x2 - x1} height={16} fill="#c9a46a" stroke={INK} strokeWidth={5} opacity={1 - casse * 6} />}
+		{casse < 0.15 && <rect x={x1} y={y - 34 - 0} width={x2 - x1} height={16} fill="#d5dae0" stroke={INK} strokeWidth={5} opacity={1 - casse * 6} />}
 	</g>
 );
 
-export const Trireme: React.FC<{x: number; y: number; s?: number; f: number; c?: string; voile?: string; flip?: boolean; coule?: number}> = ({x, y, s = 1, f, c = '#6b3a2a', voile = '#f1ede2', flip, coule = 0}) => (
+export const Trireme: React.FC<{x: number; y: number; s?: number; f: number; c?: string; voile?: string; flip?: boolean; coule?: number}> = ({x, y, s = 1, f, c = '#8a2f2a', voile = '#f1ede2', flip, coule = 0}) => (
 	<g transform={`translate(${x} ${y + coule * 260}) rotate(${coule * 28}) scale(${(flip ? -1 : 1) * s} ${s})`}>
 		<path d="M 0 -380 L 0 -40" stroke={INK} strokeWidth={14} />
 		<path d="M -150 -350 L 150 -350 L 130 -120 L -130 -120 Z" fill={voile} stroke={INK} strokeWidth={7} strokeLinejoin="round" />
@@ -916,7 +916,7 @@ export const Lycee: React.FC<{x: number; y: number; s?: number}> = ({x, y, s = 1
 		<rect x={-160} y={-470} width={320} height={80} rx={10} fill="#f3ead2" stroke={INK} strokeWidth={7} />
 		<text x={0} y={-416} textAnchor="middle" fontFamily={FONT} fontSize={52} fill={INK}>LYCÉE</text>
 		{[-330, -200, 200, 330].map((wx) => [-280, -160].map((wy) => <rect key={`${wx}${wy}`} x={wx - 45} y={wy} width={90} height={80} fill="#bfe3f2" stroke={INK} strokeWidth={5} />))}
-		<rect x={-70} y={-200} width={140} height={200} fill="#6b4a2b" stroke={INK} strokeWidth={6} />
+		<rect x={-70} y={-200} width={140} height={200} fill="#31506b" stroke={INK} strokeWidth={6} />
 	</g>
 );
 
@@ -933,9 +933,9 @@ export const Tribunal: React.FC = () => (
 	<g>
 		<rect x={-800} y={-800} width={2680} height={3600} fill="#e8dcc4" />
 		{[0, 1, 2, 3, 4, 5].map((i) => <rect key={i} x={-200 + i * 260} y={300} width={60} height={1100} fill="#d8c8a8" stroke={INK} strokeWidth={6} />)}
-		<rect x={-800} y={1400} width={2680} height={1300} fill="#8a5a35" stroke={INK} strokeWidth={6} />
-		<rect x={240} y={980} width={600} height={420} fill="#6b4226" stroke={INK} strokeWidth={8} />
-		<rect x={220} y={950} width={640} height={50} fill="#5a3820" stroke={INK} strokeWidth={8} />
+		<rect x={-800} y={1400} width={2680} height={1300} fill="#a9b5c0" stroke={INK} strokeWidth={6} />
+		<rect x={240} y={980} width={600} height={420} fill="#31405c" stroke={INK} strokeWidth={8} />
+		<rect x={220} y={950} width={640} height={50} fill="#24314a" stroke={INK} strokeWidth={8} />
 		<circle cx={540} cy={1150} r={70} fill="#c9a227" stroke={INK} strokeWidth={6} />
 		<path d="M 540 1100 L 540 1200 M 500 1130 L 580 1130 M 500 1130 l -20 40 h 40 Z M 580 1130 l -20 40 h 40 Z" stroke={INK} strokeWidth={5} fill="none" />
 	</g>
@@ -943,8 +943,8 @@ export const Tribunal: React.FC = () => (
 
 export const Marteau: React.FC<{x: number; y: number; s?: number; r?: number}> = ({x, y, s = 1, r = 0}) => (
 	<g transform={`translate(${x} ${y}) scale(${s}) rotate(${r})`}>
-		<rect x={-12} y={-10} width={24} height={150} rx={10} fill="#7a4a2a" stroke={INK} strokeWidth={6} />
-		<rect x={-60} y={-60} width={120} height={60} rx={14} fill="#8a5a35" stroke={INK} strokeWidth={7} />
+		<rect x={-12} y={-10} width={24} height={150} rx={10} fill="#2b333b" stroke={INK} strokeWidth={6} />
+		<rect x={-60} y={-60} width={120} height={60} rx={14} fill="#3d4a57" stroke={INK} strokeWidth={7} />
 	</g>
 );
 

@@ -1,4 +1,4 @@
-"""le petit stade en bois du style « course », vu d'en haut : la caméra est juste au-dessus du centre de la piste, les gradins montent donc vers elle.
+"""le petit stade en marbre du style « course », vu d'en haut : la caméra est juste au-dessus du centre de la piste, les gradins montent donc vers elle.
 python stade.py <gradins | piste | sol:<sable|feutre|terre|herbe|velours> | pions | plot | tableau | banderole | laurier> …  →  sorties/decor-stade_<nom>.png
 Repère : 1 unité = 100 points de l'écran au niveau du sol (z = 0) ; (0, 0) = le milieu de la piste (664, 890 à l'écran). La lumière vient d'en haut à gauche, comme partout.
 Les mêmes nombres (rangs, hauteurs, allées) sont dans moteur/src/formats/course.tsx, qui assoit les supporters."""
@@ -35,7 +35,9 @@ def arc(r0, r1, z0, z1, a0, a1, m, bis=0.012, fil=1.0):
 def bois(nom, teinte, echelle=0.42, rug=0.5, rot=0): return texture(nom, '1k', echelle=echelle, rug=rug, teinte=teinte, relief=0.5, rot=rot)
 def regler(m, sat=1.0, val=1.0):
     """la couleur d'une texture, plus ou moins vive, plus ou moins claire"""
-    t = m.node_tree; i = next(n for n in t.nodes if n.type == 'TEX_IMAGE' and n.image.colorspace_settings.name != 'Non-Color'); q = t.nodes.new('ShaderNodeHueSaturation'); q.inputs['Saturation'].default_value = sat; q.inputs['Value'].default_value = val; vers = [l.to_socket for l in i.outputs[0].links]
+    t = m.node_tree; i = next((n for n in t.nodes if n.type == 'TEX_IMAGE' and n.image.colorspace_settings.name != 'Non-Color'), None)
+    if i is None: return m   # une pierre, une laque : sa couleur est déjà la bonne
+    q = t.nodes.new('ShaderNodeHueSaturation'); q.inputs['Saturation'].default_value = sat; q.inputs['Value'].default_value = val; vers = [l.to_socket for l in i.outputs[0].links]
     for v in vers: t.links.new(q.outputs[0], v)
     t.links.new(i.outputs[0], q.inputs['Color']); return m
 PEINT = '#b4b4b4'   # la partie qui prendra la couleur du stade
@@ -43,6 +45,7 @@ PEINT = '#b4b4b4'   # la partie qui prendra la couleur du stade
 
 def rigole():
     """le cercle où tient le mur, la rigole où tombent les billes éliminées, et son rebord"""
+    en_place(fonce=('pierre', '#2a2f36', '#b99b62', 0.45, 0.5))
     noyer = [bois('american_walnut_veneer', t, 0.5, 0.42) for t in ('#c9a98c', '#b7967a', '#d4b598')]
     for i in range(20): a = DEUXPI * i / 20; arc(3.20, 3.87, -0.30, 0.0, a + 0.004, a + DEUXPI / 20 - 0.004, noyer[i % 3], 0.02)
     prof = [(3.86, -0.02), (3.885, -0.07), (3.95, -0.19), (4.06, -0.28), (4.25, -0.32), (4.44, -0.28), (4.55, -0.19), (4.615, -0.05), (4.64, 0.05), (4.665, 0.075), (4.70, 0.085), (4.84, 0.085), (4.86, 0.06)]
@@ -52,7 +55,8 @@ def rigole():
         for i, a in zip(p.loop_indices, A): v = V[L[i].vertex_index].co; u.data[i].uv = (math.hypot(v.x, v.y) + v.z, (a + (DEUXPI if k and a < 0 else 0)) * 4.2)
     o.data.materials.append(bois('american_walnut_veneer', '#a98768', 0.5, 0.34))
 def palissade():
-    """la barrière : des panneaux peints, un sur quatre à la couleur du stade… et une lisse en bois"""
+    """la barrière : des panneaux peints, un sur quatre à la couleur du stade… et une lisse en laiton"""
+    en_place(clair=('laiton',), fonce=('laiton',))
     A, creme = M(PEINT, 0.42, 0.25), M('#efe6d2', 0.45, 0.2); G = []; n = 56
     for i in range(n):
         a = DEUXPI * i / n; o = arc(4.90, 4.97, 0.0, 0.40, a + 0.003, a + DEUXPI / n - 0.003, A if i % 4 != 3 else creme, 0.008)
@@ -62,6 +66,7 @@ def palissade():
     return G
 def gradins_():
     """dix rangs de bancs en chêne, leurs contremarches peintes, quatorze allées"""
+    en_place(clair=('pierre', '#ece7de', '#b9ad98', 0.5, 0.35), fonce=('laiton',))
     chene = [bois('oak_veneer_01', t, 0.42, 0.5) for t in ('#ffffff', '#f3e6d6', '#fff4e2', '#e9d8c2')]; noyer = bois('american_walnut_veneer', '#d8bda2', 0.5, 0.45); A, creme = M(PEINT, 0.5, 0.1), M('#efe6d2', 0.5, 0.1); G = []
     for i in range(RANGS):
         r, z, zb = R0 + PAS * i, Z0 + MONTE * i, Z0 + MONTE * (i - 1) if i else 0.0
@@ -77,7 +82,7 @@ def gradins_():
 
 def ranger_(nom, groupes): deux(O / f'decor-stade_{nom}', groupes, {})
 def gradins():
-    s = oeil(L0, H0, -1.24, -0.70, L0 / 100); rigole(); G = palissade() + gradins_(); poser(plan(9, 9, 0, 0, -0.33), m=M('#8a6a4c', 0.8)); ranger_('gradins', [[], G])
+    s = oeil(L0, H0, -1.24, -0.70, L0 / 100); rigole(); G = palissade() + gradins_(); poser(plan(9, 9, 0, 0, -0.33), m=M('#7d858c', 0.8)); ranger_('gradins', [[], G])
 def piste():
     """le milieu, en plus fin (la caméra s'en approche) : le même dessin, effacé vers son bord"""
     n = 1440; c = 4.80; oeil(n, n, 0, 0, 2 * c, 72, transparent=True); rigole(); palissade(); f = O / 'decor-stade_piste'; deux(f, [[]], {}); im = Image.open(f'{f}.png').convert('RGBA'); a = np.asarray(im).copy(); y, x = np.mgrid[0:n, 0:n]; d = np.hypot(x - (n - 1) / 2, y - (n - 1) / 2) / n * 2 * c
@@ -120,10 +125,10 @@ def sol(nom):
         a, b = [texture('grass_ground', '2k', echelle=0.34, rug=0.9, teinte=t, relief=1.0) for t in ('#c4f09a', '#93cf73')]
         for i in range(8): o = tourner([(0.42 * i, 0.0), (min(3.34, 0.42 * (i + 1)), 0.0)], 200); u = o.data.uv_layers.new(); [setattr(u.data[li], 'uv', o.data.vertices[o.data.loops[li].vertex_index].co.xy) for f in o.data.polygons for li in f.loop_indices]; o.data.materials.append((a, b)[i % 2])
         lignes(M('#ffffff', 0.8), 0.06, 0.012)
-    elif nom == 'feutre':   # un feutre de billard, des lignes de fil blanc
-        disque(tissu('#2f74c0', 260, 0.35)); lignes(M('#e9f1fb', 0.8), 0.035, 0.010)
-    else:   # du velours prune, des lignes brodées de fil doré
-        disque(regler(texture('velour_velvet', '2k', echelle=0.55, rug=0.8, teinte='#7d4fc4', relief=1.0), 0.0, 1.35)); lignes(M('#e2b04a', 0.35, 0.2, metal=0.6), 0.035, 0.016)
+    elif nom == 'feutre':   # un sol de salle de sport en résine bleue, ses lignes blanches (le nom reste : d'anciennes vidéos l'appellent)
+        disque(matiere('resine', '#2f74c0', 0.34, 0.35, bosse=(26, 0.04))); lignes(M('#e9f1fb', 0.8), 0.035, 0.010)
+    else:   # du marbre violet, des lignes de laiton
+        disque(pierre('#5b3a9c', '#c9b2ee', 0.4, 0.3, 0.24, 0.3)); lignes(M('#e2b04a', 0.35, 0.2, metal=0.6), 0.035, 0.016)
     ranger_(f'sol_{nom}', [[]])
 def tissu(c, grain, force):
     m = M(c, 0.95); t = m.node_tree; b = t.nodes['Principled BSDF']; N = t.nodes.new; L = t.links.new; b.inputs['Specular IOR Level'].default_value = 0.15; b.inputs['Sheen Weight'].default_value = 0.4
@@ -134,7 +139,7 @@ def tissu(c, grain, force):
 # ---------- les supporters : 24 directions, debout puis tombés ----------
 def pions():
     """12 × 4 cases d'une unité : debout (0° à 345°), puis couchés ; penchés vers l'extérieur, comme on les voit d'en haut"""
-    face_(1560, 520, 12, 96); bois_, yeux = M('#e3b98a', 0.42, 0.35), M('#2a1a12', 0.3); P0 = M(PEINT, 0.34, 0.5); G = []
+    face_(1560, 520, 12, 96); bois_, yeux = M('#f1eadf', 0.42, 0.35), M('#2a1a12', 0.3); P0 = M(PEINT, 0.34, 0.5); G = []
     for k in range(48):
         a, tombe = DEUXPI * (k % 24) / 24, k >= 24; x, y = -5.5 + k % 12, 1.5 - k // 12
         corps = tourner([(0.0, 0.0), (0.155, 0.0), (0.172, 0.02), (0.170, 0.10), (0.150, 0.24), (0.105, 0.36), (0.075, 0.40), (0.0, 0.42)], 48); tete = boule(0.135, 40); tete.location = (0, 0, 0.50); corps.data.materials.append(P0); tete.data.materials.append(bois_); L = [corps, tete]
@@ -147,11 +152,13 @@ def pions():
 
 def plot():
     """le plot du milieu : un champignon de bois tourné, sa calotte peinte, son cercle de laiton"""
+    en_place(clair=('laiton',), fonce=('laiton',))
     face_(384, 384, 1.92, 120); poser(tourner([(0.0, 0.0), (0.62, 0.0), (0.64, 0.03), (0.60, 0.10), (0.0, 0.10)], 160), m=bois('oak_veneer_01', '#f0dcc2', 0.6))
     poser(tourner([(0.60, 0.05), (0.645, 0.09), (0.64, 0.15), (0.585, 0.17), (0.56, 0.12)], 160), m=M('#d8a545', 0.24, 0.3, metal=1.0)); c = tourner([(0.575, 0.10), (0.57, 0.19), (0.52, 0.27), (0.40, 0.35), (0.22, 0.395), (0.0, 0.41)], 160); poser(c, m=M(PEINT, 0.22, 0.9))
     poser(tourner([(0.27, 0.36), (0.275, 0.392), (0.24, 0.398), (0.235, 0.37)], 120), m=M('#f4ecd8', 0.35, 0.5)); aire(-3, 3.4, 5, 130, 1.6, vers=(0, 0, 0.2), taille_y=1.0); ranger_('plot', [[], [c]])
 def tableau():
     """une ardoise d'école, son cadre de chêne et ses quatre équerres de laiton (on l'étire : les coins restent)"""
+    en_place(clair=('laiton',), fonce=('laiton',))
     l, h = 2.90, 9.60; face_(377, 1248, 2.90, 96); ch = [bois('oak_veneer_01', t, 0.5, 0.45) for t in ('#e8cfae', '#dcc09a')]; e = 0.17; m = 0.05; L, Hh = l - 2 * m, h - 2 * m
     ard = texture('slate_floor_02', '2k', echelle=0.35, rug=0.8, teinte='#5b6a66', relief=0.12); poser(plan(L - e, Hh - e, 0, 0, 0.0), m=tissu('#2c3a38', 60, 0.05))
     for s in (-1, 1): poser(boite(e, Hh, 0.16, 0.03, 3), s * (L - e) / 2, 0, 0.06, m=ch[0]); poser(boite(L - 2 * e, e, 0.15, 0.03, 3), 0, s * (Hh - e) / 2, 0.055, m=ch[1])

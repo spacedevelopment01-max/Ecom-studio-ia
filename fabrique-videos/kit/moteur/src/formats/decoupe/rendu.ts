@@ -89,7 +89,7 @@ export function faceBord(E: Ecran, x0: number, y0: number, i0: number, ux: numbe
 export type Lumiere = {g: number; chair_fenetre: number[]; chair_reste: number[]; mouille_fenetre: number[]; mouille_reste: number[]};
 /** la partie droite de la courbe reste telle quelle ; au-dessus, la clarté s'arrondit au lieu de brûler */
 const epaule = (v: number) => v < .8 ? v : .8 + .42 * (1 - Math.exp((.8 - v) / .42));
-const OEIL = 1 / 2.2, CHAUD = [1.10, 1.0, .82];     // à l'ombre, c'est le bois et la chair d'à côté qui éclairent : une lumière chaude, jamais un gris froid
+const OEIL = 1 / 2.2, CHAUD = [1.10, 1.0, .82];     // à l'ombre, c'est la planche et la chair d'à côté qui éclairent : une lumière chaude, jamais un gris froid
 /** remplit R : [r, v, b] = ce qui multiplie la couleur (256 = telle quelle), [3, 4, 5] = l'éclat ; jour = la part de fenêtre vue (0 à 1),
     creux = la part de ciel vue ; tendre = la part de lumière qui traverse la chair (0 à 1) */
 export const eclairer = (S: Lumiere, nx: number, ny: number, nz: number, jour: number, creux: number, tendre: number, R: Float64Array) => {

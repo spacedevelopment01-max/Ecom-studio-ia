@@ -28,7 +28,7 @@ const HAUT = 366 - Y - D.y, BAS = 1428 - Y - D.y;   // dans l'écran : la conver
 export const Conversation: React.FC<{contact: string; avatar?: string; statut?: string; messages: Msg[]; theme?: 'sombre' | 'clair'; heure?: string}> = ({contact, avatar = '🙂', statut = 'en ligne', messages, theme = 'sombre', heure = '21:47'}) => {
 	const t = useT(), nuit = theme === 'sombre', bleu = ID ? ACCENT : '#2f7bf6', surBleu = ID ? SUR_ACCENT : '#ffffff';
 	const S = nuit
-		? {fond: '#10141b', barre: '#1a202b', texte: '#fff', doux: '#93a0b6', lui: '#2d3544', corps: '#23262d', table: '#6b4a34', clavier: '#1c222d', touche: '#3b4454', touche2: '#2a313e', trait: 'rgba(255,255,255,.07)'}
+		? {fond: '#10141b', barre: '#1a202b', texte: '#fff', doux: '#93a0b6', lui: '#2d3544', corps: '#23262d', table: '#39434e', clavier: '#1c222d', touche: '#3b4454', touche2: '#2a313e', trait: 'rgba(255,255,255,.07)'}
 		: {fond: '#eef0f5', barre: '#ffffff', texte: '#14171f', doux: '#6b7280', lui: '#ffffff', corps: '#f1f1f4', table: '#d8b48c', clavier: '#d3d7df', touche: '#ffffff', touche2: '#b5bcc9', trait: 'rgba(0,0,0,.08)'};
 	const visibles = messages.filter((m) => t >= m.t), rang = visibles.length, prochain = messages[rang], der = visibles[rang - 1], age = der ? t - der.t : 9;
 	const ecrit = prochain && prochain.de === 'lui' && t >= prochain.t - 0.9;

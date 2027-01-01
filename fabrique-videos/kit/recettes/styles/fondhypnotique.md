@@ -6,7 +6,7 @@ planche à billes, un boulier, des engrenages de laiton, un spirographe, du sabl
 tisser, un berceau de Newton, un étang et ses poissons… (`python3 outils/physique/fond.py --liste`). Entre les deux, une corde tendue vibre à
 chaque mot. Le bas retient l'œil pendant que l'oreille suit l'histoire : c'est ce qui fait rester jusqu'au bout.
 
-**Jamais de lueur, de halo ni de rayon**, ni en haut ni en bas : du bois, du laiton, du papier, du sable, de vraies ombres. C'est la matière et
+**Jamais de lueur, de halo ni de rayon**, ni en haut ni en bas : du marbre, de la laque, du laiton, du papier, du sable, de vraies ombres. C'est la matière et
 le mouvement qui fascinent.
 
 ## Quand l'utiliser

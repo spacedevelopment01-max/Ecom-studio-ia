@@ -37,7 +37,7 @@ def rideau():
     ba = boite(24, 0.8, 1.5, 0.12); poser(ba, 0, -0.6, 10.0, m=mat(0.4, 0.3)); g = [ba]
     for i in range(-4, 5): t = tore(1.32, 0.10); poser(t, i * 2.1, -0.72, 9.3, 90, m=mat(0.3, 0.5)); g.append(t)
     S = []
-    for i in range(-9, 10): l = boite(1.42, 40, 0.3, 0.03, 3); poser(l, i * 1.46, -12, SOL - 0.15, m=mat(0.28, 0.45)); S.append(l)
+    l = boite(28, 40, 0.3, 0.03, 3); poser(l, 0, -12, SOL - 0.15, m=mat(0.16, 0.45)); S.append(l)   # une scène laquée, d'un seul tenant
     deux(O / 'plateau-rideau', [[r, *P], S, g])
 def table():
     """un mur où tombe la lumière d'une fenêtre, et une grande table devant"""
@@ -63,17 +63,9 @@ def duel(haut=5.0):
 def fondu():
     """un fond de studio photo : le mur rejoint le sol dans une grande courbe"""
     scene(64, 0.36); P = [(-40, SOL)] + [(-3.0 + 6 * math.sin(R(a)), SOL + 6 * (1 - math.cos(R(a)))) for a in range(0, 91, 3)] + [(3.0, 40)]; me = bpy.data.meshes.new('f'); V = [(x, y, z) for x in (-30, 30) for y, z in P]; n = len(P); me.from_pydata(V, [], [(i, i + 1, n + i + 1, n + i) for i in range(n - 1)]); o = bpy.data.objects.new('f', me); bpy.context.scene.collection.objects.link(o); lisse(o, 180); o.data.materials.append(mat(0.55, 0.08)); deux(O / 'plateau-studio', [[o]])
-def bois(nom='oak_veneer_01', echelle=0.16, contraste=0.9, rot=0.0, rug=0.42, axes='XZ'):
-    """un vrai bois, en gris : seulement son veinage autour du gris des pièces, pour que le moteur le peigne de la couleur voulue"""
-    import numpy as np
-    m = texture(nom, '2k', 1.0, rug=rug, relief=0.5); t = m.node_tree; N = t.nodes.new; L = t.links.new; b = t.nodes['Principled BSDF']; c = b.inputs['Base Color'].links[0].from_node; im = c.image
-    v = np.empty(len(im.pixels), 'f4'); im.pixels.foreach_get(v); moy = float((v[0::4] * 0.2126 + v[1::4] * 0.7152 + v[2::4] * 0.0722).mean())
-    g = N('ShaderNodeNewGeometry'); s = N('ShaderNodeSeparateXYZ'); k = N('ShaderNodeCombineXYZ'); mp = N('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (echelle, echelle, echelle); mp.inputs['Rotation'].default_value = (0, 0, R(rot))
-    L(g.outputs['Position'], s.inputs[0]); L(s.outputs[axes[0]], k.inputs[0]); L(s.outputs[axes[1]], k.inputs[1]); L(k.outputs[0], mp.inputs[0])
-    for n in t.nodes:
-        if n.type == 'TEX_IMAGE': L(mp.outputs[0], n.inputs[0])
-    bw = N('ShaderNodeRGBToBW'); mr = N('ShaderNodeMapRange'); mr.clamp = False; mr.inputs['From Min'].default_value = moy * (1 - 0.5); mr.inputs['From Max'].default_value = moy * 1.5; mr.inputs['To Min'].default_value = 0.62 * (1 - 0.5 * contraste); mr.inputs['To Max'].default_value = 0.62 * (1 + 0.5 * contraste)
-    L(c.outputs[0], bw.inputs[0]); L(bw.outputs[0], mr.inputs[0]); L(mr.outputs[0], b.inputs['Base Color']); return m
+def bois(*_, **k):
+    """la face des tiroirs et des meubles, en gris : une laque satinée (le nom vient d'un temps où c'était du bois)"""
+    return matiere('laque', '#cfcfcf', 0.34, 0.35)
 def perfore(pas=0.78, r=0.105):
     """un panneau d'atelier percé de trous réguliers"""
     m = matiere('perfore', '#d2d2d2', 0.55, 0.08); t = m.node_tree; N = t.nodes.new; L = t.links.new; b = t.nodes['Principled BSDF']; g = N('ShaderNodeNewGeometry'); s = N('ShaderNodeSeparateXYZ'); L(g.outputs['Position'], s.inputs[0]); D = []

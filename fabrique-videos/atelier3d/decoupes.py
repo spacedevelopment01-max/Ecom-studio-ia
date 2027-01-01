@@ -297,14 +297,6 @@ def lumiere():
 MUR = 5.6   # à quelle distance derrière la planche est le mur
 
 
-def _bois_debout(D):
-    """un vrai billot : des petits pavés de bois debout, chacun ses cernes et sa teinte"""
-    c1, c2, c3 = (np.array(lin(c)) for c in D['bois']); l, h = 2400, 1640; g = np.random.default_rng(D.get('graine', 3)); X, Y = np.meshgrid(np.arange(l) / l * D['l'], np.arange(h) / h * D['p']); cote = D.get('pave', .43); jy = np.floor(Y / cote).astype(int); dec = (jy % 2) * .5 * cote; jx = np.floor((X + dec) / cote).astype(int)
-    n = 40; cx, cy, ton, fr = g.uniform(-.9, .9, (n, n)), g.uniform(-.9, .9, (n, n)), g.normal(0, 1, (n, n)), g.uniform(26, 44, (n, n)); a, b = jx % n, jy % n; u = X + dec - (jx + .5) * cote; v = Y - (jy + .5) * cote; w = _bruit(l, h, 260, 11) - .5; r = np.hypot(u - cx[b, a], v - cy[b, a]) + .05 * w; cer = .5 + .5 * np.sin(r * fr[b, a] * 2 + 5 * ton[b, a]); cer = cer ** 1.6
-    fin_ = _bruit(l, h, 7, 12, 3); t = np.clip(.42 + .17 * ton[b, a], 0, 1)[..., None]; c = c1 * (1 - t) + c2 * t; c = c * (1 - .22 * cer[..., None]) * (.90 + .20 * fin_[..., None]); joint = np.maximum(np.abs(u), np.abs(v)) / (cote / 2); q = np.clip((joint - .965) / .03, 0, 1)[..., None] * .75; c = c * (1 - q) + c3 * q
-    return np.clip(np.where(c <= .0031308, c * 12.92, 1.055 * np.maximum(c, 1e-6) ** (1 / 2.4) - .055), 0, 1), np.clip(.55 - .10 * cer - .35 * q[..., 0] + .08 * fin_, 0, 1)
-
-
 def _entailles(l, h, n, g):
     """les traces de couteau d'une planche qui sert : de fins sillons, presque tous dans deux sens"""
     from PIL import Image, ImageDraw
@@ -321,9 +313,9 @@ def _maille(o):
 
 
 def planche_(D):
-    """la planche : son bois (ou sa pierre), ses bords ronds, sa rigole, ses traces de couteau"""
+    """la planche : sa pierre, ses bords ronds, sa rigole, ses traces de couteau"""
     l, p, ep = D.setdefault('l', 4.9), D.setdefault('p', 3.5), D.get('ep', .24); g = np.random.default_rng(7)
-    if 'bois' in D: c, b = _bois_debout(D); e = _entailles(c.shape[1], c.shape[0], D.get('traces', 150), g); m = _peinte('planche-' + D['nom'], c * (1 - .20 * e[..., None]), np.clip(b - .5 * e, 0, 1), D.get('rug', .42), .12, .16)
+    if 'mat' in D: m = pierre(*D['mat'], .26, .2)   # 3.35 : une planche de marbre ou d'ardoise, plus jamais un billot de bois
     else: m = texture(D['tex'], '2k', D.get('ech', .42), relief=D.get('relief', .7), rot=D.get('rot', 90), projection='BOX', teinte=D.get('teinte'), rug=D.get('rug'))
     r = D.get('rond', .28); o = _maille(plaque([(0, 0, l, p, r)], ep / 2 - .045, .045, 8)); o.data.materials.clear(); poser(o, 0, 0, -ep / 2, m=m)
     if 'bois' in D:   # l'image couvre exactement la planche
@@ -407,9 +399,9 @@ def _bouteille(x, y, c='#1d3a22', r=.86, h=7.2, z=-.24, bouchon='#b98a5a'):
     q = tourner([(0, .18), (r * .7, .05), (r * .92, 0), (r, .12), (r, h * .58), (r * .93, h * .64), (r * .5, h * .74), (r * .36, h * .80), (r * .35, h * .97), (r * .41, h * .972), (r * .41, h), (r * .30, h), (0, h * .99)]); poser(q, x, y, z, m=matiere('verre', c, .04, .5, 0, 0, .7)); lisse(q, 40)
 
 
-def _cageot(x, y, fruit_, l=3.3, p=2.3, h=1.15, cote=1.2, rz=0, z=-.24, bois='#c79a63', graine=1, nb=11):
+def _cageot(x, y, fruit_, l=3.3, p=2.3, h=1.15, cote=1.2, rz=0, z=-.24, bois='#2f8a72', graine=1, nb=11):
     """un cageot de marché : ses lattes, et ses fruits bien rangés (aucun ne rentre dans un autre)"""
-    import random; random.seed(graine); m = texture('oak_veneer_01', '1k', .5, relief=.8, rot=0, projection='BOX', teinte=bois, rug=.7); c, s_ = math.cos(R(rz)), math.sin(R(rz)); W = lambda u, v: (x + u * c - v * s_, y + u * s_ + v * c)
+    import random; random.seed(graine); m = laque(bois, .42, .2); c, s_ = math.cos(R(rz)), math.sin(R(rz)); W = lambda u, v: (x + u * c - v * s_, y + u * s_ + v * c)
     for k in range(3):
         for sv in (-1, 1): q = boite(l, .07, h * .27, .015, 2); poser(q, *W(0, sv * p / 2), z + .08 + h * (.14 + k * .335), rz=rz + random.uniform(-.5, .5), m=m)
         for su in (-1, 1): q = boite(.07, p, h * .27, .015, 2); poser(q, *W(su * l / 2, 0), z + .08 + h * (.14 + k * .335), rz=rz, m=m)
@@ -426,19 +418,21 @@ def _cageot(x, y, fruit_, l=3.3, p=2.3, h=1.15, cote=1.2, rz=0, z=-.24, bois='#c
 
 
 def _campagne():
+    en_place(clair=('pierre', '#8fa196', '#5f7468', 0.5, 0.28), fonce=('pierre', '#8fa196', '#5f7468', 0.5, 0.28))
     _carreaux(['#e9d9b9', '#e2cfaa', '#eee2c6'], '#cdbd9f', 1.25, vernis=.45, rug=.24); plan_travail(texture('wood_table_001', '2k', .16, rot=0, projection='BOX', relief=.8))
     objets('brass_pot_01', -2.6, 3.7, l=2.9, rz=30); _herbes(2.7, 3.7, graine=2); objets('yellow_onion', 1.05, 4.6, l=1.25, rz=40); objets('yellow_onion', -.45, 4.85, l=1.15, rz=160)
     torchon(1.15, -2.75, 2.5, 1.7, '#cdc3b0', '#a3442e', rz=30)
-    return dict(nom='campagne', bois=('#b9824a', '#7d4a24', '#3c2110'))
+    return dict(nom='campagne', mat=('#f0ebe2', '#b3a896', .6, .42))
 
 
 def _bistrot():
+    en_place(clair=('pierre', '#f3f0ea', '#a9a49b', 0.6, 0.3))
     _carreaux(['#f4f1e8', '#eeebe2'], '#5d5a54', 2.0, 1.0, True, vernis=.7, rug=.10, bombe=.03, varie=.03); plan_travail(texture('marble_rock_02', '2k', .10, projection='BOX', teinte='#4b5350', rug=.25, relief=.2))
     _bouteille(-2.55, 4.1, '#17301b'); 
     for x, y, z, q in ((-.95, 4.7, -.24, 20), (.05, 4.5, -.24, 100), (-.2, 5.05, -.24, 160)): o = boule(.42, 64); poser(o, x, y, z + .40, rz=q, e=(1.28, .98, .98), m=matiere('oeuf', '#c98d63', .5, .05, sousp=.08, bosse=(18, .05)))
-    objets('carved_wooden_plate', 2.35, 3.7, l=3.1); objets('croissant', 2.1, 3.5, l=1.75, rz=25, z=-.02); objets('croissant', 2.75, 4.05, l=1.75, rz=200, z=.18)
+    q = tourner([(0, .05), (1.05, .05), (1.35, .14), (1.55, .20), (1.57, .215), (1.55, .23), (1.30, .18), (1.02, .08), (0, .08)], 128); lisse(q, 50); poser(q, 2.35, 3.7, 0, m=matiere('assiette', '#fbfaf6', .12, .9)); objets('croissant', 2.1, 3.5, l=1.75, rz=25, z=-.02); objets('croissant', 2.75, 4.05, l=1.75, rz=200, z=.18)
     torchon(1.15, -2.75, 2.5, 1.7, '#cfcabd', '#27406b', rz=30)
-    return dict(nom='bistrot', bois=('#d8b485', '#b48852', '#6b4420'), pave=.52, graine=8)
+    return dict(nom='bistrot', mat=('#2b3036', '#c9a466', .5, .42))
 
 
 def _mer():
@@ -447,21 +441,22 @@ def _mer():
     for x, y, z, r in ((-2.95, 3.45, .42, 20), (-1.85, 3.35, .42, 130), (-2.35, 4.35, .46, 250), (-2.38, 3.6, 1.02, 70)): objets('lemon', x, y, l=1.12, rz=r, z=z)
     objets('ceramic_vase_01', 2.9, 4.2, h=3.4); objets('food_lime_01', 1.25, 4.3, l=1.0, rz=50); objets('food_lime_01', .1, 4.8, l=.98, rz=170)
     torchon(1.15, -2.75, 2.5, 1.7, '#cdc9bc', '#2f7ea1', rz=30)
-    return dict(nom='mer', bois=('#dfc296', '#bf955f', '#7d5527'), pave=.46, graine=5)
+    return dict(nom='mer', mat=('#e6eef1', '#8fb0c0', .6, .42))
 
 
 def _chef():
     _carreaux(['#1f4a3c', '#26574a', '#193d33', '#2c6152'], '#12241e', 1.5, .75, True, vernis=.7, rug=.10, varie=.10); plan_travail(_inox())
     _casserole(-2.35, 3.8); _verres(1.35, 4.7, '#b5411f'); _verres(2.6, 4.5, '#d9a12f'); _verres(.05, 4.8, '#4d6b2a')
     torchon(1.15, -2.75, 2.5, 1.7, '#c3c7c0', '#1f4a3c', rz=30)
-    return dict(nom='chef', bois=('#8a6242', '#5a3822', '#26150b'), pave=.40, graine=6, rug=.36)
+    return dict(nom='chef', mat=('#39424a', '#a9b6bf', .45, .42))
 
 
 def _marche():
+    en_place(blue_painted_planks=('laque', '#a9d3c9'), clair=('pierre', '#6f8088', '#b9c6cc', 0.5, 0.28), planche=('pierre', '#6f8088', '#b9c6cc', 0.5, 0.28))
     m = texture('blue_painted_planks', '2k', .11, rot=90, projection='BOX', teinte='#b7dcd3', relief=.7); plan(40, 16, 0, MUR + .4, 6, 90, m=m); plan_travail(texture('weathered_planks', '2k', .13, projection='BOX', relief=.8))
     _cageot(-2.5, 3.9, 'food_apple_01', cote=1.18, rz=7, graine=2, nb=6); _cageot(2.0, 4.1, 'lemon', cote=1.05, rz=-9, graine=5, nb=8)
     torchon(1.15, -2.75, 2.5, 1.7, '#cbbd9f', '#6d7d35', rz=30)
-    return dict(nom='marche', tex='oak_veneer_01', ech=.34, rug=.45)
+    return dict(nom='marche', mat=('#efebe4', '#a9a49b', .6, .42))
 
 
 def _dehors(nom, force, rot, res='4k'):
@@ -472,10 +467,11 @@ def _dehors(nom, force, rot, res='4k'):
 
 
 def _jardin():
+    en_place(clair=('pierre', '#a9b3a2', '#7c8a74', 0.5, 0.28), fonce=('pierre', '#a9b3a2', '#7c8a74', 0.5, 0.28), planche=('pierre', '#a9b3a2', '#7c8a74', 0.5, 0.28))
     _dehors('killesberg_park', 3.0, 40); plan_travail(texture('weathered_planks', '2k', .15, rot=90, projection='BOX', relief=.8, teinte='#b59a78'), y1=4.4)
     _herbes(-2.7, 3.2, ('#5f9d3f', '#79b552', '#4a8434'), graine=4); objets('watering_can_metal_01', 2.05, 3.3, l=3.2, rz=150)
     torchon(1.15, -2.75, 2.5, 1.7, '#cdc4b0', '#c46f28', rz=30)
-    return dict(nom='jardin', bois=('#c78f55', '#8f5a2c', '#4a2a12'), pave=.48, graine=9)
+    return dict(nom='jardin', mat=('#f1e6d6', '#c2946a', .6, .42))
 
 
 CUISINES = {'campagne': _campagne, 'bistrot': _bistrot, 'mer': _mer, 'chef': _chef, 'marche': _marche, 'jardin': _jardin}
@@ -536,7 +532,7 @@ def couteau(nom, sens, k=1.3):
         bm.faces.new(R_[0][::-1]); bm.faces.new(R_[-1]); me = bpy.data.meshes.new('manche'); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); bm.to_mesh(me); bm.free(); q = bpy.data.objects.new('manche', me); bpy.context.scene.collection.objects.link(q); w = q.modifiers.new('u', 'SUBSURF'); w.levels = w.render_levels = 2; lisse(q, 180); q.data.materials.append(noir); P.append(q)
         for u in (-.75, -1.45, -2.15): q = cylindre(.075, .335, .012, 48); q.rotation_euler = (R(90), 0, 0); q.location = (u, 0, .59); q.data.materials.append(poli); P.append(q)
     else:   # une virole de corne, un manche octogonal en bois clair
-        q = cylindre(.235, .42, .03, 8); q.rotation_euler = (0, R(90), 0); q.location = (-.24, 0, .60); q.data.materials.append(matiere('corne', '#1d1613', .22, .5)); P.append(q); q = cylindre(.225, 2.7, .03, 8); q.rotation_euler = (0, R(90), 0); q.location = (-1.79, 0, .60); q.data.materials.append(texture('oak_veneer_01', '1k', .9, relief=.8, projection='BOX', teinte='#e2c39a', rug=.5, rot=90)); P.append(q)
+        q = cylindre(.235, .42, .03, 8); q.rotation_euler = (0, R(90), 0); q.location = (-.24, 0, .60); q.data.materials.append(matiere('corne', '#1d1613', .22, .5)); P.append(q); q = cylindre(.225, 2.7, .03, 8); q.rotation_euler = (0, R(90), 0); q.location = (-1.79, 0, .60); q.data.materials.append(laque('#1d2126', .3, .4)); P.append(q)
     # du plan de la lame au repère de la planche : (u, épaisseur, v) -> atelier (x, y, z), puis on tourne avec la planche
     u0 = 1.68; M = {'x': Matrix(((0, 1, 0, 0), (1, 0, 0, -u0), (0, 0, 1, 0), (0, 0, 0, 1))), 'z': Matrix(((-1, 0, 0, u0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1))), 'y': Matrix(((0, 0, 1, 0), (1, 0, 0, -u0), (0, 1, 0, .95), (0, 0, 0, 1)))}[sens]; T = Matrix.Rotation(R(AZ), 4, 'Z') @ M; bpy.context.view_layer.update()
     for o in P: o.matrix_world = T @ o.matrix_world
@@ -568,7 +564,7 @@ def enseigne(nom):
     x, y, l, h, r = PANNEAU; cx, cz = X(x + l / 2), Z(y + h / 2); l, h, r = l / 100, h / 100, r / 100
     if nom == 'ardoise':
         m = matiere('ardoise', '#23282b', .78, 0, bosse=(5.5, .10)); g = m.node_tree; N = g.nodes.new; co = N('ShaderNodeTexCoord'); n = N('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 1.1; n.inputs['Detail'].default_value = 7; n.inputs['Roughness'].default_value = .62; g.links.new(co.outputs['Object'], n.inputs['Vector']); w = N('ShaderNodeMix'); w.data_type = 'RGBA'; w.inputs[6].default_value = (*lin('#1d2225'), 1); w.inputs[7].default_value = (*lin('#4a5154'), 1); mr = N('ShaderNodeMapRange'); mr.inputs[1].default_value = .38; mr.inputs[2].default_value = .78; g.links.new(n.outputs[0], mr.inputs[0]); g.links.new(mr.outputs[0], w.inputs[0]); g.links.new(w.outputs[2], g.nodes['Principled BSDF'].inputs['Base Color'])
-        q = plaque([(cx, cz, l - .2, h - .2, .02)], .05, .01, 2); q.location.y = .04; q.data.materials.append(m); b = texture('oak_veneer_01', '2k', .5, relief=1, rot=90, projection='BOX', teinte='#c9a06e', rug=.55); b2 = texture('oak_veneer_01', '2k', .5, relief=1, rot=0, projection='BOX', teinte='#c9a06e', rug=.55); e = .24
+        q = plaque([(cx, cz, l - .2, h - .2, .02)], .05, .01, 2); q.location.y = .04; q.data.materials.append(m); b = laiton(); b2 = laiton(); e = .24
         for sx, sz, L_, V in ((0, 1, l, 0), (0, -1, l, 0), (1, 0, h, 1), (-1, 0, h, 1)):   # quatre baguettes, coupées en onglet
             bm = bmesh.new(); a, d = L_ / 2, e; P = [(-a, 0), (a, 0), (a - d, -d), (-a + d, -d)]; F = [bm.verts.new((u, yy, v)) for yy in (-.10, .10) for u, v in P]
             for f in ((0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)): bm.faces.new([F[k] for k in f])
@@ -578,7 +574,7 @@ def enseigne(nom):
         for sx in (-1, 1):
             for sz in (-1, 1): q = cylindre(.085, .06, .02, 40); q.rotation_euler = (R(90), 0, 0); q.location = (cx + sx * (l / 2 - .40), -.11, cz + sz * (h / 2 - .40)); q.data.materials.append(metal)
     else:
-        b = texture('oak_veneer_01', '2k', .30, relief=1.0, rot=0, projection='BOX', rug=.5, teinte='#ffdca6'); q = _maille(plaque([(cx, cz, l, h, r)], .05, .05, 6)); q.rotation_euler = (R(90), 0, 0); q.data.materials.clear(); q.data.materials.append(b); q = plaque([(cx, cz, l - .22, h - .22, r * .6), (cx, cz, l - .27, h - .27, r * .52)], .099, .002, 1); q.data.materials.append(matiere('brule', '#4a2a14', .9))
+        b = laque('#8a2f3c', .22, .7); q = _maille(plaque([(cx, cz, l, h, r)], .05, .05, 6)); q.rotation_euler = (R(90), 0, 0); q.data.materials.clear(); q.data.materials.append(b); q = plaque([(cx, cz, l - .22, h - .22, r * .6), (cx, cz, l - .27, h - .27, r * .52)], .099, .002, 1); q.data.materials.append(matiere('brule', '#2a1016', .9))
     # les deux compteurs : un cadre de métal, une fenêtre par chiffre, et derrière, un rouleau
     fond = matiere('rouleau', {'ardoise': '#16181a', 'email': '#e9e2cf', 'bois': '#16181a'}[nom], .38, .15); a, d = CASE
     for G in (CASES[:3], CASES[3:]):

@@ -94,8 +94,10 @@ AQUARELLE = ['#d8342b', '#e8702a', '#f0b429', '#f4dc4e', '#5fae4a', '#1f7a4d', '
 
 # ---------------------------------------------------------------- les cinq carnets
 def th_creme():
+    en_place(clair=('pierre', '#9db3a8', '#64806f', 0.5, 0.2), fonce=('pierre', '#9db3a8', '#64806f', 0.5, 0.2))
     carnet('dv-creme', '#f3e8d2', M('#7a2f2a', 0.6, 0.1), 0.25); bureau('oak_veneer_01', 2.6, z=Z, rot=90); boite_couleurs(330, 1752, 2.5, AQUARELLE); crayon(770, 1880, 6, '#2f6d4f', 5.0, z=Z); copeau(845, 1690, 30); copeau(948, 1745, 200, bord='#2f6d4f', r=0.34); gomme(980, 1650, -18) if False else None; pinceau(620, 1660, 4, couleur='#e8702a', L=3.4)
 def th_aquarelle():
+    en_place(plywood=('laque', '#f4f1ea'), clair=('pierre', '#d9cbb8', '#a58e70', 0.5, 0.2))
     m = torchon(matiere_image(papier('dv-aquarelle', '#f6f2e9', None, 0.05, 0.012), 0.95, 0), 0.58, 15.0); feuille(m, 0.0, coin=0.0, onde=0.0, boite_=(20, 84, 1060, 1580), ep=0.03)
     x0, y0, x1, y1 = 20, 84, 1060, 1580
     for i, (cx, cy, a, l) in enumerate(((540, y0 + 6, 0.4, 10.9), (540, y1 - 6, -0.5, 10.9), (x0 + 4, 832, 90.3, 15.4), (x1 - 4, 832, 89.7, 15.4))): scotch(cx, cy, a, '#5f8fb4', l, 0.52, 0.035 + 0.03 * (i > 1), 1.0)
@@ -104,10 +106,12 @@ def th_aquarelle():
     for k, c in enumerate(('#d8342b', '#f0b429', '#5fae4a', '#2f9fb8', '#3b2f7e', '#a3307c')): u = R(60 * k + 20); flaque(300 + math.cos(u) * 125, 1838 - math.sin(u) * 125, 0.36, c, z + 0.15, k)
     flaque(300, 1838, 0.52, '#7fb8c9', z + 0.15, 11); pinceau(690, 1722, 8, '#20262e', 5.0, couleur='#2f9fb8', z=z); pot(905, 1862, '#8fc3d4', 0.92, 1.3, z)
 def th_kraft():
+    en_place(clair=('pierre', '#3f5158', '#9db5bb', 0.45, 0.2), fonce=('pierre', '#3f5158', '#9db5bb', 0.45, 0.2))
     carnet('dv-kraft', '#d8b98e', M('#2b2420', 0.6, 0.1), 1.0, 0.03, 0.30, 21.0); bureau('black_walnut_veneer_02', 2.4, z=Z, rot=90, teinte='#8d7a6c'); pot(200, 1730, '#f7f3ea', 0.74); pot(380, 1770, '#b5402c', 0.74); pot(560, 1726, '#1f2a3c', 0.74); crayon(850, 1690, 7, '#f4f2ec', 4.4, mine='#ffffff', gomme=False, z=Z); pinceau(800, 1840, -5, '#c9a24a', 4.6, couleur='#b5402c'); trombone(330, 1885, 24)
 def th_bleu():
     carnet('dv-bleu', '#e9eff2', M('#24405e', 0.55, 0.15), 0.08, 0.014); X, Y = P(540, 960); plan(34, 34, 0, 0, Z, m=texture('rough_linen', '2k', 3.4, None, '#b9c9d6', 0.9)); encrier(250, 1760); stylo_plume(760, 1702, 6); flaque(640, 1850, 0.20, '#26315c', Z + 0.02, 4); flaque(560, 1880, 0.09, '#26315c', Z + 0.02, 9); feuille(matiere_image(papier('dv-buvard', '#e8b7b4', None, 0.6, 0.03), 0.98, 0.5, 500), Z + 0.03, 9, boite_=(700, 1780, 1010, 1960), coin=0.05)
 def th_nuit():
+    en_place(clair=('pierre', '#39374a', '#b99b62', 0.45, 0.2), fonce=('pierre', '#39374a', '#b99b62', 0.45, 0.2))
     carnet('dv-nuit', '#1d2431', M('#0d1016', 0.5, 0.2), 0.0, 0.05, 0.42, 18.0, tranche='#2a3242'); bureau('black_walnut_veneer_01', 2.4, z=Z, rot=90, teinte='#5d4a45')
     boite_couleurs(300, 1752, -2, ['#d8a63a', '#cfd3d9', '#c97b4a', '#f2efe6', '#5f8fc9', '#d86a8f', '#7fb58a', '#b9a0d8'], metal='#3a2f2c'); crayon(790, 1700, 7, '#f4f2ec', 4.8, mine='#ffffff', gomme=False, z=Z); crayon(800, 1850, -5, '#d8a63a', 4.8, mine='#e9bc4a', gomme=False, z=Z)
 def stylo_plume(x, y, a, c='#1f3b52', L=5.4, r=0.24, z=Z):

@@ -46,7 +46,7 @@ const FEUILLES: Record<string, {d: string; dessus?: string; haut?: number}> = {
 const NOMS = new Map(Object.entries(PAPIERS_BH).map(([n, th]) => [th, n]));
 /** le bureau d'un papier ; un papier donné par le client prend le plus proche, teinté à sa couleur */
 const bureauDe = (th: ThemeBh) => NOMS.get(th) || (clarte(th.papier) > 0.6 ? (th.motif === 'carreaux' ? 'cahier' : th.motif === 'lignes' ? 'rose' : 'papier') : th.motif === 'craie' ? 'ardoise' : th.motif === 'carreaux' ? 'plan' : 'nuit');
-/** où poser un objet du sujet sur chaque bureau (le milieu, la taille, l'angle) : sur le bois, jamais sur ce qui est écrit */
+/** où poser un objet du sujet sur chaque bureau (le milieu, la taille, l'angle) : sur le plateau, jamais sur ce qui est écrit */
 const POSES_OBJETS: Record<string, [number, number, number, number][]> = {
 	papier: [[1000, 1640, 190, 14], [84, 1618, 180, -16]], cahier: [[92, 1770, 190, -12], [540, 1836, 180, 9]], ardoise: [[560, 1690, 170, 10], [60, 1680, 180, -12]], kraft: [[540, 1700, 190, -9], [930, 1760, 190, 14]],
 	nuit: [[540, 1812, 190, 8], [64, 1626, 170, -14]], rose: [[540, 1672, 180, -9], [70, 1640, 170, 12]], plan: [[92, 1690, 180, -12], [540, 1850, 170, 10]],
@@ -313,7 +313,7 @@ export const Bonhomme: React.FC<{x?: Anime; y?: Anime; s?: Anime; pose?: Suite<P
 		<g>
 			<path data-argile="cordon" d={Q(morceau(B.P, 0.3, 1))} stroke={E} strokeWidth={20} />
 			<path data-argile="cordon" d={Q(morceau(B.P, 0, 0.4))} stroke={C} strokeWidth={33} strokeLinecap="butt" />
-			<g transform={`translate(${pt(B.main)}) rotate(${(B.sens + casse * c).toFixed(1)})`}>{baton && <g data-bloc="7"><path d="M0 26V-186" stroke="#a9713c" strokeWidth={10} /></g>}<MainBh forme={forme} couleur={H} c={c} /></g>
+			<g transform={`translate(${pt(B.main)}) rotate(${(B.sens + casse * c).toFixed(1)})`}>{baton && <g data-bloc="7"><path d="M0 26V-186" stroke="#7d8996" strokeWidth={10} /></g>}<MainBh forme={forme} couleur={H} c={c} /></g>
 		</g>
 	);
 	// sans consigne, son regard bouge tout seul, par petits coups, comme celui de quelqu'un qui réfléchit
@@ -446,7 +446,7 @@ export const PICTOS_BH: Record<string, Part[]> = {
 	etoile: [{d: etoile, f: '#ffd84d'}],
 	soleil: [{d: rond(100, 100, 40), f: '#ffd84d'}, {d: 'M100 20 L100 42 M100 158 L100 180 M20 100 L42 100 M158 100 L180 100 M43 43 L59 59 M141 141 L157 157 M157 43 L141 59 M59 141 L43 157', w: 8}],
 	nuage: [{d: 'M55 145 C 22 145 18 108 45 98 C 40 66 76 52 96 72 C 106 44 148 46 152 78 C 182 76 188 114 166 128 C 172 142 158 148 146 145 Z', f: '#ffffff'}],
-	maison: [{d: 'M55 90 L55 165 L145 165 L145 90', f: '#ffe8c2'}, {d: 'M35 100 L100 40 L165 100', w: 9}, {d: 'M88 165 L88 125 L112 125 L112 165 Z', f: '#c97b4a'}],
+	maison: [{d: 'M55 90 L55 165 L145 165 L145 90', f: '#ffe8c2'}, {d: 'M35 100 L100 40 L165 100', w: 9}, {d: 'M88 165 L88 125 L112 125 L112 165 Z', f: '#3f7a8a'}],
 	terre: [{d: rond(100, 100, 75), f: '#5ab0f0'}, {d: 'M60 60 C 80 50 95 70 85 85 C 75 100 95 110 90 130 C 80 145 60 130 55 110 C 45 90 45 70 60 60 Z M120 45 C 140 50 160 70 155 90 C 140 95 125 80 120 65 Z M125 120 C 140 115 150 130 140 145 C 128 150 118 135 125 120 Z', f: '#57c27a', w: 5}],
 	telephone: [{d: 'M65 20 H135 Q150 20 150 35 V165 Q150 180 135 180 H65 Q50 180 50 165 V35 Q50 20 65 20 Z', f: '#2b2d42'}, {d: 'M62 40 H138 V150 H62 Z', f: '#9fd8ff', w: 4}, {d: 'M92 165 L108 165', w: 6, c: '#ffffff'}],
 	livre: [{d: 'M100 55 C 80 40 45 40 25 50 L25 155 C 45 145 80 145 100 160 C 120 145 155 145 175 155 L175 50 C 155 40 120 40 100 55 Z', f: '#ffffff'}, {d: 'M100 55 L100 160 M45 75 L82 72 M45 95 L82 92 M118 72 L155 75 M118 92 L155 95', w: 5}],

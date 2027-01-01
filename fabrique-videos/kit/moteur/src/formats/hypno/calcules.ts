@@ -10,15 +10,15 @@ export type Pendules = {mode: 'pendules'; n: number; cycle: number; vue: 'dessus
 export type Anneaux = {mode: 'anneaux'; centre: [number, number]; R: number; nbEch: number; nbBalles: number; hz: number; teinte0: number; palette?: string[]; rebonds: [number, number, number, number][]; tourne: number};
 export type Calcule = (Galton | Pendules | Anneaux) & {graine: number};
 
-const MI = 960, LAITON = '#d3a24a', NOYER = '#7c4a2c', CHENE = '#c98a55', DE_REPLI = ['#e2483d', '#f08a24', '#f6c445', '#4fb477', '#2f9ec4', '#3f5fd0', '#8a5bd0', '#ee7fa8'];
+const MI = 960, LAITON = '#d3a24a', SOMBRE = '#2b333b', IVOIRE = '#ece6da', DE_REPLI = ['#e2483d', '#f08a24', '#f6c445', '#4fb477', '#2f9ec4', '#3f5fd0', '#8a5bd0', '#ee7fa8'];
 /** le plateau d'une animation calculée, tiré par sa graine */
 export const solCalcule = (S: Calcule): Sol => { const choix: Sol[] = S.mode === 'galton' ? ['nuit', 'prune', 'ardoise', 'lin'] : S.mode === 'pendules' ? (S.vue === 'face' ? ['ocre', 'bleu'] : ['nuit', 'prune', 'noyer', 'ardoise', 'marbre']) : ['nuit', 'prune', 'ardoise', 'noyer']; return choix[Math.floor(rngDe(S.graine * 31 + 11)() * choix.length) % choix.length]; };
 
 /* ---------- la planche à billes ---------- */
 /** ce qui ne bouge pas : les clous de laiton, les deux rampes, les cloisons, le bec */
 export function fixeGalton(c: C, S: Galton, sol: Sol) {
-	const {rb, rp, dx, dy, larg, gauche, droite} = S, y0 = S.y0 - MI, yb = S.ybac - MI, fond = S.sol - MI, bois = sol === 'lin' ? NOYER : CHENE;
-	for (const s of [-1, 1]) { const a: P2 = [CX + s * (0.75 * dx + rb + 1), y0 - 14], b: P2 = [CX + s * (((yb - y0) / dy / 2 + 0.75) * dx + rb + 1), yb - 6], e = s > 0 ? droite : gauche, q = chemin([a, b, [e, yb + 4], [e, fond + 26], [e + s * 18, fond + 26], [e + s * 18, yb - 10], [b[0] + s * 16, b[1] - 12], [a[0] + s * 16, a[1] - 8]], true); piece(c, q, bois, {ep: 12, haut: 2, genre: 'bois', force: 0.42}); }
+	const {rb, rp, dx, dy, larg, gauche, droite} = S, y0 = S.y0 - MI, yb = S.ybac - MI, fond = S.sol - MI, appui = sol === 'lin' ? SOMBRE : IVOIRE;
+	for (const s of [-1, 1]) { const a: P2 = [CX + s * (0.75 * dx + rb + 1), y0 - 14], b: P2 = [CX + s * (((yb - y0) / dy / 2 + 0.75) * dx + rb + 1), yb - 6], e = s > 0 ? droite : gauche, q = chemin([a, b, [e, yb + 4], [e, fond + 26], [e + s * 18, fond + 26], [e + s * 18, yb - 10], [b[0] + s * 16, b[1] - 12], [a[0] + s * 16, a[1] - 8]], true); piece(c, q, appui, {ep: 12, haut: 2, genre: 'laque', force: 0.42}); }
 	for (let j = 0; j < S.lignes; j++) { const dec = (j % 2) * 0.5; for (let k = -14; k <= 14; k++) if (Math.abs(k + dec) <= j / 2 + 0.01) clou(c, CX + (k + dec) * dx, y0 + j * dy, rp, 7); }
 	for (let k = 1; k < S.nbCol; k++) piece(c, rectangle(gauche + k * larg, (yb + fond + 6) / 2, 4, fond + 6 - yb, 2), LAITON, {ep: 9, haut: 0, genre: 'metal', arete: 1, force: 0.34});
 }
@@ -31,7 +31,7 @@ export function dessinGalton(c: C, S: Galton, T: Float32Array, t: number, sol: S
 	});
 	c.save(); c.beginPath(); c.rect(0, 0, L, H - BORD[sol]); c.clip(); for (const [x, y] of P) ombre(c, x, y, rb, 1, 0.42); for (const [x, y] of M) ombre(c, x, y, rb, 5, 0.46); for (const [x, y, k] of P) poser(c, 'laque', k, x, y, rb); for (const [x, y, k] of M) poser(c, 'laque', k, x, y, rb);
 	// la trappe : une planche qui descend d'un coup, puis remonte
-	let ouv = 0; for (const o of S.ouvertures) ouv = Math.max(ouv, doux((t - o + 0.02) / 0.08) * (1 - doux((t - o - 0.52) / 0.12))); piece(c, rectangle(CX, fond + 13 + ouv * 44, droite - gauche + 36, 20, 4), sol === 'lin' ? NOYER : CHENE, {ep: 9, haut: 2, genre: 'bois', force: 0.4}); c.restore();
+	let ouv = 0; for (const o of S.ouvertures) ouv = Math.max(ouv, doux((t - o + 0.02) / 0.08) * (1 - doux((t - o - 0.52) / 0.12))); piece(c, rectangle(CX, fond + 13 + ouv * 44, droite - gauche + 36, 20, 4), sol === 'lin' ? SOMBRE : IVOIRE, {ep: 9, haut: 2, genre: 'laque', force: 0.4}); c.restore();
 	// le bec de laiton
 	cone(c, CX, -6, 96, CX, 44, 17, LAITON); piece(c, rectangle(CX, 45, 38, 9, 3), LAITON, {ep: 4, haut: 4, genre: 'metal', arete: 1.2, force: 0.3});
 }
@@ -41,8 +41,8 @@ const place = (S: Pendules) => { const face = S.vue === 'face', pas = face ? 820
 export function fixePendules(c: C, S: Pendules) {
 	const Q = place(S);
 	if (Q.face) {
-		for (const x of [66, 1014]) { piece(c, rectangle(x, 854, 96, 26, 6), NOYER, {ep: 8, haut: 0, genre: 'bois', force: 0.44}); piece(c, rectangle(x, 445, 26, 800, 5), NOYER, {ep: 10, haut: 22, genre: 'bois', force: 0.34}); }
-		piece(c, rectangle(CX, 50, 1010, 34, 7), NOYER, {ep: 11, haut: 26, genre: 'bois', force: 0.38}); for (let k = 0; k < S.n; k++) clou(c, Q.x0(k), 56, 6, 2);
+		for (const x of [66, 1014]) { piece(c, rectangle(x, 854, 96, 26, 6), SOMBRE, {ep: 8, haut: 0, genre: 'laque', force: 0.44}); piece(c, rectangle(x, 445, 26, 800, 5), SOMBRE, {ep: 10, haut: 22, genre: 'laque', force: 0.34}); }
+		piece(c, rectangle(CX, 50, 1010, 34, 7), SOMBRE, {ep: 11, haut: 26, genre: 'laque', force: 0.38}); for (let k = 0; k < S.n; k++) clou(c, Q.x0(k), 56, 6, 2);
 	} else for (let k = 0; k < S.n; k++) { const y = Q.y(k); tige(c, 62, y, 1018, y, 3.4, 'laiton', LAITON, 12, 0.34); for (const x of [58, 1022]) piece(c, rectangle(x, y, 16, 15, 4), LAITON, {ep: 5, haut: 0, genre: 'metal', arete: 1.2, force: 0.4}); }
 }
 export function dessinPendules(c: C, S: Pendules, t: number) {

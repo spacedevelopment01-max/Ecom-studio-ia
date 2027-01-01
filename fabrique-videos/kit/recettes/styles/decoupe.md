@@ -8,7 +8,7 @@ près de 120 000 à la fin. Aucune attente : le tas reste moins d'une demi-secon
 planche et l'objet suivant tombe ; tout le reste du temps va aux coupes (de plus en plus rapides).
 Une enseigne suspendue au premier plan porte la question et deux compteurs à rouleaux, les coupes et les morceaux. Ils
 disent vrai : ils comptent les morceaux que l'on voit. **Sans voix, rien à payer** : l'ordinateur calcule tout, l'image et le son
-(chaque coup de couteau et le bois de la planche, de vrais enregistrements ; la chute des morceaux est un seul vrai
+(chaque coup de couteau et le choc sur la planche, de vrais enregistrements ; la chute des morceaux est un seul vrai
 enregistrement, choisi à l'écoute, jamais des centaines de petits chocs).
 Jamais de lueur, de halo ni de rayon : seulement la lumière de la cuisine.
 
@@ -40,7 +40,7 @@ proche, et dis-le à la personne.
 ## Où ça se passe (`--cuisine`, `--couteau`)
 Sans rien demander, la graine choisit une cuisine et un couteau que la chaîne ne vient pas de montrer. Pour décider :
 - `--cuisine` : `campagne` (cuivres et ardoise), `bistrot` (carreaux blancs et ardoise), `mer` (carreaux bleus et plaque
-  émaillée), `chef` (inox et carreaux verts), `marche` (cageots et panneau de bois) ou `jardin` (dehors, panneau de bois) ;
+  émaillée), `chef` (inox et carreaux verts), `marche` (cageots verts et panneau laqué rouge) ou `jardin` (dehors, panneau laqué rouge) ;
 - `--couteau` : `chef` (la grande lame lisse) ou `nakiri` (le couteau japonais).
 
 ## La fabrication (dossier de la vidéo = D)

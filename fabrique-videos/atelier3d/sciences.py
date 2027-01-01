@@ -89,12 +89,12 @@ def rive(etat='nuit'):
     Z = g(X, Y); eau = cache(plan(200, 200, 0, 0, -.42)); grille(X, Y, Z, texture('withered_grass', '2k', 1.0, teinte='#a7ad93', relief=1.4), 80, .22); ga = lambda a, b: g(a, b)[0]
     if not lum: tas_herbe(52000, (-9, 9, -11, 1.2), .40, 21, sol=ga, trou=lambda a, b: ga(a, b) < -.34); herbe(1500, (-7, 7, -4.8, .8), 1.05, 5, '#7d7a4c', sol=ga, trou=lambda a, b: np.abs(ga(a, b) + .28) > .12)
     # la petite maison de bois
-    mu = BOX('wood_planks_grey', 1.2, teinte='#a08d78', relief=1.3); toit = BOX('roof_slates_02', .9, teinte='#767b86', relief=1.6); hx, hy, hz = -2.75, -.7, float(ga(np.array([-2.75]), np.array([-.7]))[0]) - .05; L = []
+    mu = BOX('concrete_wall_008', 1.2, teinte='#b9ad9c', relief=1.3); toit = BOX('roof_slates_02', .9, teinte='#767b86', relief=1.6); hx, hy, hz = -2.75, -.7, float(ga(np.array([-2.75]), np.array([-.7]))[0]) - .05; L = []
     for i in range(9): L.append(bloc(2.5, .10, .20, 0, -.85, .10 + i * .20, mu, .012)); L.append(bloc(.10, 1.7, .20, 1.22, 0, .10 + i * .20, mu, .012)); L.append(bloc(.10, 1.7, .20, -1.22, 0, .10 + i * .20, mu, .012))
     for i in range(6): w = 1.75 * (1 - i / 6); L.append(bloc(.10, w, .19, 1.22, 0, 1.9 + i * .17, mu, .01)); L.append(bloc(.10, w, .19, -1.22, 0, 1.9 + i * .17, mu, .01))
     for s in (-1, 1): L.append(bloc(3.0, 1.45, .08, 0, s * .55, 2.36, toit, .02, rx=s * -44))
     L.append(bloc(.36, .36, 1.2, .7, .35, 2.75, BOX('old_stone_wall_02', .5, teinte='#a8a8aa'), .03)); vi = feu('#ffb75e', 9) if lum else VITRE(); bl = BOX('painted_plaster_wall', 1.2, teinte='#c9c6bb')
-    L.append(bloc(.62, .04, .62, -.55, -.91, 1.12, vi, 0)); L += [bloc(.74, .07, .07, -.55, -.93, 1.12 + d, bl, .01) for d in (-.34, .34)] + [bloc(.07, .07, .74, -.55 + d, -.93, 1.12, bl, .01) for d in (-.34, .34)] + [bloc(.03, .06, .62, -.55, -.94, 1.12, bl, 0), bloc(.62, .06, .03, -.55, -.94, 1.12, bl, 0)]; L.append(bloc(.62, .06, 1.35, .55, -.91, .72, BOX('dark_wood', .8, teinte='#8a6a52'), .015)); groupe(L, hx, hy, hz, rz=-14)
+    L.append(bloc(.62, .04, .62, -.55, -.91, 1.12, vi, 0)); L += [bloc(.74, .07, .07, -.55, -.93, 1.12 + d, bl, .01) for d in (-.34, .34)] + [bloc(.07, .07, .74, -.55 + d, -.93, 1.12, bl, .01) for d in (-.34, .34)] + [bloc(.03, .06, .62, -.55, -.94, 1.12, bl, 0), bloc(.62, .06, .03, -.55, -.94, 1.12, bl, 0)]; L.append(bloc(.62, .06, 1.35, .55, -.91, .72, laque('#4c6570', 0.5, 0.2), .015)); groupe(L, hx, hy, hz, rz=-14)
     A = modele('island_tree_01', '1k', 5.1, .2, float(ga(np.array([4.6]), np.array([.2]))[0]) - .1, 0, 0, 40, 1.0); bpy.context.view_layer.update(); P = [o.matrix_world @ V3(c) for o in A.children_recursive if o.type == 'MESH' for c in o.bound_box]; h = max(q.z for q in P) - min(q.z for q in P); print('arbre', round(h, 2), flush=True); A.scale = [3.9 / h] * 3
     if lum: ciel('#000000', 0); lampe(-2.95, -2.4, 1.0 + hz, 26, '#ffb75e', .3)
     else: lune(depuis=(7, 5, 7)); aire(-8, -10, 9, 700, 8, '#8fb0e6')

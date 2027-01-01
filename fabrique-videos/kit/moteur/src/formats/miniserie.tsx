@@ -75,7 +75,7 @@ export const Porte: React.FC<{x: number; y: number; w?: number; h?: number; text
 	const dx = tremble ? Math.sin(t * 90) * 7 * tremble : 0, o = borne(ouverte), c = 1 - o * 0.75, p = 44 * o, LAITON = '#e2ad45';
 	// le battant ouvert vers nous : plus étroit, et son bord libre un peu plus grand que la porte
 	const pt = (u: number, v: number) => `${nombre(x + w * c * u)} ${nombre(y + h * v + (v - 0.46) * 2 * p * u)}`, pan = (a: number, b: number, d: number, e: number) => `M${pt(a, b)}L${pt(d, b)}L${pt(d, e)}L${pt(a, e)}Z`;
-	const sx = x + w * c * (1 - 46 / w), sy = y + h * 0.52, bois = {strokeLinejoin: 'round' as const, strokeWidth: 14};
+	const sx = x + w * c * (1 - 46 / w), sy = y + h * 0.52, bordure = {strokeLinejoin: 'round' as const, strokeWidth: 14};
 	return <g>
 		<g data-bloc="16"><rect x={x - 54} y={y - 56} width={w + 108} height={h + 56} rx={12} fill="#f3e4c8" /><rect x={x - 78} y={y - 92} width={w + 156} height={50} rx={16} fill="#fff0d6" /></g>
 		<rect x={x} y={y} width={w} height={h} fill="#1d1626" data-argile="fin" />
@@ -83,13 +83,13 @@ export const Porte: React.FC<{x: number; y: number; w?: number; h?: number; text
 			{[3, 2, 1, 0].map((i) => <rect key={'e' + i} x={x + 6 + i * 13} y={y + h - 54 - i * 46} width={w - 12 - i * 26} height={i ? 40 : 54} rx={9} fill={melange('#a08a7c', '#1d1626', i * 0.27)} />)}</g>}
 		<g transform={`translate(${dx.toFixed(1)} 0)`}>
 			<g data-bloc="22">
-				<path d={pan(0, 0, 1, 1)} fill={couleur} stroke={couleur} {...bois} strokeWidth={8} />
-				{o > 0.04 && <path d={`M${pt(1, 0)}l${nombre(26 * o)} 8V${nombre(y + h + 1.08 * p - 8)}L${pt(1, 1)}Z`} fill={F(couleur, 0.34)} stroke={F(couleur, 0.34)} {...bois} strokeWidth={6} />}
-				{([[0.11, 0.05, 0.46, 0.43], [0.54, 0.05, 0.89, 0.43], [0.11, 0.58, 0.46, 0.94], [0.54, 0.58, 0.89, 0.94]] as [number, number, number, number][]).map((q, i) => <path key={i} d={pan(...q)} fill={L(couleur, 0.13)} stroke={L(couleur, 0.13)} {...bois} />)}
+				<path d={pan(0, 0, 1, 1)} fill={couleur} stroke={couleur} {...bordure} strokeWidth={8} />
+				{o > 0.04 && <path d={`M${pt(1, 0)}l${nombre(26 * o)} 8V${nombre(y + h + 1.08 * p - 8)}L${pt(1, 1)}Z`} fill={F(couleur, 0.34)} stroke={F(couleur, 0.34)} {...bordure} strokeWidth={6} />}
+				{([[0.11, 0.05, 0.46, 0.43], [0.54, 0.05, 0.89, 0.43], [0.11, 0.58, 0.46, 0.94], [0.54, 0.58, 0.89, 0.94]] as [number, number, number, number][]).map((q, i) => <path key={i} d={pan(...q)} fill={L(couleur, 0.13)} stroke={L(couleur, 0.13)} {...bordure} />)}
 				<rect x={sx - 31} y={sy - 44} width={62} height={150} rx={24} fill={LAITON} /><circle cx={sx} cy={sy} r={31} fill={L(LAITON, 0.24)} /><path d={`M${nombre(sx)} ${nombre(sy + 54)}V${nombre(sy + 80)}`} stroke="#2a1c22" strokeWidth={15} strokeLinecap="round" data-argile="plat" />
 			</g>
 			{cle !== undefined && o < 0.5 && <g data-bloc="16" transform={`rotate(${(cle * 360).toFixed(1)} ${nombre(sx)} ${nombre(sy + 60)})`}><path d={`M${nombre(sx)} ${nombre(sy + 60)}V${nombre(sy + 116)}`} stroke="#f3cf73" strokeWidth={22} strokeLinecap="round" /><circle cx={sx} cy={sy + 146} r={34} fill="none" stroke="#f3cf73" strokeWidth={20} /></g>}
-			{texte && <g data-bloc="16" transform={`rotate(${(-3 + balance).toFixed(2)} ${nombre(x + w * c * 0.5)} ${nombre(y + 74)})`}><path d={`M${nombre(x + w * c * 0.5 - 84 * c)} ${nombre(y + 104)}L${nombre(x + w * c * 0.5)} ${nombre(y + 74)}L${nombre(x + w * c * 0.5 + 84 * c)} ${nombre(y + 104)}`} stroke="#8a6a4a" strokeWidth={8} fill="none" strokeLinejoin="round" /><circle cx={x + w * c * 0.5} cy={y + 72} r={11} fill={LAITON} />
+			{texte && <g data-bloc="16" transform={`rotate(${(-3 + balance).toFixed(2)} ${nombre(x + w * c * 0.5)} ${nombre(y + 74)})`}><path d={`M${nombre(x + w * c * 0.5 - 84 * c)} ${nombre(y + 104)}L${nombre(x + w * c * 0.5)} ${nombre(y + 74)}L${nombre(x + w * c * 0.5 + 84 * c)} ${nombre(y + 104)}`} stroke="#8b97a4" strokeWidth={8} fill="none" strokeLinejoin="round" /><circle cx={x + w * c * 0.5} cy={y + 72} r={11} fill={LAITON} />
 				<g transform={`translate(${nombre(x + w * c * 0.5)} 0) scale(${c.toFixed(3)} 1)`}><rect x={-128} y={y + 100} width={256} height={96} rx={18} fill="#fff3dc" /><text x={0} y={y + 168} textAnchor="middle" fontFamily={BRICOLAGE} fontWeight={800} fontSize={Math.min(60, 1150 / Math.max(4, texte.length) / 4.6 * 1.05)} fill="#3a2433" letterSpacing={3}>{texte}</text></g></g>}
 		</g>
 	</g>;
@@ -97,7 +97,7 @@ export const Porte: React.FC<{x: number; y: number; w?: number; h?: number; text
 /** un plateau de petit-déjeuner (bol, tasse, croissant), pour poser sur un meuble */
 export const Plateau: React.FC<{x: number; y: number; s?: number}> = ({x, y, s = 1}) => (
 	<g transform={`translate(${x} ${y}) scale(${s})`} data-bloc="18">
-		<rect x={-166} y={-6} width={332} height={34} rx={16} fill="#c98a4b" /><rect x={-190} y={-22} width={40} height={36} rx={14} fill="#b87638" /><rect x={150} y={-22} width={40} height={36} rx={14} fill="#b87638" />
+		<rect x={-166} y={-6} width={332} height={34} rx={16} fill="#3f7a8a" /><rect x={-190} y={-22} width={40} height={36} rx={14} fill="#2f6272" /><rect x={150} y={-22} width={40} height={36} rx={14} fill="#2f6272" />
 		<path d="M-122 -84H2Q-2 -8 -60 -8T-122 -84Z" fill="#fff6e6" /><ellipse cx={-60} cy={-84} rx={62} ry={13} fill="#e9c79a" data-argile="fin" /><path d="M-114 -52Q-60 -40 -6 -52" stroke="#4f8fc8" strokeWidth={11} fill="none" strokeLinecap="round" />
 		<path d="M92 -62q40 2 34 28t-40 22" fill="none" stroke="#d9402f" strokeWidth={15} strokeLinecap="round" /><rect x={26} y={-80} width={74} height={72} rx={16} fill="#d9402f" /><ellipse cx={63} cy={-80} rx={36} ry={9} fill="#5a2f22" data-argile="fin" />
 		<ObjetDessin e="🥐" x={-4} y={-40} taille={78} r={-8} />
@@ -114,7 +114,7 @@ type LieuProps = {t: number; h: HeurePate; lumiere: LumiereMs; c?: string; c2?: 
 /** la lumière d'une fenêtre qu'on ne voit pas, posée sur le mur : quatre carreaux, bords nets */
 const Carreaux: React.FC<{x: number; y: number; s?: number; c: string; o: number}> = ({x, y, s = 1, c, o}) => <g transform={`translate(${x} ${y}) scale(${s})`} opacity={o} data-ton="rien">{[0, 1, 2, 3].map((i) => <path key={i} d="M0 0L128 -26V168L0 200Z" transform={`translate(${(i % 2) * 146} ${(i % 2) * -30 + (i > 1 ? 222 : 0)})`} fill={c} data-argile="plat" />)}</g>;
 const Couloir: React.FC<LieuProps> = ({t, h, lumiere, c = '#4f7f78', c2 = '#a5452f', porte, tremble, balance, ouverte, cle}) => <Couche d={0.92}>
-	<g transform="translate(540 1600) scale(1.3) translate(-540 -1180)"><SallePate heure={h} mur={c} motif="rayures" sol="#b07a4c" lambris={F(melange(c2, '#9a6238', 0.62), 0.1)} plinthe="#e8d2ab"><P nom="cadre" x={216} y={420} s={1.28} c="#e0a93f" /><P nom="cadre" x={452} y={352} s={0.86} c="#8a5632" c2="#ffd9b0" /><P nom="cadre" x={456} y={588} s={0.74} c="#fff3df" /></SallePate></g>
+	<g transform="translate(540 1600) scale(1.3) translate(-540 -1180)"><SallePate heure={h} mur={c} motif="rayures" sol="#b9c6ce" lambris={F(melange(c2, '#3d4a57', 0.62), 0.1)} plinthe="#e8d2ab"><P nom="cadre" x={216} y={420} s={1.28} c="#e0a93f" /><P nom="cadre" x={452} y={352} s={0.86} c="#2f3a44" c2="#ffd9b0" /><P nom="cadre" x={456} y={588} s={0.74} c="#fff3df" /></SallePate></g>
 	{lumiere === 'nuit' && <Carreaux x={36} y={560} s={1.24} c="#c4d0ff" o={0.3} />}{lumiere === 'matin' && <Carreaux x={36} y={560} s={1.24} c="#fff0b8" o={0.4} />}
 	<Bloc><P nom="tapis" x={430} y={1790} s={1.5} c={c2} /><P nom="commode" x={150} y={1668} s={0.84} /></Bloc><P nom="lampe" x={96} y={1344} s={0.86} etat={lumiere === 'soir' ? 'allume' : 'eteint'} /><P nom="plante" x={236} y={1350} s={0.42} t={t} />
 	<Porte x={600} y={760} w={360} h={840} texte={porte} tremble={tremble} balance={balance} t={t} ouverte={ouverte} cle={cle} couleur={c2} />
@@ -309,8 +309,8 @@ const Suspense: React.FC<{u: number; appel: string}> = ({u, appel}) => {
 	return <>
 		<Argile viewBox="0 0 1080 1920" largeur={1080} hauteur={1920} fixe ombre={0.55}>
 			<g transform={`translate(0 ${((1 - k) * -900).toFixed(1)}) rotate(${a.toFixed(3)} 540 -260)`}>
-				<g data-bloc="30"><path d="M250 -340V540M830 -340V540" stroke="#d9b98a" strokeWidth={20} strokeLinecap="round" /><rect x={112} y={496} width={856} height={250} rx={40} fill="#b06a3a" /><rect x={138} y={520} width={804} height={202} rx={28} fill="#c9824c" data-argile="fin" /><path d="M176 574H904M170 640H470M560 676H910" stroke="#b06a3a" strokeWidth={7} strokeLinecap="round" opacity={0.55} data-argile="plat" />{[[182, 560], [898, 560], [182, 684], [898, 684]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={15} fill="#f1d9a8" />)}
-					<text x={540} y={668} textAnchor="middle" fontFamily={POLICE_TITRE} fontSize={152} fill="#fff6e2" stroke="#5a2f1a" strokeWidth={10} strokeLinejoin="round" style={{paintOrder: 'stroke'}}>À suivre…</text></g>
+				<g data-bloc="30"><path d="M250 -340V540M830 -340V540" stroke="#d9b98a" strokeWidth={20} strokeLinecap="round" /><rect x={112} y={496} width={856} height={250} rx={40} fill="#7a2436" /><rect x={138} y={520} width={804} height={202} rx={28} fill="#a5304a" data-argile="fin" /><path d="M176 574H904M170 640H470M560 676H910" stroke="#7a2436" strokeWidth={7} strokeLinecap="round" opacity={0.55} data-argile="plat" />{[[182, 560], [898, 560], [182, 684], [898, 684]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={15} fill="#f1d9a8" />)}
+					<text x={540} y={668} textAnchor="middle" fontFamily={POLICE_TITRE} fontSize={152} fill="#fff6e2" stroke="#3d0f1c" strokeWidth={10} strokeLinejoin="round" style={{paintOrder: 'stroke'}}>À suivre…</text></g>
 				{kt > 0 && <g transform={`translate(540 746) rotate(${(at - a).toFixed(2)}) scale(${kt.toFixed(4)})`}><g data-bloc="22"><path d="M-150 -14V56M150 -14V56" stroke="#d9b98a" strokeWidth={13} strokeLinecap="round" /><rect x={-262} y={40} width={524} height={112} rx={28} fill="#e8423f" /><text x={0} y={119} textAnchor="middle" fontFamily={BRICOLAGE} fontWeight={800} fontSize={66} letterSpacing={4} fill="#fff">{suite}</text></g></g>}
 			</g>
 			{ka > 0 && <g transform={`translate(540 1052) scale(${(0.5 + 0.5 * ka).toFixed(4)})`}><rect x={-wa / 2} y={-44} width={wa} height={88} rx={44} fill="#fff3dc" data-bloc="20" /></g>}

@@ -1,4 +1,4 @@
-"""les archives du style « decryptage », noir et or : le marbre noir veiné d'or, le cuir, la boiserie, le laiton ; l'assemblée en demi-cercle, le livre sur ses marches, la grande porte.
+"""les archives du style « decryptage », noir et or : le marbre noir veiné d'or, le cuir, la laque noire, le laiton ; l'assemblée en demi-cercle, le livre sur ses marches, la grande porte.
 python archives.py matcap  →  sorties/piece-dec_<metal>.png : une bille de métal éclairée ; le moteur y lit la couleur de chaque pente de ses lettres et de ses plaques (moteur/src/metal.ts)
 python archives.py fond:<marbre|cuir|bois>  →  bureau-dec_<nom>.png       python archives.py assemblee:<5|8|11>  →  bureau-dec_assemblee_<n>.png (les gradins vides)
 python archives.py sieges  →  piece… decor-dec_sieges.png       python archives.py livre  →  decor-dec_livre.png et son repérage       python archives.py porte[:<n>]  →  decor-dec_porte.png et decor-dec_porte_<n>.png
@@ -83,7 +83,7 @@ def demi_anneau(r0, r1, z0, z1, a0=-0.06, n=180):
         for j in range(4): b, d = i * 4 + j, i * 4 + (j + 1) % 4; F.append((b, b + 4, d + 4, d))
     F += [(0, 1, 2, 3), (n * 4 + 3, n * 4 + 2, n * 4 + 1, n * 4)]; me = bpy.data.meshes.new('gradin'); me.from_pydata(V, [], F); me.update(); o = bpy.data.objects.new('gradin', me); bpy.context.scene.collection.objects.link(o); return biseauter(o, 0.015, 3) or o
 def scene_assemblee(n, ech):
-    s = neuf(L0, H0, ech, transparent=False); s.cycles.max_bounces = 6; ciel('#fff4e2', 0.42); camera(*OEIL, VISE, focale=FOCALE); r0, r1 = RANGS[n]; p = (r1 - r0) / (n - 1); bois, tapis, or_ = M('#5a361f', 0.32, 0.5, bosse=(3, 0.05)), M('#33261c', 0.9, bosse=(60, 0.2)), laiton(0.22)
+    s = neuf(L0, H0, ech, transparent=False); s.cycles.max_bounces = 6; ciel('#fff4e2', 0.42); camera(*OEIL, VISE, focale=FOCALE); r0, r1 = RANGS[n]; p = (r1 - r0) / (n - 1); bois, tapis, or_ = M('#1f3a4a', 0.32, 0.5, bosse=(3, 0.05)), M('#33261c', 0.9, bosse=(60, 0.2)), laiton(0.22)
     sol = bpy.data.materials.new('sol'); sol.use_nodes = True; t = sol.node_tree; b = t.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = 0.55; b.inputs['Specular IOR Level'].default_value = 0.12; f = TEX / 'marbre-salle.png'
     if not f.exists(): fond_marbre(2048, 2048, 31, 'marbre-salle.tmp', 0.62); os.replace(O / 'marbre-salle.tmp.png', f)
     i = t.nodes.new('ShaderNodeTexImage'); i.image = bpy.data.images.load(str(f)); t.links.new(i.outputs[0], b.inputs['Base Color']); plan(30, 30, 0, 2, 0, m=sol)
@@ -93,9 +93,9 @@ def scene_assemblee(n, ech):
         w = demi_anneau(r - p * .5 - 0.012, r - p * .5 + 0.028, z - 0.035, z + 0.012); w.data.materials.append(or_)
     # le mur du fond : des colonnes, dans l'ombre
     for k in range(15):
-        a = math.pi * (k + 0.5) / 15; X, Y, t_ = -math.cos(a) * (r1 + 1.30), math.sin(a) * (r1 + 1.30), math.degrees(math.pi / 2 - a); poser(cylindre(0.27, 9.0, 0.02, 48), X, Y, 4.5, m=M('#4a3120', 0.38, 0.3)); poser(boite(.86, .86, .5, .05), X, Y, HAUTEUR + .25, 0, 0, t_, m=M('#2a1b11', 0.4, 0.3))
+        a = math.pi * (k + 0.5) / 15; X, Y, t_ = -math.cos(a) * (r1 + 1.30), math.sin(a) * (r1 + 1.30), math.degrees(math.pi / 2 - a); poser(cylindre(0.27, 9.0, 0.02, 48), X, Y, 4.5, m=M('#2a3038', 0.38, 0.3)); poser(boite(.86, .86, .5, .05), X, Y, HAUTEUR + .25, 0, 0, t_, m=M('#1a1d22', 0.4, 0.3))
         for z in (.52, .66): poser(cylindre(.34 if z < .6 else .30, .07, .02, 48), X, Y, HAUTEUR + z, m=or_)
-    w = demi_anneau(r1 + 1.75, r1 + 2.2, 0, 16.0, -0.4); w.data.materials.append(M('#2c1d13', 0.5, 0.2)); w = demi_anneau(r1 + .62, r1 + .70, HAUTEUR + .62, HAUTEUR + .70, -0.05); w.data.materials.append(or_)
+    w = demi_anneau(r1 + 1.75, r1 + 2.2, 0, 16.0, -0.4); w.data.materials.append(M('#191c21', 0.5, 0.2)); w = demi_anneau(r1 + .62, r1 + .70, HAUTEUR + .62, HAUTEUR + .70, -0.05); w.data.materials.append(or_)
     # la tribune, au premier plan : trois étages, de face
     for l, d, h, y in ((2.7, .62, .42, -.05), (1.9, .60, .80, .42), (1.05, .55, 1.16, .84)): poser(boite(l, d, h, 0.05), 0, y, h / 2, m=bois); poser(boite(l + .05, d + .05, .035, .01), 0, y, h, m=or_)
     aire(-9, -3.5, 13, 3600, 4.5, '#fff1da', (0, 3, 0)); aire(9, 4, 12, 900, 5, '#ffe9cf', (0, 3, 0)); return s
@@ -144,20 +144,20 @@ def livre():
 # ---------------------------------------------------------------- la grande porte, au bout de la galerie
 BATTANTS = 16
 def scene_porte(k, ech):
-    s = neuf(LL, LH, ech, transparent=False); s.cycles.max_bounces = 7; ciel('#fff2de', 0.13); camera(0.0, -13.5, 1.72, (0, 0, 2.86), focale=58); mb, bois, bois2, or_, mur = marbre_objet(0.2), M('#4a2c18', 0.30, 0.5, bosse=(2.4, 0.06)), M('#5c3820', 0.28, 0.5, bosse=(2.4, 0.06)), laiton(0.2), M('#4a3c2f', 0.55); mb.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.24; plan(40, 40, 0, 0, 0, m=mb)
+    s = neuf(LL, LH, ech, transparent=False); s.cycles.max_bounces = 7; ciel('#fff2de', 0.13); camera(0.0, -13.5, 1.72, (0, 0, 2.86), focale=58); mb, bois, bois2, or_, mur = marbre_objet(0.2), M('#15181d', 0.30, 0.5, bosse=(2.4, 0.06)), M('#20252c', 0.28, 0.5, bosse=(2.4, 0.06)), laiton(0.2), M('#4a3c2f', 0.55); mb.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.24; plan(40, 40, 0, 0, 0, m=mb)
     for x in (-1, 1):
         poser(boite(.4, 26, 9, .02), x * 4.1, -6, 4.5, m=mur)
-        for y in (-9.2, -6.2, -3.2): poser(boite(.36, .82, 8.6, .04), x * 3.82, y, 4.3, m=M('#3a2f24', 0.45)); poser(boite(.5, 1.0, .5, .05), x * 3.80, y, .25, m=mb); poser(boite(.46, .94, .06, .015), x * 3.80, y, .53, m=or_)
+        for y in (-9.2, -6.2, -3.2): poser(boite(.36, .82, 8.6, .04), x * 3.82, y, 4.3, m=M('#262a30', 0.45)); poser(boite(.5, 1.0, .5, .05), x * 3.80, y, .25, m=mb); poser(boite(.46, .94, .06, .015), x * 3.80, y, .53, m=or_)
         poser(boite(2.3, .4, 9, .02), x * 2.82, .2, 4.5, m=mur)
-    poser(boite(3.36, .4, 3.6, .0), 0, .2, 7.40, m=mur); poser(boite(9, 28, .4, .02), 0, -6, 8.95, m=M('#1d1712', 0.6)); [poser(boite(8.4, .5, .42, .04), 0, y, 8.62, m=M('#3a2f24', 0.45)) for y in (-10.6, -7.7, -4.7, -1.7)]
+    poser(boite(3.36, .4, 3.6, .0), 0, .2, 7.40, m=mur); poser(boite(9, 28, .4, .02), 0, -6, 8.95, m=M('#14161a', 0.6)); [poser(boite(8.4, .5, .42, .04), 0, y, 8.62, m=M('#262a30', 0.45)) for y in (-10.6, -7.7, -4.7, -1.7)]
     for x in (-1, 1): poser(boite(.30, .22, 5.48, .05, 6), x * 1.72, -.06, 2.74, m=or_)
     poser(boite(3.74, .22, .30, .05, 6), 0, -.06, 5.62, m=or_); poser(boite(4.3, .46, .20, .05), 0, -.12, 6.98, m=bois); poser(boite(4.1, .36, 1.05, .05), 0, -.05, 6.36, m=bois2)
     # derrière : une salle, un sol qui file, une haute fenêtre au fond
-    poser(boite(.3, 12, 8, .02), -3.6, 7, 4, m=M('#8d7a60', 0.7)); poser(boite(.3, 12, 8, .02), 3.6, 7, 4, m=M('#8d7a60', 0.7)); poser(boite(7.4, .3, 8, .02), 0, 12.6, 4, m=M('#9c8768', 0.7)); poser(boite(7.6, 12.4, .3, .02), 0, 6.8, 8.1, m=M('#8d7a60', 0.7))
+    poser(boite(.3, 12, 8, .02), -3.6, 7, 4, m=M('#7d8790', 0.7)); poser(boite(.3, 12, 8, .02), 3.6, 7, 4, m=M('#7d8790', 0.7)); poser(boite(7.4, .3, 8, .02), 0, 12.6, 4, m=M('#8b959e', 0.7)); poser(boite(7.6, 12.4, .3, .02), 0, 6.8, 8.1, m=M('#7d8790', 0.7))
     for x in (-1.55, 0, 1.55):
         plan(1.05, 4.2, x, 12.42, 3.4, 90, 0, 0, matiere('jour', '#b9cbd8', emission=0.75))
-        for z in (1.9, 3.0, 4.1, 5.2): poser(boite(1.1, .08, .07, .01), x, 12.36, z, m=M('#2a1b11', 0.5))
-        poser(boite(.07, .08, 4.2, .01), x, 12.36, 3.4, m=M('#2a1b11', 0.5)); [poser(boite(.12, .14, 4.4, .02), x + c * .56, 12.34, 3.4, m=M('#2a1b11', 0.5)) for c in (-1, 1)]
+        for z in (1.9, 3.0, 4.1, 5.2): poser(boite(1.1, .08, .07, .01), x, 12.36, z, m=M('#1a1d22', 0.5))
+        poser(boite(.07, .08, 4.2, .01), x, 12.36, 3.4, m=M('#1a1d22', 0.5)); [poser(boite(.12, .14, 4.4, .02), x + c * .56, 12.34, 3.4, m=M('#1a1d22', 0.5)) for c in (-1, 1)]
     aire(0, 11.6, 5.6, 420, 4.5, '#f4f6ff', (0, 4, 1.0)).visible_glossy = False
     for c in (-1, 1):
         g = bpy.data.objects.new('battant', None); s.collection.objects.link(g); g.location = (c * 1.56, .02, 0); g.rotation_euler = (0, 0, R(-c * 34 * k))

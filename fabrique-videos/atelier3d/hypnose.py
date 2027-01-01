@@ -19,7 +19,7 @@ def scene(ech=64, soleil=3.2, jour=0.30, studio=True):
 def bois(nom, teinte, ech=0.5, rug=0.45, rot=0, relief=0.6): return texture(nom, '2k', ech, rug, teinte, relief, rot=rot)
 def barre(x0, y0, x1, y1, z, h, m, bis=0.06): X, Y = p((x0 + x1) / 2, (y0 + y1) / 2); return poser(boite((x1 - x0) / 100, (y1 - y0) / 100, h, bis, 5), X, Y, z + h / 2, m=m)
 def cadre(e, h, nom, teinte, ech=0.45, rug=0.36, sat=1.0, val=1.0):
-    """un cadre de bois : e points de large, h de haut ; les montants passent entre les traverses, le fil suit la longueur"""
+    """un cadre (métal, laque ou pierre : voir en_place) : e points de large, h de haut ; les montants passent entre les traverses, le fil suit la longueur"""
     a, b = bois(nom, teinte, ech, rug, 90), bois(nom, teinte, ech, rug, 0); regler(a, sat, val); regler(b, sat, val)
     barre(-160, e, e, 960 - e, 0, h, a); barre(1080 - e, e, 1240, 960 - e, 0, h, a); barre(-160, -160, 1240, e - 0.6, 0, h, b); barre(-160, 960 - e + 0.6, 1240, 1120, 0, h, b)
 def image(nom, c, rug, grain, taille, vernis=0.0):
@@ -29,22 +29,27 @@ def bruit(g, l=2280, h=2040): return np.random.default_rng(g).normal(0, 1, (h, l
 
 
 def sable():
+    en_place(clair=('pierre', '#1f4a41', '#a9cdbb', 0.5, 0.3), fonce=('pierre', '#1f4a41', '#a9cdbb', 0.5, 0.3))
     c = np.array([232, 216, 188], 'f4')[None, None] * (1 + _fbm(2280, 2040, 760, 3, 5, .5) * .06 + bruit(4) * .05)[..., None]
     fond(image('sable', c, 0.95, 0.5, 420)); cadre(36, 0.46, 'smoked_walnut_veneer', '#a9805c')
 def feutre(c, g):
+    return pierre(c, {'#2a3f7a': '#d0b273', '#6d2a4e': '#e3b0a4'}.get(c, '#d0b273'), 0.34, 0.15, 0.24, 0.3)   # une pierre de couleur, polie (plus de feutrine)
     F, G = _fbm(2280, 2040, 620, g, 6, .55), _fbm(2280, 2040, 60, g + 7, 5, .65); k = np.array([int(c[i:i + 2], 16) for i in (1, 3, 5)], 'f4')[None, None] * (1 + F * .22 + G * .20 + bruit(g + 3) * .075)[..., None]; return image('feutre_' + c[1:], k, 0.98, 0.7, 520)
-def nuit(): fond(feutre('#2a3f7a', 21)); cadre(34, 0.42, 'oak_veneer_01', '#dcae7c')
-def prune(): fond(feutre('#6d2a4e', 25)); cadre(34, 0.42, 'smoked_walnut_veneer', '#8d6a4e')
+def nuit(): en_place(clair=('pierre', '#f2efe9', '#a9a49b', 0.6, 0.34), fonce=('pierre', '#f2efe9', '#a9a49b', 0.6, 0.34)); fond(feutre('#2a3f7a', 21)); cadre(34, 0.42, 'oak_veneer_01', '#dcae7c')
+def prune(): en_place(clair=('pierre', '#f0dcd6', '#bd8f88', 0.55, 0.34), fonce=('pierre', '#f0dcd6', '#bd8f88', 0.55, 0.34)); fond(feutre('#6d2a4e', 25)); cadre(34, 0.42, 'smoked_walnut_veneer', '#8d6a4e')
 def noyer():
+    en_place(fonce=('pierre', '#15443a', '#9cc7b2', 0.5, 0.17))
     m = bois('smoked_walnut_veneer', '#7c5a43', 0.34, 0.42, 0, 0.8); fond(m); lai = M('#d2a553', 0.24, metal=1.0)
     for x0, y0, x1, y1 in ((22, 22, 1058, 26), (22, 934, 1058, 938), (22, 26, 26, 934), (1054, 26, 1058, 934)): barre(x0, y0, x1, y1, -0.02, 0.045, lai, 0.008)
-def chene(): m = bois('oak_veneer_01', '#f3d2a4', 0.30, 0.45, 0, 0.6); regler(m, 0.82, 1.32); fond(m); cadre(24, 0.34, 'smoked_walnut_veneer', '#a9805c')
+def chene(): en_place(clair=('pierre', '#dccdb0', '#a58a60', 0.6, 0.17), fonce=('pierre', '#1f4a41', '#a9cdbb', 0.5, 0.3)); m = bois('oak_veneer_01', '#f3d2a4', 0.30, 0.45, 0, 0.6); regler(m, 0.82, 1.32); fond(m); cadre(24, 0.34, 'smoked_walnut_veneer', '#a9805c')
 def ardoise():
+    en_place(clair=('pierre', '#f2efe9', '#a9a49b', 0.6, 0.34), fonce=('pierre', '#f2efe9', '#a9a49b', 0.6, 0.34))
     F, G = _fbm(2280, 2040, 860, 31, 6, .55), _fbm(2280, 2040, 180, 41, 5, .6); c = np.array([46, 54, 62], 'f4')[None, None] * (1 + F * .50 + G * .2 + bruit(33) * .022)[..., None]
     fond(image('ardoise', c, 0.62, 0.22, 700)); cadre(30, 0.40, 'oak_veneer_01', '#e2b27c')
 BL = 62
 def billard():
-    c = np.array([26, 122, 78], 'f4')[None, None] * (1 + _fbm(2280, 2040, 900, 8, 5, .5) * .10 + bruit(9) * .05)[..., None]; drap = image('billard', c, 0.95, 0.35, 900); fond(drap)
+    en_place(clair=('laque', '#14171b'), fonce=('laque', '#14171b'))
+    c = np.array([26, 122, 78], 'f4')[None, None] * (1 + _fbm(2280, 2040, 900, 8, 5, .5) * .10 + bruit(9) * .05)[..., None]; drap = pierre('#14694a', '#8fd3ae', 0.36, 0.16, 0.24, 0.3); fond(drap)
     for x0, y0, x1, y1 in ((-60, BL - 24, BL, 960 - BL + 24), (1080 - BL, BL - 24, 1140, 960 - BL + 24), (BL - 24, -60, 1080 - BL + 24, BL), (BL - 24, 960 - BL, 1080 - BL + 24, 1020)): barre(x0, y0, x1, y1, 0, 0.36, drap, 0.12)
     a, b = bois('cherry_veneer', '#b5603c', 0.5, 0.22, 90), bois('cherry_veneer', '#b5603c', 0.5, 0.22, 0); e = BL - 22
     barre(-160, e, e, 960 - e, 0, 0.50, a, .09); barre(1080 - e, e, 1240, 960 - e, 0, 0.50, a, .09); barre(-160, -160, 1240, e, 0, 0.502, b, .09); barre(-160, 960 - e, 1240, 1120, 0, 0.502, b, .09); lai, trou = M('#d8ab58', 0.2, metal=1.0), matiere('trou', '#030203', 1.0, speculaire=0.0)
@@ -54,6 +59,7 @@ def billard():
     for y in (270, 480, 690):
         for x in (18, 1062): X, Y = p(x, y); poser(cylindre(0.045, 0.02, 0.005, 32), X, Y, 0.505, m=M('#f6eeda', 0.3, 0.6))
 def papier_():
+    en_place(clair=('pierre', '#c3b7a5', '#8f8069', 0.6, 0.17), fonce=('pierre', '#c3b7a5', '#8f8069', 0.6, 0.17))
     m = bois('oak_veneer_03', '#b98a5e', 0.36, 0.5, 0, 0.7); regler(m, 0.9, 0.72); fond(m); F, G = _fbm(2056, 1820, 520, 83, 5, .5), _fbm(2056, 1820, 26, 87, 4, .6); f = TEX / 'hyp_papier.png'; Image.fromarray(np.clip(np.array([251, 244, 228], 'f4')[None, None] * (1 + F * .018 + G * .022 + bruit(84, 2056, 1820) * .010)[..., None], 0, 255).astype('u1')).save(f); b = plaque([(0, 0, 10.28, 9.10, 0.03)], 0.035, 0.008); X, Y = p(540, 480); poser(b, X, Y, 0.03, m=matiere_image(f, 0.85, 0.12, 260))
     q = plan(10.24, 9.06, X, Y, 0.052, m=matiere_image(f, 0.85, 0.12, 260))
     for x, y in ((62, 58), (1018, 58), (62, 902), (1018, 902)): punaise(x, y, '#d9a441', 0.05)
@@ -62,8 +68,8 @@ def mur_(c, nom, teinte, sat=1.0, val=1.0, marbre_=False):
     F, G = _fbm(2280, 2040, 700, 61, 6, .5), _fbm(2280, 2040, 90, 71, 5, .6); k = np.array([int(c[i:i + 2], 16) for i in (1, 3, 5)], 'f4')[None, None] * (1 + F * .10 + G * .05 + bruit(63) * .012)[..., None]
     fond(image('mur_' + c[1:], k, 0.92, 0.55, 90)); m = bois(nom, teinte, 0.42, 0.34, 0, 0.6) if not marbre_ else image('marbre_et', marbre_px(), 0.16, 0.0, 10, 0.5); regler(m, sat, val) if not marbre_ else None
     barre(-160, 846, 1240, 940, 0.0, 1.10, m, 0.05)
-def ocre(): mur_('#e9b48a', 'smoked_walnut_veneer', '#9c7350')
-def bleu(): mur_('#a9c4d4', 'oak_veneer_01', '#e7bd8b')
+def ocre(): en_place(clair=('pierre', '#f3e9dc', '#c28f66', 0.6, 0.22), fonce=('pierre', '#f3e9dc', '#c28f66', 0.6, 0.22)); mur_('#e9b48a', 'smoked_walnut_veneer', '#9c7350')
+def bleu(): en_place(clair=('pierre', '#f2f1ee', '#9fb0bb', 0.6, 0.22), fonce=('pierre', '#f2f1ee', '#9fb0bb', 0.6, 0.22)); mur_('#a9c4d4', 'oak_veneer_01', '#e7bd8b')
 def acier():
     c = np.array([54, 64, 82], 'f4')[None, None] * (1 + np.asarray(Image.fromarray(np.random.default_rng(5).normal(0, 1, (2040, 40)).astype('f4'), 'F').resize((2280, 2040), Image.BICUBIC)) * .05 + bruit(6) * .012 + _fbm(2280, 2040, 900, 12, 4, .5) * .12)[..., None]
     f = image('acier', c, 0.36, 0.06, 500); fond(f); ac = M('#8f9bb0', 0.28, metal=1.0)
@@ -75,9 +81,11 @@ def marbre_px(l=2280, h=2040, g=17):
     A, B, C = _fbm(l, h, 900, g, 6, .5), _fbm(l, h, 420, g + 5, 6, .55), _fbm(l, h, 160, g + 9, 5, .6); y, x = np.mgrid[0:h, 0:l].astype('f4') / 420; v = np.exp(-np.abs(np.sin(x * .9 + y * 1.5 + A * 7 + C * .8)) * 16) * np.clip(.55 + B * 1.6, 0, 1); w = np.exp(-np.abs(np.sin(x * 2.1 - y * 1.1 + B * 6)) * 34) * np.clip(.3 + A * 1.4, 0, 1)
     return np.array([244, 241, 236], 'f4')[None, None] * (1 + A * .035)[..., None] - (v * 46 + w * 26)[..., None] * np.array([1, .98, .92], 'f4')
 def marbre():
+    en_place(clair=('pierre', '#272c32', '#c9a466', 0.45, 0.4), fonce=('pierre', '#272c32', '#c9a466', 0.45, 0.4))
     fond(image('marbre', marbre_px(), 0.34, 0.0, 10, 0.0))
     cadre(18, 0.30, 'smoked_walnut_veneer', '#8d6a4e')
 def lin_():
+    en_place(clair=('pierre', '#272c32', '#c9a466', 0.45, 0.4), fonce=('pierre', '#272c32', '#c9a466', 0.45, 0.4))
     y, x = np.mgrid[0:2040, 0:2280].astype('f4'); a, b = np.random.default_rng(3).normal(0, 1, (2040 // 6 + 1, 1)).astype('f4'), np.random.default_rng(4).normal(0, 1, (1, 2280 // 6 + 1)).astype('f4'); A, B = np.repeat(a, 6, 0)[:2040] , np.repeat(b, 6, 1)[:, :2280]
     w = np.where(((x // 6 + y // 6) % 2) == 0, np.abs(np.sin(y * np.pi / 6)) * (1 + A * .10), np.abs(np.sin(x * np.pi / 6)) * (1 + B * .10)); k = np.array([226, 209, 178], 'f4')[None, None] * (.74 + .30 * w + _fbm(2280, 2040, 700, 91, 5, .5) * .06 + bruit(92) * .03)[..., None]
     fond(image('lin', k, 0.95, 0.5, 300)); cadre(26, 0.36, 'smoked_walnut_veneer', '#a9805c')

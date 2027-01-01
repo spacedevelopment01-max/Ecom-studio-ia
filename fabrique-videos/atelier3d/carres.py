@@ -51,7 +51,7 @@ def panneau(genre, bord='#1f3f6b', fond='#efe9da', metal=('#c79a4e', .22), roule
     l, h = PL / 100, PH / 100; met = matiere('metal', metal[0], metal[1], 0, 1.0)
     if genre == 'ardoise':
         m = matiere('ardoise', '#23282b', .78, 0, bosse=(5.5, .10)); g = m.node_tree; N = g.nodes.new; co = N('ShaderNodeTexCoord'); n = N('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 1.1; n.inputs['Detail'].default_value = 7; n.inputs['Roughness'].default_value = .62; g.links.new(co.outputs['Object'], n.inputs['Vector']); w = N('ShaderNodeMix'); w.data_type = 'RGBA'; w.inputs[6].default_value = (*lin('#1d2225'), 1); w.inputs[7].default_value = (*lin('#454c4f'), 1); mr = N('ShaderNodeMapRange'); mr.inputs[1].default_value = .38; mr.inputs[2].default_value = .78; g.links.new(n.outputs[0], mr.inputs[0]); g.links.new(mr.outputs[0], w.inputs[0]); g.links.new(w.outputs[2], g.nodes['Principled BSDF'].inputs['Base Color'])
-        ajoute(plaque([(0, 0, l - .2, h - .2, .02)], .05, .01, 2), m, .02); b, b2 = (texture('oak_veneer_01', '2k', .5, relief=1, rot=r, projection='BOX', teinte=cadre_, rug=.5) for r in (90, 0)); e = .24
+        ajoute(plaque([(0, 0, l - .2, h - .2, .02)], .05, .01, 2), m, .02); b = b2 = laiton(); e = .24
         for sx, sz, L_, V in ((0, 1, l, 0), (0, -1, l, 0), (1, 0, h, 1), (-1, 0, h, 1)):   # quatre baguettes, coupées en onglet
             bm = bmesh.new(); a, d = L_ / 2, e; Q = [(-a, 0), (a, 0), (a - d, -d), (-a + d, -d)]; F = [bm.verts.new((u, yy, v)) for yy in (-.13, .10) for u, v in Q]
             for f in ((0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)): bm.faces.new([F[k] for k in f])
@@ -59,7 +59,7 @@ def panneau(genre, bord='#1f3f6b', fond='#efe9da', metal=('#c79a4e', .22), roule
     elif genre == 'email':
         a, b = matiere('email', fond, .15, .9, bosse=(1.4, .05)), matiere('bord', bord, .15, .9); ajoute(plaque([(0, 0, l, h, .3)], .04, .04, 6), b); ajoute(plaque([(0, 0, l - .24, h - .24, .22)], .085, .02, 5), a); ajoute(plaque([(0, 0, l - .38, h - .38, .16), (0, 0, l - .44, h - .44, .13)], .108, .003, 2), b)
     else:
-        b = texture('oak_veneer_01', '2k', .30, relief=1.0, rot=0, projection='BOX', rug=.5, teinte=fond); q = _maille(plaque([(0, 0, l, h, .24)], .06, .06, 6)); q.rotation_euler = (R(90), 0, 0); ajoute(q, b); ajoute(plaque([(0, 0, l - .22, h - .22, .16), (0, 0, l - .28, h - .28, .13)], .119, .002, 1), matiere('brule', bord, .9))
+        b = laque(fond, .3, .4); q = _maille(plaque([(0, 0, l, h, .24)], .06, .06, 6)); q.rotation_euler = (R(90), 0, 0); ajoute(q, b); ajoute(plaque([(0, 0, l - .22, h - .22, .16), (0, 0, l - .28, h - .28, .13)], .119, .002, 1), matiere('brule', bord, .9))
     dessus = {'ardoise': .06, 'email': .105, 'bois': .12}[genre]; fo = matiere('rouleau', rouleau, .38, .15); a, d = CASE
     for G in (CASES[:3], CASES[3:]):   # un cadre de métal, une fenêtre par chiffre, et derrière, un bout de rouleau
         x0, x1 = G[0][0] - 14, G[-1][0] + a + 14; y0, y1 = G[0][1] - 12, G[0][1] + d + 12; W = [(X(gx + a / 2), Z(gy + d / 2), a / 100 - .05, d / 100 - .02, .08) for gx, gy in G]
@@ -261,6 +261,7 @@ def _confiserie():
 
 
 def _savonnerie():
+    en_place(clair=('pierre', '#c9dcd1', '#8fae9f', 0.55, 0.22))
     m = texture('oak_veneer_01', '2k', .20, relief=1.0, rot=90, projection='UV', rug=.5); regler(m, .62, 2.0); table(m); panneau('ardoise', metal=('#c79a4e', .22), rouleau='#16181a', cadre_='#b98a55')
     savon_(-1.72, 4.40, 14, '#e8c6cf'); savon_(-1.66, 4.44, -8, '#f3ead4', z=.42, l=1.15, p=.76); lavande(1.05, 4.52, 6, 17, 2.1)
     savon_(-1.02, -2.62, 18, '#b9a3dd'); savon_(1.12, -3.05, -14, '#a9cdb4', ficelle=False); lavande(.05, -3.05, 118, 5, 1.7, 9, False)
@@ -269,8 +270,9 @@ def _savonnerie():
 
 
 def _gouter():
+    en_place(clair=('laque', '#f6dfe0'))
     n = 1024; y, x = np.mgrid[0:n, 0:n]; a, b = (x * 4 // n) % 2, (y * 4 // n) % 2; k = np.where((x + y) // 8 % 2 == 0, a, b) * .7 + (a + b) * .15; C, D = np.array([250, 246, 238]) / 255, np.array([214, 74, 92]) / 255; im = C * (1 - k[..., None]) + D * k[..., None]; f = .5 + .25 * np.sin(x * math.pi / 8) + .25 * np.sin(y * math.pi / 8); im = im * (.94 + .08 * f[..., None])
-    table(tissu('vichy', im, 1.36, f)); panneau('bois', '#7a4a24', '#e3c08f', ('#c79a4e', .22), '#fbf3e2')
+    table(tissu('vichy', im, 1.36, f)); panneau('bois', '#8c3350', '#f6d3d8', ('#c79a4e', .22), '#fbf3e2')
     q = tourner([(0, .05), (.70, .05), (.84, .12), (1.02, .15), (1.035, .165), (1.02, .18), (.82, .15), (.68, .08), (0, .08)], 128); lisse(q, 50); poser(q, -1.62, 4.92, 0, m=matiere('assiette', '#fbfaf6', .12, .9)); biscuit(-1.50, 4.62, .44, .08, 1); biscuit(-1.98, 4.80, .42, .12, 2); biscuit(-1.55, 5.0, .42, .20, 3)
     coupelle(1.52, 4.62, .66, h=.36)
     for k, (u, v, a) in enumerate(((-.22, -.16, 40), (.22, -.18, 150), (0, .20, 270), (.02, -.02, 80))): fraise(1.52 + u, 4.62 + v, a, .24, .10 + .22 * (k == 3))
@@ -281,6 +283,7 @@ def _gouter():
 
 
 def _mosaique():
+    en_place(blue_painted_planks=('pierre', '#c5dbe3', '#7fa3b3', 0.55, 0.22))
     m = texture('blue_painted_planks', '2k', .24, relief=1.0, rot=90, projection='UV', rug=.6); regler(m, .8, 1.5); table(m); panneau('email', '#1f5f9b', '#f5f1e6', ('#c79a4e', .22), '#fbf5e8')
     A, B, C = ['#1f7fb8', '#3fb0c9', '#0f5a94', '#8fd6dc'], ['#e8b23a', '#d9572f', '#f3dca0', '#c23a2e'], ['#2f9e7a', '#7cc7a0', '#f4efe2']; coupelle(-1.62, 4.45, .78, '#c9653f', .42, matiere('terre', '#c9704a', .75)); tas(-1.62, 4.45, .56, A, 95, 1, .08, .34); coupelle(1.60, 4.45, .78, '#c9653f', .42, matiere('terre', '#c9704a', .75)); tas(1.60, 4.45, .56, B, 95, 2, .08, .34); coupelle(0, 4.72, .60, '', .36, matiere('terre', '#c9704a', .75)); tas(0, 4.72, .42, C, 60, 3, .07, .28)
     g = random.Random(8); Z_ = A + B + C
@@ -294,7 +297,7 @@ def _mosaique():
 
 def _chocolaterie():
     m = matiere('ardoise', '#26292b', .62, .1, bosse=(3.2, .25)); t = m.node_tree; N = t.nodes.new; n = N('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = .7; n.inputs['Detail'].default_value = 8; n.inputs['Roughness'].default_value = .65; co = N('ShaderNodeTexCoord'); t.links.new(co.outputs['Object'], n.inputs['Vector']); w = N('ShaderNodeMix'); w.data_type = 'RGBA'; w.inputs[6].default_value = (*lin('#1f2224'), 1); w.inputs[7].default_value = (*lin('#4b5053'), 1); mr = N('ShaderNodeMapRange'); mr.inputs[1].default_value = .36; mr.inputs[2].default_value = .78; t.links.new(n.outputs[0], mr.inputs[0]); t.links.new(mr.outputs[0], w.inputs[0]); t.links.new(w.outputs[2], t.nodes['Principled BSDF'].inputs['Base Color'])
-    table(m); panneau('bois', '#f0d7a8', '#8a5636', ('#d2a052', .20), '#f8eedb'); N_, L_, B_ = '#3b1f15', '#7d4b2d', '#f1dfbd'
+    table(m); panneau('bois', '#d2a052', '#4a1d2b', ('#d2a052', .20), '#f8eedb'); N_, L_, B_ = '#3b1f15', '#7d4b2d', '#f1dfbd'
     q = tourner([(0, .06), (.72, .06), (.78, .12), (.80, .50), (.84, .54), (.86, .51), (.85, .10), (.75, 0), (0, 0)], 128); lisse(q, 45); poser(q, -1.55, 4.72, 0, m=matiere('cuivre', '#d98a5c', .20, 0, 1.0)); q = cylindre(.785, .02, 0, 128); poser(q, -1.55, 4.72, .34, m=matiere('fondu', '#4a2618', .06, .8)); fouet(1.15, 4.42, 172, 2.5)
     tablette(-1.05, -2.62, 22, 3, 2, N_, sauf=((2, 1),)); tablette(1.12, -2.95, -16, 2, 3, L_); tablette(-.15, -3.35, 8, 2, 1, B_); cannelle(.18, -2.42, 28, 1.25); cannelle(.05, -2.70, 20, 1.2)
     for x, y, a in ((1.90, .9, 30), (1.93, .15, 100), (-1.92, -.35, 60), (-1.90, -1.15, 150), (1.75, -1.95, 10), (-1.62, -3.42, 40), (.62, -3.62, 80), (-1.25, -3.6, 170), (1.52, 4.05, 20), (1.88, 4.25, 110)): feve(x, y, a)
@@ -302,6 +305,7 @@ def _chocolaterie():
 
 
 def _bricolage():
+    en_place(clair=('laiton', '#a9b2bb', 0.25))
     m = texture('ash_veneer', '2k', .22, relief=.8, rot=0, projection='UV', rug=.5); regler(m, .8, 1.35); table(m); from PIL import Image, ImageDraw, ImageFont
     k = 420; l, h = int(4.5 * k), int(4.3 * k); i = Image.new('RGB', (l, h), '#2f8f74'); d = ImageDraw.Draw(i); u = int(.42 * k); o_ = (l % u) // 2 or u // 2; F = ImageFont.truetype(str(pathlib.Path(__file__).resolve().parents[1] / 'kit/moteur/public/polices/Instrument-700.ttf'), 40)
     for q in range(0, l // u + 1): x = o_ + q * u; d.line([(x, o_), (x, h - o_)], fill='#bfe3d2', width=5 if q % 5 == 0 else 3)
@@ -374,7 +378,7 @@ def couteau(nom, sens, k=1.3):
         for u in (-.62, -1.25, -1.88): q = cylindre(.058, .272, .010, 48); q.rotation_euler = (R(90), 0, 0); q.location = (u, 0, .375); q.data.materials.append(poli); P.append(q)
     else:
         d, dos = _damas(); L.data.materials.append(_acier('damas-long', (_reflet_acier() * .62 + .30) * (d / .62) ** 1.25)); q = cylindre(.185, .36, .03, 8); q.rotation_euler = (0, R(90), 0); q.location = (-.20, 0, .38); q.data.materials.append(matiere('corne', '#1d1613', .22, .5)); P.append(q)
-        q = cylindre(.178, 2.45, .03, 8); q.rotation_euler = (0, R(90), 0); q.location = (-1.60, 0, .38); q.data.materials.append(texture('oak_veneer_01', '1k', .9, relief=.8, projection='BOX', teinte='#e2c39a', rug=.5, rot=90)); P.append(q)
+        q = cylindre(.178, 2.45, .03, 8); q.rotation_euler = (0, R(90), 0); q.location = (-1.60, 0, .38); q.data.materials.append(laque('#1d2126', .3, .4)); P.append(q)
     a = R(PENCHE[sens]); c, d = math.cos(a), math.sin(a); M = Matrix(((0, -c, d, 0), (1, 0, 0, -TALON), (0, d, c, 0), (0, 0, 0, 1))) if sens == 'x' else Matrix(((1, 0, 0, -TALON), (0, c, d, 0), (0, -d, c, 0), (0, 0, 0, 1)))
     bpy.context.view_layer.update()
     for o in P: o.matrix_world = M @ o.matrix_world
