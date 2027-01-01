@@ -5,7 +5,7 @@
 
 /** les styles à images réelles (page.html : IMAGES_REELLES) : sans la clé Pixabay du client, Clap ne les propose pas */
 export const AVEC_PIXABAY = ['reel', 'histoire_ecran', 'top', 'avantapres', 'expression', 'pov'];
-const MUETS = new Set(['echappe', 'course', 'illusion', 'decoupe', 'pixels']);   // sans voix ni récit : la fiche du style dit tout
+const MUETS = new Set(['echappe', 'course', 'illusion', 'decoupe', 'pixels', 'combat']);   // sans voix ni récit : la fiche du style dit tout
 /** les recettes que chaque demande utilise toujours ; les autres se demandent à l'outil « recette » */
 export const PAR_DEMANDE = {
 	nouvelle_video: ['ecriture', 'accroche', 'juge-accroches', 'faits', 'calque', 'tons'],

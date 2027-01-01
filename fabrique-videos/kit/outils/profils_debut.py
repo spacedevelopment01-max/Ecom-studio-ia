@@ -57,6 +57,7 @@ PROFILS = {
     'chaquepays': P('La première comparaison, sur un globe lisible, le titre fixe en haut', 'Garder l’échelle, l’unité et la période', 'comprendre', 'explication'),
     'cheztoi': P('Un repère familier et une échelle, la chose déjà posée dessus', 'Distinguer la simulation de la situation réelle', 'comprendre', 'explication'),
     'dossier': P('Une pièce vérifiée qui pose une question', 'Séparer ce qu’on a vu, ce qu’on suppose et ce qu’on ignore', 'suivre', 'histoire'),
+    'combat': P('Le premier combattant fonce déjà vers nous, la question en gros', 'Son poing arrêté d’un seul doigt, avant 2 s', 'choisir', 'animation', False, 0.5),
     'decoupe': P('Le contact imminent, la matière déjà visible', 'Un geste continu, un son qui tombe pile', 'voir', 'animation', False, 0.5),
     'lepourquoi': P('Le phénomène réel en gros plan, la question écrite en haut', 'Sa cause, puis le retour au détail du départ', 'comprendre', 'explication'),
     'mannequins': P('Les deux personnages déjà dans la situation, et ce qui cloche se voit sans la voix', 'Le petit moment où tout a commencé, dans un autre lieu', 'suivre', 'histoire', False, 1.5),

@@ -39,7 +39,7 @@ function lignes(texte: string, C: Combattant[], max: number) {
 }
 const OMBRE = '0 3px 0 rgba(0,0,0,.55), 0 0 26px rgba(0,0,0,.55), 0 0 4px rgba(0,0,0,.9)';
 const Titre: React.FC<{texte: string; C: Combattant[]; u: number; y: number}> = ({texte, C, u, y}) => {
-	const L = useMemo(() => lignes(texte, C, 17), [texte, C]), large = Math.max(...L.map((l) => l.reduce((a, x) => a + x.m.length + 1, -1))), T = Math.min(148, Math.round(2050 / Math.max(10, large))), k = 1 + 0.10 * Math.exp(-u * 16);
+	const L = useMemo(() => lignes(texte, C, 17), [texte, C]), large = Math.max(...L.map((l) => l.reduce((a, x) => a + x.m.length + 1, -1))), T = Math.min(112, Math.round(1900 / Math.max(10, large))), k = 1 + 0.10 * Math.exp(-u * 16);
 	return <div style={{position: 'absolute', left: 60, right: 60, top: y, textAlign: 'center', fontFamily: 'Oswald, Impact, sans-serif', fontWeight: 700, fontSize: T, lineHeight: 1.12, textTransform: 'uppercase', color: '#fff', textShadow: OMBRE, transform: `scale(${k.toFixed(4)})`, letterSpacing: '-0.01em'}}>
 		{L.map((l, i) => <div key={i} style={{whiteSpace: 'nowrap'}}>{l.map((x, j) => <span key={j} style={x.c ? {color: x.c} : undefined}>{(j ? (/^[!?:]$/.test(x.m) ? '\u00a0' : ' ') : '') + x.m}</span>)}</div>)}
 	</div>;
@@ -69,9 +69,9 @@ export const Combat: React.FC<{accroche?: string; fin?: string}> = ({accroche, f
 	return <AbsoluteFill style={{background: '#000'}}>
 		<canvas ref={toile} width={W} height={H} style={{position: 'absolute', left: 0, top: 0, width: W, height: H}} />
 		{S && C && polices && <>
-			{(t < 2.45 || COUVERTURE_A) && debut ? <Titre texte={debut} C={C} u={COUVERTURE_A ? 9 : t + 0.2} y={1110} /> : null}
+			{(t < 2.45 || COUVERTURE_A) && debut ? <Titre texte={debut} C={C} u={COUVERTURE_A ? 9 : t + 0.2} y={1225} /> : null}
 			{nom && !COUVERTURE_A ? <Nom nom={nom.nom} couleur={clair(C[nom.qui].matiere)} u={t - nom.t} d={nom.d} /> : null}
-			{t >= finT && !COUVERTURE_A && question ? <Titre texte={question} C={C} u={t - finT} y={1110} /> : null}
+			{t >= finT && !COUVERTURE_A && question ? <Titre texte={question} C={C} u={t - finT} y={1225} /> : null}
 		</>}
 	</AbsoluteFill>;
 };

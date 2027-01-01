@@ -203,7 +203,7 @@ def melange(duree, sons, mus, prises, b, rng):
 # ---------------- le calcul ----------------
 def choisir_deux(a, M, rng, deja):
     veut = lambda c: a.get(c) or M.get(c); mat = lambda c: commun.lequel(veut(c), MATIERES, 'Combattant inconnu', AUTREMENT) if veut(c) else None; un, deux = mat('un'), mat('deux')
-    if un and deux and un == deux: sys.exit(f'Deux fois « {un} » : on ne les distinguerait pas. Choisis deux matières différentes parmi : {", ".join(MATIERES)}')
+    if un and deux and un == deux: deux = None; print(f'Deux fois « {un} » : on ne les distinguerait pas. L’adversaire est choisi parmi les autres.')
     faits = [set(x.get('combattants', [])) for x in deja[-6:]]; va = lambda x, y: x != y and {x, y} not in PROCHES
     if un and deux: return un, deux
     if un or deux:
@@ -212,12 +212,13 @@ def choisir_deux(a, M, rng, deja):
 
 
 def choisir_lieux(a, M, rng, deja, palier):
-    v = a.get('lieux') or M.get('noms_lieux')
+    v, pris, veut = a.get('lieux') or M.get('noms_lieux'), [], 2 if palier == 'tres_courte' else 3
     if v:
         L = [commun.lequel(x, LIEUX, 'Lieu inconnu', LIEUX_AUTREMENT) for x in (v.split(',') if isinstance(v, str) else v) if str(x).strip()][:3]
-        if L: return L
+        pris = L
     vus = [x for d in deja[-2:] for x in d.get('lieux', [])]; clair = [x for x in LIEUX if LIEUX[x][1]]; sombre = [x for x in LIEUX if not LIEUX[x][1]]; libre = lambda T, pris=(): rng.choice([x for x in T if x not in vus and x not in pris] or [x for x in T if x not in pris])
-    un = libre(clair); deux = libre(sombre); return [un, deux] if palier == 'tres_courte' else [un, deux, libre(sombre, (deux,))]
+    while len(pris) < veut: pris.append(libre(sombre if pris else clair, tuple(pris)))   # il commence au grand jour et finit dans la nuit ou l'orage
+    return pris[:veut]
 
 
 def fiche(m, nom):
@@ -249,7 +250,7 @@ def calculer(D, a, noter=True):
     commun.preparer_sans_voix(D, duree, couverture=couverture, phrases=f'0.0\t{accroche}\n{duree - 2.0:.1f}\t{fin}\n'); cfg = json.loads((D / 'config.json').read_text(encoding='utf-8')); cfg['sonie'] = SONIE; commun.ecrire_json(D / 'config.json', cfg, joli=True)
     (D / 'plans.tsx').write_text("// Le combat : tout vient du calcul (outils/physique/combat.py, medias/combat.json).\n// <Combat accroche=\"…\" fin=\"…\" /> change les textes sans refaire le calcul.\nimport React from 'react';\nimport {Combat} from '../formats/combat';\n\n" f"export const PLANS: [number, number, React.FC][] = [[0, {duree}, () => <Combat />]];\n", encoding='utf-8')
     gagne, perd = C[V]['nom'], C[P]['nom']; resume = f'{un} contre {deux}, {gagne} gagne, {len(prises)} prises'
-    commun.resume_physique(D, 'combat', graine, 0, {'combattants': [un, deux], 'gagnant': gagnant, 'lieux': lieux, 'palier': palier, 'duree': duree, 'prises': len(prises), 'tempo': bpm, 'accroche': accroche, 'fin': fin, 'couverture': round(couverture, 2), 'lufs': lufs})
+    commun.resume_physique(D, 'combat', graine, 0, {'combattants': [un, deux], 'gagnant': gagnant, 'lieux': lieux, 'palier': palier, 'duree': duree, 'noms': [c['nom'] for c in C], 'fin_combat': round(next(p['t'] for p in J['prises'] if p['coup'] == 'front'), 2), 'prises': len(prises), 'tempo': bpm, 'accroche': accroche, 'fin': fin, 'couverture': round(couverture, 2), 'lufs': lufs})
     if noter: commun.noter_graine(a.get('compte'), 'combat', graine, D.name, resume, combattants=[un, deux], lieux=lieux)
     print(f'{C[0]["nom"]} contre {C[1]["nom"]} ({gagne} reste debout), lieux : {", ".join(lieux)}, {len(prises)} prises en {duree} s ({palier}), musique composée à {bpm} temps par minute, son à {lufs} LUFS. Accroche : « {accroche} »')
     return scene, couverture

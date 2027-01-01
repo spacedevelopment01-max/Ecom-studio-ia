@@ -193,9 +193,10 @@ var CLAP_STYLES = [
 	['pixels', '🧩', 'Devine l’image en pixels', 'Une vraie photo découpée en carrés de plus en plus fins : trouve avant la fin, sans voix'],
 	['motion', '📐', 'Le graphique animé', 'Des formes, des mots et des chiffres qui bougent au rythme de la voix'],
 	['decryptage', '🗃', 'Le décryptage', 'Une règle ou un grand événement expliqué comme un dossier, en noir et or'],
-	['mannequins', '🤍', 'Les personnages blancs', 'Une histoire de couple, de famille ou d’émotion, jouée par des personnages blancs, la nuit']];
+	['mannequins', '🤍', 'Les personnages blancs', 'Une histoire de couple, de famille ou d’émotion, jouée par des personnages blancs, la nuit'],
+	['combat', '⚔️', 'Le combat', 'Deux géants de lave, de glace, de marbre ou de foudre s’affrontent comme au cinéma, sans voix']];
 // les styles qui n'ont PAS DE SUJET : de l'animation pure (une chaîne peut n'avoir que ceux-là, sans aucune thématique)
-var CLAP_SANS_SUJET = ['illusion', 'echappe', 'course', 'descente', 'decoupe'];
+var CLAP_SANS_SUJET = ['illusion', 'echappe', 'course', 'descente', 'decoupe', 'combat'];
 // pour chaque style, les sujets qui vont avec lui (les autres ne se marient jamais avec lui)
 var CLAP_COMPAT = {
 	dessin: ['histoire', 'mysteres', 'peur', 'nostalgie', 'vies', 'antiquite', 'moyenage', 'batailles', 'crimes', 'science', 'espace', 'animaux', 'corps', 'volcans', 'oceans', 'dinos', 'plantes', 'pays', 'lois', 'langues', 'villes', 'lieux', 'metiers', 'pourquoi', 'cuisine', 'argent', 'psycho', 'couple', 'fabrique', 'compagnie', 'cinema', 'musique', 'jeuxvideo', 'sport', 'mode', 'art', 'livres', 'mythes', 'contes', 'techno', 'marques', 'internet', 'voitures', 'aviation', 'humour', 'sketchs', 'savais', 'records', 'etsi', 'explique', 'politique'],
@@ -222,6 +223,7 @@ var CLAP_COMPAT = {
 	course: [],
 	descente: [],
 	decoupe: [],
+	combat: [],
 	fondhypnotique: ['histoire', 'mysteres', 'nostalgie', 'vies', 'antiquite', 'moyenage', 'batailles', 'crimes', 'science', 'espace', 'animaux', 'corps', 'volcans', 'oceans', 'dinos', 'plantes', 'pays', 'lois', 'langues', 'villes', 'lieux', 'metiers', 'pourquoi', 'cuisine', 'argent', 'psycho', 'couple', 'fabrique', 'compagnie', 'cinema', 'musique', 'jeuxvideo', 'sport', 'mode', 'art', 'livres', 'mythes', 'contes', 'techno', 'marques', 'internet', 'voitures', 'aviation', 'humour', 'savais', 'records'],
 	illusion: [],
 	intrus: ['animaux', 'oceans', 'dinos', 'plantes', 'cuisine', 'espace', 'pays', 'sport', 'nostalgie', 'techno', 'voitures', 'aviation', 'humour', 'villes', 'lieux', 'metiers', 'compagnie', 'musique', 'jeuxvideo', 'cinema', 'mode', 'art', 'contes', 'mythes', 'savais', 'astuces'],
@@ -240,12 +242,19 @@ var CLAP_COMPAT = {
 // les quatre anciennes thématiques (avant 2.34) étaient des formes : elles deviennent des styles préférés
 var CLAP_ANCIENNES = {hypnotique: ['illusion', 'echappe'], jeux: ['emojis', 'preferes', 'quiz', 'vraifaux'], duels: ['duel', 'avantapres', 'chiffres'], competitions: ['course']};
 
+/** 3.37 : ce dont un combattant est fait (outils/physique/combat.py, MATIERES) */
+var CLAP_COMBATTANTS = {lave: 'La lave', marbre: 'Le marbre', glace: 'La glace', obsidienne: 'La pierre noire', bronze: 'Le bronze', or: 'L’or', fer: 'Le fer', jade: 'Le jade', ombre: 'L’ombre', eau: 'L’eau', sable: 'Le sable', foudre: 'La foudre'};
 /** 3.34 : ce que le client peut choisir lui-même dans un style. Ce qu'il laisse libre, Clap le varie d'une vidéo à l'autre */
 var CLAP_REGLAGES = {
 	descente: {
 		coureurs: {question: 'Qui court ?', choix: {cubes: 'Des cubes avec un visage', billes: 'Des billes de couleur', drapeaux: 'Des pays', fruits: 'Des fruits', animaux: 'Des animaux', prenoms: 'Des prénoms'}},
 		decor: {question: 'Dans quel décor ?', choix: {cahier: 'Un cahier d’école', neon: 'Un flipper', glace: 'Un glacier', lave: 'Un volcan', jungle: 'La jungle', bonbon: 'Une usine à bonbons', espace: 'L’espace', chantier: 'Un chantier'}},
 		regle: {question: 'Avec quelle règle ?', choix: {arrivee: 'Le premier en bas gagne', elimination: 'Le dernier disparaît à chaque barrière', dernier: 'Le dernier arrivé a perdu'}}
+	},
+	combat: {
+		un: {question: 'Qui attaque ?', choix: CLAP_COMBATTANTS},
+		deux: {question: 'Contre qui ?', choix: CLAP_COMBATTANTS},
+		lieux: {question: 'Où commence le combat ?', choix: {arene: 'Une arène antique', desert: 'Un désert de pierres', plage: 'Une plage au soleil couchant', plaine: 'Une grande plaine', orage: 'Un champ sous l’orage', nuit: 'Un canyon sous les étoiles', sel: 'Une carrière', neige: 'Un champ de neige'}}
 	}
 };
 /** les réglages valables d'un style ({} : tout est laissé à Clap) ; null si le style n'en a pas */
