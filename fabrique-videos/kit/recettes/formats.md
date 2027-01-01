@@ -8,6 +8,7 @@ Le `format` dit en 2 à 4 mots **comment c'est raconté** ; le `style` dit à qu
 | Et si… | un vrai phénomène poussé à l'extrême, conséquence après conséquence, chacune vraie ; jamais le scénario déjà vu partout, jamais « il ne se passerait rien » | `etsi`, `cheztoi`, `chiffres` |
 | Délire et vrai fait | un début délirant qui se voit comme tel, puis un vrai fait encore plus fou que le délire | `bonhommes`, `dessin` |
 | Pourquoi… | une question que tout le monde se pose, même gênante, et sa réponse vérifiée ; l'image suggère sans montrer | `lepourquoi`, `motion`, `dessin`, `bonhommes` |
+| Scène vécue | un moment de la vie à deux, en famille ou au travail, que tout le monde reconnaît, raconté par ses gestes ; personne n'a tort, aucun conseil | `mannequins`, `sms`, `pov` |
 | Jeu | le spectateur joue avant d'avoir la réponse | `quiz`, `vraifaux`, `emojis`, `intrus`, `pixels`, `preferes`, `illusion` |
 | Classement, face-à-face | on attend le numéro 1 ou le vainqueur | `top`, `duel`, `chiffres`, `course` |
 | Tour du monde | un pays, un lieu après l'autre | `chaquepays`, `carte` |

@@ -51,6 +51,7 @@ FAMILLES = {'pieces': 'piece', 'decors': 'decor', 'eaux': 'eau', 'salles': 'sall
 # les styles qui n'ont pas d'objet à chercher ici, et pourquoi
 VRAIES_IMAGES = {**{s: 'ce style montre de vraies images : outils/medias.py (recettes/images-reelles.md)' for s in ('reel', 'pov', 'histoire_ecran', 'avantapres')},
     **{s: 'ce style ne montre que de vraies choses détourées : outils/autocollant.py (voir sa fiche)' for s in ('chaquepays', 'cheztoi', 'dossier', 'decryptage')},
+    'mannequins': 'ce style a ses propres lieux et ses propres gestes : la liste est dans sa fiche',
     **{s: 'ce style calcule toutes ses images lui-même : rien à chercher' for s in ('echappe', 'course', 'descente', 'illusion', 'decoupe', 'pixels', 'fondhypnotique')}}
 SCULPTES = {'dessin', 'miniserie', 'bonhommes', 'lepourquoi', 'dessinvie'}   # ce qui n'existe pas s'y dessine, et prend le même volume que le reste
 VIDES = {'de', 'du', 'des', 'la', 'le', 'les', 'un', 'une', 'a', 'au', 'aux', 'en', 'd', 'l', 'et', 'pour', 'avec', 'sur', 'dans', 'qui', 'son', 'sa', 'ses', 'mon', 'ma', 'ce', 'cette'}

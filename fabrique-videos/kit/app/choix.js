@@ -192,7 +192,8 @@ var CLAP_STYLES = [
 	['lepourquoi', '🧐', 'Le pourquoi du quotidien', 'Ce que tout le monde vit sans savoir pourquoi, expliqué en icônes'],
 	['pixels', '🧩', 'Devine l’image en pixels', 'Une vraie photo découpée en carrés de plus en plus fins : trouve avant la fin, sans voix'],
 	['motion', '📐', 'Le graphique animé', 'Des formes, des mots et des chiffres qui bougent au rythme de la voix'],
-	['decryptage', '🗃', 'Le décryptage', 'Une règle ou un grand événement expliqué comme un dossier, en noir et or']];
+	['decryptage', '🗃', 'Le décryptage', 'Une règle ou un grand événement expliqué comme un dossier, en noir et or'],
+	['mannequins', '🤍', 'Les personnages blancs', 'Une histoire de couple, de famille ou d’émotion, jouée par des personnages blancs, la nuit']];
 // les styles qui n'ont PAS DE SUJET : de l'animation pure (une chaîne peut n'avoir que ceux-là, sans aucune thématique)
 var CLAP_SANS_SUJET = ['illusion', 'echappe', 'course', 'descente', 'decoupe'];
 // pour chaque style, les sujets qui vont avec lui (les autres ne se marient jamais avec lui)
@@ -233,6 +234,7 @@ var CLAP_COMPAT = {
 	lepourquoi: ['pourquoi', 'corps', 'savais', 'science', 'animaux', 'compagnie', 'plantes', 'cuisine', 'fabrique', 'techno', 'mode', 'voitures', 'aviation', 'psycho', 'internet', 'sport', 'explique', 'langues', 'nostalgie'],
 	pixels: ['animaux', 'compagnie', 'oceans', 'plantes', 'cuisine', 'lieux', 'villes', 'pays', 'voitures', 'aviation', 'espace', 'art', 'nostalgie', 'savais', 'humour'],
 	decryptage: ['politique', 'lois', 'histoire', 'explique', 'vies', 'pays', 'argent', 'villes', 'lieux', 'batailles', 'savais', 'records', 'sport', 'aviation', 'espace', 'compagnie'],
+	mannequins: ['couple', 'psycho', 'nostalgie', 'metiers', 'internet', 'sketchs', 'contes', 'explique'],
 	motion: ['science', 'espace', 'animaux', 'corps', 'volcans', 'oceans', 'dinos', 'plantes', 'pays', 'langues', 'villes', 'histoire', 'lois', 'metiers', 'pourquoi', 'cuisine', 'argent', 'psycho', 'fabrique', 'compagnie', 'sport', 'techno', 'internet', 'voitures', 'aviation', 'savais', 'records', 'etsi', 'explique', 'politique']
 };
 // les quatre anciennes thématiques (avant 2.34) étaient des formes : elles deviennent des styles préférés

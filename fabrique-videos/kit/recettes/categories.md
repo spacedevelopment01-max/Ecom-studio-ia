@@ -55,8 +55,8 @@ Le client choisit ses sujets (`categories` dans l'état du compte ; la page les 
 | `astuces` | 💡 Astuces du quotidien | une astuce vraie et vérifiée, montrée pas à pas | surtout le style `astuce` | `joyeuse`, `energique` |
 | `cuisine` | 🍳 Cuisine et aliments | l'histoire et les secrets de ce qu'on mange | histoire vraie, carte animée (d'où ça vient), avant / après | `joyeuse`, `douce` |
 | `argent` | 💶 L'argent | les histoires vraies de l'argent | histoire vraie et absurde, l'échelle et les chiffres | `epique`, `suspense` |
-| `psycho` | 🧠 Psychologie | les drôles de réflexes de notre cerveau | bonhommes et mèmes, vrai ou faux | `joyeuse`, `mystere` |
-| `couple` | 💞 Couple et relations | les faits étonnants de l'amour, avec légèreté | vrai ou faux, conversation SMS, l'origine des expressions | `douce`, `joyeuse` |
+| `psycho` | 🧠 Psychologie | les drôles de réflexes de notre cerveau | les personnages blancs (une émotion vécue), bonhommes et mèmes, vrai ou faux | `joyeuse`, `mystere`, `nostalgie` |
+| `couple` | 💞 Couple et relations | les faits étonnants de l'amour, avec légèreté | les personnages blancs (une scène à deux), vrai ou faux, conversation SMS, l'origine des expressions | `douce`, `joyeuse`, `triste` |
 | `fabrique` | 🏭 Comment c'est fabriqué | comment naissent les objets de tous les jours | images réelles (l'usine), bonhommes et mèmes | `energique`, `science` |
 | `compagnie` | 🐶 Animaux de compagnie | chats, chiens et autres : leurs drôles de comportements | « Pourquoi… », A contre B (chat contre chien) | `joyeuse`, `comique` |
 

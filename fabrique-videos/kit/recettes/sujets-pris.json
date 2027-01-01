@@ -634,6 +634,31 @@
    "styles": [
     "dessin"
    ]
+  },
+  {
+   "sujet": "La dernière fois que ton père t'a pris la main",
+   "ou": "exemple de Clap",
+   "mots": [
+    [
+     "pere",
+     "derniere fois"
+    ],
+    [
+     "papa",
+     "derniere fois"
+    ],
+    [
+     "pere",
+     "pris la main"
+    ],
+    [
+     "parents",
+     "derniere fois"
+    ]
+   ],
+   "styles": [
+    "mannequins"
+   ]
   }
  ]
 }

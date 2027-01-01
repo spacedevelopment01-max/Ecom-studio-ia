@@ -38,8 +38,8 @@ async function ouvrir({ tel = false, calme = false, sans = "" } = {}) {
 
 describe("3.34 : l'image et la boucle de chaque style", () => {
   const plateau = fs.readFileSync(path.join(APP, "choix.js"), "utf8"), ids = [...new Set([...plateau.matchAll(/\['([a-z_]+)', '[^']+', '[^']+', '[^']+'/g)].map((m) => m[1]))].filter((x) => fs.existsSync(path.join(STYLES, x + ".jpg")));
-  it("les 37 styles ont les deux, du même format, légères", () => {
-    expect(ids.length).toBe(37); let total = 0;
+  it("les 38 styles ont les deux, du même format, légères", () => {
+    expect(ids.length).toBe(38); let total = 0;
     for (const id of ids) {
       const f = path.join(STYLES, id + ".mp4"); expect(fs.existsSync(f), id).toBe(true); const n = fs.statSync(f).size; total += n; expect(n, id).toBeLessThan(125000); expect(n, id).toBeGreaterThan(15000);
       const b = fs.readFileSync(f); expect(b.indexOf("moov"), id).toBeLessThan(b.indexOf("mdat")); expect(b.includes(Buffer.from("avc1")), id).toBe(true); expect(b.includes(Buffer.from("mp4a")), id).toBe(false);   // joue sans tout télécharger, lisible partout, jamais de son

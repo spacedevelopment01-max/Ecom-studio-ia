@@ -28,10 +28,10 @@ const SUJETS = ["histoire", "mysteres", "peur", "nostalgie", "vies", "antiquite"
   "humour", "sketchs", "savais", "records", "etsi", "explique"];
 
 describe("les thématiques (sujets) et les styles (formes)", () => {
-  it("52 sujets (Politique et institutions en 3.29), sans les quatre anciennes formes, et 37 styles avec chacun une vraie image (le présentateur depuis 2.52, quatre de plus en 3.00, trois cartes en 3.08, la découpe en 3.11, le pourquoi du quotidien et les pixels en 3.18, le graphique animé en 3.26, le décryptage en 3.29, la grande descente en 3.34)", () => {
+  it("52 sujets (Politique et institutions en 3.29), sans les quatre anciennes formes, et 38 styles avec chacun une vraie image (le présentateur depuis 2.52, quatre de plus en 3.00, trois cartes en 3.08, la découpe en 3.11, le pourquoi du quotidien et les pixels en 3.18, le graphique animé en 3.26, le décryptage en 3.29, la grande descente en 3.34)", () => {
     expect(CH.CLAP_SUJETS.map((x) => x[0])).toEqual(SUJETS);
     for (const vieux of ["hypnotique", "jeux", "duels", "competitions"]) expect(SUJETS).not.toContain(vieux);
-    expect(CH.CLAP_STYLES).toHaveLength(37);
+    expect(CH.CLAP_STYLES).toHaveLength(38);
     const vues = new Set<string>();
     for (const [id] of CH.CLAP_STYLES) {
       const f = path.join(KIT, "app/images/styles", `${id}.jpg`);

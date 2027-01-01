@@ -45,7 +45,10 @@ export const useTempsFilm = () => { const f = useCurrentFrame(), c = useContext(
 /** la durée de la vidéo entière, même à l'intérieur d'un plan (`useVideoConfig` y donne celle du plan) */
 export const useDureeFilm = () => { const v = Internals.useVideo(); return (v ? v.durationInFrames : 900) / 30; };
 /** la durée du plan où l'on est, en secondes (très longue hors d'une vidéo : un essai, une image seule) */
-export const useDureePlan = () => { const v = Internals.useUnsafeVideoConfig(); return v ? v.durationInFrames / 30 : 999; };
+export const useDureePlan = () => { const d = useContext(DureeDuPlan), v = Internals.useUnsafeVideoConfig(); return d ?? (v ? v.durationInFrames / 30 : 999); };
+/** cette durée, écrite par Film.tsx autour de chaque plan. 3.36 : le fond plein écran du moteur vidéo (AbsoluteFill) se fait passer pour une séquence
+ *  de toute la vidéo : un plan de 3 s dans une vidéo de 40 s croyait durer 40 s, sa caméra n'avançait presque pas et sa sortie ne venait jamais */
+export const DureeDuPlan = createContext<number | null>(null);
 /** les moments où l'image change (écrits par Film.tsx) */
 export const Coupes = createContext<number[]>([]);
 
@@ -57,7 +60,7 @@ export {OBJETS} from './univers';
 export type Lien = {t: number; genre: Passage; sens: number};
 /** ces styles ont leurs propres passages (la caméra du dessin animé, la page tournée, la carte qui vole), un titre qui ne bouge pas,
  *  ou une image calculée : le film n'y ajoute rien */
-const SANS_PASSAGE = new Set(['dessin', 'motion', 'dessinvie', 'chaquepays', 'cheztoi', 'dossier', 'lepourquoi', 'illusion', 'echappe', 'course', 'descente', 'decoupe', 'pixels', 'fondhypnotique', 'objets', 'miniserie', 'presentateur', 'corps3d', 'decryptage']);
+const SANS_PASSAGE = new Set(['dessin', 'motion', 'dessinvie', 'chaquepays', 'cheztoi', 'dossier', 'lepourquoi', 'illusion', 'echappe', 'course', 'descente', 'decoupe', 'pixels', 'fondhypnotique', 'objets', 'miniserie', 'presentateur', 'corps3d', 'decryptage', 'mannequins']);
 /** ceux-ci gardent leur titre immobile d'un plan à l'autre : seule la signature passe, aux fins de phrase ; entre-temps, c'est leur dessin qui glisse (useArrivee) */
 const SIGNATURE_SEULE = new Set(['astuce', 'etsi', 'peur', 'bonhommes']);
 /** la matière qui va avec le style, quel que soit le sujet : la fumée pour ce qui fait peur, la page du cahier pour les bonshommes,

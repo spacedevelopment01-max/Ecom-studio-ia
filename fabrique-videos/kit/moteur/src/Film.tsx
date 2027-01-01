@@ -11,7 +11,7 @@ import {NIVEAU_SONS, REGLAGE_MUSIQUE, REGLAGE_BRUITAGES} from './niveau-sons';
 import {ID, POLICE_TITRE} from './identite';
 import {Regard} from './regard';
 import {Insecables} from './insecable';
-import {Coupes, DUREE_ENCHAINE, Elan, Enchaine, PASSAGE_APRES, PASSAGE_AVANT, SignaturePassage, liens, rebond} from './vie';
+import {Coupes, DUREE_ENCHAINE, DureeDuPlan, Elan, Enchaine, PASSAGE_APRES, PASSAGE_AVANT, SignaturePassage, liens, rebond} from './vie';
 import {PALETTES} from './formats/base';
 import {imageDe, Piece, useImages} from './relief';
 import {Instant} from './absents';
@@ -220,18 +220,19 @@ export const Film: React.FC = () => {
 		<AbsoluteFill data-film style={{background: '#000'}}>
 			<Instant />
 			<Coupes.Provider value={COUPES}>
-			{PLANS.map(([a, b, P], i) => (
-				<Sequence key={i} from={fr(a)} durationInFrames={Math.max(1, (b >= FIN_PLANS - 0.05 ? Math.max(fr(b), DUREE) : fr(b)) - fr(a))}>
+			{PLANS.map(([a, b, P], i) => {
+				const d = Math.max(1, (b >= FIN_PLANS - 0.05 ? Math.max(fr(b), DUREE) : fr(b)) - fr(a));
+				return <Sequence key={i} from={fr(a)} durationInFrames={d}><DureeDuPlan.Provider value={d / 30}>
 					<Elan avant={lienA(a)} apres={lienA(b)} duree={fr(b) - fr(a)}><P /></Elan>
-				</Sequence>
-			))}
+				</DureeDuPlan.Provider></Sequence>;
+			})}
 			{!COUVERTURE && LIENS.filter((l) => l.genre === 'signature').map((l) => (
 				<Sequence key={'p' + l.t} from={fr(l.t) - PASSAGE_AVANT} durationInFrames={PASSAGE_AVANT + PASSAGE_APRES}><SignaturePassage sens={l.sens} tons={TONS_PASSAGE} /></Sequence>
 			))}
 			{!COUVERTURE && LIENS.filter((l) => l.genre === 'enchaine').map((l) => {
 				const p = (PLANS as [number, number, React.FC][]).find((x) => Math.abs(x[1] - l.t) < 0.02); if (!p) return null;
 				const [a, b, P] = p, d = fr(b) - fr(a);
-				return <Sequence key={'e' + l.t} from={fr(a)} durationInFrames={d + DUREE_ENCHAINE}><Enchaine duree={d}><P /></Enchaine></Sequence>;
+				return <Sequence key={'e' + l.t} from={fr(a)} durationInFrames={d + DUREE_ENCHAINE}><DureeDuPlan.Provider value={d / 30}><Enchaine duree={d}><P /></Enchaine></DureeDuPlan.Provider></Sequence>;
 			})}
 			</Coupes.Provider>
 			{C.grain !== false && <Grain />}

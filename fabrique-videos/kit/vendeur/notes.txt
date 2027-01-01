@@ -200,3 +200,8 @@ Si tu viens d’une version plus ancienne que la 3.31 : les photos de profil et 
 • Après une mise à jour, Clap redémarre toujours tout seul : tes choix (en relief, en papier, en dessin 2D…) s’enregistrent du premier coup.
 • Supprimer une chaîne marche toujours, même si une de ses vidéos est encore ouverte.
 • Dans la salle de montage, le panneau de la voix ne cache plus la liste des voix quand tu défiles.
+
+3.36 — Un nouveau style : les personnages blancs.
+• Des histoires de couple, de famille ou d’émotion, jouées la nuit par des personnages tout blancs, avec de grands sous-titres blancs mot par mot.
+• 16 lieux (chambre, cuisine, voiture, café, rue…), plus de 30 gestes, et des images fortes : un mur qui monte entre deux personnes, un fil rouge qui casse, un nuage qui pleut sur une seule.
+• Clap fait tout lui-même, gratuitement, sur n’importe quel ordinateur.

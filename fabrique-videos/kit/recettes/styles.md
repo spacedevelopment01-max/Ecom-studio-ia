@@ -4,7 +4,7 @@ Un **style** est une forme : à quoi ressemble la vidéo. Une **thématique** (`
 
 Le client a choisi des `styles` : propose surtout ceux-là, en les alternant (jamais le même deux fois de suite quand il en a plusieurs).
 
-## Les 37 styles
+## Les 38 styles
 
 | id | nom | ce qu'on voit | à savoir |
 |---|---|---|---|
@@ -45,6 +45,7 @@ Le client a choisi des `styles` : propose surtout ceux-là, en les alternant (ja
 | `pixels` | 🧩 Devine l'image en pixels | une vraie photo coupée au couteau en carrés de plus en plus fins, sur une vraie table, la réponse à la fin | **sans voix**, calculé ; une vraie photo libre |
 | `motion` | 📐 Le graphique animé | des formes, des mots, des chiffres et des graphiques qui bougent au rythme de la voix |  |
 | `decryptage` | 🗃️ Le décryptage | une règle, une institution ou un grand événement expliqué comme un dossier, en noir et or : marbre, laiton, papier officiel, vrais bâtiments vus du ciel | images d'archives libres ; `outils/lieu.py` |
+| `mannequins` | 🤍 Les personnages blancs | une histoire de couple, de famille ou d'émotion jouée par des personnages tout blancs et lisses, la nuit, dans des lieux éclairés par une seule lampe | sous-titres dessinés par le style ; jamais un conseil ni un diagnostic |
 
 « Clé Pixabay » : sans la clé du client (gratuite, Coulisses › Argent et clés), ne propose pas ce style et dis-lui en une phrase où la coller. Les jeux partagent `recettes/jeux.md` ; les styles à vraies images, `recettes/images-reelles.md`.
 
@@ -90,6 +91,7 @@ Le client a choisi des `styles` : propose surtout ceux-là, en les alternant (ja
 | `lepourquoi` | `pourquoi`, `corps` (jamais un conseil de santé), `savais`, `science`, `animaux`, `compagnie`, `plantes`, `cuisine`, `fabrique`, `techno`, `mode`, `voitures`, `aviation`, `psycho` (jamais un conseil psychologique), `internet`, `sport`, `explique`, `langues`, `nostalgie` |
 | `motion` | `science`, `espace`, `animaux`, `corps` (jamais un conseil de santé), `volcans`, `oceans`, `dinos`, `plantes`, `pays`, `langues`, `villes`, `histoire`, `lois`, `metiers`, `pourquoi`, `cuisine`, `argent` (jamais un conseil pour investir), `psycho` (jamais un conseil psychologique), `fabrique`, `compagnie`, `sport`, `techno`, `internet`, `voitures`, `aviation`, `savais`, `records`, `etsi`, `explique`, `politique` (sans prendre parti) |
 | `decryptage` | `politique` (sans prendre parti ; seulement si le client l'a coché), `lois`, `histoire`, `explique`, `vies`, `pays`, `argent` (jamais un conseil pour investir), `villes`, `lieux`, `batailles`, `savais`, `records`, `sport`, `aviation`, `espace`, `compagnie` |
+| `mannequins` | `couple` et `psycho` (ses deux vrais sujets : une scène, jamais un conseil ni un diagnostic), `nostalgie` (un parent, un enfant, un ami perdu de vue), `metiers` (l'épuisement, le collègue qu'on ne voit plus), `internet` (le téléphone entre nous), `sketchs` (une scène douce-amère), `contes` (une fable qui parle de nous), `explique` (une émotion expliquée, avec deux sources) |
 | `pixels` | `animaux`, `compagnie`, `oceans`, `plantes`, `cuisine`, `lieux`, `villes`, `pays`, `voitures`, `aviation`, `espace`, `art` (seulement un tableau ancien du domaine public), `nostalgie`, `savais`, `humour` (la version décalée : une photo drôle et une chute) (toujours une vraie photo libre, jamais une personne, une marque ni un logo) |
 
 ## Quand ça ne va pas ensemble

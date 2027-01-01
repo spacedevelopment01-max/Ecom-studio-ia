@@ -12,13 +12,15 @@ export const navigateur = (() => {
     R.resolve("esbuild"); R.resolve("sharp"); return f && fs.existsSync(path.join(MOTEUR, "node_modules/remotion/dist/esm/index.mjs")) ? { chromium, f } : null;
   } catch { return null; }
 })();
-const FAUX_REMOTION = `import React from 'react'; import {Internals as Dedans} from ${JSON.stringify(path.join(MOTEUR, "node_modules/remotion/dist/esm/index.mjs"))}; export * from ${JSON.stringify(path.join(MOTEUR, "node_modules/remotion/dist/esm/index.mjs"))};
+const FAUX_REMOTION = `import React from 'react'; import {Internals as Dedans, AbsoluteFill as VraiFond} from ${JSON.stringify(path.join(MOTEUR, "node_modules/remotion/dist/esm/index.mjs"))}; export * from ${JSON.stringify(path.join(MOTEUR, "node_modules/remotion/dist/esm/index.mjs"))};
 const Decalage = React.createContext(0), Duree = React.createContext(9000), plein = {position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, width: '100%', height: '100%', display: 'flex', flexDirection: 'column'};
 export const useCurrentFrame = () => (window.__f || 0) - React.useContext(Decalage);
 export const useVideoConfig = () => ({fps: 30, width: 1080, height: 1920, durationInFrames: React.useContext(Duree), id: 'Video', defaultProps: {}, props: {}});   // dans une séquence : sa durée à elle, comme le vrai
 export const Internals = {...Dedans, useUnsafeVideoConfig: () => { const d = React.useContext(Duree); return d < 9000 ? {fps: 30, width: 1080, height: 1920, durationInFrames: d} : null; }};
 export const Sequence = ({from = 0, durationInFrames = 1e9, layout, style, children}) => { const d = React.useContext(Decalage), f = (window.__f || 0) - d - from, duree = Math.min(React.useContext(Duree), durationInFrames);
   if (f < 0 || f >= durationInFrames) return null; const x = React.createElement(Dedans.SequenceContext.Provider, {value: {cumulatedFrom: d, relativeFrom: from, durationInFrames: duree}}, React.createElement(Duree.Provider, {value: duree}, React.createElement(Decalage.Provider, {value: d + from}, children))); return layout === 'none' ? x : React.createElement('div', {style: {...plein, ...style}}, x); };
+// le vrai fond plein écran se fait passer pour une séquence de toute la vidéo (il efface la durée du plan) : window.__vraiFond le joue tel quel
+export const AbsoluteFill = (p) => { const d = React.useContext(Duree), x = React.createElement(VraiFond, p); return window.__vraiFond && d < 9000 ? React.createElement(Duree.Provider, {value: window.__vraiFond}, x) : x; };
 export const Freeze = ({frame, children}) => { const vrai = window.__f || 0; return React.createElement(Decalage.Provider, {value: vrai - frame}, children); };
 export const getInputProps = () => ({}); export const Audio = () => null; export const Loop = ({children}) => children; export const staticFile = (f) => '/' + f;
 const PRISES = new Map(); let prise = 0; window.__attend = () => PRISES.size; window.__attendus = () => [...PRISES.values()];   // ce que le vrai montage attendrait avant de prendre l'image (des photos, des polices)

@@ -79,7 +79,7 @@ describe("3. le contrôleur et l'écriture", () => {
     expect(v).toContain("'objets': 'PlanObjet'");
     expect(v).toContain("'dessinvie': 'PageDv'");
     expect(v).toContain("'miniserie': 'Generique'");
-    expect(v).toMatch(/'intrus', 'objets', 'dessinvie', 'miniserie'\) \+ SANS_VOIX and st != 'aucun'/);
+    expect(v).toMatch(/'intrus', 'objets', 'dessinvie', 'miniserie', 'mannequins'\) \+ SANS_VOIX and st != 'aucun'/);
     expect(v).toContain("l'ouverture annonce {m.group(1)} manches, la vidéo en a {n}");
   });
   it("un épisode de mini-série ne doit pas dire « Abonne-toi » (sa carte « À suivre… » l'écrit), une autre série si", () => {
