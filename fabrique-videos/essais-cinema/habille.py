@@ -52,11 +52,13 @@ def t_machine(im, t, V):
 def t_tempete(im, t, V):
     B = '#7fe3ff'; u = (t - 3.7) / 1.5
     if 3.7 < t < 6.15:
-        q = doux(u); f = 1 - doux((t - 6.0) / .12); y0, y1 = 1500, 1500 - 1020 * q; carre(im, 90, y1, 98, y0, op=.95 * f)
+        # la règle est plantée dans la vague : elle grandit avec elle, à sa vraie distance
+        import tempete_labo as W; o, v, fo, ro = W.vue(t); c = W.Cam(o, v, fo, L_, H_, ro); hz = np.linspace(0, 30, 7); q = doux(u); f = 1 - doux((t - 6.0) / .12)
+        xs = np.linspace(-120, 60, 181); px = c.voit(np.stack([xs, 0 * xs + W.crete(t) - 6, 0 * xs + 15], -1))[0]; xw = float(np.interp(118, px, xs)); yy = c.voit(np.stack([0 * hz + xw, 0 * hz + W.crete(t) - 6, hz], -1))[1]; y0 = float(yy[0]); y1 = y0 + (float(yy[-1]) - y0) * q; carre(im, 114, y1, 122, y0, op=.95 * f)
         for k in range(7):
-            y = 1500 - 170 * k
-            if y >= y1 - 2: carre(im, 90, y - 3, 150 if k % 2 == 0 else 126, y + 3, op=.95 * f); k % 2 == 0 and colle(im, mot(f'{5 * k} m', t=54), 215, y, f)
-        colle(im, mot(f'{int(round(30 * q))} M', t=210, c=B), 640, 330, f * min(1, (t - 3.7) / .1))
+            y = float(yy[k])
+            if y >= y1 - 2: carre(im, 114, y - 3, 174 if k % 2 == 0 else 148, y + 3, op=.95 * f); k % 2 == 0 and colle(im, mot(f'{5 * k} m', t=50), 240, y, f)
+        colle(im, mot(f'{int(round(30 * q))} M', t=210, c=B), 640, 262, f * min(1, (t - 3.7) / .1))
     dit(im, t, V, ['Tu es *seul*', 'tout en haut de ce *phare*', ('Et *elle* arrive', dict(taille=120)), None, 'Le phare *tient*', 'jusqu’à la *prochaine*', ('Et toi,', dict(y=1235, fin=14.9, taille=130)), ('tu tiendrais jusqu’au *matin* ?', dict(y=1440, fin=14.9))], cle=B)
 def t_duel(im, t, V):
     R = '#ff3b2f'; A = '#cfd8e6'
