@@ -1,5 +1,7 @@
 """Le labo : lit les images calculées (lumière réelle + distance de chaque point), ajoute brume, pluie, embruns, étincelles, puis développe comme un film."""
-import math, pathlib, numpy as np, OpenEXR
+import math, pathlib, numpy as np
+try: import OpenEXR
+except ImportError: OpenEXR = None   # le montage n'a besoin que des caméras, pas de relire les prises
 from PIL import Image
 from scipy.ndimage import gaussian_filter, zoom
 L, H = 1080, 1920
