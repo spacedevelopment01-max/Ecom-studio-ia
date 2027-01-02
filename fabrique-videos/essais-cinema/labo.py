@@ -31,12 +31,30 @@ SENS = np.array([1, -1, -1, 1], np.float32)   # mesuré sur de vraies images : l
 def prend(img, x, y, ordre=1):
     from scipy.ndimage import map_coordinates as mc
     return np.stack([mc(img[..., b], [y, x], order=ordre, mode='nearest', prefilter=ordre > 1) for b in range(img.shape[-1])], -1)
+def median5(a):
+    """médiane 5 x 5 : enlève les points isolés sans arrondir les bords"""
+    try: import cv2; return cv2.medianBlur(np.ascontiguousarray(a, np.float32), 5)
+    except ImportError: from scipy.ndimage import median_filter; return median_filter(a, 5)
+def propre(z, v):
+    """là où l'objectif est flou, la distance et le déplacement sautent d'un point à l'autre (devant, derrière, devant…) : on garde ceux de la majorité autour, sinon les bords s'effilochent"""
+    zl = np.log(np.clip(z, 1e-3, 1e6)); z = np.exp(median5(median5(zl)))
+    if v is None: return z, None
+    v = np.stack([median5(median5(v[..., k])) for k in range(4)], -1)
+    # au bord d'un objet, le déplacement calculé est un mélange (moitié objet, moitié fond) : ces points-là partiraient n'importe où. Chacun reprend le déplacement d'un voisin sûr, à la même distance que lui
+    from scipy.ndimage import maximum_filter, minimum_filter; et = sum(maximum_filter(v[..., k], 3) - minimum_filter(v[..., k], 3) for k in range(4)); sur = et < 2.5 + .12 * np.abs(v).sum(-1).clip(0, 60) * .5; q = ~sur
+    if not q.any(): return z, v
+    zl = np.log(z); Y, X = np.nonzero(q); best = np.full(len(Y), 9e9, np.float32); W = v[Y, X].copy(); h, l = z.shape
+    for dy in range(-4, 5):
+        for dx in range(-4, 5):
+            if dy == dx == 0: continue
+            y, x = np.clip(Y + dy, 0, h - 1), np.clip(X + dx, 0, l - 1); c = np.where(sur[y, x], np.abs(zl[y, x] - zl[Y, X]) * 40 + math.hypot(dx, dy) * .12, 9e9); k = c < best; best[k] = c[k]; W[k] = v[y[k], x[k]]
+    v[Y, X] = W; return z, v
 def pousse(z, v):
     """porte le déplacement de chaque point là où il arrive ; ce qui est devant gagne. Rend le déplacement à l'arrivée, la distance, et où l'on sait"""
     z = np.minimum(z, 1e5); h, l = z.shape; yy, xx = np.mgrid[0:h, 0:l].astype(np.float32); F, Zo = np.zeros((h * l, 2), np.float32), np.full(h * l, 1e9, np.float32); lot = []
     for ox in (-.25, .25):
         for oy in (-.25, .25): lot.append((np.rint(xx + v[..., 0] + ox).astype(int).ravel(), np.rint(yy + v[..., 1] + oy).astype(int).ravel()))
-    from scipy.ndimage import minimum_filter; net = ~(z > minimum_filter(z, 3) * 1.03 + .04); zr = np.where(net, z, z + 5e7).ravel(); vr = v.reshape(-1, 2); X = np.concatenate([a for a, _ in lot]); Y = np.concatenate([b for _, b in lot]); Z = np.tile(zr, 4); W = np.tile(vr, (4, 1)); ok = (X >= 0) & (X < l) & (Y >= 0) & (Y < h); k = (Y * l + X)[ok]; Z, W = Z[ok], W[ok]; o = np.argsort(-Z, kind='stable'); F[k[o]] = W[o]; Zo[k[o]] = Z[o]; sur = (Zo < 4e7).reshape(h, l); Zo = np.where((Zo > 4e7) & (Zo < 9e8), Zo - 5e7, Zo); return F.reshape(h, l, 2), Zo.reshape(h, l), sur
+    from scipy.ndimage import minimum_filter; net = ~(z > minimum_filter(z, 5) * 1.03 + .04); zr = np.where(net, z, z + 5e7).ravel(); vr = v.reshape(-1, 2); X = np.concatenate([a for a, _ in lot]); Y = np.concatenate([b for _, b in lot]); Z = np.tile(zr, 4); W = np.tile(vr, (4, 1)); ok = (X >= 0) & (X < l) & (Y >= 0) & (Y < h); k = (Y * l + X)[ok]; Z, W = Z[ok], W[ok]; o = np.argsort(-Z, kind='stable'); F[k[o]] = W[o]; Zo[k[o]] = Z[o]; sur = (Zo < 4e7).reshape(h, l); Zo = np.where((Zo > 4e7) & (Zo < 9e8), Zo - 5e7, Zo); return F.reshape(h, l, 2), Zo.reshape(h, l), sur
 def milieu(A, B):
     """l'image exacte entre A et B (calculées à deux images d'écart) : chacune est avancée ou reculée d'une image par ses vrais déplacements"""
     (a, za, va), (b, zb, vb) = A, B; sans = va is None, vb is None; va = np.zeros((*za.shape, 4), np.float32) if va is None else va; vb = np.zeros((*zb.shape, 4), np.float32) if vb is None else vb; h, l = za.shape; yy, xx = np.mgrid[0:h, 0:l].astype(np.float32); fa, qa, ka = pousse(za, va[..., 2:]); fb, qb, kb = pousse(zb, vb[..., :2]); ca, cb = prend(a, xx - fa[..., 0], yy - fa[..., 1], 3), prend(b, xx - fb[..., 0], yy - fb[..., 1], 3)
@@ -54,20 +72,24 @@ def file(img, z, v, obtu=.5, n=15):
     from scipy.ndimage import map_coordinates as mc
     for j in range(n):
         u = (j + .5 + r * .9) / n - .5; dx, dy = g[..., 0] * u, g[..., 1] * u; X, Y = np.clip(np.rint(xx + dx), 0, l - 1).astype(int), np.clip(np.rint(yy + dy), 0, h - 1).astype(int); d = np.hypot(dx, dy); mq, zq = m[Y, X], z[Y, X]; dev = np.clip(1 + (z - zq) / (.02 * z + .02), 0, 1); der = np.clip(1 + (zq - z) / (.02 * z + .02), 0, 1); k = dev * np.clip(1.5 - d / np.maximum(mq / 2, .4), 0, 1) + der * np.clip(1.5 - d / np.maximum(m / 2, .4), 0, 1); S_ += img[Y, X] * k[..., None]; P_ += k
-    return S_ / P_[..., None]
+    R = (S_ / P_[..., None]).astype(np.float32)
+    try: import cv2; q = np.clip((np.hypot(g[..., 0], g[..., 1]) - 1.5) / 1.5, 0, 1)[..., None]; R = R * (1 - q) + cv2.medianBlur(np.ascontiguousarray(R), 5) * q      # ce qui est filé n'a plus de détail fin : on enlève le moucheté du tirage
+    except ImportError: pass
+    return R
 class Suite:
     """lit un film calculé une image sur deux et rend n'importe quelle image, floutée comme à la caméra"""
     def __init__(s, dossier): s.d = pathlib.Path(dossier); s.m = {}
     def brut(s, i):
         if i not in s.m:
             if len(s.m) > 4: s.m.pop(next(iter(s.m)))
-            s.m[i] = lis4(s.d / f'{i:04d}.exr')
+            img, z, v = lis4(s.d / f'{i:04d}.exr'); s.m[i] = (img, *propre(z, v), z)
         return s.m[i]
     def la(s, i): return (s.d / f'{i:04d}.exr').exists()
     def __call__(s, i, flou=.5):
-        if s.la(i): img, z, v = s.brut(i)
-        elif s.la(i - 1) and s.la(i + 1): img, z, v = milieu(s.brut(i - 1), s.brut(i + 1))
-        else: img, z, v = s.brut(i - 1)
+        vrai = None
+        if s.la(i): img, z, v, vrai = s.brut(i)
+        elif s.la(i - 1) and s.la(i + 1): img, z, v = milieu(s.brut(i - 1)[:3], s.brut(i + 1)[:3]); z, v = propre(z, v)
+        else: img, z, v, vrai = s.brut(i - 1)
         return (file(img, z, v, flou) if flou and v is not None else img), z
 class Cam:
     """la même caméra que le calcul, pour poser dans l'image des points de l'espace"""

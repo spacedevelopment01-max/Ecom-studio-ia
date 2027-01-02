@@ -31,7 +31,7 @@ def ressort(u): return 0. if u <= 0 else 1 - math.exp(-9 * u) * math.cos(13 * u)
 def ligne(im, t, mots, t0, t1, fin, y, nom='Oswald-variable', taille=104, c='#ffffff', cle='#ffd24a', larg=880, maj=True, inter=1.12):
     """une phrase, mot à mot, au rythme de la voix ; les mots entre *étoiles* portent la couleur"""
     if not t0 - .05 <= t < fin: return
-    W = mots.split(' '); e = np.array([len(w.strip('*')) + 1.6 for w in W], float); D = t0 + np.concatenate([[0], np.cumsum(e)[:-1]]) / e.sum() * (t1 - t0) * .92; T = [mot((w.strip('*').upper() if maj else w.strip('*')), nom, taille, cle if w.startswith('*') else c) for w in W]; esp = taille * .26; R, r, l = [], [], 0
+    W = mots.split(' '); l = sum(mot(w.strip('*').upper() if maj else w.strip('*'), nom, taille)[1] for w in W) + taille * .26 * (len(W) - 1); taille = int(taille * larg / l) if larg < l < larg * 1.3 else taille; e = np.array([len(w.strip('*')) + 1.6 for w in W], float); D = t0 + np.concatenate([[0], np.cumsum(e)[:-1]]) / e.sum() * (t1 - t0) * .92; T = [mot((w.strip('*').upper() if maj else w.strip('*')), nom, taille, cle if w.startswith('*') else c) for w in W]; esp = taille * .26; R, r, l = [], [], 0
     for k, q in enumerate(T):
         if r and l + q[1] > larg: R.append(r); r, l = [], 0
         r.append(k); l += q[1] + esp
