@@ -74,7 +74,7 @@ def t_geants(im, t, V):
 def t_pompei(im, t, V):
     O = '#ffcf7a'; N = 'Caladea-700'
     if 2.55 < t < 4.95: f = min(1, (t - 2.55) / .18) * (1 - doux((t - 4.75) / .2)); colle(im, mot('POMPÉI', N, 176, esp=int(14 + 10 * (t - 2.55) / 2.4)), L_ / 2, 330, f); colle(im, mot('la veille', 'Caladea-700-italique', 104, O), L_ / 2, 490, f * doux((t - 3.25) / .2))
-    dit(im, t, V, [('Demain,', dict(y=1280, fin=2.4)), ('cette ville n’existe *plus*', dict(y=1410, fin=2.4)), None, None, 'Plus de *10 000* personnes vivent ici', 'Personne ne regarde la *montagne*', ('Demain,', dict(y=1290, fin=14.9)), ('elle *explose*', dict(y=1420, fin=14.9, taille=150, cle='#ff6a2a'))], cle=O, nom=N, taille=100, maj=False, y=1400)
+    dit(im, t, V, [('Demain,', dict(y=1280, fin=2.4)), ('cette ville n’existe *plus*', dict(y=1410, fin=2.4)), None, None, 'Plus de *10\u00a0000* personnes vivent ici', 'Personne ne regarde la *montagne*', ('Demain,', dict(y=1290, fin=14.9)), ('elle *explose*', dict(y=1420, fin=14.9, taille=150, cle='#ff6a2a'))], cle=O, nom=N, taille=100, maj=False, y=1400)
 def t_metamorphose(im, t, V):
     import metamorphose_labo as ML; M, T0, PAS = ML.M['MOTS'], 3.0, .75; V_ = '#8affc1'
     if t < 2.35: f = 1 - doux((t - 1.9) / .2); colle(im, mot('AVANT', t=92), 270, 330, f); colle(im, mot('APRÈS', t=92, c=V_), 810, 330, f * min(1, max(0, t - .5) / .1))
