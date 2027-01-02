@@ -66,7 +66,7 @@ def t_geants(im, t, V):
     J = '#ffd24a'; E_ = [(2.25, 5.0, 'T-REX', '12 m', 12), (5.15, 8.45, 'BALEINE BLEUE', '30 m', 30), (8.65, 12.1, 'TITANIC', '269 m', 269)]
     for a, z, n, m, L in E_:
         if a <= t < z: f = min(1, (t - a) / .08) * (1 - doux((t - z + .12) / .12)); s = ressort(t - a); colle(im, mot(n, t=150 if len(n) < 9 else 118), L_ / 2, 265, f, .75 + .25 * s); d = a + 1.15; q = doux((t - d) / .55); v = (f'{L * q:.0f} m'); colle(im, mot(v, t=210, c=J), L_ / 2, 450, f * min(1, max(0, t - d) / .06))
-    dit(im, t, V, [('Tu te crois *grand* ?', dict(taille=130)), None, None, None, None, None, None, ('Et *toi* ?', dict(y=300, taille=150, fin=14.9)), None], cle=J)
+    dit(im, t, V, [('Tu te crois *grand* ?', dict(taille=130)), None, None, None, None, None, None, None, ('Et *toi* ?', dict(y=300, taille=150, fin=14.9)), None, None], cle=J)
     if t > 12.9:
         import geants_labo as G; o, v, fo, ro = G.vue(t)[:4]; c = G.Cam(o, v, fo, L_, H_, ro); P = np.array([[0, 0, 2.1]]); r = c.voit(P); x, y = float(r[0][0]), float(r[1][0]); q = doux((t - 12.9) / .35); h = 190 * q; carre(im, x - 3, y - 20 - h, x + 3, y - 20, (1, .82, .29), 1); colle(im, mot('TOI', t=110, c=J), min(max(x, 170), 910), y - 90 - h, q); colle(im, mot('1,75 m', t=58), min(max(x, 170), 910), y - 90 - h - 86, q)
 def t_pompei(im, t, V):
