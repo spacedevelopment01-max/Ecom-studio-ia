@@ -62,7 +62,7 @@ def t_tempete(im, t, V):
     dit(im, t, V, ['Tu es *seul*', 'tout en haut de ce *phare*', ('Et *elle* arrive', dict(taille=120)), None, 'Le phare *tient*', 'jusqu’à la *prochaine*', ('Et toi,', dict(y=1235, fin=14.9, taille=130)), ('tu tiendrais jusqu’au *matin* ?', dict(y=1440, fin=14.9))], cle=B)
 def t_duel(im, t, V):
     R = '#ff3b2f'; A = '#cfd8e6'
-    dit(im, t, V, [('Un *chevalier*', dict(cle=A)), 'Un *samouraï*', 'Ce soir,', 'un seul repart *debout*', 'Aucun des deux ne *recule*', ('20 kilos d’*acier*', dict(cle=A)), 'Un sabre comme un *rasoir*', ('Et toi,', dict(y=300, fin=14.9, taille=120)), ('tu mises sur *qui* ?', dict(y=440, fin=14.9, taille=120))], cle=R, y=1400)
+    dit(im, t, V, [('Un *chevalier*', dict(cle=A)), 'Un *samouraï*', 'Ce soir,', 'un seul repart *debout*', 'Aucun des deux ne *recule*', ('*20 kilos* d’acier', dict(cle=A)), 'Un sabre comme un *rasoir*', ('Et toi,', dict(y=300, fin=14.9, taille=120)), ('tu mises sur *qui* ?', dict(y=440, fin=14.9, taille=120))], cle=R, y=1400)
     for x, n, s, c, d in ((285, '1', 'LE CHEVALIER', A, 13.05), (795, '2', 'LE SAMOURAÏ', R, 13.3)): q = ressort((t - d) / 1.); colle(im, mot(n, t=170, c=c), x, 1300, min(1, max(0, t - d) / .08), .7 + .3 * q); colle(im, mot(s, t=66), x, 1430, min(1, max(0, t - d - .08) / .1))
 def t_geants(im, t, V):
     J = '#ffd24a'; E_ = [(2.25, 5.0, 'T-REX', '12 m', 12), (5.15, 8.45, 'BALEINE BLEUE', '30 m', 30), (8.65, 12.1, 'TITANIC', '269 m', 269)]
