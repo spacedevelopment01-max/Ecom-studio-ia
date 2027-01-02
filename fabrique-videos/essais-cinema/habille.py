@@ -72,11 +72,11 @@ def t_geants(im, t, V):
 def t_pompei(im, t, V):
     O = '#ffcf7a'; N = 'Caladea-700'
     if 2.55 < t < 4.95: f = min(1, (t - 2.55) / .18) * (1 - doux((t - 4.75) / .2)); colle(im, mot('POMPÉI', N, 176, esp=int(14 + 10 * (t - 2.55) / 2.4)), L_ / 2, 330, f); colle(im, mot('la veille', 'Caladea-700-italique', 104, O), L_ / 2, 490, f * doux((t - 3.25) / .2))
-    dit(im, t, V, ['Demain, cette ville n’existe *plus*', None, None, 'Plus de *10 000* personnes vivent ici', 'Personne ne regarde la *montagne*', ('Demain,', dict(y=1290, fin=14.9)), ('elle *explose*', dict(y=1420, fin=14.9, taille=150, cle='#ff6a2a'))], cle=O, nom=N, taille=100, maj=False, y=1400)
+    dit(im, t, V, [('Demain,', dict(y=1280, fin=2.4)), ('cette ville n’existe *plus*', dict(y=1410, fin=2.4)), None, None, 'Plus de *10 000* personnes vivent ici', 'Personne ne regarde la *montagne*', ('Demain,', dict(y=1290, fin=14.9)), ('elle *explose*', dict(y=1420, fin=14.9, taille=150, cle='#ff6a2a'))], cle=O, nom=N, taille=100, maj=False, y=1400)
 def t_metamorphose(im, t, V):
     import metamorphose_labo as ML; M, T0, PAS = ML.M['MOTS'], 3.0, .75; V_ = '#8affc1'
     if t < 2.35: f = 1 - doux((t - 1.9) / .2); colle(im, mot('AVANT', t=92), 270, 330, f); colle(im, mot('APRÈS', t=92, c=V_), 810, 330, f * min(1, max(0, t - .5) / .1))
-    dit(im, t, V, [('Un bloc *gris*', dict(y=1420)), ('et à la fin, *ça*', dict(y=1420)), ('Un mot, un *changement*', dict(y=1420))] + [None] * 10 + [('Même *endroit*', dict(y=300)), ('même *château*', dict(y=300)), ('*10 mots*', dict(y=300, taille=150)), ('et tu es au *cinéma*', dict(y=320, fin=14.95))], cle=V_)
+    dit(im, t, V, [('Un bloc *gris*', dict(y=1420)), ('et à la fin,', dict(y=1420)), ('*ça*', dict(y=1420, taille=170, fin=1.93)), ('Un mot,', dict(y=1300, fin=2.9)), ('un *changement*', dict(y=1430, fin=2.9))] + [None] * 10 + [('Même *endroit*', dict(y=300)), ('même *château*', dict(y=300)), ('*10 mots*', dict(y=300, taille=150)), ('et tu es au *cinéma*', dict(y=320, fin=14.95))], cle=V_)
     k = int((t - T0) / PAS) if t >= T0 else -1
     if 0 <= k < 10: u = t - T0 - k * PAS; s = ressort(u); f = min(1, u / .05 + .3) * (1 - doux((u - PAS + .08) / .08)); colle(im, mot(M[k].upper(), t=230), L_ / 2, 320, f, .7 + .3 * s); colle(im, mot(f'{k + 1} / 10', 'Instrument-700', 60, V_), L_ / 2, 490, f)
     if 2.9 < t < 10.6:
