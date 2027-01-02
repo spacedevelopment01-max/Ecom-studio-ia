@@ -48,7 +48,7 @@ def t_machine(im, t, V):
     O = '#ff7a1a'
     if t < 2.02:
         n = int(round(400 * doux(t / .75))); z = 1 + .05 * math.exp(-((t - .78) / .05) ** 2) + .012 * math.sin(t * 60) * (t > .8); colle(im, mot(str(n), t=400, c='#ffffff'), L_ / 2, 345, min(1, t / .05 + .5), z); colle(im, mot('EXPLOSIONS PAR SECONDE', t=82, c=O), L_ / 2, 600, doux((t - .25) / .15)); colle(im, mot('moteur V8 à 6 000 tours par minute', 'Instrument-700', 40), L_ / 2, 680, doux((t - .5) / .2) * .92)
-    dit(im, t, V, [None, ('*LÀ-DEDANS*', dict(y=1400, taille=130)), 'Voilà ce qu’il *cache*', '*8 pistons*', 'et au-dessus de chacun', ('*le feu*', dict(taille=150)), 'Des centaines de *pièces*', 'Une seule qui *casse*', 'et tout *s’arrête*', ('Et pourtant', dict(y=1330)), ('*il repart*', dict(taille=150, fin=14.9, y=1400))], cle=O)
+    dit(im, t, V, [None, ('*LÀ-DEDANS*', dict(y=1400, taille=130)), 'Voilà ce qu’il *cache*', '*8 pistons*', 'et au-dessus de chacun', ('le *feu*', dict(taille=150)), 'Des centaines de *pièces*', 'Une seule qui *casse*', 'et tout *s’arrête*', ('Et pourtant', dict(y=1330)), ('il *repart*', dict(taille=150, fin=14.9, y=1400))], cle=O)
 def t_tempete(im, t, V):
     B = '#7fe3ff'; u = (t - 3.7) / 1.5
     if 3.7 < t < 6.15:
@@ -57,7 +57,7 @@ def t_tempete(im, t, V):
             y = 1500 - 170 * k
             if y >= y1 - 2: carre(im, 90, y - 3, 150 if k % 2 == 0 else 126, y + 3, op=.95 * f); k % 2 == 0 and colle(im, mot(f'{5 * k} m', t=54), 215, y, f)
         colle(im, mot(f'{int(round(30 * q))} M', t=210, c=B), 640, 330, f * min(1, (t - 3.7) / .1))
-    dit(im, t, V, ['Tu es *seul*', 'tout en haut de ce *phare*', ('Et *elle* arrive', dict(taille=120)), None, 'Le phare *tient*', 'jusqu’à la *prochaine*', ('Et toi,', dict(y=1290, fin=14.9)), ('tu tiendrais jusqu’au *matin* ?', dict(y=1440, fin=14.9))], cle=B)
+    dit(im, t, V, ['Tu es *seul*', 'tout en haut de ce *phare*', ('Et *elle* arrive', dict(taille=120)), None, 'Le phare *tient*', 'jusqu’à la *prochaine*', ('Et toi,', dict(y=1235, fin=14.9, taille=130)), ('tu tiendrais jusqu’au *matin* ?', dict(y=1440, fin=14.9))], cle=B)
 def t_duel(im, t, V):
     R = '#ff3b2f'; A = '#cfd8e6'
     dit(im, t, V, [('Un *chevalier*', dict(cle=A)), 'Un *samouraï*', 'Ce soir,', 'un seul repart *debout*', 'Aucun des deux ne *recule*', ('20 kilos d’*acier*', dict(cle=A)), 'Un sabre comme un *rasoir*', ('Et toi,', dict(y=300, fin=14.9, taille=120)), ('tu mises sur *qui* ?', dict(y=440, fin=14.9, taille=120))], cle=R, y=1400)
