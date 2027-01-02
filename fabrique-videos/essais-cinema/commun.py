@@ -12,7 +12,9 @@ def neuf(ech=24, l=L_, h=H_, flou=True, vol=False):
     r = s.render; r.engine = 'CYCLES'; r.resolution_x, r.resolution_y, r.resolution_percentage, r.fps = l, h, 100, IPS; c = s.cycles; c.device = 'CPU'; c.samples = ech; c.use_adaptive_sampling = True; c.adaptive_threshold = .04; c.adaptive_min_samples = 6
     c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'; c.denoising_prefilter = 'FAST'; c.denoising_quality = 'BALANCED'; c.denoising_input_passes = 'RGB_ALBEDO_NORMAL'; c.max_bounces = 4; c.diffuse_bounces = 2; c.glossy_bounces = 3; c.transmission_bounces = 2; c.transparent_max_bounces = 12; c.volume_bounces = 0
     c.caustics_reflective = c.caustics_refractive = False; c.sample_clamp_indirect = 6; c.blur_glossy = .6; r.use_persistent_data = True; r.use_motion_blur = flou; r.motion_blur_shutter = .5; r.threads_mode = 'FIXED'; r.threads = int(os.environ.get('FILS', '4'))
-    s.view_layers[0].use_pass_z = True; r.image_settings.media_type = 'MULTI_LAYER_IMAGE'; r.image_settings.file_format = 'OPEN_EXR_MULTILAYER'; r.image_settings.color_depth = '16'; r.image_settings.exr_codec = 'DWAA'
+    s.view_layers[0].use_pass_z = True
+    if os.environ.get('UNSURDEUX'): r.use_motion_blur = False; s.view_layers[0].use_pass_vector = True   # une image sur deux : le flou et l'image du milieu se refont au labo, avec les vrais déplacements
+    r.image_settings.media_type = 'MULTI_LAYER_IMAGE'; r.image_settings.file_format = 'OPEN_EXR_MULTILAYER'; r.image_settings.color_depth = '16'; r.image_settings.exr_codec = 'ZIP' if os.environ.get('UNSURDEUX') else 'DWAA'
     k = D.cameras.new('cam'); o = D.objects.new('cam', k); s.collection.objects.link(o); s.camera = o; k.sensor_fit = 'VERTICAL'; k.sensor_height = 24; k.clip_start, k.clip_end = .05, 20000; return s
 def lie(o, p=None): bpy.context.scene.collection.objects.link(o); o.parent = p; return o
 def filme(oeil, vers, focale=35, roulis=0., net=None, ouv=2.8):
@@ -109,6 +111,8 @@ def modele(nom, res='2k'):
         if o: lie(o, o.parent)
     bpy.context.view_layer.update(); return R
 # ------------------------------------------------ calcul
+def tasse_(q):
+    if os.environ.get('UNSURDEUX'): import labo; labo.tasse(q)
 def calcule(anim, images, dossier, t0=0.):
     s = bpy.context.scene; pathlib.Path(dossier).mkdir(parents=True, exist_ok=True)
     def suit(sc, *a): anim(sc.frame_current_final / IPS - t0)
@@ -116,7 +120,7 @@ def calcule(anim, images, dossier, t0=0.):
     for i in images:
         q = pathlib.Path(dossier) / f'{i:04d}.exr'
         if q.exists() and q.stat().st_size > 5000: continue
-        t = time.time(); s.frame_set(i); s.render.filepath = str(q.with_suffix('.part.exr')); bpy.ops.render.render(write_still=True); q.with_suffix('.part.exr').rename(q); print(i, round(time.time() - t, 1), 's', flush=True)
+        t = time.time(); s.frame_set(i); s.render.filepath = str(q.with_suffix('.part.exr')); bpy.ops.render.render(write_still=True); q.with_suffix('.part.exr').rename(q); tasse_(q); print(i, round(time.time() - t, 1), 's', flush=True)
 def liste(a):
     """« 0,12,48 » ou « 0-359 » ou « 0-359/8 »"""
     R = []

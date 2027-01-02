@@ -12,6 +12,63 @@ def lis(f):
                 elif 'Depth' in k or k.endswith('.V') or k == 'V': z = v.pixels
     z = z.reshape(c.shape[0], c.shape[1], -1)[..., 0]
     return np.nan_to_num(c.astype(np.float32)), np.nan_to_num(z.astype(np.float32).reshape(c.shape[:2]), nan=1e5, posinf=1e5)
+def lis4(f):
+    """comme lis, avec le déplacement de chaque point vers l'image d'avant (v[...,:2]) et d'après (v[...,2:]), en points"""
+    img, z = lis(f); V = {}
+    with OpenEXR.File(str(f)) as x:
+        for p in x.parts:
+            for k, v in p.channels.items():
+                if 'Vector' in k or ('Vector' in str(p.header.get('name', '')) and p.header.get('name') != 'mesures'): a = v.pixels; V[k.split('.')[-1]] = a
+    if not V: return img, z, None   # calculée avec le vrai flou : il n'y a rien à refaire
+    a = next(iter(V.values())) if len(V) == 1 else np.stack([V[c] for c in 'XYZW'], -1); return img, z, np.nan_to_num(a.astype(np.float32)) * SENS
+def tasse(f):
+    """range une image calculée en cinq fois moins de place : couleur comme au cinéma, distances et déplacements arrondis au vingtième de point"""
+    img, z, v = lis4(f)
+    if v is None: return
+    c = dict(compression=OpenEXR.DWAA_COMPRESSION, type=OpenEXR.scanlineimage); q = dict(compression=OpenEXR.ZIP_COMPRESSION, type=OpenEXR.scanlineimage); g = str(f) + '.tmp'; zz = np.minimum(z, 6e4).astype(np.float32); k = 2. ** np.floor(np.log2(np.maximum(zz, 1e-3)) - 9); zz = (np.round(zz / k) * k).astype(np.float16)
+    OpenEXR.File([OpenEXR.Part(c, {'Combined': img.astype(np.float16)}, 'couleur'), OpenEXR.Part(q, {'Depth.V': zz, **{f'Vector.{n}': (np.round(v[..., j] * SENS[j] * 20) / 20).astype(np.float16) for j, n in enumerate('XYZW')}}, 'mesures')]).write(g); pathlib.Path(g).rename(f)
+SENS = np.array([1, -1, -1, 1], np.float32)   # mesuré sur de vraies images : le calcul range « d'où je viens » et « où je vais » avec des signes opposés
+def prend(img, x, y, ordre=1):
+    from scipy.ndimage import map_coordinates as mc
+    return np.stack([mc(img[..., b], [y, x], order=ordre, mode='nearest', prefilter=ordre > 1) for b in range(img.shape[-1])], -1)
+def pousse(z, v):
+    """porte le déplacement de chaque point là où il arrive ; ce qui est devant gagne. Rend le déplacement à l'arrivée, la distance, et où l'on sait"""
+    z = np.minimum(z, 1e5); h, l = z.shape; yy, xx = np.mgrid[0:h, 0:l].astype(np.float32); F, Zo = np.zeros((h * l, 2), np.float32), np.full(h * l, 1e9, np.float32); lot = []
+    for ox in (-.25, .25):
+        for oy in (-.25, .25): lot.append((np.rint(xx + v[..., 0] + ox).astype(int).ravel(), np.rint(yy + v[..., 1] + oy).astype(int).ravel()))
+    from scipy.ndimage import minimum_filter; net = ~(z > minimum_filter(z, 3) * 1.03 + .04); zr = np.where(net, z, z + 5e7).ravel(); vr = v.reshape(-1, 2); X = np.concatenate([a for a, _ in lot]); Y = np.concatenate([b for _, b in lot]); Z = np.tile(zr, 4); W = np.tile(vr, (4, 1)); ok = (X >= 0) & (X < l) & (Y >= 0) & (Y < h); k = (Y * l + X)[ok]; Z, W = Z[ok], W[ok]; o = np.argsort(-Z, kind='stable'); F[k[o]] = W[o]; Zo[k[o]] = Z[o]; sur = (Zo < 4e7).reshape(h, l); Zo = np.where((Zo > 4e7) & (Zo < 9e8), Zo - 5e7, Zo); return F.reshape(h, l, 2), Zo.reshape(h, l), sur
+def milieu(A, B):
+    """l'image exacte entre A et B (calculées à deux images d'écart) : chacune est avancée ou reculée d'une image par ses vrais déplacements"""
+    (a, za, va), (b, zb, vb) = A, B; sans = va is None, vb is None; va = np.zeros((*za.shape, 4), np.float32) if va is None else va; vb = np.zeros((*zb.shape, 4), np.float32) if vb is None else vb; h, l = za.shape; yy, xx = np.mgrid[0:h, 0:l].astype(np.float32); fa, qa, ka = pousse(za, va[..., 2:]); fb, qb, kb = pousse(zb, vb[..., :2]); ca, cb = prend(a, xx - fa[..., 0], yy - fa[..., 1], 3), prend(b, xx - fb[..., 0], yy - fb[..., 1], 3)
+    ka, kb = ka & (not sans[0]), kb & (not sans[1]); wa, wb = ka * 1., kb * 1.; r = np.minimum(qa, qb) * .02 + .05; wa = np.where(ka & kb & (qa > qb + r), 0, wa); wb = np.where(ka & kb & (qb > qa + r), 0, wb); wa, wb = gaussian_filter(wa, .7) * (wa > 0), gaussian_filter(wb, .7) * (wb > 0); s = wa + wb; vide = s < .05; wa, wb = np.where(vide, .5, wa), np.where(vide, .5, wb); s = wa + wb; q = (wa / s)[..., None]; z = np.where(ka & kb, np.minimum(qa, qb), np.where(ka, qa, np.where(kb, qb, np.minimum(za, zb))))
+    f = np.where((ka & (wa >= wb))[..., None], fa, np.where(kb[..., None], -fb, 0)); return np.clip(ca * q + cb * (1 - q), 0, None), z, np.concatenate([-f, f], -1)
+def file(img, z, v, obtu=.5, n=15):
+    """le flou de bougé d'une vraie caméra : chaque point est filé sur la moitié de son déplacement ; les bords de ce qui bouge débordent sur ce qui ne bouge pas"""
+    from scipy.ndimage import maximum_filter
+    h, l = z.shape; w = (v[..., 2:] - v[..., :2]) / 2 * obtu; m = np.linalg.norm(w, axis=-1)
+    if m.max() < .6: return img
+    t = 12; hh, ll = -(-h // t), -(-l // t); P = np.pad(m, ((0, hh * t - h), (0, ll * t - l))).reshape(hh, t, ll, t).transpose(0, 2, 1, 3).reshape(hh, ll, -1); i = P.argmax(-1); PW = np.pad(w, ((0, hh * t - h), (0, ll * t - l), (0, 0))).reshape(hh, t, ll, t, 2).transpose(0, 2, 1, 3, 4).reshape(hh, ll, -1, 2); T = np.take_along_axis(PW, i[..., None, None], 2)[:, :, 0]; M = np.linalg.norm(T, axis=-1); best = T.copy(); bm = M.copy()
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1): R = np.roll(T, (dy, dx), (0, 1)); rm = np.linalg.norm(R, axis=-1); c = rm > bm; best[c] = R[c]; bm[c] = rm[c]
+    g = np.stack([zoom(best[..., b], (h / hh, l / ll), order=1)[:h, :l] for b in (0, 1)], -1); yy, xx = np.mgrid[0:h, 0:l].astype(np.float32); S_ = img * .001; P_ = np.full((h, l), .001, np.float32); r = np.random.default_rng(1).random((h, l)).astype(np.float32) - .5
+    from scipy.ndimage import map_coordinates as mc
+    for j in range(n):
+        u = (j + .5 + r * .9) / n - .5; dx, dy = g[..., 0] * u, g[..., 1] * u; X, Y = np.clip(np.rint(xx + dx), 0, l - 1).astype(int), np.clip(np.rint(yy + dy), 0, h - 1).astype(int); d = np.hypot(dx, dy); mq, zq = m[Y, X], z[Y, X]; dev = np.clip(1 + (z - zq) / (.02 * z + .02), 0, 1); der = np.clip(1 + (zq - z) / (.02 * z + .02), 0, 1); k = dev * np.clip(1.5 - d / np.maximum(mq / 2, .4), 0, 1) + der * np.clip(1.5 - d / np.maximum(m / 2, .4), 0, 1); S_ += img[Y, X] * k[..., None]; P_ += k
+    return S_ / P_[..., None]
+class Suite:
+    """lit un film calculé une image sur deux et rend n'importe quelle image, floutée comme à la caméra"""
+    def __init__(s, dossier): s.d = pathlib.Path(dossier); s.m = {}
+    def brut(s, i):
+        if i not in s.m:
+            if len(s.m) > 4: s.m.pop(next(iter(s.m)))
+            s.m[i] = lis4(s.d / f'{i:04d}.exr')
+        return s.m[i]
+    def la(s, i): return (s.d / f'{i:04d}.exr').exists()
+    def __call__(s, i, flou=.5):
+        if s.la(i): img, z, v = s.brut(i)
+        elif s.la(i - 1) and s.la(i + 1): img, z, v = milieu(s.brut(i - 1), s.brut(i + 1))
+        else: img, z, v = s.brut(i - 1)
+        return (file(img, z, v, flou) if flou and v is not None else img), z
 class Cam:
     """la même caméra que le calcul, pour poser dans l'image des points de l'espace"""
     def __init__(s, oeil, vers, focale, l, h, roulis=0.):

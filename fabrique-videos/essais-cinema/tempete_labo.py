@@ -40,8 +40,9 @@ def eclair_dessin(img, z, cam, t):
             q = np.concatenate([p[:-1] + (p[1:] - p[:-1]) * k for k in np.linspace(0, 1, 24)]); x, y, d = cam.voit(np.stack([cen[0] + cam.d[0] * q[:, 0], cen[1] + cam.d[1] * q[:, 0], q[:, 1]], -1)); o = (d > 0) & (x > 1) & (x < cam.l - 2) & (y > 1) & (y < cam.h - 2); x, y = x[o].astype(int), y[o].astype(int); o = z[y, x] > 620; np.maximum.at(A, (y[o], x[o]), w)
         s = cam.h / 1280; A = np.clip(gaussian_filter(A, .9 * s + .3) * 3.2, 0, 1.4) * 9 + gaussian_filter(A, 7 * s) * 9 + gaussian_filter(A, 40 * s) * 14; img = img + A[..., None] * np.array([.72, .84, 1.]) * min(1, f * 1.1)
     return img
+SU = None
 def developpe(i, src, hors=None):
-    t = i / IPS; img, z = lis(f'{src}/{i:04d}.exr'); h, l = z.shape; e = h / 1280; o, v, fo, ro = vue(t); cam = Cam(o, v, fo, l, h, ro); fl = eclair(t); air = np.array([.050, .072, .084]) * (1 + 1.1 * fl); rr = np.random.default_rng(i)
+    t = i / IPS; img, z = SU(i); h, l = z.shape; e = h / 1280; o, v, fo, ro = vue(t); cam = Cam(o, v, fo, l, h, ro); fl = eclair(t); air = np.array([.050, .072, .084]) * (1 + 1.1 * fl); rr = np.random.default_rng(i)
     img = np.where((z > 5000)[..., None], img * .9, img); img = eclair_dessin(img, z, cam, t); zz = np.where(z > 5000, 900, z); ci = z > 5000; img = np.where(ci[..., None], img * 1.15 * (1 - .22) + air * .22, brume(img, zz, air, 640))
     # le faisceau dans l'air mouillé
     ray = cam.rayons(); pas = max(1, round(2 * e)); ra = ray[::pas, ::pas]; dz = zz[::pas, ::pas]; S_ = np.zeros(dz.shape); n = 46
@@ -62,5 +63,5 @@ if __name__ == '__main__':
     src, des, im = sys.argv[1:4]; pathlib.Path(des).mkdir(parents=True, exist_ok=True); a = [int(x) for x in im.split(',')] if '-' not in im else range(int(im.split('-')[0]), int(im.split('-')[1]) + 1)
     for i in a:
         f = pathlib.Path(des) / f'{i:04d}.png'
-        if f.exists() or not pathlib.Path(f'{src}/{i:04d}.exr').exists(): continue
-        img, t, e = developpe(i, src); x = etalonne(img, e); x = tirage(x, i) if '--plein' in sys.argv else x; Image.fromarray((np.clip(x, 0, 1) * 255 + .5).astype(np.uint8)).save(f.with_suffix('.part.png'), compress_level=1); f.with_suffix('.part.png').rename(f)
+        if f.exists() or not any(pathlib.Path(f'{src}/{j:04d}.exr').exists() for j in (i, i - 1)): continue
+        SU = SU or Suite(src); img, t, e = developpe(i, src); x = etalonne(img, e); x = tirage(x, i) if '--plein' in sys.argv else x; Image.fromarray((np.clip(x, 0, 1) * 255 + .5).astype(np.uint8)).save(f.with_suffix('.part.png'), compress_level=1); f.with_suffix('.part.png').rename(f)

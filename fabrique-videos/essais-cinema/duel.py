@@ -4,12 +4,13 @@ from armure import *
 DUREE = 15.0
 # chaque plan : début, fin, instant du choc, geste du chevalier et du samouraï au moment du choc, avance du geste (temps du film -> temps du geste, autour du choc)
 AV = [(-1.2, -.62), (-.45, -.42), (-.16, -.20), (0, 0), (.07, .012), (.35, -.05), (1.0, -.16), (1.9, -.26), (3, -.32)]
-PLANS = [dict(a=0., b=2.5, choc=.72, ch=7.30, sa=13.90), dict(a=2.5, b=5.0, choc=3.62, ch=5.25, sa=1.35), dict(a=5.0, b=7.4, choc=5.95, ch=10.80, sa=10.90), dict(a=7.4, b=10.2, choc=8.62, ch=16.05, sa=1.40), dict(a=10.2, b=15., choc=14.75, ch=5.25, sa=1.35)]
+PLANS = [dict(a=0., b=2.3, choc=.55, ch=7.30, sa=13.90), dict(a=2.3, b=4.6, choc=3.05, ch=5.25, sa=1.35), dict(a=4.6, b=6.6, choc=4.95, ch=10.80, sa=10.90), dict(a=6.6, b=9.3, choc=7.40, ch=16.05, sa=1.40),
+         dict(a=9.3, b=10.6, choc=14.8, ch=5.25, sa=1.35, fin=1), dict(a=10.6, b=11.9, choc=14.8, ch=5.25, sa=1.35, fin=1), dict(a=11.9, b=15., choc=14.8, ch=5.25, sa=1.35, fin=1)]
 FEUX = [(-4.6, 5.2, 0), (5.4, 4.4, 1), (-7.5, -1.5, 2), (1.2, 9.5, 3), (8.5, -2.6, 4)]
 def plan(t): return next((i for i, p in enumerate(PLANS) if t < p['b']), len(PLANS) - 1)
 def geste_t(p, k, t):
     """où en est le geste : l'élan, le choc, puis les lames qui se repoussent, au ralenti"""
-    if p is PLANS[4]: return p[k] + cle(t - p['a'], [(0, -1.02 if k == 'ch' else -.90), (2.2, -.86 if k == 'ch' else -.98), (3.4, -.60), (4.3, -.34), (4.55, 0), (5, .02)])
+    if 'fin' in p: return p[k] + cle(t - 9.3, [(0, -1.10 if k == 'ch' else -.72), (1.3, -1.0 if k == 'ch' else -.84), (2.6, -.86 if k == 'ch' else -.96), (4.0, -.60), (5.0, -.36), (5.5, 0), (6, .02)])
     return p[k] + cle(t - p['choc'], AV)
 VIT = [(-9, 1), (-.12, 1), (.03, .10), (.9, .14), (1.25, .5), (1.5, 1), (9, 1)]
 def monde(t):
@@ -17,17 +18,19 @@ def monde(t):
     s = 0.
     for i, p in enumerate(PLANS):
         if t <= p['a']: break
-        n = 60; x = np.linspace(p['a'], min(t, p['b']), n + 1); v = np.array([1. if i == 4 else entre_v(q - p['choc']) for q in x]); s += float(((v[1:] + v[:-1]) / 2).sum() * (x[1] - x[0]))
+        n = 60; x = np.linspace(p['a'], min(t, p['b']), n + 1); v = np.array([.55 if i in (4, 5) else 1. if 'fin' in p else entre_v(q - p['choc']) for q in x]); s += float(((v[1:] + v[:-1]) / 2).sum() * (x[1] - x[0]))
     return s
 def entre_v(x): return float(np.interp(x, [a for a, _ in VIT], [b for _, b in VIT]))
 def camera(t, C):
     """C : ce que la caméra suit (entre les deux têtes, la tête du samouraï, ou les lames qui se croisent)"""
-    i = plan(t); p = PLANS[i]; u = (t - p['a']) / (p['b'] - p['a']); x, y, z = C; s = math.exp(-max(0, t - p['choc']) * 5) * (t > p['choc']) * .035; h = tremble(t, .022, i) + s * np.array([math.sin(t * 88), math.sin(t * 71), math.sin(t * 97)])
+    i = plan(t); p = PLANS[i]; u = (t - p['a']) / (p['b'] - p['a']); x, y, z = C; s = math.exp(-max(0, t - p['choc']) * 5) * (t > p['choc']) * .035; h = tremble(t, .008 if i in (4, 5) else .022, i) + s * np.array([math.sin(t * 88), math.sin(t * 71), math.sin(t * 97)])
     K = [dict(o=[(0, (1.5, -4.5, -.90)), (.3, (.9, -3.9, -.78)), (1, (-.9, -3.4, -.58))], v=[(0, (0, 0, -.22)), (1, (0, 0, -.06))], f=[(0, 19), (1, 23)], r=-.05),
          dict(o=[(0, (-2.55, -1.15, .22)), (.45, (-2.0, -.95, .12)), (1, (-1.75, -1.2, .05))], v=[(0, (-.22, 0, -.14)), (1, (-.20, 0, -.10))], f=[(0, 25), (1, 31)], r=.05),
          dict(o=[(0, (.62, -2.1, -.30)), (.4, (.40, -1.7, -.24)), (1, (-.5, -1.55, -.18))], v=[(0, (0, 0, .03)), (1, (0, 0, .05))], f=[(0, 27), (1, 33)], r=-.08),
          dict(o=[(0, (3.1, -3.2, -1.05)), (.43, (1.7, -3.7, -.96)), (1, (-1.6, -3.8, -.75))], v=[(0, (0, 0, -.25)), (1, (0, 0, -.10))], f=[(0, 19), (1, 22)], r=.04),
-         dict(o=[(0, (-.4, -6.6, -.25)), (.72, (.15, -5.0, -.6)), (.93, (.1, -4.3, -.65)), (1, (.1, -4.0, -.65))], v=[(0, (0, 0, -.25)), (1, (0, 0, -.15))], f=[(0, 25), (1, 24)], r=0)][i]
+         dict(o=[(0, (1.02, -.98, -.16)), (1, (.86, -.70, -.10))], v=[(0, (.02, 0, -.06)), (1, (.02, 0, -.03))], f=[(0, 38), (1, 42)], r=.05),
+         dict(o=[(0, (-1.02, -.94, -.14)), (1, (-.80, -.70, -.08))], v=[(0, (-.02, 0, -.06)), (1, (-.02, 0, -.03))], f=[(0, 38), (1, 42)], r=-.05),
+         dict(o=[(0, (-1.3, -5.2, -.9)), (.55, (-.2, -4.4, -1.0)), (.9, (.25, -3.7, -1.0)), (1, (.3, -3.3, -.95))], v=[(0, (0, 0, -.30)), (1, (0, 0, -.16))], f=[(0, 20.5), (1, 19.5)], r=.03)][i]
     o, v = np.array(cle(u, K['o'])), np.array(cle(u, K['v'])); d = np.array([x, y, z]); o = o + d + h; o[2] = max(.16, o[2]); return o, v + d + h * .6, cle(u, K['f']), K['r'] + .012 * math.sin(t * 1.3)
 def arme(nom, e):
     R = modele(nom); [setattr(o, 'parent', None) for o in R]; o = R[0]; o.data.transform(o.matrix_world); o.data.transform(Matrix.Diagonal((*e, 1))); o.matrix_world = Matrix(); return o
@@ -73,26 +76,31 @@ def prepare(ech=14):
         for m in o.data.materials:
             for n in m.node_tree.nodes:
                 if n.type == 'BSDF_PRINCIPLED': n.inputs['Coat Weight'].default_value = .55; n.inputs['Coat Roughness'].default_value = .12   # l'eau qui ruisselle
-    PL = [place(A, B, G, p) for p in PLANS]
+    PL = [place(A, B, G, p) for p in PLANS[:4]]; PL += [place(A, B, G, PLANS[6])] * 3
     for i, q in enumerate(PL): print('plan', i, q and [np.round(x, 2).tolist() for x in q], flush=True)
-    w = sol(); draps = decor(); b, _ = ciel(os.environ.get('CIEL', 'industrial_sunset_puresky'), float(os.environ.get('FC', .30)), float(os.environ.get('RC', 180)), teinte=os.environ.get('TC', '#ff8c62')); soleil = lampe('SUN', 1.1, '#ff8a52', (-9, 24, 7), (0, 0, 1), angle=3); froid = [lampe('AREA', 420, '#86aee6', (6.5, -5, 5.5), (0, 0, 1), 3, cote=4), lampe('AREA', 520, '#9cc0f0', (-5, 5.5, 5.), (0, 0, 1.2), 2.2, cote=3)]; FE = [lampe('POINT', 0, '#ff7a2a', (x, y, 1.45), taille=.22) for x, y, _ in FEUX]; ec = lampe('POINT', 0, '#ffd9a0', (0, 0, 1.3), taille=.03)
+    w = sol(); draps = decor(); b, _ = ciel(os.environ.get('CIEL', 'industrial_sunset_puresky'), float(os.environ.get('FC', .30)), float(os.environ.get('RC', 180)), teinte=os.environ.get('TC', '#ff8c62')); soleil = lampe('SUN', 1.1, '#ff8a52', (-9, 24, 7), (0, 0, 1), angle=3); froid = [lampe('AREA', 420, '#86aee6', (6.5, -5, 5.5), (0, 0, 1), 3, cote=4), lampe('AREA', 520, '#9cc0f0', (-5, 5.5, 5.), (0, 0, 1.2), 2.2, cote=3)]; FE = [lampe('POINT', 0, '#ff7a2a', (x, y, 1.45), taille=.22) for x, y, _ in FEUX]; ec = lampe('POINT', 0, '#ffd9a0', (0, 0, 1.3), taille=.03); gros = lampe('AREA', 0, '#ff9a4a', (0, -.9, 1.0), (0, 0, 1.6), .5, cote=.5)
     co = D.collections.new('combattants'); [co.objects.link(o) for o in [ep, ka] + [q[0] for q in A.obj + B.obj]]
     for l in froid: l.light_linking.receiver_collection = co; l.data.energy *= 1.7   # la lumière froide ne touche que les armures, pas la boue
-    return dict(s=s, A=A, B=B, G=G, ep=ep, ka=ka, PL=PL, draps=draps, FE=FE, ec=ec, onde=w)
+    return dict(s=s, A=A, B=B, G=G, ep=ep, ka=ka, PL=PL, draps=draps, FE=FE, ec=ec, gros=gros, onde=w)
 def anime(K):
     tetes = {}
     def f(t):
         i = plan(t); p = PLANS[i]; c, w, q, sa, sb = K['PL'][i]; mi = float(.45 * (w[0] / 2 - q[0])); d = np.array([-q[0] - mi, -q[1], 0])   # le choc tombe presque au-dessus de l'origine
-        av = .30 * (1 - doux((t - p['a'] - 2.6) / 1.9)) if i == 4 else 0.
+        av = .42 * (1 - doux((t - 13.2) / 1.6)) if 'fin' in p else 0.
         if i not in tetes:
             q_ = []
             for X, k, pos, cap in ((K['A'], 'ch', (d[0], d[1]), PI / 2), (K['B'], 'sa', (w[0] + d[0], w[1] + d[1]), -PI / 2)): X.pose(K['G'], p[k], pos, cap, haut=-.045); q_.append(X.J['tete'] + X.O['tete'] @ np.array([0, 0, .12]))
-            tetes[i] = [(q_[0] + q_[1]) / 2, q_[1], np.array([-mi, 0, q[2]]), (q_[0] + q_[1]) / 2, (q_[0] + q_[1]) / 2][i]; print('suit', i, np.round(q_, 2).tolist(), flush=True)
+            tetes[i] = [(q_[0] + q_[1]) / 2, q_[1], np.array([-mi, 0, q[2]]), (q_[0] + q_[1]) / 2, None, None, (q_[0] + q_[1]) / 2][i]
+            if i in (4, 5): tetes[i] = None; print('suit', i, np.round(q_, 2).tolist(), flush=True)
         for X, nom, o, k, pos, cap, z in ((K['A'], 'A', K['ep'], 'ch', (d[0] - av, d[1]), PI / 2, 0), (K['B'], 'B', K['ka'], 'sa', (w[0] + d[0] + av, w[1] + d[1]), -PI / 2, 0)): g, u, e = X.pose(K['G'], geste_t(p, k, t), pos, cap, haut=-.045); X.applique(); o.matrix_world = repere(g, u, e)
+        for c_, X in ((4, K['A']), (5, K['B'])):
+            if i == c_: tetes[i] = (X.J['tete'] + X.O['tete'] @ np.array([0, 0, .12])) * .35 + .65 * tetes.setdefault('k%d' % i, X.J['tete'] + X.O['tete'] @ np.array([0, 0, .12]))
         tm = monde(t)
         for o, x, y, u, v, k in K['draps']: m = .06 + .94 * u; bouge(o, np.stack([x + u * 1.15 - .22 * u * v, y + m * (.24 * np.sin(u * 4.2 - tm * 5.2 + k) + .12 * np.sin(u * 8 + v * 3 - tm * 7.7)) + .35 * u * v, 4.4 - v * 2.9 - .10 * u * np.sin(tm * 3 + v * 3 + k)], -1))
         for j, l in enumerate(K['FE']): l.data.energy = 330 * (1 + .22 * math.sin(tm * 17 + j * 2) + .16 * math.sin(tm * 29 + j)); l.location.x = FEUX[j][0] + .04 * math.sin(t * 13 + j)
-        x = t - p['choc']; K['ec'].location = (-mi, -.05, q[2]); K['ec'].data.energy = 130 * math.exp(-x * 9) + 22 * math.exp(-x * 2) if 0 <= x < 2 else 0; K['onde'].inputs['W'].default_value = tm * 2.2; o, v, fo, ro = camera(t, tetes[i]); filme(o, v, fo, ro, net=float(np.linalg.norm(tetes[i] - o)), ouv=3.2 if i not in (1, 2) else 2.0)
+        x = t - p['choc']; K['ec'].location = (-mi, -.05, q[2]); K['ec'].data.energy = 130 * math.exp(-x * 9) + 22 * math.exp(-x * 2) if 0 <= x < 2 else 0; K['onde'].inputs['W'].default_value = tm * 2.2; K['gros'].data.energy = (13 + 3 * math.sin(tm * 19)) * (i in (4, 5))
+        if i in (4, 5): T_ = tetes[i]; K['gros'].location = (T_[0] + (.95 if i == 4 else -.95), T_[1] - .35, T_[2] - .45); K['gros'].rotation_euler = (Vector(T_) - K['gros'].location).to_track_quat('-Z', 'Y').to_euler()
+        o, v, fo, ro = camera(t, tetes[i]); filme(o, v, fo, ro, net=float(np.linalg.norm(tetes[i] - o)), ouv=[3.2, 2.0, 2.0, 3.2, 1.5, 1.5, 3.2][i])
         n = round(t * IPS)
         if abs(t * IPS - n) < 1e-3 and K.get('des'): (pathlib.Path(K['des']) / f'{n:04d}.json').write_text(json.dumps(dict(o=list(map(float, o)), v=list(map(float, v)), f=float(fo), r=float(ro), z=float(q[2]), x=-mi, plan=i)))
     return f
