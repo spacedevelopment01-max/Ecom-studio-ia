@@ -57,5 +57,6 @@ export async function clap(KIT, comptes, {env = {}} = {}) {
 	return {d, u, p, stop: () => { clearInterval(pilote); p.kill('SIGKILL'); fs.rmSync(d, {recursive: true, force: true}); },
 		etat: async () => json(await fetch(u + '/api/etat')), lu: (c) => JSON.parse(fs.readFileSync(path.join(D, 'comptes', c, 'etat.json'), 'utf8')),
 		demande: async (x) => json(await fetch(u + '/api/demande', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(x)})),
+		poste: async (route, x) => json(await fetch(u + route, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(x)})),
 		suivi: () => { try { return fs.readFileSync(path.join(d, 'suivi.txt'), 'utf8').trim().split('\n').map((l) => { const [t, ...r] = l.split(' '); return {t: Number(t), x: r.join(' ')}; }); } catch { return []; } }};
 }

@@ -398,8 +398,9 @@ describe("Clap 3.29 (retours du correcteur de la page) : ce que la page attendai
       { id: "b", type: "nouvelle_video", statut: "erreur", video: "v1" },
       { id: "c", type: "payer_voix", statut: "erreur", video: "v1" },
       { id: "d", type: "nouvelle_video", statut: "en_attente" }] as any[] };
-    const faire = async (id: string) => new Function("corpsJson", "modifier", "compteDe", "envoyer", `return ({${r}})['POST /api/annuler'];`)(
-      async () => ({ id, compte: "c" }), (_c: string, g: any) => g(etat), (x: string) => x, () => {})({}, {});
+    const faire = async (id: string) => new Function("corpsJson", "modifier", "compteDe", "envoyer", "annulerSuitesOrphelines", `return ({${r}})['POST /api/annuler'];`)(
+      async () => ({ id, compte: "c" }), (_c: string, g: any) => g(etat), (x: string) => x, () => {},
+      new Function(entre(S, "function annulerSuitesOrphelines(e) {", "/** ce qu'une demande occupe") + "\nreturn annulerSuitesOrphelines;")())({}, {});
     return (async () => {
       for (const id of ["a", "b", "c", "d"]) await faire(id);
       expect(etat.demandes[0]).toMatchObject({ statut: "erreur", retiree: true, reponse: "refusée" });   // toujours « en erreur » : la case du programme reste « lancée »

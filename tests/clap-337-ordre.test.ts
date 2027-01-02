@@ -65,7 +65,19 @@ describe.concurrent("Clap 3.37 : le vrai serveur, de l'écriture au contrôle", 
     expect(await jusqua(() => c.suivi().some((l: Ligne) => l.x === "fin controle v-affaire-partie-2-4-"), 75)).toBe(true); await dors(3000);
     const L = c.suivi(); expect(uneALaFois(L)).toEqual([]); expect(ordreDe(L)).toEqual(["v-affaire", "v-affaire-partie-2-4-"]);   // aujourd'hui et demain
     expect((await c.etat()).attentes[suites()[1].id]).toEqual({ quoi: "veille", jour: 3 });
+    // annuler la partie 3 : la partie 4, qui ne se ferait jamais, part avec elle ; les vidéos finies ne bougent pas
+    expect((await c.poste("/api/annuler", { id: suites()[1].id, compte: "chaine" })).code).toBe(200);
+    expect(suites().map((d: any) => d.statut)).toEqual(["faite", "annulee", "annulee"]); expect(Object.keys(c.lu("chaine").videos)).toHaveLength(2);
   }, 110000);
+
+  it("supprimer la première partie d'une série : les suites qui l'attendaient partent avec elle, rien ne les refait", async () => {
+    const serie = (partie: number) => ({ id: "s", partie, total: 3 });
+    const c = await ouvrir([{ id: "chaine", etat: { plan_debut: iso(0), plan: [], ordre_videos: ["un"], videos: { un: { id: "un", titre: "Un", style: "dossier", texte: [{ phrase: "x" }], arretee: true, serie: serie(1), publier: { jour: 1, heure: "23h59" } } },
+      demandes: [2, 3].map((k) => ({ id: "p" + k, type: "nouvelle_video", sujet: "Un " + k, style: "dossier", serie: serie(k), source: "serie", statut: "en_attente", quand: new Date().toISOString(), compte: "chaine" })) } }]);
+    await dors(2500); expect((await c.etat()).attentes.p2).toMatchObject({ quoi: "partie", decide: true }); expect(ordreDe(c.suivi())).toEqual([]);
+    const r = await c.poste("/api/supprimer-video", { compte: "chaine", video: "un" }); expect(r.code, JSON.stringify(r)).toBe(200);
+    expect(c.lu("chaine").demandes.filter((d: any) => d.source === "serie").map((d: any) => d.statut)).toEqual(["annulee", "annulee"]); await dors(2500); expect(ordreDe(c.suivi())).toEqual([]);
+  }, 60000);
 
   it("les trois premières vidéos d'une chaîne, lancées d'un coup : celles d'aujourd'hui et de demain, jamais la troisième", async () => {
     const dem = (i: number) => ({ id: "b" + i, type: "nouvelle_video", sujet: "Premiere " + i, style: "dossier", source: "bande_annonce", statut: "en_attente", quand: new Date(Date.now() + i).toISOString(), compte: "chaine" });

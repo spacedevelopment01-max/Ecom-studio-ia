@@ -8,16 +8,17 @@ import path from "node:path";
 
 const KIT = path.resolve(import.meta.dirname, "../fabrique-videos/kit");
 const s = fs.readFileSync(path.join(KIT, "app/serveur.mjs"), "utf8"), p = fs.readFileSync(path.join(KIT, "app/page.html"), "utf8");
+const orphelines = new Function(s.slice(s.indexOf("function annulerSuitesOrphelines(e) {"), s.indexOf("/** ce qu'une demande occupe")) + "\nreturn annulerSuitesOrphelines;")();   // 3.37
 const pendante = (d: any) => ["en_attente", "en_cours", "attente_moteur"].includes(d.statut);
 
 function monter(etat: any, payes: string[] = []) {
   const racine = fs.mkdtempSync(path.join(os.tmpdir(), "clap-suppr-video-"));
   const debut = s.indexOf("async 'POST /api/supprimer-video'"), fin = s.indexOf("async 'POST /api/preference'");
   const musiquesEnCours = new Map(), chef = {postes: new Map()}, tues: any[] = [];
-  const obj = new Function("corpsJson", "compteDe", "modifier", "envoyer", "fs", "path", "dossier", "journal", "P", "musiquesEnCours", "chef", "lire", "paiementEnCours", "tuer", "pause", `return {${s.slice(debut, fin)}};`)(
+  const obj = new Function("corpsJson", "compteDe", "modifier", "envoyer", "fs", "path", "dossier", "journal", "P", "musiquesEnCours", "chef", "lire", "paiementEnCours", "tuer", "pause", "annulerSuitesOrphelines", `return {${s.slice(debut, fin)}};`)(
     async (r: any) => r.corps, (x: string) => x, (_c: string, f: any) => f(etat),
     (_r: any, code: number, corps: string) => { res.code = code; res.corps = JSON.parse(corps); },
-    fs, path, () => racine, () => {}, {clapPendante: pendante}, musiquesEnCours, chef, () => etat, (id: string) => payes.includes(id), (p: any) => tues.push(p), async () => {});
+    fs, path, () => racine, () => {}, {clapPendante: pendante}, musiquesEnCours, chef, () => etat, (id: string) => payes.includes(id), (p: any) => tues.push(p), async () => {}, orphelines);
   const res: any = {};
   const appeler = async (video: string) => { await obj["POST /api/supprimer-video"]({corps: {compte: "c", video}}, {}); return {...res}; };
   return {appeler, racine, musiquesEnCours, chef, tues};
