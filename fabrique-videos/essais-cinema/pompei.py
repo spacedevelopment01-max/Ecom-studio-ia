@@ -118,7 +118,7 @@ def prepare(ech=7):
     for s_ in (-1, 1): cube(1.35, 180, .34, tro, (s_ * 3.15, -30, 0), .03)
     for y in (-31, -9, 13):
         for x in (-1.25, 0, 1.25): cube(.72, .95, .30, bl, (x, y + r.uniform(-.06, .06), 0), .09)
-    objet('terre', [(-700, -300, -.06), (700, -300, -.06), (700, 1500, -.06), (-700, 1500, -.06)], [(0, 1, 2, 3)], terre); ch = photo('aerial_grass_rock', 90., '1k', .0, teinte='#d8d27a', sombre=.9, rug=.95); objet('champs', [(-9000, -400, -1.2), (9000, -400, -1.2), (9000, 7000, -1.2), (-9000, 7000, -1.2)], [(0, 1, 2, 3)], ch)
+    objet('terre', [(-700, -300, -.06), (700, -300, -.06), (700, 660, -.06), (-700, 660, -.06)], [(0, 1, 2, 3)], terre); ch = photo('aerial_grass_rock', 90., '1k', .0, teinte='#d8d27a', sombre=.9, rug=.95); objet('champs', [(-9000, -400, -1.2), (9000, -400, -1.2), (9000, 7000, -1.2), (-9000, 7000, -1.2)], [(0, 1, 2, 3)], ch)
     # le forum : dalles claires, portiques à deux étages, un temple sur son socle
     objet('forum', [(-19, 58, .02), (19, 58, .02), (19, 204, .02), (-19, 204, .02)], [(0, 1, 2, 3)], dal); c1 = colonne(4.6, .36, bl); c2 = colonne(3.4, .27, bl); c1.location = c2.location = (0, -200, 0)
     for s_ in (-1, 1):
@@ -145,7 +145,7 @@ def prepare(ech=7):
         for v in b.verts: c = v.co.copy(); q = 1 + .28 * noise.noise(c * 2.2 + Vector((g, 0, 0))) + .22 * noise.noise(c * 6 + Vector((0, g, 0))); v.co = Vector((c.x * sx * q * (1 - .35 * max(0, c.z)), c.y * sx * q * (1 - .35 * max(0, c.z)), (c.z + 1) * h / 2 * (.9 + .1 * q)))
         me = D.meshes.new('t'); b.to_mesh(me); b.free(); me.materials.append(m); o = lie(D.objects.new('touffe', me)); o.location = (0, -230, 0); return o
     tt = [touffe(1, .9, 10, fe), touffe(2, 1.1, 12, fe), touffe(3, 2.6, 5, ol), touffe(4, 3.2, 5.5, ol)]
-    for k in range(1500): x, y = r.uniform(-1900, 1900), 700 + 2300 * r.random() ** 1.4; copie(tt[int(r.integers(4))], (x, y, -1), (0, 0, r.uniform(0, 6)), r.uniform(.8, 1.5))
+    for k in range(3800): x, y = r.uniform(-1900, 1900), (675 + 30 * (k % 40) + r.normal(0, 2)) if k % 3 else 700 + 2300 * r.random() ** 1.4; copie(tt[int(r.integers(4))], (x, y, -1), (0, 0, r.uniform(0, 6)), r.uniform(.8, 1.5))
     for k in range(190): bx, by = int(r.integers(-7, 7)), int(r.integers(-1, 10)); x, y = bx * 49 + r.uniform(-6, 6), by * 62 - 62 + r.uniform(4, 50); (abs(x) > 34) and copie(tt[int(r.integers(4))], (x, y, 0), (0, 0, r.uniform(0, 6)), r.uniform(.6, .95))
     montagne(); f_, _ = ciel(os.environ.get('CIEL', 'kloofendal_48d_partly_cloudy_puresky'), .8, float(os.environ.get('RC', 90)), teinte='#ffe2c4'); so = lampe('SUN', 6.2, '#ffc27e', (-150, -28, 66), (0, 0, 0), angle=.8); return dict(s=s, fond=f_, sol=so, voiles=sus, foule=foule)
 def anime(K):
