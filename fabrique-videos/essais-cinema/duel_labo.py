@@ -30,13 +30,13 @@ def developpe(i, src):
     zz = np.where(ciel, 400, z); img = np.where(ciel[..., None], img * .8, brume(img, zz, (.155, .066, .056), 150, maxi=.75)); img = brume(img, np.minimum(zz, 60), (.13, .065, .058), 70, cam=cam, base=0, haut=1.2, maxi=.4)
     for j in range(len(FEUX)):
         P, V, x = flammes(tm, j); co = np.stack([11 * (1 - x * .35), 5.2 * (1 - x) ** 1.15 + .5, 1.5 * (1 - x) ** 3 + .04], 1); d = max(1., np.linalg.norm(cam.o - np.array([FEUX[j][0], FEUX[j][1], 1.4]))); img = grains(img, z, cam, P, V, .050 * (1 - x * .75), co, alpha=.50 * np.clip(1.15 - x, 0, 1), dt=1 / 60, flou=max(.5, .010 * cam.k / d))
-    P, V, x = braises(tm); img = grains(img, z, cam, P, V, .0075, np.array([[16, 5.5, 1.2]]) * (1 - x[:, None] * .7), alpha=np.clip(1 - x, 0, 1), dt=vit / 40, pas=5, flou=.5 * e)
-    P, V, x = eclabousse(tm, o=cam.o[:2] * .5); img = grains(img, z, cam, P, V, .0042, lueur(P) * 1.1, alpha=np.clip(1.2 - x, 0, 1), dt=vit / 48, pas=4, flou=.35 * e)
-    P, V, u = averse(tm, cam); img = grains(img, z, cam, P, V, (.0030 + .0009 * (1 - vit)) * (u > .45 * (1 - vit)), lueur(P) * (1.0 + .5 * (1 - vit)), alpha=.75, dt=max(vit, .10) / 34, pas=40, flou=.30 * e)
+    P, V, x = braises(tm); img = grains(img, z, cam, P, V, .0075, np.array([[16, 5.5, 1.2]]) * (1 - x[:, None] * .7), alpha=np.clip(1 - x, 0, 1), dt=max(vit, .35) / 30, pas=9, flou=.85 * e)
+    P, V, x = eclabousse(tm, o=cam.o[:2] * .5); img = grains(img, z, cam, P, V, .0042, lueur(P) * .8, alpha=.42 * np.clip(1.2 - x, 0, 1) * np.clip(np.sin(P[:, 0] * 91.7) * 1.4 + .6, .1, 1), dt=max(vit, .3) / 40, pas=7, flou=.95 * e)
+    P, V, u = averse(tm, cam); img = grains(img, z, cam, P, V, (.0030 + .0009 * (1 - vit)) * (u > .45 * (1 - vit)), lueur(P) * (1.0 + .5 * (1 - vit)), alpha=.62, dt=max(vit, .22) / 34, pas=60, flou=.62 * e)
     x = tm - monde(p['choc'])
     if t >= p['choc'] and t < p['b'] and 'fin' not in p:
-        P, V, u = gerbe(x + (t - p['choc']) * .10, C, 2600, .8, 6.5, 2.2, 30 + K['plan']); img = grains(img, z + .25, cam, P, V, .0026 + .0030 * u ** 3, lueur(P) * .8 + np.array([1.6, .9, .4]) * math.exp(-(t - p['choc']) * 4), alpha=.9 * max(0, 1 - x / .9), dt=max(vit, .15) / 40, pas=5, flou=.3 * e)
-        xs = x + (t - p['choc']) * .16; P, V, u = gerbe(xs, C, 560, 1.2, 16., 3.0, 50 + K['plan'], ((-1) ** K['plan'] * .9, -.35, .9)); vie = .05 + .50 * u ** 2; f = np.clip(1 - xs / vie, 0, 1); img = grains(img, z + .3, cam, P, V, .0034, np.stack([52 * f ** .6, 25 * f ** 1.3, 7.5 * f ** 2.4], 1), alpha=(f > 0) * 1.5, dt=max(vit, .30) / 30, pas=70, flou=.4 * e)
+        P, V, u = gerbe(x + (t - p['choc']) * .10, C, 2600, .8, 6.5, 2.2, 30 + K['plan']); img = grains(img, z + .25, cam, P, V, .0026 + .0030 * u ** 3, lueur(P) * .8 + np.array([1.6, .9, .4]) * math.exp(-(t - p['choc']) * 4), alpha=.9 * max(0, 1 - x / .9), dt=max(vit, .22) / 40, pas=26, flou=.62 * e)
+        xs = x + (t - p['choc']) * .16; P, V, u = gerbe(xs, C, 560, 1.2, 16., 3.0, 50 + K['plan'], ((-1) ** K['plan'] * .9, -.35, .9)); vie = .05 + .50 * u ** 2; f = np.clip(1 - xs / vie, 0, 1); img = grains(img, z + .3, cam, P, V, .0034, np.stack([52 * f ** .6, 25 * f ** 1.3, 7.5 * f ** 2.4], 1), alpha=(f > 0) * 1.5, dt=max(vit, .30) / 30, pas=70, flou=.55 * e)
         xy = cam.voit(C[None]); X, Y = float(xy[0][0]), float(xy[1][0]); yy, xx = np.mgrid[0:h, 0:l]; r2 = ((xx - X) ** 2 + (yy - Y) ** 2) / h ** 2; ec = math.exp(-(t - p['choc']) * 13); img = img + (np.exp(-r2 * 9000) * 40 + np.exp(-r2 * 420) * 1.1)[..., None] * np.array([1., .70, .40]) * ec
     return img, t, e
 def etalonne(img, e): return film(deborde(img, 1.2, .10, tuple(max(.6, q * e) for q in (3, 9, 28, 70))), .62, 1.48, 1.12, (.90, 1.0, 1.06), (1.05, 1.0, .93))
