@@ -7,7 +7,7 @@ vue, crete, haut, eclair, phase_phare, LAMPE, CHOC, FIN, k01, doux = (M[k] for k
 R = np.random.default_rng(11); IPS = 24
 def jets(n, nj, ouverture, vmin, vmax, large, g):
     """une gerbe : des centaines de doigts d'eau, chacun plein de gouttes"""
-    r = np.random.default_rng(g); j = r.integers(0, nj, n); a = r.normal(0, ouverture, nj)[j] + r.normal(0, .035, n) + math.pi / 2; v = (r.uniform(vmin, vmax, nj) * r.uniform(.6, 1., nj) ** .5)[j] * r.power(2.2, n) ; ra = r.uniform(2, large, nj)[j] * r.uniform(.4, 1.1, n); return j, a, v, ra, r.uniform(0, 1, nj)[j] * .9 + r.exponential(.10, n), r.normal(0, 1, (n, 3)), r.random(n)
+    r = np.random.default_rng(g); j = r.integers(0, nj, n); a = r.normal(0, ouverture, nj)[j] + r.normal(0, .035, n) * r.choice([1, 1, 3.2], n) + math.pi / 2; v = (r.uniform(vmin, vmax, nj) * r.uniform(.6, 1., nj) ** .5)[j] * r.power(2.2, n) ; ra = r.uniform(2, large, nj)[j] * r.uniform(.4, 1.1, n); return j, a, v, ra, r.uniform(0, 1, nj)[j] * .9 + r.exponential(.10, n), r.normal(0, 1, (n, 3)), r.random(n)
 GERBES = [(CHOC - .25, jets(3200000, 520, .95, 17, 47, 11, 1), 1.), (1.9, jets(260000, 130, .8, 9, 21, 7, 2), .8), (9.9, jets(260000, 130, .8, 10, 23, 7, 3), .8), (12.1, jets(300000, 120, .9, 12, 26, 8, 4), .8)]
 TN = np.linspace(0, 15, 301); NIV = np.array([haut(q) / np.cosh(np.clip((11 - crete(q)) / (16 if crete(q) > 11 else 40), -9, 9)) ** 2 * (.5 if q > CHOC + .8 else 1) for q in TN])
 def vol(t, G, k=.42):
@@ -70,7 +70,7 @@ def developpe(i, src, hors=None):
         if not G[0] < t < G[0] + 8.5: continue
         P, V, x, u, bj = vol(t, G)
         if len(P) < 10: continue
-        c = lumiere(P, u) * ((.22 + .95 * bj ** 1.6) * (.45 + .55 * np.clip(P[:, 2] / 42, 0, 1)))[:, None]; a = np.clip(1.25 - x / 3.1, 0, 1) * np.clip(x / .45, 0, 1) * G[2] * .62; img = grains(img, z, cam, P, V, .026 + .022 * u, c, alpha=a, flou=1.5 * e, dt=1 / 22, pas=5); s = slice(None, None, 14); img = grains(img, z, cam, P[s], V[s], .50, c[s] * .8, alpha=.30 * a[s], flou=9 * e)
+        c = lumiere(P, u); c = (.40 * c + .60 * np.array([.78, .99, 1.10]) * c.mean(-1, keepdims=True)) * ((.14 + .80 * bj ** 2) * (.45 + .55 * np.clip(P[:, 2] / 42, 0, 1)))[:, None]; a = np.clip(1.25 - x / 3.1, 0, 1) * np.clip(x / .45, 0, 1) * G[2] * .62; img = grains(img, z, cam, P, V, .026 + .022 * u, c, alpha=a, flou=1.5 * e, dt=1 / 22, pas=5); s = slice(None, None, 14); img = grains(img, z, cam, P[s], V[s], .50, c[s] * .8, alpha=.30 * a[s], flou=9 * e)
     img = pluie(img, cam, t, z, n=5200, c=(.30, .38, .42), force=.55, vit=(5, -12, -17), loin=34.)
     return img, t, e
 def etalonne(img, e): return film(deborde(img, 1.1, .11, tuple(max(.6, q * e) for q in (3, 9, 28, 70))), (.85), 1.30, 1.16, (.93, 1.0, 1.05), (1.03, 1.0, .96))
