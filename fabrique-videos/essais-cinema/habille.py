@@ -85,7 +85,9 @@ def t_metamorphose(im, t, V):
         f = doux((t - 2.9) / .15) * (1 - doux((t - 10.4) / .2)); q = np.clip((t - T0) / PAS, 0, 10)
         for i in range(10): x = 105 + i * 88; carre(im, x, 1500, x + 78, 1512, op=.32 * f); carre(im, x, 1500, x + 78 * min(1, max(0, q - i) * 4), 1512, (.54, 1, .76), f)
     if t > 12.45:   # les dix mots reviennent, tous ensemble
-        for i, m in enumerate(M): a = 12.5 + .05 * i; colle(im, mot(m.upper(), t=62, c=V_ if i % 2 else '#ffffff'), (150, 345, 540, 735, 930)[i % 5], 1400 + 90 * (i // 5), min(1, max(0, t - a) / .08))
+        for r, L in enumerate((M[:4], M[4:7], M[7:])):
+            W = [mot(m.upper(), t=76, c=V_ if M.index(m) % 2 else '#ffffff') for m in L]; e = 44; x = L_ / 2 - (sum(w[1] for w in W) + e * (len(W) - 1)) / 2
+            for m, w in zip(L, W): colle(im, w, x + w[1] / 2, 1330 + 108 * r, min(1, max(0, t - 12.5 - .05 * M.index(m)) / .08)); x += w[1] + e
 def voix(f): return json.loads(pathlib.Path(f).with_suffix('.json').read_text())
 def image(n, i, dos, V):
     f = pathlib.Path(dos) / f'{i:04d}.png'; im = np.asarray(Image.open(f).convert('RGB'), np.float32) / 255
