@@ -1,0 +1,2 @@
+# un.sh <numero> : case → ×4
+cd /tmp/claude-0/s/262362439077/scratchpad/planche; n=$1; IFS=, read w h < <(ffprobe -v error -show_entries stream=width,height -of csv=p=0 src/c$n.png); ffmpeg -v error -y -i src/c$n.png -f rawvideo -pix_fmt rgb24 src/c$n.rgb; node npm/agrandir.cjs rg/package/models/general-x4v3.fp32.onnx src/c$n.rgb $w $h src/g$n.rgb; ffmpeg -v error -y -f rawvideo -pix_fmt rgb24 -s $((w*4))x$((h*4)) -i src/g$n.rgb src/g$n.png; rm src/c$n.rgb src/g$n.rgb

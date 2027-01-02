@@ -1,0 +1,9 @@
+# La musique et les chocs, composés sur les mêmes temps que les images (aucun souffle, aucun bruit de vent)
+import importlib.util, pathlib, random, sys
+K=pathlib.Path('/home/user/Ecom-studio-ia/fabrique-videos/kit'); O=K/'outils'/'physique'; sys.path[:0]=[str(O),str(K/'outils')]
+sp=importlib.util.spec_from_file_location('combat_a_part',K.parent/'combat-a-part'/'outils'/'physique'/'combat.py'); c=importlib.util.module_from_spec(sp); sp.loader.exec_module(c); c.KIT=K
+B=.4; D=24.; rng=random.Random(int(sys.argv[2]) if len(sys.argv)>2 else 7)
+N=[4,4,4,4,4, 2,2,2,2, 1,1,2,2, 4,4, 1, 4,4, 4,4,4, 1,1, 1,2, 0, 4,4,4,4, 2,2, 4,4,4,4, 4,4,4,4,4,4,4, 0, 4,4,4,4,4, 1,1, 0,0,0,0,0,0,0,0,0]; assert len(N)==60,len(N)
+c.SONS.update({'tonnerre':[(('tonnerre-1','tonnerre-3'),.9,1.,3.)],'feu':[(('volcan-1','volcan-2'),.75,1.05,2.6),(('explosion-loin-1',),.9,.9,2.)],'glace':[(('pierre-choc-1','pierre-choc-2'),.45,1.7,1.2),(('electricite-1',),.45,1.1,1.)]})
+S=[(0,'choc',.6),(.2,'coup2',.5),(.4,'coup2',.5),(.8,'choc',1),(.82,'glace',.8),(2.0,'coup',.5),(2.8,'coup',.5),(3.95,'tonnerre',.8),(4.78,'grondement',.6),(5.2,'coup2',.7),(5.6,'choc2',1),(5.62,'roche',.9),(6.0,'charge',.9),(6.4,'explosion',.9),(6.42,'glace',1),(7.2,'choc',1),(7.22,'roche',1),(7.5,'roche',.5),(8.4,'grondement',.5),(10.16,'grondement',.5),(10.4,'feu',1),(10.4,'choc',.9),(11.2,'grondement',.5),(12.22,'charge',.6),(12.8,'explosion',.8),(12.82,'glace',1),(13.15,'tonnerre',.6),(13.8,'tonnerre',.5),(14.4,'rayon',1),(14.4,'choc',.9),(15.2,'rayon',.7),(16.0,'coup',.5),(16.4,'coup',.5),(16.8,'coup2',.5),(17.0,'coup2',.5),(17.6,'explosion',1),(17.62,'choc',1),(17.64,'onde',1),(18.2,'grondement',.8),(22.35,'feu',.22),(23.15,'glace',.3)]
+mus,inf=c.composer(N,B,D,[(.8,1),(5.6,.8),(6.4,1),(7.2,1),(10.4,1),(12.8,1),(14.4,1),(17.6,1)],rng); p=c.melange(D,[dict(t=t,son=s,v=v) for t,s,v in S],mus,[],B,rng); p.ecrire(sys.argv[1],lufs=-15); print(inf)
