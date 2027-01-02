@@ -24,8 +24,8 @@ def grains(img, z, cam, P, V, r, c, alpha=1., dt=1 / 48, pas=3, flou=0.):
     """des millions de gouttes, de braises ou de poussières : vraie place, vraie taille, cachées par ce qui est devant, filées par leur vitesse. c : couleur (lumière), ou une par point"""
     l, h = cam.l, cam.h; A = np.zeros(l * h, np.float32); C = np.zeros((l * h, 3), np.float32); cc = np.broadcast_to(np.asarray(c, np.float32), (len(P), 3))
     for j in range(pas):
-        x, y, d = cam.voit(P + V * dt * (j / max(1, pas - 1) - .5)); ok = (d > .3) & (x >= 0) & (x < l - 1) & (y >= 0) & (y < h - 1); x, y, d, q, rr = x[ok], y[ok], d[ok], cc[ok], np.broadcast_to(r, (len(P),))[ok]
-        i0, j0 = x.astype(int), y.astype(int); dev = d < z[j0, i0]; x, y, d, q, rr, i0, j0 = (v[dev] for v in (x, y, d, q, rr, i0, j0)); cov = np.clip(math.pi * (rr * cam.k / d) ** 2, 0, 3.) * alpha / pas; fx, fy = x - i0, y - j0
+        x, y, d = cam.voit(P + V * dt * (j / max(1, pas - 1) - .5)); ok = (d > .3) & (x >= 0) & (x < l - 1) & (y >= 0) & (y < h - 1); x, y, d, q, rr, al = x[ok], y[ok], d[ok], cc[ok], np.broadcast_to(r, (len(P),))[ok], np.broadcast_to(alpha, (len(P),))[ok]
+        i0, j0 = x.astype(int), y.astype(int); dev = d < z[j0, i0]; x, y, d, q, rr, al, i0, j0 = (v[dev] for v in (x, y, d, q, rr, al, i0, j0)); cov = np.clip(math.pi * (rr * cam.k / d) ** 2, 0, 3.) * al / pas; fx, fy = x - i0, y - j0
         for dx, dy, w in ((0, 0, (1 - fx) * (1 - fy)), (1, 0, fx * (1 - fy)), (0, 1, (1 - fx) * fy), (1, 1, fx * fy)):
             k = (j0 + dy) * l + i0 + dx; a = (cov * w).astype(np.float32); A += np.bincount(k, a, l * h)
             for b in range(3): C[:, b] += np.bincount(k, a * q[:, b], l * h)
