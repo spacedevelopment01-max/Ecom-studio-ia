@@ -55,9 +55,12 @@ def pousse(z, v):
     for ox in (-.25, .25):
         for oy in (-.25, .25): lot.append((np.rint(xx + v[..., 0] + ox).astype(int).ravel(), np.rint(yy + v[..., 1] + oy).astype(int).ravel()))
     from scipy.ndimage import minimum_filter; net = ~(z > minimum_filter(z, 5) * 1.03 + .04); zr = np.where(net, z, z + 5e7).ravel(); vr = v.reshape(-1, 2); X = np.concatenate([a for a, _ in lot]); Y = np.concatenate([b for _, b in lot]); Z = np.tile(zr, 4); W = np.tile(vr, (4, 1)); ok = (X >= 0) & (X < l) & (Y >= 0) & (Y < h); k = (Y * l + X)[ok]; Z, W = Z[ok], W[ok]; o = np.argsort(-Z, kind='stable'); F[k[o]] = W[o]; Zo[k[o]] = Z[o]; sur = (Zo < 4e7).reshape(h, l); Zo = np.where((Zo > 4e7) & (Zo < 9e8), Zo - 5e7, Zo); return F.reshape(h, l, 2), Zo.reshape(h, l), sur
-def milieu(A, B):
+def milieu(A, B, cote=None):
     """l'image exacte entre A et B (calculées à deux images d'écart) : chacune est avancée ou reculée d'une image par ses vrais déplacements"""
     (a, za, va), (b, zb, vb) = A, B; sans = va is None, vb is None; va = np.zeros((*za.shape, 4), np.float32) if va is None else va; vb = np.zeros((*zb.shape, 4), np.float32) if vb is None else vb; h, l = za.shape; yy, xx = np.mgrid[0:h, 0:l].astype(np.float32); fa, qa, ka = pousse(za, va[..., 2:]); fb, qb, kb = pousse(zb, vb[..., :2]); ca, cb = prend(a, xx - fa[..., 0], yy - fa[..., 1], 3), prend(b, xx - fb[..., 0], yy - fb[..., 1], 3)
+    if cote is not None: return np.clip((ca, cb)[cote], 0, None), (za, zb)[cote], np.concatenate([-(fa, -fb)[cote], (fa, -fb)[cote]], -1)      # la lumière change d'un coup entre les deux (un éclair) : on ne prend que le bon côté
+    la, lb = ca.mean(-1).clip(0) + 1e-3, cb.mean(-1).clip(0) + 1e-3
+    if abs(math.log(la.mean() / lb.mean())) > .06: G = np.sqrt(gaussian_filter(la, 10) / gaussian_filter(lb, 10))[..., None].astype(np.float32); ca, cb = ca / G, cb * G      # la lumière baisse ou monte : chacune est ramenée à mi-chemin, pour qu'aucun morceau ne se voie
     ka, kb = ka & (not sans[0]), kb & (not sans[1]); wa, wb = ka * 1., kb * 1.; r = np.minimum(qa, qb) * .02 + .05; wa = np.where(ka & kb & (qa > qb + r), 0, wa); wb = np.where(ka & kb & (qb > qa + r), 0, wb); wa, wb = gaussian_filter(wa, .7) * (wa > 0), gaussian_filter(wb, .7) * (wb > 0); s = wa + wb; vide = s < .05; wa, wb = np.where(vide, .5, wa), np.where(vide, .5, wb); s = wa + wb; q = (wa / s)[..., None]; z = np.where(ka & kb, np.minimum(qa, qb), np.where(ka, qa, np.where(kb, qb, np.minimum(za, zb))))
     f = np.where((ka & (wa >= wb))[..., None], fa, np.where(kb[..., None], -fb, 0)); return np.clip(ca * q + cb * (1 - q), 0, None), z, np.concatenate([-f, f], -1)
 def file(img, z, v, obtu=.5, n=15):
@@ -78,7 +81,7 @@ def file(img, z, v, obtu=.5, n=15):
     return R
 class Suite:
     """lit un film calculé une image sur deux et rend n'importe quelle image, floutée comme à la caméra"""
-    def __init__(s, dossier): s.d = pathlib.Path(dossier); s.m = {}
+    def __init__(s, dossier, cote=None): s.d = pathlib.Path(dossier); s.m = {}; s.cote = cote or (lambda i: None)
     def brut(s, i):
         if i not in s.m:
             if len(s.m) > 4: s.m.pop(next(iter(s.m)))
@@ -88,7 +91,7 @@ class Suite:
     def __call__(s, i, flou=.5):
         vrai = None
         if s.la(i): img, z, v, vrai = s.brut(i)
-        elif s.la(i - 1) and s.la(i + 1): img, z, v = milieu(s.brut(i - 1)[:3], s.brut(i + 1)[:3]); z, v = propre(z, v)
+        elif s.la(i - 1) and s.la(i + 1): img, z, v = milieu(s.brut(i - 1)[:3], s.brut(i + 1)[:3], s.cote(i)); z, v = propre(z, v)
         else: img, z, v, vrai = s.brut(i - 1)
         return (file(img, z, v, flou) if flou and v is not None else img), z
 class Cam:

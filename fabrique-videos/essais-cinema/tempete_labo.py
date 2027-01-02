@@ -50,7 +50,7 @@ def developpe(i, src, hors=None):
     S_ = gaussian_filter(S_, .8); S_ = zoom(S_, (h / S_.shape[0], l / S_.shape[1]), order=1); img = img + S_[..., None] * np.array([1., .80, .52]) * .060
     # l'eau dans l'air
     def lumiere(P, u): q, d = rayon_de_phare(P, t); pres = 26 / (30 + d ** 2); return (np.array([.155, .205, .225]) * (1 + 5 * fl))[None] * (.45 + .9 * u[:, None]) + np.array([1., .74, .42])[None] * (q * 90 / (60 + d ** 1.35) + pres * 1.5)[:, None]
-    P, V, x, u = embrun(t); img = grains(img, z, cam, P, V, .026 + .05 * x, lumiere(P, u), alpha=.6 * np.clip(1 - x, 0, 1), flou=.7 * e); s = slice(None, None, 14); img = grains(img, z, cam, P[s], V[s], .50, lumiere(P[s], u[s]), alpha=.20 * np.clip(1 - x[s], 0, 1), flou=7 * e)
+    P, V, x, u = embrun(t); loin = doux((crete(t) - 20) / 45); img = grains(img, z, cam, P, V, .026 + .05 * x, lumiere(P, u), alpha=(.6 - .15 * loin) * np.clip(1 - x, 0, 1), flou=(.7 + 2.9 * loin) * e); s = slice(None, None, 14); img = grains(img, z, cam, P[s], V[s], .50, lumiere(P[s], u[s]), alpha=.20 * np.clip(1 - x[s], 0, 1), flou=7 * e)
     for G in GERBES:
         if not G[0] < t < G[0] + 8.5: continue
         P, V, x, u = vol(t, G)
@@ -59,9 +59,11 @@ def developpe(i, src, hors=None):
     img = pluie(img, cam, t, z, n=5200, c=(.30, .38, .42), force=.55, vit=(5, -12, -17), loin=34.)
     return img, t, e
 def etalonne(img, e): return film(deborde(img, 1.1, .11, tuple(max(.6, q * e) for q in (3, 9, 28, 70))), (.85), 1.30, 1.16, (.93, 1.0, 1.05), (1.03, 1.0, .96))
+def cote(i):
+    a, b, c = (eclair((i + k) / IPS) for k in (-1, 0, 1)); return None if c - a < .2 else int(abs(b - c) < abs(b - a))
 if __name__ == '__main__':
     src, des, im = sys.argv[1:4]; pathlib.Path(des).mkdir(parents=True, exist_ok=True); a = [int(x) for x in im.split(',')] if '-' not in im else range(int(im.split('-')[0]), int(im.split('-')[1]) + 1)
     for i in a:
         f = pathlib.Path(des) / f'{i:04d}.png'
         if f.exists() or not any(pathlib.Path(f'{src}/{j:04d}.exr').exists() for j in (i, i - 1)): continue
-        SU = SU or Suite(src); img, t, e = developpe(i, src); x = etalonne(img, e); x = tirage(x, i) if '--plein' in sys.argv else x; Image.fromarray((np.clip(x, 0, 1) * 255 + .5).astype(np.uint8)).save(f.with_suffix('.part.png'), compress_level=1); f.with_suffix('.part.png').rename(f)
+        SU = SU or Suite(src, cote); img, t, e = developpe(i, src); x = etalonne(img, e); x = tirage(x, i) if '--plein' in sys.argv else x; Image.fromarray((np.clip(x, 0, 1) * 255 + .5).astype(np.uint8)).save(f.with_suffix('.part.png'), compress_level=1); f.with_suffix('.part.png').rename(f)
