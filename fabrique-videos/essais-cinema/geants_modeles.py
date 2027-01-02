@@ -35,7 +35,13 @@ def navire():
 def rex():
     R = [o for o in charge('rex') if o.type == 'MESH']; A = sommets(R); lo, hi = A.min(0), A.max(0); e = 12. / (hi[1] - lo[1]); o = fond_en_un(R, 'rex', [[e, 0, 0, -(lo[0] + hi[0]) / 2 * e], [0, e, 0, -lo[1] * e], [0, 0, e, -lo[2] * e], [0, 0, 0, 1]]); soude(o, 60, 1e-4); print('rex', np.array(o.bound_box).min(0).round(2), np.array(o.bound_box).max(0).round(2), [m.name for m in o.data.materials]); return o   # le museau en y = 0, la queue en y = 12
 def baleine():
-    R = [o for o in charge('baleine') if o.type == 'MESH']; A = sommets(R); lo, hi = A.min(0), A.max(0); e = 30. / (hi[1] - lo[1]); o = fond_en_un(R, 'baleine', [[e, 0, 0, -(lo[0] + hi[0]) / 2 * e], [0, e, 0, -lo[1] * e], [0, 0, e, -(lo[2] + hi[2]) / 2 * e], [0, 0, 0, 1]]); soude(o, 70, .003); allege(o, .22); print('baleine', np.array(o.bound_box).min(0).round(2), np.array(o.bound_box).max(0).round(2), len(o.data.vertices)); return o
+    """la baleine bleue : la silhouette du rorqual commun (corps long, petites nageoires, aileron très en arrière), la tête élargie en U et le ventre plus plein ; tête en y = 0"""
+    o = next(x for x in charge('rorqual') if x.type == 'MESH' and x.name.startswith('MAIN')); m = D.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); m.transform(o.matrix_world); [m.attributes.remove(a) for a in list(m.attributes) if a.name in ('custom_normal',)]; m.materials.clear()
+    for x in list(D.objects): D.objects.remove(x)
+    b = lie(D.objects.new('baleine', m)); soude(b, 75, .002); q = b.modifiers.new('fin', 'SUBSURF'); q.levels = q.render_levels = 2; n = D.meshes.new_from_object(b.evaluated_get(bpy.context.evaluated_depsgraph_get())); b.modifiers.clear(); b.data = n
+    v = np.empty(len(n.vertices) * 3, np.float32); n.vertices.foreach_get('co', v); v = v.reshape(-1, 3); hi, lo = v[:, 1].max(), v[:, 1].min(); e = 30. / (hi - lo); y = (hi - v[:, 1]) * e; x = -v[:, 0] * e; z = (v[:, 2] - 1.25) * e
+    corps = np.clip((3.4 - np.abs(x)) / 1.2, 0, 1); w = 1 + (.10 + .30 * np.exp(-((y - 4.2) / 3.6) ** 2)) * corps; x = x * w; z = np.where(z < 0, z * (1 + .16 * np.exp(-((y - 8) / 6.) ** 2) * corps), z * 1.04); v = np.stack([x, y, z], -1).astype(np.float32)
+    n.vertices.foreach_set('co', v.ravel()); a = n.attributes.new('repos', 'FLOAT_VECTOR', 'POINT'); a.data.foreach_set('vector', v.ravel()); n.update(); n.shade_smooth(); print('baleine', v.min(0).round(2), v.max(0).round(2), len(v)); return b
 def tube(P, R, n=28, nom='t'):
     """un tuyau : des centres, et pour chacun (largeur, épaisseur)"""
     P = np.array(P, float); V = []; a = np.linspace(0, TAU, n, endpoint=False)
@@ -62,4 +68,4 @@ def passant():
     for k in range(4): a = k * PI / 2 + .4; A.append(tourne([(.004, .04), (.004, .26)], 6, fer, 'l', loc=(x + .062 * math.cos(a), y + .062 * math.sin(a), z)))
     return A
 if __name__ == '__main__':
-    neuf(8, flou=False); L = [navire(), rex(), baleine()] + passant(); D.libraries.write(str(E / 'geants.blend'), set(L), fake_user=True); print('écrit', (E / 'geants.blend').stat().st_size // 1000000, 'Mo')
+    neuf(8, flou=False); L = [baleine(), navire(), rex()] + passant(); D.libraries.write(str(E / 'geants.blend'), set(L), fake_user=True); print('écrit', (E / 'geants.blend').stat().st_size // 1000000, 'Mo')
