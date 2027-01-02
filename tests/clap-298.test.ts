@@ -12,6 +12,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
+// @ts-ignore (un fichier de Clap, sans types)
+import { installerOrdre } from "../fabrique-videos/kit/app/ordre.mjs";
 
 const KIT = path.resolve(import.meta.dirname, "../fabrique-videos/kit");
 const lire = (f: string) => fs.readFileSync(path.join(KIT, f), "utf8");
@@ -22,8 +24,10 @@ describe("1. la troupe de voix ne bloque plus la chaîne", () => {
   const bloc = entre(S, "function placeDe(d)", "/** une demande restée « en cours »");
   function chef(etat: any, gratuite = true) {
     const postes = new Map();
-    const f = new Function("chef", "attendVoixGratuite", "lire", "voixGratuite", bloc + "\nreturn {placeDe, peutDemarrer, attendTroupe};")(
-      {postes}, () => false, () => etat, () => gratuite);
+    // 3.37 : avec la vraie règle de l'ordre du travail (app/ordre.mjs)
+    const plateau = new Function(lire("app/plateau.js") + "\nreturn {clapMontee, clapCase, clapPendante, clapDemandesVideo, clapAToi, clapSansVoix};")();
+    const f = new Function("chef", "attendVoixGratuite", "lire", "voixGratuite", "installerOrdre", "P", "liste", "controleOk", "jourAujourdhui", "creneauDe", bloc + "\nreturn {placeDe, peutDemarrer, attendTroupe};")(
+      {postes}, () => false, () => etat, () => gratuite, installerOrdre, plateau, () => ({comptes: [{id: "c"}]}), () => false, () => 1, () => ({jour: 1}));
     const ouvrir = (d: any) => { const p = f.placeDe(d); postes.set(p.cle, {cle: p.cle, chaine: p.chaine, argent: p.argent, travail: d}); };
     return {...f, ouvrir, postes};
   }

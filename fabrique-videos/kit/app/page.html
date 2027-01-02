@@ -1026,7 +1026,7 @@ const fr = (n) => Number(n).toLocaleString('fr-FR', {maximumFractionDigits: 1});
 const garder = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const lu = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const val = (k, defaut) => (G[k] !== undefined ? G[k] : defaut);
-/** les postes de travail de Clap (3 depuis 2.40 : plusieurs vidéos avancent en même temps) */
+/** les postes de travail de Clap (3 depuis 2.40 ; depuis 3.37, une seule vidéo avance à la fois : app/ordre.mjs) */
 const postes = () => E?.chef?.postes || (E?.chef?.travail ? [{travail: E.chef.travail, derniere: E.chef.derniere}] : []);
 const posteDe = (id) => postes().find((p) => p.travail?.id === id) || null;
 const postesPleins = () => postes().length >= (E?.chef?.postes_max || 1);
@@ -1197,6 +1197,9 @@ const enVol = new Map();
 /** un double clic, deux appuis : la même demande encore en route n'est pas envoyée une seconde fois */
 function uneFois(cle, f) { if (enVol.has(cle)) return enVol.get(cle); const p = f().finally(() => enVol.delete(cle)); enVol.set(cle, p); return p; }
 function demander(type, donnees = {}, compte) { return uneFois('demande|' + JSON.stringify([type, donnees, compte || E?.compte]), () => demander1(type, donnees, compte)); }
+/** ce que dit Clap quand une vidéo est demandée : elle entre sur le plateau, ou ce qui la retient (3.37) */
+const entree = (titre, j) => { const r = retenueTxt(j?.retenue), t = titre ? '« ' + titre + ' »' : null;
+	return r ? `${t ? t + ' est notée' : 'C’est noté'}. ${r.replace(/^En attente : (.)/, (m, c) => c.toUpperCase())}.` : t ? t + ' entre sur le plateau.' : 'Je te trouve un sujet, puis il entre sur le plateau.'; };
 async function demander1(type, donnees = {}, compte) {
 	let j = {};
 	try { const r = await fetch('/api/demande', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({type, ...donnees, compte: compte || E?.compte})}); j = await r.json().catch(() => ({})); if (!r.ok && !j.erreur) j.erreur = 'Clap n’a pas pu prendre ta demande.'; }
@@ -1319,11 +1322,24 @@ function raisonAttente() {
 	if (postesPleins()) return enAttenteDe();
 	return null;
 }
+/** 3.37 : ce qui retient une demande (app/ordre.mjs) : sa vidéo n'est pas pour tout de suite, ou Clap en finit une autre d'abord */
+const jourLong = (jour) => { const d = dateDuJour(jour), k = Math.round((new Date(d).setHours(12, 0, 0, 0) - new Date().setHours(12, 0, 0, 0)) / 864e5); return k <= 0 ? 'aujourd’hui' : k === 1 ? 'demain' : d.toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long'}); };
+const pourPlusTard = (jour) => `Je m’y mets la veille de sa sortie : ${jourLong(Number(jour) - 1)}`;
+function retenueTxt(r) {
+	if (!r) return null;
+	if (r.quoi === 'veille') return pourPlusTard(r.jour);
+	if (r.quoi === 'partie') return r.decide ? 'En attente : la partie d’avant attend ta décision, ouvre-la' : 'En attente : je finis d’abord la partie d’avant';
+	const nom = r.titre ? `« ${r.titre} »` : 'la vidéo commencée';
+	if (r.quoi === 'toi') return piloteActif() ? `En attente : je finis d’abord ${nom}` : `En attente : ${nom} n’est pas finie. Lance sa voix, et je commence celle-ci après`;
+	return `En attente : je finis d’abord ${nom}${r.chaine ? ` (chaîne « ${r.chaine} »)` : ''}`;
+}
+/** pourquoi cette demande attend : sa veille d'abord, puis ce qui arrête tout Clap, puis la vidéo à finir avant elle */
+const pourquoiAttend = (d) => { const r = (E.attentes || {})[d.id]; return r?.quoi === 'veille' ? retenueTxt(r) : raisonAttente() || retenueTxt(r); };
 function travail(v) {
 	const d = clapDemandesVideo(E, v.id)[0];
 	if (d && d.statut === 'attente_moteur') return E.moteur?.echec ? null : `Je prépare d’abord le moteur vidéo, ${rienPaye(v)} ; je reprends dès qu’il est prêt`;
 	if (d) {
-		if (d.statut === 'en_attente') return raisonAttente() || 'Je m’y mets…';
+		if (d.statut === 'en_attente') return pourquoiAttend(d) || 'Je m’y mets…';
 		const po = posteDe(d.id);
 		if (po && po.derniere && !/lit ta demande|met la page/.test(po.derniere)) return elision(po.derniere) + '…';
 		return (d.type === 'corriger' && d.textes ? 'J’écris les textes de publication' : LIBELLES[d.type] || 'Je travaille') + '…';
@@ -1405,6 +1421,7 @@ function etatTexte(v) {
 	const a = aToi(v), c = caseV(v), err = derniere(v);
 	if (a === 'moteur') return {txt: `⚠ Le moteur vidéo n’est pas prêt · ${rienPaye(v)}`, cls: 'err'};
 	if (err?.statut === 'erreur' && a !== 'publier') return {txt: '⚠ ' + messageCarte(err.reponse || 'Ça n’a pas marché').slice(0, 90), cls: 'err'};
+	if (a === 'payer' && v.pour_la_veille && piloteActif()) return {txt: 'Texte prêt · ' + pourPlusTard(v.pour_la_veille).replace(/^Je la fais/, 'je la finis')};   // 3.37
 	if (a === 'payer') { const p = pastille(v); if (clapPrix(v) === 0) return {txt: 'Texte prêt · voix gratuite'}; return {txt: p?.cls === 'plaf' ? `Plafond atteint · la voix coûte ${euros(clapPrix(v))}` : `Texte prêt · la voix coûte ${euros(clapPrix(v))}`}; }
 	if (a === 'prix') return {txt: '⚠ Le prix de sa voix n’est pas calculé · ouvre-la', cls: 'err'};
 	if (a === 'textes') return {txt: '⚠ Il manque les textes de publication · ouvre-la', cls: 'err'};
@@ -1471,11 +1488,11 @@ const A = {
 		const st = val('prise_style', '') || null;
 		if (style3dImpossible(st)) return dire(`« ${nomStyle(st)} » ${PAS_3D} : choisis un autre style.`, true);
 		const j = await demander('nouvelle_video', {sujet: s || null, choisi_par_clap: !s, style: st, duree: val('prise_duree', '') || null, categorie: st && clapSansSujet(st) ? null : val('prise_cat', '') || null, parties, ...(CLAP_REGLAGES[st] ? {reglages: reglagesChoisis(st)} : {})});
-		if (!j.erreur) { G.prise_sujet = ''; G.prise_ouverte = false; dire(s ? '« ' + s + ' » entre sur le plateau.' : 'Je te trouve un sujet, puis il entre sur le plateau.'); afficher(true); }
+		if (!j.erreur) { G.prise_sujet = ''; G.prise_ouverte = false; dire(entree(s, j)); afficher(true); }
 	},
 	tournerIdee: async (b) => { const i = (E.idees || []).find((x) => x.id === b.dataset.id); if (!i) return;
 		{ const st = (G.style_idee || {})[i.id] || i.style || null; if (style3dImpossible(st)) return dire(`« ${nomStyle(st)} » ${PAS_3D} : choisis un autre style pour cette idée.`, true); }
-		const j = await demander('nouvelle_video', {idee: i.id, categorie: i.categorie || null, style: (G.style_idee || {})[i.id] || i.style || null, parties: Number(i.parties) || null}); if (!j.erreur) dire('« ' + i.titre + ' » entre sur le plateau.'); },
+		const j = await demander('nouvelle_video', {idee: i.id, categorie: i.categorie || null, style: (G.style_idee || {})[i.id] || i.style || null, parties: Number(i.parties) || null}); if (!j.erreur) dire(entree(i.titre, j)); },
 	autresIdees: () => demander('autres_idees', {categorie: G.idees_cat || null, style: G.idees_style || null}),
 	tendances: () => demander('tendances', {categorie: G.idees_cat || null}),
 	toutesIdees: () => { G.idees_tout = !G.idees_tout; afficher(true); },
@@ -1690,7 +1707,7 @@ const A = {
 		if (!j.erreur) { G.caseVide = null; G.cv_sujet = ''; G.cv_video = ''; G.cv_style = ''; dire(j.message); afficher(true); } },
 	tournerPlan: async (b) => { const i = Number(b.dataset.i), x = E.plan?.[i]; if (!x) return; G.choisie = null;
 		const j = await demander('nouvelle_video', {sujet: x.titre || null, choisi_par_clap: !x.titre, plan: i, jour: x.jour, heure: x.heure, ...(x.categorie ? {categorie: x.categorie} : {}), ...(x.style ? {style: x.style} : {}), ...(x.serie ? {serie: x.serie} : {})});
-		if (!j.erreur) dire(x.titre ? '« ' + x.titre + ' » entre sur le plateau.' : 'Je te trouve un sujet, puis il entre sur le plateau.'); },
+		if (!j.erreur) dire(entree(x.titre, j)); },
 	lacher: () => { G.choisie = null; afficher(true); },
 	mesHeures: () => { const v = String(val('mesheures', '')).trim(); if (v) demander('horaires', {heures: v}); },
 	ajusterHeures: () => demander('ajuster_horaires', {texte: String(val('stats_txt', '')).trim()}),
@@ -2064,8 +2081,8 @@ function attente(types, video, seulement) {
 	if (!d) return err?.statut === 'erreur' ? `<div class="message err">⚠ ${h(err.reponse || 'Ça n’a pas marché.')}</div>${bibliothequePleine(err)}` : err?.statut === 'faite' && err.reponse && Date.now() - new Date(err.quand).getTime() < 15 * 60000 ? `<div class="message ok">${h(err.reponse)}</div>` : '';
 	const ici = posteDe(d.id), vieux = d.statut === 'en_attente' && Date.now() - new Date(d.quand).getTime() > 90000;
 	// 3.29 : la ligne dit déjà ce qu'elle attend (pause du forfait, autres demandes, mise à jour…) : la note du dessous ne le répète plus
-	const ditDeja = d.statut === 'en_attente' && (postesPleins() || !!raisonAttente());
-	return `<div class="attente"><div class="spin"></div><span>${d.statut === 'en_cours' ? (ici?.derniere ? elision(ici.derniere) : (LIBELLES[d.type] || 'Je m’en occupe')) + '…' : postesPleins() && !(E.chef?.pause_jusqua && new Date(E.chef.pause_jusqua).getTime() > Date.now()) && E.chef?.connecte !== false ? 'Je finis d’autres demandes, la tienne suit.' : raisonAttente() ? raisonAttente().replace(/^En attente : (.)/, (m, c) => c.toUpperCase()) + '.' : 'C’est noté, je m’y mets.'}</span>${d.statut === 'en_cours' ? barreAv(ici?.avancement) : ''}${boutonArret(d)}</div>${vieux && !ditDeja ? `<p class="note">${rienNeBouge()}</p>` : ''}`;
+	const ditDeja = d.statut === 'en_attente' && (postesPleins() || !!pourquoiAttend(d)), retenue = d.statut === 'en_attente' ? retenueTxt((E.attentes || {})[d.id]) : null;
+	return `<div class="attente"><div class="spin"></div><span>${d.statut === 'en_cours' ? (ici?.derniere ? elision(ici.derniere) : (LIBELLES[d.type] || 'Je m’en occupe')) + '…' : retenue ? h((/^Je la fais/.test(retenue) ? retenue : pourquoiAttend(d)).replace(/^En attente : (.)/, (m, c) => c.toUpperCase())) + '.' : postesPleins() && !(E.chef?.pause_jusqua && new Date(E.chef.pause_jusqua).getTime() > Date.now()) && E.chef?.connecte !== false ? 'Je finis d’autres demandes, la tienne suit.' : raisonAttente() ? raisonAttente().replace(/^En attente : (.)/, (m, c) => c.toUpperCase()) + '.' : 'C’est noté, je m’y mets.'}</span>${d.statut === 'en_cours' ? barreAv(ici?.avancement) : ''}${boutonArret(d)}</div>${vieux && !ditDeja ? `<p class="note">${rienNeBouge()}</p>` : ''}`;
 }
 /** 3.06 « Ta bibliothèque ElevenLabs est pleine » : ses voix ElevenLabs à elle, celles qui servent à ses chaînes, et un bouton
  *  « Retirer » sur les autres ; après le retrait, Clap garde tout seul la voix sur mesure qu'il voulait (gratuit) */
@@ -2264,7 +2281,7 @@ function caseHtml(nom, i, L) {
 		// les vidéos demandées que Clap n'a pas encore créées (il commence à écrire)
 		const ID = Object.fromEntries((E.idees || []).map((x) => [x.id, x]));
 		extra = enCours().filter((d) => d.type === 'nouvelle_video' && !d.video).map((d) => { const t = d.sujet || ID[d.idee]?.titre || 'Nouvelle vidéo', st = d.style || ID[d.idee]?.style;
-			return `<article class="carte travail"><button type="button" ${d.statut === 'en_attente' || d.statut === 'attente_moteur' ? `data-a="annuler" data-id="${h(d.id)}" aria-label="Annuler « ${h(t)} »"` : `data-a="arreter" data-id="${h(d.id)}" aria-label="Arrêter « ${h(t)} »"`}>${vignIdee(st, ID[d.idee]?.couverture)}<span style="min-width:0"><b class="t">${h(t)}</b><span class="st">${h(nomStyle(st) || 'style au choix de Clap')}</span><span class="et">${d.statut === 'en_cours' ? (posteDe(d.id)?.derniere && !/lit ta demande|met la page/.test(posteDe(d.id).derniere) ? elision(posteDe(d.id).derniere) : 'J’écris et je vérifie les faits') + '… · toucher pour arrêter' : postesPleins() ? 'En file d’attente · toucher pour annuler' : 'J’arrive · toucher pour annuler'}</span>${d.statut === 'en_cours' ? barreAv(avDemande(d.id), true) || '<span class="barre"><i></i></span>' : ''}</span></button></article>`; }).join('');
+			return `<article class="carte travail"><button type="button" ${d.statut === 'en_attente' || d.statut === 'attente_moteur' ? `data-a="annuler" data-id="${h(d.id)}" aria-label="Annuler « ${h(t)} »"` : `data-a="arreter" data-id="${h(d.id)}" aria-label="Arrêter « ${h(t)} »"`}>${vignIdee(st, ID[d.idee]?.couverture)}<span style="min-width:0"><b class="t">${h(t)}</b><span class="st">${h(nomStyle(st) || 'style au choix de Clap')}</span><span class="et">${d.statut === 'en_cours' ? (posteDe(d.id)?.derniere && !/lit ta demande|met la page/.test(posteDe(d.id).derniere) ? elision(posteDe(d.id).derniere) : 'J’écris et je vérifie les faits') + '… · toucher pour arrêter' : (E.attentes || {})[d.id] ? h(pourquoiAttend(d)) + ' · toucher pour annuler' : postesPleins() ? 'En file d’attente · toucher pour annuler' : 'J’arrive · toucher pour annuler'}</span>${d.statut === 'en_cours' ? barreAv(avDemande(d.id), true) || '<span class="barre"><i></i></span>' : ''}</span></button></article>`; }).join('');
 		// 3.03 : une vidéo arrêtée avant d'avoir été créée : « Reprendre » ou « Retirer »
 		extra += (E.demandes || []).filter((d) => d.type === 'nouvelle_video' && !d.video && d.statut === 'arretee' && typeof d.reprise !== 'string').map((d) => { const t = d.sujet || ID[d.idee]?.titre || 'Nouvelle vidéo', st = d.style || ID[d.idee]?.style;
 			return `<article class="carte travail"><div class="arretee-carte">${vignIdee(st, ID[d.idee]?.couverture)}<span style="min-width:0"><b class="t">${h(t)}</b><span class="et">Arrêtée par toi</span><span class="rangee"><button type="button" class="btn btn-craie btn-petit" data-a="reprendreTravail" data-id="${h(d.id)}">Reprendre</button><button type="button" class="btn btn-ligne btn-petit" data-a="retirerArretee" data-id="${h(d.id)}">Retirer</button></span></span></div></article>`; }).join('');
@@ -3203,7 +3220,7 @@ function emission(x) {
 		const c = caseV(v), a = aToi(v);
 		verrou = !!(v.publiee || ['programmee', 'envoyee', 'publiee'].includes(v.publication_auto?.statut));
 		if (v.publiee) { st = 'diffusée'; cls = 'ok'; } else if (v.diffusion && v.attente_envoi && !v.publication_auto) { st = 'programmée · bloquée'; cls = 'toi'; } else if (envoiRate(v)) { st = 'envoi raté'; cls = 'toi'; } else if (v.diffusion) { st = v.diffusion.mode === 'auto' || v.publication_auto ? 'programmée' : 'à publier'; cls = 'ok'; } else if (a) { st = a === 'revoir' ? 'à revoir' : 'à toi'; cls = 'toi'; } else if (c === 0 && !travail(v)) { st = 'idée'; cls = 'prevue'; } else st = 'en tournage';
-	} else if (planLance(x.plan)) st = 'en tournage';
+	} else if (planLance(x.plan)) { const r = demandesPlan(x.plan).map((d) => d.statut === 'en_attente' && (E.attentes || {})[d.id]).find(Boolean); st = !r ? 'en tournage' : r.quoi === 'veille' ? `je m’y mets ${jourLong(x.jour - 1)}` : 'en attente'; if (r) cls = 'prevue'; }
 	else if (planPasTournee(x.plan)) { st = 'pas tournée'; cls = 'toi'; }
 	else { st = 'prévue · ' + (nomStyle(p?.style) || 'vidéo'); cls = 'prevue'; }
 	const cle = v ? 'v:' + v.id : 'p:' + x.plan, titre = v?.titre || p?.titre || 'Sujet choisi par Clap';
@@ -3222,7 +3239,7 @@ function selection() {
 	}
 	const raison = p && !v ? planPasTournee(i) : null;
 	return `<div class="selection poser" role="status"><p><b>« ${h(titre)} »</b> · ${h(quand(momentCreneau(c.j, c.h)))}.${raison ? ` <b>Pas tournée :</b> ${h(raison)}` : ''} ${surTel() ? 'Touche' : 'Clique sur'} sa nouvelle place (la vidéo qui s’y trouve prend la sienne), ou choisis :</p>
-		<div class="rangee">${ouvrir}${p && !v && !planLance(i) ? `<button type="button" class="btn btn-craie btn-petit" data-a="tournerPlan" data-i="${i}">La tourner maintenant</button>` : ''}${btn('remplacerProg', 'La remplacer par une autre', 'btn-ligne', `data-c='${h(JSON.stringify(cible))}' data-j="${h(c.j)}" data-h="${h(c.h)}"`)}${btn('retirerProg', 'La retirer du programme', 'btn-ligne', `data-c='${h(JSON.stringify(cible))}' data-t="${h(titre)}"`)}${btn('lacher', 'Annuler')}</div></div>`;
+		<div class="rangee">${ouvrir}${p && !v && !planLance(i) ? (Number(p.jour) > jourAujourdhui() + 1 ? (piloteActif() ? `<span class="note">Pilote la fait la veille : ${h(jourLong(p.jour - 1))}.</span>` : `<button type="button" class="btn btn-craie btn-petit" data-a="tournerPlan" data-i="${i}">La lancer toute seule la veille (${h(jourLong(p.jour - 1))})</button>`) : `<button type="button" class="btn btn-craie btn-petit" data-a="tournerPlan" data-i="${i}">La tourner maintenant</button>`) : ''}${btn('remplacerProg', 'La remplacer par une autre', 'btn-ligne', `data-c='${h(JSON.stringify(cible))}' data-j="${h(c.j)}" data-h="${h(c.h)}"`)}${btn('retirerProg', 'La retirer du programme', 'btn-ligne', `data-c='${h(JSON.stringify(cible))}' data-t="${h(titre)}"`)}${btn('lacher', 'Annuler')}</div></div>`;
 }
 /** une seule publication dans une case vide (ou à la place d'une autre) : un sujet et un style, ou une vidéo déjà prête */
 function panneauCaseVide() {
@@ -3872,7 +3889,7 @@ function coulDiffusion() {
 	let s = panneauReseaux(), pilote = '', tel = '';
 	const p = E.pilote || {};
 	if (E.offre !== 'pilote') s += `<div class="panneau large"><h2>Pilote, et tout le reste, avec Clap Pilote</h2><p class="sous">Avec Clap Pilote, j’allume l’interrupteur Pilote pour toi : ${E.voix_gratuite ? 'je fabrique la voix gratuite et je publie à ta place' : 'je paie la voix et je publie à ta place, sans jamais dépasser ton plafond'} ; je publie tout seul sur TikTok, YouTube, Instagram, Facebook… à l’heure prévue ; je lis les chiffres de chaque vidéo et j’ajuste tes heures ; ton programme se prolonge tout seul ; et tes vidéos passent dans d’autres langues.</p>${E.licence?.passage_possible ? `<button type="button" class="btn btn-craie" style="justify-self:start" data-a="acheter" data-v="passage">Passer à Clap Pilote · 40 €</button><p class="note">Tu ne paies que la différence. Dès que c’est payé, j’installe Pilote tout seul : rien à recopier.</p>` : ''}</div>`;
-	else pilote = `<div class="panneau"><h2>Pilote</h2><p class="sous">Allumé, je prends les deux décisions à ta place : ${E.voix_gratuite ? 'je fabrique la voix gratuite et je publie à son créneau' : 'je paie la voix et je publie à son créneau, sans jamais dépasser ton plafond'}. Une vidéo ne part jamais sans l’accord du contrôleur. Chaque jour, je prépare la veille les vidéos du lendemain de ton programme, une à la fois, pour qu’elles soient prêtes à l’heure sans user ton abonnement d’IA d’un coup.</p>
+	else pilote = `<div class="panneau"><h2>Pilote</h2><p class="sous">Allumé, je prends les deux décisions à ta place : ${E.voix_gratuite ? 'je fabrique la voix gratuite et je publie à son créneau' : 'je paie la voix et je publie à son créneau, sans jamais dépasser ton plafond'}. Une vidéo ne part jamais sans l’accord du contrôleur. Je fais seulement les vidéos du jour (si elles sont en retard) et celles du lendemain, jamais plus loin. Une seule à la fois : je ne commence la suivante que quand la précédente est montée et vérifiée.</p>
 		<label class="bascule">Pilote ${p.actif ? 'en marche' : 'arrêté'}<input type="checkbox" ${p.actif ? 'checked' : ''} onchange="this.checked?(this.checked=false,A.basculerPilote()):A.basculerPilote()"></label>
 		${choixVoixPilote()}
 		<div class="formulaire" style="grid-template-columns:1fr 1fr">${E.voix_gratuite ? '' : `<label class="ch">Plafond de voix par mois (€) <small class="note">conseillé : ${h(euros(conseilPlafond()))}</small><input class="champ" inputmode="decimal" data-g="pl_plafond" value="${h(val('pl_plafond', p.plafond_mois || conseilPlafond()))}"></label>`}<label class="ch">Je prépare les vidéos du lendemain dès<input class="champ" data-g="pl_heure" value="${h(val('pl_heure', p.heure || '7h00'))}"></label></div>
@@ -3903,7 +3920,7 @@ const reseauxFr = (R) => listeFr(R.map((a) => nomReseau(a.platform === 'tiktok_b
 function resumePilote(plafond, heure) {
 	const c = chiffresPilote(plafond), court = !E.voix_gratuite && c.joursPlafond < 30;
 	let s = `<div class="resume-pilote${court ? ' attention' : ''}" id="pl_resume">`;
-	s += `<span>Chaque jour dès <b>${h(heure || '7h00')}</b>, je prépare <b>${c.n === 1 ? 'la vidéo' : `les ${c.n} vidéos`} du lendemain</b>, une à la fois : je trouve l’idée, j’écris, ${E.voix_gratuite ? 'je fabrique la voix gratuite' : 'je paie la voix'}, je monte et je vérifie.</span>`;
+	s += `<span>Chaque jour dès <b>${h(heure || '7h00')}</b>, je prépare <b>${c.n === 1 ? 'la vidéo' : `les ${c.n} vidéos`} du lendemain</b>, une à la fois : je trouve l’idée, j’écris, ${E.voix_gratuite ? 'je fabrique la voix gratuite' : 'je paie la voix'}, je monte et je vérifie, puis je passe à la suivante. Une vidéo du jour en retard passe d’abord ; les autres jours attendent leur veille.</span>`;
 	s += c.reseaux.length ? `<span>Elles partent à <b>${h(heuresFr(c.heures)) || 'tes heures'}</b> sur <b>${h(reseauxFr(c.reseaux))}</b>.</span>`
 		: `<span>Elles sont prêtes à <b>${h(heuresFr(c.heures)) || 'tes heures'}</b>. Tes réseaux ne sont pas reliés : <b>c’est toi qui publies</b>${previent() ? ', je te préviens 10 minutes avant, avec la vidéo' : ' : elles t’attendent ici, et dans « À publier » sur ton téléphone'}.</span>`;
 	if (E.voix_gratuite) { const sec = dureeRetenue()[3], modal = besoinChoixModalPilote() && (typeof G.pilote_modal === 'boolean' ? G.pilote_modal : E.pilote?.modal === true), t = modal ? tempsModal(sec) : tempsVoix(sec);

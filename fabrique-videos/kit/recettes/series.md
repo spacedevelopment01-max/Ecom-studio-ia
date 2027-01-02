@@ -22,17 +22,20 @@ conversation SMS qui dure, une enquête, une vie extraordinaire, un mystère, un
 
 ## À la main (demande `nouvelle_video` avec `parties` = N)
 
-1. `nouvelle_video` {…, parties} : vérifie les faits, crée la série et la vidéo de la partie 1 (`serie` = {id, partie: 1,
-   total: N}, titre de la série). Écris **toute l'histoire** d'abord, coupée en N parties, puis les 3 accroches de la série
-   (`accroches` de la partie 1, recopiées dans `series.<sid>.accroches`), et pour l'accroche que tu conseilles le texte de
-   **toutes** les parties (`series.<sid>.parties`). Crée ensuite les vidéos 2 à N (même catégorie, même style, même durée,
-   `serie` rempli dès la création avec `etat.py video` : chacune se range après la précédente ; titre « <titre> (partie
-   k/N) »), et pour chacune fais le travail d'écriture (story-board `texte`, `faits`, ses propres 10 accroches jugées dans `accroches.json` (`recettes/accroche.md` : un spectateur peut tomber d'abord
-   sur la partie 3, son début doit l'accrocher seul) et une seule accroche montrée, la mieux notée : `texte.txt`, `texte_joue.txt`, `outils/ecriture.py`, `prix_voix`). Toutes les parties arrivent sur
-   la case « Écrite » : chaque voix attend son « Je paie la voix », comme d'habitude. Dans la réponse, dis que les N parties
-   sont écrites.
-2. `choisir_accroche` sur la partie 1 : réécris la partie 1 pour cette accroche (les autres parties ne changent pas, sauf si
-   la nouvelle accroche les contredit : alors réécris-les aussi et recalcule leurs prix).
+1. `nouvelle_video` {…, parties} : vérifie les faits, crée la série et **la vidéo de la partie 1 seulement** (`serie` = {id,
+   partie: 1, total: N}, titre de la série). Écris **toute l'histoire** d'abord, coupée en N parties : le texte de chaque partie
+   va dans `series.<sid>.parties`, puis fais les 3 accroches de la série (`accroches` de la partie 1, recopiées dans
+   `series.<sid>.accroches`) et le travail d'écriture de la partie 1. **Ne crée jamais les vidéos des parties 2 à N** (`etat.py`
+   les refuse) : Clap crée lui-même une demande par suite, et la lance quand la partie d'avant est montée et vérifiée, la
+   veille de sa sortie. Dans la réponse, dis que toute l'histoire est écrite et que chaque suite se fera la veille de sa sortie.
+   **Une suite** arrive en `nouvelle_video` avec `serie` = {id, partie: k, total} (`source` = "serie", ou `plan` venu du
+   programme) : crée la vidéo de la partie k (même catégorie, même style, même durée, `serie` rempli dès la création ; titre
+   « <titre> (partie k/N) »), reprends son texte dans `series.<sid>.parties`, et fais son travail d'écriture (story-board
+   `texte`, `faits`, ses propres 10 accroches jugées dans `accroches.json` (`recettes/accroche.md` : un spectateur peut tomber
+   d'abord sur la partie 3, son début doit l'accrocher seul) et une seule accroche montrée, la mieux notée : `texte.txt`,
+   `texte_joue.txt`, `outils/ecriture.py`, `prix_voix`).
+2. `choisir_accroche` sur la partie 1 : réécris la partie 1 pour cette accroche (les textes de `series.<sid>.parties` ne
+   changent pas, sauf si la nouvelle accroche les contredit : alors corrige-les aussi).
 3. Ensuite chaque partie suit le chemin normal. **Même voix, même musique, mêmes personnages et même décor** d'une partie
    à l'autre (reprends les dessins et `config.json` de la partie 1 dans `plans.tsx`).
 

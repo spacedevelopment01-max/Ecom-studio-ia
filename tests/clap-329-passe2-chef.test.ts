@@ -274,7 +274,7 @@ function atelier({ chef: c0 = {}, file = [] as any[], montees = [] as string[], 
   const b = entre(S, "async function boucleChef()", "// ——— les demandes que le serveur fait lui-même");
   const noms = ["Date", "chef", "pause", "liste", "realignerVoix", "reprendreAbandonnees", "reprendreVoixCoupees", "chargerAuto", "journal", "lancerCourt", "path", "RACINE", "AUTO", "majEnCours", "licenceOk", "recettesPretes",
     "LIC", "RECETTES", "moteurPret", "moteur", "aControler", "attendentLeMoteur", "lancerReparation", "reprendreApresMoteur", "POSTES_MAX", "enAttente", "sansClaude", "peutDemarrer", "lancerDemande", "connecte", "reparerClaude",
-    "ouvrirPoste", "controler", "noterBlocage", "ATTENTE_CONTROLE_MAX", "outilClaude", "renouvelerOutil"];
+    "ouvrirPoste", "controler", "noterBlocage", "ATTENTE_CONTROLE_MAX", "outilClaude", "renouvelerOutil", "ordre"];
   const boucle = new Function(...noms, b + "\nreturn boucleChef;")(
     Horloge, chef, pause, () => ({ comptes: [] }), () => {}, () => {}, () => {}, async () => {}, () => {}, async () => {}, path, "/r", null, () => false, () => true, () => true,
     { sceauManquant: () => false, verifier: async () => {} }, { etat: () => "ouvertes" }, () => true, { travail: null, echecA: 0 },
@@ -287,7 +287,9 @@ function atelier({ chef: c0 = {}, file = [] as any[], montees = [] as string[], 
     async () => { appels.push("connecte"); return !!compteRepond(); }, async () => false,
     (cle: string) => { const p = { cle, travail: {}, jusqua: Infinity, apres: () => {} }; chef.postes.set(cle, p); return p; },
     async (k: any, poste: any) => { lances.push(`controle:${k.v.id}`); poste.jusqua = t + 5 * 60000; poste.apres = () => { montees.splice(montees.indexOf(k.v.id), 1); }; },
-    () => {}, 10 * 60000, outil, () => { appels.push("outil"); renouveler?.(chef, appels); });
+    () => {}, 10 * 60000, outil, () => { appels.push("outil"); renouveler?.(chef, appels); },
+    // 3.37 : l'ordre du travail (app/ordre.mjs) a ses essais à lui, tests/clap-337-*.test.ts ; ici il laisse tout passer
+    { photo: () => ({ tete: null, toi: new Map(), marche: [] }), veiller: () => null, prochaine: (L: any[]) => L[0] || null, peutControler: () => true });
   return { boucle, lances, appels, chef };
 }
 

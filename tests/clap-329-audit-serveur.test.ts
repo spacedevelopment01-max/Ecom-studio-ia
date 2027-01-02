@@ -317,7 +317,10 @@ describe("Clap 3.29 : la page ne reste plus muette", () => {
     // l'ordre : la mise à jour avant la licence, avant le compte, avant la pause
     expect(run({ chef: { connecte: false, pause_jusqua: demain }, maj: { travail: { statut: "en_cours" } }, recettes: "fermees" })).toContain("se met à jour");
     expect(run({ chef: { connecte: false, pause_jusqua: demain } })).toContain("relié");
-    expect(entre(PAGE, "function travail(v) {", "function attenteControle(k) {")).toContain("return raisonAttente() || 'Je m’y mets…';");
+    expect(entre(PAGE, "function travail(v) {", "function attenteControle(k) {")).toContain("return pourquoiAttend(d) || 'Je m’y mets…';");
+    // 3.37 : puis ce qui la retient elle (la veille de sa sortie, la vidéo à finir) ; une vidéo plus lointaine ne parle que de sa veille
+    const pourquoi = (r: any, raison: string | null) => new Function("E", "retenueTxt", "raisonAttente", entre(PAGE, "const pourquoiAttend = ", "function travail(v) {") + "\nreturn pourquoiAttend;")({ attentes: { d: r } }, (x: any) => (x ? "retenue : " + x.quoi : null), () => raison)({ id: "d" });
+    expect([pourquoi({ quoi: "veille" }, "pause"), pourquoi({ quoi: "finir" }, "pause"), pourquoi({ quoi: "finir" }, null), pourquoi(undefined, null)]).toEqual(["retenue : veille", "pause", "retenue : finir", null]);
   });
   it("la carte d'une vidéo montée dit aussi la mise à jour, la licence à vérifier et le fichier de Clap manquant", () => {
     const i = PAGE.indexOf("function attenteControle(k)");

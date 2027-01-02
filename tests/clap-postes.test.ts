@@ -13,7 +13,7 @@ describe("le chef d'orchestre a 3 postes", () => {
   const s = lire("app/serveur.mjs");
   it("3 demandes au plus, jamais deux sur la même vidéo, jamais deux paiements, la chaîne entière travaille seule", () => {
     expect(s).toMatch(/const POSTES_MAX = postesPourCetOrdinateur\(\);/);   // 3.04 : 1, 2 ou 3 selon l'ordinateur
-    const f = s.slice(s.indexOf("function peutDemarrer(d)"), s.indexOf("async function boucleChef()"));
+    const f = s.slice(s.indexOf("function peutDemarrer(d, photo = ordre.photo())"), s.indexOf("async function boucleChef()"));
     expect(f).toMatch(/x\.cle === p\.cle/);
     expect(f).toMatch(/meme && \(p\.chaine \|\| x\.chaine\)/);
     expect(f).toMatch(/p\.argent && x\.argent/);

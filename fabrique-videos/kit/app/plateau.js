@@ -71,7 +71,7 @@ function clapReprendre(e, id, nouvel, quand) {
 	var a = (e.demandes || []).filter(function (x) { return x.id === id; })[0];
 	if (!a || a.statut !== 'arretee' || typeof a.reprise === 'string') return {erreur: 'Ce travail n’est plus arrêté.'};
 	if (a.video && clapDemandesVideo(e, a.video).length) return {erreur: 'Clap travaille déjà sur cette vidéo.'};
-	var d = {}, sans = ['id', 'statut', 'quand', 'reponse', 'arretee', 'relance', 'relancee', 'reprise', 'avancement', 'reprises_auto', 'lancements', 'deconnexions'];
+	var d = {}, sans = ['id', 'statut', 'quand', 'reponse', 'arretee', 'relance', 'relancee', 'reprise', 'avancement', 'reprises_auto', 'lancements', 'lancee', 'deconnexions'];
 	Object.keys(a).forEach(function (k) { if (sans.indexOf(k) < 0) d[k] = a[k]; });
 	d.id = nouvel; d.statut = 'en_attente'; d.quand = quand; d.reprise_de = a.id;
 	a.reprise = nouvel; e.demandes.push(d);

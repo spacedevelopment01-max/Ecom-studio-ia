@@ -262,6 +262,11 @@ def _main():
         if a[1] not in e['videos'] and not comptes.id_valide(a[1]):
             print(f'Rien n’est écrit : « {a[1]} » ne peut pas servir de nom de dossier (lettres minuscules sans accent, chiffres, tirets, '
                   '60 signes au plus, jamais con, nul, aux, prn, com1… que Windows refuse). Choisis un autre id court, ex. cochon-falaise.'); sys.exit(2)
+        # 3.37 : une demande nouvelle_video fait une seule vidéo. Une série demandée en N parties les créait toutes d'un coup, et Clap en
+        # commençait plusieurs avant d'en finir une : les suites ont maintenant chacune leur demande, créée par le serveur
+        if d0 and a[1] not in e['videos'] and d0.get('video') and d0['video'] in e['videos'] and d0['video'] != a[1]:
+            print(f'Rien n’est écrit : cette demande fait déjà la vidéo « {d0["video"]} », une seule par demande. Pour une série, écris le texte de '
+                  'toutes les parties dans series.<id>.parties (recettes/series.md) : Clap crée lui-même la demande de chaque suite.'); sys.exit(2)
         # 3.33 : une vidéo du programme garde l'heure de sa case d'aujourd'hui, pas celle de la demande : la case a pu être déplacée
         # (par le client, ou pour laisser passer une vidéo finie) entre la demande et l'écriture
         if isinstance(nouveau, dict) and 'publier' in nouveau and case.get('faite') in (None, '', a[1]) and case.get('jour') and case.get('heure'):

@@ -101,7 +101,7 @@ describe("Clap 3.29 (3e relecture) : le vrai Pilote, sur des états fabriqués",
     const journal: string[] = [];
     const f = new Function("liste", "lire", "P", "controleOk", "voixPayee", "ctx", "moteurPret", "lancerReparation", "json", "path", "dossier", "modifier", "nouvelId", "journal", "executer", corps + "\nreturn decisionsPilote;");
     let n = 0;
-    const d = f(() => ({ comptes: [{ id: "c" }] }), () => e, P, () => false, () => !!o.voixPayee, { style3dImpossible: () => false }, () => true, () => {}, () => [], path, () => "/x",
+    const d = f(() => ({ comptes: [{ id: "c" }] }), () => e, P, () => false, () => !!o.voixPayee, { style3dImpossible: () => false, ordre: { rangJour: () => 3, jourVideo: () => null, peutContinuer: () => o.peutContinuer !== false } }, () => true, () => {}, () => [], path, () => "/x",
       (_c: string, g: any) => g(e), () => "n" + ++n, (...a: any[]) => journal.push(a.join(" ")), () => ({}));
     d();
     return (e.demandes || []).filter((x: any) => x.type === "payer_voix" && x.statut === "en_attente");
@@ -109,6 +109,9 @@ describe("Clap 3.29 (3e relecture) : le vrai Pilote, sur des états fabriqués",
   const etat = (v: any, demandes: any[] = []) => ({ pilote: { actif: true, plafond_mois: 20 }, ordre_videos: ["a"], videos: { a: { id: "a", texte: [1], accroches: [{}], ...v } }, demandes });
   it("un prix normal (écrit par Claude à la fin de l'écriture) : Pilote paie, comme avant", () => {
     expect(pilote(etat({ prix_voix: 0.2 }))).toHaveLength(1);
+  });
+  it("3.37 : une vidéo d'un jour lointain, ou une autre pas finie (app/ordre.mjs) : Pilote ne lance pas sa voix", () => {
+    expect(pilote(etat({ prix_voix: 0.2 }), { peutContinuer: false })).toHaveLength(0);
   });
   it("un prix de secours : la carte attend le client", () => {
     expect(pilote(etat({ prix_voix: 0.2, prix_secours: true }))).toHaveLength(0);

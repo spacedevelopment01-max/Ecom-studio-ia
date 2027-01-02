@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Pilote (Clap Pilote) : appelé par outils/attendre.py pour chaque compte, toutes les minutes. Quand l'interrupteur Pilote est
-allumé : chaque jour, à partir de l'heure choisie, il prépare les vidéos du LENDEMAIN du programme (une demande « nouvelle_video »
-par vidéo prévue), une à la fois : la suivante part quand la précédente est écrite, pour user le forfait d'IA doucement ;
-seulement celles du lendemain (ni celles du jour pas encore faites, ni un jour manqué) ; le programme est prolongé d'un mois quand il en reste
-moins de 4 jours. Les deux décisions (payer la voix, publier) sont prises ensuite par le serveur (app/auto.mjs), dans le
+allumé : il prépare d'abord les vidéos d'AUJOURD'HUI pas encore faites (en retard, tout de suite), puis, à partir de l'heure choisie,
+celles du LENDEMAIN (une demande « nouvelle_video » par vidéo prévue), une à la fois : le serveur ne commence la suivante que quand
+la précédente est complètement finie (app/ordre.mjs) ; jamais celles d'un autre jour ; le programme est prolongé d'un mois quand il en
+reste moins de 4 jours. Les deux décisions (payer la voix, publier) sont prises ensuite par le serveur (app/auto.mjs), dans le
 plafond du mois que l'utilisateur a fixé par écrit."""
 import datetime, time, random, string
 
@@ -31,13 +31,25 @@ def pilote(c, e):
     fin = max(int(x.get('jour', 0)) for x in e['plan'])
     if fin - jour < 4 and not any(d.get('type') == 'prolonger_programme' and (d.get('statut') in ('en_attente', 'en_cours') or int(d.get('de') or 0) == fin + 1) for d in D_):
         nouvelle_demande(e, c, type='prolonger_programme', de=fin + 1, a=fin + 30, par_jour=int((e.get('horaires') or {}).get('par_jour') or 1)); change = True
-    # 2. la règle du propriétaire (3 décembre 2026) : « il doit préparer la veille toutes les vidéos du lendemain et pas les
-    # autres ». À partir de l'heure choisie, Pilote prépare les vidéos de DEMAIN, et seulement elles : jamais celles du jour pas
-    # encore faites, jamais de rattrapage d'un jour manqué (leur case reste à l'utilisateur : la tourner, la remplacer, la retirer)
-    jours = [(jour + 1, False)] if (maintenant.hour, maintenant.minute) >= (h, m) else []
-    # 3. une vidéo à la fois : la suivante n'est lancée que quand la précédente est écrite, pour que le forfait d'IA s'use
-    # doucement au fil de la journée, jamais tout d'un coup
-    if any(d.get('type') == 'nouvelle_video' and d.get('source') == 'pilote' and d.get('statut') in ('en_attente', 'en_cours') for d in D_):
+    def jour_de(d):
+        i = d.get('plan'); P = e['plan']
+        x = P[i] if isinstance(i, int) and 0 <= i < len(P) else d
+        try: return int(x.get('jour'))
+        except (TypeError, ValueError): return None
+    # 2. une demande de Pilote restée en attente (ordinateur éteint) dont le jour est passé : elle n'a plus lieu d'être. Une vidéo
+    # déjà commencée, elle, se termine (« lancements »)
+    for d in D_:
+        if d.get('type') == 'nouvelle_video' and d.get('source') == 'pilote' and d.get('statut') == 'en_attente' and not d.get('lancements'):
+            j = jour_de(d)
+            if j is not None and j < jour: d['statut'] = 'annulee'; change = True
+    # 3. la règle du propriétaire (2 janvier 2027) : « seulement les vidéos du jour ou du lendemain au plus tard, jamais les autres
+    # avant ». Celles d'aujourd'hui pas encore faites sont en retard : tout de suite. Celles de DEMAIN : à partir de l'heure choisie.
+    # Jamais un jour passé (sa case reste à l'utilisateur : la tourner, la remplacer, la retirer), jamais un jour plus loin.
+    jours = [(jour, False)] + ([(jour + 1, False)] if (maintenant.hour, maintenant.minute) >= (h, m) else [])
+    # 4. « tant qu'une vidéo n'est pas complètement finie, il n'en attaque pas d'autre » : une seule demande d'avance, que le serveur
+    # ne lance que quand la vidéo d'avant est montée et validée (app/ordre.mjs)
+    if any(d.get('type') == 'nouvelle_video' and d.get('source') == 'pilote' and d.get('statut') in ('en_attente', 'en_cours')
+           and (d.get('statut') == 'en_cours' or d.get('lancements') or (jour_de(d) or 0) <= jour + 1) for d in D_):
         return change
     for j, rattrapage in jours:
         for i, x in a_faire(j):

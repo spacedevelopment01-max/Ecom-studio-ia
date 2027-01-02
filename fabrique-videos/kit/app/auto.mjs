@@ -372,10 +372,14 @@ export function installer(ctx) {
 	function decisionsPilote() {
 		for (const cpt of liste().comptes) {
 			const e = lire(cpt.id); if (!e.pilote?.actif) continue;
-			for (const id of e.ordre_videos || []) {
+			// 3.37 : dans l'ordre des jours (aujourd'hui en retard, puis demain). Avant, Pilote lançait la voix de toute vidéo écrite, quel que
+			// soit son jour et même si une autre n'était pas finie : des vidéos prévues bien plus tard se fabriquaient d'abord.
+			const rang = (id) => (e.videos?.[id] ? ctx.ordre.rangJour(e, ctx.ordre.jourVideo(e, e.videos[id])) : 9);
+			for (const id of [...(e.ordre_videos || [])].sort((a, b) => rang(a) - rang(b))) {
 				const v = e.videos?.[id]; if (!v) continue;
 				const a = P.clapAToi(e, v, controleOk(cpt.id, v));
 				if (a === 'payer') {
+					if (!ctx.ordre.peutContinuer(cpt.id, v)) continue;
 					// un paiement qui a échoué ne se relance jamais tout seul : la carte attend l'utilisateur
 					const derniere = (e.demandes || []).filter((d) => d.type === 'payer_voix' && d.video === id).pop();
 					// ni une voix qu'il a arrêtée lui-même : Pilote ne la relance pas derrière lui

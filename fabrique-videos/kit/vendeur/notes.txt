@@ -205,3 +205,10 @@ Si tu viens d’une version plus ancienne que la 3.31 : les photos de profil et 
 • Des histoires de couple, de famille ou d’émotion, jouées la nuit par des personnages tout blancs, avec de grands sous-titres blancs mot par mot.
 • 16 lieux (chambre, cuisine, voiture, café, rue…), plus de 30 gestes, et des images fortes : un mur qui monte entre deux personnes, un fil rouge qui casse, un nuage qui pleut sur une seule.
 • Clap fait tout lui-même, gratuitement, sur n’importe quel ordinateur.
+
+3.37 — Clap travaille dans le bon ordre. Rien à réinstaller : un seul clic suffit.
+• Clap fait d’abord les vidéos du jour si elles sont en retard, puis celles du lendemain. Jamais celles des jours suivants avant.
+• Une vidéo commencée est terminée (texte, voix, montage, vérification) avant que Clap en commence une autre.
+• Dans ta grille, une vidéo plus lointaine se garde d’un clic : Clap s’y met tout seul la veille de sa sortie.
+• Une histoire en plusieurs parties se fait partie par partie, chacune la veille de sa sortie.
+• Quand une vidéo attend, la carte te dit pourquoi.

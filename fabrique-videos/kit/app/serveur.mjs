@@ -22,6 +22,7 @@ import {contexte, AVEC_PIXABAY} from './contexte.mjs';
 import * as ACCES from './acces.mjs';
 import {creerPartout, identiteProprio, lienSuite, suiteSure} from './partout.mjs';
 import {tenirOutil, TROP_VIEUX} from './outil-claude.mjs';
+import {installerOrdre} from './ordre.mjs';
 const ICI = path.dirname(fileURLToPath(import.meta.url));
 const RACINE = path.resolve(ICI, '..');
 const D = path.join(RACINE, 'donnees');
@@ -691,7 +692,7 @@ export function ideeAccroche(e, d, voixFaite) {
 }
 /** la même demande déjà envoyée il y a moins de 20 s et pas encore finie (un double clic, deux onglets) */
 export function doublon(e, d, maintenant = Date.now()) {
-	const cle = (x) => JSON.stringify(Object.keys(x).filter((k) => !['id', 'statut', 'quand', 'reponse', 'compte', 'avancement', 'lancements', 'reprises_auto', 'deconnexions', 'relance', 'direct', 'modal'].includes(k)).sort().map((k) => [k, x[k]]));
+	const cle = (x) => JSON.stringify(Object.keys(x).filter((k) => !['id', 'statut', 'quand', 'reponse', 'compte', 'avancement', 'lancements', 'lancee', 'reprises_auto', 'deconnexions', 'relance', 'direct', 'modal'].includes(k)).sort().map((k) => [k, x[k]]));
 	const k = cle(d);
 	return (e?.demandes || []).find((x) => ['en_attente', 'en_cours', 'attente_moteur'].includes(x.statut) && maintenant - Date.parse(x.quand || 0) < 20000 && cle(x) === k) || null;
 }
@@ -914,7 +915,7 @@ async function traiter(d, poste) {
 	}
 	// 2.94 : annulée ou supprimée pendant la vérification du moteur (la carte montrait encore « Annuler ») : rien n'est lancé, rien n'est payé
 	let encore = false, lancements = 1;
-	modifier(d.compte, (e) => { const x = e.demandes.find((y) => y.id === d.id); if (x && (x.statut === 'en_attente' || x.statut === 'en_cours')) { x.statut = 'en_cours'; lancements = x.lancements = (x.lancements || 0) + 1; encore = true; } });
+	modifier(d.compte, (e) => { const x = e.demandes.find((y) => y.id === d.id); if (x && (x.statut === 'en_attente' || x.statut === 'en_cours')) { x.statut = 'en_cours'; x.lancee = new Date().toISOString(); lancements = x.lancements = (x.lancements || 0) + 1; encore = true; } });
 	if (!encore) { journal('demande annulée avant le travail : rien de lancé', d.compte, d.id, d.type); fermer(); return; }
 	// 3.29 (troisième relecture) : un style en 3D que cet ordinateur ne sait pas monter n'était refusé qu'à la porte de la page : une
 	// vidéo du programme de Pilote était écrite, puis échouait au montage. Refusé ici aussi, avant tout travail, d'où que vienne la demande.
@@ -948,6 +949,7 @@ ${contexteDemande(d, styleD)}${lancements > 1 && !d.reprise_de ? DEJA_COMMENCEE 
 	if ((lire(d.compte).demandes || []).find((z) => z.id === d.id)?.statut === 'faite') noterDuree(cleDuree(d), (Date.now() - debut) / 1000, tailleTravail(d));
 	if (poste.avVoix) noterVoixCreee(poste, json(poste.avVoix, null));
 	poserCreneaux(d.compte, debut);
+	if (d.type === 'nouvelle_video' && Number(d.parties) > 1) { try { modifier(d.compte, (e) => { suitesDeSerie(e, d.id); }); } catch (x) { journal('suite de la série :', d.compte, String(x?.message || x)); } }
 	if (['prolonger_programme', 'refaire_programme', 'ajuster_horaires', 'horaires', 'message', 'bilan_stats', 'resultats'].includes(d.type)) { try { modifier(d.compte, (e) => { casesUniques(e); }); } catch {} }
 	if (['troupe_voix', 'voix_gratuites', 'dessiner_voix', 'tourner_chaine'].includes(d.type)) { try { realignerVoix(d.compte); } catch {} }   // 3.04
 	modifier(d.compte, (e) => { const y = e.demandes.find((z) => z.id === d.id); if (!y || !(y.statut === 'en_cours' || y.statut === 'en_attente')) return;
@@ -1741,6 +1743,30 @@ async function controler({c, v, s, partiel}, poste) {
 		maj({statut: 'a_refaire'});   // jamais « en cours » pour toujours ; le plafond des passages arrête une erreur qui revient
 	} finally { chef.postes.delete(poste.cle); }
 }
+/** 3.37 : une série demandée à la main (« Une série en N parties »). Avant, la même demande écrivait les N parties d'un coup, et Pilote les
+ *  fabriquait toutes aussitôt, pour des jours lointains. Maintenant elle écrit l'histoire entière et la partie 1 ; chaque suite a sa
+ *  demande, qui part quand la partie d'avant est finie, la veille de sa sortie (app/ordre.mjs). */
+function suitesDeSerie(e, id) {
+	const d = (e.demandes || []).find((x) => x.id === id); if (!d || d.statut !== 'faite') return 0;
+	const v = e.videos?.[d.video]; if (!v?.serie?.id || Number(v.serie.partie) !== 1) return 0;
+	const s = e.series?.[v.serie.id] || {}, total = Math.min(5, Number(v.serie.total) || Number(d.parties) || 0); let n = 0;
+	for (let k = 2; k <= total; k++) {
+		const meme = (x) => x?.serie?.id === v.serie.id && Number(x.serie.partie) === k;
+		if (Object.values(e.videos || {}).some(meme) || (e.plan || []).some((x) => meme(x) && !x.supprimee) || (e.demandes || []).some((x) => x.type === 'nouvelle_video' && meme(x))) continue;
+		const titre = String(s.titre || v.titre || 'La suite').replace(/\s*\(partie \d+\/\d+\)\s*$/i, '');
+		e.demandes.push({type: 'nouvelle_video', sujet: `${titre} (partie ${k}/${total})`, serie: {id: v.serie.id, partie: k, total}, ...(v.categorie ? {categorie: v.categorie} : {}), ...(v.style ? {style: v.style} : {}), ...(v.duree ? {duree: v.duree} : {}),
+			source: 'serie', id: nouvelId(), statut: 'en_attente', quand: new Date().toISOString(), compte: d.compte}); n++;
+	}
+	return n;
+}
+/** la partie d'avant a été supprimée ou annulée par le client : les suites qui l'attendaient n'ont plus lieu d'être */
+function annulerSuitesOrphelines(e) {
+	for (let encore = true; encore;) { encore = false;
+		for (const d of e.demandes || []) { if (d.type !== 'nouvelle_video' || d.source !== 'serie' || d.statut !== 'en_attente' || !d.serie?.id) continue;
+			const avant = (x) => x?.serie?.id === d.serie.id && Number(x.serie.partie) === Number(d.serie.partie) - 1;
+			if (Object.values(e.videos || {}).some(avant) || (e.demandes || []).some((x) => x.type === 'nouvelle_video' && avant(x) && !['annulee', 'faite'].includes(x.statut))) continue;
+			d.statut = 'annulee'; encore = true; } }
+}
 /** ce qu'une demande occupe : sa vidéo, sa nouvelle vidéo, ou toute la chaîne ; et l'argent pour un paiement */
 function placeDe(d) {
 	const c = d.compte;
@@ -1758,9 +1784,11 @@ function attendTroupe(d) {
 	if (e.videos?.[d.video]?.voix_video) return false;
 	return (e.demandes || []).some((x) => x.type === 'troupe_voix' && ['en_attente', 'en_cours'].includes(x.statut));
 }
+/** 3.37 : seulement les vidéos du jour et du lendemain, et une vidéo finie avant d'en commencer une autre (app/ordre.mjs) */
+const ordre = installerOrdre({P, lire, liste, controleOk, jourAujourdhui: (e) => jourAujourdhui(e), creneauDe, postes: () => chef.postes.values()});
 /** cette demande peut-elle démarrer à côté de celles qui tournent ? */
-function peutDemarrer(d) {
-	if (attendVoixGratuite(d) || attendTroupe(d)) return false;
+function peutDemarrer(d, photo = ordre.photo()) {
+	if (attendVoixGratuite(d) || attendTroupe(d) || ordre.retient(d, photo)) return false;
 	const p = placeDe(d);
 	for (const x of chef.postes.values()) {
 		if (x.travail?.id === d.id || x.cle === p.cle) return false;
@@ -1893,11 +1921,15 @@ async function boucleChef() {
 			// 3.29 : à la reprise, le modèle choisi par le client dans son compte Claude est réessayé (ses crédits ont pu revenir)
 			if (chef.pauseJusqua) { if (Date.now() < new Date(chef.pauseJusqua).getTime()) { await pause(15000); continue; } journal(chef.pausePanne ? 'Claude ne répondait pas : reprise' : 'limite du forfait Claude : reprise'); chef.pauseJusqua = null; chef.pauseCredits = false; chef.pausePanne = false; chef.modele = null; chef.modeleRefuse = false; }
 			if (chef.postes.size >= POSTES_MAX) { await pause(1000); continue; }
+			// 3.37 : la photo du moment (quelle vidéo finir d'abord). Une vidéo qui n'avance plus alors que Clap est libre est mise de
+			// côté au bout d'un quart d'heure : jamais toutes les chaînes arrêtées derrière elle
+			const photo = ordre.photo();
+			{ const calee = ordre.veiller(chef.postes.size === 0 && moteurPret(), photo); if (calee) journal('une vidéo n’avançait plus : mise de côté, les suivantes continuent', calee.compte, calee.video || calee.demande || ''); }
 			// le contrôleur fait des images : il attend un moteur prêt, et ne relit jamais une vidéo sur laquelle on travaille
 			const lancerControle = () => {
 				const k = moteurPret() ? aControler() : null;
 				const cleK = k ? `${k.c}/video/${k.v.id}` : null;
-				if (!k || chef.postes.has(cleK) || [...chef.postes.values()].some((x) => x.travail?.compte === k.c && x.chaine)) return false;
+				if (!k || chef.postes.has(cleK) || !ordre.peutControler(k.c, k.v.id) || [...chef.postes.values()].some((x) => x.travail?.compte === k.c && x.chaine)) return false;
 				const poste = ouvrirPoste(cleK, {id: 'controle', type: 'controle', compte: k.c, video: k.v.id}, 'contrôle la vidéo');
 				controler(k, poste).catch((e) => { journal('contrôle :', String(e)); noterBlocage(e); chef.postes.delete(cleK); });
 				chef.controleAttend = 0; return true;
@@ -1909,7 +1941,7 @@ async function boucleChef() {
 			if (Date.now() - (chef.controleVu || 0) > 30000) { chef.controleVu = Date.now(); let k0 = null; try { k0 = moteurPret() ? aControler() : null; } catch (e) { journal('contrôle, tour :', String(e).slice(0, 200)); }
 				if (!k0) chef.controleAttend = 0; else if (!chef.controleAttend) chef.controleAttend = Date.now(); }
 			if (chef.controleAttend && Date.now() - chef.controleAttend > ATTENTE_CONTROLE_MAX && lancerControle()) { journal('contrôle : une vidéo montée attendait depuis plus de 10 minutes, elle passe avant la demande suivante'); await pause(400); continue; }
-			const d = enAttente().find(peutDemarrer);
+			const d = ordre.prochaine(enAttente().filter((x) => peutDemarrer(x, photo)));
 			if (d) { lancerDemande(d); await pause(400); continue; }
 			if (lancerControle()) { await pause(400); continue; }
 			await pause(1500);
@@ -2221,7 +2253,7 @@ const EXECUTEES = {
 			if (!(e.plan || []).length && !e.demandes.some((x) => x.type === 'prolonger_programme' && P.clapPendante(x)))
 				e.demandes.push({type: 'prolonger_programme', par_jour: 1, id: nouvelId(), statut: 'en_attente', quand: new Date().toISOString(), compte: c, source: 'tourner_chaine'});
 			const reste = (ba.premieres || []).length - P3.length;
-			return `« ${nom} » entre sur le plateau : ${P3.length > 1 ? `tes ${P3.length} premières vidéos sont` : 'ta première vidéo est'} en tournage.${reste > 0 ? ` ${reste > 1 ? 'Les deux autres idées t’attendent' : 'L’autre idée t’attend'} dans tes idées, pour plus tard.` : ''}`;
+			return `« ${nom} » entre sur le plateau : ta première vidéo est en tournage.${P3.length > 1 ? ` ${P3.length > 2 ? `Les ${P3.length - 1} suivantes arrivent` : 'La suivante arrive'} après elle, chacune la veille de sa sortie.` : ''}${reste > 0 ? ` ${reste > 1 ? 'Les deux autres idées t’attendent' : 'L’autre idée t’attend'} dans tes idées, pour plus tard.` : ''}`;
 		});
 		const l = liste(), x = l.comptes.find((y) => y.id === c); if (x && nom) { x.nom = nom; ecrireJson(path.join(D, 'comptes.json'), l); }
 		return r;
@@ -2407,6 +2439,12 @@ const routes = {
 		// (quatrième relecture) la page le sait aussi : une traduction venue d'une autre chaîne ne se voit pas dans ses demandes, et
 		// la page offrait « Calculer le prix » que Clap refusait
 		e.ecriture_en_route = ecritureEnRoute(c);
+		// 3.37 : ce qui retient chaque demande (la veille de sa sortie, ou la vidéo à finir d'abord), et les vidéos écrites trop tôt
+		try { const photo = ordre.photo(), nomC = (id) => { const x = liste().comptes.find((y) => y.id === id); return x ? nomDe(x, lire(id)) : null; };
+			e.attentes = {};
+			for (const d of e.demandes || []) if (d.statut === 'en_attente') { const r = ordre.attente({...d, compte: c}, photo, e); if (r) e.attentes[d.id] = {...r, ...(r.compte && r.compte !== c ? {chaine: nomC(r.compte)} : {})}; }
+			for (const v of Object.values(e.videos || {})) if (v && !v.publiee && !v.diffusion && !P.clapMontee(v) && ordre.loin(e, ordre.jourVideo(e, v))) v.pour_la_veille = ordre.jourVideo(e, v);
+		} catch (x) { journal('ordre du travail, page :', String(x?.message || x).slice(0, 200)); }
 		for (const v of Object.values(e.videos || {})) {
 			if (!v.voix?.fichier) { const vd = voixSurDisque(c, v.id); if (vd) v.voix_disque = vd; }
 			if (prixEnCours.has(`${c}/${v.id}`)) v.prix_calcul = true;   // 3.29 : « Je calcule son prix… » n'est écrit que pendant un vrai calcul
@@ -2437,7 +2475,7 @@ const routes = {
 		if (d.type === 'traduire' && !AUTO) return envoyer(res, 403, JSON.stringify({erreur: 'Les vidéos dans d’autres langues font partie de Clap Pilote.'}));
 		if (!/^[a-z_]{2,40}$/.test(String(d.type || ''))) return envoyer(res, 400, JSON.stringify({erreur: 'Demande inconnue.'}));
 		if (d.type === 'corriger') return envoyer(res, 403, JSON.stringify({erreur: 'Réservé au contrôleur.'}));
-		if (d.source === 'pilote' || d.source === 'controleur') delete d.source;   // seuls Pilote et le contrôleur, côté serveur, signent ainsi
+		if (['pilote', 'controleur', 'serie'].includes(d.source)) delete d.source;   // seuls Pilote, le contrôleur et les suites de série, côté serveur, signent ainsi
 		for (const k of ['id', 'statut', 'quand', 'reponse']) delete d[k];   // réservés à la demande elle-même
 		// 3.33 : la chaîne d'abord. Un client (15 et 16 décembre 2026) avait demandé sa photo de profil avant de créer sa chaîne : Clap
 		// la dessinait sans nom ni thème, et la création attendait derrière. Ces travaux ont besoin du nom, du thème et des sujets
@@ -2499,7 +2537,8 @@ const routes = {
 			if (d.video && e.videos?.[d.video]) delete e.videos[d.video].arretee;   // 3.03 : il relance lui-même un travail sur cette vidéo
 			return x; });
 		if (attendre) { journal('moteur pas prêt : la demande attend', c, dem.id, dem.type); lancerReparation(); }
-		envoyer(res, 200, JSON.stringify(attendre ? {...dem, message: ATTENTE_MOTEUR} : dem));
+		const retenue = ordre.attente({...dem, compte: c});   // 3.37 : la page dit tout de suite pourquoi elle ne part pas maintenant
+		envoyer(res, 200, JSON.stringify(attendre ? {...dem, message: ATTENTE_MOTEUR} : retenue ? {...dem, retenue} : dem));
 	},
 	// 3.29 : « Réessayer maintenant » pendant une pause du forfait (le client a rechargé son compte ou changé de forfait : avant,
 	// rien ne repartait avant l'heure lue, parfois plusieurs jours, sauf à quitter et rouvrir Clap)
@@ -2519,7 +2558,7 @@ const routes = {
 			if (d.id === id && (d.statut === 'en_attente' || d.statut === 'attente_moteur' || (d.statut === 'arretee' && typeof d.reprise !== 'string'))) { d.statut = 'annulee'; delete d.reponse; }
 			// 3.29 : une prise que Clap n'a pas pu tourner reste sur le plateau avec sa raison ; « Retirer » la range pour de bon (elle
 			// reste « en erreur » : Pilote ne relance pas la case de son programme derrière le client)
-			else if (d.id === id && d.statut === 'erreur' && d.type === 'nouvelle_video' && !d.video) d.retiree = true; } }); envoyer(res, 200, '{}');
+			else if (d.id === id && d.statut === 'erreur' && d.type === 'nouvelle_video' && !d.video) d.retiree = true; } annulerSuitesOrphelines(e); }); envoyer(res, 200, '{}');
 	},
 	async 'POST /api/compte'(req, res) {
 		const {action, id, nom} = await corpsJson(req);
@@ -2661,6 +2700,7 @@ const routes = {
 			for (const d of e.demandes || []) if (d.video === video && P.clapPendante(d)) { d.statut = d.statut === 'en_cours' ? 'arretee' : 'annulee'; d.reponse = 'La vidéo a été supprimée.'; d.reprise = 'supprimee'; }
 			delete e.videos[video]; e.ordre_videos = (e.ordre_videos || []).filter((x) => x !== video);
 			for (const x of e.plan || []) if (x.faite === video) x.supprimee = true;   // le créneau reste pris : Clap ne la refait pas
+			annulerSuitesOrphelines(e);
 			return true; });
 		if (!ok) return envoyer(res, 400, JSON.stringify({erreur}));
 		// le travail qui tournait sur elle s'arrête (Claude et ce qu'il a lancé : la voix gratuite, le montage, le contrôle)
@@ -4189,7 +4229,7 @@ async function chargerAuto() {
 	const l = LIC.etat();
 	if (AUTO && !(l.etat === 'ok' && l.offre === 'pilote')) { AUTO.arreter(); AUTO = null; return; }
 	if (AUTO || l.etat !== 'ok' || l.offre !== 'pilote' || !fs.existsSync(path.join(ICI, 'auto.mjs'))) return;
-	AUTO = (await import('./auto.mjs')).installer({fs, path, D, RACINE, PY, ENV_CLAUDE, attendreOutil, json, lire, modifier, liste, dossier, compteDe, journal, nouvelId, corpsJson, envoyer, controleOk, routes, P, executer, moteurPret, lancerReparation, voixPayee, pilotePret, voixGratuite, erreurClaire, modalRelie, style3dImpossible});
+	AUTO = (await import('./auto.mjs')).installer({ordre, fs, path, D, RACINE, PY, ENV_CLAUDE, attendreOutil, json, lire, modifier, liste, dossier, compteDe, journal, nouvelId, corpsJson, envoyer, controleOk, routes, P, executer, moteurPret, lancerReparation, voixPayee, pilotePret, voixGratuite, erreurClaire, modalRelie, style3dImpossible});
 }
 // les alertes sur le téléphone (ntfy), pour les deux offres
 const ALERTES = installerAlertes({fs, path, D, RACINE, PY, json, lire, liste, dossier, journal, corpsJson, envoyer, controleOk, routes, spawn, crypto, ecrireJson, P, lienTel});
